@@ -310,10 +310,15 @@ def estimate_purchase_terms(scheme_code, scheme_name, order_date, amount, before
     a = a.quantize(D2)
     category = nav_rules.fund_category(scheme_name)
     holidays = nav_rules.load_holidays(order_date - timedelta(days=15), order_date + timedelta(days=20))
-    target = nav_rules.applicable_nav_date(order_date, before_cutoff=before_cutoff, category=category,
-                                           holidays=holidays)
+    how, target = nav_rules.nav_target(order_date, before_cutoff=before_cutoff, category=category, holidays=holidays)
     duty = nav_rules.stamp_duty(a)
-    hit = nav_provider.nav_on_or_after(scheme_code, target, fetch=fetch)
+    if how == nav_rules.BEFORE:
+        # a liquid fund looks back: the last NAV it published before the day, which needs no list of holidays
+        hit = nav_provider.nav_before(scheme_code, target, fetch=fetch,
+                                      skip=lambda day: not nav_rules.is_business_day(day, holidays))
+        target = nav_rules.applicable_nav_date(order_date, before_cutoff=before_cutoff, category=category, holidays=holidays)
+    else:
+        hit = nav_provider.nav_on_or_after(scheme_code, target, fetch=fetch)
     if hit is None:
         return {'status': 'PENDING', 'units': None, 'price': None, 'nav_date': target, 'stamp_duty': duty,
                 'amount': a, 'before_cutoff': before_cutoff}

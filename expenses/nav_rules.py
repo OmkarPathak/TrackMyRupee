@@ -10,7 +10,9 @@ Rules used (an estimate: the fund house's statement is the final word):
 
 Weekends and the fixed-date holidays below never have a NAV. Movable holidays (Holi, Diwali, Eid...) are in the
 MarketHoliday table; and because a purchase is priced at the first NAV that was actually published on or after
-the date these rules give, a holiday missing from the table still lands on the right day.
+the date these rules give, a holiday missing from the table still lands on the right day. Liquid and overnight
+funds, which look back to the business day before, use the last NAV the fund published instead (see nav_target),
+so they do not depend on the table either.
 """
 
 from __future__ import annotations
@@ -68,6 +70,26 @@ def applicable_nav_date(order_date: date, *, before_cutoff: bool = True, categor
     if category == LIQUID:
         return previous_business_day(effective, holidays) if early else effective
     return effective if early else next_business_day(effective, holidays)
+
+
+ON_OR_AFTER, BEFORE = 'on_or_after', 'before'
+
+
+def nav_target(order_date: date, *, before_cutoff: bool = True, category: str = STANDARD,
+               holidays=frozenset()) -> tuple[str, date]:
+    """How to find the NAV a purchase is priced at: (ON_OR_AFTER, date) for the first NAV published on or after the date,
+    or (BEFORE, date) for the last NAV published before it.
+
+    A liquid or overnight fund bought before its cut-off is priced at the business day *before*. Counting back over
+    holidays from a calendar needs every movable holiday to be in the table, and a missing one lands on a day that has
+    no NAV, from where the first NAV after it is a day too late. The fund's own published NAVs have no such gap: the last
+    one before the day is the one meant, whichever days the market was shut."""
+    effective, early = order_date, before_cutoff
+    if not is_business_day(order_date, holidays):
+        effective, early = next_business_day(order_date, holidays), True
+    if category == LIQUID and early:
+        return BEFORE, effective
+    return ON_OR_AFTER, applicable_nav_date(order_date, before_cutoff=before_cutoff, category=category, holidays=holidays)
 
 
 def stamp_duty(amount: Decimal) -> Decimal:
