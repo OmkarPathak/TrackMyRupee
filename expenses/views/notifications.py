@@ -358,3 +358,30 @@ def trigger_sync_funds_cron_view(request):
             cache.delete('cron_lock_sync_amfi_schemes')
 
     return _dispatch_cron_command('sync_amfi_schemes', lock_timeout=1800)
+
+
+@csrf_exempt
+@require_http_methods(["GET", "POST"])
+def trigger_sync_market_holidays_cron_view(request):
+    """
+    HTTP Cron endpoint to load the movable market holidays (see expenses/market_holidays.py), meant to run once a year
+    from an external service like cron-job.org. Accepts GET or POST with an X-Cron-Secret header.
+    Optional query params: year (repeatable, default: this year and the next), prune=1, include_unconfirmed=1.
+    Runs in a background thread; the result is in the server log.
+    """
+    if not _cron_authorized(request):
+        return JsonResponse({'error': 'Unauthorized'}, status=403)
+
+    def flag(name):
+        return (request.GET.get(name) or request.POST.get(name, '')).lower() in {'1', 'true', 'yes', 'on'}
+
+    years = []
+    for raw in request.GET.getlist('year'):
+        try:
+            years.append(int(raw))
+        except ValueError:
+            return JsonResponse({'success': False, 'error': f'Not a year: {raw}'}, status=400)
+    kwargs = {'prune': flag('prune'), 'include_unconfirmed': flag('include_unconfirmed')}
+    if years:
+        kwargs['years'] = years
+    return _dispatch_cron_command('sync_market_holidays', lock_timeout=300, **kwargs)

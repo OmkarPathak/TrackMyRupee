@@ -390,7 +390,9 @@ class AssetValuationAdmin(admin.ModelAdmin):
 @admin.register(MarketHoliday)
 class MarketHolidayAdmin(admin.ModelAdmin):
     """Movable market / AMC holidays (Holi, Diwali, Eid...): days with no NAV, used to predict which day a
-    purchase is priced at. Weekends and fixed-date holidays are already known."""
+    purchase is priced at. Weekends and fixed-date holidays are already known. Loaded each year by
+    `manage.py sync_market_holidays` (see expenses/market_holidays.py); a row added here by hand stays unless the
+    command is run with --prune."""
     list_display = ('date', 'name')
     ordering = ('date',)
 

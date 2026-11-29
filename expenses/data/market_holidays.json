@@ -1,0 +1,17 @@
+{
+  "_about": "Movable market holidays (days with no NAV that fall on a weekday and are not one of the fixed-date holidays in expenses/nav_rules.py). Loaded by `manage.py sync_market_holidays`. Copy a year from the exchange's trading-holiday circular (nseindia.com > Resources > Exchange Communication > Holidays) and run the command again. An entry marked \"confirmed\": false is skipped unless --include-unconfirmed is given: a day listed here that was really a trading day would price purchases at the wrong NAV, so only dates checked against the circular are applied.",
+  "years": {
+    "2026": [
+      {"date": "2026-03-03", "name": "Holi"},
+      {"date": "2026-03-26", "name": "Shri Ram Navami"},
+      {"date": "2026-03-31", "name": "Shri Mahavir Jayanti"},
+      {"date": "2026-04-03", "name": "Good Friday"},
+      {"date": "2026-05-28", "name": "Bakri Id", "confirmed": false},
+      {"date": "2026-06-26", "name": "Muharram", "confirmed": false},
+      {"date": "2026-09-14", "name": "Ganesh Chaturthi", "confirmed": false},
+      {"date": "2026-10-20", "name": "Dussehra", "confirmed": false},
+      {"date": "2026-11-10", "name": "Diwali Balipratipada", "confirmed": false},
+      {"date": "2026-11-24", "name": "Prakash Gurpurb Sri Guru Nanak Dev"}
+    ]
+  }
+}

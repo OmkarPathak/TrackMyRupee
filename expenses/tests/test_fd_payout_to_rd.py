@@ -22,6 +22,8 @@ class Base(FlowTestBase):
         self.today = timezone.localdate()
         self.start = self.today
         self.first = self.start + relativedelta(months=1)
+        # a deposit booked on the 29th to 31st starts its schedules on the booking day itself (payout_schedule_dates)
+        self.schedule_start = self.start if self.start.day > 28 else self.first
 
     def payload(self, **overrides):
         data = dict(name='Linked FD', principal='1200000', annual_rate='7.5', deposit_start_date=self.start.isoformat(),
@@ -64,7 +66,7 @@ class CreationTests(Base):
         self.assertEqual(rd.deposit_maturity_date, self.first + relativedelta(months=36))
         self.assertEqual((transfer.transaction_type, transfer.amount, transfer.frequency, transfer.from_account,
                           transfer.to_account, transfer.start_date, transfer.payout_for),
-                         ('TRANSFER', D('7500.00'), 'MONTHLY', self.bank, rd, self.first, fd))
+                         ('TRANSFER', D('7500.00'), 'MONTHLY', self.bank, rd, self.schedule_start, fd))
         self.assertEqual(income.payout_for, fd)
 
     def test_the_transfer_carries_the_same_amount_as_the_payout(self):
