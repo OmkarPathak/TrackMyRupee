@@ -1,5 +1,6 @@
 """Loans beyond the Loans pages: the public EMI calculator, net worth, the dashboard, the calendar, the transactions
 list, a data export, other currencies, and the pages in Hindi and Marathi."""
+import calendar
 import csv
 import io
 import zipfile
@@ -100,9 +101,13 @@ class AcrossTheAppTests(E2ETestCase):
 
     def test_an_emi_due_soon_shows_on_the_dashboard_and_the_calendar(self):
         from expenses.models import RecurringTransaction
+        # The dashboard and the calendar open on the current month, so the due date must be in it: three days on, but never
+        # past the last day (on the 29th to 31st, three days on is next month, which neither page shows)
+        month_end = self.today.replace(day=calendar.monthrange(self.today.year, self.today.month)[1])
+        due = min(self.today + timedelta(days=3), month_end)
         RecurringTransaction.objects.create(
             user=self.user, transaction_type='LOAN', amount=D('17000'), base_amount=D('17000'), currency='₹', account=self.bank,
-            loan=self.loan, frequency='MONTHLY', start_date=self.today + timedelta(days=3), description='Loan EMI: Home Loan')
+            loan=self.loan, frequency='MONTHLY', start_date=due, description='Loan EMI: Home Loan')
         page = self.new_page(self.user)
         self.open(page, reverse('home'))
         page.wait_for_timeout(1200)
