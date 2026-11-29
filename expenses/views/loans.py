@@ -26,7 +26,7 @@ from ..models import (
     RecurringTransaction,
 )
 from ..posthog_utils import ph_capture
-from ..services import LoanService
+from ..services import LoanService, annotate_loan_principal_totals
 from ..templatetags.digit_filters import ind_comma
 from ..services_recurring import RecurringService
 from .mixins import HtmxPartialTemplateMixin, UUIDOrIntLookupMixin
@@ -296,7 +296,8 @@ class LoanDetailView(LoginRequiredMixin, LoanFeatureGateMixin, View):
 
     def get(self, request, pk):
         loan = get_object_by_uuid_or_pk(
-            Loan.objects.prefetch_related('interest_rates', 'repayments'),
+            # (the top-up totals come with the loan, not one query for each place that reads them)
+            annotate_loan_principal_totals(Loan.objects.prefetch_related('interest_rates', 'repayments')),
             pk,
             user=request.user
         )
