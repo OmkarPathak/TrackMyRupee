@@ -291,12 +291,17 @@ def get_baseline_deposit(account: Account, ledger_balance: Decimal | None = None
     For RD: sum of posted installments (from Transfers) or expected installments.
     For FD/lump-sum: account.deposit_principal if set and non-zero, else ledger_balance.
     """
-    if ledger_balance is None:
-        ledger_balance = _get_account_ledger_balance(account)
+    # The ledger balance is looked up only when nothing else gives the baseline (an RD with installments and an FD with a
+    # principal never need it), so valuing many deposits does not cost a few queries each.
+    def ledger():
+        nonlocal ledger_balance
+        if ledger_balance is None:
+            ledger_balance = _get_account_ledger_balance(account)
+        return ledger_balance
 
     if account.account_type == 'RD':
         if not account.deposit_start_date:
-            return ledger_balance
+            return ledger()
         eval_today = today or timezone.localdate()
         end_date = eval_today
         if account.deposit_maturity_date and end_date > account.deposit_maturity_date:
@@ -307,12 +312,12 @@ def get_baseline_deposit(account: Account, ledger_balance: Decimal | None = None
         installments = _get_rd_installments(account, end_date)
         if installments:
             return sum((amt for _, amt in installments), Decimal('0.00')).quantize(Decimal('0.01'))
-        return ledger_balance
+        return ledger()
 
     # FD / lump-sum deposits
     if account.deposit_principal is not None and account.deposit_principal > Decimal('0.00'):
         return account.deposit_principal.quantize(Decimal('0.01'))
-    return ledger_balance
+    return ledger()
 
 
 # Schemes people pay into year after year: a transfer in adds to the value, from its own date.

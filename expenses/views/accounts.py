@@ -1339,6 +1339,7 @@ class AccountDetailView(LoginRequiredMixin, View):
         if account.is_active:
             try:
                 account.display_balance = LedgerReadService.get_account_balance(account)
+                account._ledger_balance = account.display_balance        # (the balance trend below reads it again otherwise)
             except Exception:
                 account.display_balance = account.balance
         else:
@@ -1779,9 +1780,9 @@ class AccountDetailView(LoginRequiredMixin, View):
         
         today = timezone.localdate()
         
-        # Determine range and frequency
-        first_tx = self.get_all_transactions(account, user).order_by('date').first()
-        earliest_date = first_tx['date'] if first_tx else today
+        # Determine range and frequency: only the date of the first transaction is needed, so ask for that, not for every
+        # transaction the account ever had
+        earliest_date = self.earliest_transaction_date(account, user) or today
         
         use_monthly = (today - earliest_date).days > 90
         
@@ -1801,7 +1802,7 @@ class AccountDetailView(LoginRequiredMixin, View):
                 key = tx['date'].strftime('%Y-%m')
                 monthly_diffs[key] += tx['net_amount']
                 
-            current_bal = LedgerReadService.get_account_balance(account)
+            current_bal = self._ledger_balance(account)
             check_date = today
             
             for i in range(13): # 12 months + start point
@@ -1830,7 +1831,7 @@ class AccountDetailView(LoginRequiredMixin, View):
             for tx in transactions:
                 daily_diffs[tx['date']] += tx['net_amount']
                 
-            current_bal = LedgerReadService.get_account_balance(account)
+            current_bal = self._ledger_balance(account)
             
             for i in range(31): # 30 days + start point
                 d = today - timedelta(days=i)
@@ -1842,6 +1843,29 @@ class AccountDetailView(LoginRequiredMixin, View):
             labels.reverse()
             values.reverse()
             return {'labels': labels, 'values': values, 'type': 'daily'}
+
+    @staticmethod
+    def _ledger_balance(account):
+        """The account's ledger balance, from the page if it already read it."""
+        known = getattr(account, '_ledger_balance', None)
+        return known if known is not None else LedgerReadService.get_account_balance(account)
+
+    @staticmethod
+    def earliest_transaction_date(account, user):
+        """The date of the account's first transaction (of the kinds get_all_transactions counts), or None, in one query."""
+        sources = [
+            Expense.objects.filter(user=user, account=account),
+            Income.objects.filter(user=user, account=account),
+            Transfer.objects.filter(user=user, from_account=account),
+            Transfer.objects.filter(user=user, to_account=account),
+            GoalContribution.objects.filter(goal__user=user, account=account),
+            LoanRepayment.objects.filter(loan__user=user, from_account=account),
+            LoanDisbursement.active.filter(loan__user=user, account=account),
+            CapitalEvent.objects.filter(user=user, account=account, include_in_net_worth=True),
+        ]
+        dates = [source.order_by().values('date') for source in sources]
+        row = dates[0].union(*dates[1:], all=True).order_by('date').values_list('date', flat=True)[:1]
+        return next(iter(row), None)
 
     def get_all_transactions(self, account, user, start_date=None):
         """Returns a combined queryset-like of all transactions affecting account balance."""
