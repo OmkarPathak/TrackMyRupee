@@ -965,6 +965,15 @@
             currentStep = 2;
         }
         updateWizardUI();
+        // "Close deposit" on a deposit's page comes here with #id_deposit_closed_date: open the step that has the field
+        if (window.location.hash === '#id_deposit_closed_date' && validateCurrentStep()) {
+            currentStep = 2;
+            updateWizardUI();
+            setTimeout(function () {
+                const field = document.getElementById('id_deposit_closed_date');
+                if (field) { field.focus(); field.scrollIntoView({ block: 'center' }); }
+            }, 150);
+        }
     });
 </script>
 {% if type_chooser %}<script src="{% static 'js/account_type_chooser.js' %}?v=2"></script>{% endif %}

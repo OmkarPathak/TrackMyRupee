@@ -24959,3 +24959,15 @@ msgstr "%(date)s को परिपक्व हुई: <strong>%(currency_symb
 
 msgid "At maturity:"
 msgstr "परिपक्वता पर:"
+
+#: maturity card
+msgid "Close the deposit"
+msgstr "जमा बंद करें"
+
+#: maturity card
+msgid "Once the money is out, set its closed date. A closed deposit holds nothing, so an amount the bank held back (tax deducted at source, for example) stops counting."
+msgstr "पैसा निकल जाने पर इसकी बंद होने की तारीख तय करें। बंद जमा में कुछ नहीं बचता, इसलिए बैंक ने जो राशि रोक ली (जैसे स्रोत पर कर कटौती) वह गिनी जाना बंद हो जाती है।"
+
+#: maturity card
+msgid "Close deposit"
+msgstr "जमा बंद करें"

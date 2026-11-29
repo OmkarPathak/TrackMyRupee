@@ -102,6 +102,20 @@ class MaturityCardTests(Base):
                      "doesn't count as new investing"):
             self.assertIn(text, html)
 
+    def test_the_card_ends_with_a_step_to_close_the_deposit(self):
+        html = self.detail(self.deposit(3))
+        fd = Account.objects.get(name='FD 1')
+        for text in ('Close the deposit', 'tax deducted at source', 'Close deposit'):
+            self.assertIn(text, html)
+        self.assertIn(f'href="{reverse("account-edit", kwargs={"pk": fd.uuid})}#id_deposit_closed_date"', html)
+        self.assertLess(html.index('Move the money out'), html.index('Close the deposit'))
+
+    def test_the_account_form_opens_the_step_with_the_closed_date_when_asked(self):
+        self.deposit(3)
+        html = self.client.get(reverse('account-edit', kwargs={'pk': Account.objects.get(name='FD 1').uuid})).content.decode()
+        self.assertIn("window.location.hash === '#id_deposit_closed_date'", html)
+        self.assertIn('id="id_deposit_closed_date"', html)
+
     def test_a_matured_deposit_says_so(self):
         html = self.detail(self.deposit(-1))
         self.assertIn('Matured', html)

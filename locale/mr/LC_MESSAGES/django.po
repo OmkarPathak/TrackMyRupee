@@ -25022,3 +25022,15 @@ msgstr "%(date)s रोजी मॅच्युर झाली: <strong>%(curr
 
 msgid "At maturity:"
 msgstr "मॅच्युरिटीवर:"
+
+#: maturity card
+msgid "Close the deposit"
+msgstr "ठेव बंद करा"
+
+#: maturity card
+msgid "Once the money is out, set its closed date. A closed deposit holds nothing, so an amount the bank held back (tax deducted at source, for example) stops counting."
+msgstr "पैसे निघाल्यावर तिची बंद करण्याची तारीख ठरवा. बंद ठेवीत काही उरत नाही, म्हणून बँकेने रोखलेली रक्कम (उदा. स्रोतावर कर कपात) मोजली जाणे बंद होते."
+
+#: maturity card
+msgid "Close deposit"
+msgstr "ठेव बंद करा"

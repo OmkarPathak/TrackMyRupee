@@ -150,3 +150,10 @@ To work with translations locally, you must have `gettext` installed:
    python manage.py compilemessages
    ```
 
+## Running the tests
+
+```bash
+python manage.py compilemessages      # once: the Hindi and Marathi tests read the compiled .mo files, which are not committed
+python manage.py test --parallel 4    # the unit tests
+python scripts/run_e2e.py             # the browser tests (Playwright), in several processes; it sets RUN_E2E itself
+```
