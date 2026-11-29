@@ -21,6 +21,11 @@
             <div class="tmr-maturity__what">{% trans "Move the money out" %}</div>
             <a class="btn btn-action-outline btn-sm text-nowrap" href="{% url 'transfer-create' %}?from_account={{ account.uuid }}">{% trans "Move Money" %}</a>
         </div>
+        <div class="tmr-maturity__step">
+            <span class="tmr-maturity__n">3</span>
+            <div class="tmr-maturity__what">{% trans "Close the deposit" %}<small>{% trans "Once the money is out, set its closed date. A closed deposit holds nothing, so an amount the bank held back (tax deducted at source, for example) stops counting." %}</small></div>
+            <a class="btn btn-action-outline btn-sm text-nowrap" id="close-deposit-link" href="{% url 'account-edit' account.uuid %}#id_deposit_closed_date">{% trans "Close deposit" %}</a>
+        </div>
         <div class="tmr-invest-note tmr-invest-note--between" role="note"><span class="tmr-invest-note__icon" aria-hidden="true">↻</span><span class="tmr-invest-note__text">{% blocktrans %}Renewing? Move it to your new deposit. A renewal <b>doesn't count as new investing</b>.{% endblocktrans %}</span></div>
     </div>
 </details>
