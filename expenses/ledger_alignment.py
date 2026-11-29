@@ -4,13 +4,15 @@ Pages show the ledger's balance for an account (LEDGER_READ_ENABLED), while the 
 own. They agree when every change goes through a transaction that posts to the ledger. A change that sets the stored
 balance directly (the first-time setup does, to the balance the person typed) leaves the ledger without it, and the
 account then shows the wrong balance. `align_ledger_to_balance` posts one adjustment that closes the gap, the same kind of
-entry a manual balance edit posts, so the ledger and the stored balance say the same again.
+entry a manual balance edit posts, so the ledger and the stored balance say the same again. Where the ledger is the one
+that is right, `set_stored_balance_to_ledger` does the opposite: the stored balance is brought to the ledger's.
 """
 from __future__ import annotations
 
 from decimal import Decimal
 
 from django.conf import settings
+from django.utils import timezone
 
 from .ledger_read_service import LedgerReadService
 
@@ -54,3 +56,21 @@ def align_ledger_to_balance(account, *, kind: str, note: str = '', actor_user_id
     _run_ledger_shadow(post, source_type='ADJUSTMENT', source_id=account.id, action=kind,
                        payload={'handler': 'ledger_alignment', 'version_token': version_token, 'delta': str(delta)})
     return delta
+
+
+def set_stored_balance_to_ledger(account) -> Decimal | None:
+    """The opposite of align_ledger_to_balance, for where the ledger is right: bring the stored balance to what the ledger
+    holds. A plain update, since the ledger is the record and nothing is posted. Returns how much the stored balance moved
+    (0 when they already agreed), or None when the ledger is not being written (it would say nothing true then)."""
+    from .models import Account
+
+    if not getattr(settings, 'LEDGER_WRITE_ENABLED', False):
+        return None
+    account.refresh_from_db(fields=['balance'])          # (an earlier save in the same request may have moved it)
+    ledger = ledger_balance(account)
+    before = Decimal(account.balance).quantize(CENT)
+    if before == ledger:
+        return Decimal('0.00')
+    Account.objects.filter(pk=account.pk).update(balance=ledger, updated_at=timezone.now())
+    account.balance = ledger
+    return (ledger - before).quantize(CENT)

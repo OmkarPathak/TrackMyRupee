@@ -9,7 +9,7 @@ from django.core.management import CommandError, call_command
 from django.test import TestCase
 from django.urls import reverse
 
-from expenses.ledger_alignment import align_ledger_to_balance, drift, ledger_balance
+from expenses.ledger_alignment import align_ledger_to_balance, drift, ledger_balance, set_stored_balance_to_ledger
 from expenses.models import Account, Income, JournalEntry, Loan, OnboardingState, UserProfile
 
 D = Decimal
@@ -86,6 +86,45 @@ class AlignmentTests(Base):
         self.assertFalse(self.adjustments(account).exists())
 
 
+class StoredToLedgerTests(Base):
+    def test_the_stored_balance_is_brought_to_the_ledgers(self):
+        account = self.account()
+        Income.objects.create(user=self.user, account=account, date='2026-01-05', amount=D('50000'), base_amount=D('50000'),
+                              source='Salary', source_type='Salary', currency='₹')
+        self.set_stored(account, '-20')
+        self.assertEqual(drift(account), D('-50020.00'))
+        self.assertEqual(set_stored_balance_to_ledger(account), D('50020.00'))
+        account.refresh_from_db()
+        self.assertEqual((account.balance, ledger_balance(account), drift(account)), (D('50000.00'), D('50000.00'), D('0.00')))
+
+    def test_nothing_is_posted_to_the_ledger(self):
+        account = self.account()
+        self.set_stored(account, '700')
+        entries = JournalEntry.objects.count()
+        set_stored_balance_to_ledger(account)
+        self.assertEqual(JournalEntry.objects.count(), entries)
+
+    def test_it_changes_nothing_when_they_already_agree(self):
+        self.assertEqual(set_stored_balance_to_ledger(self.account()), D('0.00'))
+
+    def test_it_is_not_done_when_the_ledger_is_not_being_written(self):
+        from django.test import override_settings
+        account = self.account()
+        self.set_stored(account, '700')
+        with override_settings(LEDGER_WRITE_ENABLED=False):
+            self.assertIsNone(set_stored_balance_to_ledger(account))
+        account.refresh_from_db()
+        self.assertEqual(account.balance, D('700.00'))
+
+    def test_a_stale_balance_in_memory_does_not_hide_the_difference(self):
+        account = self.account()
+        stale = Account.objects.get(pk=account.pk)                  # reads 0
+        Income.objects.create(user=self.user, account=account, date='2026-01-05', amount=D('900'), base_amount=D('900'),
+                              source='Salary', source_type='Salary', currency='₹')
+        Account.objects.filter(pk=account.pk).update(balance=D('0'))      # stored back to zero, ledger holds 900
+        self.assertEqual(set_stored_balance_to_ledger(stale), D('900.00'))
+
+
 class OnboardingTests(Base):
     def setUp(self):
         super().setUp()
@@ -106,9 +145,23 @@ class OnboardingTests(Base):
         account = self.step2(balance_now='35,000')
         self.assertEqual((account.balance, ledger_balance(account)), (D('35000.00'), D('35000.00')))
 
-    def test_a_salary_with_no_balance_typed_leaves_the_ledger_and_the_account_equal(self):
+    def test_a_salary_with_no_balance_typed_is_not_wiped_by_a_balance_nobody_typed(self):
         account = self.step2(salary_amount='50,000')
-        self.assertEqual((drift(account)), D('0.00'))
+        self.assertEqual((account.balance, ledger_balance(account), drift(account)), (D('50000.00'), D('50000.00'), D('0.00')))
+
+    def test_no_salary_and_no_balance_leaves_an_empty_account(self):
+        account = self.step2()
+        self.assertEqual((account.balance, ledger_balance(account), drift(account)), (D('0.00'), D('0.00'), D('0.00')))
+
+    def test_resubmitting_with_no_balance_and_a_new_salary_holds_the_new_salary(self):
+        self.step2(salary_amount='50,000')
+        account = self.step2(salary_amount='60,000')
+        self.assertEqual((account.balance, ledger_balance(account), drift(account)), (D('60000.00'), D('60000.00'), D('0.00')))
+
+    def test_resubmitting_after_a_typed_balance_with_none_keeps_the_two_in_step(self):
+        self.step2(salary_amount='50,000', balance_now='35,000')
+        account = self.step2(salary_amount='50,000')
+        self.assertEqual(drift(account), D('0.00'))
 
     def test_going_back_and_resubmitting_still_agrees(self):
         self.step2(salary_amount='50,000', balance_now='35,000')
@@ -187,6 +240,31 @@ class RepairCommandTests(Base):
         text = self.run_command(apply=True, everything=True)
         self.assertNotIn(f'account {loan_account.pk:>6}', text)
         self.assertEqual(drift(loan_account), D('-50000.00'))
+
+    def test_ledger_wins_sets_the_stored_balance_and_posts_nothing(self):
+        before = JournalEntry.objects.count()
+        out = self.run_command(apply=True, everything=True, ledger_wins=True)
+        self.assertIn('Repaired 2 account(s)', out)
+        self.assertEqual(JournalEntry.objects.count(), before)
+        for account in (self.drifting, self.other):
+            account.refresh_from_db()
+            self.assertEqual((account.balance, drift(account)), (D('0.00'), D('0.00')))
+
+    def test_ledger_wins_dry_run_says_what_it_would_do_and_changes_nothing(self):
+        text = self.run_command(ledger_wins=True)
+        self.assertIn("set each stored balance to the ledger's", text)
+        self.drifting.refresh_from_db()
+        self.assertEqual(self.drifting.balance, D('35000.00'))
+
+    def test_ledger_wins_also_needs_to_be_told_which_accounts(self):
+        with self.assertRaises(CommandError):
+            self.run_command(apply=True, ledger_wins=True)
+
+    def test_ledger_wins_can_take_one_account_and_leave_the_rest(self):
+        self.run_command(apply=True, account_ids=[self.drifting.pk], ledger_wins=True)
+        self.drifting.refresh_from_db()
+        self.assertEqual(self.drifting.balance, D('0.00'))
+        self.assertEqual(drift(self.other), D('-68000.00'))
 
     def test_a_repaired_account_reconciles_as_a_match(self):
         from expenses.models import LedgerReconciliationReport
