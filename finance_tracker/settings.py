@@ -400,6 +400,10 @@ GOOGLE_ANALYTICS_ID = os.environ.get('GOOGLE_ANALYTICS_ID')
 POSTHOG_API_KEY = os.environ.get('POSTHOG_API_KEY')
 POSTHOG_HOST = os.environ.get('POSTHOG_HOST', 'https://us.i.posthog.com')
 
+# Where `manage.py sync_market_holidays` reads the movable market holidays from (JSON, see expenses/market_holidays.py).
+# Empty: the list that ships with the app (expenses/data/market_holidays.json).
+MARKET_HOLIDAYS_URL = os.environ.get('MARKET_HOLIDAYS_URL', '').strip()
+
 # The user guide the help links open (a mkdocs site; a page in another language sits under /hi/, /mr/).
 DOCS_BASE_URL = os.environ.get('DOCS_BASE_URL', 'https://docs.trackmyrupee.com').rstrip('/')
 
