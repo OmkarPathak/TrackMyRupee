@@ -22,6 +22,7 @@ from .models import (
     SavingsGoal,
     UserProfile,
 )
+from .ledger_alignment import align_ledger_to_balance
 from .posthog_utils import ph_capture
 
 logger = logging.getLogger(__name__)
@@ -253,6 +254,9 @@ def handle_step2(
         if created_or_updated_account and (account_is_new or balance_typed):
             Account.objects.filter(pk=created_or_updated_account.pk).update(balance=balance_dec)
             created_or_updated_account.refresh_from_db()
+            # That set the stored balance directly, which the ledger (what the pages show) knows nothing about: post the
+            # difference, or the account would show a balance without the one the person typed.
+            align_ledger_to_balance(created_or_updated_account, kind='ONBOARDING_BALANCE')
 
         if auto_log_salary and salary_dec and created_or_updated_account:
             is_last_day = (chosen_payday >= 32)
