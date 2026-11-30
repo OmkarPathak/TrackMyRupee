@@ -57,9 +57,9 @@ You can filter by category, payment method and account. Category and payment met
 
 The **Net Worth** tile adds up what you hold and subtracts what you owe, including loans, credit cards and goals. Under the figure, **Available cash** shows what you can spend today: your cash and bank accounts, without deposits, investments or accounts you have set aside ([how it works](../02-accounts/index.md#available-cash)). The rules, such as how funds, deposits and loans are valued, are in [Accounts and Net Worth](../02-accounts/index.md#6-how-net-worth-is-calculated).
 
-- **Change this month** is what you saved this month, the same figure as Saved.
+- **Change this month** is how far your net worth has moved since the end of last month, taken from the snapshot saved that night, so it matches the trend line. With no snapshot yet (a new account, for example) it is what you saved this month, the same figure as Saved.
 - The **allocation** chart splits what you hold by type (cash and bank, fixed income, investments and so on). Credit cards and loans are liabilities, so they never appear as a slice.
-- The small trend line walks back from today's net worth by each earlier month's savings, then continues forward at your recent average. It is an estimate, good for direction rather than exact past values.
+- The small trend line shows your net worth at the end of each of the last six months, from the snapshots TrackMyRupee saves every night, then continues forward at your recent average saving. A month with no snapshot is worked back from today's net worth by that month's savings, so the line is always complete, but for those months it is an estimate. Snapshots are kept daily for 90 days, then one per month.
 
 ---
 
