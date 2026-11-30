@@ -10,7 +10,7 @@ Repairing posts ONE adjustment per account (the kind a manual balance edit posts
 with it every page, says what the account's stored balance says. Use it where the stored balance is the right one (an
 account whose starting balance was set directly, as the first-time setup used to do). Look at the list first: an account
 whose stored balance is the wrong one would be made wrong in the ledger too. Accounts valued from their terms rather than
-their ledger (loans, properties, insurance) are left out. Running it twice posts nothing the second time.
+their ledger (loans, properties, insurance) and the shared demo account are left out. Running it twice posts nothing the second time.
 
 With --ledger-wins the ledger is taken as the right one instead: nothing is posted, and each account's stored balance is
 brought to the ledger's (for an account whose pages already show the ledger's figure, which therefore does not change).
@@ -19,11 +19,13 @@ from decimal import Decimal
 
 from django.core.management.base import BaseCommand, CommandError
 
-from expenses.account_types import STRATEGY, strategy_for
-from expenses.ledger_alignment import align_ledger_to_balance, ledger_balance, set_stored_balance_to_ledger
+from expenses.ledger_alignment import (
+    align_ledger_to_balance,
+    ledger_balance,
+    reconcilable_accounts,
+    set_stored_balance_to_ledger,
+)
 from expenses.models import Account
-
-NOT_LEDGER_VALUED = (STRATEGY.LOAN_OUTSTANDING, STRATEGY.PHYSICAL_VALUATION, STRATEGY.INSURANCE_SURRENDER)
 
 
 class Command(BaseCommand):
@@ -42,23 +44,22 @@ class Command(BaseCommand):
         if options['apply'] and not (options['everything'] or options['account_ids'] or options['user_id']):
             raise CommandError('--apply needs --account-id, --user-id or --all, so a repair is never a surprise.')
         threshold = Decimal(options['min_drift'])
-        accounts = Account.objects.filter(is_active=True).select_related('user').order_by('id')
+        wanted = Account.objects.filter(is_active=True)
+        accounts = reconcilable_accounts().select_related('user').order_by('id')
         if options['user_id']:
-            accounts = accounts.filter(user_id=options['user_id'])
+            wanted, accounts = wanted.filter(user_id=options['user_id']), accounts.filter(user_id=options['user_id'])
         if options['account_ids']:
-            accounts = accounts.filter(pk__in=options['account_ids'])
+            wanted, accounts = wanted.filter(pk__in=options['account_ids']), accounts.filter(pk__in=options['account_ids'])
+        skipped = wanted.count() - accounts.count()
 
-        rows, skipped = [], 0
+        rows = []
         for account in accounts:
-            if strategy_for(account.account_type) in NOT_LEDGER_VALUED:
-                skipped += 1
-                continue
             ledger = ledger_balance(account)
             gap = (Decimal(account.balance) - ledger).quantize(Decimal('0.01'))
             if abs(gap) >= threshold:
                 rows.append((account, ledger, gap))
 
-        self.stdout.write(f'{len(rows)} account(s) drift ({skipped} valued from their terms, not their ledger, left out).')
+        self.stdout.write(f'{len(rows)} account(s) drift ({skipped} valued from their terms or on the demo account, left out).')
         for account, ledger, gap in rows:
             self.stdout.write(f'  account {account.pk:>6}  user {account.user_id:>5} {account.user.username:<24.24} {account.account_type:<18} '
                               f'stored {account.balance:>14}  ledger {ledger:>14}  drift {gap:>14}')

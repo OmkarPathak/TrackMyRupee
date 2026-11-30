@@ -3,11 +3,11 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.utils import timezone
 
+from expenses.ledger_alignment import DEMO_USERNAME, not_ledger_valued_codes, reconcilable_accounts
 from expenses.models import (
-    Account,
     JournalEntry,
     JournalLine,
     LedgerReconciliationReport,
@@ -42,7 +42,9 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         threshold = Decimal(options["threshold"])
-        accounts = Account.objects.filter(is_active=True).select_related("user")
+        # Only the accounts whose stored balance should equal their ledger's: not the shared demo account, and not the
+        # accounts valued from their terms (loans, properties, insurance), which would otherwise read as drift every day
+        accounts = reconcilable_accounts().select_related("user")
         if options.get("user_id"):
             accounts = accounts.filter(user_id=options["user_id"])
 
@@ -119,11 +121,21 @@ class Command(BaseCommand):
                 as_of_date__lt=as_of_date - timedelta(days=MATCH_RETENTION_DAYS),
             ).delete()
 
+        # Reports an earlier run made for accounts that are no longer reconciled (the demo account, loans, properties) were
+        # never real drift; drop them so the admin list and the counts are not full of them.
+        stale = LedgerReconciliationReport.objects.filter(
+            Q(user__username=DEMO_USERNAME) | Q(account__account_type__in=not_ledger_valued_codes()))
+        if options.get("user_id"):
+            stale = stale.filter(user_id=options["user_id"])
+        removed, _ = stale.delete()
+
         self.stdout.write(
             self.style.SUCCESS(
                 f"Reconciliation complete: accounts={total}, drifts={drifts}, missing_opening_entries={missing_opening_entries}"
             )
         )
+        if removed:
+            self.stdout.write(f"Removed {removed} earlier report(s) of accounts that are not reconciled (demo, loans, properties).")
 
         if options.get("require_opening_balances") and missing_opening_entries > 0:
             raise CommandError(

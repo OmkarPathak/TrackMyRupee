@@ -14,9 +14,28 @@ from decimal import Decimal
 from django.conf import settings
 from django.utils import timezone
 
+from .account_types import ACCOUNT_TYPE_META, STRATEGY
 from .ledger_read_service import LedgerReadService
 
 CENT = Decimal('0.01')
+DEMO_USERNAME = 'demo'
+# Accounts valued from their terms (a loan's schedule, a property's valuations, an insurance policy's surrender value) rather
+# than from their ledger: the stored balance and the ledger are not meant to agree for them
+NOT_LEDGER_VALUED = (STRATEGY.LOAN_OUTSTANDING, STRATEGY.PHYSICAL_VALUATION, STRATEGY.INSURANCE_SURRENDER)
+
+
+def not_ledger_valued_codes() -> list[str]:
+    return [code for code, (_kind, strategy) in ACCOUNT_TYPE_META.items() if strategy in NOT_LEDGER_VALUED]
+
+
+def reconcilable_accounts():
+    """The active accounts whose stored balance should equal their ledger's: not the shared demo account (reseeded, and
+    set up directly), and not the accounts valued from their terms. What the daily reconcile and the repair look at."""
+    from .models import Account
+
+    return (Account.objects.filter(is_active=True)
+            .exclude(user__username=DEMO_USERNAME)
+            .exclude(account_type__in=not_ledger_valued_codes()))
 
 
 def ledger_balance(account) -> Decimal:
