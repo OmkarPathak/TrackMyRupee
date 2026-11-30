@@ -18,15 +18,8 @@
         <div class="alert alert-warning border-0 small"><i class="bi bi-info-circle me-2"></i>{{ note }}</div>
         {% endfor %}
 
-        {% if has_money_in %}
-        <div class="form-check form-switch mb-3">
-            <input class="form-check-input" type="checkbox" role="switch" id="import_income" name="import_income" value="1"
-                   {% if options.import_income %}checked{% endif %}
-                   hx-post="{% url 'upload-preview' %}" hx-encoding="multipart/form-data" hx-trigger="change"
-                   hx-target="#import-preview" hx-swap="innerHTML">
-            <label class="form-check-label fw-semibold" for="import_income">{% trans "Also import money coming in as income" %}</label>
-            <div class="form-text">{% trans "Salary, interest, refunds and the like. Each row gets a source you can change. Money moved from your own accounts is recorded as a transfer instead." %}</div>
-        </div>
+        {% if has_money_in and not options.import_income %}
+        <div class="alert alert-info border-0 small" id="import-money-in-hint"><i class="bi bi-info-circle me-2"></i>{% trans "Rows marked Money in will be left out. To bring them in as income, turn on “Also import money coming in as income” above." %}</div>
         {% endif %}
 
         <div class="row g-2 mb-3 text-center">

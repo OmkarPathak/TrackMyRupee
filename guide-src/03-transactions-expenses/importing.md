@@ -55,7 +55,7 @@ In this order: separate debit and credit columns, a Dr/Cr column or *Dr*/*Cr* af
 
 ## 4. Money coming in
 
-Switch on **Also import money coming in as income** and every such row becomes an income entry, with a source guessed from the narration (*salary* is Salary, *interest* is Investment Returns, *refund* is Refund / Reimbursement, *cashback* is Cashback & Rewards, anything else is Other). You can change the source on each row. Money that came from one of your own accounts is a transfer, not income.
+On the upload screen, above the Preview button, switch on **Also import money coming in as income** and every such row becomes an income entry, with a source guessed from the narration (*salary* is Salary, *interest* is Investment Returns, *refund* is Refund / Reimbursement, *cashback* is Cashback & Rewards, anything else is Other). You can change the source on each row. Money that came from one of your own accounts is a transfer, not income.
 
 ## 5. No double entries
 
