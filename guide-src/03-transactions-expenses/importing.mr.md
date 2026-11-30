@@ -55,7 +55,7 @@ PDF निवडल्यावर TrackMyRupee तिच्या हेडि�
 
 ## 4. येणारे पैसे
 
-**Also import money coming in as income** चालू करा, म्हणजे अशी प्रत्येक ओळ उत्पन्नाची नोंद बनते, ज्याचा स्रोत वर्णनावरून ठरवला जातो (*salary* म्हणजे Salary, *interest* म्हणजे Investment Returns, *refund* म्हणजे Refund / Reimbursement, *cashback* म्हणजे Cashback & Rewards, बाकी Other). प्रत्येक ओळीवर स्रोत बदलता येतो. तुमच्या स्वतःच्या खात्यातून आलेले पैसे उत्पन्न नसून ट्रान्सफर आहेत.
+अपलोड स्क्रीनवर Preview बटणाच्या वर **Also import money coming in as income** चालू करा, म्हणजे अशी प्रत्येक ओळ उत्पन्नाची नोंद बनते, ज्याचा स्रोत वर्णनावरून ठरवला जातो (*salary* म्हणजे Salary, *interest* म्हणजे Investment Returns, *refund* म्हणजे Refund / Reimbursement, *cashback* म्हणजे Cashback & Rewards, बाकी Other). प्रत्येक ओळीवर स्रोत बदलता येतो. तुमच्या स्वतःच्या खात्यातून आलेले पैसे उत्पन्न नसून ट्रान्सफर आहेत.
 
 ## 5. दुहेरी नोंद नाही
 

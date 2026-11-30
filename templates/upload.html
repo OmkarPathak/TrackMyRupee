@@ -45,10 +45,26 @@
                     </div>
                     <div class="col-6 col-md-3">
                         <div class="p-3 bg-success bg-opacity-10 rounded shadow-sm text-center">
-                            <div class="small text-success">{% trans "Created" %}</div>
+                            <div class="small text-success">{% if results.income_count or results.transfer_count %}{% trans "Expenses created" %}{% else %}{% trans "Created" %}{% endif %}</div>
                             <div class="h4 mb-0 fw-bold text-success">{{ results.created_count }}</div>
                         </div>
                     </div>
+                    {% if results.income_count %}
+                    <div class="col-6 col-md-3" id="import-income-tile">
+                        <div class="p-3 bg-success bg-opacity-10 rounded shadow-sm text-center">
+                            <div class="small text-success">{% trans "Income created" %}</div>
+                            <div class="h4 mb-0 fw-bold text-success">{{ results.income_count }}</div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% if results.transfer_count %}
+                    <div class="col-6 col-md-3" id="import-transfer-tile">
+                        <div class="p-3 bg-success bg-opacity-10 rounded shadow-sm text-center">
+                            <div class="small text-success">{% trans "Transfers recorded" %}</div>
+                            <div class="h4 mb-0 fw-bold text-success">{{ results.transfer_count }}</div>
+                        </div>
+                    </div>
+                    {% endif %}
                     <div class="col-6 col-md-3">
                         <div class="p-3 bg-warning bg-opacity-10 rounded shadow-sm text-center">
                             <div class="small text-warning">{% trans "Duplicates" %}</div>
@@ -59,6 +75,7 @@
                     <div class="col-12">
                         <div class="alert alert-info mb-0 small">
                             {% blocktrans with count=results.credit_skipped %}{{ count }} rows were left out because they are money coming in (credits, salary or refunds in a bank statement), not spending.{% endblocktrans %}
+                            {% trans "To bring them in as income, upload the file again with “Also import money coming in as income” turned on. Rows you already have are skipped as duplicates." %}
                         </div>
                     </div>
                     {% endif %}
@@ -83,7 +100,7 @@
                 </div>
                 {% if results.total_amount > 0 %}
                 <div class="mt-4 p-3 border-top d-flex justify-content-between align-items-center">
-                    <span class="fw-bold">{% trans "Total Amount Imported" %}</span>
+                    <span class="fw-bold">{% if results.income_count %}{% trans "Total spending imported" %}{% else %}{% trans "Total Amount Imported" %}{% endif %}</span>
                     <span class="h5 mb-0 fw-bold text-primary">{{ results.currency_symbol }}{{ results.total_amount|floatformat:2 }}</span>
                 </div>
                 {% endif %}
@@ -199,6 +216,15 @@
                      data-failed="{% trans 'This PDF could not be read. Download the statement as CSV or Excel from your bank instead.' %}"
                      data-ask="{% trans 'This PDF is password protected. Enter its password (it stays on your device):' %}"
                      data-wrong="{% trans 'Wrong password. Try again:' %}">{% trans "PDF statements are read on your device; the PDF and its password are never uploaded." %}</div>
+            </div>
+
+            <div class="form-check form-switch mb-4">
+                <input class="form-check-input" type="checkbox" role="switch" id="import_income" name="import_income" value="1"
+                       hx-post="{% url 'upload-preview' %}" hx-encoding="multipart/form-data"
+                       hx-trigger="change[document.getElementById('import-preview').children.length > 0]"
+                       hx-target="#import-preview" hx-swap="innerHTML">
+                <label class="form-check-label fw-semibold" for="import_income">{% trans "Also import money coming in as income" %}</label>
+                <div class="form-text">{% trans "Salary, interest, refunds and the like. Each row gets a source you can change. Money moved from your own accounts is recorded as a transfer instead. Leave it off to import spending only." %}</div>
             </div>
 
             <div class="d-flex flex-wrap gap-2">

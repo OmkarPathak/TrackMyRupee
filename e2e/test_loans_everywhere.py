@@ -1,6 +1,5 @@
 """Loans beyond the Loans pages: the public EMI calculator, net worth, the dashboard, the calendar, the transactions
 list, a data export, other currencies, and the pages in Hindi and Marathi."""
-import calendar
 import csv
 import io
 import zipfile
@@ -101,18 +100,20 @@ class AcrossTheAppTests(E2ETestCase):
 
     def test_an_emi_due_soon_shows_on_the_dashboard_and_the_calendar(self):
         from expenses.models import RecurringTransaction
-        # The dashboard and the calendar open on the current month, so the due date must be in it: three days on, but never
-        # past the last day (on the 29th to 31st, three days on is next month, which neither page shows)
-        month_end = self.today.replace(day=calendar.monthrange(self.today.year, self.today.month)[1])
-        due = min(self.today + timedelta(days=3), month_end)
+        # The due date must stay in the future: one that falls on today is posted straight away as an expense, and the
+        # calendar then shows an amount, not the loan's name. Three days on can be next month (on the 28th to 31st), and
+        # the dashboard only lists the current month, so it is checked only when the date is in it; the calendar is
+        # opened on the due date's own month either way.
+        due = self.today + timedelta(days=3)
         RecurringTransaction.objects.create(
             user=self.user, transaction_type='LOAN', amount=D('17000'), base_amount=D('17000'), currency='₹', account=self.bank,
             loan=self.loan, frequency='MONTHLY', start_date=due, description='Loan EMI: Home Loan')
         page = self.new_page(self.user)
-        self.open(page, reverse('home'))
-        page.wait_for_timeout(1200)
-        self.assertIn('Loan EMI: Home Loan', page.inner_text('body'))
-        self.open(page, reverse('calendar'))
+        if (due.year, due.month) == (self.today.year, self.today.month):
+            self.open(page, reverse('home'))
+            page.wait_for_timeout(1200)
+            self.assertIn('Loan EMI: Home Loan', page.inner_text('body'))
+        self.open(page, reverse('calendar-month', args=[due.year, due.month]))
         self.assertIn('Home Loan', page.inner_text('body'))
 
     def test_net_worth_counts_what_is_owed_on_the_loan_on_the_accounts_page_and_the_dashboard(self):

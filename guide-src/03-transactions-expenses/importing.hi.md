@@ -55,7 +55,7 @@ PDF चुनने पर TrackMyRupee उसकी हेडिंग पं�
 
 ## 4. आने वाला पैसा
 
-**Also import money coming in as income** चालू करें तो ऐसी हर पंक्ति आय की प्रविष्टि बन जाती है, जिसका स्रोत विवरण से अनुमानित होता है (*salary* यानी Salary, *interest* यानी Investment Returns, *refund* यानी Refund / Reimbursement, *cashback* यानी Cashback & Rewards, बाकी Other)। हर पंक्ति पर स्रोत बदल सकते हैं। आपके अपने खाते से आया पैसा आय नहीं, ट्रांसफ़र है।
+अपलोड स्क्रीन पर Preview बटन के ऊपर **Also import money coming in as income** चालू करें तो ऐसी हर पंक्ति आय की प्रविष्टि बन जाती है, जिसका स्रोत विवरण से अनुमानित होता है (*salary* यानी Salary, *interest* यानी Investment Returns, *refund* यानी Refund / Reimbursement, *cashback* यानी Cashback & Rewards, बाकी Other)। हर पंक्ति पर स्रोत बदल सकते हैं। आपके अपने खाते से आया पैसा आय नहीं, ट्रांसफ़र है।
 
 ## 5. दोहरी प्रविष्टि नहीं
 
