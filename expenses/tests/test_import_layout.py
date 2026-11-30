@@ -22,7 +22,8 @@ class ClassifyHeaderTests(SimpleTestCase):
             'Deposit Amt.': 'credit', 'Credit': 'credit', 'Cr': 'credit', 'Money In': 'credit',
             'Closing Balance': 'balance', 'Balance': 'balance', 'Running Balance': 'balance',
             'Chq./Ref.No.': 'reference', 'UTR No': 'reference', 'Transaction ID': 'reference',
-            'Transaction Type': 'type', 'Dr/Cr': 'type', 'Debit/Credit': 'type',
+            'Transaction Type': 'type', 'Dr/Cr': 'type', 'Debit/Credit': 'type', 'Income/Expense': 'type',
+            'Period': 'date',
             'Category': 'category', 'Tag': 'category', 'Type': 'category',
         }
         for header, role in expected.items():
@@ -118,6 +119,21 @@ class DirectionTests(SimpleTestCase):
             ['Date', 'Narration', 'Withdrawal Amt.', 'Deposit Amt.'],
             ['01/10/2026', 'Zomato', '350', ''], ['02/10/2026', 'Salary', '', '50000']])
         self.assertEqual((directions, notes), ([DEBIT, CREDIT], []))
+
+    def test_a_money_manager_export_reads_income_and_expense_from_its_own_column(self):
+        """The Money Manager app: 'Period' is the date, 'Income/Expense' says which way, 'Note' describes it."""
+        import datetime
+        header = ['Period', 'Accounts', 'Category', 'Subcategory', 'Note', 'INR', 'Income/Expense', 'Tag', 'Description',
+                  'Amount', 'Currency', 'Accounts']
+        rows = [header,
+                [datetime.datetime(2026, 12, 1, 19, 25), 'Bank Accounts', 'Salary', None, 'Salary', 116071, 'Income', None, None, 116071, 'INR', 116071],
+                [datetime.datetime(2026, 11, 26, 13, 12), 'Bank Accounts', 'Food', None, 'Pizza', 453, 'Exp.', None, None, 453, 'INR', 453]]
+        layout = detect_layout(rows)
+        self.assertEqual(layout.columns, {'date': 0, 'category': 2, 'description': 4, 'type': 6, 'amount': 9})
+        parsed = parse_rows(rows, layout, True)
+        assign_directions(parsed)
+        self.assertEqual([(r.direction, r.amount, r.description, r.error) for r in parsed],
+                         [(CREDIT, D('116071'), 'Salary', None), (DEBIT, D('453'), 'Pizza', None)])
 
     def test_a_dr_cr_column(self):
         directions, _ = self.directions([

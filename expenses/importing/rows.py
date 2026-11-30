@@ -22,8 +22,8 @@ from .values import MAX_AMOUNT, parse_amount, parse_date
 DEBIT, CREDIT = 'debit', 'credit'
 _TOLERANCE = Decimal('0.01')
 
-_DEBIT_WORDS = {'DR', 'D', 'DEBIT', 'WITHDRAWAL', 'W', 'PAID', 'OUT', 'DEBITED'}
-_CREDIT_WORDS = {'CR', 'C', 'CREDIT', 'DEPOSIT', 'RECEIVED', 'IN', 'CREDITED'}
+_DEBIT_WORDS = {'DR', 'D', 'DEBIT', 'WITHDRAWAL', 'W', 'PAID', 'OUT', 'DEBITED', 'EXP', 'EXPENSE', 'EXPENSES'}
+_CREDIT_WORDS = {'CR', 'C', 'CREDIT', 'DEPOSIT', 'RECEIVED', 'IN', 'CREDITED', 'INCOME'}
 _CREDIT_NARRATION = re.compile(
     r'(?i)\b(salary|payroll|stipend|interest|int\.?\s?pd|refund|reversal|cashback|cash back|dividend|received|'
     r'deposit|credited|bonus|reimburse\w*)\b')
