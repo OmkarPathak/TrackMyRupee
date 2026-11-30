@@ -11,11 +11,12 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from ..importing import ImportFileError, ImportOptions, TooManyRows, analyse, file_digest
+from ..importing.categories import plan_room, split_by_plan
 from ..importing.layout import ROLES, column_label
 from ..importing.service import CREDIT_ROW, DONE, DUPLICATE, ERROR, EXCLUDED, INCOME, LIMIT, NEW, POSSIBLE, TRANSFER
 from ..importing.locks import is_locked
 from ..importing.undo import UndoBusy, remaining_expenses, undo_batch
-from ..models import Account, ImportBatch, Income
+from ..models import Account, Category, ImportBatch, Income
 
 __all__ = ['upload_preview_view', 'import_history_view', 'import_undo_view', 'import_report_view']
 
@@ -105,7 +106,14 @@ def upload_preview_view(request):
     roles, column_choices = _column_roles(layout, options)
     decisions = analysis.decisions
     shown = decisions[:MAX_PREVIEW_ROWS]
+    # Categories the file names that the person does not have yet: they are created, and the plan decides which of them
+    # can be picked, so say which ones will be locked before anything is imported.
+    new_names = [name for name, _rows in analysis.new_categories]
+    categories_usable, categories_locked = split_by_plan(
+        request.user, Category.objects.filter(user=request.user).count(), new_names)
     return panel(
+        new_categories=analysis.new_categories, categories_usable=categories_usable, categories_locked=categories_locked,
+        category_cap=plan_room(request.user, 0)[0],
         analysis=analysis, upload=upload, rows=shown, truncated=len(decisions) - len(shown),
         ticked=analysis.count(NEW) + analysis.count(TRANSFER) + analysis.count(INCOME),
         income_choices=Income.SOURCE_TYPE_CHOICES,

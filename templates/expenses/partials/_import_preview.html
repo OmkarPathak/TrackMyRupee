@@ -22,6 +22,17 @@
         <div class="alert alert-info border-0 small" id="import-money-in-hint"><i class="bi bi-info-circle me-2"></i>{% trans "Rows marked Money in will be left out. To bring them in as income, turn on “Also import money coming in as income” above." %}</div>
         {% endif %}
 
+        {% if new_categories %}
+        <div class="alert alert-info border-0 small" id="import-new-categories">
+            <i class="bi bi-tags me-2"></i>{% blocktrans count n=new_categories|length %}{{ n }} category from the file is not in your list yet and will be added: {% plural %}{{ n }} categories from the file are not in your list yet and will be added: {% endblocktrans %}<strong>{% for item in new_categories|slice:":12" %}{{ item.0 }}{% if not forloop.last %}, {% endif %}{% endfor %}</strong>{% if new_categories|length > 12 %} {% blocktrans with more=new_categories|length|add:"-12" %}and {{ more }} more{% endblocktrans %}{% endif %}.
+        </div>
+        {% endif %}
+        {% if categories_locked %}
+        <div class="alert alert-warning border-0 small" id="import-locked-categories">
+            <i class="bi bi-lock me-2"></i>{% blocktrans with cap=category_cap count n=categories_locked|length %}Your plan lets you pick from {{ cap }} categories, so this one will be added but locked until you upgrade or remove another category: {% plural %}Your plan lets you pick from {{ cap }} categories, so these {{ n }} will be added but locked until you upgrade or remove other categories: {% endblocktrans %}<strong>{{ categories_locked|join:", " }}</strong>. {% trans "Expenses in a locked category are still imported and counted; you just cannot choose it on a new expense or set a budget on it." %}
+        </div>
+        {% endif %}
+
         <div class="row g-2 mb-3 text-center">
             <div class="col-6 col-md"><div class="p-2 rounded bg-success bg-opacity-10"><div class="small text-success">{% trans "New" %}</div><div class="h5 mb-0 fw-bold text-success">{{ counts.new }}</div></div></div>
             <div class="col-6 col-md"><div class="p-2 rounded bg-warning bg-opacity-10"><div class="small text-warning">{% trans "Duplicates" %}</div><div class="h5 mb-0 fw-bold text-warning">{{ counts.duplicate }}</div></div></div>
