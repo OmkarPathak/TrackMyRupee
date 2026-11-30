@@ -15,6 +15,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from ..models import Account, Category, Expense, ImportBatch, Income, Transfer, get_exchange_rate
+from .categories import CategoryMatcher, create_categories, split_by_plan
 from .commit import clear_caches_after_import, save_batch, save_income_batch
 from .layout import Layout, apply_overrides, data_rows, detect_layout
 from .matching import (DATE_WINDOW_DAYS, Candidate, account_names, best_match, find_transfer_target, guess_income_type,
@@ -79,6 +80,7 @@ class Analysis:
     day_first: Optional[bool]
     file_hash: str
     resume: Optional[ImportBatch] = None
+    new_categories: List[tuple] = field(default_factory=list)      # (name, rows) of categories this import creates
 
     def count(self, status):
         return sum(1 for d in self.decisions if d.status == status)
@@ -287,6 +289,7 @@ def analyse(*, user, uploaded_file, file_name, account, currency, predict_catego
 
     history_map = _history_map(user)
     category_names = list(Category.objects.filter(user=user).values_list('name', flat=True))
+    matcher = CategoryMatcher(category_names)
 
     base_currency = user.profile.currency
     exchange_rate = Decimal('1.0') if currency == base_currency else get_exchange_rate(currency, base_currency)
@@ -345,7 +348,7 @@ def analyse(*, user, uploaded_file, file_name, account, currency, predict_catego
                 decisions.append(RowDecision(row, CREDIT_ROW, _("Money coming in, not spending")))
             continue
 
-        category = (row.category or predict_category(
+        category = (matcher.resolve(row.category) or predict_category(
             row.description, user=user, history_map=history_map, categories=category_names) or 'Other')[:255]
 
         key, duplicate = expenses.judge(row, currency)
@@ -406,8 +409,9 @@ def analyse(*, user, uploaded_file, file_name, account, currency, predict_catego
         expense._row_idx = row.number
         decisions.append(RowDecision(row, NEW, '', category, expense))
 
+    new_categories = matcher.new_names_by_use(d.category for d in decisions if d.status == NEW)
     return Analysis(decisions=decisions, notes=notes, sheets=infos, day_first=day_first, file_hash=digest,
-                    resume=resume)
+                    resume=resume, new_categories=new_categories)
 
 
 def new_summary(currency):
@@ -415,6 +419,8 @@ def new_summary(currency):
         'total_rows': 0,
         'created_count': 0,
         'income_count': 0,                  # money in, recorded as income
+        'categories_created': [],           # names of categories this import added to the person's list
+        'categories_locked': [],            # of those, the ones their plan does not let them pick yet
         'transfer_count': 0,                # transfers between own accounts recorded
         'duplicate_count': 0,
         'possible_skipped': 0,              # looked like something already there, and nobody said to import it
@@ -506,6 +512,12 @@ def commit(analysis: Analysis, *, user, account, currency, file_name, resume=Non
                                            file_hash=analysis.file_hash, currency=currency,
                                            status=ImportBatch.IMPORTING)
         started_here = True
+
+    if batch and to_write and analysis.new_categories:
+        existing_count = Category.objects.filter(user=user).count()
+        names = [name for name, _rows in analysis.new_categories]
+        summary['categories_created'] = create_categories(user, names)
+        _usable, summary['categories_locked'] = split_by_plan(user, existing_count, summary['categories_created'])
 
     attempted = 0
     if batch and pending:

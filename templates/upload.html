@@ -57,7 +57,17 @@
                         </div>
                     </div>
                     {% endif %}
-                    {% if results.transfer_count %}
+                    {% if results.categories_created %}
+                <div class="mt-3 alert alert-info border-0 small mb-0" id="import-categories-created">
+                    <i class="bi bi-tags me-2"></i>{% blocktrans count n=results.categories_created|length %}{{ n }} new category was added to your list: {% plural %}{{ n }} new categories were added to your list: {% endblocktrans %}<strong>{{ results.categories_created|join:", " }}</strong>.
+                </div>
+                {% endif %}
+                {% if results.categories_locked %}
+                <div class="mt-3 alert alert-warning border-0 small mb-0" id="import-categories-locked">
+                    <i class="bi bi-lock me-2"></i>{% blocktrans count n=results.categories_locked|length %}This category is locked on your plan, so you cannot pick it on a new expense or set a budget on it until you upgrade or remove another category: {% plural %}These {{ n }} categories are locked on your plan, so you cannot pick them on a new expense or set a budget on them until you upgrade or remove other categories: {% endblocktrans %}<strong>{{ results.categories_locked|join:", " }}</strong>. {% trans "The expenses in them were still imported and are counted everywhere." %}
+                </div>
+                {% endif %}
+                {% if results.transfer_count %}
                     <div class="col-6 col-md-3" id="import-transfer-tile">
                         <div class="p-3 bg-success bg-opacity-10 rounded shadow-sm text-center">
                             <div class="small text-success">{% trans "Transfers recorded" %}</div>

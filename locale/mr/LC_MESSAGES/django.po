@@ -25034,3 +25034,72 @@ msgstr "पैसे निघाल्यावर तिची बंद क�
 #: maturity card
 msgid "Close deposit"
 msgstr "ठेव बंद करा"
+
+#: import preview and summary
+msgid "Rows marked Money in will be left out. To bring them in as income, turn on “Also import money coming in as income” above."
+msgstr "‘येणारे पैसे’ असे चिन्हांकित ओळी वगळल्या जातील. त्या उत्पन्न म्हणून आणण्यासाठी वर “येणारे पैसे देखील उत्पन्न म्हणून इम्पोर्ट करा” चालू करा."
+
+#: import preview and summary
+#, python-format
+msgid "%(n)s category from the file is not in your list yet and will be added: "
+msgid_plural "%(n)s categories from the file are not in your list yet and will be added: "
+msgstr[0] "फाइलमधील %(n)s श्रेणी अजून तुमच्या यादीत नाही आणि ती जोडली जाईल: "
+msgstr[1] "फाइलमधील %(n)s श्रेणी अजून तुमच्या यादीत नाहीत आणि त्या जोडल्या जातील: "
+
+#: import preview and summary
+#, python-format
+msgid "and %(more)s more"
+msgstr "आणि %(more)s आणखी"
+
+#: import preview and summary
+#, python-format
+msgid "Your plan lets you pick from %(cap)s categories, so this one will be added but locked until you upgrade or remove another category: "
+msgid_plural "Your plan lets you pick from %(cap)s categories, so these %(n)s will be added but locked until you upgrade or remove other categories: "
+msgstr[0] "तुमचा प्लॅन %(cap)s श्रेणींमधून निवडू देतो, त्यामुळे ही श्रेणी जोडली जाईल पण अपग्रेड करेपर्यंत किंवा दुसरी श्रेणी काढेपर्यंत लॉक राहील: "
+msgstr[1] "तुमचा प्लॅन %(cap)s श्रेणींमधून निवडू देतो, त्यामुळे या %(n)s श्रेणी जोडल्या जातील पण अपग्रेड करेपर्यंत किंवा इतर श्रेणी काढेपर्यंत लॉक राहतील: "
+
+#: import preview and summary
+msgid "Expenses in a locked category are still imported and counted; you just cannot choose it on a new expense or set a budget on it."
+msgstr "लॉक केलेल्या श्रेणीतील खर्च तरीही इम्पोर्ट होतात आणि मोजले जातात; फक्त नवीन खर्चात तुम्ही ती निवडू शकत नाही किंवा तिच्यावर बजेट ठरवू शकत नाही."
+
+#: import preview and summary
+msgid "Expenses created"
+msgstr "तयार केलेले खर्च"
+
+#: import preview and summary
+msgid "Income created"
+msgstr "तयार केलेले उत्पन्न"
+
+#: import preview and summary
+#, python-format
+msgid "%(n)s new category was added to your list: "
+msgid_plural "%(n)s new categories were added to your list: "
+msgstr[0] "%(n)s नवीन श्रेणी तुमच्या यादीत जोडली गेली: "
+msgstr[1] "%(n)s नवीन श्रेणी तुमच्या यादीत जोडल्या गेल्या: "
+
+#: import preview and summary
+#, python-format
+msgid "This category is locked on your plan, so you cannot pick it on a new expense or set a budget on it until you upgrade or remove another category: "
+msgid_plural "These %(n)s categories are locked on your plan, so you cannot pick them on a new expense or set a budget on them until you upgrade or remove other categories: "
+msgstr[0] "ही श्रेणी तुमच्या प्लॅनमध्ये लॉक आहे, त्यामुळे अपग्रेड करेपर्यंत किंवा दुसरी श्रेणी काढेपर्यंत तुम्ही ती नवीन खर्चात निवडू शकत नाही किंवा तिच्यावर बजेट ठरवू शकत नाही: "
+msgstr[1] "या %(n)s श्रेणी तुमच्या प्लॅनमध्ये लॉक आहेत, त्यामुळे अपग्रेड करेपर्यंत किंवा इतर श्रेणी काढेपर्यंत तुम्ही त्या नवीन खर्चात निवडू शकत नाही किंवा त्यांच्यावर बजेट ठरवू शकत नाही: "
+
+#: import preview and summary
+msgid "The expenses in them were still imported and are counted everywhere."
+msgstr "त्यांतील खर्च तरीही इम्पोर्ट झाले आहेत आणि सर्वत्र मोजले जातात."
+
+#: import preview and summary
+msgid "Transfers recorded"
+msgstr "नोंदवलेले हस्तांतरण"
+
+#: import preview and summary
+msgid "To bring them in as income, upload the file again with “Also import money coming in as income” turned on. Rows you already have are skipped as duplicates."
+msgstr "त्या उत्पन्न म्हणून आणण्यासाठी “येणारे पैसे देखील उत्पन्न म्हणून इम्पोर्ट करा” चालू करून फाइल पुन्हा अपलोड करा. तुमच्याकडे आधीच असलेल्या ओळी डुप्लिकेट म्हणून वगळल्या जातात."
+
+#: import preview and summary
+msgid "Total spending imported"
+msgstr "इम्पोर्ट केलेला एकूण खर्च"
+
+#: import preview and summary
+msgid "Salary, interest, refunds and the like. Each row gets a source you can change. Money moved from your own accounts is recorded as a transfer instead. Leave it off to import spending only."
+msgstr "पगार, व्याज, रिफंड आणि तत्सम. प्रत्येक ओळीला एक स्रोत मिळतो जो तुम्ही बदलू शकता. तुमच्या स्वतःच्या खात्यांमधून आलेले पैसे त्याऐवजी ट्रान्सफर म्हणून नोंदवले जातात. फक्त खर्च इम्पोर्ट करण्यासाठी हे बंद ठेवा."
