@@ -205,6 +205,67 @@ class FinancialService:
         cumulative_history.reverse()
         return cumulative_history
 
+    # A past month's snapshot stands for the month's end only if it was taken in the last days of that month
+    SNAPSHOT_MONTH_END_SLACK_DAYS = 5
+
+    @staticmethod
+    def get_net_worth_trend(user, current_net_worth, months=6):
+        """The net worth at the end of each of the last N months, oldest first, the last being today's figure.
+
+        A month's value is the nightly snapshot taken at its end, which is the figure the person actually had then. Where
+        there is none (a new user, or a month the nightly job missed) it is the value worked back from today's net
+        worth, as get_cumulative_net_worth_history does, so the line is always complete."""
+        worked_back = FinancialService.get_cumulative_net_worth_history(user, current_net_worth, months)
+        if months < 2:
+            return worked_back
+
+        history = FinancialService.get_monthly_history(user, months)
+        month_starts = [m['month'] for m in history]
+        if len(month_starts) != len(worked_back):
+            return worked_back
+        at_month_end = FinancialService.month_end_net_worths(user, month_starts[:-1])   # the current month is today's figure
+        trend = list(worked_back)
+        for i, start in enumerate(month_starts[:-1]):
+            if (start.year, start.month) in at_month_end:
+                trend[i] = float(at_month_end[(start.year, start.month)])
+        return trend
+
+    @staticmethod
+    def month_end_net_worths(user, month_starts):
+        """{(year, month): net worth} for those past months that have a snapshot taken at their end (see
+        SNAPSHOT_MONTH_END_SLACK_DAYS). One query. Months without one are left out."""
+        from .models import NetWorthSnapshot
+
+        month_starts = sorted(month_starts)
+        if not month_starts:
+            return {}
+        last_start = month_starts[-1]
+        after_last = (last_start.replace(day=28) + timedelta(days=4)).replace(day=1)
+        last_of_month = {}
+        rows = (NetWorthSnapshot.objects.filter(user=user, as_of_date__gte=month_starts[0], as_of_date__lt=after_last)
+                .order_by('as_of_date').values_list('as_of_date', 'total_net_worth'))
+        for day, value in rows:
+            last_of_month[(day.year, day.month)] = (day, value)             # ascending: the month's last one wins
+        slack = timedelta(days=FinancialService.SNAPSHOT_MONTH_END_SLACK_DAYS)
+        found = {}
+        for start in month_starts:
+            hit = last_of_month.get((start.year, start.month))
+            if not hit:
+                continue
+            day, value = hit
+            month_end = (start.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+            if month_end - day <= slack:
+                found[(start.year, start.month)] = Decimal(str(value))
+        return found
+
+    @staticmethod
+    def net_worth_at_last_month_end(user, today=None):
+        """The snapshot of last month's end, or None when there is no usable one."""
+        today = today or timezone.localdate()
+        previous = (today.replace(day=1) - timedelta(days=1)).replace(day=1)
+        return FinancialService.month_end_net_worths(user, [previous]).get((previous.year, previous.month))
+
+
 class LoanService:
     @staticmethod
     def calculate_emi(principal, annual_rate, months):

@@ -5,7 +5,7 @@
     {{ nw.net_worth|compact_money:currency_symbol|translate_digits }}
 </div>
 <div class="bento-metric-delta">
-    {% trans "this month" as this_month %}{% bento_delta nw.net_worth_change nw.net_worth_percent this_month currency_symbol 'up' %}
+    {% trans "this month" as this_month %}{% bento_delta nw.net_worth_moved nw.net_worth_moved_percent this_month currency_symbol 'up' %}
 </div>
 <div class="bento-available-cash" id="nw-available-cash"
      title="{% trans 'Money in your cash and bank accounts that you can spend today. Deposits, investments and accounts you set aside are not counted.' %}">

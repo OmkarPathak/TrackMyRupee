@@ -167,6 +167,7 @@ class NegativeAmountTests(Base):
         html = render_to_string('expenses/partials/_dashboard_networth.html', {
             'currency_symbol': '₹',
             'nw': {'net_worth': D('-250000'), 'net_worth_change': D('-10000'), 'net_worth_percent': D('-3.8'),
+                   'net_worth_moved': D('-10000'), 'net_worth_moved_percent': D('-3.8'),
                    'net_worth_trend': [], 'net_worth_labels': []},
         })
         text = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', html))
