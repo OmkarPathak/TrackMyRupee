@@ -979,10 +979,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-no-double-entries" class="md-nav__link">
+  <a href="#5-categories" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. No double entries
+        5. Categories
       
     </span>
   </a>
@@ -990,10 +990,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-long-files-and-dropped-connections" class="md-nav__link">
+  <a href="#6-no-double-entries" class="md-nav__link">
     <span class="md-ellipsis">
       
-        6. Long files and dropped connections
+        6. No double entries
       
     </span>
   </a>
@@ -1001,10 +1001,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#7-history-and-undo" class="md-nav__link">
+  <a href="#7-long-files-and-dropped-connections" class="md-nav__link">
     <span class="md-ellipsis">
       
-        7. History and undo
+        7. Long files and dropped connections
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-history-and-undo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. History and undo
       
     </span>
   </a>
@@ -1617,10 +1628,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-no-double-entries" class="md-nav__link">
+  <a href="#5-categories" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. No double entries
+        5. Categories
       
     </span>
   </a>
@@ -1628,10 +1639,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-long-files-and-dropped-connections" class="md-nav__link">
+  <a href="#6-no-double-entries" class="md-nav__link">
     <span class="md-ellipsis">
       
-        6. Long files and dropped connections
+        6. No double entries
       
     </span>
   </a>
@@ -1639,10 +1650,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#7-history-and-undo" class="md-nav__link">
+  <a href="#7-long-files-and-dropped-connections" class="md-nav__link">
     <span class="md-ellipsis">
       
-        7. History and undo
+        7. Long files and dropped connections
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-history-and-undo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. History and undo
       
     </span>
   </a>
@@ -1705,7 +1727,7 @@
 </tbody>
 </table>
 <p>A file can be up to 5 MB and 5,000 rows. Split a bigger one.</p>
-<p>Choose the <strong>account</strong> the transactions belong to and the <strong>currency</strong> of the amounts, then pick the file.</p>
+<p>Choose the <strong>account</strong> the transactions belong to and the <strong>currency</strong> of the amounts, then pick the file. An export from an expense-tracking app such as Money Manager works too: its Income/Expense column says which rows are spending and which are income.</p>
 <h3 id="pdf-statements">PDF statements<a class="headerlink" href="#pdf-statements" title="Permanent link">&para;</a></h3>
 <p>When you choose a PDF, TrackMyRupee finds the table by its heading row (Date, Narration, Withdrawal, Deposit, Balance and the like), turns it into a CSV in the file box, and carries on as for a spreadsheet. If the PDF is password protected you are asked for the password; it stays on your device.</p>
 <p>This works for statements with a real text table, which is how most banks produce them. A scanned or photographed statement cannot be read. In that case, download the statement as CSV or Excel from your bank. PDF layouts differ more than spreadsheets do, so check the preview carefully.</p>
@@ -1752,13 +1774,21 @@
 <h2 id="3-how-money-in-and-out-is-told-apart">3. How money in and out is told apart<a class="headerlink" href="#3-how-money-in-and-out-is-told-apart" title="Permanent link">&para;</a></h2>
 <p>In this order: separate debit and credit columns, a Dr/Cr column or <em>Dr</em>/<em>Cr</em> after the amount, the running <strong>Balance</strong> column, and last the amounts themselves. With a single signed Amount column and nothing else to go on, words such as <em>salary</em> and <em>refund</em> in the description are used, and you are told when an assumption was needed.</p>
 <h2 id="4-money-coming-in">4. Money coming in<a class="headerlink" href="#4-money-coming-in" title="Permanent link">&para;</a></h2>
-<p>On the upload screen, above the Preview button, switch on <strong>Also import money coming in as income</strong> and every such row becomes an income entry, with a source guessed from the narration (<em>salary</em> is Salary, <em>interest</em> is Investment Returns, <em>refund</em> is Refund / Reimbursement, <em>cashback</em> is Cashback &amp; Rewards, anything else is Other). You can change the source on each row. Money that came from one of your own accounts is a transfer, not income.</p>
-<h2 id="5-no-double-entries">5. No double entries<a class="headerlink" href="#5-no-double-entries" title="Permanent link">&para;</a></h2>
+<p>On the upload screen, above the Preview button, switch on <strong>Also import money coming in as income</strong> and every such row becomes an income entry, with a source guessed from the narration (<em>salary</em> is Salary, <em>interest</em> is Investment Returns, <em>refund</em> is Refund / Reimbursement, <em>cashback</em> is Cashback &amp; Rewards, anything else is Other). You can change the source on each row. Money that came from one of your own accounts is a transfer, not income. The switch works whether you preview or import without a preview, and turning it on or off while a preview is open refreshes the preview. The result page counts expenses and income separately.</p>
+<h2 id="5-categories">5. Categories<a class="headerlink" href="#5-categories" title="Permanent link">&para;</a></h2>
+<p>If the file has a category column, each row keeps its category.</p>
+<ul>
+<li>A category you already have is matched, ignoring capital letters and emoji, so <em>🍜 Food</em> goes into your existing <em>Food</em>.</li>
+<li>A category you do not have yet is added to your list, without the emoji, so it appears when you add an expense and you can set a budget on it. The preview lists them before you import, and the result page lists them after.</li>
+<li>Your plan decides how many categories you can use (Free 5, Plus 15, Pro no limit). Categories beyond that are still added, most used first so the ones you use most stay usable, but the rest are <strong>locked</strong>: you cannot pick them on a new expense or set a budget on them until you upgrade or remove another category. The preview and the result name every locked category, and the expenses in them are still imported and counted everywhere.</li>
+<li>A file with no category column, or a row with no category, gets the category TrackMyRupee guesses from the description, as before.</li>
+</ul>
+<h2 id="6-no-double-entries">6. No double entries<a class="headerlink" href="#6-no-double-entries" title="Permanent link">&para;</a></h2>
 <p>Importing the same file twice adds nothing. Identical rows inside one file are kept: two ₹50 teas on one day are two payments. A repeated reference or UTR number is treated as one transaction listed twice.</p>
 <hr />
-<h2 id="6-long-files-and-dropped-connections">6. Long files and dropped connections<a class="headerlink" href="#6-long-files-and-dropped-connections" title="Permanent link">&para;</a></h2>
+<h2 id="7-long-files-and-dropped-connections">7. Long files and dropped connections<a class="headerlink" href="#7-long-files-and-dropped-connections" title="Permanent link">&para;</a></h2>
 <p>Large imports are written in batches and stop starting new work after about 25 seconds. If that happens, or the connection drops, the import shows as <strong>Not finished</strong> in History. Choose the same file again and import it: it carries on where it stopped and writes nothing twice. Only one import runs at a time per person.</p>
-<h2 id="7-history-and-undo">7. History and undo<a class="headerlink" href="#7-history-and-undo" title="Permanent link">&para;</a></h2>
+<h2 id="8-history-and-undo">8. History and undo<a class="headerlink" href="#8-history-and-undo" title="Permanent link">&para;</a></h2>
 <p><strong>Settings → Import → History</strong> lists every import. <strong>Undo</strong> removes what it created and puts your balance back, as if you had deleted each row yourself. You can import the same file again afterwards. Rows that were not imported, with the reason for each, can be downloaded as a CSV.</p>
 <hr />
 <h2 id="tips">Tips<a class="headerlink" href="#tips" title="Permanent link">&para;</a></h2>
