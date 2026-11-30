@@ -2,6 +2,7 @@ from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
+from expenses import net_worth_retention
 from expenses.ledger_read_service import LedgerReadService
 from expenses.models import NetWorthSnapshot
 
@@ -13,6 +14,10 @@ class Command(BaseCommand):
         parser.add_argument(
             '--chunk-size', type=int, default=100,
             help='Process users in batches of this size to avoid loading all users into memory.',
+        )
+        parser.add_argument(
+            '--no-prune', action='store_true',
+            help='Do not remove old daily snapshots afterwards (see prune_net_worth_snapshots).',
         )
 
     def handle(self, *args, **options):
@@ -75,3 +80,12 @@ class Command(BaseCommand):
                 f"Failed: {snapshots_failed}."
             )
         )
+
+        if not options.get('no_prune'):
+            # Housekeeping must never fail the capture that already succeeded.
+            try:
+                removed = net_worth_retention.prune(today)
+                if removed:
+                    self.stdout.write(f"Removed {removed} old daily snapshots (kept the last of each older month).")
+            except Exception as e:
+                self.stdout.write(self.style.ERROR(f"Could not remove old snapshots: {e}"))

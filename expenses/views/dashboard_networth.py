@@ -28,7 +28,8 @@ from ..savings import monthly_parts, savings_for_period
 from ..services import FinancialService, LoanService
 
 # What the page's context holds for a Net Worth card that is already worked out (tests and templates read these)
-NET_WORTH_KEYS = ('net_worth', 'net_worth_change', 'net_worth_percent', 'net_worth_trend', 'net_worth_labels',
+NET_WORTH_KEYS = ('net_worth', 'net_worth_change', 'net_worth_percent', 'net_worth_moved', 'net_worth_moved_percent',
+                  'net_worth_trend', 'net_worth_labels',
                   'forecast_index_start', 'asset_allocation', 'net_worth_before_liabilities', 'available_cash')
 
 NETWORTH_CACHE_SECONDS = 4 * 3600      # like the page's own cache; any change to a transaction or account retires it
@@ -85,7 +86,20 @@ def net_worth_card(user, *, currency_symbol, accounts=None, ledger_result=None, 
     elif start_net_worth == 0 and net_worth_change > 0:
         net_worth_percent = Decimal('100.0')
 
-    net_worth_trend = FinancialService.get_cumulative_net_worth_history(user, net_worth, 6)
+    # What the headline shows: how far net worth has moved since the end of last month, from that night's snapshot, so it
+    # agrees with the line below it. With no usable snapshot it is the month's savings, as before.
+    net_worth_moved, net_worth_moved_percent = net_worth_change, net_worth_percent
+    last_month_end = FinancialService.net_worth_at_last_month_end(user)
+    if last_month_end is not None:
+        net_worth_moved = net_worth - last_month_end
+        if last_month_end > 0:
+            net_worth_moved_percent = (net_worth_moved / last_month_end * 100).quantize(Decimal('0.1'))
+        elif last_month_end == 0 and net_worth_moved > 0:
+            net_worth_moved_percent = Decimal('100.0')
+        else:
+            net_worth_moved_percent = Decimal('0.00')
+
+    net_worth_trend = FinancialService.get_net_worth_trend(user, net_worth, 6)
     history = FinancialService.get_monthly_history(user, 6)
     net_worth_labels = [date_format(m['month'], 'M Y') for m in history]
 
@@ -146,6 +160,8 @@ def net_worth_card(user, *, currency_symbol, accounts=None, ledger_result=None, 
         'net_worth': net_worth,
         'net_worth_change': net_worth_change,
         'net_worth_percent': net_worth_percent,
+        'net_worth_moved': net_worth_moved,
+        'net_worth_moved_percent': net_worth_moved_percent,
         'net_worth_trend': net_worth_trend,
         'net_worth_labels': net_worth_labels,
         'forecast_index_start': forecast_index_start,
@@ -158,9 +174,10 @@ def net_worth_card(user, *, currency_symbol, accounts=None, ledger_result=None, 
 
 
 def cached_net_worth_card(user_id):
-    """The cached figures for the language being served, or None."""
+    """The cached figures for the language being served, or None. An entry cached before the card had its
+    "moved since last month-end" figure is not used: it is worked out again."""
     nw = cache.get(networth_cache_key(user_id))
-    return nw if nw and nw.get('language') == translation.get_language() else None
+    return nw if nw and nw.get('language') == translation.get_language() and 'net_worth_moved' in nw else None
 
 
 @login_required

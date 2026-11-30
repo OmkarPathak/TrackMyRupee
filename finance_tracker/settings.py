@@ -556,6 +556,8 @@ LEDGER_READ_COMPARE_SAMPLE_RATE = float(os.environ.get('LEDGER_READ_COMPARE_SAMP
 LEDGER_READ_COHORT_PERCENT = max(0, min(100, _env_int('LEDGER_READ_COHORT_PERCENT', 100)))
 LEDGER_READ_COHORT_USER_IDS = _env_int_set('LEDGER_READ_COHORT_USER_IDS')
 LEDGER_READ_EXCLUDE_USER_IDS = _env_int_set('LEDGER_READ_EXCLUDE_USER_IDS')
+# Daily net worth snapshots are kept this many days; older ones keep only the last snapshot of each month.
+NET_WORTH_SNAPSHOT_KEEP_DAILY_DAYS = max(31, _env_int('NET_WORTH_SNAPSHOT_KEEP_DAILY_DAYS', 90))
 NET_WORTH_EXTENDED_MODELS_ENABLED = _env_bool('NET_WORTH_EXTENDED_MODELS_ENABLED', True)
 
 # Family sharing (docs/FAMILY_SHARING.md). Off by default. FAMILY_ENABLED turns it on for everyone;
