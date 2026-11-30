@@ -171,3 +171,26 @@ class ManualBalanceTests(InvariantBase):
         self.bank.refresh_from_db()
         self.assertEqual(self.bank.balance, D('42000.00'))
         self.assertInStep()
+
+
+class ReconciliationTests(InvariantBase):
+    def test_adjusting_to_a_statement_keeps_the_ledger_in_step(self):
+        from django.utils import timezone
+
+        from expenses.reconciliation import record
+        self.expense()
+        record(self.bank, timezone.localdate(), D('77000'), action='adjust')
+        self.bank.refresh_from_db()
+        self.assertEqual(self.bank.balance, D('77000.00'))
+        self.assertInStep()
+
+    def test_adjusting_a_second_time_changes_nothing_more(self):
+        from django.utils import timezone
+
+        from expenses.reconciliation import record
+        today = timezone.localdate()
+        record(self.bank, today, D('90000'), action='adjust')
+        record(self.bank, today, D('90000'), action='adjust')
+        self.bank.refresh_from_db()
+        self.assertEqual(self.bank.balance, D('90000.00'))
+        self.assertInStep()
