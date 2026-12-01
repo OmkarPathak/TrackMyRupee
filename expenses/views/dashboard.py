@@ -87,6 +87,11 @@ def home_view(request):
     """
     Dashboard view with filters and multiple charts.
     """
+    # Someone who chose the Simple dashboard gets the small page (unless they arrived with Detailed filters in the address).
+    from .dashboard_simple import simple_home_view, wants_simple
+    if wants_simple(request):
+        return simple_home_view(request)
+
     # --- ZERO-QUERY WARM LOAD ---
     # 95%+ of dashboard opens (login/PWA) hit this view with no filter params. Cache the
     # fully-built context for 4 hours so repeat loads skip every query below entirely.

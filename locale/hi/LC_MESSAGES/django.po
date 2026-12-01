@@ -25040,3 +25040,263 @@ msgstr "इम्पोर्ट किया गया कुल खर्च"
 #: import preview and summary
 msgid "Salary, interest, refunds and the like. Each row gets a source you can change. Money moved from your own accounts is recorded as a transfer instead. Leave it off to import spending only."
 msgstr "वेतन, ब्याज, रिफ़ंड और ऐसे ही अन्य। हर पंक्ति को एक स्रोत मिलता है जिसे आप बदल सकते हैं। आपके अपने खातों से आया पैसा इसके बजाय ट्रांसफर के रूप में दर्ज होता है। केवल खर्च इम्पोर्ट करने के लिए इसे बंद रखें।"
+
+#: dashboard view setting
+msgid "Simple"
+msgstr "सरल"
+
+#: dashboard view setting
+msgid "Detailed"
+msgstr "विस्तृत"
+
+#: dashboard view setting
+msgid "Simple shows what you need each day. Detailed shows every chart and breakdown."
+msgstr "सरल में वही दिखता है जो आपको हर दिन चाहिए। विस्तृत में हर चार्ट और ब्रेकडाउन दिखता है।"
+
+#: dashboard view setting
+msgid "What you can spend today, what is coming up, and a link to everything else."
+msgstr "आज आप कितना खर्च कर सकते हैं, आगे क्या आने वाला है, और बाकी सब का लिंक।"
+
+#: dashboard view setting
+msgid "Every chart, breakdown and forecast."
+msgstr "हर चार्ट, ब्रेकडाउन और पूर्वानुमान।"
+
+#: dashboard view setting
+msgid "Drawing of the Simple dashboard: one figure for today, three totals, then what is coming up and what you spent"
+msgstr "सरल डैशबोर्ड का चित्र: आज के लिए एक आँकड़ा, तीन कुल, फिर आगे क्या आने वाला है और आपने क्या खर्च किया"
+
+#: dashboard view setting
+msgid "Drawing of the Detailed dashboard: four figures, charts, a breakdown and more cards"
+msgstr "विस्तृत डैशबोर्ड का चित्र: चार आँकड़े, चार्ट, एक ब्रेकडाउन और ज़्यादा कार्ड"
+
+#: dashboard view setting
+msgid "Choose Simple or Detailed."
+msgstr "सरल या विस्तृत चुनें।"
+
+#: simple dashboard
+#, python-format
+msgid "salary cycle %(start)s to %(end)s"
+msgstr "वेतन चक्र %(start)s से %(end)s"
+
+#: simple dashboard
+msgid "Finish setting up"
+msgstr "सेटअप पूरा करें"
+
+#: simple dashboard
+#, python-format
+msgid "%(done)s of %(total)s done"
+msgstr "%(total)s में से %(done)s पूरे"
+
+#: simple dashboard
+#, python-format
+msgid "Your %(year)s in review is ready"
+msgstr "आपका %(year)s का सारांश तैयार है"
+
+#: simple dashboard
+msgid "View it"
+msgstr "देखें"
+
+#: simple dashboard
+msgid "Add your first expense and this page starts working for you."
+msgstr "अपना पहला खर्च जोड़ें और यह पन्ना आपके काम आने लगेगा।"
+
+#: simple dashboard
+msgid "Spent this month"
+msgstr "इस महीने का खर्च"
+
+#: simple dashboard
+msgid "Set a budget and this shows how much is safe to spend each day."
+msgstr "बजट तय करें और यहाँ दिखेगा कि हर दिन कितना खर्च करना सुरक्षित है।"
+
+#: simple dashboard
+msgid "Set a budget"
+msgstr "बजट तय करें"
+
+#: simple dashboard
+msgid "A little ahead of pace"
+msgstr "गति से थोड़ा आगे"
+
+#: simple dashboard
+#, python-format
+msgid "%(amount)s over budget"
+msgstr "बजट से %(amount)s ज़्यादा"
+
+#: simple dashboard
+#, python-format
+msgid "You have used all of your %(budget)s budget, with %(days)s day to go."
+msgid_plural "You have used all of your %(budget)s budget, with %(days)s days to go."
+msgstr[0] "आपने अपना पूरा %(budget)s का बजट इस्तेमाल कर लिया है, %(days)s दिन बाकी है।"
+msgstr[1] "आपने अपना पूरा %(budget)s का बजट इस्तेमाल कर लिया है, %(days)s दिन बाकी हैं।"
+
+#: simple dashboard
+#, python-format
+msgid "%(left)s left of your %(budget)s budget, %(days)s day to go"
+msgid_plural "%(left)s left of your %(budget)s budget, %(days)s days to go"
+msgstr[0] "आपके %(budget)s के बजट में से %(left)s बचे हैं, %(days)s दिन बाकी"
+msgstr[1] "आपके %(budget)s के बजट में से %(left)s बचे हैं, %(days)s दिन बाकी"
+
+#: simple dashboard
+msgid "Budget used"
+msgstr "उपयोग किया गया बजट"
+
+#: simple dashboard
+msgid "Where you would be at an even pace"
+msgstr "बराबर गति पर आप यहाँ होते"
+
+#: simple dashboard
+msgid "See the budget"
+msgstr "बजट देखें"
+
+#: simple dashboard
+msgid "Nothing scheduled in the next 7 days."
+msgstr "अगले 7 दिनों में कुछ तय नहीं है।"
+
+#: simple dashboard
+msgid "Bills and subscriptions"
+msgstr "बिल और सदस्यताएँ"
+
+#: simple dashboard
+msgid "All transactions"
+msgstr "सभी लेन-देन"
+
+#: simple dashboard
+msgid "Your latest transactions will show here."
+msgstr "आपके ताज़ा लेन-देन यहाँ दिखेंगे।"
+
+#: simple dashboard
+msgid "See what you own and owe, and how it moves month by month."
+msgstr "देखें कि आपके पास क्या है और आप पर क्या बकाया है, और यह महीने-दर-महीने कैसे बदलता है।"
+
+#: simple dashboard
+msgid "All goals"
+msgstr "सभी लक्ष्य"
+
+#: simple dashboard
+msgid "Saving for something?"
+msgstr "किसी चीज़ के लिए बचत कर रहे हैं?"
+
+#: simple dashboard
+msgid "Set a goal"
+msgstr "लक्ष्य तय करें"
+
+#: simple dashboard
+msgid "Everything else, one tap away"
+msgstr "बाकी सब, बस एक टैप दूर"
+
+#: simple dashboard
+msgid "Want more charts?"
+msgstr "और चार्ट चाहिए?"
+
+#: simple dashboard
+msgid "Try the Detailed dashboard in Settings"
+msgstr "सेटिंग्स में विस्तृत डैशबोर्ड आज़माएँ"
+
+#: simple dashboard
+msgid "since last month"
+msgstr "पिछले महीने से"
+
+#: simple dashboard
+msgid "Net worth over the last months"
+msgstr "पिछले महीनों में कुल संपत्ति"
+
+#: onboarding dashboard choice
+msgid "Choose your dashboard"
+msgstr "अपना डैशबोर्ड चुनें"
+
+#: onboarding dashboard choice
+msgid "Start simple. You can switch any time in Settings."
+msgstr "सरल से शुरू करें। आप कभी भी सेटिंग्स में बदल सकते हैं।"
+
+#: simple dashboard nudge
+msgid "Too much to look at?"
+msgstr "देखने के लिए बहुत ज़्यादा है?"
+
+#: simple dashboard nudge
+msgid "The Simple dashboard shows just what you need each day. You can switch back in Settings."
+msgstr "सरल डैशबोर्ड में बस वही दिखता है जो आपको हर दिन चाहिए। आप सेटिंग्स में वापस बदल सकते हैं।"
+
+#: simple dashboard nudge
+msgid "Try Simple"
+msgstr "सरल आज़माएँ"
+
+#: profile settings page
+msgid "Who you are and how TrackMyRupee works for you."
+msgstr "आप कौन हैं और TrackMyRupee आपके लिए कैसे काम करता है।"
+
+#: profile settings page
+msgid "About you"
+msgstr "आपके बारे में"
+
+#: profile settings page
+msgid "First name"
+msgstr "पहला नाम"
+
+#: profile settings page
+msgid "Last name"
+msgstr "उपनाम"
+
+#: profile settings page
+msgid "Email, used to sign in and recover your account"
+msgstr "ईमेल, साइन इन करने और अकाउंट वापस पाने के लिए"
+
+#: profile settings page
+msgid "Password"
+msgstr "पासवर्ड"
+
+#: profile settings page
+msgid "Change password"
+msgstr "पासवर्ड बदलें"
+
+#: profile settings page
+msgid "Your money month"
+msgstr "आपका पैसों का महीना"
+
+#: profile settings page
+msgid "Payday"
+msgstr "वेतन का दिन"
+
+#: profile settings page
+msgid "Your month, budgets and dashboard run from this day."
+msgstr "आपका महीना, बजट और डैशबोर्ड इसी दिन से चलते हैं।"
+
+#: profile settings page
+#, python-format
+msgid "Day %(value)s"
+msgstr "दिन %(value)s"
+
+#: profile settings page
+msgid "Off: only the interest part of an EMI counts as spending."
+msgstr "बंद: EMI का सिर्फ़ ब्याज वाला हिस्सा खर्च गिना जाता है।"
+
+#: profile settings page
+msgid "Details"
+msgstr "विवरण"
+
+#: profile settings page
+msgid "Your dashboard"
+msgstr "आपका डैशबोर्ड"
+
+#: profile settings page
+msgid "Reminders"
+msgstr "रिमाइंडर"
+
+#: profile settings page
+msgid "Daily expense reminder"
+msgstr "रोज़ाना खर्च रिमाइंडर"
+
+#: profile settings page
+msgid "Year in review"
+msgstr "साल की समीक्षा"
+
+#: profile settings page
+#, python-format
+msgid "Your %(year)s in review"
+msgstr "%(year)s की आपकी समीक्षा"
+
+#: profile settings page
+msgid "You have unsaved changes"
+msgstr "आपके बदलाव सेव नहीं हुए हैं"
+
+#: profile settings page
+msgid "Save changes"
+msgstr "बदलाव सेव करें"

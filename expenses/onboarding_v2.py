@@ -423,7 +423,10 @@ def mark_onboarding_finished(user) -> Dict[str, Any]:
     profile.onboarding_completed_at = now
     # The first dashboard visit after onboarding offers the app tour (once)
     profile.app_tour_pending = True
-    profile.save(update_fields=['has_seen_tutorial', 'onboarding_completed_at', 'app_tour_pending'])
+    # The last screen offers the Simple or the Detailed dashboard with Simple chosen. Setting it here means someone who
+    # just carries on gets what the screen showed; picking Detailed there changes it (see dashboard_view_update).
+    profile.dashboard_view = profile.SIMPLE_DASHBOARD
+    profile.save(update_fields=['has_seen_tutorial', 'onboarding_completed_at', 'app_tour_pending', 'dashboard_view'])
 
     state.completed_at = now
     state.current_step = 4

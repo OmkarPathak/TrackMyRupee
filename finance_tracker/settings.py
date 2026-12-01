@@ -558,6 +558,8 @@ LEDGER_READ_COHORT_USER_IDS = _env_int_set('LEDGER_READ_COHORT_USER_IDS')
 LEDGER_READ_EXCLUDE_USER_IDS = _env_int_set('LEDGER_READ_EXCLUDE_USER_IDS')
 # Daily net worth snapshots are kept this many days; older ones keep only the last snapshot of each month.
 NET_WORTH_SNAPSHOT_KEEP_DAILY_DAYS = max(31, _env_int('NET_WORTH_SNAPSHOT_KEEP_DAILY_DAYS', 90))
+# A line on the Detailed dashboard offering the Simple one (closed for good once the person closes it or picks Detailed).
+SIMPLE_DASHBOARD_NUDGE_ENABLED = _env_bool('SIMPLE_DASHBOARD_NUDGE_ENABLED', True)
 NET_WORTH_EXTENDED_MODELS_ENABLED = _env_bool('NET_WORTH_EXTENDED_MODELS_ENABLED', True)
 
 # Family sharing (docs/FAMILY_SHARING.md). Off by default. FAMILY_ENABLED turns it on for everyone;

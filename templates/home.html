@@ -887,6 +887,10 @@
 {% include 'components/reminder_optin.html' with variant='card' %}
 {% endif %}
 
+{% if show_simple_nudge %}
+{% include 'components/simple_dashboard_nudge.html' %}
+{% endif %}
+
 <!-- Year in Review Banner -->
 {% if show_year_in_review and user.username != 'demo' %}
 <div id="yir-banner-container"{% if yir_waits_for_reminder %} hidden data-prompt-fallback-for="reminder"{% endif %}>

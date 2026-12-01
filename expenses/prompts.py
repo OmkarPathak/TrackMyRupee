@@ -9,17 +9,19 @@ legal: announcement, then the daily reminder, then the year in review.
     {'cookie': {'choice': 'accepted', 'at': '2026-11-12T09:00:00+00:00', 'version': 'v1.0'},
      'reminder': {'n': 2, 'until': '...'} | {'accepted': True},
      'announcement:12': {'dismissed': '...'},
-     'yir:2026': {'dismissed': '...'}}
+     'yir:2026': {'dismissed': '...'},
+     'simple_nudge': {'dismissed': '...'}}
 """
 from __future__ import annotations
 
 import re
 from datetime import date, datetime, timedelta
 
+from django.conf import settings
 from django.core.cache import cache
 from django.utils import timezone
 
-KEY_PATTERN = re.compile(r'^(cookie|reminder|announcement:\d+|yir:\d{4})$')
+KEY_PATTERN = re.compile(r'^(cookie|reminder|announcement:\d+|yir:\d{4}|simple_nudge)$')
 REMINDER_WAIT_DAYS = (3, 7, 14, 30)        # after the 4th "Not now" the card stays away
 COOKIE_CHOICES = ('accepted', 'declined')
 CONSENT_VERSION = 'v1.0'                   # the privacy policy version the choice was made under
@@ -31,6 +33,18 @@ YIR_LAST = (1, 31)                         # ... to 31 January
 def state_of(profile) -> dict:
     state = getattr(profile, 'prompt_state', None)
     return state if isinstance(state, dict) else {}
+
+
+def dismiss_simple_nudge(profile) -> bool:
+    """Stop offering the Simple dashboard to someone who has chosen the Detailed one themselves (in the first-time setup or
+    in Settings): they have seen the choice and made it. Sets the state on the profile object, for the caller to save
+    with the rest; False when it was already so."""
+    state = state_of(profile)
+    new = apply(state, 'simple_nudge', 'dismiss')
+    if new is None or 'simple_nudge' in state:
+        return False
+    profile.prompt_state = new
+    return True
 
 
 def cookie_choice(profile) -> str:
@@ -121,7 +135,8 @@ def inline_flags(request, *, has_any_data: bool, yir_candidate_year: int | None,
     from .context_processors import pending_announcement
 
     user = request.user
-    flags = {'show_reminder_card': False, 'show_year_in_review': False, 'yir_waits_for_reminder': False}
+    flags = {'show_reminder_card': False, 'show_year_in_review': False, 'yir_waits_for_reminder': False,
+             'show_simple_nudge': False}
     if user.username == 'demo':
         return flags
     profile = user.profile
@@ -139,4 +154,9 @@ def inline_flags(request, *, has_any_data: bool, yir_candidate_year: int | None,
         flags['yir_waits_for_reminder'] = yir_open
     elif yir_open:
         flags['show_year_in_review'] = True
+    # Last in line, and never beside another card: a line offering the Simple dashboard to someone on the Detailed one,
+    # until they close it or switch. (Someone who picked Detailed themselves has it closed already: see dismiss_simple_nudge.)
+    if (getattr(settings, 'SIMPLE_DASHBOARD_NUDGE_ENABLED', True) and profile.dashboard_view == profile.DETAILED_DASHBOARD
+            and 'simple_nudge' not in state and not flags['show_reminder_card'] and not flags['show_year_in_review']):
+        flags['show_simple_nudge'] = True
     return flags

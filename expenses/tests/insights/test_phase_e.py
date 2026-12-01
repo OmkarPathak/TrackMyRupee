@@ -278,7 +278,7 @@ class DigestPrefsAndSettingsTests(InsightBase):
         self.assertIn('id="set-tab-profile"', html)
         self.assertIn('id="set-tab-insights"', html)
         self.assertIn('id="set-pane-insights"', html)
-        self.assertIn('btn-action-primary', html[html.index('Save Changes') - 200:html.index('Save Changes')])
+        self.assertRegex(html, r'class="btn-action-primary" form="profile-form">Save changes')
 
     @ENGINE_ON
     def test_the_settings_form_saves_it_for_pro_and_shows_it_disabled_below_pro(self):

@@ -6,6 +6,7 @@ from django.views.generic import RedirectView, TemplateView
 from . import views, views_payment
 from .insights import views as insight_views
 from .views.dashboard_networth import dashboard_networth
+from .views.dashboard_simple import simple_networth
 from .views.portfolio_summary import portfolio_summary
 from .converters import UUIDOrIntConverter
 
@@ -19,6 +20,7 @@ urlpatterns = [
     path('loan-emi-calculator/', views.LoanEMICalculatorPageView.as_view(), name='loan-emi-calculator'),
     path('dashboard/', views.home_view, name='home'),
     path('dashboard/networth/', dashboard_networth, name='dashboard-networth'),
+    path('dashboard/simple-networth/', simple_networth, name='dashboard-simple-networth'),
     path('accounts/summary/', portfolio_summary, name='portfolio-summary'),
     path('budget/', views.BudgetDashboardView.as_view(), name='budget'),
     path('api/budgets/', views.budgets_page, name='budgets-api'),
@@ -147,6 +149,7 @@ urlpatterns = [
     path('settings/currency/', views.CurrencyUpdateView.as_view(), name='currency-settings'),
     path('settings/language/', views.LanguageUpdateView.as_view(), name='language-settings'),
     path('settings/profile/', views.ProfileUpdateView.as_view(), name='profile-settings'),
+    path('settings/dashboard-view/', views.dashboard_view_update, name='dashboard-view'),
     path('settings/export/', views.DataExportView.as_view(), name='export-data'),
     path('settings/', views.SettingsHomeView.as_view(), name='settings-home'), # Settings Home
     path('account/delete/', views.UserDeleteView.as_view(), name='user-delete'),

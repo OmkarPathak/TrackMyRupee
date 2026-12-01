@@ -8,12 +8,16 @@ from django.conf import settings as django_settings
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.db import IntegrityError, transaction
+from django.http import JsonResponse
 from django.shortcuts import redirect
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.utils import timezone, translation
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
+from django.views.decorators.http import require_POST
 from django.views.generic import DeleteView, TemplateView, UpdateView
 
 from ..family.households import household_for
@@ -547,3 +551,49 @@ class ProfileUpdateView(LoginRequiredMixin, UpdateView):
         invalidate_dashboard_cache(user_id=self.request.user.id)
         ph_capture(self.request.user, 'profile_updated', {})
         return response
+
+
+@login_required
+@require_POST
+def dashboard_view_update(request):
+    """Switch the person between the Simple and the Detailed dashboard. Used by the nudges and the first-time setup (the
+    Profile settings form saves the same field with the rest of the profile). Answers JSON to a script, otherwise sends
+    the person on to `next` (a path on this site) or the dashboard."""
+    from ..models import UserProfile
+
+    choice = (request.POST.get('dashboard_view') or '').strip().upper()
+    wants_json = request.headers.get('x-requested-with') == 'XMLHttpRequest' or 'application/json' in request.headers.get('accept', '')
+    if choice not in dict(UserProfile.DASHBOARD_VIEW_CHOICES):
+        if wants_json:
+            return JsonResponse({'success': False, 'error': 'unknown dashboard view'}, status=400)
+        messages.error(request, _('Choose Simple or Detailed.'))
+        return redirect('profile-settings')
+
+    if request.user.username == 'demo':               # the shared demo account is read-only
+        if wants_json:
+            return JsonResponse({'success': True, 'demo': True})
+        return redirect(reverse('home'))
+    profile, _created = UserProfile.objects.get_or_create(user=request.user)
+    previous = profile.dashboard_view
+    from .. import prompts
+
+    source = (request.POST.get('source') or 'settings')[:30]
+    fields = ['dashboard_view']
+    # Picking Detailed is their own choice (a switch to it, or the pick on the first-time setup's last screen): do not offer Simple again
+    if choice == UserProfile.DETAILED_DASHBOARD and (previous != choice or source == 'onboarding') \
+            and prompts.dismiss_simple_nudge(profile):
+        fields.append('prompt_state')
+    if previous != choice or 'prompt_state' in fields:
+        profile.dashboard_view = choice
+        profile.save(update_fields=fields)
+        invalidate_dashboard_cache(user_id=request.user.id)
+    ph_capture(request.user, 'dashboard_view_changed', {'from': previous, 'to': choice, 'source': source})
+    if source == 'onboarding':               # the first-time setup's last screen: what they picked, even if it is the preselected one
+        from ..onboarding_v2 import record_onboarding_event
+        record_onboarding_event(request.user, 'dashboard_view_chosen', {'view': choice})
+    if wants_json:
+        return JsonResponse({'success': True, 'dashboard_view': choice})
+    target = request.POST.get('next') or ''
+    if not target or not url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        target = reverse('home')
+    return redirect(target)

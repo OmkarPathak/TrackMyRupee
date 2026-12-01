@@ -798,6 +798,10 @@ class ProfileUpdateForm(SearchableSelectFormMixin, forms.ModelForm):
         help_text=_('Off: only the interest part of an EMI counts as spending, because the rest repays borrowed money and raises your net worth. '
                     'On: the whole EMI, and loan prepayments and down payments, count as spending, so your savings are what is left after every loan payment.'))
 
+    # Left out of a post that does not carry it (an older page, a test): the choice then stays as it is.
+    dashboard_view = forms.ChoiceField(choices=UserProfile.DASHBOARD_VIEW_CHOICES, required=False, label=_('Dashboard'),
+                                       widget=forms.RadioSelect)
+
     class Meta:
         model = User
         fields = ['first_name', 'last_name']
@@ -807,8 +811,12 @@ class ProfileUpdateForm(SearchableSelectFormMixin, forms.ModelForm):
         self.fields['auth_email'].initial = self.instance.email
         self.fields['daily_reminder'].initial = self.instance.profile.daily_reminder
         self.fields['count_loan_payments_as_spending'].initial = self.instance.profile.count_loan_payments_as_spending
+        self.fields['dashboard_view'].initial = self.instance.profile.dashboard_view
         self.fields['salary_date'].initial = self.instance.profile.salary_date
         self.fields['auth_email'].widget.attrs.update({'class': 'form-control'})
+        # The page is made of cards with the Insights form among them, so these fields belong to the profile form by id.
+        for field in self.fields.values():
+            field.widget.attrs['form'] = 'profile-form'
 
         # Check if user has social account
         has_social = SocialAccount.objects.filter(user=self.instance).exists() if self.instance.pk else False
@@ -855,6 +863,12 @@ class ProfileUpdateForm(SearchableSelectFormMixin, forms.ModelForm):
             profile.daily_reminder = self.cleaned_data['daily_reminder']
             profile.salary_date = int(self.cleaned_data['salary_date'])
             profile.count_loan_payments_as_spending = self.cleaned_data['count_loan_payments_as_spending']
+            chosen = self.cleaned_data.get('dashboard_view')
+            if chosen:
+                if chosen == UserProfile.DETAILED_DASHBOARD and profile.dashboard_view != chosen:
+                    from . import prompts
+                    prompts.dismiss_simple_nudge(profile)          # switching to Detailed in Settings is their own choice: do not offer again
+                profile.dashboard_view = chosen
             profile.save()
         return user
 

@@ -180,11 +180,8 @@ def cached_net_worth_card(user_id):
     return nw if nw and nw.get('language') == translation.get_language() and 'net_worth_moved' in nw else None
 
 
-@login_required
-@require_GET
-def dashboard_networth(request):
-    """The Net Worth figures and the Asset Allocation body, fetched by the Dashboard after it has painted."""
-    user = request.user
+def get_net_worth_card(user):
+    """The Net Worth card: the cached one for the language being served, else worked out now and cached."""
     nw = cached_net_worth_card(user.pk)
     if nw is None:
         from ..dashboard_warm import dashboard_version
@@ -194,6 +191,15 @@ def dashboard_networth(request):
         nw = net_worth_card(user, currency_symbol=profile.currency if profile else '₹')
         if dashboard_version(user.pk) == version:       # keep it only when nothing was saved while it was worked out
             cache.set(networth_cache_key(user.pk), nw, NETWORTH_CACHE_SECONDS)
+    return nw
+
+
+@login_required
+@require_GET
+def dashboard_networth(request):
+    """The Net Worth figures and the Asset Allocation body, fetched by the Dashboard after it has painted."""
+    user = request.user
+    nw = get_net_worth_card(user)
     # No request: the page's context processors (badges, announcements) would cost queries this fragment never uses
     html = render_to_string('expenses/partials/_dashboard_networth_fragment.html',
                             {'nw': nw, 'currency_symbol': nw['currency_symbol']})

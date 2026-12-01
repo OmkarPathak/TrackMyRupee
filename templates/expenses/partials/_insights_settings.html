@@ -1,10 +1,8 @@
 {% load i18n digit_filters %}
-<section id="insights" aria-labelledby="insights-settings-title">
-    <h3 class="h5 fw-bold mb-1" id="insights-settings-title">{% trans "Insights" %}</h3>
-    <p class="text-muted small mb-3">{% trans "Calm observations about your own money, drawn only from your own entries. They describe what we notice and never advise." %}</p>
+<section id="insights" aria-label="{% trans 'Insights' %}">
     <form method="post" action="{% url 'insights-settings' %}">
         {% csrf_token %}
-        <div class="d-flex justify-content-between align-items-start gap-3 mb-4">
+        <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
             <div class="flex-grow-1">
                 <label class="h6 mb-0 fw-bold d-block" for="insights-enabled">{% trans "Show insights" %}</label>
                 <div class="form-text text-muted small mt-1">{% trans "Turn this off to hide insights everywhere in the app." %}</div>
@@ -14,11 +12,11 @@
             </div>
         </div>
 
-        <fieldset class="mb-4">
+        <fieldset class="mb-3">
             <legend class="form-label text-muted small fw-bold">{% trans "Topics" %}</legend>
-            <div class="row g-2">
+            <div class="pf-topics">
                 {% for m in modules %}
-                <div class="col-12 col-sm-6">
+                <div>
                     <div class="form-check">
                         <input type="checkbox" class="form-check-input" id="insights-module-{{ m.value }}" name="modules" value="{{ m.value }}"{% if m.on %} checked{% endif %}>
                         <label class="form-check-label" for="insights-module-{{ m.value }}">{{ m.label }}</label>
@@ -28,7 +26,7 @@
             </div>
         </fieldset>
 
-        <div class="mb-4">
+        <div class="mb-3">
             <label for="insights-notify" class="form-label text-muted small fw-bold">{% trans "How often should we mention things?" %}</label>
             <select class="form-select" id="insights-notify" name="notify">
                 <option value="normal"{% if notify == 'normal' %} selected{% endif %}>{% trans "Normally: at most one new insight a day in the bell" %}</option>
@@ -37,7 +35,7 @@
             </select>
         </div>
 
-        <div class="mb-4">
+        <div class="mb-3">
             <label for="insights-emergency" class="form-label text-muted small fw-bold">{% trans "Your cushion target" %}</label>
             <select class="form-select" id="insights-emergency" name="emergency_months">
                 {% for months in emergency_choices %}
@@ -47,7 +45,7 @@
             <div class="form-text text-muted small mt-1">{% trans "How much cash in the bank feels comfortable to you. Insights compare your cash with this, never with anyone else's." %}</div>
         </div>
 
-        <div class="d-flex justify-content-between align-items-start gap-3 mb-4">
+        <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
             <div class="flex-grow-1">
                 <label class="h6 mb-0 fw-bold d-block" for="insights-push">{% trans "Push for time-sensitive insights" %}</label>
                 <div class="form-text text-muted small mt-1">{% trans "At most two a week, and only for things like a deposit maturing or a limit being reached. Never late at night." %}</div>
@@ -57,7 +55,7 @@
             </div>
         </div>
 
-        <div class="mb-4">
+        <div class="mb-3">
             <label for="insights-digest" class="form-label text-muted small fw-bold">{% trans "Email digest" %}</label>
             <select class="form-select" id="insights-digest" name="digest"{% if not digest_available %} disabled{% endif %}>
                 <option value="weekly"{% if digest == 'weekly' %} selected{% endif %}>{% trans "Weekly: one email a week with the most useful insights" %}</option>

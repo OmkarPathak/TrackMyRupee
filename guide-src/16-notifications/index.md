@@ -46,7 +46,7 @@ Recurring and budget alerts are sent **at most once a month** for each item. You
 
 Once a day you can get a push reminder to log your expenses. It is **skipped on any day you have already added an expense**, and it does not create an entry in the bell.
 
-It arrives at **9 pm IST**, on every plan, including Free. Turn it on or off in **Settings → Profile → Daily Expense Reminder**. The switch is on by default, but a reminder can only reach a device that has push turned on.
+It arrives at **9 pm IST**, on every plan, including Free. Turn it on or off in **Settings → Profile → Daily expense reminder**. The switch is on by default, but a reminder can only reach a device that has push turned on.
 
 **You do not need to install the app.** In Chrome, Edge, Firefox and Safari on a computer or Android phone, tap **Remind me at 9 pm** (on the dashboard, in the setup wizard, or in Settings) and allow notifications when the browser asks. Settings shows whether reminders are on, off or blocked for the browser you are using.
 
