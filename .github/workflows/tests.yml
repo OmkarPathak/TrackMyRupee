@@ -10,6 +10,9 @@ on:
   pull_request:
   # Allow a manual run from the GitHub Actions tab
   workflow_dispatch:
+  # Every Monday the browser tests also run on the awkward days (1st and 31st); on a pull request they run once, on today's date
+  schedule:
+    - cron: "0 3 * * 1"
 
 # A newer push to the same branch cancels the run that is still going
 concurrency:
@@ -27,9 +30,17 @@ env:
 
 jobs:
   unit:
-    name: Unit tests
+    # The suite runs on today's date and on the days that break date-dependent code: the 1st, the 31st, New Year's Day, a
+    # leap day (finance_tracker/test_clock.py pins the clock).
+    name: Unit tests (${{ matrix.today || 'today' }})
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        today: ["", "2026-12-01", "2026-12-31", "2027-01-01", "2028-02-29", "2027-03-31"]
+    env:
+      TMR_TEST_TODAY: ${{ matrix.today }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -47,7 +58,7 @@ jobs:
 
       # polib is not an app dependency, but two translation tests skip themselves without it
       - name: Install dependencies
-        run: pip install -r requirements.txt polib
+        run: pip install -r requirements.txt polib freezegun
 
       - name: Compile translations
         run: python manage.py compilemessages
@@ -56,9 +67,15 @@ jobs:
         run: python manage.py test --noinput --parallel 4
 
   e2e:
-    name: Browser tests
+    name: Browser tests (${{ matrix.today || 'today' }})
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        today: "${{ fromJSON((github.event_name == 'pull_request' || github.event_name == 'push') && '[\"\"]' || '[\"\", \"2026-12-01\", \"2026-12-31\"]') }}"
+    env:
+      TMR_TEST_TODAY: ${{ matrix.today }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -94,7 +111,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: e2e-screenshots
+          name: e2e-screenshots-${{ matrix.today || 'today' }}
           path: e2e/artifacts/
           if-no-files-found: ignore
           retention-days: 7

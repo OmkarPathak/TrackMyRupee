@@ -25,6 +25,9 @@ from dotenv import load_dotenv
 load_dotenv()
 
 IS_TESTING = 'test' in sys.argv or 'pytest' in sys.modules or os.environ.get('TESTING') == '1'
+if IS_TESTING:
+    from finance_tracker import test_clock
+    test_clock.start_if_asked()           # TMR_TEST_TODAY=YYYY-MM-DD runs the tests as if it were that day
 
 if os.environ.get('SENTRY_DSN') and not IS_TESTING:
     sentry_sdk.init(

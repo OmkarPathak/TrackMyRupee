@@ -97,3 +97,20 @@ Prefer waiting for what you need (`page.wait_for_selector`, `page.wait_for_url`,
 Scripts loaded from a CDN (the tour, the confetti) are unreachable in some sandboxes. The errors that causes are listed in
 `IGNORED_ERRORS` in `e2e/base.py`, and `E2E_CDN_DIR=/folder` serves files such as `driver.js.iife.js` and `driver.css`
 from a folder, so the tour test can run offline. Without a network and without that folder the tour test skips itself.
+
+## Run them as if it were another day
+
+Tests that work out "this month", a salary cycle or a due date from the clock behave differently on the 1st, the 31st,
+in January or on 29 February. Rather than waiting for such a day, pin the date (needs `pip install freezegun`):
+
+```bash
+TMR_TEST_TODAY=2026-12-01 python scripts/run_e2e.py        # the server and the browser both think it is 1 December, 12 noon IST
+TMR_TEST_TODAY=2028-02-29 python manage.py test --parallel 4   # the unit suite on a leap day
+```
+
+CI runs the unit suite on today's date and on 1 Dec, 31 Dec, 1 Jan, 29 Feb and 31 Mar, and the browser suite on today's date. The browser suite also runs on 1 Dec and 31 Dec every Monday and when
+started by hand from the Actions tab (it is too slow for every pull request). See `.github/workflows/tests.yml`. The clock is in `finance_tracker/test_clock.py`. A test that must read the real calendar (the
+security.txt renewal reminder) skips itself when the date is pinned.
+
+When you write a test, do not assume the current month has days before today or after it: put dated rows on today or on
+a date worked out from `timezone.localdate()` that stays in the month the page shows.
