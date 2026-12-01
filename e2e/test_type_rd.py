@@ -159,7 +159,7 @@ class ValueTests(Base):
         start = (TODAY - relativedelta(months=5)).replace(day=1)
         maturity = start + relativedelta(months=12)
         rd = self.rd(start=start, maturity=maturity, day=1, rate=8, compounding='SIMPLE')
-        paid_on = [d for i, d in enumerate(monthly_dates(start, 1, 6)) if i != 2 and d <= TODAY]      # the third month was skipped
+        paid_on = [d for i, d in enumerate(monthly_dates(start, 1, 6)) if i != 2 and d < TODAY]       # the third month was skipped; one due today is not counted yet, as in rd_value
         for d in paid_on:
             self.pay(rd, d)
         page = self.new_page(self.user)

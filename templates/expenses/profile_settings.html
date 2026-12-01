@@ -4,20 +4,16 @@
 {% load insights_tags %}
 
 {% block settings_content %}
-<link rel="stylesheet" href="{% static 'css/profile_page.css' %}?v=1.3">
+<link rel="stylesheet" href="{% static 'css/profile_page.css' %}?v=1.4">
 <link rel="stylesheet" href="{% static 'css/dashboard_view.css' %}">
 <div class="fade-in pf-page">
     <h2 class="h4 mb-1 fw-bold">{% trans "Profile" %}</h2>
     <p class="pf-intro">{% trans "Who you are and how TrackMyRupee works for you." %}</p>
     {% if INSIGHTS_ON %}
-    <ul class="nav tmr-tabs mt-3" role="tablist" aria-label="{% trans 'Profile' %}">
-        <li class="nav-item" role="presentation">
-            <button type="button" class="tmr-tab active" id="set-tab-profile" role="tab" data-set-tab="profile" aria-controls="set-pane-profile" aria-selected="true"><i class="bi bi-person" aria-hidden="true"></i>{% trans "Profile" %}</button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button type="button" class="tmr-tab" id="set-tab-insights" role="tab" data-set-tab="insights" aria-controls="set-pane-insights" aria-selected="false"><i class="bi bi-lightbulb" aria-hidden="true"></i>{% trans "Insights" %}</button>
-        </li>
-    </ul>
+    <div class="tmr-tabs mt-3" role="tablist" aria-label="{% trans 'Profile' %}">
+        <button type="button" class="tmr-tab active" id="set-tab-profile" role="tab" data-set-tab="profile" aria-controls="set-pane-profile" aria-selected="true"><i class="bi bi-person" aria-hidden="true"></i>{% trans "Profile" %}</button>
+        <button type="button" class="tmr-tab" id="set-tab-insights" role="tab" data-set-tab="insights" aria-controls="set-pane-insights" aria-selected="false"><i class="bi bi-lightbulb" aria-hidden="true"></i>{% trans "Insights" %}</button>
+    </div>
     {% endif %}
 
     {# The cards belong to this form by id, so the Insights form can sit among them. #}

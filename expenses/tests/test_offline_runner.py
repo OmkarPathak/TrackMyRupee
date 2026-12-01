@@ -1,5 +1,7 @@
 """The test runner keeps the suite independent of the internet (exchange-rate APIs are stubbed)."""
+import os
 import re
+import unittest
 from datetime import datetime, timedelta, timezone
 from unittest import mock
 
@@ -26,6 +28,8 @@ class OfflineRunnerTests(SimpleTestCase):
 
 
 class SecurityTxtExpiryTests(TestCase):
+    # A reminder to renew the file, so it must read the real calendar, not a day the tests have pinned (TMR_TEST_TODAY).
+    @unittest.skipIf(os.environ.get('TMR_TEST_TODAY'), 'the clock is pinned')
     def test_expiry_is_not_close_and_not_over_a_year_away(self):
         body = self.client.get('/.well-known/security.txt').content.decode()
         expires = re.search(r'^Expires: (\S+)$', body, re.M).group(1)

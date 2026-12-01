@@ -91,7 +91,7 @@ class AcrossTheAppTests(E2ETestCase):
         self.loan = make_loan(self.user, 'Home Loan', 1200000, 120, '9', days_ago=100)
 
     def test_a_repayment_is_listed_with_the_transactions(self):
-        make_repayment(self.loan, self.bank, 8000, 9000, days_ago=10)
+        make_repayment(self.loan, self.bank, 8000, 9000, days_ago=0)         # today: the list opens on "This month", which is just begun on the 1st
         page = self.new_page(self.user)
         self.open(page, reverse('all-transactions'))
         text = page.inner_text('body')

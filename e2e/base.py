@@ -17,6 +17,7 @@ from pathlib import Path
 os.environ.setdefault('DJANGO_ALLOW_ASYNC_UNSAFE', 'true')
 
 from django.conf import settings  # noqa: E402
+from finance_tracker.test_clock import browser_time  # noqa: E402
 from django.contrib.auth.models import User  # noqa: E402
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase  # noqa: E402
 from django.test import Client  # noqa: E402
@@ -151,6 +152,9 @@ class E2ETestCase(StaticLiveServerTestCase):
         context.set_default_timeout(30000)        # (a limit, not a delay: pages that load fast are not waited for; this is for a busy machine)
         # no cookie banner over the page
         context.add_init_script("try { localStorage.setItem('cookieConsent', 'declined'); } catch (e) {}")
+        pinned = browser_time()
+        if pinned:                                  # TMR_TEST_TODAY: the browser's clock agrees with the server's (it keeps ticking)
+            context.clock.install(time=pinned)
         self._contexts.append(context)
         self._block_outside_requests(context)
         self._serve_cdn_files(context)
