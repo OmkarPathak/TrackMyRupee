@@ -414,7 +414,7 @@ class NetWorthFragmentTests(Base):
             'net_worth_trend': [1.0, 2.0, 3.0, 9.0, 9.0, 9.0], 'forecast_index_start': 3, 'currency_symbol': '₹',
             'language': 'en'}, 60)
         html = self.client.get(reverse('dashboard-simple-networth')).content.decode()
-        self.assertIn('₹12.3L', html)                 # the cached figure, not a new calculation
+        self.assertIn('₹12.35L', html)                 # the cached figure, not a new calculation
         self.assertIn('sdx-warn', html)               # it fell, so it is said in the quieter amber
         self.assertIn('polyline', html)
 

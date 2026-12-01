@@ -60,7 +60,7 @@ class NumberFilterTest(TestCase):
     def test_regular_values_unchanged(self):
         self.assertEqual(compact_amount(150000, '₹'), '1.5L')
         self.assertEqual(compact_amount(2500000, 'USD'), '2.5M')
-        self.assertEqual(humanize_currency(12500000, '₹'), '1.2Cr')
+        self.assertEqual(humanize_currency(12500000, '₹'), '1.25Cr')
 
     def test_no_negative_zero(self):
         self.assertEqual(compact_amount(-0.4), '0')

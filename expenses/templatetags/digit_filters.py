@@ -54,6 +54,11 @@ def ind_comma(value, currency_symbol='₹'):
     # Default to international 3-digit comma grouping (integers only)
     return intcomma(f"{int(round(num)):,d}")
 
+def _short(number, unit):
+    """`number` to two decimals with the unit, without a zero at the end: 1.76L, 1.5L, 2L."""
+    return f"{number:.2f}".rstrip('0').rstrip('.') + unit
+
+
 def compact_amount(value, currency=''):
     """Plain text, for Python code that builds sentences (the template filter of the same name adds the tooltip)."""
     try:
@@ -73,23 +78,24 @@ def compact_amount(value, currency=''):
     if abs_num < 100000:
         return f"{sign}{intcomma(f'{abs_num:,.0f}')}"
 
-    # Currency-aware formatting
+    # Currency-aware formatting. Two decimals, so 1,75,953 reads 1.76L (one decimal made it 1.8L, about 4,000 off); a zero
+    # at the end is dropped (1.50L is 1.5L, 2.00L is 2L).
     if str(currency).upper() in ['INR', '₹']:
         # Indian Numbering System (Lakhs, Crores)
-        if abs_num >= 10000000 or round(abs_num / 100000, 1) >= 100:  # 1 Crore
-            res = f"{abs_num / 10000000:.1f}Cr".replace('.0Cr', 'Cr')
+        if abs_num >= 10000000 or round(abs_num / 100000, 2) >= 100:  # 1 Crore
+            res = _short(abs_num / 10000000, 'Cr')
         elif abs_num >= 100000:  # 1 Lakh
-            res = f"{abs_num / 100000:.1f}L".replace('.0L', 'L')
+            res = _short(abs_num / 100000, 'L')
         else:
             res = intcomma(f"{abs_num:,.0f}")
     else:
-        # International Numbering System (Millions, Billions)
-        if abs_num >= 1000000000 or round(abs_num / 1000000, 1) >= 1000:  # 1 Billion
-            res = f"{abs_num / 1000000000:.1f}B".replace('.0B', 'B')
-        elif abs_num >= 1000000 or round(abs_num / 1000) >= 1000:  # 1 Million
-            res = f"{abs_num / 1000000:.1f}M".replace('.0M', 'M')
+        # International Numbering System (Thousands, Millions, Billions)
+        if abs_num >= 1000000000 or round(abs_num / 1000000, 2) >= 1000:  # 1 Billion
+            res = _short(abs_num / 1000000000, 'B')
+        elif abs_num >= 1000000 or round(abs_num / 1000, 2) >= 1000:  # 1 Million
+            res = _short(abs_num / 1000000, 'M')
         elif abs_num >= 1000:    # 1 Thousand
-            res = f"{abs_num / 1000:.0f}k"
+            res = _short(abs_num / 1000, 'k')
         else:
             res = intcomma(f"{abs_num:,.0f}")
     

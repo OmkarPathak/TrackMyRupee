@@ -15,6 +15,13 @@ Automate repeating transactions so you never miss a due date or forget to log a 
 
 You can also navigate to **Sidebar → Subscriptions → Add** on desktop.
 
+### Or start from something you already recorded
+
+Already logged this month's rent, salary or a monthly transfer? Open the row's **⋮** menu on **Transactions**, **Expenses**, **Income** or **Transfers** and choose **Make recurring**. The form opens with the type, amount, account, category (or source) and description filled in, set to repeat **monthly**. Change anything you like, then save.
+
+The first repeat is set to **one month after** that transaction, never on it, so the original is not created a second time. If that date has already passed (an older transaction), it moves on to the next one from today.
+You can also navigate to **Sidebar → Subscriptions → Add** on desktop.
+
 ---
 
 !!! tip "Setting up a common one? Use a Flow"

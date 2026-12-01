@@ -96,7 +96,7 @@ class InvestedComparisonTests(Base):
         card = self.card(response, 'invested')
         self.assertNotIn('+-', card)
         self.assertNotIn('%', self.text(card).replace('vs last month', ''))
-        self.assertIn('1.2L', self.text(card))                           # 65,000 - (-60,000) = 1,25,000
+        self.assertIn('1.25L', self.text(card))                           # 65,000 - (-60,000) = 1,25,000
         self.assertIn('bi-caret-up-fill', card)
 
     def test_getting_more_negative_is_a_fall_with_no_percentage(self):
