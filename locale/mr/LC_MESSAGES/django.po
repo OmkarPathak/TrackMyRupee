@@ -25261,3 +25261,11 @@ msgstr "मागील महिन्यापासून"
 #: simple dashboard
 msgid "Net worth over the last months"
 msgstr "मागील महिन्यांतील एकूण संपत्ती"
+
+#: onboarding dashboard choice
+msgid "Choose your dashboard"
+msgstr "तुमचा डॅशबोर्ड निवडा"
+
+#: onboarding dashboard choice
+msgid "Start simple. You can switch any time in Settings."
+msgstr "सोप्यापासून सुरू करा. तुम्ही कधीही सेटिंग्समध्ये बदलू शकता."

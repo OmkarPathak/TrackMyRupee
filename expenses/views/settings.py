@@ -569,6 +569,10 @@ def dashboard_view_update(request):
         messages.error(request, _('Choose Simple or Detailed.'))
         return redirect('profile-settings')
 
+    if request.user.username == 'demo':               # the shared demo account is read-only
+        if wants_json:
+            return JsonResponse({'success': True, 'demo': True})
+        return redirect(reverse('home'))
     profile, _created = UserProfile.objects.get_or_create(user=request.user)
     previous = profile.dashboard_view
     if previous != choice:
@@ -577,6 +581,9 @@ def dashboard_view_update(request):
         invalidate_dashboard_cache(user_id=request.user.id)
     source = (request.POST.get('source') or 'settings')[:30]
     ph_capture(request.user, 'dashboard_view_changed', {'from': previous, 'to': choice, 'source': source})
+    if source == 'onboarding':               # the first-time setup's last screen: what they picked, even if it is the preselected one
+        from ..onboarding_v2 import record_onboarding_event
+        record_onboarding_event(request.user, 'dashboard_view_chosen', {'view': choice})
     if wants_json:
         return JsonResponse({'success': True, 'dashboard_view': choice})
     target = request.POST.get('next') or ''
