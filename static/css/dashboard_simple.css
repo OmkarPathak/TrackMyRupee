@@ -44,6 +44,13 @@
 .sdx-stat:hover { border-color: var(--color-secondary, #0F7657); }
 .sdx-stat-number { display: block; font-size: 1.25rem; font-weight: 700; margin-top: 0.1rem; }
 .sdx-rate { font-size: 0.75rem; font-weight: 400; color: var(--bs-success); }
+/* The line under each number is for a phone, where the tiles are narrow: the rate moves from beside the amount to its own line, so the three tiles are the same height */
+.sdx-sub { display: none; }
+@media (max-width: 575.98px) {
+    .sdx-sub { display: block; margin-top: 0.35rem; font-size: 0.75rem; line-height: 1.25; color: var(--bs-secondary-color); }
+    .sdx-sub-good { color: var(--bs-success); }
+    .sdx-rate { display: none; }
+}
 
 .sdx-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem; }
 .sdx-list { list-style: none; margin: 0.4rem 0 0; padding: 0; }
