@@ -30,10 +30,10 @@ def tip(exact, shown):
 
 class FilterTests(SimpleTestCase):
     def test_an_abbreviated_amount_carries_its_exact_value(self):
-        self.assertEqual(render('{{ v|compact_amount:"₹" }}', v=231233), tip('₹2,31,233', '2.3L'))
+        self.assertEqual(render('{{ v|compact_amount:"₹" }}', v=231233), tip('₹2,31,233', '2.31L'))
 
     def test_a_crore(self):
-        self.assertEqual(render('{{ v|compact_amount:"₹" }}', v=12500000), tip('₹1,25,00,000', '1.2Cr'))
+        self.assertEqual(render('{{ v|compact_amount:"₹" }}', v=12500000), tip('₹1,25,00,000', '1.25Cr'))
 
     def test_an_amount_shown_in_full_stays_plain(self):
         self.assertEqual(render('{{ v|compact_amount:"₹" }}', v=4500), '4,500')
@@ -50,7 +50,7 @@ class FilterTests(SimpleTestCase):
         self.assertEqual(render('{{ v|compact_amount:"₹" }}', v=100000), tip('₹1,00,000', '1L'))
 
     def test_a_negative_amount(self):
-        self.assertEqual(render('{{ v|compact_amount:"₹" }}', v=-231233), tip('-₹2,31,233', '-2.3L'))
+        self.assertEqual(render('{{ v|compact_amount:"₹" }}', v=-231233), tip('-₹2,31,233', '-2.31L'))
 
     def test_other_currencies_group_in_threes(self):
         self.assertEqual(render('{{ v|compact_amount:"$" }}', v=2500000), tip('$2,500,000', '2.5M'))
@@ -74,7 +74,7 @@ class FilterTests(SimpleTestCase):
         self.assertNotIn('"><b', html)
 
     def test_python_callers_get_plain_text(self):
-        self.assertEqual(compact_amount(231233, '₹'), '2.3L')
+        self.assertEqual(compact_amount(231233, '₹'), '2.31L')
         self.assertEqual(compact_money(-150000, '₹'), '-₹1.5L')
         self.assertNotIsInstance(compact_amount(231233, '₹'), SafeData)
 
@@ -90,7 +90,7 @@ class DigitTests(SimpleTestCase):
             html = render('{{ v|compact_amount:"₹"|translate_digits }}', v=231233)
         self.assertIn('data-exact="₹२,३१,२३३"', html)
         self.assertIn('aria-label="₹२,३१,२३३"', html)
-        self.assertIn('>२.३L</span>', html)
+        self.assertIn('>२.३१L</span>', html)
         self.assertIn('tabindex="0"', html)                      # (the markup keeps its own digits)
         self.assertIn('class="tmr-amt"', html)
 
@@ -108,7 +108,7 @@ class DigitTests(SimpleTestCase):
     def test_english_leaves_markup_untouched(self):
         with translation.override('en'):
             html = render('{{ v|compact_amount:"₹"|translate_digits }}', v=231233)
-        self.assertEqual(html, tip('₹2,31,233', '2.3L'))
+        self.assertEqual(html, tip('₹2,31,233', '2.31L'))
 
 
 class TemplateAuditTests(SimpleTestCase):

@@ -34,14 +34,14 @@ class ComputerTests(Base):
     def test_a_click_shows_the_exact_amount(self):
         page = self.new_page(self.user)
         self.open_list(page)
-        self.amount(page, '2.3L').click()
+        self.amount(page, '2.31L').click()
         page.wait_for_selector(TIP)
         self.assertEqual(page.inner_text(TIP).strip(), '₹2,31,233')
 
     def test_another_amount_has_its_own_value_and_only_one_tooltip_is_open(self):
         page = self.new_page(self.user)
         self.open_list(page)
-        self.amount(page, '2.3L').click()
+        self.amount(page, '2.31L').click()
         page.wait_for_selector(TIP)
         self.amount(page, '12.5L').click()
         page.wait_for_timeout(500)
@@ -51,7 +51,7 @@ class ComputerTests(Base):
     def test_a_second_click_on_the_same_amount_closes_it(self):
         page = self.new_page(self.user)
         self.open_list(page)
-        amount = self.amount(page, '2.3L')
+        amount = self.amount(page, '2.31L')
         amount.click()
         page.wait_for_selector(TIP)
         page.wait_for_timeout(400)
@@ -61,7 +61,7 @@ class ComputerTests(Base):
     def test_a_click_elsewhere_closes_it(self):
         page = self.new_page(self.user)
         self.open_list(page)
-        self.amount(page, '2.3L').click()
+        self.amount(page, '2.31L').click()
         page.wait_for_selector(TIP)
         page.wait_for_timeout(400)
         page.mouse.click(700, 5)
@@ -70,7 +70,7 @@ class ComputerTests(Base):
     def test_escape_closes_it(self):
         page = self.new_page(self.user)
         self.open_list(page)
-        self.amount(page, '2.3L').click()
+        self.amount(page, '2.31L').click()
         page.wait_for_selector(TIP)
         page.keyboard.press('Escape')
         page.wait_for_selector(TIP, state='detached')
@@ -78,14 +78,14 @@ class ComputerTests(Base):
     def test_it_closes_by_itself_after_a_few_seconds(self):
         page = self.new_page(self.user)
         self.open_list(page)
-        self.amount(page, '2.3L').click()
+        self.amount(page, '2.31L').click()
         page.wait_for_selector(TIP)
         page.wait_for_selector(TIP, state='detached', timeout=8000)
 
     def test_it_works_from_the_keyboard(self):
         page = self.new_page(self.user)
         self.open_list(page)
-        self.amount(page, '2.3L').focus()
+        self.amount(page, '2.31L').focus()
         page.keyboard.press('Enter')
         page.wait_for_selector(TIP)
         self.assertEqual(page.inner_text(TIP).strip(), '₹2,31,233')
@@ -117,7 +117,7 @@ class PhoneTests(Base):
     def test_a_tap_shows_the_exact_amount_inside_the_screen(self):
         page = self.new_page(self.user, phone=True)
         self.open_list(page)
-        self.amount(page, '2.3L', phone=True).tap()
+        self.amount(page, '2.31L', phone=True).tap()
         page.wait_for_selector(TIP)
         self.assertEqual(page.inner_text(TIP).strip(), '₹2,31,233')
         page.wait_for_timeout(300)
@@ -128,7 +128,7 @@ class PhoneTests(Base):
     def test_a_tap_elsewhere_closes_it(self):
         page = self.new_page(self.user, phone=True)
         self.open_list(page)
-        self.amount(page, '2.3L', phone=True).tap()
+        self.amount(page, '2.31L', phone=True).tap()
         page.wait_for_selector(TIP)
         page.wait_for_timeout(400)
         page.mouse.click(10, 300)
