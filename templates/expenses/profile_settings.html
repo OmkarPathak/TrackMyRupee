@@ -1,5 +1,6 @@
 {% extends 'expenses/settings_base.html' %}
 {% load i18n %}
+{% load static %}
 {% load crispy_forms_tags %}
 {% load insights_tags %}
 
@@ -92,6 +93,30 @@
                     </div>
                     <div class="form-check form-switch p-0 m-0 flex-shrink-0">
                         {{ form.count_loan_payments_as_spending }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-4" id="dashboard-view-setting">
+                <link rel="stylesheet" href="{% static 'css/dashboard_view.css' %}">
+                <label class="h6 mb-0 fw-bold d-block">{% trans "Dashboard" %}</label>
+                <div class="form-text text-muted small mt-1 mb-3">{% trans "Simple shows what you need each day. Detailed shows every chart and breakdown." %}</div>
+                <div class="row g-3 dv-options" role="radiogroup" aria-label="{% trans 'Dashboard' %}">
+                    <div class="col-6">
+                        <input type="radio" class="btn-check" name="dashboard_view" id="dashboard-view-simple" value="SIMPLE" autocomplete="off"{% if form.dashboard_view.value == 'SIMPLE' %} checked{% endif %}>
+                        <label class="dv-option" for="dashboard-view-simple">
+                            {% include 'components/dashboard_view_preview.html' with kind='simple' %}
+                            <span class="dv-option-title">{% trans "Simple" %}</span>
+                            <span class="dv-option-desc">{% trans "What you can spend today, what is coming up, and a link to everything else." %}</span>
+                        </label>
+                    </div>
+                    <div class="col-6">
+                        <input type="radio" class="btn-check" name="dashboard_view" id="dashboard-view-detailed" value="DETAILED" autocomplete="off"{% if form.dashboard_view.value != 'SIMPLE' %} checked{% endif %}>
+                        <label class="dv-option" for="dashboard-view-detailed">
+                            {% include 'components/dashboard_view_preview.html' with kind='detailed' %}
+                            <span class="dv-option-title">{% trans "Detailed" %}</span>
+                            <span class="dv-option-desc">{% trans "Every chart, breakdown and forecast." %}</span>
+                        </label>
                     </div>
                 </div>
             </div>

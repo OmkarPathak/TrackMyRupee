@@ -25040,3 +25040,35 @@ msgstr "इम्पोर्ट किया गया कुल खर्च"
 #: import preview and summary
 msgid "Salary, interest, refunds and the like. Each row gets a source you can change. Money moved from your own accounts is recorded as a transfer instead. Leave it off to import spending only."
 msgstr "वेतन, ब्याज, रिफ़ंड और ऐसे ही अन्य। हर पंक्ति को एक स्रोत मिलता है जिसे आप बदल सकते हैं। आपके अपने खातों से आया पैसा इसके बजाय ट्रांसफर के रूप में दर्ज होता है। केवल खर्च इम्पोर्ट करने के लिए इसे बंद रखें।"
+
+#: dashboard view setting
+msgid "Simple"
+msgstr "सरल"
+
+#: dashboard view setting
+msgid "Detailed"
+msgstr "विस्तृत"
+
+#: dashboard view setting
+msgid "Simple shows what you need each day. Detailed shows every chart and breakdown."
+msgstr "सरल में वही दिखता है जो आपको हर दिन चाहिए। विस्तृत में हर चार्ट और ब्रेकडाउन दिखता है।"
+
+#: dashboard view setting
+msgid "What you can spend today, what is coming up, and a link to everything else."
+msgstr "आज आप कितना खर्च कर सकते हैं, आगे क्या आने वाला है, और बाकी सब का लिंक।"
+
+#: dashboard view setting
+msgid "Every chart, breakdown and forecast."
+msgstr "हर चार्ट, ब्रेकडाउन और पूर्वानुमान।"
+
+#: dashboard view setting
+msgid "Drawing of the Simple dashboard: one figure for today, three totals, then what is coming up and what you spent"
+msgstr "सरल डैशबोर्ड का चित्र: आज के लिए एक आँकड़ा, तीन कुल, फिर आगे क्या आने वाला है और आपने क्या खर्च किया"
+
+#: dashboard view setting
+msgid "Drawing of the Detailed dashboard: four figures, charts, a breakdown and more cards"
+msgstr "विस्तृत डैशबोर्ड का चित्र: चार आँकड़े, चार्ट, एक ब्रेकडाउन और ज़्यादा कार्ड"
+
+#: dashboard view setting
+msgid "Choose Simple or Detailed."
+msgstr "सरल या विस्तृत चुनें।"

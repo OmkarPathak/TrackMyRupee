@@ -1,0 +1,23 @@
+/* The two dashboard choices (Profile settings, first-time setup): a small drawing of each and a card to pick it.
+   Colours come from the theme (currentColor, the Bootstrap variables, the app's own green), so both themes work. */
+.dv-options { --dv-accent: var(--color-secondary, #0F7657); }
+.dv-option {
+    display: flex; flex-direction: column; gap: 0.5rem; height: 100%;
+    padding: 0.75rem; cursor: pointer; text-align: left;
+    border: 1.5px solid var(--bs-border-color); border-radius: 0.9rem;
+    background: var(--color-surface, var(--bs-body-bg)); color: var(--bs-body-color);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.dv-option:hover { border-color: var(--dv-accent); }
+.btn-check:checked + .dv-option { border-color: var(--dv-accent); box-shadow: 0 0 0 2px var(--dv-accent); }
+.btn-check:focus-visible + .dv-option { outline: 2px solid var(--dv-accent); outline-offset: 2px; }
+.dv-option-title { font-weight: 600; font-size: 0.95rem; }
+.dv-option-desc { font-size: 0.8rem; color: var(--bs-secondary-color); line-height: 1.35; }
+.dv-thumb { display: block; width: 100%; height: auto; color: var(--bs-body-color); }
+.dv-thumb .s  { fill: currentColor; fill-opacity: 0.06; stroke: currentColor; stroke-opacity: 0.16; stroke-width: 1; }
+.dv-thumb .t  { fill: currentColor; fill-opacity: 0.28; }
+.dv-thumb .n  { fill: currentColor; fill-opacity: 0.6; }
+.dv-thumb .a  { fill: var(--dv-accent); }
+.dv-thumb .al { fill: var(--dv-accent); fill-opacity: 0.3; }
+.dv-thumb .ls { fill: none; stroke: var(--dv-accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dv-thumb .ring { fill: none; stroke: var(--dv-accent); stroke-width: 6; stroke-opacity: 0.55; }

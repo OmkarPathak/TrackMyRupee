@@ -2068,6 +2068,14 @@ class UserProfile(models.Model):
     expiry_reminder_sent = models.BooleanField(default=False)
     daily_reminder = models.BooleanField(default=True, verbose_name=_('Daily Expense Reminder'))
     
+    # Which dashboard this person sees: a calm one with what is needed each day, or the one with every chart.
+    # Existing accounts keep the detailed one; the first-time setup offers both.
+    SIMPLE_DASHBOARD, DETAILED_DASHBOARD = 'SIMPLE', 'DETAILED'
+    DASHBOARD_VIEW_CHOICES = [(SIMPLE_DASHBOARD, _('Simple')), (DETAILED_DASHBOARD, _('Detailed'))]
+    dashboard_view = models.CharField(
+        max_length=10, choices=DASHBOARD_VIEW_CHOICES, default=DETAILED_DASHBOARD, verbose_name=_('Dashboard'),
+        help_text=_('Simple shows what you need each day. Detailed shows every chart and breakdown.'))
+
     # Salary settings
     count_loan_payments_as_spending = models.BooleanField(
         default=False, verbose_name=_('Count all loan payments as spending'),

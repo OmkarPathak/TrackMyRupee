@@ -798,6 +798,10 @@ class ProfileUpdateForm(SearchableSelectFormMixin, forms.ModelForm):
         help_text=_('Off: only the interest part of an EMI counts as spending, because the rest repays borrowed money and raises your net worth. '
                     'On: the whole EMI, and loan prepayments and down payments, count as spending, so your savings are what is left after every loan payment.'))
 
+    # Left out of a post that does not carry it (an older page, a test): the choice then stays as it is.
+    dashboard_view = forms.ChoiceField(choices=UserProfile.DASHBOARD_VIEW_CHOICES, required=False, label=_('Dashboard'),
+                                       widget=forms.RadioSelect)
+
     class Meta:
         model = User
         fields = ['first_name', 'last_name']
@@ -807,6 +811,7 @@ class ProfileUpdateForm(SearchableSelectFormMixin, forms.ModelForm):
         self.fields['auth_email'].initial = self.instance.email
         self.fields['daily_reminder'].initial = self.instance.profile.daily_reminder
         self.fields['count_loan_payments_as_spending'].initial = self.instance.profile.count_loan_payments_as_spending
+        self.fields['dashboard_view'].initial = self.instance.profile.dashboard_view
         self.fields['salary_date'].initial = self.instance.profile.salary_date
         self.fields['auth_email'].widget.attrs.update({'class': 'form-control'})
 
@@ -855,6 +860,8 @@ class ProfileUpdateForm(SearchableSelectFormMixin, forms.ModelForm):
             profile.daily_reminder = self.cleaned_data['daily_reminder']
             profile.salary_date = int(self.cleaned_data['salary_date'])
             profile.count_loan_payments_as_spending = self.cleaned_data['count_loan_payments_as_spending']
+            if self.cleaned_data.get('dashboard_view'):
+                profile.dashboard_view = self.cleaned_data['dashboard_view']
             profile.save()
         return user
 
