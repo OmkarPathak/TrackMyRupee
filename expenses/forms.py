@@ -814,6 +814,9 @@ class ProfileUpdateForm(SearchableSelectFormMixin, forms.ModelForm):
         self.fields['dashboard_view'].initial = self.instance.profile.dashboard_view
         self.fields['salary_date'].initial = self.instance.profile.salary_date
         self.fields['auth_email'].widget.attrs.update({'class': 'form-control'})
+        # The page is made of cards with the Insights form among them, so these fields belong to the profile form by id.
+        for field in self.fields.values():
+            field.widget.attrs['form'] = 'profile-form'
 
         # Check if user has social account
         has_social = SocialAccount.objects.filter(user=self.instance).exists() if self.instance.pk else False

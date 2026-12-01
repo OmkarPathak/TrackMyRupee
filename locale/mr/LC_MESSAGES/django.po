@@ -25281,3 +25281,85 @@ msgstr "सोप्या डॅशबोर्डमध्ये तुम्�
 #: simple dashboard nudge
 msgid "Try Simple"
 msgstr "सोपा वापरून पाहा"
+
+#: profile settings page
+msgid "Who you are and how TrackMyRupee works for you."
+msgstr "तुम्ही कोण आहात आणि TrackMyRupee तुमच्यासाठी कसे काम करते."
+
+#: profile settings page
+msgid "About you"
+msgstr "तुमच्याबद्दल"
+
+#: profile settings page
+msgid "First name"
+msgstr "पहिले नाव"
+
+#: profile settings page
+msgid "Last name"
+msgstr "आडनाव"
+
+#: profile settings page
+msgid "Email, used to sign in and recover your account"
+msgstr "ईमेल, साइन इन करण्यासाठी आणि अकाउंट परत मिळवण्यासाठी"
+
+#: profile settings page
+msgid "Password"
+msgstr "पासवर्ड"
+
+#: profile settings page
+msgid "Change password"
+msgstr "पासवर्ड बदला"
+
+#: profile settings page
+msgid "Your money month"
+msgstr "तुमचा पैशांचा महिना"
+
+#: profile settings page
+msgid "Payday"
+msgstr "पगाराचा दिवस"
+
+#: profile settings page
+msgid "Your month, budgets and dashboard run from this day."
+msgstr "तुमचा महिना, बजेट आणि डॅशबोर्ड याच दिवसापासून चालतात."
+
+#: profile settings page
+#, python-format
+msgid "Day %(value)s"
+msgstr "दिवस %(value)s"
+
+#: profile settings page
+msgid "Off: only the interest part of an EMI counts as spending."
+msgstr "बंद: EMI चा फक्त व्याजाचा भाग खर्च मानला जातो."
+
+#: profile settings page
+msgid "Details"
+msgstr "तपशील"
+
+#: profile settings page
+msgid "Your dashboard"
+msgstr "तुमचा डॅशबोर्ड"
+
+#: profile settings page
+msgid "Reminders"
+msgstr "रिमाइंडर"
+
+#: profile settings page
+msgid "Daily expense reminder"
+msgstr "दैनिक खर्च रिमाइंडर"
+
+#: profile settings page
+msgid "Year in review"
+msgstr "वर्षाचा आढावा"
+
+#: profile settings page
+#, python-format
+msgid "Your %(year)s in review"
+msgstr "तुमचा %(year)s चा आढावा"
+
+#: profile settings page
+msgid "You have unsaved changes"
+msgstr "तुमचे बदल सेव्ह झालेले नाहीत"
+
+#: profile settings page
+msgid "Save changes"
+msgstr "बदल सेव्ह करा"

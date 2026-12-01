@@ -12,7 +12,7 @@ The Dashboard is your month at a glance: what came in, what went out, what you k
 
 ## Simple or Detailed
 
-TrackMyRupee has two dashboards. Choose the one you want in **Settings → Profile → Dashboard**, or on the last screen of the first-time setup.
+TrackMyRupee has two dashboards. Choose the one you want in **Settings → Profile → Your dashboard**, or on the last screen of the first-time setup.
 
 **Simple** is one calm page with what you need each day:
 

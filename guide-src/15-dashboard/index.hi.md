@@ -12,7 +12,7 @@ Dashboard आपके महीने की एक झलक है: क्य
 
 ## सरल या विस्तृत (Simple or Detailed)
 
-TrackMyRupee में दो डैशबोर्ड हैं। जो चाहें **Settings → Profile → Dashboard** में चुनें, या पहली बार के सेटअप की आख़िरी स्क्रीन पर।
+TrackMyRupee में दो डैशबोर्ड हैं। जो चाहें **Settings → Profile → Your dashboard** में चुनें, या पहली बार के सेटअप की आख़िरी स्क्रीन पर।
 
 **Simple** एक शांत पन्ना है जिसमें वही है जो आपको हर दिन चाहिए:
 

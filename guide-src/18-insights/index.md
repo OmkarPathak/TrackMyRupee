@@ -61,7 +61,7 @@ Following the next step (for example **Review the limit**) counts as having deal
 
 ## 4. Your settings
 
-Open **Settings → Profile** and scroll to **Insights**:
+Open **Settings → Profile** and choose the **Insights** tab:
 
 * Turn insights on or off altogether.
 * Choose the topics you want (budgets, expenses, cash flow, accounts, recurring payments, income, goals, investing, holdings, big purchases, the calendar).

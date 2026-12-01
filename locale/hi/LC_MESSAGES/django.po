@@ -25218,3 +25218,85 @@ msgstr "सरल डैशबोर्ड में बस वही दिख�
 #: simple dashboard nudge
 msgid "Try Simple"
 msgstr "सरल आज़माएँ"
+
+#: profile settings page
+msgid "Who you are and how TrackMyRupee works for you."
+msgstr "आप कौन हैं और TrackMyRupee आपके लिए कैसे काम करता है।"
+
+#: profile settings page
+msgid "About you"
+msgstr "आपके बारे में"
+
+#: profile settings page
+msgid "First name"
+msgstr "पहला नाम"
+
+#: profile settings page
+msgid "Last name"
+msgstr "उपनाम"
+
+#: profile settings page
+msgid "Email, used to sign in and recover your account"
+msgstr "ईमेल, साइन इन करने और अकाउंट वापस पाने के लिए"
+
+#: profile settings page
+msgid "Password"
+msgstr "पासवर्ड"
+
+#: profile settings page
+msgid "Change password"
+msgstr "पासवर्ड बदलें"
+
+#: profile settings page
+msgid "Your money month"
+msgstr "आपका पैसों का महीना"
+
+#: profile settings page
+msgid "Payday"
+msgstr "वेतन का दिन"
+
+#: profile settings page
+msgid "Your month, budgets and dashboard run from this day."
+msgstr "आपका महीना, बजट और डैशबोर्ड इसी दिन से चलते हैं।"
+
+#: profile settings page
+#, python-format
+msgid "Day %(value)s"
+msgstr "दिन %(value)s"
+
+#: profile settings page
+msgid "Off: only the interest part of an EMI counts as spending."
+msgstr "बंद: EMI का सिर्फ़ ब्याज वाला हिस्सा खर्च गिना जाता है।"
+
+#: profile settings page
+msgid "Details"
+msgstr "विवरण"
+
+#: profile settings page
+msgid "Your dashboard"
+msgstr "आपका डैशबोर्ड"
+
+#: profile settings page
+msgid "Reminders"
+msgstr "रिमाइंडर"
+
+#: profile settings page
+msgid "Daily expense reminder"
+msgstr "रोज़ाना खर्च रिमाइंडर"
+
+#: profile settings page
+msgid "Year in review"
+msgstr "साल की समीक्षा"
+
+#: profile settings page
+#, python-format
+msgid "Your %(year)s in review"
+msgstr "%(year)s की आपकी समीक्षा"
+
+#: profile settings page
+msgid "You have unsaved changes"
+msgstr "आपके बदलाव सेव नहीं हुए हैं"
+
+#: profile settings page
+msgid "Save changes"
+msgstr "बदलाव सेव करें"
