@@ -197,6 +197,7 @@
                                                         <span>{% trans "Edit" %}</span>
                                                     </button>
                                                 </li>
+                                                {% include 'components/make_recurring_item.html' with kind='income' pk=income.uuid %}
                                                 <li>
                                                     <button type="button" class="dropdown-item d-flex align-items-center gap-2 py-2 text-danger delete-btn"
                                                             data-bs-toggle="modal" data-bs-target="#deleteModal"
@@ -274,6 +275,7 @@
                                                 <i class="bi bi-pencil-square me-2 text-primary"></i>{% trans "Edit" %}
                                             </button>
                                         </li>
+                                        {% include 'components/make_recurring_item.html' with kind='income' pk=income.uuid %}
                                         <li>
                                             <button type="button" class="dropdown-item py-2 text-danger" 
                                                     data-bs-toggle="modal" data-bs-target="#deleteModal" 

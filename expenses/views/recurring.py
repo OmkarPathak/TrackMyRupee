@@ -17,6 +17,7 @@ from ..filters import RECURRING_FILTERS, apply_filter_config
 from ..forms import RecurringTransactionForm
 from ..models import RecurringTransaction
 from ..posthog_utils import ph_capture
+from ..recurring_prefill import prefill
 from ..recurring_utils import FIXED_COST_TYPES, calculate_recurring_equivalents
 from finance_tracker.plans import get_limit
 from .mixins import (
@@ -186,6 +187,10 @@ class RecurringTransactionCreateView(LoginRequiredMixin, CreateView):
             initial['description'] = description
         if amount:
             initial['amount'] = amount
+        # "Make recurring" in a transaction's menu: start from that transaction
+        from_transaction, self.prefill_note = prefill(self.request.user, self.request.GET)
+        if from_transaction:
+            initial.update(from_transaction)
         return initial
 
     def dispatch(self, request, *args, **kwargs):
@@ -243,6 +248,7 @@ class RecurringTransactionCreateView(LoginRequiredMixin, CreateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['next_url'] = self.request.POST.get('next') or self.request.GET.get('next') or ''
+        context['prefill_note'] = getattr(self, 'prefill_note', None) if self.request.method == 'GET' else None
         return context
 
 class RecurringTransactionUpdateView(LoginRequiredMixin, UUIDOrIntLookupMixin, UpdateView):

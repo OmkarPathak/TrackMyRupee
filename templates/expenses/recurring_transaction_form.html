@@ -92,6 +92,13 @@
                     </div>
                 </div>
 
+                {% if prefill_note %}
+                <div class="alert alert-info d-flex gap-2 small" id="prefill-note" role="note">
+                    <i class="bi bi-arrow-repeat mt-1" aria-hidden="true"></i>
+                    <span>{% blocktrans with kind=prefill_note.kind currency=prefill_note.currency amount=prefill_note.amount|floatformat:2 date=prefill_note.date|date:"j M Y" label=prefill_note.label first=prefill_note.first_repeat|date:"j M Y" %}Based on your {{ kind }} of {{ currency }}{{ amount }} on {{ date }} ({{ label }}). The first repeat is set to {{ first }}, so this one isn't counted twice.{% endblocktrans %}</span>
+                </div>
+                {% endif %}
+
                 <form method="post" class="needs-validation" id="subscriptionForm" action="{% if next_url %}?next={{ next_url|urlencode }}{% endif %}" novalidate>
                     {% csrf_token %}
                     
