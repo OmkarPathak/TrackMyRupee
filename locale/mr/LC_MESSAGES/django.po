@@ -25269,3 +25269,15 @@ msgstr "तुमचा डॅशबोर्ड निवडा"
 #: onboarding dashboard choice
 msgid "Start simple. You can switch any time in Settings."
 msgstr "सोप्यापासून सुरू करा. तुम्ही कधीही सेटिंग्समध्ये बदलू शकता."
+
+#: simple dashboard nudge
+msgid "Too much to look at?"
+msgstr "पाहण्यासाठी खूप जास्त आहे?"
+
+#: simple dashboard nudge
+msgid "The Simple dashboard shows just what you need each day. You can switch back in Settings."
+msgstr "सोप्या डॅशबोर्डमध्ये तुम्हाला दररोज जे हवे तेच दिसते. तुम्ही सेटिंग्समध्ये परत बदलू शकता."
+
+#: simple dashboard nudge
+msgid "Try Simple"
+msgstr "सोपा वापरून पाहा"

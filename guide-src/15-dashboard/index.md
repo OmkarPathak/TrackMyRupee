@@ -10,6 +10,26 @@ The Dashboard is your month at a glance: what came in, what went out, what you k
 
 ---
 
+## Simple or Detailed
+
+TrackMyRupee has two dashboards. Choose the one you want in **Settings → Profile → Dashboard**, or on the last screen of the first-time setup.
+
+**Simple** is one calm page with what you need each day:
+
+- **Safe to spend today**: what is left of your budget, spread over the days left in your salary cycle. It reads *On track*, *A little ahead of pace* or, when the budget is used up, how much over you are. With no budget set it shows what you have spent, with a link to set one.
+- **Income, Spent and Saved** for the cycle: the same figures as on the Detailed dashboard.
+- **Coming up**: bills, EMIs and subscriptions due in the next 7 days. **Recent**: your latest transactions.
+- **Net worth**, with how far it has moved since last month, then **Goals** and one small insight.
+- A link to every page in the app, so nothing is hidden.
+
+Simple always shows your current salary cycle. The period filters below belong to the Detailed dashboard, and a link that carries those filters opens the Detailed dashboard for that visit.
+
+**Detailed** is the dashboard described on the rest of this page, with every chart and breakdown.
+
+Accounts set up before Simple existed stay on Detailed. A line near the top of the Detailed dashboard offers Simple; close it, or choose Detailed yourself, and it does not come back.
+
+---
+
 ## 1. Choosing the period
 
 By default the Dashboard shows the **current month**. If you have set a salary day (see [Getting Started](../01-getting-started/index.md)), it shows the current **salary cycle** instead, for example 25 Sep to 24 Oct, and says so in the header.

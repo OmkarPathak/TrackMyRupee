@@ -860,8 +860,12 @@ class ProfileUpdateForm(SearchableSelectFormMixin, forms.ModelForm):
             profile.daily_reminder = self.cleaned_data['daily_reminder']
             profile.salary_date = int(self.cleaned_data['salary_date'])
             profile.count_loan_payments_as_spending = self.cleaned_data['count_loan_payments_as_spending']
-            if self.cleaned_data.get('dashboard_view'):
-                profile.dashboard_view = self.cleaned_data['dashboard_view']
+            chosen = self.cleaned_data.get('dashboard_view')
+            if chosen:
+                if chosen == UserProfile.DETAILED_DASHBOARD and profile.dashboard_view != chosen:
+                    from . import prompts
+                    prompts.dismiss_simple_nudge(profile)          # switching to Detailed in Settings is their own choice: do not offer again
+                profile.dashboard_view = chosen
             profile.save()
         return user
 

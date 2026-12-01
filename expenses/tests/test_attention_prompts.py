@@ -113,7 +113,8 @@ class InlineFlagsTests(TestCase):
 
     def test_the_reminder_card_goes_first_and_the_banner_waits_behind_it(self):
         flags = self.flags()
-        self.assertEqual(flags, {'show_reminder_card': True, 'show_year_in_review': True, 'yir_waits_for_reminder': True})
+        self.assertEqual(flags, {'show_reminder_card': True, 'show_year_in_review': True, 'yir_waits_for_reminder': True,
+                                 'show_simple_nudge': False})
 
     def test_without_a_year_in_review_only_the_card_shows(self):
         flags = self.flags(yir=None)
@@ -122,7 +123,8 @@ class InlineFlagsTests(TestCase):
 
     def test_once_reminders_are_on_the_banner_has_the_page_to_itself(self):
         self.profile.prompt_state['reminder'] = {'accepted': True}
-        self.assertEqual(self.flags(), {'show_reminder_card': False, 'show_year_in_review': True, 'yir_waits_for_reminder': False})
+        self.assertEqual(self.flags(), {'show_reminder_card': False, 'show_year_in_review': True, 'yir_waits_for_reminder': False,
+                                         'show_simple_nudge': False})
 
     def test_a_card_that_was_dismissed_recently_lets_the_banner_through(self):
         self.profile.prompt_state = prompts.apply(self.profile.prompt_state, 'reminder', 'dismiss')
@@ -140,11 +142,13 @@ class InlineFlagsTests(TestCase):
 
     def test_the_cookie_question_comes_first(self):
         self.profile.prompt_state = {}
-        self.assertEqual(self.flags(), {'show_reminder_card': False, 'show_year_in_review': False, 'yir_waits_for_reminder': False})
+        self.assertEqual(self.flags(), {'show_reminder_card': False, 'show_year_in_review': False, 'yir_waits_for_reminder': False,
+                                         'show_simple_nudge': False})
 
     def test_an_announcement_takes_the_visit(self):
         Announcement.objects.create(title='News', body='Hello', show_modal=True, status='SENT')
-        self.assertEqual(self.flags(), {'show_reminder_card': False, 'show_year_in_review': False, 'yir_waits_for_reminder': False})
+        self.assertEqual(self.flags(), {'show_reminder_card': False, 'show_year_in_review': False, 'yir_waits_for_reminder': False,
+                                         'show_simple_nudge': False})
 
     def test_the_first_tour_takes_the_visit(self):
         self.assertFalse(self.flags(tour=True)['show_reminder_card'])

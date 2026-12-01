@@ -575,11 +575,18 @@ def dashboard_view_update(request):
         return redirect(reverse('home'))
     profile, _created = UserProfile.objects.get_or_create(user=request.user)
     previous = profile.dashboard_view
-    if previous != choice:
-        profile.dashboard_view = choice
-        profile.save(update_fields=['dashboard_view'])
-        invalidate_dashboard_cache(user_id=request.user.id)
+    from .. import prompts
+
     source = (request.POST.get('source') or 'settings')[:30]
+    fields = ['dashboard_view']
+    # Picking Detailed is their own choice (a switch to it, or the pick on the first-time setup's last screen): do not offer Simple again
+    if choice == UserProfile.DETAILED_DASHBOARD and (previous != choice or source == 'onboarding') \
+            and prompts.dismiss_simple_nudge(profile):
+        fields.append('prompt_state')
+    if previous != choice or 'prompt_state' in fields:
+        profile.dashboard_view = choice
+        profile.save(update_fields=fields)
+        invalidate_dashboard_cache(user_id=request.user.id)
     ph_capture(request.user, 'dashboard_view_changed', {'from': previous, 'to': choice, 'source': source})
     if source == 'onboarding':               # the first-time setup's last screen: what they picked, even if it is the preselected one
         from ..onboarding_v2 import record_onboarding_event

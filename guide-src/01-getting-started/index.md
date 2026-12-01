@@ -30,6 +30,8 @@ A new account opens a short three-step setup. Every step can be skipped, and you
 
 At the end you get a **Next steps** checklist, tailored to what you picked: anything you skipped (payday, salary, account, first expense) comes first, then suggestions such as adding a credit card, a loan, a savings goal or SIPs. Dismiss it any time; it is only a list of suggestions.
 
+The last screen also asks which dashboard you want: **Simple**, one calm page with what you need each day (chosen to begin with), or **Detailed**, with every chart and breakdown. You can change it any time in **Settings → Profile → Dashboard**; see [Dashboard](../15-dashboard/index.md).
+
 If something is wrong with an answer (say, an amount of zero), the step shows a message and nothing is saved.
 
 ### The first-visit tour
