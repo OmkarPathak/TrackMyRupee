@@ -25135,3 +25135,129 @@ msgstr "तपशीलवार डॅशबोर्डचे चित्र:
 #: dashboard view setting
 msgid "Choose Simple or Detailed."
 msgstr "सोपा किंवा तपशीलवार निवडा."
+
+#: simple dashboard
+#, python-format
+msgid "salary cycle %(start)s to %(end)s"
+msgstr "पगार चक्र %(start)s ते %(end)s"
+
+#: simple dashboard
+msgid "Finish setting up"
+msgstr "सेटअप पूर्ण करा"
+
+#: simple dashboard
+#, python-format
+msgid "%(done)s of %(total)s done"
+msgstr "%(total)s पैकी %(done)s पूर्ण"
+
+#: simple dashboard
+#, python-format
+msgid "Your %(year)s in review is ready"
+msgstr "तुमचा %(year)s चा आढावा तयार आहे"
+
+#: simple dashboard
+msgid "View it"
+msgstr "पाहा"
+
+#: simple dashboard
+msgid "Add your first expense and this page starts working for you."
+msgstr "तुमचा पहिला खर्च जोडा आणि हे पान तुमच्या कामी येऊ लागेल."
+
+#: simple dashboard
+msgid "Spent this month"
+msgstr "या महिन्याचा खर्च"
+
+#: simple dashboard
+msgid "Set a budget and this shows how much is safe to spend each day."
+msgstr "बजेट ठरवा आणि येथे दररोज किती खर्च करणे सुरक्षित आहे ते दिसेल."
+
+#: simple dashboard
+msgid "Set a budget"
+msgstr "बजेट ठरवा"
+
+#: simple dashboard
+msgid "A little ahead of pace"
+msgstr "वेगाच्या थोडे पुढे"
+
+#: simple dashboard
+#, python-format
+msgid "%(amount)s over budget"
+msgstr "बजेटपेक्षा %(amount)s जास्त"
+
+#: simple dashboard
+#, python-format
+msgid "You have used all of your %(budget)s budget, with %(days)s day to go."
+msgid_plural "You have used all of your %(budget)s budget, with %(days)s days to go."
+msgstr[0] "तुम्ही तुमचे संपूर्ण %(budget)s चे बजेट वापरले आहे, %(days)s दिवस बाकी आहे."
+msgstr[1] "तुम्ही तुमचे संपूर्ण %(budget)s चे बजेट वापरले आहे, %(days)s दिवस बाकी आहेत."
+
+#: simple dashboard
+#, python-format
+msgid "%(left)s left of your %(budget)s budget, %(days)s day to go"
+msgid_plural "%(left)s left of your %(budget)s budget, %(days)s days to go"
+msgstr[0] "तुमच्या %(budget)s च्या बजेटपैकी %(left)s शिल्लक, %(days)s दिवस बाकी"
+msgstr[1] "तुमच्या %(budget)s च्या बजेटपैकी %(left)s शिल्लक, %(days)s दिवस बाकी"
+
+#: simple dashboard
+msgid "Budget used"
+msgstr "वापरलेले बजेट"
+
+#: simple dashboard
+msgid "Where you would be at an even pace"
+msgstr "समान वेगाने तुम्ही येथे असता"
+
+#: simple dashboard
+msgid "See the budget"
+msgstr "बजेट पाहा"
+
+#: simple dashboard
+msgid "Nothing scheduled in the next 7 days."
+msgstr "पुढील 7 दिवसांत काही ठरलेले नाही."
+
+#: simple dashboard
+msgid "Bills and subscriptions"
+msgstr "बिले आणि सदस्यता"
+
+#: simple dashboard
+msgid "All transactions"
+msgstr "सर्व व्यवहार"
+
+#: simple dashboard
+msgid "Your latest transactions will show here."
+msgstr "तुमचे ताजे व्यवहार येथे दिसतील."
+
+#: simple dashboard
+msgid "See what you own and owe, and how it moves month by month."
+msgstr "तुमच्याकडे काय आहे आणि तुमच्यावर काय देणे आहे, आणि ते महिन्यागणिक कसे बदलते ते पाहा."
+
+#: simple dashboard
+msgid "All goals"
+msgstr "सर्व उद्दिष्टे"
+
+#: simple dashboard
+msgid "Saving for something?"
+msgstr "एखाद्या गोष्टीसाठी बचत करत आहात?"
+
+#: simple dashboard
+msgid "Set a goal"
+msgstr "उद्दिष्ट ठरवा"
+
+#: simple dashboard
+msgid "Everything else, one tap away"
+msgstr "बाकी सर्व, फक्त एक टॅप दूर"
+
+#: simple dashboard
+msgid "Want more charts?"
+msgstr "आणखी चार्ट हवेत?"
+
+#: simple dashboard
+msgid "Try the Detailed dashboard in Settings"
+msgstr "सेटिंग्समध्ये तपशीलवार डॅशबोर्ड वापरून पाहा"
+
+#: simple dashboard
+msgid "since last month"
+msgstr "मागील महिन्यापासून"
+
+#: simple dashboard
+msgid "Net worth over the last months"
+msgstr "मागील महिन्यांतील एकूण संपत्ती"

@@ -1,0 +1,14 @@
+{% load i18n digit_filters expense_extras %}{# The Net Worth card of the Simple dashboard: the figure, how far it moved since last month's end, and a small line of the last months. #}
+<div class="d-flex justify-content-between align-items-baseline">
+    <h2 class="sdx-card-title" id="sdx-nw-title">{% trans "Net worth" %}</h2>
+    <a class="sdx-link" href="{% url 'account-list' %}">{% trans "Accounts" %} →</a>
+</div>
+<div class="d-flex align-items-end justify-content-between gap-2 mt-1">
+    <div>
+        <p class="sdx-nw-number">{{ nw.net_worth|compact_money:currency_symbol|translate_digits }}</p>
+        <p class="sdx-nw-delta {% if nw.net_worth_moved >= 0 %}sdx-good{% else %}sdx-warn{% endif %}">{% if nw.net_worth_moved >= 0 %}+{% else %}&minus;{% endif %}{{ nw.net_worth_moved|abs_val|compact_money:currency_symbol|translate_digits }} {% trans "since last month" %}</p>
+    </div>
+    {% if sparkline %}
+    <svg class="sdx-spark" width="120" height="36" viewBox="0 0 120 36" role="img" aria-label="{% trans 'Net worth over the last months' %}"><polyline points="{{ sparkline }}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    {% endif %}
+</div>

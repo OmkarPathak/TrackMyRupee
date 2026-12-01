@@ -69,7 +69,7 @@ def panel(request):
         # a page's strip is asked for again every time its list is swapped (filter, search, next page): reuse the
         # last one for a minute; anything that changes what it says (a run, a dismissal, a setting) retires it
         cache_key = (f'insights_strip_{request.user.pk}_{version(request.user.pk)}_{get_language()}_'
-                     f'{request.GET.get("surface", "")}_{request.GET.get("modules", "")}')
+                     f'{request.GET.get("surface", "")}_{request.GET.get("modules", "")}_{request.GET.get("limit", "")}')
         cached = cache.get(cache_key)
         if cached is not None:
             return HttpResponse(cached)
@@ -86,7 +86,9 @@ def panel(request):
                 logger.warning('insight refresh failed type=%s', type(exc).__name__)
     modules = _modules(request.GET.get('modules'))
     skip = set().union(*(STRIP_SKIPS.get(m, ()) for m in modules or ())) if strip else set()
-    items = engine.generate(request.user, surface, modules=modules, profile=profile, skip_rules=skip)
+    asked = _int(request.GET.get('limit'))          # a page may ask for fewer than the surface's usual number (the Simple dashboard asks for one)
+    items = engine.generate(request.user, surface, modules=modules, profile=profile, skip_rules=skip,
+                            limit=None if asked is None else max(1, min(asked, 5)))
     if strip:         # a page's strip says nothing at all when there is nothing to say
         if refreshing:
             return HttpResponse(f'<div hx-get="{escape(request.get_full_path())}" hx-trigger="load delay:2500ms" hx-swap="outerHTML"></div>')
