@@ -25376,3 +25376,21 @@ msgstr "खर्च"
 #, python-format
 msgid "Based on your %(kind)s of %(currency)s%(amount)s on %(date)s (%(label)s). The first repeat is set to %(first)s, so this one isn't counted twice."
 msgstr "तुमच्या %(date)s च्या %(kind)s (%(currency)s%(amount)s, %(label)s) वर आधारित. पहिली पुनरावृत्ती %(first)s ला ठेवली आहे, म्हणजे हा व्यवहार दोनदा मोजला जात नाही."
+
+#: simple dashboard metrics
+msgid "this cycle"
+msgstr "या चक्रात"
+
+#: simple dashboard metrics
+msgid "no budget set"
+msgstr "बजेट ठरवलेले नाही"
+
+#: simple dashboard metrics
+#, python-format
+msgid "of %(budget)s budget"
+msgstr "%(budget)s बजेटपैकी"
+
+#: simple dashboard metrics
+#, python-format
+msgid "%(rate)s%% of income"
+msgstr "उत्पन्नाच्या %(rate)s%%"
