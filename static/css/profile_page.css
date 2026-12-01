@@ -52,7 +52,7 @@
 
 /* the Insights tab: one calm column, never stretched */
 .pf-insights-pane { max-width: 640px; }
-.pf-insights { padding: 1.1rem 1.1rem 0.25rem; margin-top: 0.5rem; }
+.pf-insights { padding: 1.1rem 1.1rem 1.4rem; margin-top: 0.5rem; }
 .pf-topics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem 0.75rem; }
 @media (max-width: 575.98px) { .pf-topics { grid-template-columns: minmax(0, 1fr); } }
 
