@@ -58,6 +58,7 @@ from ..models import (
 from ..filters.definitions import (
     ACCOUNT_DETAIL_FILTERS,
     ACCOUNT_LIST_FILTERS,
+    INVESTMENT_FILTERS,
     TRANSFER_FILTERS,
 )
 from ..filters.engine import apply_filter_config
@@ -2527,19 +2528,37 @@ def holding_rename_view(request, pk):
     return redirect(_holding_detail_url(holding))
 
 
-class HoldingsListView(LoginRequiredMixin, ListView):
+class HoldingsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
     """
     Dedicated Holdings & Investment Portfolio page for all active user holdings.
+
+    The "Investment type" filter narrows the accounts the whole page is built from (the figures, the allocation, the tabs, the
+    cash section), so everything on it agrees with the filter.
     """
     model = Holding
     template_name = 'expenses/holding_list.html'
+    htmx_template_name = 'expenses/partials/_investments_content.html'
     context_object_name = 'holdings'
 
+    def filtered_accounts(self):
+        """(the person's active accounts narrowed by the filter, the filter's applied state); all of them when none is chosen."""
+        if not hasattr(self, '_accounts'):
+            from ..investments_overview import active_accounts
+            self._applied_state = {'filters': {}}
+            accounts = active_accounts(self.request.user)
+            _qs, self._applied_state = apply_filter_config(
+                self.request.user.accounts.filter(is_active=True).select_related('linked_loan').order_by('name'),
+                self.request, INVESTMENT_FILTERS)
+            chosen = {a.pk for a in _qs}
+            self._accounts = accounts if not self._applied_state['filters'] else [a for a in accounts if a.pk in chosen]
+        return self._accounts, self._applied_state
+
     def get_queryset(self):
-        return Holding.objects.filter(
-            account__user=self.request.user,
-            is_active=True,
-        ).select_related('account').prefetch_related('valuations')
+        accounts, state = self.filtered_accounts()
+        queryset = Holding.objects.filter(account__user=self.request.user, is_active=True)
+        if state['filters']:
+            queryset = queryset.filter(account__in=accounts)
+        return queryset.select_related('account').prefetch_related('valuations')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -2567,8 +2586,11 @@ class HoldingsListView(LoginRequiredMixin, ListView):
 
         # The totals above the list come from the shared investments overview (the same figures as the summary report and
         # net worth), not from a sum of the rows here.
-        overview = build_investments_overview(self.request.user)
+        accounts, applied_state = self.filtered_accounts()
+        overview = build_investments_overview(self.request.user, accounts=accounts)
         context['overview'] = overview
+        context['filter_config'] = INVESTMENT_FILTERS
+        context['applied_state'] = applied_state
         context['investment_count'] = len(holdings) + len(overview['deposit_rows'])
         market_total = sum((b['total'] for b in overview['holding_blocks']), Decimal('0.00'))
         context['user_currency'] = user_currency
@@ -2576,8 +2598,7 @@ class HoldingsListView(LoginRequiredMixin, ListView):
             'holdings': len(holdings), 'deposits': len(overview['deposits']), 'schemes': len(overview['schemes']),
             'sips': len(overview['sip_schedules']), 'has_upcoming': bool(overview['upcoming']),
         })
-        cash_accounts = list(Account.objects.filter(
-            user=self.request.user, is_active=True, account_type__in=holdings_codes()).order_by('name'))
+        cash_accounts = [a for a in accounts if a.account_type in holdings_codes()]
         cash = holdings_cash_summary(cash_accounts)
         cash_rows, total_cash = [], Decimal('0.00')
         for acct in cash_accounts:

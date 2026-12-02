@@ -179,13 +179,15 @@ def _deposit_rows(accounts, balances, rate_for, labels):
     return rows, invested, tracked_current
 
 
-def _sip_rows(user, today, base_rate):
+def _sip_rows(user, today, base_rate, accounts=None):
     """(rows for the report, the monthly total, one entry per schedule for the SIPs tab)."""
     schedules = (RecurringTransaction.objects
                  .filter(user=user, is_active=True, transaction_type='TRANSFER',
                          to_account__is_active=True, to_account__account_type__in=investment_codes())
-                 .exclude(end_date__lt=today)
-                 .select_related('to_account').prefetch_related('fund_splits__holding'))
+                 .exclude(end_date__lt=today))
+    if accounts is not None:                  # only the accounts being shown (a filter on the Investments page narrows them)
+        schedules = schedules.filter(to_account_id__in=[a.pk for a in accounts])
+    schedules = (schedules.select_related('to_account').prefetch_related('fund_splits__holding'))
     rows, total, listing = [], ZERO, []
     for schedule in schedules:
         factor = MONTHLY_FACTOR.get(schedule.frequency, Decimal(1))
@@ -291,7 +293,7 @@ def build_investments_overview(user, today=None, *, accounts=None, balances=None
 
     holding_blocks, holdings_invested, holdings_current = _holding_rows(user, holdings_accounts, balances, rate_for)
     deposit_rows, deposits_invested, deposits_current = _deposit_rows(deposit_accounts, balances, rate_for, labels)
-    sip_rows, monthly_sip, sip_schedules = _sip_rows(user, today, rate_for)
+    sip_rows, monthly_sip, sip_schedules = _sip_rows(user, today, rate_for, accounts)
 
     invested = holdings_invested + deposits_invested
     tracked_current = holdings_current + deposits_current

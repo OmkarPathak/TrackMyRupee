@@ -25331,3 +25331,19 @@ msgstr "%(budget)s के बजट में से"
 #, python-format
 msgid "%(rate)s%% of income"
 msgstr "आय का %(rate)s%%"
+
+#: investments filter
+msgid "Nothing matches this filter"
+msgstr "इस फ़िल्टर से कुछ नहीं मिलता"
+
+#: investments filter
+msgid "None of the investments you chose are listed here."
+msgstr "आपके चुने निवेशों में से कोई यहाँ नहीं है।"
+
+#: investments filter
+msgid "Clear the filter"
+msgstr "फ़िल्टर हटाएँ"
+
+#: investments filter
+msgid "Investment type"
+msgstr "निवेश का प्रकार"

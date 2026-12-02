@@ -285,3 +285,49 @@ class AnalyticsTests(Base):
         page.evaluate("document.getElementById('investments-print-report').addEventListener('click', e => e.preventDefault(), true)")
         page.click('#investments-print-report')
         self.assertIn(['investments_report_opened', {}], self.events(page))
+
+
+class FilterTests(Base):
+    """The Investment type filter, used as a person does: choose a kind, the whole page follows, clear it."""
+
+    def choose(self, page, label):
+        page.click('#tmr-toolbar-investments .tmr-toolbar-btn:has-text("Filter")')
+        page.click('text=Investment type')
+        page.click(f'li:has-text("{label}")')
+        page.wait_for_selector('#tmr-toolbar-investments .tmr-chip, #tmr-toolbar-investments :text("Investment type")')
+
+    def test_choosing_a_kind_narrows_the_figures_and_the_tabs(self):
+        page = self.open_page()
+        self.assertIn('Winner Fund', page.inner_text('body'))
+        everything = page.inner_text('[data-iv=value]').strip()
+        self.choose(page, 'Fixed Deposit')
+        page.wait_for_function("!document.body.innerText.includes('Winner Fund')")
+        self.assertNotEqual(page.inner_text('[data-iv=value]').strip(), everything)
+        self.assertIn('type=FD', page.url)
+        page.click('#iv-tab-deposits')
+        self.assertIn('Bank FD', page.inner_text('#iv-pane-deposits'))
+
+    def test_clearing_it_brings_everything_back(self):
+        page = self.new_page(self.user)
+        self.open(page, reverse('holding-list') + '?type=FD')
+        page.wait_for_selector('#investments-overview', state='attached')
+        self.assertNotIn('Winner Fund', page.inner_text('body'))
+        page.click('#tmr-toolbar-investments .tmr-clear-all-btn')
+        page.wait_for_function("document.body.innerText.includes('Winner Fund')")
+
+    def test_the_open_tab_stays_open_when_the_filter_changes(self):
+        page = self.new_page(self.user)
+        self.open(page, reverse('holding-list') + '#deposits')
+        page.wait_for_selector('#iv-pane-deposits.active.show')
+        self.choose(page, 'Fixed Deposit')
+        page.wait_for_function("location.search.includes('type=FD') && !document.body.innerText.includes('Winner Fund')")   # (reloaded)
+        page.wait_for_function("document.querySelector('#iv-tab-deposits').classList.contains('active')")
+        page.wait_for_function("location.hash === '#deposits'")
+
+    def test_a_tab_with_nothing_in_it_says_the_filter_is_why(self):
+        page = self.new_page(self.user)
+        self.open(page, reverse('holding-list') + '?type=FD')
+        page.wait_for_selector('#investments-overview', state='attached')
+        self.assertIn('Nothing matches this filter', page.inner_text('#iv-pane-market'))
+        page.click('#iv-pane-market button:has-text("Clear the filter")')
+        page.wait_for_function("document.body.innerText.includes('Winner Fund')")

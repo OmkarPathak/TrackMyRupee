@@ -13,6 +13,7 @@ from ..filters.definitions import (
     EXPENSE_FILTERS,
     GOAL_DETAIL_FILTERS,
     INCOME_FILTERS,
+    INVESTMENT_FILTERS,
     RECURRING_FILTERS,
 )
 
@@ -22,6 +23,7 @@ CONFIG_MAP = {
     'transactions': ALL_TRANSACTIONS_FILTERS,
     'accounts': ACCOUNT_LIST_FILTERS,
     'account_detail': ACCOUNT_DETAIL_FILTERS,
+    'investments': INVESTMENT_FILTERS,
     'goal_detail': GOAL_DETAIL_FILTERS,
     'recurring': RECURRING_FILTERS,
     'capital_events': CAPITAL_EVENT_FILTERS,

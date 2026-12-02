@@ -10,6 +10,7 @@ from .definitions import (
     EXPENSE_FILTERS,
     GOAL_DETAIL_FILTERS,
     INCOME_FILTERS,
+    INVESTMENT_FILTERS,
     RECURRING_FILTERS,
 )
 from .engine import apply_filter_config
@@ -23,6 +24,7 @@ __all__ = [
     'ALL_TRANSACTIONS_FILTERS',
     'ACCOUNT_LIST_FILTERS',
     'ACCOUNT_DETAIL_FILTERS',
+    'INVESTMENT_FILTERS',
     'CATEGORY_FILTERS',
     'CATEGORY_LIST_FILTERS',
     'GOAL_DETAIL_FILTERS',
