@@ -71,7 +71,7 @@ Open **Settings → Profile** and choose the **Insights** tab:
 * Choose the email digest (Pro): weekly, daily or never.
 * Say how many months of spending in the bank feels like a comfortable cushion to you (six unless you choose otherwise). Insights about your cash compare it with that number and never with anyone else's.
 
-Insights about loans, credit cards and a long gap in your income are written extra gently, are never pushed, and have no share button. Insights about holdings only describe your mix; they never say what to buy or sell.
+Insights about loans, credit cards and a long gap in your income are written extra gently, are never pushed, and have no share button. Insights about holdings only describe your mix; they never say what to buy or sell. The one about where your invested money sits counts everything on the Investments page (mutual funds, stocks, fixed and recurring deposits and schemes like PPF, EPF and NPS), and speaks only when one investment is about 40% of the total or one kind about 70%.
 
 Insights in the bell and push are open to every plan. The email digest and the monthly report section are part of Pro.
 

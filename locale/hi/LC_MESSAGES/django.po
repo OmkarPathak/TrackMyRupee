@@ -25331,3 +25331,40 @@ msgstr "%(budget)s के बजट में से"
 #, python-format
 msgid "%(rate)s%% of income"
 msgstr "आय का %(rate)s%%"
+
+#: investments filter
+msgid "Nothing matches this filter"
+msgstr "इस फ़िल्टर से कुछ नहीं मिलता"
+
+#: investments filter
+msgid "None of the investments you chose are listed here."
+msgstr "आपके चुने निवेशों में से कोई यहाँ नहीं है।"
+
+#: investments filter
+msgid "Clear the filter"
+msgstr "फ़िल्टर हटाएँ"
+
+#: investments filter
+msgid "Investment type"
+msgstr "निवेश का प्रकार"
+
+#: investments insight
+msgid "Fixed deposits"
+msgstr "सावधि जमा"
+
+#: investments insight
+msgid "Post Office schemes"
+msgstr "पोस्ट ऑफ़िस योजनाएँ"
+
+#: investments tab totals
+msgid "Schedules"
+msgstr "अनुसूचियाँ"
+
+#: investments tab totals
+msgid "Other frequencies are counted as a month's worth."
+msgstr "दूसरी आवृत्तियों को एक महीने के हिसाब से गिना गया है।"
+
+#: investments tab totals
+msgid "Invested and gain leave out the ones with no starting amount recorded."
+msgstr "जिनकी शुरुआती रकम दर्ज नहीं है, उन्हें निवेश और लाभ में नहीं गिना गया है।"
+

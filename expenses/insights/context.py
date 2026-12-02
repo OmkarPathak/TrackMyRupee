@@ -68,6 +68,14 @@ class HoldingValue(NamedTuple):
     value: Decimal
 
 
+class InvestmentValue(NamedTuple):
+    """One investment the Investments page lists, with what it is worth now, in the person's currency: a market holding (its kind
+    is the holding's, "MF", "STOCK"...) or a deposit or scheme (its kind is the account type, "FD", "RD", "PPF"...)."""
+    kind: str
+    name: str
+    value: Decimal
+
+
 class UndeclaredNeed(Exception):
     """A rule read a loader it did not list in `needs`."""
 
@@ -237,6 +245,7 @@ class InsightContext:
         from django.contrib.auth.models import User
         from django.db.models import Exists, OuterRef
 
+        from ..account_types import deposit_codes
         from ..models import Account, Holding, Loan, RecurringTransaction, SavingsGoal
 
         row = User.objects.filter(pk=self.user.pk).annotate(
@@ -247,10 +256,12 @@ class InsightContext:
             has_recurring=Exists(RecurringTransaction.objects.filter(user=OuterRef('pk'), is_active=True)),
             has_goals=Exists(SavingsGoal.objects.filter(user=OuterRef('pk'))),
             has_holdings=Exists(Holding.objects.filter(account__user=OuterRef('pk'), is_active=True)),
-        ).values('has_loans', 'has_cards', 'has_recurring', 'has_goals', 'has_holdings').first() or {}
+            has_deposits=Exists(Account.objects.filter(user=OuterRef('pk'), is_active=True, account_type__in=deposit_codes())),
+        ).values('has_loans', 'has_cards', 'has_recurring', 'has_goals', 'has_holdings', 'has_deposits').first() or {}
         return {'loans': bool(row.get('has_loans')), 'cards': bool(row.get('has_cards')),
                 'recurring': bool(row.get('has_recurring')), 'goals': bool(row.get('has_goals')),
-                'holdings': bool(row.get('has_holdings'))}
+                'holdings': bool(row.get('has_holdings')),
+                'investments': bool(row.get('has_holdings') or row.get('has_deposits'))}
 
     @property
     def recurring_all(self) -> list:
@@ -419,6 +430,22 @@ class InsightContext:
                     continue
                 value = (value * rates[holding.currency]).quantize(Decimal('0.01'))
             out.append(HoldingValue(holding, value))
+        return out
+
+    @property
+    def investments(self) -> list[InvestmentValue]:
+        """Everything the Investments page lists: the market holdings, and the deposits and schemes (FD, RD, PPF, EPF, NPS...),
+        each at its value today in the person's currency. The same figures the page shows (they come from its overview)."""
+        return self._get('investments', self._load_investments)
+
+    def _load_investments(self) -> list[InvestmentValue]:
+        from ..investments_overview import build_investments_overview
+
+        # (the holdings are read under this need: a rule that asks for the investments need not also list the holdings)
+        holdings = self._get('holdings', self._load_holdings, need='investments')
+        out = [InvestmentValue(h.holding.instrument_type, h.holding.instrument_name, h.value) for h in holdings]
+        for row in build_investments_overview(self.user)['deposit_rows']:
+            out.append(InvestmentValue(row['type'], row['name'], Decimal(str(row['value']))))
         return out
 
     @property

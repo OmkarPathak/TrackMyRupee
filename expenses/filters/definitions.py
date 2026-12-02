@@ -153,6 +153,22 @@ def get_user_account_types(user=None, q: Optional[str] = None) -> List[Dict[str,
     return [{'value': code, 'label': label} for code, label in types]
 
 
+def get_user_investment_types(user=None, q: Optional[str] = None) -> List[Dict[str, str]]:
+    """The kinds of investment the person holds (mutual funds, FDs, RDs, PPF...): the account types the Investments page lists."""
+    from ..account_types import ACCOUNT_TYPES, investment_codes
+    if not user or not user.is_authenticated:
+        return []
+    from ..models import Account
+    labels = {code: str(label) for _group, choices in ACCOUNT_TYPES for code, label in choices}
+    held = set(Account.objects.filter(user=user, is_active=True, account_type__in=investment_codes())
+               .values_list('account_type', flat=True).distinct())
+    types = sorted(((code, labels.get(code, code)) for code in held), key=lambda t: t[1].lower())
+    if q and q.strip():
+        query = q.strip().lower()
+        types = [t for t in types if query in t[1].lower()]
+    return [{'value': code, 'label': label} for code, label in types]
+
+
 def get_user_recurring_categories(user=None, q: Optional[str] = None) -> List[Dict[str, str]]:
     if not user or not user.is_authenticated:
         return []
@@ -502,6 +518,28 @@ ACCOUNT_LIST_FILTERS = FilterSetConfig(
     supports_search=True,
     search_placeholder="Search accounts...",
     search_field="name",
+)
+
+
+INVESTMENT_FILTERS = FilterSetConfig(
+    page_key="investments",
+    filters=[
+        FilterDef(
+            key="type",
+            label="Investment type",
+            type="multi_select",
+            source="dynamic",
+            options_fn=get_user_investment_types,
+            field_name="account_type",
+            lookup_expr="in",
+            searchable=False,
+        ),
+    ],
+    sort_options=[],
+    default_sort="",
+    supports_time_period=False,
+    supports_search=False,
+    supports_sort=False,
 )
 
 

@@ -285,3 +285,99 @@ class AnalyticsTests(Base):
         page.evaluate("document.getElementById('investments-print-report').addEventListener('click', e => e.preventDefault(), true)")
         page.click('#investments-print-report')
         self.assertIn(['investments_report_opened', {}], self.events(page))
+
+
+class FilterTests(Base):
+    """The Investment type filter, used as a person does: choose a kind, the whole page follows, clear it."""
+
+    def choose(self, page, label):
+        page.click('#tmr-toolbar-investments .tmr-toolbar-btn:has-text("Filter")')
+        page.click('text=Investment type')
+        page.click(f'li:has-text("{label}")')
+        page.wait_for_selector('#tmr-toolbar-investments .tmr-chip, #tmr-toolbar-investments :text("Investment type")')
+
+    def test_choosing_a_kind_narrows_the_figures_and_the_tabs(self):
+        page = self.open_page()
+        self.assertIn('Winner Fund', page.inner_text('body'))
+        everything = page.inner_text('[data-iv=value]').strip()
+        self.choose(page, 'Fixed Deposit')
+        page.wait_for_function("!document.body.innerText.includes('Winner Fund')")
+        self.assertNotEqual(page.inner_text('[data-iv=value]').strip(), everything)
+        self.assertIn('type=FD', page.url)
+        page.click('#iv-tab-deposits')
+        self.assertIn('Bank FD', page.inner_text('#iv-pane-deposits'))
+
+    def test_clearing_it_brings_everything_back(self):
+        page = self.new_page(self.user)
+        self.open(page, reverse('holding-list') + '?type=FD')
+        page.wait_for_selector('#investments-overview', state='attached')
+        self.assertNotIn('Winner Fund', page.inner_text('body'))
+        page.click('#tmr-toolbar-investments .tmr-clear-all-btn')
+        page.wait_for_function("document.body.innerText.includes('Winner Fund')")
+
+    def test_the_open_tab_stays_open_when_the_filter_changes(self):
+        page = self.new_page(self.user)
+        self.open(page, reverse('holding-list') + '#deposits')
+        page.wait_for_selector('#iv-pane-deposits.active.show')
+        self.choose(page, 'Fixed Deposit')
+        page.wait_for_function("location.search.includes('type=FD') && !document.body.innerText.includes('Winner Fund')")   # (reloaded)
+        page.wait_for_function("document.querySelector('#iv-tab-deposits').classList.contains('active')")
+        page.wait_for_function("location.hash === '#deposits'")
+
+    def test_a_tab_with_nothing_in_it_says_the_filter_is_why(self):
+        page = self.new_page(self.user)
+        self.open(page, reverse('holding-list') + '?type=FD')
+        page.wait_for_selector('#investments-overview', state='attached')
+        self.assertIn('Nothing matches this filter', page.inner_text('#iv-pane-market'))
+        page.click('#iv-pane-market button:has-text("Clear the filter")')
+        page.wait_for_function("document.body.innerText.includes('Winner Fund')")
+
+
+class TabTotalsTests(Base):
+    """The totals at the top of each tab: invested, current value and gain (and the SIPs' monthly total)."""
+
+    def strip(self, page, pane):
+        page.click(f'#iv-tab-{pane}')
+        page.wait_for_selector(f'#iv-pane-{pane}.active.show')
+        return page.inner_text(f'#iv-totals-{pane}').replace('\n', ' ').lower()      # (the labels are drawn in capitals)
+
+    def test_the_market_tab_totals_what_was_put_in_and_what_it_is_worth(self):
+        page = self.open_page()
+        text = page.inner_text('#iv-totals-market').replace('\n', ' ')
+        self.assertIn('₹10,000', text)               # the fund cost 100 x 100
+        self.assertIn('₹12,000', text)               # and is valued at 12,000
+        self.assertIn('+₹2,000', text)
+        self.assertIn('20.0%', text)
+
+    def test_the_deposits_tab_has_its_totals(self):
+        page = self.open_page()
+        text = self.strip(page, 'deposits')
+        self.assertIn('invested', text)
+        self.assertIn('₹1,00,000', text)
+        self.assertIn('current value', text)
+
+    def test_the_sips_tab_has_the_monthly_total_and_the_count(self):
+        page = self.open_page()
+        text = self.strip(page, 'sips')
+        self.assertIn('₹5,000', text)
+        self.assertIn('schedules 1', text)
+
+    def test_a_tab_without_anything_shows_no_totals(self):
+        page = self.open_page()
+        self.assertEqual(page.locator('#iv-totals-schemes').count(), 0)
+
+    def test_on_a_phone_the_totals_fit_the_screen(self):
+        page = self.open_page(phone=True)
+        box = page.locator('#iv-totals-market').bounding_box()
+        self.assertLessEqual(box['x'] + box['width'], 391)
+        self.assertEqual(page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), True)
+
+    def test_on_a_phone_every_amount_in_the_totals_is_on_one_line_and_rounded(self):
+        page = self.open_page(phone=True)
+        for selector in ('#iv-totals-market [data-iv-total=invested]', '#iv-totals-market [data-iv-total=value]',
+                         '#iv-totals-market [data-iv-total=gain] > span:visible'):
+            height = page.locator(selector).first.evaluate('e => e.getBoundingClientRect().height')
+            line = page.locator(selector).first.evaluate('e => parseFloat(getComputedStyle(e).lineHeight) || e.getBoundingClientRect().height')
+            self.assertLessEqual(height, line * 1.6, selector)                      # (one line, not two)
+        self.assertFalse(page.locator('#iv-totals-market .iv-amt-full').first.is_visible())
+        self.assertTrue(page.locator('#iv-totals-market .iv-amt-short').first.is_visible())

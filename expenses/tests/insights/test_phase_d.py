@@ -10,7 +10,7 @@ from django.urls import reverse
 from expenses import goal_progress
 from expenses.analytics.facts import IncomeRow, load_facts, load_income_rows
 from expenses.insights import engine, registry, sampling
-from expenses.insights.context import GoalFacts, HoldingValue, InsightContext
+from expenses.insights.context import GoalFacts, HoldingValue, InsightContext, InvestmentValue
 from expenses.insights.sampling import TODAY as SAMPLE_TODAY
 from expenses.insights.sampling import _goal, _income, _put
 from expenses.insights.types import Module, Plan, Surface
@@ -275,12 +275,12 @@ class HoldingRuleTests(SimpleTestCase):
 
     def test_concentration_by_kind_and_by_holding(self):
         [found] = run('holdings.concentration', sampling.concentration_sample())
-        self.assertEqual(found.numbers, {'one': 67, 'kind': 92})
-        self.assertIn('Mutual funds are about 92% of your invested money and Nifty fund about 67%.', found.message)
+        self.assertEqual(found.numbers, {'one': 65, 'kind': 89})
+        self.assertIn('Mutual funds are about 89% of your invested money and Nifty fund about 65%.', found.message)
         self.assertIn('just a picture of your mix', found.message)
 
     def held(self, *rows):
-        return sampling.scenario(holdings=[HoldingValue(SimpleNamespace(instrument_name=n, instrument_type=k), D(v)) for n, k, v in rows])
+        return sampling.scenario(investments=[InvestmentValue(k, n, D(v)) for n, k, v in rows])
 
     def test_one_kind_only_and_one_holding_only(self):
         [kind] = run('holdings.concentration', self.held(('A', 'MF', 300), ('B', 'MF', 300), ('C', 'MF', 300), ('D', 'STOCK', 100)))
@@ -292,6 +292,24 @@ class HoldingRuleTests(SimpleTestCase):
     def test_a_spread_portfolio_or_fewer_than_three_holdings_says_nothing(self):
         self.assertEqual(run('holdings.concentration', self.held(('A', 'MF', 300), ('B', 'STOCK', 350), ('C', 'NPS', 350))), [])
         self.assertEqual(run('holdings.concentration', self.held(('A', 'MF', 900), ('B', 'MF', 100))), [])
+
+    def test_deposits_and_schemes_count_with_the_market_holdings(self):
+        """The page lists funds, deposits and schemes; a person with funds and a large FD is not "100% mutual funds"."""
+        mixed = self.held(('Fund', 'MF', 340), ('Bank FD', 'FD', 340), ('RD', 'RD', 100), ('PPF', 'PPF', 100), ('Stock', 'STOCK', 120))
+        self.assertEqual(run('holdings.concentration', mixed), [])                  # no kind at 70%, no one at 40%
+
+    def test_a_large_deposit_is_the_one_that_is_named(self):
+        [one] = run('holdings.concentration', self.held(('Fund', 'MF', 200), ('Home FD', 'FD', 700), ('PPF', 'PPF', 100)))
+        self.assertIn('Fixed deposits are about 70% of your invested money and Home FD about 70%.', one.message)
+
+    def test_a_person_with_only_deposits_is_included(self):
+        [found] = run('holdings.concentration', self.held(('FD one', 'FD', 500), ('FD two', 'FD', 400), ('RD', 'RD', 100)))
+        self.assertTrue(found.message.startswith('Fixed deposits are about 90% of your invested money'))
+
+    def test_the_evidence_is_the_total_of_everything_listed(self):
+        [found] = run('holdings.concentration', self.held(('Fund', 'MF', 500000), ('FD', 'FD', 300000), ('PPF', 'PPF', 200000)))
+        self.assertEqual(found.evidence[0].label, 'Current value')
+        self.assertIn('10,00,000', found.evidence[0].value)
 
     def test_no_advice_words_in_any_holding_insight(self):
         for sample in (sampling.concentration_sample(), sampling.sip_missed_sample()):
@@ -407,7 +425,7 @@ class PhaseDRulesAreRegisteredTests(SimpleTestCase):
     def test_goals_and_holdings_rules_cost_nothing_for_people_without_them(self):
         for rule_id in ('goals.projected_finish', 'goals.small_change', 'goals.stalled', 'goals.milestone'):
             self.assertEqual(RULES[rule_id].requires, frozenset({'goals'}), rule_id)
-        self.assertEqual(RULES['holdings.concentration'].requires, frozenset({'holdings'}))
+        self.assertEqual(RULES['holdings.concentration'].requires, frozenset({'investments'}))
         self.assertEqual(RULES['holdings.sip_missed'].requires, frozenset({'recurring'}))
         self.assertEqual(RULES['calendar.heavy_week'].requires, frozenset({'recurring'}))
 
@@ -452,7 +470,7 @@ class RealLoaderTests(InsightBase):
     def test_the_inventory_knows_goals_and_holdings(self):
         with self.assertNumQueries(1):
             self.assertEqual(self.ctx().inventory, {'loans': False, 'cards': False, 'recurring': False, 'goals': False,
-                                                    'holdings': False})
+                                                    'holdings': False, 'investments': False})
         self.goal()
         account = Account.objects.create(user=self.user, name='Fund', account_type='MUTUAL_FUND', currency='₹', balance=D('0'))
         Holding.objects.create(account=account, instrument_name='Nifty fund', instrument_type='MF', units=D('10'),

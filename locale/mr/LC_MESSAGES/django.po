@@ -25394,3 +25394,40 @@ msgstr "%(budget)s बजेटपैकी"
 #, python-format
 msgid "%(rate)s%% of income"
 msgstr "उत्पन्नाच्या %(rate)s%%"
+
+#: investments filter
+msgid "Nothing matches this filter"
+msgstr "या फिल्टरशी काहीही जुळत नाही"
+
+#: investments filter
+msgid "None of the investments you chose are listed here."
+msgstr "तुम्ही निवडलेल्यांपैकी कोणतीही गुंतवणूक येथे नाही."
+
+#: investments filter
+msgid "Clear the filter"
+msgstr "फिल्टर काढा"
+
+#: investments filter
+msgid "Investment type"
+msgstr "गुंतवणुकीचा प्रकार"
+
+#: investments insight
+msgid "Fixed deposits"
+msgstr "मुदत ठेवी"
+
+#: investments insight
+msgid "Post Office schemes"
+msgstr "पोस्ट ऑफिस योजना"
+
+#: investments tab totals
+msgid "Schedules"
+msgstr "वेळापत्रके"
+
+#: investments tab totals
+msgid "Other frequencies are counted as a month's worth."
+msgstr "इतर वारंवारता एका महिन्याच्या हिशोबाने मोजल्या आहेत."
+
+#: investments tab totals
+msgid "Invested and gain leave out the ones with no starting amount recorded."
+msgstr "ज्यांची सुरुवातीची रक्कम नोंदवलेली नाही त्यांना गुंतवणूक आणि नफ्यात धरलेले नाही."
+

@@ -82,7 +82,8 @@ def holdings_with_latest_valuation(accounts):
 
 
 def _holding_rows(user, accounts, balances, rate_for):
-    """[(account, block)] for the accounts valued from their holdings, and the figures for the returns."""
+    """[(account, block)] for the accounts valued from their holdings, the figures for the returns, and what the holdings are
+    worth in all (without the cash the accounts hold beside them)."""
     holdings = holdings_with_latest_valuation(accounts)
     by_account = defaultdict(list)
     for holding in holdings:
@@ -92,7 +93,7 @@ def _holding_rows(user, accounts, balances, rate_for):
     codes = {h.scheme_code for rows in by_account.values() for h in rows if h.scheme_code}
     navs = dict(FundNAVCache.objects.filter(scheme_code__in=codes).values_list('scheme_code', 'latest_nav')) if codes else {}
 
-    blocks, invested, tracked_current = [], ZERO, ZERO
+    blocks, invested, tracked_current, holdings_value = [], ZERO, ZERO, ZERO
     for account in accounts:
         rows, listed, block_cost, block_current = [], ZERO, ZERO, ZERO
         # An account set to show what was put in is worth its cost in net worth, whatever the holdings are worth now
@@ -118,6 +119,7 @@ def _holding_rows(user, accounts, balances, rate_for):
                 block_cost += cost_base
                 block_current += current_base
             listed += current_base
+            holdings_value += current_base
             rows.append({
                 'name': holding.instrument_name,
                 'subtitle': holding.get_instrument_type_display() if holding.instrument_type != 'OTHER' else '',
@@ -132,7 +134,7 @@ def _holding_rows(user, accounts, balances, rate_for):
         rows.sort(key=lambda r: r['value'], reverse=True)
         gain = _pct(block_current - block_cost, block_cost)
         blocks.append({'title': account.name, 'total': total, 'gain_pct': gain, 'rows': rows})
-    return blocks, invested, tracked_current
+    return blocks, invested, tracked_current, holdings_value
 
 
 def _deposit_rows(accounts, balances, rate_for, labels):
@@ -179,13 +181,15 @@ def _deposit_rows(accounts, balances, rate_for, labels):
     return rows, invested, tracked_current
 
 
-def _sip_rows(user, today, base_rate):
+def _sip_rows(user, today, base_rate, accounts=None):
     """(rows for the report, the monthly total, one entry per schedule for the SIPs tab)."""
     schedules = (RecurringTransaction.objects
                  .filter(user=user, is_active=True, transaction_type='TRANSFER',
                          to_account__is_active=True, to_account__account_type__in=investment_codes())
-                 .exclude(end_date__lt=today)
-                 .select_related('to_account').prefetch_related('fund_splits__holding'))
+                 .exclude(end_date__lt=today))
+    if accounts is not None:                  # only the accounts being shown (a filter on the Investments page narrows them)
+        schedules = schedules.filter(to_account_id__in=[a.pk for a in accounts])
+    schedules = (schedules.select_related('to_account').prefetch_related('fund_splits__holding'))
     rows, total, listing = [], ZERO, []
     for schedule in schedules:
         factor = MONTHLY_FACTOR.get(schedule.frequency, Decimal(1))
@@ -220,6 +224,20 @@ def _sip_rows(user, today, base_rate):
     rows.sort(key=lambda r: r['value'], reverse=True)
     listing.sort(key=lambda r: (r['next_date'] is None, r['next_date'] or today, r['name']))
     return rows, total, listing
+
+
+def _tab_totals(rows):
+    """What the top of a Deposits or Schemes tab says: what was put in, what it is worth, the gain. A row with no known
+    starting amount counts in the value but not in what was put in or the gain (``partial`` says so)."""
+    known = [r for r in rows if r.get('invested') is not None]
+    invested = sum((r['invested'] for r in known), ZERO)
+    gain = sum((r['value'] - r['invested'] for r in known), ZERO) if known else None
+    return {
+        'count': len(rows), 'value': sum((r['value'] for r in rows), ZERO),
+        'invested': invested if known else None, 'gain': gain,
+        'gain_pct': _pct(gain, invested) if (known and invested > 0) else None,
+        'partial': bool(rows) and len(known) < len(rows),
+    }
 
 
 def active_accounts(user):
@@ -289,9 +307,9 @@ def build_investments_overview(user, today=None, *, accounts=None, balances=None
     labels = _type_labels()
     holdings_accounts, deposit_accounts, other_accounts = split_accounts(accounts)
 
-    holding_blocks, holdings_invested, holdings_current = _holding_rows(user, holdings_accounts, balances, rate_for)
+    holding_blocks, holdings_invested, holdings_current, holdings_value = _holding_rows(user, holdings_accounts, balances, rate_for)
     deposit_rows, deposits_invested, deposits_current = _deposit_rows(deposit_accounts, balances, rate_for, labels)
-    sip_rows, monthly_sip, sip_schedules = _sip_rows(user, today, rate_for)
+    sip_rows, monthly_sip, sip_schedules = _sip_rows(user, today, rate_for, accounts)
 
     invested = holdings_invested + deposits_invested
     tracked_current = holdings_current + deposits_current
@@ -309,6 +327,13 @@ def build_investments_overview(user, today=None, *, accounts=None, balances=None
         'other_accounts': other_accounts,
         'sip_rows': sip_rows,
         'monthly_sip': monthly_sip,
+        # the strip at the top of each tab
+        'market_totals': {
+            'invested': holdings_invested, 'value': holdings_value, 'gain': holdings_value - holdings_invested,
+            'gain_pct': _pct(holdings_value - holdings_invested, holdings_invested)},
+        'deposit_totals': _tab_totals([r for r in deposit_rows if r['type'] in DEPOSIT_TAB_TYPES]),
+        'scheme_totals': _tab_totals([r for r in deposit_rows if r['type'] not in DEPOSIT_TAB_TYPES]),
+        'sip_totals': {'count': len(sip_schedules), 'monthly': monthly_sip},
         'invested': invested,
         'returns': returns,
         'returns_pct': _pct(returns, invested) if returns is not None else None,

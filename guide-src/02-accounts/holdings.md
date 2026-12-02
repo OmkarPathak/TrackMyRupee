@@ -23,6 +23,10 @@ The figures on this page, the summary report and your net worth come from the sa
 
 ![The Investments page](img/investments-desktop.webp){ loading=lazy }
 
+### Filtering by type
+
+Under the title, **Filter → Investment type** narrows the page to the kinds of investment you choose, for example only mutual funds, or only fixed and recurring deposits. Only the kinds you hold are offered. The figures at the top, **Where it is**, **Coming up**, the cash section and all four tabs follow the filter, and it is kept in the address, so a filtered view can be shared. **Clear all** brings everything back, and the tab you were on stays open.
+
 ### The tabs
 
 - **Market**: your mutual funds, stocks and other holdings, with units, average cost, current value and gain, and the actions to buy, sell, rename or refresh a price (see the sections below). These are the accounts valued from their holdings (Mutual Fund, Demat, ETF, SGB, ULIP and Gold), so they are the only ones that accept a holding.
@@ -35,6 +39,8 @@ The figures on this page, the summary report and your net worth come from the sa
 ![The SIPs tab](img/investments-sips-desktop.webp){ loading=lazy }
 
 The tab you open is kept in the address (for example `/holdings/#deposits`), so a refresh or a shared link comes back to it. Each deposit, scheme and SIP opens its account.
+
+The top of the **Market**, **Deposits** and **Schemes** tabs shows the tab's totals: what you **invested**, what it is **worth now**, and the **gain** with its percentage. They follow the filter. If a deposit has no starting amount recorded, it counts in the value but not in what you invested or the gain, and a note says so. The **SIPs** tab shows what your SIPs come to **every month** and how many schedules there are.
 
 ---
 
