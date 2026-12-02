@@ -1,5 +1,5 @@
-"""Holdings: a SIP that has not been recorded, and a plain picture of where invested money sits. Descriptive only:
-no rule here says what a portfolio should look like."""
+"""Holdings: a SIP that has not been recorded, and a plain picture of where invested money sits (everything the Investments
+page lists: market holdings, deposits and schemes). Descriptive only: no rule here says what a portfolio should look like."""
 from __future__ import annotations
 
 from datetime import timedelta
@@ -24,8 +24,9 @@ MIN_HOLDINGS = 3                # fewer than this and the shares say nothing new
 
 def _type_name(code: str) -> str:
     names = {
-        'MF': _('Mutual funds'), 'STOCK': _('Stocks'), 'NPS': 'NPS', 'PPF': 'PPF', 'EPF': 'EPF',     # acronyms read the same everywhere
-        'RD': _('Recurring deposits'),
+        'MF': _('Mutual funds'), 'STOCK': _('Stocks'), 'NPS': 'NPS', 'PPF': 'PPF', 'EPF': 'EPF', 'VPF': 'VPF',     # acronyms read the same everywhere
+        'RD': _('Recurring deposits'), 'FD': _('Fixed deposits'), 'FIXED_DEPOSIT': _('Fixed deposits'),
+        'SSY': _('Sukanya Samriddhi'), 'POST_OFFICE': _('Post Office schemes'), 'APY': 'APY',
     }
     return names.get(code) or _('Other holdings')
 
@@ -67,26 +68,27 @@ def sip_missed(ctx) -> list[Insight]:
     )]
 
 
-@rule(id='holdings.concentration', module=Module.HOLDINGS, surfaces={Surface.MODULE}, needs={'holdings'},
-      cooldown_days=90, min_plan=Plan.PLUS, cost='heavy', requires={'holdings'},
+@rule(id='holdings.concentration', module=Module.HOLDINGS, surfaces={Surface.MODULE}, needs={'investments'},
+      cooldown_days=90, min_plan=Plan.PLUS, cost='heavy', requires={'investments'},
       preview=lambda: _('Where your invested money sits'), sample=sampling.concentration_sample)
 def concentration(ctx) -> list[Insight]:
-    """One holding at 40% or more of invested value, or one kind of holding at 70% or more. A picture, not advice."""
-    held = [h for h in ctx.holdings if h.value > 0]
+    """One investment at 40% or more of invested value, or one kind at 70% or more, counting everything the Investments page
+    lists (market holdings, deposits and schemes). A picture, not advice."""
+    held = [h for h in ctx.investments if h.value > 0]
     total = sum((h.value for h in held), D(0))
     if len(held) < MIN_HOLDINGS or total <= 0:
         return []
     top = max(held, key=lambda h: h.value)
     by_type: dict[str, Decimal] = {}
     for h in held:
-        by_type[h.holding.instrument_type] = by_type.get(h.holding.instrument_type, D(0)) + h.value
+        by_type[h.kind] = by_type.get(h.kind, D(0)) + h.value
     kind, kind_value = max(by_type.items(), key=lambda t: t[1])
     one_share, kind_share = top.value / total * 100, kind_value / total * 100
     heavy_one, heavy_kind = one_share >= HOLDING_SHARE, kind_share >= TYPE_SHARE
     if not (heavy_one or heavy_kind):
         return []
     fmt, link = ctx.fmt, reverse('holding-list')
-    args = {'kind': _type_name(kind), 'kind_share': fmt.percent(kind_share), 'name': top.holding.instrument_name,
+    args = {'kind': _type_name(kind), 'kind_share': fmt.percent(kind_share), 'name': top.name,
             'share': fmt.percent(one_share)}
     if heavy_one and heavy_kind:
         message = _('%(kind)s are about %(kind_share)s of your invested money and %(name)s about %(share)s. '
@@ -98,7 +100,7 @@ def concentration(ctx) -> list[Insight]:
     return [Insight(
         rule_id='holdings.concentration', module=Module.HOLDINGS, kind=Kind.OBSERVATION, tone=Tone.CALM, priority=22,
         icon='pie-chart', title=_('Where your invested money sits'), message=message,
-        evidence=(Evidence(_('Invested value'), fmt.money(total), link),),
+        evidence=(Evidence(_('Current value'), fmt.money(total), link),),
         dedupe_key=f'{ctx.today.year}:{(ctx.today.month - 1) // 3}', valid_until=ctx.cycle[1],
         surfaces=frozenset({Surface.MODULE}), numbers={'one': round(float(one_share)), 'kind': round(float(kind_share))},
     )]

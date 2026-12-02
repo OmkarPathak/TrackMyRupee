@@ -25347,3 +25347,11 @@ msgstr "फ़िल्टर हटाएँ"
 #: investments filter
 msgid "Investment type"
 msgstr "निवेश का प्रकार"
+
+#: investments insight
+msgid "Fixed deposits"
+msgstr "सावधि जमा"
+
+#: investments insight
+msgid "Post Office schemes"
+msgstr "पोस्ट ऑफ़िस योजनाएँ"

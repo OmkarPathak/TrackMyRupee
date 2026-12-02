@@ -353,7 +353,7 @@ class QueryCountTests(StoredBase):
                                    balance=D('1000'), deposit_maturity_date=TODAY + timedelta(days=5 + n))
         with CaptureQueriesContext(connection) as big:
             engine.refresh(self.user, today=TODAY)
-        self.assertLessEqual(len(big), 37)
+        self.assertLessEqual(len(big), 48)      # measured: 47 (a person with deposits: the nightly investments rule reads the Investments page's figures, a constant ten more)
 
 
 class SalaryLateRetiredOnSaveTests(StoredBase):

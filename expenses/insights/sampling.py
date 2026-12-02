@@ -18,7 +18,7 @@ from ..analytics.common import Page
 from ..analytics.facts import ExpenseRow, Facts, IncomeRow, LoanPaid
 from ..analytics.money import Money
 from ..budgets import budget_status, normalize_category, percent_used
-from .context import BudgetHistory, GoalFacts, HoldingValue, InsightContext
+from .context import BudgetHistory, GoalFacts, HoldingValue, InsightContext, InvestmentValue
 from .format import Fmt
 from .types import Plan
 
@@ -72,7 +72,7 @@ def budget_rows(rows) -> list[dict]:
 def scenario(*, budgets: list[tuple] | None = None, salary_day: int = 1, language: str = 'en', maturing=None,
              bills=None, history_spend=None, recent=(), rows=(), dismissed=(), recurring_all=None, postings=None,
              pending=None, cash=None, cards=(), loans=(), accounts_all=(), reconciliations=None, income_rows=(),
-             goals=(), holdings=(), networth=None, **overrides) -> SampleContext:
+             goals=(), holdings=(), investments=None, networth=None, **overrides) -> SampleContext:
     """Six months of steady life, then an October that runs a little higher: dining is up, income had a bonus."""
     today = overrides.pop('today', TODAY)
     ctx = SampleContext(today=today, salary_day=salary_day, language=language, **overrides)
@@ -110,10 +110,12 @@ def scenario(*, budgets: list[tuple] | None = None, salary_day: int = 1, languag
     ctx._cache['recent'] = list(recent)
     ctx._cache['rows'] = list(rows)
     ctx._cache['inventory'] = {'loans': bool(loans), 'cards': bool(cards), 'recurring': True, 'goals': bool(goals),
-                               'holdings': bool(holdings)}
+                               'holdings': bool(holdings), 'investments': bool(holdings or investments)}
     ctx._cache['income_rows'] = list(income_rows)
     ctx._cache['goals'] = list(goals)
     ctx._cache['holdings'] = list(holdings)
+    ctx._cache['investments'] = list(investments) if investments is not None else [
+        InvestmentValue(h.holding.instrument_type, h.holding.instrument_name, h.value) for h in holdings]
     ctx._cache['networth'] = networth or (SimpleNamespace(total=D(0)), SimpleNamespace(total=D(0)))
     ctx._cache['recurring_all'] = list(recurring_all) if recurring_all is not None else [
         _recurring('Rent', 'EXPENSE', 20000), _recurring('Home loan EMI', 'LOAN', 18200), _recurring('Netflix', 'EXPENSE', 499)]
@@ -340,9 +342,9 @@ def sip_missed_sample(language: str = 'en') -> SampleContext:
 
 def concentration_sample(language: str = 'en') -> SampleContext:
     def held(name, kind, value):
-        return HoldingValue(SimpleNamespace(instrument_name=name, instrument_type=kind), D(value))
-    return scenario(language=language, holdings=[held('Nifty fund', 'MF', 400000), held('Index fund', 'MF', 150000),
-                                                  held('Tata Motors', 'STOCK', 50000)])
+        return InvestmentValue(kind, name, D(value))
+    return scenario(language=language, investments=[held('Nifty fund', 'MF', 400000), held('Index fund', 'MF', 150000),
+                                                    held('Tata Motors', 'STOCK', 50000), held('Bank FD', 'FD', 20000)])
 
 
 def rate_effect_sample(language: str = 'en') -> SampleContext:

@@ -25410,3 +25410,11 @@ msgstr "फिल्टर काढा"
 #: investments filter
 msgid "Investment type"
 msgstr "गुंतवणुकीचा प्रकार"
+
+#: investments insight
+msgid "Fixed deposits"
+msgstr "मुदत ठेवी"
+
+#: investments insight
+msgid "Post Office schemes"
+msgstr "पोस्ट ऑफिस योजना"
