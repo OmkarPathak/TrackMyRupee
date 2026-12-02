@@ -25418,3 +25418,16 @@ msgstr "मुदत ठेवी"
 #: investments insight
 msgid "Post Office schemes"
 msgstr "पोस्ट ऑफिस योजना"
+
+#: investments tab totals
+msgid "Schedules"
+msgstr "वेळापत्रके"
+
+#: investments tab totals
+msgid "Other frequencies are counted as a month's worth."
+msgstr "इतर वारंवारता एका महिन्याच्या हिशोबाने मोजल्या आहेत."
+
+#: investments tab totals
+msgid "Invested and gain leave out the ones with no starting amount recorded."
+msgstr "ज्यांची सुरुवातीची रक्कम नोंदवलेली नाही त्यांना गुंतवणूक आणि नफ्यात धरलेले नाही."
+

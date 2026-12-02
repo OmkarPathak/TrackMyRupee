@@ -25,7 +25,7 @@
                 <div class="text-uppercase small fw-bold text-muted mb-1" style="font-size: 0.72rem; letter-spacing: 0.8px;">{% trans "Gain" %}</div>
                 {% if overview.returns is not None %}
                 <div class="fs-4 fw-bold text-nowrap {% if overview.returns >= 0 %}text-success{% else %}text-danger{% endif %} mb-1" data-iv="gain">{% if overview.returns >= 0 %}+{% endif %}{{ user_currency }}{{ overview.returns|ind_comma:user_currency|translate_digits }}</div>
-                <div class="small fw-semibold {% if overview.returns >= 0 %}text-success{% else %}text-danger{% endif %}">{{ overview.returns_pct|translate_digits }}% {% trans "on tracked investments" %}</div>
+                <div class="small {% if overview.returns >= 0 %}text-success{% else %}text-danger{% endif %}">{{ overview.returns_pct|translate_digits }}% {% trans "on tracked investments" %}</div>
                 {% else %}
                 <div class="fs-4 fw-bold text-body-emphasis mb-1" data-iv="gain">&ndash;</div>
                 <div class="small text-muted">{% trans "Shown once a value is recorded" %}</div>
@@ -57,7 +57,7 @@
             <div class="tmr-stat-label">{% trans "Gain" %}</div>
             {% if overview.returns is not None %}
             <div class="tmr-stat-value text-truncate {% if overview.returns >= 0 %}text-success{% else %}text-danger{% endif %}" data-ivm="gain">{% if overview.returns >= 0 %}+{% endif %}{{ user_currency }}{{ overview.returns|compact_amount:user_currency|translate_digits }}</div>
-            <div class="tmr-stat-note fw-semibold {% if overview.returns >= 0 %}text-success{% else %}text-danger{% endif %}">{{ overview.returns_pct|translate_digits }}% {% trans "return" %}</div>
+            <div class="tmr-stat-note {% if overview.returns >= 0 %}text-success{% else %}text-danger{% endif %}">{{ overview.returns_pct|translate_digits }}% {% trans "return" %}</div>
             {% else %}
             <div class="tmr-stat-value" data-ivm="gain">&ndash;</div>
             <div class="tmr-stat-note">{% trans "Shown once a value is recorded" %}</div>
@@ -152,6 +152,7 @@
         <div class="card-body p-0">
           <div class="tab-content">
            <div class="tab-pane fade show active" id="iv-pane-market" role="tabpanel" aria-labelledby="iv-tab-market" tabindex="0">
+            {% if holdings %}{% include 'components/investments_tab_totals.html' with t=overview.market_totals id='iv-totals-market' %}{% endif %}
             {% if holdings %}
                 <!-- Desktop Table View -->
                 <div class="table-responsive d-none d-md-block">
@@ -382,6 +383,7 @@
            </div>
 
            <div class="tab-pane fade" id="iv-pane-deposits" role="tabpanel" aria-labelledby="iv-tab-deposits" tabindex="0">
+            {% if overview.deposits %}{% include 'components/investments_tab_totals.html' with t=overview.deposit_totals id='iv-totals-deposits' %}{% endif %}
             {% if overview.deposits %}
             <div class="table-responsive d-none d-md-block">
                 <table class="table table-hover align-middle mb-0 tmr-table" id="iv-deposits-table">
@@ -433,6 +435,7 @@
            </div>
 
            <div class="tab-pane fade" id="iv-pane-schemes" role="tabpanel" aria-labelledby="iv-tab-schemes" tabindex="0">
+            {% if overview.schemes %}{% include 'components/investments_tab_totals.html' with t=overview.scheme_totals id='iv-totals-schemes' %}{% endif %}
             {% if overview.schemes %}
             <div class="table-responsive d-none d-md-block">
                 <table class="table table-hover align-middle mb-0 tmr-table" id="iv-schemes-table">
@@ -486,6 +489,19 @@
            </div>
 
            <div class="tab-pane fade" id="iv-pane-sips" role="tabpanel" aria-labelledby="iv-tab-sips" tabindex="0">
+            {% if overview.sip_schedules %}
+            <div class="iv-totals iv-totals-two" id="iv-totals-sips">
+                <div class="iv-total">
+                    <div class="iv-total-label">{% trans "Every month" %}</div>
+                    <div class="iv-total-num" data-iv-total="monthly"><span class="iv-amt-full">{{ user_currency }}{{ overview.sip_totals.monthly|ind_comma:user_currency|translate_digits }}</span><span class="iv-amt-short">{{ overview.sip_totals.monthly|short_money:user_currency|translate_digits }}</span></div>
+                </div>
+                <div class="iv-total">
+                    <div class="iv-total-label">{% trans "Schedules" %}</div>
+                    <div class="iv-total-num" data-iv-total="count">{{ overview.sip_totals.count|translate_digits }}</div>
+                </div>
+                <div class="iv-total-note">{% trans "Other frequencies are counted as a month's worth." %}</div>
+            </div>
+            {% endif %}
             {% if overview.sip_schedules %}
             <div class="table-responsive d-none d-md-block">
                 <table class="table table-hover align-middle mb-0 tmr-table" id="iv-sips-table">

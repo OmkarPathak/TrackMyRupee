@@ -4714,8 +4714,9 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 
 /* ── Tabs: one style for every tab bar in the app (Analytics, Family, Settings, Loan, Import) ──
    An underline marks where you are. Many tabs scroll sideways instead of wrapping. Put .tmr-tabs on the bar and
-   .tmr-tab on each tab (a link or a button); .active or .is-active marks the open one. */
-.tmr-tabs { display: flex; flex-wrap: nowrap; gap: .25rem; margin: 0 0 1.25rem; padding: 0; list-style: none; border-bottom: 1px solid var(--bs-border-color); overflow-x: auto; scrollbar-width: none; }
+   .tmr-tab on each tab (a link or a button); .active or .is-active marks the open one. The 1px of bottom padding keeps the
+   open tab's 2px underline inside the bar: the bar scrolls sideways, so it clips whatever hangs below its padding edge. */
+.tmr-tabs { display: flex; flex-wrap: nowrap; gap: .25rem; margin: 0 0 1.25rem; padding: 0 0 1px; list-style: none; border-bottom: 1px solid var(--bs-border-color); overflow-x: auto; scrollbar-width: none; }
 .tmr-tabs::-webkit-scrollbar { display: none; }
 .tmr-tabs .nav-item { display: flex; }
 .tmr-tabs .tmr-tab { display: inline-flex; align-items: center; gap: .45rem; padding: .7rem .95rem; margin-bottom: -1px; font-size: .92rem; font-weight: 600; line-height: 1.3; white-space: nowrap; text-decoration: none; color: var(--color-muted-text, var(--bs-secondary-color)); background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; cursor: pointer; }

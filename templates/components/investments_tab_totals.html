@@ -1,0 +1,24 @@
+{% load i18n digit_filters %}{% comment %}The summary at the top of a Market, Deposits or Schemes tab: invested, current value, gain. include with t=<the tab's totals from the overview> and id.
+Each amount is written twice: whole (a wide screen) and rounded (a phone, where a long figure would not fit on one line); the stylesheet shows one.{% endcomment %}
+<div class="iv-totals" id="{{ id }}">
+    <div class="iv-total">
+        <div class="iv-total-label">{% trans "Invested" %}</div>
+        <div class="iv-total-num" data-iv-total="invested">{% if t.invested is not None %}<span class="iv-amt-full">{{ user_currency }}{{ t.invested|ind_comma:user_currency|translate_digits }}</span><span class="iv-amt-short">{{ t.invested|short_money:user_currency|translate_digits }}</span>{% else %}&ndash;{% endif %}</div>
+    </div>
+    <div class="iv-total">
+        <div class="iv-total-label">{% trans "Current value" %}</div>
+        <div class="iv-total-num" data-iv-total="value"><span class="iv-amt-full">{{ user_currency }}{{ t.value|ind_comma:user_currency|translate_digits }}</span><span class="iv-amt-short">{{ t.value|short_money:user_currency|translate_digits }}</span></div>
+    </div>
+    <div class="iv-total">
+        <div class="iv-total-label">{% trans "Gain" %}</div>
+        {% if t.gain is not None %}
+        <div class="iv-total-num {% if t.gain >= 0 %}text-success{% else %}text-danger{% endif %}" data-iv-total="gain">
+            <span class="iv-amt-full">{% if t.gain >= 0 %}+{% endif %}{{ user_currency }}{{ t.gain|ind_comma:user_currency|translate_digits }}</span><span class="iv-amt-short">{% if t.gain >= 0 %}+{% endif %}{{ t.gain|short_money:user_currency|translate_digits }}</span>
+            {% if t.gain_pct is not None %}<span class="iv-total-pct {% if t.gain >= 0 %}iv-pct-up{% else %}iv-pct-down{% endif %}" data-iv-total="gain-pct">{{ t.gain_pct|translate_digits }}%</span>{% endif %}
+        </div>
+        {% else %}
+        <div class="iv-total-num" data-iv-total="gain">&ndash;</div>
+        {% endif %}
+    </div>
+    {% if t.partial %}<div class="iv-total-note">{% trans "Invested and gain leave out the ones with no starting amount recorded." %}</div>{% endif %}
+</div>

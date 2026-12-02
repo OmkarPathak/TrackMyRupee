@@ -40,6 +40,8 @@ Under the title, **Filter → Investment type** narrows the page to the kinds of
 
 The tab you open is kept in the address (for example `/holdings/#deposits`), so a refresh or a shared link comes back to it. Each deposit, scheme and SIP opens its account.
 
+The top of the **Market**, **Deposits** and **Schemes** tabs shows the tab's totals: what you **invested**, what it is **worth now**, and the **gain** with its percentage. They follow the filter. If a deposit has no starting amount recorded, it counts in the value but not in what you invested or the gain, and a note says so. The **SIPs** tab shows what your SIPs come to **every month** and how many schedules there are.
+
 ---
 
 ## 2. How NAV Calculations and Portfolio Metrics Work

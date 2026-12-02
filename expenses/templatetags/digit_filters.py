@@ -114,6 +114,24 @@ def compact_money(value, currency='₹'):
     return f"{currency}{text}"
 
 
+def short_money(value, currency='₹'):
+    """An amount rounded for a narrow place: lakhs and crores as compact_money does (₹1.76L), and thousands as 19.2K (INR) or
+    19.2k (others), which compact_money leaves whole. Under a thousand it is shown whole."""
+    try:
+        num = float(value)
+    except (ValueError, TypeError):
+        return value
+    if not math.isfinite(num):
+        return value
+    magnitude = abs(num)
+    if magnitude >= 100000 or magnitude < 1000:
+        return compact_money(value, currency)
+    unit = 'K' if str(currency).upper() in ('INR', '₹') else 'k'
+    sign = '-' if num < 0 else ''
+    thousands = f"{magnitude / 1000:.1f}".rstrip('0').rstrip('.')           # 19.2, and 20 rather than 20.0
+    return f"{sign}{currency}{thousands}{unit}"
+
+
 def _paise_hidden(number: float) -> bool:
     """True when the amount has paise that a whole-rupee display leaves out."""
     return round(abs(number) * 100) % 100 != 0
@@ -153,6 +171,21 @@ def compact_money_tip(value, currency='₹'):
     return with_exact_tip(compact_money(value, currency), value, currency)
 
 
+def short_money_tip(value, currency='₹'):
+    """short_money, wrapped so that a tap or click shows the exact amount whenever the figure shown is not it."""
+    text = short_money(value, currency)
+    try:
+        number = float(value)
+    except (ValueError, TypeError):
+        return text
+    if not math.isfinite(number) or not isinstance(text, str) or abs(number) < 1000 and not _paise_hidden(number):
+        return text
+    exact = _exact_money(value, currency)
+    if not isinstance(exact, str):
+        return text
+    return format_html('<span class="tmr-amt" data-exact="{0}" aria-label="{0}" tabindex="0" role="button">{1}</span>', exact, text)
+
+
 def ind_comma_tip(value, currency_symbol='₹'):
     return with_exact_tip(ind_comma(value, currency_symbol), value, currency_symbol, whole_amount=True)
 
@@ -161,6 +194,7 @@ def ind_comma_tip(value, currency_symbol='₹'):
 # (ind_comma_plain is for the few places that cannot hold markup, such as the text of an <option>.)
 register.filter('compact_amount', compact_amount_tip)
 register.filter('compact_money', compact_money_tip)
+register.filter('short_money', short_money_tip)
 register.filter('ind_comma', ind_comma_tip)
 register.filter('ind_comma_plain', ind_comma)
 

@@ -35,6 +35,38 @@
     .iv-row:last-child { border-bottom: 0; }
     .iv-pill { font-size: .72rem; padding: .15rem .5rem; border-radius: 99px; background: var(--bs-secondary-bg); color: var(--bs-secondary-color); white-space: nowrap; }
     .iv-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: .4rem; }
+    /* The summary at the top of a tab: three figures in the table's own card, divided by hairlines, with the gain as a chip */
+    .iv-totals { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; padding: 1.1rem 1.5rem; border-bottom: 1px solid var(--bs-border-color); }
+    .iv-totals-two { grid-template-columns: repeat(2, auto); }
+    .iv-total { padding: 0 2rem; border-left: 1px solid var(--bs-border-color); min-width: 0; }
+    .iv-total:first-child { padding-left: 0; border-left: 0; }
+    .iv-total-label { margin-bottom: .2rem; font-size: .72rem; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--bs-secondary-color); }
+    .iv-total-num { display: flex; align-items: baseline; flex-wrap: wrap; gap: .1rem .5rem; font-size: 1.3rem; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--bs-body-color); }
+    .iv-amt-short { display: none; }
+    .iv-total-pct { padding: .1rem .5rem; border-radius: 99px; font-size: .75rem; font-weight: 600; }
+    .iv-pct-up { background: rgba(var(--bs-success-rgb), .14); } .iv-pct-down { background: rgba(var(--bs-danger-rgb), .14); }
+    /* the card's frame follows the theme (it was a fixed 7% black, which cannot be seen on a dark page) */
+    .hld-outer { --hld-outer-border: rgba(0, 0, 0, .07); }
+    [data-bs-theme="dark"] .hld-outer { --hld-outer-border: rgba(255, 255, 255, .1); }
+    @media (max-width: 767.98px) { [data-bs-theme="dark"] .hld-outer { --hld-outer-border: transparent; } }
+    /* inside this card the table has no frame of its own (the card is the frame): its header sits flush under the summary, without a curve */
+    .hld-outer { overflow: hidden; }
+    .hld-outer .tab-pane .table-responsive { border: 0 !important; border-radius: 0; background-color: transparent !important; }
+    .iv-total-note { grid-column: 1 / -1; margin-top: .65rem; font-size: .75rem; color: var(--bs-secondary-color); }
+    @media (max-width: 575.98px) {
+        /* on a phone the holdings are separate cards, so the summary is a card of its own */
+        .iv-totals { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr); margin: 0 0 .75rem; padding: .85rem .5rem; border: 1px solid var(--bs-border-color); border-radius: 1rem; background-color: var(--color-surface, var(--bs-card-bg, var(--bs-body-bg))); }
+        .iv-totals-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .iv-total { padding: 0 .6rem; }
+        .iv-total:first-child { padding-left: .6rem; }
+        .iv-total-label { font-size: .75rem; font-weight: 600; letter-spacing: 0; text-transform: none; white-space: nowrap; }
+        /* an amount is never split over two lines: it is shown rounded (₹4.79L, ₹19.2K) with the exact figure one tap away, and the
+           gain's percentage stays beside it */
+        .iv-total-num { font-size: clamp(.92rem, 4.2vw, 1.1rem); flex-wrap: nowrap; gap: .35rem; }
+        .iv-amt-full { display: none; }
+        .iv-amt-short { display: inline; white-space: nowrap; }
+        .iv-total-pct { padding: .05rem .35rem; font-size: .68rem; }
+    }
 </style>
 <div>
     <!-- Header Row -->

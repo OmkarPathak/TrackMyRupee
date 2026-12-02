@@ -25355,3 +25355,16 @@ msgstr "सावधि जमा"
 #: investments insight
 msgid "Post Office schemes"
 msgstr "पोस्ट ऑफ़िस योजनाएँ"
+
+#: investments tab totals
+msgid "Schedules"
+msgstr "अनुसूचियाँ"
+
+#: investments tab totals
+msgid "Other frequencies are counted as a month's worth."
+msgstr "दूसरी आवृत्तियों को एक महीने के हिसाब से गिना गया है।"
+
+#: investments tab totals
+msgid "Invested and gain leave out the ones with no starting amount recorded."
+msgstr "जिनकी शुरुआती रकम दर्ज नहीं है, उन्हें निवेश और लाभ में नहीं गिना गया है।"
+

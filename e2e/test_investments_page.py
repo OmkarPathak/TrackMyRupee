@@ -331,3 +331,53 @@ class FilterTests(Base):
         self.assertIn('Nothing matches this filter', page.inner_text('#iv-pane-market'))
         page.click('#iv-pane-market button:has-text("Clear the filter")')
         page.wait_for_function("document.body.innerText.includes('Winner Fund')")
+
+
+class TabTotalsTests(Base):
+    """The totals at the top of each tab: invested, current value and gain (and the SIPs' monthly total)."""
+
+    def strip(self, page, pane):
+        page.click(f'#iv-tab-{pane}')
+        page.wait_for_selector(f'#iv-pane-{pane}.active.show')
+        return page.inner_text(f'#iv-totals-{pane}').replace('\n', ' ').lower()      # (the labels are drawn in capitals)
+
+    def test_the_market_tab_totals_what_was_put_in_and_what_it_is_worth(self):
+        page = self.open_page()
+        text = page.inner_text('#iv-totals-market').replace('\n', ' ')
+        self.assertIn('₹10,000', text)               # the fund cost 100 x 100
+        self.assertIn('₹12,000', text)               # and is valued at 12,000
+        self.assertIn('+₹2,000', text)
+        self.assertIn('20.0%', text)
+
+    def test_the_deposits_tab_has_its_totals(self):
+        page = self.open_page()
+        text = self.strip(page, 'deposits')
+        self.assertIn('invested', text)
+        self.assertIn('₹1,00,000', text)
+        self.assertIn('current value', text)
+
+    def test_the_sips_tab_has_the_monthly_total_and_the_count(self):
+        page = self.open_page()
+        text = self.strip(page, 'sips')
+        self.assertIn('₹5,000', text)
+        self.assertIn('schedules 1', text)
+
+    def test_a_tab_without_anything_shows_no_totals(self):
+        page = self.open_page()
+        self.assertEqual(page.locator('#iv-totals-schemes').count(), 0)
+
+    def test_on_a_phone_the_totals_fit_the_screen(self):
+        page = self.open_page(phone=True)
+        box = page.locator('#iv-totals-market').bounding_box()
+        self.assertLessEqual(box['x'] + box['width'], 391)
+        self.assertEqual(page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), True)
+
+    def test_on_a_phone_every_amount_in_the_totals_is_on_one_line_and_rounded(self):
+        page = self.open_page(phone=True)
+        for selector in ('#iv-totals-market [data-iv-total=invested]', '#iv-totals-market [data-iv-total=value]',
+                         '#iv-totals-market [data-iv-total=gain] > span:visible'):
+            height = page.locator(selector).first.evaluate('e => e.getBoundingClientRect().height')
+            line = page.locator(selector).first.evaluate('e => parseFloat(getComputedStyle(e).lineHeight) || e.getBoundingClientRect().height')
+            self.assertLessEqual(height, line * 1.6, selector)                      # (one line, not two)
+        self.assertFalse(page.locator('#iv-totals-market .iv-amt-full').first.is_visible())
+        self.assertTrue(page.locator('#iv-totals-market .iv-amt-short').first.is_visible())
