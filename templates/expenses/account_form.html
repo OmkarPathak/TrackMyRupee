@@ -182,6 +182,28 @@
                 return '{% trans "Additional Details" %}';
             },
 
+            // a length (6 months, 1 year, 181 days) counted from the start date becomes the maturity date; the date field stays the one that is saved
+            tenureMonths: null,   // the length chip that is lit, until the dates are changed by hand
+            applyTenure(count, unit) {
+                const s = document.getElementById('id_deposit_start_date');
+                const m = document.getElementById('id_deposit_maturity_date');
+                if (!m || !s || !s.value || !count || count < 1) { this.tenureMonths = null; return; }
+                const [y, mo, d] = s.value.split('-').map(Number);
+                let end;
+                if (unit === 'months') {
+                    end = new Date(Date.UTC(y, mo - 1 + count, d));
+                    if (end.getUTCDate() !== d) end = new Date(Date.UTC(y, mo - 1 + count + 1, 0));   // 31 Aug + 6 months is 28/29 Feb
+                } else {
+                    end = new Date(Date.UTC(y, mo - 1, d + count));
+                }
+                this._applying = true;
+                m.value = end.toISOString().slice(0, 10);
+                this.depositMaturityDate = m.value;
+                m.dispatchEvent(new Event('input', { bubbles: true }));
+                this._applying = false;
+                this.tenureMonths = unit === 'months' ? count : null;
+            },
+
             updateDepositInputs() {
                 const p = document.getElementById('id_deposit_principal');
                 const r = document.getElementById('id_deposit_rate');
@@ -268,6 +290,11 @@
             },
 
             init() {
+                // changing either date by hand puts the length chips back to unlit
+                ['id_deposit_start_date', 'id_deposit_maturity_date'].forEach((id) => {
+                    const el = document.getElementById(id);
+                    if (el) el.addEventListener('input', () => { if (!this._applying) this.tenureMonths = null; });
+                });
                 const updateVal = () => {
                     const sel = document.getElementById('id_account_type') || document.querySelector('select[name="account_type"]');
                     if (sel && sel.value) {
@@ -447,7 +474,7 @@
                                 {% endif %}
                             </div>
 
-                            <div class="col-12">
+                            <div class="col-12 col-md-6">
                                 <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.balance.id_for_label }}">{% trans "Initial Balance" %}</label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-transparent border-end-0"><i class="bi bi-wallet2"></i></span>
@@ -522,6 +549,23 @@
                                         <div class="text-danger small mt-1">{{ form.deposit_maturity_date.errors|first }}</div>
                                     {% endif %}
                                 </div>
+                                <div class="col-12">
+                                    <div id="deposit-tenure">
+                                        <div class="form-text mb-1">{% trans "Or set it by length: how long does it run?" %}</div>
+                                        <div class="d-flex flex-wrap align-items-center gap-2" role="group">
+                                            <button type="button" class="tmr-flow-cat" data-tenure-months="6" :class="{ active: tenureMonths === 6 }" :aria-pressed="tenureMonths === 6" @click="applyTenure(6, 'months')">{% trans "6 months" %}</button>
+                                            <button type="button" class="tmr-flow-cat" data-tenure-months="12" :class="{ active: tenureMonths === 12 }" :aria-pressed="tenureMonths === 12" @click="applyTenure(12, 'months')">{% trans "1 year" %}</button>
+                                            <button type="button" class="tmr-flow-cat" data-tenure-months="24" :class="{ active: tenureMonths === 24 }" :aria-pressed="tenureMonths === 24" @click="applyTenure(24, 'months')">{% trans "2 years" %}</button>
+                                            <button type="button" class="tmr-flow-cat" data-tenure-months="60" :class="{ active: tenureMonths === 60 }" :aria-pressed="tenureMonths === 60" @click="applyTenure(60, 'months')">{% trans "5 years" %}</button>
+                                            <span class="form-text m-0 ms-1">{% trans "or exactly" %}</span>
+                                            <div class="input-group input-group-sm w-auto flex-nowrap">
+                                                <input type="number" min="1" step="1" inputmode="numeric" class="form-control" id="deposit-tenure-days" aria-label="{% trans 'Number of days' %}" placeholder="181" style="max-width: 5.5rem" @input="applyTenure(parseInt($event.target.value, 10), 'days')">
+                                                <span class="input-group-text">{% trans "days" %}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% if form.instance.pk %}
                                 <div class="col-12 col-sm-6">
                                     <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.deposit_closed_date.id_for_label }}">{% trans "Deposit Closed Date" %}</label>
                                     {{ form.deposit_closed_date }}
@@ -530,6 +574,7 @@
                                         <div class="text-danger small mt-1">{{ form.deposit_closed_date.errors|first }}</div>
                                     {% endif %}
                                 </div>
+                                {% endif %}
                                 <div class="col-12 col-sm-6">
                                     <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.deposit_compounding.id_for_label }}">{% trans "Compounding Frequency" %}</label>
                                     {{ form.deposit_compounding }}

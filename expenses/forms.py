@@ -1309,7 +1309,7 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('Account Name (e.g. HDFC Bank)')}),
             'account_type': forms.Select(attrs={'class': 'form-select searchable-select'}),
-            'balance': PrimaryMoneyInput(attrs={'class': 'form-control', 'step': '0.01'}),
+            'balance': PrimaryMoneyInput(attrs={'class': 'form-control', 'step': '0.01', 'data-money-keep-col': ''}),
             'currency': forms.Select(attrs={'class': 'form-select'}),
             'is_pinned': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'include_in_available_cash': forms.CheckboxInput(attrs={'class': 'form-check-input', 'role': 'switch'}),
