@@ -20,10 +20,7 @@
     <div class="hp-sublist">
         {% for item in f.items %}
         <div class="hp-subitem" data-hp-item>
-            <span class="hp-moves">
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-hp-move="up"><i class="bi bi-arrow-up" aria-hidden="true"></i><span class="visually-hidden">{% trans "Move up" %}: {{ item.label }}</span></button>
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-hp-move="down"><i class="bi bi-arrow-down" aria-hidden="true"></i><span class="visually-hidden">{% trans "Move down" %}: {{ item.label }}</span></button>
-            </span>
+            <button type="button" class="hp-grip" data-hp-grip title="{% trans 'Drag to reorder' %}"><i class="bi bi-grip-vertical" aria-hidden="true"></i><span class="visually-hidden">{% trans "Reorder" %}: {{ item.label }}</span></button>
             <label class="hp-subtitle" for="{{ f.key }}__{{ item.value }}">{{ item.label }}</label>
             <div class="form-check form-switch p-0 m-0 flex-shrink-0"><input class="form-check-input" type="checkbox" role="switch" name="{{ f.key }}" id="{{ f.key }}__{{ item.value }}" value="{{ item.value }}"{% if item.on %} checked{% endif %}></div>
         </div>

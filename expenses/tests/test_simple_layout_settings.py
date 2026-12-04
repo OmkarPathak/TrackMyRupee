@@ -13,7 +13,7 @@ from expenses.models import Account, SavingsGoal, Transfer, UserProfile
 from expenses.simple_layout import describe, describe_hero, from_form, resolve, to_saved
 from expenses.tests.test_simple_dashboard import Base, today
 
-STANDARD = ['stats', 'coming_up', 'recent', 'net_worth', 'goals', 'insight', 'shortcuts']
+STANDARD = ['stats', 'coming_up', 'recent', 'net_worth', 'goals', 'cards', 'insight', 'shortcuts']
 
 
 def post(*pairs):
@@ -113,7 +113,7 @@ class SaveViewTests(Base):
         return UserProfile.objects.get(user=self.user).simple_layout
 
     def test_saving_stores_the_layout_and_returns_to_the_tab(self):
-        response = self.client.post(self.url, sent(*everything_on(['goals', 'recent', 'coming_up', 'net_worth', 'stats', 'insight', 'shortcuts'])))
+        response = self.client.post(self.url, sent(*everything_on(['goals', 'recent', 'coming_up', 'net_worth', 'stats', 'cards', 'insight', 'shortcuts'])))
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response['Location'], reverse('profile-settings') + '#home')
         self.assertEqual([b['id'] for b in self.saved()['blocks']][:3], ['goals', 'recent', 'coming_up'])
@@ -156,9 +156,10 @@ class TabTests(Base):
         html = self.profile_page()
         for needle in ('id="set-tab-home"', 'id="set-pane-home"', f'action="{reverse("simple-layout")}"', 'name="hide_empty"',
                        'name="hero__bar"', 'name="opt__coming_up__days"', 'name="opt__stats__tiles"', 'name="on__goals"',
-                       'name="reset" value="1"', 'data-hp-move="up"'):
+                       'name="reset" value="1"', 'data-hp-grip', 'data-hp-toggle'):
             self.assertIn(needle, html, needle)
-        self.assertEqual(html.count('name="order"'), 7)
+        self.assertEqual(html.count('name="order"'), 8)
+        self.assertNotIn('data-hp-move', html)           # no arrow buttons: cards are dragged
 
     def test_someone_on_detailed_has_no_such_tab(self):
         UserProfile.objects.filter(user=self.user).update(dashboard_view='DETAILED')
@@ -179,9 +180,9 @@ class TabTests(Base):
         self.assertIn(reverse('profile-settings') + '#home', self.page().content.decode())
         self.assertIn('id="simple-customise-link"', self.page().content.decode())
 
-    def test_the_script_moves_cards_and_shows_the_options_of_cards_that_are_on(self):
+    def test_the_script_drags_cards_by_the_handle_and_opens_their_options(self):
         html = self.profile_page()
-        for needle in ('data-hp-move', 'insertBefore', 'data-hp-on', "location.hash === '#home'"):
+        for needle in ('pointerdown', 'pointermove', 'insertBefore', 'ArrowUp', 'data-hp-toggle', "location.hash === '#home'"):
             self.assertIn(needle, html, needle)
 
 

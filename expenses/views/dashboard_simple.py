@@ -33,7 +33,7 @@ def simple_home_view(request):
     layout = simple_layout.resolve(profile.simple_layout)
     context = dashboard_simple.build(user, today, layout)
     show_tutorial = should_show_tutorial(request)
-    empty = {block_id for block_id, key in (('coming_up', 'coming_up'), ('recent', 'recent'), ('goals', 'goals')) if not context[key]}
+    empty = {block_id for block_id, key in (('coming_up', 'coming_up'), ('recent', 'recent'), ('goals', 'goals'), ('cards', 'cards')) if not context[key]}
     context['rows'] = simple_layout.arrange(layout, empty=empty)       # the insight's own template checks INSIGHTS_ON
 
     window_year = prompts.yir_year(today)

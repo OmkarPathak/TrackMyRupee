@@ -84,6 +84,14 @@ BLOCKS = {b.id: b for b in (
         'order': choice('progress', ('progress', 'created'), _('Order'),
                         {'progress': _('Closest to done'), 'created': _('Newest first')}),
     }),
+    Block('cards', HALF, _('Credit cards'), _('What you owe on each card, and when the next bill is.'), default_on=False,
+          hideable_when_empty=True, options={
+        'limit': ROWS,
+        'sort': choice('owed', ('owed', 'soonest', 'name'), _('Order'),
+                       {'owed': _('Most owed first'), 'soonest': _('Next bill first'), 'name': _('By name')}),
+        'owing': switch(True, _('Only cards with something owed')),
+        'limit_pct': switch(True, _('Show how much of the limit is used')),
+    }),
     Block('insight', FULL, _('One insight'), _('A calm observation about your money.')),
     Block('shortcuts', FULL, _('Shortcuts'), _('Links to the rest of the app.')),
 )}

@@ -4,7 +4,7 @@
 {% load insights_tags %}
 
 {% block settings_content %}
-<link rel="stylesheet" href="{% static 'css/profile_page.css' %}?v=1.5">
+<link rel="stylesheet" href="{% static 'css/profile_page.css' %}?v=1.6">
 <link rel="stylesheet" href="{% static 'css/dashboard_view.css' %}">
 <div class="fade-in pf-page">
     <h2 class="h4 mb-1 fw-bold">{% trans "Profile" %}</h2>
@@ -196,35 +196,59 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
     if (tabs.length) openTab(location.hash === '#insights' ? 'insights' : location.hash === '#home' && document.getElementById('set-pane-home') ? 'home' : 'profile');
-    // Home page tab: the arrows move a card (or a figure inside a card) up and down; a card's options show while it is on
-    function setMoves(list) {
-        var items = Array.prototype.filter.call(list.children, function(c) { return c.hasAttribute('data-hp-item'); });
-        items.forEach(function(item, i) {
-            var up = item.querySelector(':scope > .pf-row [data-hp-move="up"], :scope > [data-hp-move="up"], :scope > .hp-moves [data-hp-move="up"]');
-            var down = item.querySelector(':scope > .pf-row [data-hp-move="down"], :scope > [data-hp-move="down"], :scope > .hp-moves [data-hp-move="down"]');
-            if (up) up.disabled = i === 0;
-            if (down) down.disabled = i === items.length - 1;
-        });
-    }
-    document.querySelectorAll('#hp-list, .hp-sublist').forEach(setMoves);
-    document.addEventListener('click', function(e) {
-        var button = e.target.closest ? e.target.closest('[data-hp-move]') : null;
-        if (!button || button.disabled) return;
-        var item = button.closest('[data-hp-item]'), list = item.parentNode;
-        var other = button.getAttribute('data-hp-move') === 'up' ? item.previousElementSibling : item.nextElementSibling;
-        if (!other || !other.hasAttribute('data-hp-item')) return;
-        if (button.getAttribute('data-hp-move') === 'up') list.insertBefore(item, other); else list.insertBefore(other, item);
-        setMoves(list);
-        // keep the focus on the moved item's arrow, so a keyboard user can press it again
-        var same = item.querySelector('[data-hp-move="' + button.getAttribute('data-hp-move') + '"]');
-        var spare = item.querySelector('[data-hp-move]:not(:disabled)');
-        (same && !same.disabled ? same : spare || button).focus();
+    // Home page tab: a card (or a figure inside a card) is dragged by its handle, or moved with the arrow keys on the handle;
+    // tapping a card opens its options
+    function itemsOf(list) { return Array.prototype.filter.call(list.children, function(c) { return c.hasAttribute('data-hp-item'); }); }
+    document.addEventListener('pointerdown', function(e) {
+        var grip = e.target.closest ? e.target.closest('[data-hp-grip]') : null;
+        if (!grip || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        var item = grip.closest('[data-hp-item]'), list = item.parentNode;
+        e.preventDefault();
+        item.classList.add('hp-dragging');
+        function move(ev) {
+            var y = ev.clientY;
+            var others = itemsOf(list).filter(function(i) { return i !== item; });
+            var before = null;
+            for (var k = 0; k < others.length; k++) {
+                var r = others[k].getBoundingClientRect();
+                if (y < r.top + r.height / 2) { before = others[k]; break; }
+            }
+            if (before ? before !== item.nextElementSibling : item.nextElementSibling) list.insertBefore(item, before);
+        }
+        function end() {
+            item.classList.remove('hp-dragging');
+            document.removeEventListener('pointermove', move);
+            document.removeEventListener('pointerup', end);
+            document.removeEventListener('pointercancel', end);
+        }
+        // on the document, not the handle: moving the card in the list drops a pointer capture held by its handle
+        document.addEventListener('pointermove', move);
+        document.addEventListener('pointerup', end);
+        document.addEventListener('pointercancel', end);
     });
-    document.querySelectorAll('[data-hp-on]').forEach(function(box) {
-        box.addEventListener('change', function() {
-            var opts = document.getElementById('hp-opts-' + box.id.replace('hp-on-', ''));
-            if (opts) opts.hidden = !box.checked;
-        });
+    document.addEventListener('keydown', function(e) {
+        var grip = e.target.closest ? e.target.closest('[data-hp-grip]') : null;
+        if (grip && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+            e.preventDefault();
+            var item = grip.closest('[data-hp-item]'), list = item.parentNode;
+            var other = e.key === 'ArrowUp' ? item.previousElementSibling : item.nextElementSibling;
+            if (other && other.hasAttribute('data-hp-item')) {
+                if (e.key === 'ArrowUp') list.insertBefore(item, other); else list.insertBefore(other, item);
+                grip.focus();
+            }
+            return;
+        }
+        var toggle = e.target.closest ? e.target.closest('[data-hp-toggle]') : null;
+        if (toggle && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle.click(); }
+    });
+    document.addEventListener('click', function(e) {
+        var toggle = e.target.closest ? e.target.closest('[data-hp-toggle]') : null;
+        if (!toggle) return;
+        var opts = document.getElementById(toggle.getAttribute('aria-controls'));
+        var open = toggle.getAttribute('aria-expanded') !== 'true';
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (opts) opts.hidden = !open;
+        toggle.closest('[data-hp-item]').classList.toggle('hp-open', open);
     });
     // the save bar shows only while the profile fields differ from how the page loaded
     function snapshot() { return new URLSearchParams(new FormData(form)).toString(); }

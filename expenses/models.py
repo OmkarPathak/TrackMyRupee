@@ -302,6 +302,11 @@ class Account(models.Model):
         validators=[MinValueValidator(1), MaxValueValidator(31)],
         verbose_name=_('Credit Card Billing Day'),
     )
+    credit_card_due_day = models.PositiveIntegerField(
+        null=True, blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(31)],
+        verbose_name=_('Credit Card Payment Due Day'),
+    )
 
     def get_account_type_display(self) -> str:
         if self.account_type == 'CREDIT_CARD':

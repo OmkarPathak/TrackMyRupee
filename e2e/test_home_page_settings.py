@@ -47,35 +47,53 @@ class HomePageSettingsTests(E2ETestCase):
         self.open(page, reverse('profile-settings'))
         self.assertEqual(page.locator('#set-tab-home').count(), 0)
 
-    def test_an_arrow_moves_a_card_and_the_dashboard_follows(self):
+    def expand(self, page, card):
+        page.click(f'.hp-item:has(#hp-on-{card}) [data-hp-toggle]')
+        page.wait_for_selector(f'#hp-opts-{card}', state='visible')
+
+    def drag(self, page, card, onto):
+        """Hold a card's handle and pull it to the middle of another card's row."""
+        grip = page.locator(f'.hp-item:has(#hp-on-{card}) [data-hp-grip]').bounding_box()
+        target = page.locator(f'.hp-item:has(#hp-on-{onto})').bounding_box()
+        page.mouse.move(grip['x'] + grip['width'] / 2, grip['y'] + grip['height'] / 2)
+        page.mouse.down()
+        page.mouse.move(grip['x'] + 5, target['y'] + 4, steps=8)          # up to the top half of the other card
+        page.mouse.up()
+
+    def test_options_are_closed_until_the_card_is_tapped(self):
         page = self.open_tab()
-        page.click('#hp-list > .hp-item:has(#hp-on-goals) > .pf-row [data-hp-move="up"]')       # Goals above Net worth
-        page.click('#hp-list > .hp-item:has(#hp-on-goals) > .pf-row [data-hp-move="up"]')       # and above Recent
+        self.assertFalse(page.is_visible('#hp-opts-goals'))
+        self.assertEqual(page.get_attribute('.hp-item:has(#hp-on-goals) [data-hp-toggle]', 'aria-expanded'), 'false')
+        self.expand(page, 'goals')
+        self.assertEqual(page.get_attribute('.hp-item:has(#hp-on-goals) [data-hp-toggle]', 'aria-expanded'), 'true')
+        page.click('.hp-item:has(#hp-on-goals) [data-hp-toggle]')
+        self.assertFalse(page.is_visible('#hp-opts-goals'))
+
+    def test_tapping_the_switch_does_not_open_the_options(self):
+        page = self.open_tab()
+        page.uncheck('#hp-on-goals')
+        self.assertFalse(page.is_visible('#hp-opts-goals'))
+
+    def test_dragging_a_card_by_its_handle_moves_it_and_the_dashboard_follows(self):
+        page = self.open_tab()
+        page.set_viewport_size({'width': 1200, 'height': 1800})            # the whole list on screen, so the mouse can reach it
+        self.drag(page, 'goals', 'recent')                                  # Goals above Recent (and Net worth)
         self.save(page)
         self.assertEqual([b['id'] for b in self.layout()['blocks']][:5], ['stats', 'coming_up', 'goals', 'recent', 'net_worth'])
         self.assertEqual(self.dashboard_order(page), ['simple-coming-up', 'simple-goals', 'simple-recent', 'bento-card-networth'])
 
-    def test_the_first_cards_up_and_the_last_cards_down_are_off(self):
+    def test_the_arrow_keys_on_a_handle_move_a_card_too(self):
         page = self.open_tab()
-        first = page.locator('#hp-list > .hp-item').first
-        last = page.locator('#hp-list > .hp-item').last
-        self.assertTrue(first.locator('.pf-row [data-hp-move="up"]').is_disabled())
-        self.assertTrue(last.locator('.pf-row [data-hp-move="down"]').is_disabled())
-        first.locator('.pf-row [data-hp-move="down"]').click()                  # the first card moves to second place
-        items = page.locator('#hp-list > .hp-item')
-        self.assertTrue(items.nth(0).locator('.pf-row [data-hp-move="up"]').is_disabled())     # a different card is first now
-        self.assertTrue(items.nth(1).locator('.pf-row [data-hp-move="up"]').is_enabled())      # the one that moved can go back up
-
-    def test_a_card_switched_off_hides_its_options_and_leaves_the_dashboard(self):
-        page = self.open_tab()
-        self.assertTrue(page.is_visible('#hp-opts-goals'))
-        page.uncheck('#hp-on-goals')
-        self.assertFalse(page.is_visible('#hp-opts-goals'))
+        page.focus('.hp-item:has(#hp-on-goals) [data-hp-grip]')
+        page.keyboard.press('ArrowUp')
+        page.keyboard.press('ArrowUp')
         self.save(page)
-        self.assertNotIn('simple-goals', self.dashboard_order(page))
+        self.assertEqual([b['id'] for b in self.layout()['blocks']][:5], ['stats', 'coming_up', 'goals', 'recent', 'net_worth'])
 
     def test_chips_set_how_many_and_how_far_ahead(self):
         page = self.open_tab()
+        self.expand(page, 'coming_up')
+        self.expand(page, 'recent')
         page.click('label[for="opt__coming_up__days__14"]')
         page.click('label[for="opt__recent__limit__8"]')
         self.save(page)
@@ -90,8 +108,10 @@ class HomePageSettingsTests(E2ETestCase):
 
     def test_the_figures_can_be_picked_and_put_in_order(self):
         page = self.open_tab()
-        page.click('.hp-subitem:has(#opt__stats__tiles__saved) [data-hp-move="up"]')
-        page.click('.hp-subitem:has(#opt__stats__tiles__saved) [data-hp-move="up"]')
+        self.expand(page, 'stats')
+        page.focus('.hp-subitem:has(#opt__stats__tiles__saved) [data-hp-grip]')
+        page.keyboard.press('ArrowUp')
+        page.keyboard.press('ArrowUp')
         page.uncheck('#opt__stats__tiles__spent')
         self.save(page)
         self.assertEqual(self.layout()['blocks'][0]['opts']['tiles'], ['saved', 'income'])

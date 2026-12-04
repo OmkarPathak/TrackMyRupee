@@ -115,6 +115,41 @@ def top_goals(user, limit: int = GOALS_LIMIT, order: str = 'progress') -> list:
     return goals[:limit]
 
 
+def _next_day(day, today: date):
+    """The next date on or after `today` that falls on this day of the month (short months use their last day), or None."""
+    from .utils import get_safe_date
+
+    if not day:
+        return None
+    this = get_safe_date(today.year, today.month, day)
+    return this if this >= today else get_safe_date(today.year + (today.month == 12), today.month % 12 + 1, day)
+
+
+def credit_cards(user, today: date, limit: int = COMING_UP_LIMIT, *, sort: str = 'owed', owing: bool = True) -> list[dict]:
+    """The person's cards with what is owed on each (in the card's own currency, from the ledger the accounts page uses),
+    how much of the limit that is, and the next statement and payment due dates when they have set them."""
+    from .insights.context import revolving_codes
+    from .ledger_read_service import LedgerReadService
+    from .models import Account
+
+    cards = list(Account.objects.filter(user=user, is_active=True, account_type__in=revolving_codes()).order_by('name', 'id'))
+    balances = LedgerReadService.get_account_balances(cards) if cards else {}
+    rows = []
+    for card in cards:
+        owed = max(-Decimal(str(balances.get(card.pk, card.balance) or 0)), ZERO)
+        if owing and owed <= 0:
+            continue
+        pct = round(float(owed / card.credit_limit * 100)) if card.has_credit_limit else None
+        statement, due = _next_day(card.credit_card_billing_day, today), _next_day(card.credit_card_due_day, today)
+        rows.append({'card': card, 'owed': owed, 'pct': pct, 'statement': statement, 'due': due,
+                     'next': min([d for d in (due, statement) if d], default=None)})
+    if sort == 'soonest':
+        rows.sort(key=lambda r: (r['next'] is None, r['next'] or today, r['card'].name.lower()))
+    elif sort == 'owed':
+        rows.sort(key=lambda r: (-r['owed'], r['card'].name.lower()))
+    return rows[:limit]
+
+
 def sparkline_points(values, width: int = 120, height: int = 36, pad: int = 3) -> str:
     """'x,y x,y ...' for an SVG polyline through the values (oldest first). Empty when there is nothing to draw."""
     values = [float(v) for v in values if v is not None]
@@ -144,6 +179,7 @@ def build(user, today: date, layout=None) -> dict:
     start, end = cycle_of(user, today)
     totals = month_totals(user, start, end)
     up, rec, goals, stats = layout.opts('coming_up'), layout.opts('recent'), layout.opts('goals'), layout.opts('stats')
+    cards = layout.opts('cards')
     return {
         'cycle_start': start, 'cycle_end': end,
         'hero': safe_to_spend(user, today, spent=totals['spent'], cycle=(start, end)),
@@ -155,5 +191,7 @@ def build(user, today: date, layout=None) -> dict:
         'coming_up_days': up.get('days', COMING_UP_DAYS),
         'recent': recent_transactions(user, rec['limit'], transfers=rec['transfers']) if layout.is_on('recent') else [],
         'goals': top_goals(user, goals['limit'], goals['order']) if layout.is_on('goals') else [],
+        'cards': credit_cards(user, today, cards['limit'], sort=cards['sort'], owing=cards['owing']) if layout.is_on('cards') else [],
+        'cards_pct': cards.get('limit_pct', True),
         'is_new_user': not has_any_data(user),
     }
