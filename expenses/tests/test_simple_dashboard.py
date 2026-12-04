@@ -82,6 +82,18 @@ class DispatchTests(Base):
             self.assertTemplateUsed(response, 'home.html')
         self.assertTemplateUsed(self.page(), 'expenses/dashboard_simple.html')      # and the next plain visit is Simple again
 
+    def test_the_simple_page_links_to_the_detailed_one_for_that_visit_only(self):
+        html = self.page().content.decode()
+        link = f'href="{reverse("home")}?view=detailed"'
+        self.assertIn('id="simple-detailed-link"', html)
+        self.assertIn('id="simple-hero-detailed-link"', html)
+        self.assertLess(html.index('id="tour-hero-card"'), html.index('id="simple-hero-detailed-link"'))    # in the main card
+        self.assertGreaterEqual(html.count(link), 3)                     # the card's icon, the chip and the line at the foot
+        response = self.page(view='detailed')
+        self.assertTemplateUsed(response, 'home.html')
+        self.assertEqual(UserProfile.objects.get(user=self.user).dashboard_view, 'SIMPLE')     # the setting is untouched
+        self.assertTemplateUsed(self.page(), 'expenses/dashboard_simple.html')
+
     def test_the_app_tour_parameter_does_not_count_as_a_filter(self):
         self.assertTemplateUsed(self.page(tour='true'), 'expenses/dashboard_simple.html')
 

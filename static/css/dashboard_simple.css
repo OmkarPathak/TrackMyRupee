@@ -20,6 +20,17 @@
 .sdx-link:hover { text-decoration: underline; }
 
 .sdx-hero { padding: 1.25rem 1.4rem; }
+.sdx-hero { position: relative; --sdx-pill-h: 1.75rem; }
+/* a small way to the Detailed dashboard, in the corner of the main card: the same height as the status chip beside it,
+   and level with its top */
+.sdx-hero-detail {
+    position: absolute; top: 1.25rem; right: 1.4rem; width: var(--sdx-pill-h); height: var(--sdx-pill-h); display: grid; place-items: center;
+    border-radius: 50%; color: var(--bs-secondary-color); background: var(--bs-tertiary-bg); text-decoration: none; font-size: 0.95rem;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+.sdx-hero-detail:hover, .sdx-hero-detail:focus-visible { color: var(--color-success-text, #0F7657); background: rgba(var(--bs-success-rgb), 0.14); }
+.sdx-hero-top { padding-right: calc(var(--sdx-pill-h) + 0.5rem); }
+.sdx-hero .sdx-chip { min-height: var(--sdx-pill-h); }
 .sdx-hero-number, .sdx-stat-number, .sdx-nw-number { font-family: 'DM Sans', 'Inter', sans-serif; color: var(--bs-body-color); }
 .sdx-hero-number { font-size: clamp(2rem, 7vw, 2.75rem); font-weight: 700; letter-spacing: -1px; line-height: 1.1; margin: 0.1rem 0 0; }
 .sdx-hero-text { font-size: 0.88rem; color: var(--bs-secondary-color); margin: 0.6rem 0; }
