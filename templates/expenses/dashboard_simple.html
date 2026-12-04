@@ -2,7 +2,7 @@
 {% load static i18n digit_filters currency_filters expense_extras humanize %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/dashboard_simple.css' %}">
+    <link rel="stylesheet" href="{% static 'css/dashboard_simple.css' %}?v=1.2">
     {% if show_tutorial %}
     {# Product tour assets only ship when the tour will actually start (new users / ?tour=true). #}
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.css" />
@@ -53,6 +53,7 @@
     {% endif %}
 
     <section class="sdx-card sdx-hero" id="tour-hero-card" aria-labelledby="sdx-hero-label">
+        <a class="sdx-hero-detail" id="simple-hero-detailed-link" href="{% url 'home' %}?view=detailed" title="{% trans 'Open the Detailed dashboard' %}" aria-label="{% trans 'Open the Detailed dashboard' %}"><i class="bi bi-speedometer2" aria-hidden="true"></i></a>
         {% if is_new_user %}
             <p class="sdx-label" id="sdx-hero-label">{% trans "Safe to spend today" %}</p>
             <p class="sdx-hero-text">{% trans "Add your first expense and this page starts working for you." %}</p>
@@ -66,7 +67,7 @@
             <p class="sdx-hero-text">{% trans "Set a budget and this shows how much is safe to spend each day." %}</p>
             <a class="sdx-link" href="{% url 'budget' %}">{% trans "Set a budget" %} →</a>
         {% else %}
-            <div class="d-flex align-items-start justify-content-between gap-2">
+            <div class="d-flex align-items-start justify-content-between gap-2 sdx-hero-top">
                 <div>
                     <p class="sdx-label" id="sdx-hero-label">{% trans "Safe to spend today" %}</p>
                     <p class="sdx-hero-number">{{ hero.safe_today|money_exact:currency_symbol|translate_digits }}</p>
@@ -149,6 +150,7 @@
     <nav class="sdx-links-wrap" aria-label="{% trans 'Everything else' %}">
         <p class="sdx-label">{% trans "Everything else, one tap away" %}</p>
         <div class="sdx-links">
+            <a class="sdx-chip-link" id="simple-detailed-link" href="{% url 'home' %}?view=detailed"><i class="bi bi-speedometer2" aria-hidden="true"></i>{% trans "Detailed dashboard" %}</a>
             <a class="sdx-chip-link" href="{% url 'all-transactions' %}"><i class="bi bi-list-columns-reverse" aria-hidden="true"></i>{% trans "Transactions" %}</a>
             <a class="sdx-chip-link" href="{% url 'expense-list' %}"><i class="bi bi-credit-card" aria-hidden="true"></i>{% trans "Expenses" %}</a>
             <a class="sdx-chip-link" href="{% url 'income-list' %}"><i class="bi bi-cash-coin" aria-hidden="true"></i>{% trans "Income" %}</a>
@@ -169,7 +171,8 @@
 
     <p class="sdx-foot" id="simple-switch-nudge">
         <i class="bi bi-graph-up" aria-hidden="true"></i>
-        {% trans "Want more charts?" %} <a class="sdx-link" href="{% url 'profile-settings' %}#dashboard-view-setting">{% trans "Try the Detailed dashboard in Settings" %} →</a>
+        {% trans "Want more charts?" %} <a class="sdx-link" href="{% url 'home' %}?view=detailed">{% trans "Open the Detailed dashboard" %} →</a>
+        <span class="sdx-muted">{% trans "To make it your default," %} <a class="sdx-link" href="{% url 'profile-settings' %}#dashboard-view-setting">{% trans "change it in Settings" %}</a>.</span>
     </p>
 </div>
 {% endblock %}
