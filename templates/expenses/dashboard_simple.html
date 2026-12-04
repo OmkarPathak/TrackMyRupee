@@ -2,7 +2,7 @@
 {% load static i18n digit_filters currency_filters expense_extras humanize %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/dashboard_simple.css' %}?v=1.2">
+    <link rel="stylesheet" href="{% static 'css/dashboard_simple.css' %}?v=1.3">
     {% if show_tutorial %}
     {# Product tour assets only ship when the tour will actually start (new users / ?tour=true). #}
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.css" />
@@ -88,86 +88,15 @@
         {% endif %}
     </section>
 
-    <div class="sdx-stats">
-        <a class="sdx-stat" href="{% url 'income-list' %}"><span class="sdx-label">{% trans "Income" %}</span><span class="sdx-stat-number">{{ totals.income|compact_money:currency_symbol|translate_digits }}</span><span class="sdx-sub">{% trans "this cycle" %}</span></a>
-        <a class="sdx-stat" href="{% url 'expense-list' %}"><span class="sdx-label">{% trans "Spent" %}</span><span class="sdx-stat-number">{{ totals.spent|compact_money:currency_symbol|translate_digits }}</span><span class="sdx-sub">{% if hero.budget and hero.status != 'no_budget' %}{% blocktrans with budget=hero.budget|compact_money:currency_symbol|translate_digits %}of {{ budget }} budget{% endblocktrans %}{% else %}{% trans "no budget set" %}{% endif %}</span></a>
-        <a class="sdx-stat" href="{% url 'analytics' %}"><span class="sdx-label">{% trans "Saved" %}</span><span class="sdx-stat-number">{{ totals.saved|compact_money:currency_symbol|translate_digits }}{% if totals.rate is not None %} <span class="sdx-rate">{{ totals.rate|translate_digits }}%</span>{% endif %}</span><span class="sdx-sub sdx-sub-good">{% if totals.rate is not None %}{% blocktrans with rate=totals.rate|translate_digits %}{{ rate }}% of income{% endblocktrans %}{% else %}{% trans "this cycle" %}{% endif %}</span></a>
+    {% for row in rows %}
+        {% if row.kind == 'full' %}
+            {% for block in row.blocks %}{% include block.template %}{% endfor %}
+        {% else %}
+    <div class="sdx-cols{% if row.kind == 'single' %} sdx-cols-one{% endif %}">
+        {% for block in row.blocks %}{% include block.template %}{% endfor %}
     </div>
-
-    <div class="sdx-cols">
-        <section class="sdx-card" id="simple-coming-up" aria-labelledby="sdx-up-title">
-            <div class="d-flex justify-content-between align-items-baseline"><h2 class="sdx-card-title" id="sdx-up-title">{% trans "Coming up" %}</h2><a class="sdx-link" href="{% url 'calendar' %}">{% trans "Calendar" %} →</a></div>
-            <ul class="sdx-list">
-                {% for item in coming_up %}
-                <li class="sdx-row"><span class="text-truncate">{{ item.description }}</span><span class="sdx-muted text-nowrap">{{ item.date|date:"D j M"|translate_digits }} · {% if item.kind == 'in' %}+{% endif %}{{ item.amount|money_exact:currency_symbol|translate_digits }}</span></li>
-                {% empty %}
-                <li class="sdx-empty">{% trans "Nothing scheduled in the next 7 days." %} <a class="sdx-link" href="{% url 'recurring-list' %}">{% trans "Bills and subscriptions" %} →</a></li>
-                {% endfor %}
-            </ul>
-        </section>
-        <section class="sdx-card" id="simple-recent" aria-labelledby="sdx-recent-title">
-            <div class="d-flex justify-content-between align-items-baseline"><h2 class="sdx-card-title" id="sdx-recent-title">{% trans "Recent" %}</h2><a class="sdx-link" href="{% url 'all-transactions' %}">{% trans "All transactions" %} →</a></div>
-            <ul class="sdx-list">
-                {% for row in recent %}
-                <li class="sdx-row"><span class="text-truncate">{{ row.description }}{% if row.label %} <span class="sdx-muted">· {{ row.label }}</span>{% endif %}</span>
-                    <span class="text-nowrap{% if row.kind == 'income' %} sdx-good{% endif %}">{% if row.kind == 'income' %}+{% elif row.kind == 'expense' %}&minus;{% endif %}{{ row.amount|money_exact:currency_symbol|translate_digits }}</span></li>
-                {% empty %}
-                <li class="sdx-empty">{% trans "Your latest transactions will show here." %}</li>
-                {% endfor %}
-            </ul>
-        </section>
-    </div>
-
-    <div class="sdx-cols">
-        <section class="sdx-card" id="bento-card-networth" aria-labelledby="sdx-nw-title">
-            {% if is_net_worth_locked %}
-            <div class="d-flex justify-content-between align-items-baseline"><h2 class="sdx-card-title" id="sdx-nw-title">{% trans "Net worth" %}</h2></div>
-            <p class="sdx-muted mt-2">{% trans "See what you own and owe, and how it moves month by month." %} <a class="sdx-link" href="{% url 'pricing' %}">{% trans "Unlock Net Worth" %} →</a></p>
-            {% else %}
-            <div id="simple-nw-slot" hx-get="{% url 'dashboard-simple-networth' %}" hx-trigger="load" hx-swap="innerHTML" aria-busy="true">
-                <div class="d-flex justify-content-between align-items-baseline"><h2 class="sdx-card-title" id="sdx-nw-title">{% trans "Net worth" %}</h2><a class="sdx-link" href="{% url 'account-list' %}">{% trans "Accounts" %} →</a></div>
-                <p class="sdx-muted mt-2">&nbsp;</p>
-            </div>
-            {% endif %}
-        </section>
-        <section class="sdx-card" id="simple-goals" aria-labelledby="sdx-goals-title">
-            <div class="d-flex justify-content-between align-items-baseline"><h2 class="sdx-card-title" id="sdx-goals-title">{% trans "Goals" %}</h2><a class="sdx-link" href="{% url 'goal-list' %}">{% trans "All goals" %} →</a></div>
-            {% for goal in goals %}
-            <div class="mt-2">
-                <div class="d-flex justify-content-between"><span class="text-truncate">{{ goal.name }}</span><span class="sdx-muted">{{ goal.progress_percentage|floatformat:0|translate_digits }}%</span></div>
-                <div class="sdx-bar sdx-bar-sm" role="progressbar" aria-label="{{ goal.name }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ goal.progress_percentage|floatformat:0 }}"><div class="sdx-bar-fill" style="width: {{ goal.progress_percentage|floatformat:0 }}%;"></div></div>
-            </div>
-            {% empty %}
-            <p class="sdx-empty mt-2">{% trans "Saving for something?" %} <a class="sdx-link" href="{% url 'goal-create' %}">{% trans "Set a goal" %} →</a></p>
-            {% endfor %}
-        </section>
-    </div>
-
-    {% if INSIGHTS_ON %}
-    <div class="sdx-insight" id="simple-insight"><div hx-get="{% url 'insights-panel' %}?surface=dashboard&strip=1&limit=1" hx-trigger="load" hx-swap="outerHTML"></div></div>
-    {% endif %}
-
-    <nav class="sdx-links-wrap" aria-label="{% trans 'Everything else' %}">
-        <p class="sdx-label">{% trans "Everything else, one tap away" %}</p>
-        <div class="sdx-links">
-            <a class="sdx-chip-link" id="simple-detailed-link" href="{% url 'home' %}?view=detailed"><i class="bi bi-speedometer2" aria-hidden="true"></i>{% trans "Detailed dashboard" %}</a>
-            <a class="sdx-chip-link" href="{% url 'all-transactions' %}"><i class="bi bi-list-columns-reverse" aria-hidden="true"></i>{% trans "Transactions" %}</a>
-            <a class="sdx-chip-link" href="{% url 'expense-list' %}"><i class="bi bi-credit-card" aria-hidden="true"></i>{% trans "Expenses" %}</a>
-            <a class="sdx-chip-link" href="{% url 'income-list' %}"><i class="bi bi-cash-coin" aria-hidden="true"></i>{% trans "Income" %}</a>
-            <a class="sdx-chip-link" href="{% url 'budget' %}"><i class="bi bi-wallet2" aria-hidden="true"></i>{% trans "Budgets" %}</a>
-            <a class="sdx-chip-link" href="{% url 'recurring-list' %}"><i class="bi bi-arrow-repeat" aria-hidden="true"></i>{% trans "Subscriptions" %}</a>
-            <a class="sdx-chip-link" href="{% url 'calendar' %}"><i class="bi bi-calendar3" aria-hidden="true"></i>{% trans "Calendar" %}</a>
-            <a class="sdx-chip-link" href="{% url 'account-list' %}"><i class="bi bi-bank" aria-hidden="true"></i>{% trans "Accounts" %}</a>
-            <a class="sdx-chip-link" href="{% url 'holding-list' %}"><i class="bi bi-pie-chart" aria-hidden="true"></i>{% trans "Investments" %}</a>
-            {% if FAMILY_ON %}<a class="sdx-chip-link" href="{% url 'family-home' %}"><i class="bi bi-people" aria-hidden="true"></i>{% trans "Family" %}</a>{% endif %}
-            {% if user.profile.can_track_loans %}<a class="sdx-chip-link" href="{% url 'loan-list' %}"><i class="bi bi-shield-lock" aria-hidden="true"></i>{% trans "Loans" %}</a>{% endif %}
-            <a class="sdx-chip-link" href="{% url 'capital-event-list' %}"><i class="bi bi-gem" aria-hidden="true"></i>{% trans "Big purchases" %}</a>
-            <a class="sdx-chip-link" href="{% url 'goal-list' %}"><i class="bi bi-bullseye" aria-hidden="true"></i>{% trans "Goals" %}</a>
-            <a class="sdx-chip-link" href="{% url 'analytics' %}"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i>{% trans "Analytics" %}</a>
-            <a class="sdx-chip-link" href="{% url 'tmr-flows' %}"><i class="bi bi-diagram-3" aria-hidden="true"></i>{% trans "Guided Setup" %}</a>
-            <a class="sdx-chip-link" href="{% url 'settings-home' %}"><i class="bi bi-gear" aria-hidden="true"></i>{% trans "Settings" %}</a>
-        </div>
-    </nav>
+        {% endif %}
+    {% endfor %}
 
     <p class="sdx-foot" id="simple-switch-nudge">
         <i class="bi bi-graph-up" aria-hidden="true"></i>

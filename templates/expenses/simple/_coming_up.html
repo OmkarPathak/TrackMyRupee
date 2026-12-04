@@ -1,0 +1,11 @@
+{% load i18n digit_filters currency_filters expense_extras %}
+<section class="sdx-card" id="simple-coming-up" aria-labelledby="sdx-up-title">
+    <div class="d-flex justify-content-between align-items-baseline"><h2 class="sdx-card-title" id="sdx-up-title">{% trans "Coming up" %}</h2><a class="sdx-link" href="{% url 'calendar' %}">{% trans "Calendar" %} →</a></div>
+    <ul class="sdx-list">
+        {% for item in coming_up %}
+        <li class="sdx-row"><span class="text-truncate">{{ item.description }}</span><span class="sdx-muted text-nowrap">{{ item.date|date:"D j M"|translate_digits }} · {% if item.kind == 'in' %}+{% endif %}{{ item.amount|money_exact:currency_symbol|translate_digits }}</span></li>
+        {% empty %}
+        <li class="sdx-empty">{% trans "Nothing scheduled in the next 7 days." %} <a class="sdx-link" href="{% url 'recurring-list' %}">{% trans "Bills and subscriptions" %} →</a></li>
+        {% endfor %}
+    </ul>
+</section>

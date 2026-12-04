@@ -122,16 +122,24 @@ def has_any_data(user) -> bool:
     return Expense.objects.filter(user=user).exists() or Income.objects.filter(user=user).exists()
 
 
-def build(user, today: date) -> dict:
-    """Everything the page needs except the net worth (which loads after the page has painted) and the insight."""
+def build(user, today: date, layout=None) -> dict:
+    """Everything the page needs except the net worth (which loads after the page has painted) and the insight.
+
+    Only the cards the person has switched on are worked out, each with its own options (see `simple_layout`); a card that is
+    off costs nothing. With no layout given, the standard one."""
+    from . import simple_layout
+
+    layout = layout or simple_layout.resolve({})
     start, end = cycle_of(user, today)
     totals = month_totals(user, start, end)
+    up, rec, goals = layout.opts('coming_up'), layout.opts('recent'), layout.opts('goals')
     return {
         'cycle_start': start, 'cycle_end': end,
         'hero': safe_to_spend(user, today, spent=totals['spent'], cycle=(start, end)),
         'totals': totals,
-        'coming_up': coming_up(user, today),
-        'recent': recent_transactions(user),
-        'goals': top_goals(user),
+        'coming_up': coming_up(user, today, limit=up['limit'], days=up['days']) if layout.is_on('coming_up') else [],
+        'coming_up_days': up.get('days', COMING_UP_DAYS),
+        'recent': recent_transactions(user, limit=rec['limit']) if layout.is_on('recent') else [],
+        'goals': top_goals(user, limit=goals['limit']) if layout.is_on('goals') else [],
         'is_new_user': not has_any_data(user),
     }

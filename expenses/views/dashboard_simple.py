@@ -8,7 +8,7 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 from django.views.decorators.http import require_GET
 
-from .. import dashboard_simple, prompts
+from .. import dashboard_simple, prompts, simple_layout
 from .dashboard_networth import get_net_worth_card
 
 # Anything in the address other than these means the person asked for the Detailed dashboard's filters (a link from
@@ -27,8 +27,11 @@ def simple_home_view(request):
 
     user, profile = request.user, request.user.profile
     today = timezone.localdate()
-    context = dashboard_simple.build(user, today)
+    layout = simple_layout.resolve(profile.simple_layout)
+    context = dashboard_simple.build(user, today, layout)
     show_tutorial = should_show_tutorial(request)
+    empty = {block_id for block_id, key in (('coming_up', 'coming_up'), ('recent', 'recent'), ('goals', 'goals')) if not context[key]}
+    context['rows'] = simple_layout.arrange(layout, empty=empty)       # the insight's own template checks INSIGHTS_ON
 
     window_year = prompts.yir_year(today)
     context.update({

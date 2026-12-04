@@ -2075,6 +2075,8 @@ class UserProfile(models.Model):
     dashboard_view = models.CharField(
         max_length=10, choices=DASHBOARD_VIEW_CHOICES, default=DETAILED_DASHBOARD, verbose_name=_('Dashboard'),
         help_text=_('Simple shows what you need each day. Detailed shows every chart and breakdown.'))
+    # Which cards the Simple dashboard shows, their order and options (see expenses/simple_layout.py). Empty means the standard layout.
+    simple_layout = models.JSONField(default=dict, blank=True)
 
     # Salary settings
     count_loan_payments_as_spending = models.BooleanField(
