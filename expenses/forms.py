@@ -1207,6 +1207,14 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
         widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '1', 'min': '1', 'max': '31'}),
     )
 
+    credit_card_due_day = forms.IntegerField(
+        required=False,
+        min_value=1,
+        max_value=31,
+        label=_('Credit Card Payment Due Day of Month (1-31)'),
+        widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '1', 'min': '1', 'max': '31'}),
+    )
+
     # Inline PhysicalAsset creation fields (used for PHYSICAL_VALUATION & INSURANCE_SURRENDER strategies)
     create_new_asset = forms.ChoiceField(
         choices=[('CREATE_NEW', _('+ Create New Asset Inline')), ('SELECT', _('Select Existing Asset'))],
@@ -1301,7 +1309,7 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
             'name', 'account_type', 'balance', 'currency', 'is_pinned', 'include_in_available_cash',
             'linked_loan', 'linked_physical_asset',
             'deposit_principal', 'deposit_rate', 'deposit_start_date', 'deposit_maturity_date', 'deposit_closed_date', 'deposit_compounding', 'deposit_payout', 'show_accrued_balance', 'record_maturity_income',
-            'rd_installment_amount', 'rd_installment_day', 'credit_limit', 'credit_card_billing_day',
+            'rd_installment_amount', 'rd_installment_day', 'credit_limit', 'credit_card_billing_day', 'credit_card_due_day',
             'create_new_asset', 'asset_name', 'acquisition_cost', 'acquisition_date',
             'policy_number', 'premium_amount', 'premium_frequency', 'policy_start_date', 'sum_assured',
             'premium_payment_account', 'create_historical_premiums', 'policy_type',
@@ -1319,6 +1327,7 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
             'deposit_payout': forms.Select(attrs={'class': 'form-select'}),
             'credit_limit': MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}),
             'credit_card_billing_day': forms.NumberInput(attrs={'class': 'form-control', 'step': '1', 'min': '1', 'max': '31'}),
+            'credit_card_due_day': forms.NumberInput(attrs={'class': 'form-control', 'step': '1', 'min': '1', 'max': '31'}),
         }
 
     @property
@@ -1547,7 +1556,7 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
         strategy_fields = {
             'deposit_principal', 'deposit_rate', 'deposit_start_date',
             'deposit_maturity_date', 'deposit_closed_date', 'deposit_compounding', 'deposit_payout',
-            'rd_installment_amount', 'rd_installment_day', 'credit_limit', 'credit_card_billing_day',
+            'rd_installment_amount', 'rd_installment_day', 'credit_limit', 'credit_card_billing_day', 'credit_card_due_day',
             'linked_loan', 'linked_physical_asset',
             'create_new_asset', 'asset_name', 'acquisition_cost', 'acquisition_date',
             'policy_number', 'premium_amount', 'premium_frequency', 'policy_start_date', 'sum_assured',

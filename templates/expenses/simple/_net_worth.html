@@ -1,0 +1,12 @@
+{% load i18n digit_filters currency_filters expense_extras %}
+<section class="sdx-card" id="bento-card-networth" aria-labelledby="sdx-nw-title">
+    {% if is_net_worth_locked %}
+    <div class="d-flex justify-content-between align-items-baseline"><h2 class="sdx-card-title" id="sdx-nw-title">{% trans "Net worth" %}</h2></div>
+    <p class="sdx-muted mt-2">{% trans "See what you own and owe, and how it moves month by month." %} <a class="sdx-link" href="{% url 'pricing' %}">{% trans "Unlock Net Worth" %} →</a></p>
+    {% else %}
+    <div id="simple-nw-slot" hx-get="{% url 'dashboard-simple-networth' %}" hx-trigger="load" hx-swap="innerHTML" aria-busy="true">
+        <div class="d-flex justify-content-between align-items-baseline"><h2 class="sdx-card-title" id="sdx-nw-title">{% trans "Net worth" %}</h2><a class="sdx-link" href="{% url 'account-list' %}">{% trans "Accounts" %} →</a></div>
+        <p class="sdx-muted mt-2">&nbsp;</p>
+    </div>
+    {% endif %}
+</section>

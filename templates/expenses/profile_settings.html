@@ -4,15 +4,16 @@
 {% load insights_tags %}
 
 {% block settings_content %}
-<link rel="stylesheet" href="{% static 'css/profile_page.css' %}?v=1.4">
+<link rel="stylesheet" href="{% static 'css/profile_page.css' %}?v=1.7">
 <link rel="stylesheet" href="{% static 'css/dashboard_view.css' %}">
 <div class="fade-in pf-page">
     <h2 class="h4 mb-1 fw-bold">{% trans "Profile" %}</h2>
     <p class="pf-intro">{% trans "Who you are and how TrackMyRupee works for you." %}</p>
-    {% if INSIGHTS_ON %}
+    {% if INSIGHTS_ON or show_home_tab %}
     <div class="tmr-tabs mt-3" role="tablist" aria-label="{% trans 'Profile' %}">
         <button type="button" class="tmr-tab active" id="set-tab-profile" role="tab" data-set-tab="profile" aria-controls="set-pane-profile" aria-selected="true"><i class="bi bi-person" aria-hidden="true"></i>{% trans "Profile" %}</button>
-        <button type="button" class="tmr-tab" id="set-tab-insights" role="tab" data-set-tab="insights" aria-controls="set-pane-insights" aria-selected="false"><i class="bi bi-lightbulb" aria-hidden="true"></i>{% trans "Insights" %}</button>
+        {% if show_home_tab %}<button type="button" class="tmr-tab" id="set-tab-home" role="tab" data-set-tab="home" aria-controls="set-pane-home" aria-selected="false"><i class="bi bi-layout-text-window" aria-hidden="true"></i>{% trans "Dashboard (Simple)" %}</button>{% endif %}
+        {% if INSIGHTS_ON %}<button type="button" class="tmr-tab" id="set-tab-insights" role="tab" data-set-tab="insights" aria-controls="set-pane-insights" aria-selected="false"><i class="bi bi-lightbulb" aria-hidden="true"></i>{% trans "Insights" %}</button>{% endif %}
     </div>
     {% endif %}
 
@@ -152,6 +153,11 @@
         </span>
     </div>
     </div>
+    {% if show_home_tab %}
+    <div id="set-pane-home" role="tabpanel" aria-labelledby="set-tab-home" class="pf-insights-pane" hidden>
+        {% include 'expenses/partials/_home_page_settings.html' %}
+    </div>
+    {% endif %}
     {% if INSIGHTS_ON %}
     <div id="set-pane-insights" role="tabpanel" aria-labelledby="set-tab-insights" class="pf-insights-pane" hidden>
         <p class="pf-help mt-3 mb-2">{% trans "Calm observations about your own money, drawn only from your own entries. They describe what we notice and never advise." %}</p>
@@ -186,10 +192,64 @@ document.addEventListener('DOMContentLoaded', function() {
         t.addEventListener('click', function() {
             var name = t.getAttribute('data-set-tab');
             openTab(name);
-            try { history.replaceState(null, '', name === 'insights' ? '#insights' : location.pathname + location.search); } catch (e) {}
+            try { history.replaceState(null, '', name === 'insights' ? '#insights' : name === 'home' ? '#home' : location.pathname + location.search); } catch (e) {}
         });
     });
-    if (tabs.length) openTab(location.hash === '#insights' ? 'insights' : 'profile');
+    if (tabs.length) openTab(location.hash === '#insights' ? 'insights' : location.hash === '#home' && document.getElementById('set-pane-home') ? 'home' : 'profile');
+    // Dashboard (Simple) tab: a card (or a figure inside a card) is dragged by its handle, or moved with the arrow keys on the handle;
+    // tapping a card opens its options
+    function itemsOf(list) { return Array.prototype.filter.call(list.children, function(c) { return c.hasAttribute('data-hp-item'); }); }
+    document.addEventListener('pointerdown', function(e) {
+        var grip = e.target.closest ? e.target.closest('[data-hp-grip]') : null;
+        if (!grip || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        var item = grip.closest('[data-hp-item]'), list = item.parentNode;
+        e.preventDefault();
+        item.classList.add('hp-dragging');
+        function move(ev) {
+            var y = ev.clientY;
+            var others = itemsOf(list).filter(function(i) { return i !== item; });
+            var before = null;
+            for (var k = 0; k < others.length; k++) {
+                var r = others[k].getBoundingClientRect();
+                if (y < r.top + r.height / 2) { before = others[k]; break; }
+            }
+            if (before ? before !== item.nextElementSibling : item.nextElementSibling) list.insertBefore(item, before);
+        }
+        function end() {
+            item.classList.remove('hp-dragging');
+            document.removeEventListener('pointermove', move);
+            document.removeEventListener('pointerup', end);
+            document.removeEventListener('pointercancel', end);
+        }
+        // on the document, not the handle: moving the card in the list drops a pointer capture held by its handle
+        document.addEventListener('pointermove', move);
+        document.addEventListener('pointerup', end);
+        document.addEventListener('pointercancel', end);
+    });
+    document.addEventListener('keydown', function(e) {
+        var grip = e.target.closest ? e.target.closest('[data-hp-grip]') : null;
+        if (grip && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+            e.preventDefault();
+            var item = grip.closest('[data-hp-item]'), list = item.parentNode;
+            var other = e.key === 'ArrowUp' ? item.previousElementSibling : item.nextElementSibling;
+            if (other && other.hasAttribute('data-hp-item')) {
+                if (e.key === 'ArrowUp') list.insertBefore(item, other); else list.insertBefore(other, item);
+                grip.focus();
+            }
+            return;
+        }
+        var toggle = e.target.closest ? e.target.closest('[data-hp-toggle]') : null;
+        if (toggle && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle.click(); }
+    });
+    document.addEventListener('click', function(e) {
+        var toggle = e.target.closest ? e.target.closest('[data-hp-toggle]') : null;
+        if (!toggle) return;
+        var opts = document.getElementById(toggle.getAttribute('aria-controls'));
+        var open = toggle.getAttribute('aria-expanded') !== 'true';
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (opts) opts.hidden = !open;
+        toggle.closest('[data-hp-item]').classList.toggle('hp-open', open);
+    });
     // the save bar shows only while the profile fields differ from how the page loaded
     function snapshot() { return new URLSearchParams(new FormData(form)).toString(); }
     var initial = snapshot();

@@ -701,6 +701,14 @@
                                         <div class="text-danger small mt-1">{{ form.credit_card_billing_day.errors|first }}</div>
                                     {% endif %}
                                 </div>
+                                <div class="col-12 col-md-6">
+                                    <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.credit_card_due_day.id_for_label }}">{% trans "Payment Due Day of Month (1-31)" %}</label>
+                                    {{ form.credit_card_due_day }}
+                                    <div class="form-text">{% trans "Day of month the bill must be paid by (optional)." %}</div>
+                                    {% if form.credit_card_due_day.errors %}
+                                        <div class="text-danger small mt-1">{{ form.credit_card_due_day.errors|first }}</div>
+                                    {% endif %}
+                                </div>
                             </div>
                         </div>
 

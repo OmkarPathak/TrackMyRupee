@@ -1,0 +1,62 @@
+{% load i18n %}{# The Dashboard (Simple) tab of the Profile settings: what the Simple dashboard shows, in what order, and how each card is set. #}
+<form method="post" action="{% url 'simple-layout' %}" id="home-form">{% csrf_token %}
+    <p class="pf-help mt-3 mb-2">{% trans "Choose what your Simple dashboard shows. Drag a card by its handle to change the order, and tap a card to set it up. The Safe to spend card always stays at the top." %}</p>
+
+    <div class="pf-card hp-card">
+        <div class="hp-item hp-pinned">
+            <div class="pf-row">
+                <span class="hp-pin" aria-hidden="true"><i class="bi bi-pin-angle"></i></span>
+                <div class="pf-text flex-grow-1">
+                    <p class="pf-row-title">{% trans "Safe to spend today" %}</p>
+                    <p class="pf-help">{% trans "Always at the top. Choose which parts of it to show." %}</p>
+                </div>
+            </div>
+            <div class="hp-opts hp-opts-grid">
+                {% for f in home_hero %}{% include 'expenses/partials/_home_field.html' %}{% endfor %}
+            </div>
+        </div>
+        <div id="hp-list">
+            {% for card in home_cards %}
+            <div class="hp-item" data-hp-item>
+                <input type="hidden" name="order" value="{{ card.id }}">
+                <div class="pf-row hp-row">
+                    <button type="button" class="hp-grip" data-hp-grip title="{% trans 'Drag to reorder' %}"><i class="bi bi-grip-vertical" aria-hidden="true"></i><span class="visually-hidden">{% trans "Reorder" %}: {{ card.title }}</span></button>
+                    {% if card.fields %}
+                    <div class="pf-text flex-grow-1 hp-toggle" role="button" tabindex="0" aria-expanded="false" aria-controls="hp-opts-{{ card.id }}" data-hp-toggle>
+                        <p class="pf-row-title">{{ card.title }} <i class="bi bi-chevron-down hp-chevron" aria-hidden="true"></i></p>
+                        <p class="pf-help">{{ card.help }}</p>
+                    </div>
+                    {% else %}
+                    <div class="pf-text flex-grow-1">
+                        <p class="pf-row-title">{{ card.title }}</p>
+                        <p class="pf-help">{{ card.help }}</p>
+                    </div>
+                    {% endif %}
+                    <div class="form-check form-switch p-0 m-0 flex-shrink-0"><input class="form-check-input" type="checkbox" role="switch" name="on__{{ card.id }}" id="hp-on-{{ card.id }}" aria-label="{{ card.title }}"{% if card.on %} checked{% endif %}></div>
+                </div>
+                {% if card.fields %}
+                <div class="hp-opts" id="hp-opts-{{ card.id }}" hidden>
+                    {% for f in card.fields %}{% include 'expenses/partials/_home_field.html' %}{% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <h3 class="pf-title">{% trans "Empty cards" %}</h3>
+    <div class="pf-card">
+        <div class="pf-row">
+            <div class="pf-text">
+                <label class="pf-row-title d-block" for="hp-hide-empty">{% trans "Hide cards with nothing to show" %}</label>
+                <p class="pf-help">{% trans "A card for Coming up, Recent or Goals that has nothing in it takes no space until it does." %}</p>
+            </div>
+            <div class="form-check form-switch p-0 m-0 flex-shrink-0"><input class="form-check-input" type="checkbox" role="switch" name="hide_empty" id="hp-hide-empty"{% if home_hide_empty %} checked{% endif %}></div>
+        </div>
+    </div>
+
+    <div class="hp-actions">
+        <button type="submit" class="btn-action-primary">{% trans "Save" %}</button>
+        <button type="submit" class="pf-link" name="reset" value="1" formnovalidate>{% trans "Back to the standard layout" %}</button>
+    </div>
+</form>

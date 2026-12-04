@@ -6,7 +6,7 @@ from django.views.generic import RedirectView, TemplateView
 from . import views, views_payment
 from .insights import views as insight_views
 from .views.dashboard_networth import dashboard_networth
-from .views.dashboard_simple import simple_networth
+from .views.dashboard_simple import simple_layout_save, simple_networth
 from .views.portfolio_summary import portfolio_summary
 from .converters import UUIDOrIntConverter
 
@@ -150,6 +150,7 @@ urlpatterns = [
     path('settings/language/', views.LanguageUpdateView.as_view(), name='language-settings'),
     path('settings/profile/', views.ProfileUpdateView.as_view(), name='profile-settings'),
     path('settings/dashboard-view/', views.dashboard_view_update, name='dashboard-view'),
+    path('settings/home-page/', simple_layout_save, name='simple-layout'),
     path('settings/export/', views.DataExportView.as_view(), name='export-data'),
     path('settings/', views.SettingsHomeView.as_view(), name='settings-home'), # Settings Home
     path('account/delete/', views.UserDeleteView.as_view(), name='user-delete'),

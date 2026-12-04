@@ -504,4 +504,5 @@ class StyleTests(TestCase):
         for rule in ('background-color: var(--color-surface', 'border: 1px solid var(--border-color', 'border-radius: 1rem', 'box-shadow'):
             self.assertIn(rule, stat)
             self.assertIn(rule, card)
-        self.assertIn('[data-bs-theme="dark"] .sdx-link', css)
+        self.assertIn('[data-bs-theme="dark"] { --sdx-green: #4cc9a0; }', css)         # one green for text, lighter on dark
+        self.assertIn('.sdx-link { font-size: 0.78rem; color: var(--sdx-green)', css)

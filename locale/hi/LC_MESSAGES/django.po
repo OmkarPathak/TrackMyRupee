@@ -25402,3 +25402,174 @@ msgstr "या ठीक"
 
 msgid "Number of days"
 msgstr "दिनों की संख्या"
+
+msgid "7 days"
+msgstr "7 दिन"
+
+msgid "14 days"
+msgstr "14 दिन"
+
+msgid "30 days"
+msgstr "30 दिन"
+
+msgid "A calm observation about your money."
+msgstr "आपके पैसों के बारे में एक शांत टिप्पणी।"
+
+msgid "A card for Coming up, Recent or Goals that has nothing in it takes no space until it does."
+msgstr "आने वाले, हाल के या लक्ष्य का कार्ड जिसमें कुछ नहीं है, तब तक जगह नहीं लेता जब तक उसमें कुछ न आ जाए।"
+
+msgid "All accounts"
+msgstr "सभी खाते"
+
+msgid "Always at the top. Choose which parts of it to show."
+msgstr "हमेशा सबसे ऊपर। चुनें कि इसके कौन से हिस्से दिखें।"
+
+msgid "Nothing scheduled in the next %(days)s days."
+msgstr "अगले %(days)s दिनों में कुछ तय नहीं है।"
+
+msgid "bill on %(date)s"
+msgstr "बिल %(date)s को"
+
+msgid "pay by %(date)s"
+msgstr "%(date)s तक भरें"
+
+msgid "Back to the standard layout"
+msgstr "सामान्य लेआउट पर वापस"
+
+msgid "Biggest first"
+msgstr "सबसे बड़ा पहले"
+
+msgid "Bills, EMIs and subscriptions due soon."
+msgstr "जल्द देय बिल, EMI और सब्सक्रिप्शन।"
+
+msgid "By name"
+msgstr "नाम के अनुसार"
+
+msgid "Choose what your Simple dashboard shows. Drag a card by its handle to change the order, and tap a card to set it up. The Safe to spend card always stays at the top."
+msgstr "चुनें कि आपका सरल डैशबोर्ड क्या दिखाए। क्रम बदलने के लिए कार्ड को उसके हैंडल से खींचें, और सेट करने के लिए कार्ड पर टैप करें। \"सुरक्षित खर्च\" कार्ड हमेशा सबसे ऊपर रहता है।"
+
+msgid "Closest to done"
+msgstr "पूरा होने के सबसे करीब"
+
+msgid "Credit Card Payment Due Day"
+msgstr "क्रेडिट कार्ड भुगतान की देय तिथि"
+
+msgid "Credit Card Payment Due Day of Month (1-31)"
+msgstr "क्रेडिट कार्ड भुगतान की देय तिथि, महीने का दिन (1-31)"
+
+msgid "Customise this page"
+msgstr "इस पेज को अपने अनुसार बदलें"
+
+msgid "Dashboard (Simple)"
+msgstr "डैशबोर्ड (सरल)"
+
+msgid "Day of month the bill must be paid by (optional)."
+msgstr "महीने का वह दिन जब तक बिल भरना है (वैकल्पिक)।"
+
+msgid "Drag to reorder"
+msgstr "क्रम बदलने के लिए खींचें"
+
+msgid "Empty cards"
+msgstr "खाली कार्ड"
+
+msgid "Hide cards with nothing to show"
+msgstr "जिन कार्ड में दिखाने को कुछ नहीं, उन्हें छिपाएँ"
+
+msgid "How many"
+msgstr "कितने"
+
+msgid "Include income you expect"
+msgstr "अपेक्षित आय शामिल करें"
+
+msgid "Include transfers"
+msgstr "ट्रांसफर शामिल करें"
+
+msgid "Include transfers and investments"
+msgstr "ट्रांसफर और निवेश शामिल करें"
+
+msgid "Income, Spent, Saved"
+msgstr "आय, खर्च, बचत"
+
+msgid "Links to the rest of the app."
+msgstr "ऐप के बाकी हिस्सों के लिंक।"
+
+msgid "Look ahead"
+msgstr "कितना आगे देखें"
+
+msgid "Most owed first"
+msgstr "सबसे ज़्यादा बकाया पहले"
+
+msgid "Newest first"
+msgstr "सबसे नया पहले"
+
+msgid "Next bill first"
+msgstr "अगला बिल पहले"
+
+msgid "No card has anything owed right now."
+msgstr "अभी किसी कार्ड पर कुछ बकाया नहीं है।"
+
+msgid "One insight"
+msgstr "एक अंतर्दृष्टि"
+
+msgid "Only cards with something owed"
+msgstr "केवल वे कार्ड जिन पर कुछ बकाया है"
+
+msgid "Order"
+msgstr "क्रम"
+
+msgid "Payment Due Day of Month (1-31)"
+msgstr "भुगतान की देय तिथि, महीने का दिन (1-31)"
+
+msgid "Reorder"
+msgstr "क्रम बदलें"
+
+msgid "Shortcuts"
+msgstr "शॉर्टकट"
+
+msgid "Show how much of the limit is used"
+msgstr "सीमा का कितना हिस्सा उपयोग हुआ, दिखाएँ"
+
+msgid "Show the trend line"
+msgstr "ट्रेंड लाइन दिखाएँ"
+
+msgid "Soonest first"
+msgstr "सबसे जल्द वाला पहले"
+
+msgid "The \"On track\" note"
+msgstr "\"सही रास्ते पर\" संदेश"
+
+msgid "The \"See the budget\" link"
+msgstr "\"बजट देखें\" लिंक"
+
+msgid "The Simple dashboard is back to the standard layout."
+msgstr "सरल डैशबोर्ड सामान्य लेआउट पर लौट आया है।"
+
+msgid "The goals closest to done."
+msgstr "पूरा होने के सबसे करीब के लक्ष्य।"
+
+msgid "The mark for an even pace"
+msgstr "समान गति का निशान"
+
+msgid "The progress bar"
+msgstr "प्रगति पट्टी"
+
+msgid "The three figures for this month."
+msgstr "इस महीने के तीन आँकड़े।"
+
+msgid "What you owe on each card, and when the next bill is."
+msgstr "हर कार्ड पर कितना बकाया है, और अगला बिल कब है।"
+
+msgid "What you own less what you owe."
+msgstr "आपकी संपत्ति में से देनदारी घटाकर।"
+
+msgid "Which figures, and in what order"
+msgstr "कौन से आँकड़े, और किस क्रम में"
+
+msgid "Which links, and in what order"
+msgstr "कौन से लिंक, और किस क्रम में"
+
+msgid "Your Simple dashboard is saved."
+msgstr "आपका सरल डैशबोर्ड सहेज लिया गया है।"
+
+msgid "Your latest transactions."
+msgstr "आपके सबसे हाल के लेन-देन।"

@@ -1,0 +1,13 @@
+{% load i18n digit_filters currency_filters expense_extras %}
+<section class="sdx-card" id="simple-cards" aria-labelledby="sdx-cards-title">
+    <div class="d-flex justify-content-between align-items-baseline"><h2 class="sdx-card-title" id="sdx-cards-title">{% trans "Credit cards" %}</h2><a class="sdx-link" href="{% url 'account-list' %}">{% trans "All accounts" %} →</a></div>
+    <ul class="sdx-list">
+        {% for row in cards %}
+        <li class="sdx-row"><span class="text-truncate">{{ row.card.name }}
+            {% if row.due %}<span class="sdx-muted">· {% blocktrans with date=row.due|date:"j M" %}pay by {{ date }}{% endblocktrans %}</span>{% elif row.statement %}<span class="sdx-muted">· {% blocktrans with date=row.statement|date:"j M" %}bill on {{ date }}{% endblocktrans %}</span>{% endif %}</span>
+            <span class="text-nowrap">{{ row.owed|money_exact:row.card.currency|translate_digits }}{% if cards_pct and row.pct is not None %} <span class="sdx-muted">· {{ row.pct|translate_digits }}%</span>{% endif %}</span></li>
+        {% empty %}
+        <li class="sdx-empty">{% trans "No card has anything owed right now." %}</li>
+        {% endfor %}
+    </ul>
+</section>

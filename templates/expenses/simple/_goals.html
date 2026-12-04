@@ -1,0 +1,12 @@
+{% load i18n digit_filters currency_filters expense_extras %}
+<section class="sdx-card" id="simple-goals" aria-labelledby="sdx-goals-title">
+    <div class="d-flex justify-content-between align-items-baseline"><h2 class="sdx-card-title" id="sdx-goals-title">{% trans "Goals" %}</h2><a class="sdx-link" href="{% url 'goal-list' %}">{% trans "All goals" %} →</a></div>
+    {% for goal in goals %}
+    <div class="mt-2">
+        <div class="d-flex justify-content-between"><span class="text-truncate">{{ goal.name }}</span><span class="sdx-muted">{{ goal.progress_percentage|floatformat:0|translate_digits }}%</span></div>
+        <div class="sdx-bar sdx-bar-sm" role="progressbar" aria-label="{{ goal.name }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ goal.progress_percentage|floatformat:0 }}"><div class="sdx-bar-fill" style="width: {{ goal.progress_percentage|floatformat:0 }}%;"></div></div>
+    </div>
+    {% empty %}
+    <p class="sdx-empty mt-2">{% trans "Saving for something?" %} <a class="sdx-link" href="{% url 'goal-create' %}">{% trans "Set a goal" %} →</a></p>
+    {% endfor %}
+</section>
