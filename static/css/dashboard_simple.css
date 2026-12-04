@@ -44,7 +44,7 @@
 .sdx-bar-fill.sdx-bar-warn { background: var(--bs-warning); }
 .sdx-bar-pace { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--bs-secondary-color); opacity: 0.6; }
 
-.sdx-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7rem; margin-bottom: 0.9rem; }
+.sdx-stats { display: grid; grid-template-columns: repeat(var(--sdx-tiles, 3), minmax(0, 1fr)); gap: 0.7rem; margin-bottom: 0.9rem; }
 .sdx-stat {
     display: block; text-decoration: none; color: var(--bs-body-color) !important; padding: 0.7rem 0.9rem; min-width: 0;
     background-color: var(--color-surface, var(--bs-card-bg, var(--bs-body-bg)));
@@ -85,6 +85,7 @@
 .sdx-chip-link i { color: var(--bs-secondary-color) !important; font-size: 1rem; }
 .sdx-chip-link:hover { border-color: var(--color-secondary, #0F7657); }
 .sdx-foot { text-align: center; font-size: 0.84rem; color: var(--bs-secondary-color); margin: 1.5rem 0 0; }
+.sdx-foot-first + .sdx-foot { margin-top: 0.4rem; }
 
 @media (max-width: 767.98px) {
     .sdx-cols { grid-template-columns: minmax(0, 1fr); gap: 0; }

@@ -534,7 +534,14 @@ class ProfileUpdateView(LoginRequiredMixin, UpdateView):
         context['is_social_user'] = flags['is_social_user']
         context['show_year_in_review'] = flags['show_year_in_review']
         context['year_in_review_year'] = flags['year_in_review_year']
-        
+
+        profile = user.profile
+        if profile.dashboard_view == profile.SIMPLE_DASHBOARD:
+            from .. import simple_layout
+            layout = simple_layout.resolve(profile.simple_layout)
+            context.update(show_home_tab=True, home_cards=simple_layout.describe(layout),
+                           home_hero=simple_layout.describe_hero(layout), home_hide_empty=layout.hide_empty)
+
         return context
 
     def form_valid(self, form):

@@ -51,14 +51,15 @@ class ResolveTests(Base):
     def test_an_option_must_be_one_of_the_allowed_values(self):
         layout = resolve(saved(dict(id='coming_up', opts={'days': 14, 'limit': 99}), dict(id='recent', opts={'limit': True}),
                                dict(id='goals', opts='x')))
-        self.assertEqual(layout.opts('coming_up'), {'days': 14, 'limit': 4})
-        self.assertEqual(layout.opts('recent'), {'limit': 4})
-        self.assertEqual(layout.opts('goals'), {'limit': 2})
+        self.assertEqual(layout.opts('coming_up'), {'days': 14, 'limit': 4, 'sort': 'date', 'income': True, 'transfers': True})
+        self.assertEqual(layout.opts('recent'), {'limit': 4, 'transfers': True})
+        self.assertEqual(layout.opts('goals'), {'limit': 2, 'order': 'progress'})
 
     def test_the_standard_options_are_what_the_page_has_always_used(self):
         layout = resolve({})
         self.assertEqual((layout.opts('coming_up'), layout.opts('recent'), layout.opts('goals')),
-                         ({'days': 7, 'limit': 4}, {'limit': 4}, {'limit': 2}))
+                         ({'days': 7, 'limit': 4, 'sort': 'date', 'income': True, 'transfers': True},
+                          {'limit': 4, 'transfers': True}, {'limit': 2, 'order': 'progress'}))
 
     def test_hide_empty_is_only_ever_true_or_false(self):
         self.assertTrue(resolve({'hide_empty': True}).hide_empty)
@@ -184,9 +185,9 @@ class OnlyWhatIsOnTests(Base):
                 patch.object(dashboard_simple, 'recent_transactions', return_value=[]) as rec, \
                 patch.object(dashboard_simple, 'top_goals', return_value=[]) as goals:
             dashboard_simple.build(self.user, dashboard_simple.date.today(), layout)
-        self.assertEqual(up.call_args.kwargs, {'limit': 8, 'days': 30})
-        self.assertEqual(rec.call_args.kwargs, {'limit': 6})
-        self.assertEqual(goals.call_args.kwargs, {'limit': 5})
+        self.assertEqual(up.call_args.args[2:], (8, 30))
+        self.assertEqual(rec.call_args.args[1], 6)
+        self.assertEqual(goals.call_args.args[1], 5)
 
     def test_more_recent_rows_are_shown_when_chosen(self):
         for n in range(8):
@@ -198,8 +199,8 @@ class OnlyWhatIsOnTests(Base):
         with patch.object(dashboard_simple, 'coming_up', return_value=[]) as up, \
                 patch.object(dashboard_simple, 'recent_transactions', return_value=[]) as rec:
             dashboard_simple.build(self.user, dashboard_simple.date.today())
-        self.assertEqual(up.call_args.kwargs, {'limit': 4, 'days': 7})
-        self.assertEqual(rec.call_args.kwargs, {'limit': 4})
+        self.assertEqual(up.call_args.args[2:], (4, 7))
+        self.assertEqual(rec.call_args.args[1], 4)
 
 
 class FixedPartsTests(Base):

@@ -2,7 +2,7 @@
 {% load static i18n digit_filters currency_filters expense_extras humanize %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/dashboard_simple.css' %}?v=1.3">
+    <link rel="stylesheet" href="{% static 'css/dashboard_simple.css' %}?v=1.4">
     {% if show_tutorial %}
     {# Product tour assets only ship when the tour will actually start (new users / ?tour=true). #}
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.css" />
@@ -72,19 +72,23 @@
                     <p class="sdx-label" id="sdx-hero-label">{% trans "Safe to spend today" %}</p>
                     <p class="sdx-hero-number">{{ hero.safe_today|money_exact:currency_symbol|translate_digits }}</p>
                 </div>
+                {% if hero_opts.chip %}
                 {% if hero.status == 'on_track' %}<span class="sdx-chip sdx-chip-good"><i class="bi bi-check-lg" aria-hidden="true"></i> {% trans "On track" %}</span>
                 {% elif hero.status == 'ahead' %}<span class="sdx-chip sdx-chip-warn">{% trans "A little ahead of pace" %}</span>
                 {% else %}<span class="sdx-chip sdx-chip-warn">{% blocktrans with amount=hero.over_by|money_exact:currency_symbol %}{{ amount }} over budget{% endblocktrans %}</span>{% endif %}
+                {% endif %}
             </div>
             <p class="sdx-hero-text">
                 {% if hero.status == 'over' %}{% blocktrans with budget=hero.budget|money_exact:currency_symbol count days=hero.days_left %}You have used all of your {{ budget }} budget, with {{ days }} day to go.{% plural %}You have used all of your {{ budget }} budget, with {{ days }} days to go.{% endblocktrans %}
                 {% else %}{% blocktrans with left=hero.left|money_exact:currency_symbol budget=hero.budget|money_exact:currency_symbol count days=hero.days_left %}{{ left }} left of your {{ budget }} budget, {{ days }} day to go{% plural %}{{ left }} left of your {{ budget }} budget, {{ days }} days to go{% endblocktrans %}{% endif %}
             </p>
+            {% if hero_opts.bar %}
             <div class="sdx-bar" role="progressbar" aria-label="{% trans 'Budget used' %}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ hero.used_percent|floatformat:0 }}">
                 <div class="sdx-bar-fill{% if hero.status != 'on_track' %} sdx-bar-warn{% endif %}" style="width: {{ hero.used_percent|stringformat:'s' }}%;"></div>
-                <div class="sdx-bar-pace" style="left: {{ hero.pace_percent|stringformat:'s' }}%;" title="{% trans 'Where you would be at an even pace' %}"></div>
+                {% if hero_opts.pace %}<div class="sdx-bar-pace" style="left: {{ hero.pace_percent|stringformat:'s' }}%;" title="{% trans 'Where you would be at an even pace' %}"></div>{% endif %}
             </div>
-            <div class="d-flex justify-content-between mt-1"><span class="sdx-muted">{% trans "Spent" %} {{ hero.spent|money_exact:currency_symbol|translate_digits }}</span><a class="sdx-link" href="{% url 'budget' %}">{% trans "See the budget" %} →</a></div>
+            {% endif %}
+            <div class="d-flex justify-content-between mt-1"><span class="sdx-muted">{% trans "Spent" %} {{ hero.spent|money_exact:currency_symbol|translate_digits }}</span>{% if hero_opts.link %}<a class="sdx-link" href="{% url 'budget' %}">{% trans "See the budget" %} →</a>{% endif %}</div>
         {% endif %}
     </section>
 
@@ -97,6 +101,8 @@
     </div>
         {% endif %}
     {% endfor %}
+
+    <p class="sdx-foot sdx-foot-first"><a class="sdx-link" id="simple-customise-link" href="{% url 'profile-settings' %}#home"><i class="bi bi-sliders" aria-hidden="true"></i> {% trans "Customise this page" %} →</a></p>
 
     <p class="sdx-foot" id="simple-switch-nudge">
         <i class="bi bi-graph-up" aria-hidden="true"></i>

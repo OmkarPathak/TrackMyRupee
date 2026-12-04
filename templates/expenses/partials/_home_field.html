@@ -1,0 +1,33 @@
+{% load i18n %}{# One option of a card on the Home page tab: a short choice as chips, a switch, or an ordered pick. Needs `f` from simple_layout.describe(). #}
+{% if f.kind == 'choice' %}
+<div class="hp-field" role="radiogroup" aria-label="{{ f.label }}">
+    <span class="hp-field-label">{{ f.label }}</span>
+    <div class="hp-chips">
+        {% for c in f.choices %}
+        <input type="radio" class="btn-check" name="{{ f.key }}" id="{{ f.key }}__{{ c.value }}" value="{{ c.value }}" autocomplete="off"{% if c.selected %} checked{% endif %}>
+        <label class="tmr-flow-cat" for="{{ f.key }}__{{ c.value }}">{{ c.label }}</label>
+        {% endfor %}
+    </div>
+</div>
+{% elif f.kind == 'switch' %}
+<div class="hp-field hp-field-switch">
+    <label class="hp-field-label" for="{{ f.key }}">{{ f.label }}</label>
+    <div class="form-check form-switch p-0 m-0 flex-shrink-0"><input class="form-check-input" type="checkbox" role="switch" name="{{ f.key }}" id="{{ f.key }}"{% if f.value %} checked{% endif %}></div>
+</div>
+{% elif f.kind == 'list' %}
+<div class="hp-field" role="group" aria-label="{{ f.label }}">
+    <span class="hp-field-label">{{ f.label }}</span>
+    <div class="hp-sublist">
+        {% for item in f.items %}
+        <div class="hp-subitem" data-hp-item>
+            <span class="hp-moves">
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-hp-move="up"><i class="bi bi-arrow-up" aria-hidden="true"></i><span class="visually-hidden">{% trans "Move up" %}: {{ item.label }}</span></button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-hp-move="down"><i class="bi bi-arrow-down" aria-hidden="true"></i><span class="visually-hidden">{% trans "Move down" %}: {{ item.label }}</span></button>
+            </span>
+            <label class="hp-subtitle" for="{{ f.key }}__{{ item.value }}">{{ item.label }}</label>
+            <div class="form-check form-switch p-0 m-0 flex-shrink-0"><input class="form-check-input" type="checkbox" role="switch" name="{{ f.key }}" id="{{ f.key }}__{{ item.value }}" value="{{ item.value }}"{% if item.on %} checked{% endif %}></div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}

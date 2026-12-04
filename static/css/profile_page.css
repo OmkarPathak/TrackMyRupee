@@ -76,3 +76,30 @@
 /* the switches sit at the end of their row and never overlap the text beside them */
 .pf-card .form-switch .form-check-input { float: none; margin: 0; flex: 0 0 auto; }
 @media (max-width: 575.98px) { .pf-savebar { justify-content: flex-end; } .pf-savebar-text { display: none; } .pf-savebar-actions { width: 100%; } .pf-savebar-actions > * { flex: 1 1 0; } }
+
+/* the Home page tab: cards in a list, each with arrows, a switch and its options */
+.hp-card { padding-top: 0; padding-bottom: 0; }
+.hp-item + .hp-item, .hp-item + #hp-list { border-top: 1px solid var(--bs-border-color); }
+.hp-item .pf-row + .pf-row { border-top: 0; }
+.hp-moves { display: flex; gap: 0.25rem; flex: 0 0 auto; }
+.hp-moves .btn { padding: 0.1rem 0.45rem; line-height: 1.2; }
+.hp-moves-pinned { width: 3.6rem; justify-content: center; color: var(--bs-secondary-color); }
+.hp-opts { padding: 0 0 0.9rem 4.1rem; display: grid; gap: 0.7rem; }
+.hp-opts[hidden] { display: none; }
+@media (max-width: 575.98px) { .hp-opts { padding-left: 0; } }
+@media (min-width: 576px) { .hp-opts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.5rem; } }
+.hp-field { display: grid; gap: 0.35rem; }
+.hp-field-label { font-size: 0.8rem; color: var(--bs-secondary-color); }
+.hp-field-switch { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.hp-field-switch .hp-field-label { margin: 0; color: var(--bs-body-color); font-size: 0.86rem; }
+.hp-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.hp-chips .btn-check:checked + .tmr-flow-cat {
+    background-color: var(--color-secondary, #0F7657); border-color: var(--color-secondary, #0F7657); color: var(--bs-white);
+}
+.hp-chips .btn-check:focus-visible + .tmr-flow-cat { outline: 2px solid var(--color-secondary, #0F7657); outline-offset: 2px; }
+.hp-sublist { border: 1px solid var(--bs-border-color); border-radius: 0.7rem; padding: 0 0.7rem; }
+.hp-subitem { display: flex; align-items: center; gap: 0.75rem; padding: 0.45rem 0; }
+.hp-subitem + .hp-subitem { border-top: 1px solid var(--bs-border-color); }
+.hp-subtitle { flex: 1 1 auto; font-size: 0.88rem; margin: 0; }
+.hp-actions { display: flex; align-items: center; gap: 1.25rem; margin-top: 1.25rem; flex-wrap: wrap; }
+.hp-actions .btn-action-primary { width: auto; min-height: 0; padding: 0.5rem 1.6rem; }

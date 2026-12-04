@@ -69,15 +69,22 @@ def month_totals(user, start: date, end: date) -> dict:
             'rate': int(result.rate_rounded(0)) if result.income > 0 else None}
 
 
-def coming_up(user, today: date, limit: int = COMING_UP_LIMIT, days: int = COMING_UP_DAYS) -> list[dict]:
-    """The next few scheduled entries (bills, EMIs, subscriptions, expected income), soonest first."""
+def coming_up(user, today: date, limit: int = COMING_UP_LIMIT, days: int = COMING_UP_DAYS, *, sort: str = 'date',
+              income: bool = True, transfers: bool = True) -> list[dict]:
+    """The next few scheduled entries (bills, EMIs, subscriptions, expected income), soonest first (or biggest first)."""
     by_day = pending_by_day(user, today, today + timedelta(days=days))
-    items = [dict(item, date=day) for day, entries in sorted(by_day.items()) for item in entries]
-    items.sort(key=lambda item: (item['date'], item['kind'] == 'in', (item['description'] or '').lower()))
+    skip = set() if income else {'in'}
+    if not transfers:
+        skip |= {'transfer', 'invest'}
+    items = [dict(item, date=day) for day, entries in sorted(by_day.items()) for item in entries if item['kind'] not in skip]
+    if sort == 'amount':
+        items.sort(key=lambda item: (-item['amount'], item['date'], (item['description'] or '').lower()))
+    else:
+        items.sort(key=lambda item: (item['date'], item['kind'] == 'in', (item['description'] or '').lower()))
     return items[:limit]
 
 
-def recent_transactions(user, limit: int = RECENT_LIMIT) -> list[dict]:
+def recent_transactions(user, limit: int = RECENT_LIMIT, *, transfers: bool = True) -> list[dict]:
     """The latest few expenses, income entries and transfers, newest first (the same mix as the dashboard's activity)."""
     from .models import Expense, Income, Transfer
 
@@ -88,19 +95,23 @@ def recent_transactions(user, limit: int = RECENT_LIMIT) -> list[dict]:
     for i in Income.objects.filter(user=user).order_by('-date', '-id')[:limit]:
         rows.append({'kind': 'income', 'description': i.description or i.source, 'label': i.source_type or i.source,
                      'amount': i.base_amount, 'date': i.date, 'sort': (i.date, i.id)})
-    for t in Transfer.objects.filter(user=user).select_related('from_account', 'to_account').order_by('-date', '-id')[:limit]:
-        rows.append({'kind': 'transfer', 'description': t.description or f'{t.from_account.name} → {t.to_account.name}',
-                     'label': '', 'amount': t.amount, 'date': t.date, 'sort': (t.date, t.id)})
+    if transfers:
+        for t in Transfer.objects.filter(user=user).select_related('from_account', 'to_account').order_by('-date', '-id')[:limit]:
+            rows.append({'kind': 'transfer', 'description': t.description or f'{t.from_account.name} → {t.to_account.name}',
+                         'label': '', 'amount': t.amount, 'date': t.date, 'sort': (t.date, t.id)})
     rows.sort(key=lambda r: r['sort'], reverse=True)
     return rows[:limit]
 
 
-def top_goals(user, limit: int = GOALS_LIMIT) -> list:
-    """The goals closest to done that are not done yet."""
+def top_goals(user, limit: int = GOALS_LIMIT, order: str = 'progress') -> list:
+    """The goals that are not done yet: the closest to done first, or the newest first."""
     from .models import SavingsGoal
 
     goals = list(SavingsGoal.objects.filter(user=user, is_completed=False))
-    goals.sort(key=lambda g: g.progress_percentage, reverse=True)
+    if order == 'created':
+        goals.sort(key=lambda g: g.created_at, reverse=True)
+    else:
+        goals.sort(key=lambda g: g.progress_percentage, reverse=True)
     return goals[:limit]
 
 
@@ -132,14 +143,17 @@ def build(user, today: date, layout=None) -> dict:
     layout = layout or simple_layout.resolve({})
     start, end = cycle_of(user, today)
     totals = month_totals(user, start, end)
-    up, rec, goals = layout.opts('coming_up'), layout.opts('recent'), layout.opts('goals')
+    up, rec, goals, stats = layout.opts('coming_up'), layout.opts('recent'), layout.opts('goals'), layout.opts('stats')
     return {
         'cycle_start': start, 'cycle_end': end,
         'hero': safe_to_spend(user, today, spent=totals['spent'], cycle=(start, end)),
+        'hero_opts': layout.hero,
         'totals': totals,
-        'coming_up': coming_up(user, today, limit=up['limit'], days=up['days']) if layout.is_on('coming_up') else [],
+        'stats_tiles': stats.get('tiles', ['income', 'spent', 'saved']),
+        'coming_up': coming_up(user, today, up['limit'], up['days'], sort=up['sort'], income=up['income'], transfers=up['transfers'])
+        if layout.is_on('coming_up') else [],
         'coming_up_days': up.get('days', COMING_UP_DAYS),
-        'recent': recent_transactions(user, limit=rec['limit']) if layout.is_on('recent') else [],
-        'goals': top_goals(user, limit=goals['limit']) if layout.is_on('goals') else [],
+        'recent': recent_transactions(user, rec['limit'], transfers=rec['transfers']) if layout.is_on('recent') else [],
+        'goals': top_goals(user, goals['limit'], goals['order']) if layout.is_on('goals') else [],
         'is_new_user': not has_any_data(user),
     }

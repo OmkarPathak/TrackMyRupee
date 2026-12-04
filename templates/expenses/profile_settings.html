@@ -4,15 +4,16 @@
 {% load insights_tags %}
 
 {% block settings_content %}
-<link rel="stylesheet" href="{% static 'css/profile_page.css' %}?v=1.4">
+<link rel="stylesheet" href="{% static 'css/profile_page.css' %}?v=1.5">
 <link rel="stylesheet" href="{% static 'css/dashboard_view.css' %}">
 <div class="fade-in pf-page">
     <h2 class="h4 mb-1 fw-bold">{% trans "Profile" %}</h2>
     <p class="pf-intro">{% trans "Who you are and how TrackMyRupee works for you." %}</p>
-    {% if INSIGHTS_ON %}
+    {% if INSIGHTS_ON or show_home_tab %}
     <div class="tmr-tabs mt-3" role="tablist" aria-label="{% trans 'Profile' %}">
         <button type="button" class="tmr-tab active" id="set-tab-profile" role="tab" data-set-tab="profile" aria-controls="set-pane-profile" aria-selected="true"><i class="bi bi-person" aria-hidden="true"></i>{% trans "Profile" %}</button>
-        <button type="button" class="tmr-tab" id="set-tab-insights" role="tab" data-set-tab="insights" aria-controls="set-pane-insights" aria-selected="false"><i class="bi bi-lightbulb" aria-hidden="true"></i>{% trans "Insights" %}</button>
+        {% if show_home_tab %}<button type="button" class="tmr-tab" id="set-tab-home" role="tab" data-set-tab="home" aria-controls="set-pane-home" aria-selected="false"><i class="bi bi-layout-text-window" aria-hidden="true"></i>{% trans "Home page" %}</button>{% endif %}
+        {% if INSIGHTS_ON %}<button type="button" class="tmr-tab" id="set-tab-insights" role="tab" data-set-tab="insights" aria-controls="set-pane-insights" aria-selected="false"><i class="bi bi-lightbulb" aria-hidden="true"></i>{% trans "Insights" %}</button>{% endif %}
     </div>
     {% endif %}
 
@@ -152,6 +153,11 @@
         </span>
     </div>
     </div>
+    {% if show_home_tab %}
+    <div id="set-pane-home" role="tabpanel" aria-labelledby="set-tab-home" class="pf-insights-pane" hidden>
+        {% include 'expenses/partials/_home_page_settings.html' %}
+    </div>
+    {% endif %}
     {% if INSIGHTS_ON %}
     <div id="set-pane-insights" role="tabpanel" aria-labelledby="set-tab-insights" class="pf-insights-pane" hidden>
         <p class="pf-help mt-3 mb-2">{% trans "Calm observations about your own money, drawn only from your own entries. They describe what we notice and never advise." %}</p>
@@ -186,10 +192,40 @@ document.addEventListener('DOMContentLoaded', function() {
         t.addEventListener('click', function() {
             var name = t.getAttribute('data-set-tab');
             openTab(name);
-            try { history.replaceState(null, '', name === 'insights' ? '#insights' : location.pathname + location.search); } catch (e) {}
+            try { history.replaceState(null, '', name === 'insights' ? '#insights' : name === 'home' ? '#home' : location.pathname + location.search); } catch (e) {}
         });
     });
-    if (tabs.length) openTab(location.hash === '#insights' ? 'insights' : 'profile');
+    if (tabs.length) openTab(location.hash === '#insights' ? 'insights' : location.hash === '#home' && document.getElementById('set-pane-home') ? 'home' : 'profile');
+    // Home page tab: the arrows move a card (or a figure inside a card) up and down; a card's options show while it is on
+    function setMoves(list) {
+        var items = Array.prototype.filter.call(list.children, function(c) { return c.hasAttribute('data-hp-item'); });
+        items.forEach(function(item, i) {
+            var up = item.querySelector(':scope > .pf-row [data-hp-move="up"], :scope > [data-hp-move="up"], :scope > .hp-moves [data-hp-move="up"]');
+            var down = item.querySelector(':scope > .pf-row [data-hp-move="down"], :scope > [data-hp-move="down"], :scope > .hp-moves [data-hp-move="down"]');
+            if (up) up.disabled = i === 0;
+            if (down) down.disabled = i === items.length - 1;
+        });
+    }
+    document.querySelectorAll('#hp-list, .hp-sublist').forEach(setMoves);
+    document.addEventListener('click', function(e) {
+        var button = e.target.closest ? e.target.closest('[data-hp-move]') : null;
+        if (!button || button.disabled) return;
+        var item = button.closest('[data-hp-item]'), list = item.parentNode;
+        var other = button.getAttribute('data-hp-move') === 'up' ? item.previousElementSibling : item.nextElementSibling;
+        if (!other || !other.hasAttribute('data-hp-item')) return;
+        if (button.getAttribute('data-hp-move') === 'up') list.insertBefore(item, other); else list.insertBefore(other, item);
+        setMoves(list);
+        // keep the focus on the moved item's arrow, so a keyboard user can press it again
+        var same = item.querySelector('[data-hp-move="' + button.getAttribute('data-hp-move') + '"]');
+        var spare = item.querySelector('[data-hp-move]:not(:disabled)');
+        (same && !same.disabled ? same : spare || button).focus();
+    });
+    document.querySelectorAll('[data-hp-on]').forEach(function(box) {
+        box.addEventListener('change', function() {
+            var opts = document.getElementById('hp-opts-' + box.id.replace('hp-on-', ''));
+            if (opts) opts.hidden = !box.checked;
+        });
+    });
     // the save bar shows only while the profile fields differ from how the page loaded
     function snapshot() { return new URLSearchParams(new FormData(form)).toString(); }
     var initial = snapshot();

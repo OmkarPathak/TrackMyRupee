@@ -5,7 +5,7 @@
         {% for item in coming_up %}
         <li class="sdx-row"><span class="text-truncate">{{ item.description }}</span><span class="sdx-muted text-nowrap">{{ item.date|date:"D j M"|translate_digits }} · {% if item.kind == 'in' %}+{% endif %}{{ item.amount|money_exact:currency_symbol|translate_digits }}</span></li>
         {% empty %}
-        <li class="sdx-empty">{% trans "Nothing scheduled in the next 7 days." %} <a class="sdx-link" href="{% url 'recurring-list' %}">{% trans "Bills and subscriptions" %} →</a></li>
+        <li class="sdx-empty">{% if coming_up_days == 7 %}{% trans "Nothing scheduled in the next 7 days." %}{% else %}{% blocktrans with days=coming_up_days %}Nothing scheduled in the next {{ days }} days.{% endblocktrans %}{% endif %} <a class="sdx-link" href="{% url 'recurring-list' %}">{% trans "Bills and subscriptions" %} →</a></li>
         {% endfor %}
     </ul>
 </section>
