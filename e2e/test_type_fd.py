@@ -46,7 +46,7 @@ class Base(E2ETestCase):
 
 
 class CreationTests(Base):
-    def fill_terms(self, page, *, principal='100000', rate='7', start=None, maturity=None, compounding='QUARTERLY', closed=None):
+    def fill_terms(self, page, *, principal='100000', rate='7', start=None, maturity=None, compounding='QUARTERLY'):
         self.open(page, reverse('account-create') + '?type=FD')
         page.fill('#id_name', 'Edge FD')
         page.click('#nextBtn')
@@ -59,8 +59,6 @@ class CreationTests(Base):
             page.fill('#id_deposit_start_date', start.isoformat())
         if maturity is not None:
             page.fill('#id_deposit_maturity_date', maturity.isoformat())
-        if closed is not None:
-            page.fill('#id_deposit_closed_date', closed.isoformat())
         self.set_select(page, '#id_deposit_compounding', compounding)
 
     def save(self, page):
@@ -119,7 +117,6 @@ class CreationTests(Base):
             ('no start date', dict(start=None, maturity=maturity), 'Start date is required'),
             ('maturity before start', dict(start=start, maturity=start - timedelta(days=1)), 'Maturity date must be after the start date'),
             ('maturity on the start date', dict(start=start, maturity=start), 'Maturity date must be after the start date'),
-            ('closed before the start', dict(start=start, maturity=maturity, closed=start - timedelta(days=1)), 'Closed date cannot be before the start date'),
             ('rate above 100', dict(rate='101', start=start, maturity=maturity), 'between 0 and 100'),
             ('negative rate', dict(rate='-1', start=start, maturity=maturity), 'between 0 and 100'),
         ]
@@ -230,6 +227,19 @@ class InterestMethodTests(Base):
         page.locator('form button[type="submit"]:visible, form input[type="submit"]:visible').first.click()
         page.wait_for_url(lambda url: '/edit' not in url)
         self.assertEqual(self.accrued(fd, page), D('108000.00'))
+
+    def test_a_closed_date_before_the_start_is_refused_when_editing(self):
+        # the closed date is asked for only on an existing deposit (a new one cannot be closed yet)
+        fd = self.fd('Closed too early')
+        page = self.new_page(self.user)
+        self.open(page, reverse('account-edit', kwargs={'pk': fd.uuid}))
+        page.click('#nextBtn')
+        page.fill('#id_deposit_closed_date', (fd.deposit_start_date - timedelta(days=1)).isoformat())
+        page.locator('form button[type="submit"]:visible, form input[type="submit"]:visible').first.click()
+        page.wait_for_timeout(500)
+        self.assertIn('Closed date cannot be before the start date', page.inner_text('body'))
+        fd.refresh_from_db()
+        self.assertIsNone(fd.deposit_closed_date)
 
     def test_the_value_can_be_shown_as_the_principal_alone(self):
         fd = self.fd('Hidden accrual', show_accrued_balance=False)
