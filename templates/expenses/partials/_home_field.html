@@ -1,4 +1,4 @@
-{% load i18n %}{# One option of a card on the Home page tab: a short choice as chips, a switch, or an ordered pick. Needs `f` from simple_layout.describe(). #}
+{% load i18n %}{# One option of a card on the Dashboard (Simple) tab: a short choice as chips, a switch, or an ordered pick. Needs `f` from simple_layout.describe(). #}
 {% if f.kind == 'choice' %}
 <div class="hp-field" role="radiogroup" aria-label="{{ f.label }}">
     <span class="hp-field-label">{{ f.label }}</span>

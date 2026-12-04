@@ -82,7 +82,7 @@ def simple_networth(request):
 @login_required
 @require_POST
 def simple_layout_save(request):
-    """Save what the Home page tab of the Profile settings posted: which cards the Simple dashboard shows, in what order, and
+    """Save what the Dashboard (Simple) tab of the Profile settings posted: which cards the Simple dashboard shows, in what order, and
     how each one is set. "Reset" puts back the standard layout. The shared demo account is read-only."""
     profile = request.user.profile
     if request.user.username != 'demo':

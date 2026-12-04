@@ -1,4 +1,4 @@
-"""The Home page tab of the Profile settings, in a browser: the arrows, the switches, the chips, and what the Simple dashboard then
+"""The Dashboard (Simple) tab of the Profile settings, in a browser: the arrows, the switches, the chips, and what the Simple dashboard then
 shows."""
 from django.urls import reverse
 

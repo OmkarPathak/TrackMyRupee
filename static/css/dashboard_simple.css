@@ -13,10 +13,12 @@
 .sdx-card-title { font-size: 0.95rem; font-weight: 600; margin: 0; color: var(--bs-body-color); }
 .sdx-label { display: block; font-size: 0.78rem; color: var(--bs-secondary-color); margin: 0; }
 .sdx-muted { font-size: 0.8rem; color: var(--bs-secondary-color); }
-.sdx-good { color: var(--bs-success); }
+/* the one green for text on this page: the same as the "See the budget" link, lighter on a dark page */
+:root { --sdx-green: #0F7657; }
+[data-bs-theme="dark"] { --sdx-green: #4cc9a0; }
+.sdx-good { color: var(--sdx-green); }
 .sdx-warn { color: var(--bs-warning-text-emphasis, var(--bs-warning)); }
-.sdx-link { font-size: 0.78rem; color: var(--color-secondary, #0F7657); text-decoration: none; white-space: nowrap; }
-[data-bs-theme="dark"] .sdx-link { color: #4cc9a0; }
+.sdx-link { font-size: 0.78rem; color: var(--sdx-green); text-decoration: none; white-space: nowrap; }
 .sdx-link:hover { text-decoration: underline; }
 
 .sdx-hero { padding: 1.25rem 1.4rem; }
@@ -28,14 +30,14 @@
     border-radius: 50%; color: var(--bs-secondary-color); background: var(--bs-tertiary-bg); text-decoration: none; font-size: 0.95rem;
     transition: color 0.15s ease, background-color 0.15s ease;
 }
-.sdx-hero-detail:hover, .sdx-hero-detail:focus-visible { color: var(--color-success-text, #0F7657); background: rgba(var(--bs-success-rgb), 0.14); }
+.sdx-hero-detail:hover, .sdx-hero-detail:focus-visible { color: var(--sdx-green); background: rgba(var(--bs-success-rgb), 0.14); }
 .sdx-hero-top { padding-right: calc(var(--sdx-pill-h) + 0.5rem); }
 .sdx-hero .sdx-chip { min-height: var(--sdx-pill-h); }
 .sdx-hero-number, .sdx-stat-number, .sdx-nw-number { font-family: 'DM Sans', 'Inter', sans-serif; color: var(--bs-body-color); }
 .sdx-hero-number { font-size: clamp(2rem, 7vw, 2.75rem); font-weight: 700; letter-spacing: -1px; line-height: 1.1; margin: 0.1rem 0 0; }
 .sdx-hero-text { font-size: 0.88rem; color: var(--bs-secondary-color); margin: 0.6rem 0; }
 .sdx-chip { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; padding: 0.25rem 0.65rem; border-radius: 999px; white-space: nowrap; }
-.sdx-chip-good { background: rgba(var(--bs-success-rgb), 0.12); color: var(--bs-success); }
+.sdx-chip-good { background: rgba(var(--bs-success-rgb), 0.12); color: var(--sdx-green); }
 .sdx-chip-warn { background: rgba(var(--bs-warning-rgb), 0.16); color: var(--bs-warning-text-emphasis, var(--bs-warning)); }
 
 .sdx-bar { position: relative; height: 8px; border-radius: 999px; background: var(--bs-tertiary-bg); }
@@ -54,12 +56,12 @@
 [data-bs-theme="dark"] .sdx-stat { background-color: var(--color-surface, #1e1e2d); border-color: rgba(255, 255, 255, 0.08); }
 .sdx-stat:hover { border-color: var(--color-secondary, #0F7657); }
 .sdx-stat-number { display: block; font-size: 1.25rem; font-weight: 700; margin-top: 0.1rem; }
-.sdx-rate { font-size: 0.75rem; font-weight: 400; color: var(--bs-success); }
+.sdx-rate { font-size: 0.75rem; font-weight: 400; color: var(--sdx-green); }
 /* The line under each number is for a phone, where the tiles are narrow: the rate moves from beside the amount to its own line, so the three tiles are the same height */
 .sdx-sub { display: none; }
 @media (max-width: 575.98px) {
     .sdx-sub { display: block; margin-top: 0.35rem; font-size: 0.75rem; line-height: 1.25; color: var(--bs-secondary-color); }
-    .sdx-sub-good { color: var(--bs-success); }
+    .sdx-sub-good { color: var(--sdx-green); }
     .sdx-rate { display: none; }
 }
 
@@ -72,7 +74,7 @@
 
 .sdx-nw-number { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.5px; line-height: 1.1; margin: 0; }
 .sdx-nw-delta { font-size: 0.78rem; margin: 0.15rem 0 0; }
-.sdx-spark { color: var(--bs-success); flex-shrink: 0; }
+.sdx-spark { color: var(--sdx-green); flex-shrink: 0; }
 
 .sdx-links-wrap { margin-top: 1.4rem; }
 .sdx-links { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; margin-top: 0.5rem; }

@@ -110,5 +110,5 @@
 .hp-subitem .hp-grip { align-self: auto; height: 2rem; font-size: 1.1rem; }
 .hp-subitem + .hp-subitem { border-top: 1px solid var(--bs-border-color); }
 .hp-subtitle { flex: 1 1 auto; font-size: 0.88rem; margin: 0; }
-.hp-actions { display: flex; align-items: center; gap: 1.25rem; margin-top: 1.25rem; flex-wrap: wrap; }
+.hp-actions { display: flex; align-items: center; justify-content: flex-start; flex-direction: row-reverse; gap: 1.25rem; margin-top: 1.25rem; flex-wrap: wrap; }   /* Save is first in the page (so Enter saves) but shows on the right */
 .hp-actions .btn-action-primary { width: auto; min-height: 0; padding: 0.5rem 1.6rem; }

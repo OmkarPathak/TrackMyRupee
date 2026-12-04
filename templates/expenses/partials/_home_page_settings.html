@@ -1,4 +1,4 @@
-{% load i18n %}{# The Home page tab of the Profile settings: what the Simple dashboard shows, in what order, and how each card is set. #}
+{% load i18n %}{# The Dashboard (Simple) tab of the Profile settings: what the Simple dashboard shows, in what order, and how each card is set. #}
 <form method="post" action="{% url 'simple-layout' %}" id="home-form">{% csrf_token %}
     <p class="pf-help mt-3 mb-2">{% trans "Choose what your Simple dashboard shows. Drag a card by its handle to change the order, and tap a card to set it up. The Safe to spend card always stays at the top." %}</p>
 

@@ -1,4 +1,4 @@
-"""The Home page tab of the Profile settings: what it posts becomes a checked layout, the page reflects each choice, and the tab is
+"""The Dashboard (Simple) tab of the Profile settings: what it posts becomes a checked layout, the page reflects each choice, and the tab is
 there only for someone on the Simple dashboard."""
 from datetime import timedelta
 from decimal import Decimal as D
