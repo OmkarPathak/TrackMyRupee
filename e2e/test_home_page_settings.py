@@ -147,3 +147,36 @@ class HomePageSettingsTests(E2ETestCase):
         page.click('#simple-customise-link')
         page.wait_for_url('**/settings/profile/#home')
         page.wait_for_selector('#home-form', state='visible')
+
+    def test_the_links_can_be_picked_and_put_in_order(self):
+        page = self.open_tab()
+        self.expand(page, 'shortcuts')
+        for key in ('transactions', 'expenses', 'income', 'budgets', 'subscriptions', 'calendar', 'investments', 'big_purchases',
+                    'analytics', 'guided_setup', 'detailed', 'family', 'loans'):
+            page.uncheck(f'#opt__shortcuts__links__{key}')
+        page.focus('.hp-subitem:has(#opt__shortcuts__links__settings) [data-hp-grip]')
+        for _ in range(3):
+            page.keyboard.press('ArrowUp')
+        self.save(page)
+        links = self.layout()['blocks'][-1]['opts']['links']
+        self.assertEqual(sorted(links), sorted(['accounts', 'goals', 'settings']))
+        self.assertLess(links.index('settings'), links.index('goals'))
+        self.open(page, reverse('home'))
+        labels = page.eval_on_selector_all('.sdx-links .sdx-chip-link', 'els => els.map(e => e.textContent.trim())')
+        self.assertEqual(sorted(labels), ['Accounts', 'Goals', 'Settings'])
+        self.assertLess(labels.index('Settings'), labels.index('Goals'))
+
+    def test_the_credit_cards_card_can_be_switched_on_and_shows_a_card(self):
+        from decimal import Decimal as D
+
+        from expenses.models import Account
+        Account.objects.create(user=self.user, name='Visa Gold', account_type='CREDIT_CARD', balance=-D('4200'), currency='₹',
+                               credit_limit=D('20000'), credit_card_billing_day=8, credit_card_due_day=25)
+        page = self.open_tab()
+        page.check('#hp-on-cards')
+        self.save(page)
+        self.open(page, reverse('home'))
+        text = page.inner_text('#simple-cards')
+        self.assertIn('Visa Gold', text)
+        self.assertIn('4,200', text)
+        self.assertIn('21%', text)

@@ -10,6 +10,8 @@ from __future__ import annotations
 from datetime import date, timedelta
 from decimal import ROUND_FLOOR, Decimal
 
+from django.urls import reverse
+
 from .budget_cycle import current_budget_month, user_budget_range
 from .budget_resolver import plan_allowed_categories, total_budget
 from .calendar_data import pending_by_day
@@ -180,6 +182,7 @@ def build(user, today: date, layout=None) -> dict:
     totals = month_totals(user, start, end)
     up, rec, goals, stats = layout.opts('coming_up'), layout.opts('recent'), layout.opts('goals'), layout.opts('stats')
     cards = layout.opts('cards')
+    links = layout.opts('shortcuts').get('links', [])
     return {
         'cycle_start': start, 'cycle_end': end,
         'hero': safe_to_spend(user, today, spent=totals['spent'], cycle=(start, end)),
@@ -192,6 +195,8 @@ def build(user, today: date, layout=None) -> dict:
         'recent': recent_transactions(user, rec['limit'], transfers=rec['transfers']) if layout.is_on('recent') else [],
         'goals': top_goals(user, goals['limit'], goals['order']) if layout.is_on('goals') else [],
         'cards': credit_cards(user, today, cards['limit'], sort=cards['sort'], owing=cards['owing']) if layout.is_on('cards') else [],
+        'shortcuts': [dict(key=k, label=simple_layout.SHORTCUTS[k][0], icon=simple_layout.SHORTCUTS[k][1], url=reverse(simple_layout.SHORTCUTS[k][2]) + simple_layout.SHORTCUTS[k][3],
+                           needs=simple_layout.SHORTCUTS[k][4]) for k in links] if layout.is_on('shortcuts') else [],
         'cards_pct': cards.get('limit_pct', True),
         'is_new_user': not has_any_data(user),
     }

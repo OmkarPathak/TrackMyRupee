@@ -2,21 +2,7 @@
 <nav class="sdx-links-wrap" aria-label="{% trans 'Everything else' %}">
     <p class="sdx-label">{% trans "Everything else, one tap away" %}</p>
     <div class="sdx-links">
-        <a class="sdx-chip-link" id="simple-detailed-link" href="{% url 'home' %}?view=detailed"><i class="bi bi-speedometer2" aria-hidden="true"></i>{% trans "Detailed dashboard" %}</a>
-        <a class="sdx-chip-link" href="{% url 'all-transactions' %}"><i class="bi bi-list-columns-reverse" aria-hidden="true"></i>{% trans "Transactions" %}</a>
-        <a class="sdx-chip-link" href="{% url 'expense-list' %}"><i class="bi bi-credit-card" aria-hidden="true"></i>{% trans "Expenses" %}</a>
-        <a class="sdx-chip-link" href="{% url 'income-list' %}"><i class="bi bi-cash-coin" aria-hidden="true"></i>{% trans "Income" %}</a>
-        <a class="sdx-chip-link" href="{% url 'budget' %}"><i class="bi bi-wallet2" aria-hidden="true"></i>{% trans "Budgets" %}</a>
-        <a class="sdx-chip-link" href="{% url 'recurring-list' %}"><i class="bi bi-arrow-repeat" aria-hidden="true"></i>{% trans "Subscriptions" %}</a>
-        <a class="sdx-chip-link" href="{% url 'calendar' %}"><i class="bi bi-calendar3" aria-hidden="true"></i>{% trans "Calendar" %}</a>
-        <a class="sdx-chip-link" href="{% url 'account-list' %}"><i class="bi bi-bank" aria-hidden="true"></i>{% trans "Accounts" %}</a>
-        <a class="sdx-chip-link" href="{% url 'holding-list' %}"><i class="bi bi-pie-chart" aria-hidden="true"></i>{% trans "Investments" %}</a>
-        {% if FAMILY_ON %}<a class="sdx-chip-link" href="{% url 'family-home' %}"><i class="bi bi-people" aria-hidden="true"></i>{% trans "Family" %}</a>{% endif %}
-        {% if user.profile.can_track_loans %}<a class="sdx-chip-link" href="{% url 'loan-list' %}"><i class="bi bi-shield-lock" aria-hidden="true"></i>{% trans "Loans" %}</a>{% endif %}
-        <a class="sdx-chip-link" href="{% url 'capital-event-list' %}"><i class="bi bi-gem" aria-hidden="true"></i>{% trans "Big purchases" %}</a>
-        <a class="sdx-chip-link" href="{% url 'goal-list' %}"><i class="bi bi-bullseye" aria-hidden="true"></i>{% trans "Goals" %}</a>
-        <a class="sdx-chip-link" href="{% url 'analytics' %}"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i>{% trans "Analytics" %}</a>
-        <a class="sdx-chip-link" href="{% url 'tmr-flows' %}"><i class="bi bi-diagram-3" aria-hidden="true"></i>{% trans "Guided Setup" %}</a>
-        <a class="sdx-chip-link" href="{% url 'settings-home' %}"><i class="bi bi-gear" aria-hidden="true"></i>{% trans "Settings" %}</a>
+        {% for s in shortcuts %}{% if s.needs == 'family' and not FAMILY_ON %}{% elif s.needs == 'loans' and not user.profile.can_track_loans %}{% else %}
+        <a class="sdx-chip-link"{% if s.key == 'detailed' %} id="simple-detailed-link"{% endif %} href="{{ s.url }}"><i class="bi bi-{{ s.icon }}" aria-hidden="true"></i>{{ s.label }}</a>{% endif %}{% endfor %}
     </div>
 </nav>

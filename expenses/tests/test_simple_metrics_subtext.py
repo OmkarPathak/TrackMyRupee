@@ -65,4 +65,4 @@ class StyleTests(SimpleTestCase):
     def test_it_uses_theme_colours(self):
         css = CSS.read_text()
         self.assertIn('color: var(--bs-secondary-color)', css.split('.sdx-sub { display: block;')[1].split('}')[0])
-        self.assertIn('.sdx-sub-good { color: var(--bs-success); }', css)
+        self.assertIn('.sdx-sub-good { color: var(--sdx-green); }', css)

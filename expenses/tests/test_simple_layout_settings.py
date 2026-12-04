@@ -103,7 +103,7 @@ class DescribeTests(Base):
 
     def test_the_cards_with_no_options_have_no_fields(self):
         by_id = {c['id']: c for c in describe(resolve({}))}
-        self.assertEqual((by_id['insight']['fields'], by_id['shortcuts']['fields']), ([], []))
+        self.assertEqual(by_id['insight']['fields'], [])
 
 
 class SaveViewTests(Base):

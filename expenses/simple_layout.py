@@ -57,6 +57,26 @@ class Block:
     hideable_when_empty: bool = False
 
 
+# the links in the Shortcuts card: key -> (words, icon, url name, query string, who it is for), in the standard order
+SHORTCUTS = {
+    'detailed': (_('Detailed dashboard'), 'speedometer2', 'home', '?view=detailed', ''),
+    'transactions': (_('Transactions'), 'list-columns-reverse', 'all-transactions', '', ''),
+    'expenses': (_('Expenses'), 'credit-card', 'expense-list', '', ''),
+    'income': (_('Income'), 'cash-coin', 'income-list', '', ''),
+    'budgets': (_('Budgets'), 'wallet2', 'budget', '', ''),
+    'subscriptions': (_('Subscriptions'), 'arrow-repeat', 'recurring-list', '', ''),
+    'calendar': (_('Calendar'), 'calendar3', 'calendar', '', ''),
+    'accounts': (_('Accounts'), 'bank', 'account-list', '', ''),
+    'investments': (_('Investments'), 'pie-chart', 'holding-list', '', ''),
+    'family': (_('Family'), 'people', 'family-home', '', 'family'),
+    'loans': (_('Loans'), 'shield-lock', 'loan-list', '', 'loans'),
+    'big_purchases': (_('Big purchases'), 'gem', 'capital-event-list', '', ''),
+    'goals': (_('Goals'), 'bullseye', 'goal-list', '', ''),
+    'analytics': (_('Analytics'), 'graph-up-arrow', 'analytics', '', ''),
+    'guided_setup': (_('Guided Setup'), 'diagram-3', 'tmr-flows', '', ''),
+    'settings': (_('Settings'), 'gear', 'settings-home', '', ''),
+}
+
 COUNTS = (3, 4, 6, 8)
 ROWS = choice(4, COUNTS, _('How many'), {n: str(n) for n in COUNTS})
 
@@ -93,7 +113,9 @@ BLOCKS = {b.id: b for b in (
         'limit_pct': switch(True, _('Show how much of the limit is used')),
     }),
     Block('insight', FULL, _('One insight'), _('A calm observation about your money.')),
-    Block('shortcuts', FULL, _('Shortcuts'), _('Links to the rest of the app.')),
+    Block('shortcuts', FULL, _('Shortcuts'), _('Links to the rest of the app.'), options={
+        'links': ordered(tuple(SHORTCUTS), tuple(SHORTCUTS), _('Which links, and in what order'), {k: v[0] for k, v in SHORTCUTS.items()}),
+    }),
 )}
 DEFAULT_ORDER = tuple(BLOCKS)
 
