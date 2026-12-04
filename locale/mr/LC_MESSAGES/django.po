@@ -25431,3 +25431,37 @@ msgstr "इतर वारंवारता एका महिन्याच
 msgid "Invested and gain leave out the ones with no starting amount recorded."
 msgstr "ज्यांची सुरुवातीची रक्कम नोंदवलेली नाही त्यांना गुंतवणूक आणि नफ्यात धरलेले नाही."
 
+
+#: simple dashboard and FD form: link to the Detailed dashboard, FD length
+msgid "Detailed dashboard"
+msgstr "तपशीलवार डॅशबोर्ड"
+
+msgid "Open the Detailed dashboard"
+msgstr "तपशीलवार डॅशबोर्ड उघडा"
+
+msgid "To make it your default,"
+msgstr "हे तुमचे डिफॉल्ट करण्यासाठी,"
+
+msgid "change it in Settings"
+msgstr "सेटिंग्समध्ये बदला"
+
+msgid "Or set it by length: how long does it run?"
+msgstr "किंवा कालावधी निवडा: हे किती काळासाठी आहे?"
+
+msgid "6 months"
+msgstr "6 महिने"
+
+msgid "1 year"
+msgstr "1 वर्ष"
+
+msgid "2 years"
+msgstr "2 वर्षे"
+
+msgid "5 years"
+msgstr "5 वर्षे"
+
+msgid "or exactly"
+msgstr "किंवा नेमके"
+
+msgid "Number of days"
+msgstr "दिवसांची संख्या"
