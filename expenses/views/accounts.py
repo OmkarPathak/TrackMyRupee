@@ -26,6 +26,7 @@ from django.views.generic import CreateView, DeleteView, ListView, UpdateView, V
 from expenses.views.utils import get_safe_redirect_url
 from finance_tracker.plans import get_limit
 
+from .. import transfer_kinds
 from ..account_types import STRATEGY, deposit_codes, holdings_codes, strategy_for
 from ..available_cash import available_cash
 from ..account_valuation import (
@@ -1420,8 +1421,15 @@ class AccountDetailView(LoginRequiredMixin, View):
             if 'INCOME' not in selected_tx_types:
                 incomes = Income.objects.none()
             if 'TRANSFER' not in selected_tx_types:
-                transfers_from = Transfer.objects.none()
-                transfers_to = Transfer.objects.none()
+                if 'INVESTMENT' in selected_tx_types and 'ACCOUNT_TRANSFER' not in selected_tx_types:
+                    transfers_from = transfers_from.filter(transfer_kinds.investing())
+                    transfers_to = transfers_to.filter(transfer_kinds.investing())
+                elif 'ACCOUNT_TRANSFER' in selected_tx_types and 'INVESTMENT' not in selected_tx_types:
+                    transfers_from = transfers_from.exclude(transfer_kinds.investing())
+                    transfers_to = transfers_to.exclude(transfer_kinds.investing())
+                elif not {'INVESTMENT', 'ACCOUNT_TRANSFER'} & set(selected_tx_types):
+                    transfers_from = Transfer.objects.none()
+                    transfers_to = Transfer.objects.none()
             if 'SAVINGS' not in selected_tx_types:
                 contributions = GoalContribution.objects.none()
             if 'LOAN' not in selected_tx_types:
@@ -1752,6 +1760,13 @@ class AccountDetailView(LoginRequiredMixin, View):
 
     def _decorate_row(self, item, account):
         kind, label, is_inflow = self.ROW_KINDS[item.transaction_type]
+        if item.transaction_type in ('TRANSFER_OUT', 'TRANSFER_IN'):
+            # (this account is one end of the transfer, so only the other end's type is read from the row)
+            out = item.transaction_type == 'TRANSFER_OUT'
+            from_type = account.account_type if out else item.from_account.account_type
+            to_type = item.to_account.account_type if out else account.account_type
+            if transfer_kinds.is_investment_move(from_type, to_type):
+                label = _('Investment')
         item.row_kind = kind
         item.row_label = label
         item.row_is_inflow = is_inflow

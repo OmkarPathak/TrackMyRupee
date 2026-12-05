@@ -273,6 +273,23 @@ def filter_recurring_status(queryset: QuerySet, values: List[str]) -> QuerySet:
     return queryset
 
 
+def filter_recurring_types(queryset: QuerySet, values: List[str]) -> QuerySet:
+    """The type filter of the schedules: transfers are told apart by the accounts they move money between."""
+    from ..transfer_kinds import investing
+    if not values:
+        return queryset
+    kinds = set(values)
+    plain = [v for v in values if v not in ('INVESTMENT', 'ACCOUNT_TRANSFER')]
+    match = Q(transaction_type__in=plain)
+    if 'TRANSFER' not in kinds:
+        transfers = Q(transaction_type='TRANSFER')
+        if 'INVESTMENT' in kinds:
+            match |= transfers & investing()
+        if 'ACCOUNT_TRANSFER' in kinds:
+            match |= transfers & ~investing()
+    return queryset.filter(match)
+
+
 def filter_recurring_accounts(queryset: QuerySet, values: List[str]) -> QuerySet:
     if not values:
         return queryset
@@ -556,7 +573,9 @@ ACCOUNT_DETAIL_FILTERS = FilterSetConfig(
             options=[
                 {"value": "EXPENSE", "label": "Expenses"},
                 {"value": "INCOME", "label": "Income"},
-                {"value": "TRANSFER", "label": "Transfers"},
+                {"value": "INVESTMENT", "label": "Investments"},
+                {"value": "ACCOUNT_TRANSFER", "label": "Account transfers"},
+                {"value": "TRANSFER", "label": "All transfers"},
                 {"value": "SAVINGS", "label": "Savings"},
                 {"value": "LOAN", "label": "Loan Repayments"},
                 {"value": "CAPITAL", "label": "Big purchases"},
@@ -649,14 +668,15 @@ RECURRING_FILTERS = FilterSetConfig(
             source="static",
             options=[
                 {"value": "EXPENSE", "label": "Expense"},
-                {"value": "TRANSFER", "label": "Transfer"},
+                {"value": "INVESTMENT", "label": "Investment"},
+                {"value": "ACCOUNT_TRANSFER", "label": "Account transfer"},
+                {"value": "TRANSFER", "label": "All transfers"},
                 {"value": "INCOME", "label": "Income"},
                 {"value": "LOAN", "label": "Loan"},
                 {"value": "CAPITAL", "label": "Big purchase"},
                 {"value": "INSURANCE_PREMIUM", "label": "Insurance Premium"},
             ],
-            field_name="transaction_type",
-            lookup_expr="in",
+            custom_filter_fn=filter_recurring_types,
         ),
     ],
     sort_options=[

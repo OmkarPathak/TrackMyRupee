@@ -193,7 +193,7 @@
                                             {% if sub.transaction_type == 'INCOME' %}
                                                 <span class="badge-soft badge-soft-success fw-semibold">{% trans "Income" %}</span>
                                             {% elif sub.transaction_type == 'TRANSFER' %}
-                                                <span class="badge-soft badge-soft-info fw-semibold">{% trans "Transfer" %}</span>{% include 'expenses/partials/_recurring_fund_link.html' with sub=sub emit_content=True %}
+                                                <span class="badge-soft badge-soft-info fw-semibold">{% if sub.is_investment_transfer %}{% trans "Investment" %}{% else %}{% trans "Transfer" %}{% endif %}</span>{% include 'expenses/partials/_recurring_fund_link.html' with sub=sub emit_content=True %}
                                             {% elif sub.transaction_type == 'CAPITAL' %}
                                                 <span class="badge-soft badge-soft-warning fw-semibold">{% trans "Big purchase" %}</span>
                                             {% else %}
@@ -403,7 +403,7 @@
                                             {% if sub.transaction_type == 'INCOME' %}
                                                 <span class="badge-soft badge-soft-success fw-semibold">{% trans "Income" %}</span>
                                             {% elif sub.transaction_type == 'TRANSFER' %}
-                                                <span class="badge-soft badge-soft-info fw-semibold">{% trans "Transfer" %}</span>{% include 'expenses/partials/_recurring_fund_link.html' with sub=sub %}
+                                                <span class="badge-soft badge-soft-info fw-semibold">{% if sub.is_investment_transfer %}{% trans "Investment" %}{% else %}{% trans "Transfer" %}{% endif %}</span>{% include 'expenses/partials/_recurring_fund_link.html' with sub=sub %}
                                             {% elif sub.transaction_type == 'CAPITAL' %}
                                                 <span class="badge-soft badge-soft-warning fw-semibold">{% trans "Big purchase" %}</span>
                                             {% else %}
@@ -584,7 +584,7 @@
                                             {% if sub.transaction_type == 'INCOME' %}
                                                 <span class="badge-soft badge-soft-success fw-semibold">{% trans "Income" %}</span>
                                             {% elif sub.transaction_type == 'TRANSFER' %}
-                                                <span class="badge-soft badge-soft-info fw-semibold">{% trans "Transfer" %}</span>{% include 'expenses/partials/_recurring_fund_link.html' with sub=sub emit_content=True %}
+                                                <span class="badge-soft badge-soft-info fw-semibold">{% if sub.is_investment_transfer %}{% trans "Investment" %}{% else %}{% trans "Transfer" %}{% endif %}</span>{% include 'expenses/partials/_recurring_fund_link.html' with sub=sub emit_content=True %}
                                             {% elif sub.transaction_type == 'CAPITAL' %}
                                                 <span class="badge-soft badge-soft-warning fw-semibold">{% trans "Big purchase" %}</span>
                                             {% else %}
