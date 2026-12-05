@@ -24,6 +24,8 @@ class Base(E2ETestCase):
 
     def setUp(self):
         super().setUp()
+        global TODAY
+        TODAY = timezone.localdate()        # (not the day the module was imported: a long run can pass midnight, and the app counts installments by its own today)
         self.user = make_user('rd-edge')
         self.bank = make_account(self.user, 'HDFC Savings', 'SAVINGS_ACCOUNT', 500000)
 
@@ -133,7 +135,9 @@ class ValueTests(Base):
         paid = [d for d in monthly_dates(start, 5, 12) if d <= TODAY]
         page = self.new_page(self.user)
         open_account(self, page, rd)
-        self.assertMoney(balance_on(page), rd_value([(d, D(5000)) for d in paid], 7, TODAY, 'QUARTERLY'))
+        # (an installment due today is paid today and counts at its face value; rd_value leaves out one paid on the day it values)
+        due_today = D(5000) if TODAY in paid else D(0)
+        self.assertMoney(balance_on(page), rd_value([(d, D(5000)) for d in paid], 7, TODAY, 'QUARTERLY') + due_today)
 
     def test_the_maturity_amount_for_a_year_long_rd_at_each_compounding(self):
         start = (TODAY - relativedelta(months=2)).replace(day=5)
