@@ -25588,3 +25588,18 @@ msgstr "निवेश किया गया"
 
 msgid "investments"
 msgstr "निवेश"
+
+msgid "What you can spend today, across your cash and bank accounts."
+msgstr "आज आप जितना खर्च कर सकते हैं, आपके नकद और बैंक खातों में।"
+
+msgid "Kind"
+msgstr "प्रकार"
+
+msgid "Account transfer"
+msgstr "खातों के बीच स्थानांतरण"
+
+#, python-format
+msgid "in %(n)s cash or bank account"
+msgid_plural "in %(n)s cash and bank accounts"
+msgstr[0] "आपके %(n)s नकद या बैंक खाते में"
+msgstr[1] "आपके %(n)s नकद और बैंक खातों में"

@@ -25651,3 +25651,18 @@ msgstr "गुंतवले"
 
 msgid "investments"
 msgstr "गुंतवणूक"
+
+msgid "What you can spend today, across your cash and bank accounts."
+msgstr "आज तुम्ही किती खर्च करू शकता, तुमच्या रोख आणि बँक खात्यांमध्ये."
+
+msgid "Kind"
+msgstr "प्रकार"
+
+msgid "Account transfer"
+msgstr "खात्यांमधील हस्तांतरण"
+
+#, python-format
+msgid "in %(n)s cash or bank account"
+msgid_plural "in %(n)s cash and bank accounts"
+msgstr[0] "तुमच्या %(n)s रोख किंवा बँक खात्यात"
+msgstr[1] "तुमच्या %(n)s रोख आणि बँक खात्यांमध्ये"

@@ -30,6 +30,7 @@ from ..models import (
     Transfer,
 )
 from ..posthog_utils import ph_capture
+from ..transfer_kinds import INVESTMENT, kind_of
 
 # A spreadsheet runs any cell that starts with one of these as a formula.
 _FORMULA_STARTS = ('=', '+', '-', '@', '\t', '\r')
@@ -78,7 +79,8 @@ def _transfer_rows(user):
     qs = Transfer.objects.select_related('from_account', 'to_account').filter(user=user, is_deleted=False)
     for t in qs.order_by('-date'):
         yield [t.date, t.from_account.name, t.from_account.currency, t.to_account.name, t.to_account.currency,
-               t.amount, t.exchange_rate, t.converted_amount, t.description]
+               t.amount, t.exchange_rate, t.converted_amount, t.description,
+               'Investment' if kind_of(t) == INVESTMENT else 'Account transfer']
 
 
 def _loan_repayment_rows(user):
@@ -180,7 +182,7 @@ EXPORTS = {
                                 'Account', 'Account Currency', 'Source Type'], _income_rows),
     'transfers': ('transfers.csv', ['Date', 'From Account', 'From Account Currency', 'To Account',
                                     'To Account Currency', 'Amount', 'Exchange Rate', 'Converted Amount',
-                                    'Description'], _transfer_rows),
+                                    'Description', 'Kind'], _transfer_rows),
     'loan_repayments': ('loan_repayments.csv', ['Date', 'Loan', 'Total Amount', 'Loan Currency', 'Exchange Rate',
                                                 'Base Amount', 'Principal Portion', 'Interest Portion',
                                                 'Paid From Account', 'Account Currency'], _loan_repayment_rows),

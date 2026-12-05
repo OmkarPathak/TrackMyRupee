@@ -99,6 +99,8 @@ BLOCKS = {b.id: b for b in (
     Block('net_worth', HALF, _('Net worth'), _('What you own less what you owe.'), options={
         'trend': switch(True, _('Show the trend line')),
     }),
+    Block('available_cash', HALF, _('Available cash'), _('What you can spend today, across your cash and bank accounts.'), default_on=False,
+          hideable_when_empty=True),
     Block('goals', HALF, _('Goals'), _('The goals closest to done.'), hideable_when_empty=True, options={
         'limit': choice(2, (1, 2, 3, 5), _('How many'), {n: str(n) for n in (1, 2, 3, 5)}),
         'order': choice('progress', ('progress', 'created'), _('Order'),

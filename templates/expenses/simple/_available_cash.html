@@ -1,0 +1,7 @@
+{% load i18n digit_filters currency_filters expense_extras %}
+<section class="sdx-card" id="simple-cash" aria-labelledby="sdx-cash-title">
+    <div id="simple-cash-slot" hx-get="{% url 'dashboard-simple-cash' %}" hx-trigger="load" hx-swap="innerHTML" aria-busy="true">
+        <div class="d-flex justify-content-between align-items-baseline"><h2 class="sdx-card-title" id="sdx-cash-title">{% trans "Available cash" %}</h2><a class="sdx-link" href="{% url 'account-list' %}">{% trans "Accounts" %} →</a></div>
+        <p class="sdx-muted mt-2">&nbsp;</p>
+    </div>
+</section>

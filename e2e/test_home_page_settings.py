@@ -85,8 +85,8 @@ class HomePageSettingsTests(E2ETestCase):
     def test_the_arrow_keys_on_a_handle_move_a_card_too(self):
         page = self.open_tab()
         page.focus('.hp-item:has(#hp-on-goals) [data-hp-grip]')
-        page.keyboard.press('ArrowUp')
-        page.keyboard.press('ArrowUp')
+        for _ in range(3):                                                  # past Available cash, Net worth and Recent
+            page.keyboard.press('ArrowUp')
         self.save(page)
         self.assertEqual([b['id'] for b in self.layout()['blocks']][:5], ['stats', 'coming_up', 'goals', 'recent', 'net_worth'])
 
