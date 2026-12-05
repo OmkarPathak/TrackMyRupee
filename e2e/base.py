@@ -22,6 +22,7 @@ from django.contrib.auth.models import User  # noqa: E402
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase  # noqa: E402
 from django.test import Client  # noqa: E402
 from django.utils import timezone  # noqa: E402
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError  # noqa: E402
 
 ENABLED = os.environ.get('RUN_E2E') == '1'
 ARTIFACTS = Path(__file__).resolve().parent / 'artifacts'
@@ -209,7 +210,14 @@ class E2ETestCase(StaticLiveServerTestCase):
     def open(self, page, path):
         """Go to a path on the live server; the status must be a success."""
         # (not "wait for the network to go quiet": a page may hold requests open, so tests wait for what they need)
-        response = page.goto(self.live_server_url + path, wait_until='load')
+        # (the page's own HTML is what the tests need: the "load" event also waits for fonts, analytics and CDN files from other
+        # hosts, and one stalled there timed out a run in CI. So the page is taken as soon as its HTML is parsed, and the load
+        # event is given a short while, no longer)
+        response = page.goto(self.live_server_url + path, wait_until='domcontentloaded')
+        try:
+            page.wait_for_load_state('load', timeout=8000)
+        except PlaywrightTimeoutError:
+            pass
         self.assertIsNotNone(response, path)
         self.assertLess(response.status, 400, f'{path} answered {response.status}')
         return response

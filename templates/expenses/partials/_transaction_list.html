@@ -97,8 +97,11 @@
                 <div class="col">
                     <div class="tmr-edge tmr-stat-card card rounded-4 h-100">
                         <div class="tmr-stat-label"><span class="tmr-stat-dot amount-income" aria-hidden="true"></span>{% trans "Income" %}</div>
-                        <div class="tmr-stat-value text-truncate">{{ user.profile.currency }}{{ income_amount|compact_amount:user.profile.currency|translate_digits }}</div>
-                        <div class="tmr-stat-note">{{ income_count|translate_digits }} {% if income_count == 1 %}{% trans "entry" %}{% else %}{% trans "entries" %}{% endif %}</div>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="tmr-stat-value text-truncate">{{ user.profile.currency }}{{ income_amount|compact_amount:user.profile.currency|translate_digits }}</div>
+                            <span class="tmr-stat-rate {% if net_remaining < 0 %}is-negative{% endif %}" id="stat-savings-rate" title="{% trans 'Share of income left after spending' %}">{{ savings_rate|translate_digits }}%</span>
+                        </div>
+                        <div class="tmr-stat-note text-truncate">{{ income_count|translate_digits }} {% if income_count == 1 %}{% trans "entry" %}{% else %}{% trans "entries" %}{% endif %} · <span class="fw-semibold {% if net_remaining < 0 %}amount-expense{% else %}amount-income{% endif %}" id="stat-net-remaining" title="{% trans 'Net remaining: income less spending' %}">{% trans "Net" %} {{ net_remaining|compact_money:user.profile.currency|translate_digits }}</span></div>
                     </div>
                 </div>
                 <div class="col">
@@ -134,13 +137,6 @@
                         <div class="tmr-stat-label"><span class="tmr-stat-dot amount-loan" aria-hidden="true"></span>{% trans "Loan repayments" %}</div>
                         <div class="tmr-stat-value text-truncate">{{ user.profile.currency }}{{ loan_amount|compact_amount:user.profile.currency|translate_digits }}</div>
                         <div class="tmr-stat-note">{{ loan_count|translate_digits }} {% if loan_count == 1 %}{% trans "entry" %}{% else %}{% trans "entries" %}{% endif %}</div>
-                    </div>
-                </div>
-                <div class="col-12">
-                    <div class="tmr-edge tmr-stat-card card rounded-4 h-100">
-                        <div class="tmr-stat-label">{% trans "Net Remaining" %}</div>
-                        <div class="tmr-stat-value text-truncate">{{ net_remaining|compact_money:user.profile.currency|translate_digits }}</div>
-                        <div class="tmr-stat-note fw-semibold {% if net_remaining < 0 %}amount-expense{% else %}amount-income{% endif %}">{{ savings_rate|translate_digits }}% {% trans "rate" %}</div>
                     </div>
                 </div>
             </div>

@@ -242,6 +242,9 @@
         background: rgba(93, 202, 165, 0.05);
         border: 1px solid rgba(93, 202, 165, 0.12) !important;
     }
+    /* The sheets slide up over the page: a light veil, so the bottom bar and the page behind stay readable */
+    .offcanvas-backdrop { --bs-backdrop-opacity: 0.22; }
+    .offcanvas-backdrop.show { opacity: 0.22; }
 </style>
 <!-- Mobile Bottom Navigation -->
 <nav class="mobile-bottom-nav d-lg-none" aria-label="{% trans 'Mobile Navigation' %}">

@@ -91,8 +91,12 @@
 .hp-toggle:focus-visible { outline: 2px solid var(--color-secondary, #0F7657); outline-offset: 2px; border-radius: 0.4rem; }
 .hp-chevron { font-size: 0.75rem; margin-left: 0.25rem; color: var(--bs-secondary-color); transition: transform 0.15s ease; }
 .hp-open .hp-chevron { transform: rotate(180deg); }
-.hp-dragging { background: var(--bs-body-bg); box-shadow: 0 0.4rem 1.2rem rgba(0, 0, 0, 0.25); border-radius: 0.7rem; position: relative; z-index: 2; }
-.hp-dragging .hp-grip { cursor: grabbing; }
+.hp-dragging { background: var(--bs-tertiary-bg); box-shadow: 0 0.35rem 0.9rem -0.2rem rgba(0, 0, 0, 0.3); position: relative; z-index: 2; will-change: transform; user-select: none; -webkit-user-select: none; }
+/* a dragged card spans the full width of its panel, past the panel's side padding */
+.hp-item.hp-dragging { margin: 0 -1.1rem; padding: 0 1.1rem; }
+.hp-subitem.hp-dragging { margin: 0 -0.7rem; padding: 0.15rem 0.7rem; }
+.hp-dragging .hp-grip { cursor: grabbing; background: transparent; }
+.hp-grip { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 .hp-opts { padding: 0 0 0.9rem 2.75rem; display: grid; gap: 0.7rem; }
 .hp-opts[hidden] { display: none; }
 @media (min-width: 576px) { .hp-opts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.5rem; } }

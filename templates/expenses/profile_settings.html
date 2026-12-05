@@ -4,7 +4,7 @@
 {% load insights_tags %}
 
 {% block settings_content %}
-<link rel="stylesheet" href="{% static 'css/profile_page.css' %}?v=1.7">
+<link rel="stylesheet" href="{% static 'css/profile_page.css' %}?v=1.8">
 <link rel="stylesheet" href="{% static 'css/dashboard_view.css' %}">
 <div class="fade-in pf-page">
     <h2 class="h4 mb-1 fw-bold">{% trans "Profile" %}</h2>
@@ -205,8 +205,18 @@ document.addEventListener('DOMContentLoaded', function() {
         var item = grip.closest('[data-hp-item]'), list = item.parentNode;
         e.preventDefault();
         item.classList.add('hp-dragging');
-        function move(ev) {
-            var y = ev.clientY;
+        var startRect = item.getBoundingClientRect(), grab = e.clientY - startRect.top, lastY = e.clientY, frame = 0;
+        // the card follows the finger: after each reorder its transform is reset and re-measured
+        function follow() {
+            frame = 0;
+            item.style.transform = '';
+            var drift = lastY - grab - item.getBoundingClientRect().top;
+            item.style.transform = 'translateY(' + drift + 'px)';
+            // keep the card in view when held near the top or bottom edge
+            if (lastY < 90) window.scrollBy(0, -8); else if (lastY > window.innerHeight - 110) window.scrollBy(0, 8);
+            if (lastY < 90 || lastY > window.innerHeight - 110) frame = requestAnimationFrame(function() { reorder(lastY); follow(); });
+        }
+        function reorder(y) {
             var others = itemsOf(list).filter(function(i) { return i !== item; });
             var before = null;
             for (var k = 0; k < others.length; k++) {
@@ -215,14 +225,22 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             if (before ? before !== item.nextElementSibling : item.nextElementSibling) list.insertBefore(item, before);
         }
+        function move(ev) {
+            lastY = ev.clientY;
+            if (ev.cancelable) ev.preventDefault();
+            reorder(lastY);
+            if (!frame) frame = requestAnimationFrame(follow);
+        }
         function end() {
+            if (frame) cancelAnimationFrame(frame);
+            item.style.transform = '';
             item.classList.remove('hp-dragging');
             document.removeEventListener('pointermove', move);
             document.removeEventListener('pointerup', end);
             document.removeEventListener('pointercancel', end);
         }
         // on the document, not the handle: moving the card in the list drops a pointer capture held by its handle
-        document.addEventListener('pointermove', move);
+        document.addEventListener('pointermove', move, { passive: false });
         document.addEventListener('pointerup', end);
         document.addEventListener('pointercancel', end);
     });
