@@ -190,10 +190,14 @@ def liability_codes() -> frozenset[str]:
     )
 
 
+# Older accounts made before the Cash & Bank types existed: still a cash or bank account to the person who made them
+LEGACY_CASH_CODES = frozenset({'CASH', 'BANK'})
+
+
 def available_cash_codes() -> frozenset[str]:
-    """The account types whose money can be spent: the Cash & Bank group (cash, savings, salary, current accounts and wallets).
-    Deposits, investments, cards and loans never count as available cash."""
-    return frozenset(code for group, choices in ACCOUNT_TYPES if group == 'Cash & Bank' for code, _label in choices)
+    """The account types whose money can be spent: the Cash & Bank group (cash, savings, salary, current accounts and wallets),
+    and the older "Cash" and "Bank Account" types. Deposits, investments, cards and loans never count as available cash."""
+    return LEGACY_CASH_CODES | frozenset(code for group, choices in ACCOUNT_TYPES if group == 'Cash & Bank' for code, _label in choices)
 
 
 def asset_codes() -> frozenset[str]:

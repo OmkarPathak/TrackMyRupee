@@ -36,6 +36,14 @@ class Base(TestCase):
 
 
 class MarkupTests(Base):
+    def test_the_button_closes_the_popup_as_well_as_following_its_link(self):
+        html = self.modal()
+        self.assertRegex(html, r'<a href="/settings/" onclick="followAnnouncement\(\'\d+\'\)" class="announce-cta">')
+        page = self.client.get('/dashboard/').content.decode()
+        self.assertIn('function followAnnouncement(id)', page)
+        self.assertIn("modal.hide()", page)
+        self.assertIn(".modal-backdrop", page)
+
     def test_the_parts_are_there_in_order(self):
         html = self.modal()
         for part in ('announce-modal', 'announce-card', 'announce-close', 'announce-scroll', 'announce-hero', 'announce-body',
@@ -57,7 +65,7 @@ class MarkupTests(Base):
 
     def test_the_button_leads_where_the_announcement_says_and_dismisses_it(self):
         html = self.modal()
-        self.assertIn(f'href="/settings/" onclick="dismissAnnouncement(\'{self.announcement.id}\')" class="announce-cta"', html)
+        self.assertIn(f'href="/settings/" onclick="followAnnouncement(\'{self.announcement.id}\')" class="announce-cta"', html)
         self.assertIn('Take me there', html)
         self.assertIn('bi-arrow-right', html)
 
@@ -69,7 +77,7 @@ class MarkupTests(Base):
     def test_the_quiet_button_and_the_cross_both_dismiss_it_for_good(self):
         html = self.modal()
         dismiss = f"dismissAnnouncement('{self.announcement.id}')"
-        self.assertEqual(html.count(dismiss), 3)                      # the cross, the button and the quiet button
+        self.assertEqual(html.count(dismiss), 2)                      # the cross and the quiet button (the other button dismisses and closes)
         self.assertIn('Got it', html)
         self.assertIn('aria-label="Close"', html)
 

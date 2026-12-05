@@ -313,4 +313,4 @@ class AnnouncementShownOncePerSessionTests(TestCase):
         self.client.force_login(user)
         html = self.client.get('/dashboard/').content.decode()
         self.assertIn(f"announcement_seen_' + announcementId", html)
-        self.assertIn(f"onclick=\"dismissAnnouncement('{ann.id}')\" class=\"announce-cta", html)
+        self.assertIn(f"onclick=\"followAnnouncement('{ann.id}')\" class=\"announce-cta", html)

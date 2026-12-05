@@ -1434,7 +1434,7 @@
             </div>
             <div class="announce-actions">
                 {% if active_announcement.cta_link %}
-                <a href="{{ active_announcement.cta_link }}" onclick="dismissAnnouncement('{{ active_announcement.id }}')" class="announce-cta">
+                <a href="{{ active_announcement.cta_link }}" onclick="followAnnouncement('{{ active_announcement.id }}')" class="announce-cta">
                     <span>{{ active_announcement.cta_text|default:"Try it now" }}</span><i class="bi bi-arrow-right" aria-hidden="true"></i>
                 </a>
                 {% endif %}
@@ -1449,6 +1449,28 @@
             localStorage.setItem('dismissed_announcement_' + id, '1');
         } catch (e) {}
         if (window.tmrPrompt) window.tmrPrompt('announcement:' + id, 'dismiss');
+    }
+
+    // The button's link: the announcement is done with, and the modal closes (the page it opens may be swapped in under it,
+    // which would otherwise leave the modal and its backdrop on top of the new page).
+    function followAnnouncement(id) {
+        dismissAnnouncement(id);
+        const el = document.getElementById('announcementModal');
+        try {
+            const bs = window.bootstrap || (typeof bootstrap !== 'undefined' ? bootstrap : null);
+            const modal = bs && bs.Modal && bs.Modal.getInstance(el);
+            if (modal) modal.hide();
+            else if (typeof $ !== 'undefined' && $.fn && $.fn.modal) $(el).modal('hide');
+        } catch (err) {}
+        // and if the page changes before the fade ends, nothing is left behind
+        setTimeout(function () {
+            document.querySelectorAll('.modal-backdrop').forEach(function (b) { b.remove(); });
+            if (!document.querySelector('.modal.show')) {
+                document.body.classList.remove('modal-open');
+                document.body.style.removeProperty('overflow');
+                document.body.style.removeProperty('padding-right');
+            }
+        }, 400);
     }
 
     document.addEventListener('DOMContentLoaded', function () {

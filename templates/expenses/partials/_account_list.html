@@ -62,8 +62,10 @@
     .acx-legend a b { color: var(--bs-body-color); font-weight: 700; }
     .acx-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
     .acx-foot { font-size: .8rem; color: var(--acx-muted); }
-    .acx-avail { font-size: .85rem; color: var(--acx-muted); margin-top: .15rem; }
-    .acx-avail strong { color: var(--bs-body-color); font-weight: 700; }
+    .acx-figures { display: flex; flex-wrap: wrap; gap: .9rem 2.75rem; align-items: flex-end; }
+    .acx-avail .acx-label { font-size: .78rem; }
+    .acx-avail-amount { display: block; font-size: clamp(1.1rem, 3.4vw, 1.45rem); font-weight: 700; letter-spacing: -.02em; line-height: 1.15; font-variant-numeric: tabular-nums; color: var(--bs-body-color); }
+    .acx-avail-amount.is-negative { color: var(--acx-red); }
     /* The change figure sits under the amount (column 1) and the assets line under the chart (column 2), so
        the line starts exactly where the chart does */
     .acx-nw-meta { display: contents; }
@@ -308,16 +310,19 @@
 
 <!-- NET WORTH -->
 <section class="acx-card acx-nw" aria-label="{% trans 'Net worth' %}">
-    <div>
-        <div class="acx-label">
-            {% if current_status == 'inactive' %}{% trans "Total of inactive accounts" %}{% else %}{% trans "Net worth" %}{% endif %}
-        </div>
-        <div class="acx-nw-row">
-            <span class="acx-nw-amount {% if overall_total < 0 %}is-negative{% endif %}">{% if overall_total < 0 %}&minus;{% endif %}{{ total_balance_currency }}{{ overall_total|abs_val|ind_comma:total_balance_currency|translate_digits }}</span>
+    <div class="acx-figures">
+        <div>
+            <div class="acx-label">
+                {% if current_status == 'inactive' %}{% trans "Total of inactive accounts" %}{% else %}{% trans "Net worth" %}{% endif %}
+            </div>
+            <div class="acx-nw-row">
+                <span class="acx-nw-amount {% if overall_total < 0 %}is-negative{% endif %}">{% if overall_total < 0 %}&minus;{% endif %}{{ total_balance_currency }}{{ overall_total|abs_val|ind_comma:total_balance_currency|translate_digits }}</span>
+            </div>
         </div>
         {% if available_cash is not None %}
         <div class="acx-avail" id="acx-available-cash" title="{% trans 'Money in your cash and bank accounts that you can spend today. Deposits, investments and accounts you set aside are not counted.' %}">
-            {% trans "Available cash" %} <strong>{% if available_cash < 0 %}&minus;{% endif %}{{ total_balance_currency }}{{ available_cash|abs_val|ind_comma:total_balance_currency|translate_digits }}</strong>
+            <div class="acx-label">{% trans "Available cash" %}</div>
+            <strong class="acx-avail-amount{% if available_cash < 0 %} is-negative{% endif %}">{% if available_cash < 0 %}&minus;{% endif %}{{ total_balance_currency }}{{ available_cash|abs_val|ind_comma:total_balance_currency|translate_digits }}</strong>
         </div>
         {% endif %}
     </div>
