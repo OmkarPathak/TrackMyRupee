@@ -37,10 +37,16 @@
                             <span class="fw-bold text-danger">{{ expense_count|translate_digits }}</span> {% trans "expenses" %} · <span class="fw-bold text-danger">{{ user.profile.currency }}{{ expense_amount|compact_amount:user.profile.currency|translate_digits }}</span>
                         </span>
                         {% endif %}
-                        {% if transfer_count > 0 %}
+                        {% if investment_count > 0 %}
                         <span class="opacity-50">•</span>
                         <span class="text-nowrap">
-                            <span class="fw-bold text-info">{{ transfer_count|translate_digits }}</span> {% trans "transfers" %} · <span class="fw-bold text-info">{{ user.profile.currency }}{{ transfer_amount|compact_amount:user.profile.currency|translate_digits }}</span> {% trans "moved" %}
+                            <span class="fw-bold text-info">{{ investment_count|translate_digits }}</span> {% trans "investments" %} · <span class="fw-bold text-info">{{ user.profile.currency }}{{ investment_amount|compact_amount:user.profile.currency|translate_digits }}</span> {% trans "invested" %}
+                        </span>
+                        {% endif %}
+                        {% if account_transfer_count > 0 %}
+                        <span class="opacity-50">•</span>
+                        <span class="text-nowrap">
+                            <span class="fw-bold text-info">{{ account_transfer_count|translate_digits }}</span> {% trans "transfers" %} · <span class="fw-bold text-info">{{ user.profile.currency }}{{ account_transfer_amount|compact_amount:user.profile.currency|translate_digits }}</span> {% trans "moved" %}
                         </span>
                         {% endif %}
                         {% if income_count > 0 %}
@@ -91,8 +97,11 @@
                 <div class="col">
                     <div class="tmr-edge tmr-stat-card card rounded-4 h-100">
                         <div class="tmr-stat-label"><span class="tmr-stat-dot amount-income" aria-hidden="true"></span>{% trans "Income" %}</div>
-                        <div class="tmr-stat-value text-truncate">{{ user.profile.currency }}{{ income_amount|compact_amount:user.profile.currency|translate_digits }}</div>
-                        <div class="tmr-stat-note">{{ income_count|translate_digits }} {% if income_count == 1 %}{% trans "entry" %}{% else %}{% trans "entries" %}{% endif %}</div>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="tmr-stat-value text-truncate">{{ user.profile.currency }}{{ income_amount|compact_amount:user.profile.currency|translate_digits }}</div>
+                            <span class="tmr-stat-rate {% if net_remaining < 0 %}is-negative{% endif %}" id="stat-savings-rate" title="{% trans 'Share of income left after spending' %}">{{ savings_rate|translate_digits }}%</span>
+                        </div>
+                        <div class="tmr-stat-note text-truncate">{{ income_count|translate_digits }} {% if income_count == 1 %}{% trans "entry" %}{% else %}{% trans "entries" %}{% endif %} · <span class="fw-semibold {% if net_remaining < 0 %}amount-expense{% else %}amount-income{% endif %}" id="stat-net-remaining" title="{% trans 'Net remaining: income less spending' %}">{% trans "Net" %} {{ net_remaining|compact_money:user.profile.currency|translate_digits }}</span></div>
                     </div>
                 </div>
                 <div class="col">
@@ -103,10 +112,17 @@
                     </div>
                 </div>
                 <div class="col">
-                    <div class="tmr-edge tmr-stat-card card rounded-4 h-100">
+                    <div class="tmr-edge tmr-stat-card card rounded-4 h-100" id="stat-investments">
+                        <div class="tmr-stat-label"><span class="tmr-stat-dot amount-transfer" aria-hidden="true"></span>{% trans "Investments" %}</div>
+                        <div class="tmr-stat-value text-truncate">{{ user.profile.currency }}{{ investment_amount|compact_amount:user.profile.currency|translate_digits }}</div>
+                        <div class="tmr-stat-note">{{ investment_count|translate_digits }} {% if investment_count == 1 %}{% trans "entry" %}{% else %}{% trans "entries" %}{% endif %}</div>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="tmr-edge tmr-stat-card card rounded-4 h-100" id="stat-account-transfers">
                         <div class="tmr-stat-label"><span class="tmr-stat-dot amount-transfer" aria-hidden="true"></span>{% trans "Transfers" %}</div>
-                        <div class="tmr-stat-value text-truncate">{{ user.profile.currency }}{{ transfer_amount|compact_amount:user.profile.currency|translate_digits }}</div>
-                        <div class="tmr-stat-note">{{ transfer_count|translate_digits }} {% if transfer_count == 1 %}{% trans "entry" %}{% else %}{% trans "entries" %}{% endif %}</div>
+                        <div class="tmr-stat-value text-truncate">{{ user.profile.currency }}{{ account_transfer_amount|compact_amount:user.profile.currency|translate_digits }}</div>
+                        <div class="tmr-stat-note">{{ account_transfer_count|translate_digits }} {% if account_transfer_count == 1 %}{% trans "entry" %}{% else %}{% trans "entries" %}{% endif %}</div>
                     </div>
                 </div>
                 <div class="col">
@@ -118,16 +134,9 @@
                 </div>
                 <div class="col">
                     <div class="tmr-edge tmr-stat-card card rounded-4 h-100">
-                        <div class="tmr-stat-label"><span class="tmr-stat-dot amount-loan" aria-hidden="true"></span>{% trans "Loans" %}</div>
+                        <div class="tmr-stat-label"><span class="tmr-stat-dot amount-loan" aria-hidden="true"></span>{% trans "Loan repayments" %}</div>
                         <div class="tmr-stat-value text-truncate">{{ user.profile.currency }}{{ loan_amount|compact_amount:user.profile.currency|translate_digits }}</div>
                         <div class="tmr-stat-note">{{ loan_count|translate_digits }} {% if loan_count == 1 %}{% trans "entry" %}{% else %}{% trans "entries" %}{% endif %}</div>
-                    </div>
-                </div>
-                <div class="col">
-                    <div class="tmr-edge tmr-stat-card card rounded-4 h-100">
-                        <div class="tmr-stat-label">{% trans "Net Remaining" %}</div>
-                        <div class="tmr-stat-value text-truncate">{{ net_remaining|compact_money:user.profile.currency|translate_digits }}</div>
-                        <div class="tmr-stat-note fw-semibold {% if net_remaining < 0 %}amount-expense{% else %}amount-income{% endif %}">{{ savings_rate|translate_digits }}% {% trans "rate" %}</div>
                     </div>
                 </div>
             </div>
@@ -191,6 +200,7 @@
                                             {% elif tx.type == 'LOAN' %}{% trans "Loan Repayment" %}
                                             {% elif tx.type == 'LOAN_RECEIVED' %}{% trans "Loan received" %}
                                             {% elif tx.type == 'CAPITAL_EVENT' %}{% trans "Big purchase" %}
+                                            {% elif tx.transfer_kind == 'INVESTMENT' %}{% trans "Investment" %}
                                             {% else %}{% trans "Transfer" %}{% endif %}
                                         </span>
                                     </td>
@@ -214,7 +224,8 @@
                                         {% elif tx.type == 'CAPITAL_EVENT' %}
                                             <span class="badge-soft badge-soft-danger text-nowrap d-inline-block text-truncate" style="max-width: 180px;" title="{{ tx.cat }}"><i class="bi bi-flag me-1"></i>{{ tx.cat }}</span>
                                         {% else %}
-                                            <span class="badge-soft badge-soft-primary text-nowrap"><i class="bi bi-arrow-left-right me-1"></i>{% trans "Transfer" %}</span>
+                                            {% if tx.transfer_kind == 'INVESTMENT' %}<span class="badge-soft badge-soft-primary text-nowrap"><i class="bi bi-graph-up-arrow me-1"></i>{% trans "Investment" %}</span>
+                                            {% else %}<span class="badge-soft badge-soft-primary text-nowrap"><i class="bi bi-arrow-left-right me-1"></i>{% trans "Transfer" %}</span>{% endif %}
                                         {% endif %}
                                     </td>
                                     <td class="small text-muted">
@@ -295,6 +306,7 @@
                                     {% elif tx.type == 'LOAN' %}<i class="bi bi-shield-lock"></i>
                                     {% elif tx.type == 'LOAN_RECEIVED' %}<i class="bi bi-box-arrow-in-down"></i>
                                     {% elif tx.type == 'CAPITAL_EVENT' %}<i class="bi bi-flag"></i>
+                                    {% elif tx.transfer_kind == 'INVESTMENT' %}<i class="bi bi-graph-up-arrow"></i>
                                     {% else %}<i class="bi bi-arrow-left-right"></i>{% endif %}
                                 </div>
                                 <div class="flex-grow-1 min-width-0">

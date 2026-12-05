@@ -66,7 +66,17 @@ class CalculationTests(Base):
         self.assertEqual(available_cash([self.bank, dollars], lambda a: a.balance * 80 if a.currency == '$' else a.balance), D('58000.00'))
 
     def test_the_types_are_exactly_the_cash_and_bank_group(self):
-        self.assertEqual(available_cash_codes(), {'CASH_WALLET', 'SAVINGS_ACCOUNT', 'SALARY_ACCOUNT', 'CURRENT_ACCOUNT', 'DIGITAL_WALLET'})
+        self.assertEqual(available_cash_codes(), {'CASH_WALLET', 'SAVINGS_ACCOUNT', 'SALARY_ACCOUNT', 'CURRENT_ACCOUNT', 'DIGITAL_WALLET',
+                                                  'CASH', 'BANK'})                      # (the last two are the older types)
+
+    def test_older_cash_and_bank_accounts_count_too(self):
+        old_bank = self.account('Federal Bank', 'BANK', 7000)
+        old_cash = self.account('Wallet', 'CASH', 500)
+        self.assertEqual(self.total(self.bank, old_bank, old_cash), D('57500.00'))
+
+    def test_the_other_older_types_still_do_not(self):
+        for code in ('OTHER', 'INVESTMENT', 'FIXED_DEPOSIT', 'CREDIT_CARD'):
+            self.assertEqual(self.total(self.bank, self.account(f'Old {code}', code, 9000)), D('50000.00'), code)
 
     def test_every_account_counts_unless_set_aside(self):
         self.assertTrue(self.bank.include_in_available_cash)
@@ -124,7 +134,7 @@ class AccountsPageTests(Base):
     def test_an_overdraft_shows_with_its_sign(self):
         Account.objects.filter(pk=self.bank.pk).update(balance=D('-2000'))
         html = self.page().content.decode()
-        self.assertRegex(html, r'id="acx-available-cash"[^>]*>\s*Available cash <strong>&minus;₹2,000')
+        self.assertRegex(html, r'(?s)id="acx-available-cash".*?Available cash.*?<strong class="acx-avail-amount is-negative">&minus;₹2,000')
 
 
 class DashboardTests(Base):
@@ -181,7 +191,7 @@ class FormTests(Base):
 
     def test_the_switch_is_offered_only_for_cash_and_bank_types(self):
         html = self.client.get(reverse('account-create')).content.decode()
-        self.assertIn('cashTypes: ["CASH_WALLET"', html)
+        self.assertIn('cashTypes: ["BANK"', html)
         self.assertNotIn('"FD"', html.split('cashTypes:')[1].split(']')[0])
 
     def test_editing_an_account_turns_it_off_and_on(self):

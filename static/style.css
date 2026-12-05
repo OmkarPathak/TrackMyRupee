@@ -4827,6 +4827,8 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 .tmr-stat-dot { display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; background: currentColor; margin-right: .4rem; vertical-align: .05em; }
 /* the figures are written the way the Accounts page writes its amounts (.acx-tile-amount): heavy, tightly spaced, tabular digits */
 .tmr-stat-value { font-size: clamp(1.15rem, 3vw, 1.45rem); font-weight: 800; line-height: 1.15; letter-spacing: -.03em; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--bs-body-color); }
+.tmr-stat-rate { flex: 0 0 auto; font-size: .7rem; font-weight: 700; line-height: 1; padding: .22rem .5rem; border-radius: 999px; background: rgba(var(--bs-success-rgb), .14); color: var(--color-success-text, var(--bs-success)); }
+.tmr-stat-rate.is-negative { background: rgba(var(--bs-danger-rgb), .14); color: var(--color-danger-text, var(--bs-danger)); }
 .tmr-stat-note { font-size: .74rem; color: var(--bs-secondary-color); line-height: 1.2; }
 
 /* ── A Recurring Deposit's installments (the account page): paid, still to come, and the maturity value ── */

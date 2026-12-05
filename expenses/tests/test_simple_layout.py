@@ -9,7 +9,7 @@ from expenses.models import UserProfile
 from expenses.simple_layout import arrange, resolve
 from expenses.tests.test_simple_dashboard import Base
 
-STANDARD = ['stats', 'coming_up', 'recent', 'net_worth', 'goals', 'cards', 'insight', 'shortcuts']
+STANDARD = ['stats', 'coming_up', 'recent', 'net_worth', 'available_cash', 'goals', 'cards', 'insight', 'shortcuts']
 
 
 def ids(layout):
@@ -28,7 +28,7 @@ class ResolveTests(Base):
     def test_nothing_saved_is_the_standard_layout_with_everything_on(self):
         layout = resolve({})
         self.assertEqual(ids(layout), STANDARD)
-        self.assertEqual([b.id for b in layout.blocks if not b.on], ['cards'])       # a card added later starts off
+        self.assertEqual([b.id for b in layout.blocks if not b.on], ['available_cash', 'cards'])       # a card added later starts off
         self.assertFalse(layout.hide_empty)
 
     def test_anything_that_is_not_a_layout_is_the_standard_one(self):
@@ -42,7 +42,7 @@ class ResolveTests(Base):
 
     def test_cards_left_out_come_after_the_others_and_unknown_or_repeated_ones_are_dropped(self):
         layout = resolve(saved('goals', 'ghost', 'goals', 'stats'))
-        self.assertEqual(ids(layout), ['goals', 'stats', 'coming_up', 'recent', 'net_worth', 'cards', 'insight', 'shortcuts'])
+        self.assertEqual(ids(layout), ['goals', 'stats', 'coming_up', 'recent', 'net_worth', 'available_cash', 'cards', 'insight', 'shortcuts'])
 
     def test_a_switch_that_is_not_true_or_false_falls_back_to_the_cards_default(self):
         layout = resolve(saved(dict(id='goals', on='no'), dict(id='recent', on=0)))
@@ -207,7 +207,7 @@ class FixedPartsTests(Base):
     def test_the_standard_order_and_sizes_are_what_the_module_says(self):
         self.assertEqual(list(simple_layout.DEFAULT_ORDER), STANDARD)
         self.assertEqual({b.id: b.size for b in simple_layout.BLOCKS.values()},
-                         {'stats': 'full', 'coming_up': 'half', 'recent': 'half', 'net_worth': 'half', 'goals': 'half', 'cards': 'half',
+                         {'stats': 'full', 'coming_up': 'half', 'recent': 'half', 'net_worth': 'half', 'goals': 'half', 'cards': 'half', 'available_cash': 'half',
                           'insight': 'full', 'shortcuts': 'full'})
 
     def test_the_url_for_the_page_is_unchanged(self):

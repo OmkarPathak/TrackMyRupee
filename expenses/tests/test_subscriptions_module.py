@@ -891,7 +891,7 @@ class TestSubscriptionList(SubBase):
 
     def test_type_filter_offers_every_type(self):
         offered = {o['value'] for f in self.ctx()['filter_config'].filters if f.key == 'transaction_type' for o in f.options}
-        self.assertEqual(offered, {'EXPENSE', 'TRANSFER', 'INCOME', 'LOAN', 'CAPITAL', 'INSURANCE_PREMIUM'})
+        self.assertEqual(offered, {'EXPENSE', 'INVESTMENT', 'ACCOUNT_TRANSFER', 'TRANSFER', 'INCOME', 'LOAN', 'CAPITAL', 'INSURANCE_PREMIUM'})
 
     def test_locked_flags_and_nudge_on_the_free_plan(self):
         free = self.make_user('free-list', tier='FREE')

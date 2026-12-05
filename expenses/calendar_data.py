@@ -21,7 +21,7 @@ from decimal import Decimal
 
 from django.db.models import Count, Q, Sum
 
-from .account_types import investment_codes
+from .transfer_kinds import investing, is_investment_move
 from .models import CapitalEvent, Expense, Income, LoanRepayment, RecurringTransaction, Transfer
 from .refunds import net_sum
 from .savings import LINKED_REFUND, LINKED_TO_EVENT
@@ -98,7 +98,6 @@ def _matches(search: str, *values) -> bool:
 
 def pending_by_day(user, start: date, end: date, search: str = '') -> dict[date, list[dict]]:
     """{date: [pending item, ...]} for scheduled entries due in [start, end]."""
-    invest = set(investment_codes())
     result: dict[date, list[dict]] = defaultdict(list)
     schedules = (RecurringTransaction.objects
                  .filter(user=user, is_active=True)
@@ -112,8 +111,8 @@ def pending_by_day(user, start: date, end: date, search: str = '') -> dict[date,
         if rt.transaction_type == 'INCOME':
             kind = 'in'
         elif rt.transaction_type == 'TRANSFER':
-            kind = ('invest' if rt.to_account and rt.to_account.account_type in invest
-                    and not (rt.from_account and rt.from_account.account_type in invest) else 'transfer')
+            kind = 'invest' if rt.to_account and is_investment_move(rt.from_account.account_type if rt.from_account else None,
+                                                                    rt.to_account.account_type) else 'transfer'
         else:
             kind = 'out'
         text = (rt.description or '').lower()
@@ -152,8 +151,7 @@ def _month_filters(user, year, month, search):
     loans = LoanRepayment.objects.filter(loan__user=user, **window)
     capital = CapitalEvent.objects.filter(user=user, **window)
     # (a move between two investments is not new investing: see expenses/investing.py)
-    invest = Transfer.objects.filter(user=user, to_account__account_type__in=list(investment_codes()), **window).exclude(
-        from_account__account_type__in=list(investment_codes()))
+    invest = Transfer.objects.filter(user=user, **window).filter(investing())
     if search:
         expenses = expenses.filter(Q(description__icontains=search) | Q(category__icontains=search))
         incomes = incomes.filter(Q(source__icontains=search) | Q(description__icontains=search)
@@ -251,7 +249,6 @@ def day_detail(user, day: date, today: date, search: str = '') -> dict:
         transfers = transfers.filter(Q(description__icontains=search) | Q(to_account__name__icontains=search)
                                      | Q(from_account__name__icontains=search))
 
-    invest = set(investment_codes())
     items = []
     for e in expenses:
         items.append({'kind': 'expense', 'title': e.description or e.category, 'detail': e.category,
@@ -271,7 +268,7 @@ def day_detail(user, day: date, today: date, search: str = '') -> dict:
                       'amount': _dec(c.base_amount), 'flow': 'out', 'created': c.created_at,
                       'url_name': 'capital-event-edit', 'key': c.uuid})
     for t in transfers:
-        into_investment = t.to_account.account_type in invest and t.from_account.account_type not in invest
+        into_investment = is_investment_move(t.from_account.account_type, t.to_account.account_type)
         items.append({'kind': 'invest' if into_investment else 'transfer',
                       'title': t.description or f'{t.from_account.name} → {t.to_account.name}',
                       'detail': '', 'account': f'{t.from_account.name} → {t.to_account.name}',

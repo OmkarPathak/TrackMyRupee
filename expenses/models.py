@@ -1829,6 +1829,14 @@ class RecurringTransaction(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     @property
+    def is_investment_transfer(self) -> bool:
+        """A scheduled transfer that puts money into an investment or deposit account (see transfer_kinds)."""
+        from .transfer_kinds import is_investment_move
+        if self.transaction_type != 'TRANSFER' or not self.from_account_id or not self.to_account_id:
+            return False
+        return is_investment_move(self.from_account.account_type, self.to_account.account_type)
+
+    @property
     def fund_split_total(self) -> Decimal:
         """What the fund rows add up to each time (uses the prefetched splits, so a list of schedules costs no queries)."""
         return sum((split.amount for split in self.fund_splits.all()), Decimal('0.00'))

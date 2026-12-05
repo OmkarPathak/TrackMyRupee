@@ -1,6 +1,7 @@
 """The funds of a recurring transfer open from a "3 funds" link: a modal on a computer, a bottom sheet on a phone."""
 from datetime import date
 from decimal import Decimal
+from unittest import mock
 
 from django.urls import reverse
 
@@ -13,6 +14,12 @@ SHEET = '#fundSplitsSheet.show'
 class Base(E2ETestCase):
     def setUp(self):
         super().setUp()
+        # Opening the list catches the schedules up, and that looks each fund's NAV up on the internet. These funds are made up,
+        # and in CI each look-up waited its full timeout, which kept the first page from loading in time: no network here.
+        for target in ('requests.get', 'urllib.request.urlopen'):
+            patcher = mock.patch(target, side_effect=OSError('no network in the browser tests'))
+            patcher.start()
+            self.addCleanup(patcher.stop)
         from expenses import holdings_service as hs
         from expenses.models import Account, RecurringFundSplit, RecurringTransaction
         self.user = make_user('fund-link')

@@ -21,6 +21,7 @@ from ..ledger_read_service import LedgerReadService
 from ..models import Account, CapitalEvent, Expense, Income, LoanDisbursement, LoanRepayment, Transfer
 from ..refunds import net_sum
 from ..savings import LINKED_REFUND, savings_from_querysets, user_counts_loan_payments
+from ..transfer_kinds import investing, kind_annotation
 from ..utils import get_exchange_rate
 from ..filters.definitions import ALL_TRANSACTIONS_FILTERS
 from ..periods import get_cycle_context, resolve_period
@@ -48,6 +49,7 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
             loan_pk=Cast(Value(None), output_field=CharField()),
             source_account_id=Cast(F('account_id'), output_field=BigIntegerField()),
             target_account_id=Cast(Value(None), output_field=BigIntegerField()),
+            transfer_kind=Cast(Value(''), output_field=CharField()),
         )
 
         # 2. Normalize Incomes
@@ -61,6 +63,7 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
             loan_pk=Cast(Value(None), output_field=CharField()),
             source_account_id=Cast(F('account_id'), output_field=BigIntegerField()),
             target_account_id=Cast(Value(None), output_field=BigIntegerField()),
+            transfer_kind=Cast(Value(''), output_field=CharField()),
         )
 
         # 3. Normalize Transfers
@@ -74,6 +77,7 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
             loan_pk=Cast(Value(None), output_field=CharField()),
             source_account_id=Cast(F('from_account_id'), output_field=BigIntegerField()),
             target_account_id=Cast(F('to_account_id'), output_field=BigIntegerField()),
+            transfer_kind=kind_annotation(),
         )
 
         # 4. Normalize Loan Repayments
@@ -87,6 +91,7 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
             loan_pk=Cast(F('loan__uuid'), output_field=CharField()),
             source_account_id=Cast(F('from_account_id'), output_field=BigIntegerField()),
             target_account_id=Cast(Value(None), output_field=BigIntegerField()),
+            transfer_kind=Cast(Value(''), output_field=CharField()),
         )
 
         # 4b. Loan amounts received: money in for an account that is neither income nor spending (never in the totals)
@@ -100,6 +105,7 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
             loan_pk=Cast(F('loan__uuid'), output_field=CharField()),
             source_account_id=Cast(F('account_id'), output_field=BigIntegerField()),
             target_account_id=Cast(Value(None), output_field=BigIntegerField()),
+            transfer_kind=Cast(Value(''), output_field=CharField()),
         )
 
         # 5. Normalize Capital Events
@@ -120,6 +126,7 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
             loan_pk=Cast(F('linked_loan__uuid'), output_field=CharField()),
             source_account_id=Cast(F('account_id'), output_field=BigIntegerField()),
             target_account_id=Cast(Value(None), output_field=BigIntegerField()),
+            transfer_kind=Cast(Value(''), output_field=CharField()),
         )
 
         # Handle filtering
@@ -212,7 +219,13 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
         else:
             if 'EXPENSE' in selected_types: active_qs.append(expenses)
             if 'INCOME' in selected_types: active_qs.append(incomes)
-            if 'TRANSFER' in selected_types: active_qs.append(transfers)
+            # "Transfers" is both kinds; the two kinds can be asked for on their own
+            if 'TRANSFER' in selected_types or {'INVESTMENT', 'ACCOUNT_TRANSFER'} <= set(selected_types):
+                active_qs.append(transfers)
+            elif 'INVESTMENT' in selected_types:
+                active_qs.append(transfers.filter(investing()))
+            elif 'ACCOUNT_TRANSFER' in selected_types:
+                active_qs.append(transfers.exclude(investing()))
             if 'LOAN' in selected_types: active_qs.append(loan_repayments)
             if 'LOAN_RECEIVED' in selected_types: active_qs.append(loan_received)
             if 'CAPITAL_EVENT' in selected_types: active_qs.append(capital_events)
@@ -226,7 +239,7 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
         normalized_qs = [
             qs.values(
                 'date', 'created_at', 'tx_description', 'type', 'cat', 'acc', 
-                'unified_amount', 'loan_pk', 'source_account_id', 'target_account_id', 
+                'unified_amount', 'loan_pk', 'source_account_id', 'target_account_id', 'transfer_kind', 
                 pk=F('uuid_str')
             ).order_by() 
             for qs in active_qs
@@ -325,6 +338,10 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
                                       linked=Sum('base_amount', filter=LINKED_REFUND))
         inc_stats['total'] = (inc_stats['total'] or 0) - (inc_stats['linked'] or 0)
         trf_stats = transfers.aggregate(cnt=Count('uuid'), total=Sum('converted_amount'))
+        # the two kinds of transfer apart: money put into investments, and money moved between a person's own accounts
+        kinds = transfers.order_by().aggregate(
+            invest_cnt=Count('uuid', filter=investing()), invest_total=Sum('converted_amount', filter=investing()),
+            account_cnt=Count('uuid', filter=~investing()), account_total=Sum('converted_amount', filter=~investing()))
         loan_stats = loan_repayments.aggregate(cnt=Count('uuid'), total=Sum('base_amount'))
         cap_stats = capital_events.aggregate(cnt=Count('uuid'), total=Sum('base_amount'))
 
@@ -338,6 +355,10 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
         context['expense_amount'] = exp_stats['total'] or 0
         context['income_amount'] = inc_stats['total'] or 0
         context['transfer_amount'] = trf_stats['total'] or 0
+        context['investment_count'] = kinds['invest_cnt'] or 0
+        context['investment_amount'] = kinds['invest_total'] or 0
+        context['account_transfer_count'] = kinds['account_cnt'] or 0
+        context['account_transfer_amount'] = kinds['account_total'] or 0
         context['loan_amount'] = loan_stats['total'] or 0
         context['capital_event_amount'] = cap_stats['total'] or 0
 

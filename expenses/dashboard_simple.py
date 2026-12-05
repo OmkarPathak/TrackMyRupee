@@ -117,6 +117,13 @@ def top_goals(user, limit: int = GOALS_LIMIT, order: str = 'progress') -> list:
     return goals[:limit]
 
 
+def cash_account_count(user) -> int:
+    """How many of the person's accounts count towards available cash (the card is empty when there are none)."""
+    from .models import Account
+
+    return sum(1 for account in Account.objects.filter(user=user, is_active=True) if account.counts_as_available_cash)
+
+
 def _next_day(day, today: date):
     """The next date on or after `today` that falls on this day of the month (short months use their last day), or None."""
     from .utils import get_safe_date
@@ -197,6 +204,7 @@ def build(user, today: date, layout=None) -> dict:
         'cards': credit_cards(user, today, cards['limit'], sort=cards['sort'], owing=cards['owing']) if layout.is_on('cards') else [],
         'shortcuts': [dict(key=k, label=simple_layout.SHORTCUTS[k][0], icon=simple_layout.SHORTCUTS[k][1], url=reverse(simple_layout.SHORTCUTS[k][2]) + simple_layout.SHORTCUTS[k][3],
                            needs=simple_layout.SHORTCUTS[k][4]) for k in links] if layout.is_on('shortcuts') else [],
+        'cash_accounts': cash_account_count(user) if layout.is_on('available_cash') else 0,
         'cards_pct': cards.get('limit_pct', True),
         'is_new_user': not has_any_data(user),
     }

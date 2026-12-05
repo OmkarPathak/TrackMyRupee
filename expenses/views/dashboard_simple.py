@@ -33,7 +33,7 @@ def simple_home_view(request):
     layout = simple_layout.resolve(profile.simple_layout)
     context = dashboard_simple.build(user, today, layout)
     show_tutorial = should_show_tutorial(request)
-    empty = {block_id for block_id, key in (('coming_up', 'coming_up'), ('recent', 'recent'), ('goals', 'goals'), ('cards', 'cards')) if not context[key]}
+    empty = {block_id for block_id, key in (('coming_up', 'coming_up'), ('recent', 'recent'), ('goals', 'goals'), ('cards', 'cards'), ('available_cash', 'cash_accounts')) if not context[key]}
     context['rows'] = simple_layout.arrange(layout, empty=empty)       # the insight's own template checks INSIGHTS_ON
 
     window_year = prompts.yir_year(today)
@@ -61,6 +61,19 @@ def _setup_checklist(user, profile) -> dict:
         return {'show_onboarding_checklist': False}
     return {'show_onboarding_checklist': True, 'checklist_done': done, 'checklist_total': total,
             'checklist_next': [item for item in items if not item['done']][:3]}
+
+
+@login_required
+@require_GET
+def simple_cash(request):
+    """The Available cash card of the Simple dashboard, fetched after the page has painted from the same cached figures as the
+    Accounts page and the Detailed dashboard, so all three agree."""
+    nw = get_net_worth_card(request.user)
+    html = render_to_string('expenses/partials/_simple_cash.html', {
+        'cash': nw['available_cash'], 'currency_symbol': nw['currency_symbol'], 'accounts': dashboard_simple.cash_account_count(request.user)})
+    response = HttpResponse(html)
+    response['Cache-Control'] = 'private, no-store'
+    return response
 
 
 @login_required

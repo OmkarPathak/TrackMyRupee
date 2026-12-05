@@ -13,7 +13,7 @@ from expenses.models import Account, SavingsGoal, Transfer, UserProfile
 from expenses.simple_layout import describe, describe_hero, from_form, resolve, to_saved
 from expenses.tests.test_simple_dashboard import Base, today
 
-STANDARD = ['stats', 'coming_up', 'recent', 'net_worth', 'goals', 'cards', 'insight', 'shortcuts']
+STANDARD = ['stats', 'coming_up', 'recent', 'net_worth', 'available_cash', 'goals', 'cards', 'insight', 'shortcuts']
 
 
 def post(*pairs):
@@ -113,7 +113,7 @@ class SaveViewTests(Base):
         return UserProfile.objects.get(user=self.user).simple_layout
 
     def test_saving_stores_the_layout_and_returns_to_the_tab(self):
-        response = self.client.post(self.url, sent(*everything_on(['goals', 'recent', 'coming_up', 'net_worth', 'stats', 'cards', 'insight', 'shortcuts'])))
+        response = self.client.post(self.url, sent(*everything_on(['goals', 'recent', 'coming_up', 'net_worth', 'stats', 'available_cash', 'cards', 'insight', 'shortcuts'])))
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response['Location'], reverse('profile-settings') + '#home')
         self.assertEqual([b['id'] for b in self.saved()['blocks']][:3], ['goals', 'recent', 'coming_up'])
@@ -158,7 +158,7 @@ class TabTests(Base):
                        'name="hero__bar"', 'name="opt__coming_up__days"', 'name="opt__stats__tiles"', 'name="on__goals"',
                        'name="reset" value="1"', 'data-hp-grip', 'data-hp-toggle'):
             self.assertIn(needle, html, needle)
-        self.assertEqual(html.count('name="order"'), 8)
+        self.assertEqual(html.count('name="order"'), 9)
         self.assertNotIn('data-hp-move', html)           # no arrow buttons: cards are dragged
 
     def test_someone_on_detailed_has_no_such_tab(self):

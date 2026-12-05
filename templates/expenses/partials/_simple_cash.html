@@ -1,0 +1,7 @@
+{% load i18n digit_filters currency_filters expense_extras %}{# The Available cash card of the Simple dashboard: what can be spent today. #}
+<div class="d-flex justify-content-between align-items-baseline">
+    <h2 class="sdx-card-title" id="sdx-cash-title">{% trans "Available cash" %}</h2>
+    <a class="sdx-link" href="{% url 'account-list' %}">{% trans "Accounts" %} →</a>
+</div>
+<p class="sdx-nw-number" id="simple-cash-amount">{% if cash < 0 %}&minus;{% endif %}{{ cash|abs_val|money_exact:currency_symbol|translate_digits }}</p>
+<p class="sdx-muted">{% blocktrans count n=accounts %}in {{ n }} cash or bank account{% plural %}in {{ n }} cash and bank accounts{% endblocktrans %}</p>

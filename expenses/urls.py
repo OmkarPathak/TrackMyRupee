@@ -6,7 +6,7 @@ from django.views.generic import RedirectView, TemplateView
 from . import views, views_payment
 from .insights import views as insight_views
 from .views.dashboard_networth import dashboard_networth
-from .views.dashboard_simple import simple_layout_save, simple_networth
+from .views.dashboard_simple import simple_cash, simple_layout_save, simple_networth
 from .views.portfolio_summary import portfolio_summary
 from .converters import UUIDOrIntConverter
 
@@ -20,6 +20,7 @@ urlpatterns = [
     path('loan-emi-calculator/', views.LoanEMICalculatorPageView.as_view(), name='loan-emi-calculator'),
     path('dashboard/', views.home_view, name='home'),
     path('dashboard/networth/', dashboard_networth, name='dashboard-networth'),
+    path('dashboard/simple-cash/', simple_cash, name='dashboard-simple-cash'),
     path('dashboard/simple-networth/', simple_networth, name='dashboard-simple-networth'),
     path('accounts/summary/', portfolio_summary, name='portfolio-summary'),
     path('budget/', views.BudgetDashboardView.as_view(), name='budget'),
