@@ -25,6 +25,7 @@ class AnnouncementButtonTests(E2ETestCase):
         page.wait_for_selector('#announcementModal.show')
 
     def gone(self, page):
+        page.wait_for_function("document.body !== null")                  # (the button may be taking the page to another one)
         page.wait_for_selector('#announcementModal', state='hidden')
         page.wait_for_function("document.querySelectorAll('.modal-backdrop').length === 0")
         self.assertFalse(page.evaluate("document.body.classList.contains('modal-open')"))
