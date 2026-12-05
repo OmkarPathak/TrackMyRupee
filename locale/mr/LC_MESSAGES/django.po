@@ -25636,3 +25636,18 @@ msgstr "तुमचा सोपा डॅशबोर्ड जतन के�
 
 msgid "Your latest transactions."
 msgstr "तुमचे अलीकडील व्यवहार."
+
+msgid "Account transfers"
+msgstr "खात्यांमधील हस्तांतरण"
+
+msgid "All transfers"
+msgstr "सर्व हस्तांतरण"
+
+msgid "Loan repayments"
+msgstr "कर्जफेड"
+
+msgid "invested"
+msgstr "गुंतवले"
+
+msgid "investments"
+msgstr "गुंतवणूक"
