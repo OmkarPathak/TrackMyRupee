@@ -109,7 +109,6 @@ class TransferChipTests(E2ETestCase):
         self.assertEqual(page.input_value('#id_date'), (timezone.localdate() - timedelta(days=1)).isoformat())
         page.click('[data-pair-from="%s"][data-pair-to="%s"]' % (self.hdfc.pk, self.fund.pk))
         page.click('#pastAmounts [data-past-amount="5000"]')
-        page.screenshot(path='/private/tmp/claude-501/-Users-omkarpathak-Documents-GITS-django-finance-tracker/46963ca9-01e6-4b20-87f8-24f64b6cc7b2/scratchpad/transfer_chips.png', full_page=True)
         before = Transfer.objects.count()
         page.click('#moveMoneySubmit')
         self.wait_until(lambda: Transfer.objects.count() == before + 1, 'the transfer was not saved')
