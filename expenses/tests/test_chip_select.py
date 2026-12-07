@@ -23,6 +23,12 @@ class WidgetTests(SimpleTestCase):
     def draw(self, value='B', **kw):
         return ChipSelect({'onchange': 'go()', 'id': 'id_x'}, choices=self.choices, **kw).render('x', value, {'id': 'id_x'})
 
+    def test_a_new_form_lights_the_option_a_browser_would_show(self):
+        html = ChipSelect(choices=[('A', 'Alpha'), ('B', 'Beta')]).render('x', None, {'id': 'id_x'})
+        self.assertRegex(html, r'tmr-chip active"[^>]*data-chip-value="A"')
+        blank = ChipSelect(choices=[('', '---'), ('A', 'Alpha')]).render('x', None, {'id': 'id_x'})
+        self.assertNotIn('active', blank)               # (an empty first option is what the browser shows: nothing is lit)
+
     def test_the_select_is_kept_whole(self):
         html = self.draw()
         select = select_of(html, 'x')

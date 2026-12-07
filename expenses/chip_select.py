@@ -36,6 +36,9 @@ class ChipSelect(forms.Select):
 
     def render(self, name, value, attrs=None, renderer=None):
         value = '' if value is None else str(value)
+        listed = [str(v) for v, _label in self.choices]
+        if listed and value not in listed:
+            value = listed[0]       # a browser shows the first option of a dropdown that has no value: light that chip too
         attrs = dict(attrs or {})
         select = super().render(name, value, dict(attrs, hidden='hidden', **{'class': 'd-none', 'data-chip-input': ''}), renderer)
         chips = self._chips(value)
