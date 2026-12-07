@@ -101,6 +101,7 @@ INCOME_SOURCE_ICONS = {
     'Rental Income': 'bi-house', 'Cashback & Rewards': 'bi-gift', 'Refund / Reimbursement': 'bi-arrow-counterclockwise', 'Other': 'bi-three-dots',
 }
 LOAN_TYPE_ICONS = {'HOME': 'bi-house', 'CAR': 'bi-car-front', 'PERSONAL': 'bi-person', 'EDUCATION': 'bi-mortarboard', 'BUSINESS': 'bi-shop', 'OTHER': 'bi-three-dots'}
+PAYMENT_METHOD_ICONS = {'Cash': 'bi-cash-stack', 'Credit Card': 'bi-credit-card', 'Debit Card': 'bi-card-checklist', 'UPI': 'bi-qr-code-scan', 'NetBanking': 'bi-bank'}
 RECURRING_TYPE_ICONS = {'EXPENSE': 'bi-cart', 'INCOME': 'bi-wallet2', 'TRANSFER': 'bi-arrow-left-right', 'LOAN': 'bi-bank', 'CAPITAL': 'bi-bag-check', 'INSURANCE_PREMIUM': 'bi-shield-check'}
 
 
@@ -512,7 +513,7 @@ class RecurringTransactionForm(SearchableSelectFormMixin, forms.ModelForm):
             'is_last_working_day': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),
             'is_active': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-            'payment_method': forms.Select(attrs={'class': 'form-select'}),
+            'payment_method': ChipSelect(icons=PAYMENT_METHOD_ICONS),
             'capital_subtype': forms.Select(attrs={'class': 'form-select'}),
             'exclude_from_averages': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'exclude_from_budget': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
@@ -1167,7 +1168,7 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
         ],
         required=False,
         label=_('Compounding Frequency'),
-        widget=forms.Select(attrs={'class': 'form-select'}),
+        widget=ChipSelect(),
     )
     deposit_maturity_date = forms.DateField(
         required=False,
@@ -1332,7 +1333,7 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
             'linked_physical_asset': forms.Select(attrs={'class': 'form-select'}),
             'show_accrued_balance': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'record_maturity_income': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-            'deposit_payout': forms.Select(attrs={'class': 'form-select'}),
+            'deposit_payout': ChipSelect(blank=True),
             'credit_limit': MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}),
             'credit_card_billing_day': forms.NumberInput(attrs={'class': 'form-control', 'step': '1', 'min': '1', 'max': '31'}),
             'credit_card_due_day': forms.NumberInput(attrs={'class': 'form-control', 'step': '1', 'min': '1', 'max': '31'}),
@@ -2280,7 +2281,7 @@ class CapitalEventForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.Mo
             'amount': PrimaryMoneyInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0.01'}),
             'currency': forms.Select(attrs={'class': 'form-select'}),
             'account': forms.Select(attrs={'class': 'form-select'}),
-            'subtype': forms.Select(attrs={'class': 'form-select', 'id': 'id_subtype'}),
+            'subtype': ChipSelect({'id': 'id_subtype'}, primary=('large_purchase', 'loan_down_payment', 'loan_prepayment', 'medical_lump_sum', 'gift_given')),
             'category': forms.Select(attrs={'class': 'form-select', 'id': 'id_category'}),
             'linked_loan': forms.Select(attrs={'class': 'form-select', 'id': 'id_linked_loan'}),
             'note': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),

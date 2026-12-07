@@ -10,7 +10,7 @@ from django.urls import reverse
 
 from expenses.chip_select import ChipSelect
 from expenses.forms import IncomeForm, LoanForm, RecurringTransactionForm
-from expenses.models import Account, Income, Loan, RecurringTransaction, UserProfile
+from expenses.models import Account, CapitalEvent, Expense, Income, Loan, RecurringTransaction, UserProfile
 
 
 def select_of(html, name):
@@ -84,6 +84,19 @@ class FormTests(TestCase):
         self.assertIn('onchange="toggleMonthlyOptions()"', select_of(recurring, 'frequency'))
         self.assertEqual(re.findall(r'<option value="([^"]+)"', select_of(recurring, 'frequency')),
                          [v for v, _ in RecurringTransaction.FREQUENCY_CHOICES])
+
+    def test_phase_three_fields_are_chips_over_the_same_selects(self):
+        big = self.page('capital-event-create')
+        self.assertIn('id="id_subtype"', select_of(big, 'subtype'))
+        self.assertEqual(re.findall(r'<option value="([^"]*)"', select_of(big, 'subtype')), [v for v, _ in CapitalEvent.SUBTYPE_CHOICES])
+        self.assertIn('data-chip-value="large_purchase"', big)
+        recurring = self.page('recurring-create')
+        self.assertEqual(re.findall(r'<option value="([^"]*)"', select_of(recurring, 'payment_method')), [v for v, _ in Expense.PAYMENT_OPTIONS])
+        self.assertNotIn('payment-method-item', recurring)
+        account = self.page('account-create')
+        for name in ('deposit_compounding', 'deposit_payout'):
+            self.assertIn('data-chip-input', select_of(account, name), name)
+        self.assertIn('data-chip-value=""', account)       # "at maturity" is an answer too, so the empty choice is a chip
 
     def test_an_income_saves_the_same_as_before(self):
         response = self.client.post(reverse('income-create'), {

@@ -12,7 +12,7 @@ from django.utils.translation import gettext_lazy as _
 
 
 class ChipSelect(forms.Select):
-    def __init__(self, attrs=None, choices=(), *, icons=None, primary=None, tiles=False):
+    def __init__(self, attrs=None, choices=(), *, icons=None, primary=None, tiles=False, blank=False):
         """``icons``: {choice value: Bootstrap Icons class}. ``primary``: the values shown as chips, in that order; the rest
         wait under a "More" chip (opened as it is when one of them is chosen). ``tiles``: square tiles (icon above the
         label) in one row that scrolls sideways, instead of chips that wrap."""
@@ -20,12 +20,13 @@ class ChipSelect(forms.Select):
         self.icons = icons or {}
         self.primary = list(primary) if primary else None
         self.tiles = tiles
+        self.blank = blank      # draw the empty choice as a chip too (when "nothing" is an answer, like "at maturity")
 
     def use_required_attribute(self, initial):
         return False        # the select is hidden, and a browser cannot focus a hidden field to say it is missing; the form checks it
 
     def _chips(self, value):
-        options = [(str(v), label) for v, label in self.choices if v not in (None, '')]
+        options = [(str(v), label) for v, label in self.choices if v is not None and (self.blank or v != '')]
         if self.primary:
             by_value = dict(options)
             options = [(v, by_value[v]) for v in self.primary if v in by_value] + [(v, l) for v, l in options if v not in self.primary]
@@ -39,7 +40,7 @@ class ChipSelect(forms.Select):
         select = super().render(name, value, dict(attrs, hidden='hidden', **{'class': 'd-none', 'data-chip-input': ''}), renderer)
         chips = self._chips(value)
         opened = any(c['extra'] and c['selected'] for c in chips)
-        stop = next((c['value'] for c in chips if c['selected']), None) or (chips[0]['value'] if chips else None)
+        stop = next((c['value'] for c in chips if c['selected']), chips[0]['value'] if chips else None)
 
         def chip(c):
             return format_html(
