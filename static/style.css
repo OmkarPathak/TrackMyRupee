@@ -3666,6 +3666,12 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
   background: rgba(15, 118, 87, 0.08);
   color: var(--color-success-text);
 }
+.tmr-chip-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.tmr-chip-select .tmr-chip { color: var(--bs-body-color); background: var(--bs-body-bg); font-weight: 500; font-family: inherit; line-height: 1.3; }
+.tmr-chip-select .tmr-chip.active { background: rgba(15, 118, 87, 0.08); color: var(--color-success-text); }
+[data-bs-theme="dark"] .tmr-chip-select .tmr-chip.active { background: rgba(93, 202, 165, 0.12); color: #5DCAA5; }
+.tmr-chip-select .tmr-chip:focus-visible { outline: 2px solid var(--color-secondary, #0F7657); outline-offset: 2px; }
+.tmr-chip-more { border-style: dashed; color: var(--bs-secondary-color); }
 .tmr-stage { border-radius: 18px !important; }
 .tmr-addon-fields {
   display: grid;

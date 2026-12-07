@@ -1,0 +1,111 @@
+"""Chips over a short list of choices: the <select> underneath is unchanged, so what a form sends, saves and validates is too."""
+import re
+from datetime import date
+from decimal import Decimal
+
+from django.contrib.auth.models import User
+from django.core.cache import cache
+from django.test import SimpleTestCase, TestCase
+from django.urls import reverse
+
+from expenses.chip_select import ChipSelect
+from expenses.forms import IncomeForm, LoanForm, RecurringTransactionForm
+from expenses.models import Account, Income, Loan, RecurringTransaction, UserProfile
+
+
+def select_of(html, name):
+    return re.search(r'<select[^>]*name="%s"[^>]*>.*?</select>' % name, html, re.S).group(0)
+
+
+class WidgetTests(SimpleTestCase):
+    choices = [('', '---'), ('A', 'Alpha'), ('B', 'Beta'), ('C', 'Gamma'), ('D', 'Delta')]
+
+    def draw(self, value='B', **kw):
+        return ChipSelect({'onchange': 'go()', 'id': 'id_x'}, choices=self.choices, **kw).render('x', value, {'id': 'id_x'})
+
+    def test_the_select_is_kept_whole(self):
+        html = self.draw()
+        select = select_of(html, 'x')
+        self.assertIn('id="id_x"', select)
+        self.assertIn('onchange="go()"', select)
+        self.assertEqual(re.findall(r'<option value="([^"]*)"', select), ['', 'A', 'B', 'C', 'D'])
+        self.assertIn('<option value="B" selected>', select)
+        self.assertIn('hidden', select)
+
+    def test_a_chip_per_choice_with_the_chosen_one_lit(self):
+        html = self.draw()
+        values = re.findall(r'data-chip-value="([^"]*)"', html)
+        self.assertEqual(values, ['A', 'B', 'C', 'D'])                  # (the blank choice is not a chip)
+        self.assertRegex(html, r'tmr-chip active" role="radio" aria-checked="true" tabindex="0" data-chip-value="B"')
+
+    def test_nothing_is_lit_for_no_value(self):
+        self.assertNotIn('tmr-chip active', self.draw(value=''))
+
+    def test_the_rest_wait_under_more(self):
+        html = self.draw(value='A', primary=('A', 'B'))
+        self.assertEqual(len(re.findall(r'd-none" role="radio"', html)), 2)       # C and D hidden
+        self.assertIn('data-chip-more', html)
+
+    def test_more_is_open_when_a_hidden_choice_is_chosen(self):
+        html = self.draw(value='D', primary=('A', 'B'))
+        self.assertEqual(len(re.findall(r'd-none" role="radio"', html)), 0)
+        self.assertIn('aria-expanded="true"', html)
+
+    def test_the_primary_order_is_kept(self):
+        html = self.draw(primary=('C', 'A'))
+        self.assertEqual(re.findall(r'data-chip-value="([^"]*)"', html), ['C', 'A', 'B', 'D'])
+
+    def test_it_does_not_ask_the_browser_to_require_a_hidden_field(self):
+        self.assertNotIn('required', select_of(self.draw(), 'x'))
+
+
+class FormTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user('chipper', password='pw')
+        UserProfile.objects.filter(user=self.user).update(tier='PRO', currency='₹', has_seen_tutorial=True, consent_granted=True)
+        self.user = User.objects.get(pk=self.user.pk)
+        self.client.force_login(self.user)
+        self.account = Account.objects.create(user=self.user, name='HDFC', account_type='SAVINGS_ACCOUNT', balance=Decimal('1000'), currency='₹')
+
+    def page(self, name, *args):
+        return self.client.get(reverse(name, args=args)).content.decode()
+
+    def test_the_forms_use_chips_and_keep_every_select(self):
+        income = self.page('income-create')
+        self.assertIn('data-chip-select', income)
+        self.assertEqual([v.replace('&amp;', '&') for v in re.findall(r'<option value="([^"]+)"', select_of(income, 'source_type'))],
+                         [v for v, _ in Income.SOURCE_TYPE_CHOICES])
+        self.assertIn('id="id_source_type"', income)
+        loan = self.page('loan-create')
+        self.assertEqual(re.findall(r'<option value="([^"]+)"', select_of(loan, 'loan_type')), [v for v, _ in Loan._meta.get_field('loan_type').choices])
+        recurring = self.page('recurring-create')
+        self.assertIn('onchange="toggleFields()"', select_of(recurring, 'transaction_type'))
+        self.assertIn('onchange="toggleMonthlyOptions()"', select_of(recurring, 'frequency'))
+        self.assertEqual(re.findall(r'<option value="([^"]+)"', select_of(recurring, 'frequency')),
+                         [v for v, _ in RecurringTransaction.FREQUENCY_CHOICES])
+
+    def test_an_income_saves_the_same_as_before(self):
+        response = self.client.post(reverse('income-create'), {
+            'date': '2026-12-01', 'amount': '500', 'currency': '₹', 'account': self.account.pk, 'source_type': 'Freelance / Consulting',
+            'description': 'a job'})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Income.objects.get().source_type, 'Freelance / Consulting')
+
+    def test_a_missing_choice_is_still_refused_by_the_form(self):
+        form = IncomeForm(data={'date': '2026-12-01', 'amount': '5', 'currency': '₹', 'account': self.account.pk}, user=self.user)
+        self.assertFalse(form.is_valid())
+        self.assertIn('source_type', form.errors)
+
+    def test_a_choice_that_is_not_offered_is_still_refused(self):
+        form = LoanForm(data={'name': 'L', 'loan_type': 'YACHT', 'initial_principal': '1', 'duration_months': '12', 'start_date': '2026-12-01',
+                              'currency': '₹', 'interest_rate': '8'}, user=self.user)
+        self.assertFalse(form.is_valid())
+        self.assertIn('loan_type', form.errors)
+
+    def test_an_edit_shows_the_saved_choice(self):
+        income = Income.objects.create(user=self.user, account=self.account, date=date(2026, 12, 1), amount=Decimal('5'), base_amount=Decimal('5'),
+                                       currency='₹', source_type='Rental Income', source='Rental Income')
+        html = self.page('income-edit', income.pk)
+        self.assertRegex(html, r'tmr-chip active" role="radio" aria-checked="true" tabindex="0" data-chip-value="Rental Income"')
+        self.assertIn('<option value="Rental Income" selected>', select_of(html, 'source_type'))
