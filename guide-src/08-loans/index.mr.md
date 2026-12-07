@@ -38,6 +38,9 @@ description: "TrackMyRupee मध्ये कर्जाची परतफे
 
 ---
 
+!!! tip "कर्जाचा प्रकार"
+    **Loan Type** प्रत्येकासाठी आयकॉन असलेल्या चिपची रांग आहे (Home, Car, Personal, Education, Business, Other): एकावर टॅप करा.
+
 ## 3. कर्जाचे हप्ते कसे नोंदवले जातात?
 
 कर्जाचे हप्ते **Add → Add Subscription** द्वारे आवर्ती व्यवहार म्हणून सेट केले जातात. फॉर्ममध्ये **Transaction Type** मध्ये `Loan Repayment` निवडा आणि ते कर्जाशी जोडा.

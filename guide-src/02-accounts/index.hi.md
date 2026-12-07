@@ -42,6 +42,9 @@ description: "TrackMyRupee में अकाउंट के प्रका�
 
 ---
 
+!!! tip "जमा की शर्तें"
+    फ़िक्स्ड डिपॉज़िट पर **Compounding Frequency** (Simple, Quarterly, Monthly, Annual) और **Interest paid** (At maturity, हर महीने, हर 3 महीने, हर साल) चिप की पंक्तियां हैं। **At maturity** का अर्थ है कि ब्याज बाहर नहीं दिया जाता, जमा में जुड़ जाता है।
+
 ## 3. खाता प्रकार संदर्भ
 
 | प्रकार | उपयोग |

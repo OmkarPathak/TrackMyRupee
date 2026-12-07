@@ -20,6 +20,7 @@ from django_recaptcha.widgets import ReCaptchaV3
 from finance_tracker.plans import get_limit
 
 from .account_valuation import get_baseline, get_current
+from .chip_select import ChipSelect, DateChipInput
 from .form_defaults import default_account, default_payer_account, last_used_account, most_used_account, only_choice
 from .investing import is_investment_type
 from .models import (
@@ -95,6 +96,15 @@ class PrimaryMoneyInput(MoneyInput):
     primary = True
 
 
+INCOME_SOURCE_ICONS = {
+    'Salary': 'bi-briefcase', 'Freelance / Consulting': 'bi-laptop', 'Business': 'bi-shop', 'Investment Returns': 'bi-graph-up-arrow',
+    'Rental Income': 'bi-house', 'Cashback & Rewards': 'bi-gift', 'Refund / Reimbursement': 'bi-arrow-counterclockwise', 'Other': 'bi-three-dots',
+}
+LOAN_TYPE_ICONS = {'HOME': 'bi-house', 'CAR': 'bi-car-front', 'PERSONAL': 'bi-person', 'EDUCATION': 'bi-mortarboard', 'BUSINESS': 'bi-shop', 'OTHER': 'bi-three-dots'}
+PAYMENT_METHOD_ICONS = {'Cash': 'bi-cash-stack', 'Credit Card': 'bi-credit-card', 'Debit Card': 'bi-card-checklist', 'UPI': 'bi-qr-code-scan', 'NetBanking': 'bi-bank'}
+RECURRING_TYPE_ICONS = {'EXPENSE': 'bi-cart', 'INCOME': 'bi-wallet2', 'TRANSFER': 'bi-arrow-left-right', 'LOAN': 'bi-bank', 'CAPITAL': 'bi-bag-check', 'INSURANCE_PREMIUM': 'bi-shield-check'}
+
+
 class SearchableSelectFormMixin:
     """Mixin to automatically ensure all single-select fields have the 'searchable-select' CSS class.
 
@@ -107,7 +117,7 @@ class SearchableSelectFormMixin:
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
-            if isinstance(field.widget, forms.Select) and not isinstance(field.widget, (forms.SelectMultiple, forms.CheckboxSelectMultiple)):
+            if isinstance(field.widget, forms.Select) and not isinstance(field.widget, (forms.SelectMultiple, forms.CheckboxSelectMultiple, ChipSelect)):
                 css_class = field.widget.attrs.get('class', '')
                 if 'searchable-select' not in css_class and 'django-multi-select' not in css_class:
                     field.widget.attrs['class'] = f"{css_class} searchable-select".strip()
@@ -294,12 +304,11 @@ class IncomeForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.ModelFor
         fields = ['date', 'amount', 'currency', 'account', 'source_type', 'refund_for_capital_event',
                   'refund_for_expense', 'description', 'client_dedup_key']
         widgets = {
-            'date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
-            # (keep-col: the amount stays half width, with the source type beside it)
+            'date': DateChipInput(),
             'amount': PrimaryMoneyInput(attrs={'class': 'form-control', 'step': '0.01', 'data-money-keep-col': ''}),
             'currency': forms.Select(attrs={'class': 'form-select'}),
             'account': forms.Select(attrs={'class': 'form-select searchable-select'}),
-            'source_type': forms.Select(attrs={'class': 'form-select'}),
+            'source_type': ChipSelect(icons=INCOME_SOURCE_ICONS),
             # (both links are chosen with the one search box on the page, which fills these in)
             'refund_for_capital_event': forms.HiddenInput(),
             'refund_for_expense': forms.HiddenInput(),
@@ -487,7 +496,7 @@ class RecurringTransactionForm(SearchableSelectFormMixin, forms.ModelForm):
                   'description', 'is_active', 'payment_method',
                   'capital_subtype', 'exclude_from_averages', 'exclude_from_budget', 'include_in_net_worth']
         widgets = {
-            'transaction_type': forms.Select(attrs={'class': 'form-select', 'onchange': 'toggleFields()'}),
+            'transaction_type': ChipSelect({'onchange': 'toggleFields()'}, icons=RECURRING_TYPE_ICONS),
             'amount': PrimaryMoneyInput(attrs={'class': 'form-control', 'step': '0.01'}),
             'currency': forms.Select(attrs={'class': 'form-select'}),
             'account': forms.Select(attrs={'class': 'form-select searchable-select'}),
@@ -497,14 +506,14 @@ class RecurringTransactionForm(SearchableSelectFormMixin, forms.ModelForm):
             'source': forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('e.g. Salary, Rent')}),
             'from_account': forms.Select(attrs={'class': 'form-select searchable-select'}),
             'to_account': forms.Select(attrs={'class': 'form-select searchable-select'}),
-            'frequency': forms.Select(attrs={'class': 'form-select', 'onchange': 'toggleMonthlyOptions()'}),
+            'frequency': ChipSelect({'onchange': 'toggleMonthlyOptions()'}, primary=('WEEKLY', 'MONTHLY', 'QUARTERLY', 'YEARLY')),
             'start_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
             'end_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
             'is_last_day_of_month': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'is_last_working_day': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),
             'is_active': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-            'payment_method': forms.Select(attrs={'class': 'form-select'}),
+            'payment_method': ChipSelect(icons=PAYMENT_METHOD_ICONS),
             'capital_subtype': forms.Select(attrs={'class': 'form-select'}),
             'exclude_from_averages': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'exclude_from_budget': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
@@ -1035,7 +1044,7 @@ class GoalContributionForm(AccountRequiredMixin, SearchableSelectFormMixin, form
         widgets = {
             'account': forms.Select(attrs={'class': 'form-select searchable-select'}),
             'amount': MoneyInput(attrs={'class': 'form-control', 'step': '0.01', 'placeholder': _('Amount')}),
-            'date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+            'date': DateChipInput(),
         }
     
     def __init__(self, *args, **kwargs):
@@ -1159,7 +1168,7 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
         ],
         required=False,
         label=_('Compounding Frequency'),
-        widget=forms.Select(attrs={'class': 'form-select'}),
+        widget=ChipSelect(),
     )
     deposit_maturity_date = forms.DateField(
         required=False,
@@ -1324,7 +1333,7 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
             'linked_physical_asset': forms.Select(attrs={'class': 'form-select'}),
             'show_accrued_balance': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'record_maturity_income': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-            'deposit_payout': forms.Select(attrs={'class': 'form-select'}),
+            'deposit_payout': ChipSelect(blank=True),
             'credit_limit': MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}),
             'credit_card_billing_day': forms.NumberInput(attrs={'class': 'form-control', 'step': '1', 'min': '1', 'max': '31'}),
             'credit_card_due_day': forms.NumberInput(attrs={'class': 'form-control', 'step': '1', 'min': '1', 'max': '31'}),
@@ -1802,7 +1811,7 @@ class TransferForm(SearchableSelectFormMixin, forms.ModelForm):
         model = Transfer
         fields = ['date', 'amount', 'from_account', 'to_account', 'description', 'client_dedup_key']
         widgets = {
-            'date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+            'date': DateChipInput(),
             # (a transfer is in the currency of its From account, so the currency segment follows that account)
             'amount': PrimaryMoneyInput(attrs={'class': 'form-control', 'step': '0.01',
                                                'data-money-currency-from': '#id_from_account'}),
@@ -1900,7 +1909,7 @@ class LoanForm(SearchableSelectFormMixin, forms.ModelForm):
         fields = ['name', 'loan_type', 'initial_principal', 'duration_months', 'start_date', 'currency']
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('e.g. Home Loan')}),
-            'loan_type': forms.Select(attrs={'class': 'form-select'}),
+            'loan_type': ChipSelect(icons=LOAN_TYPE_ICONS),
             'initial_principal': PrimaryMoneyInput(attrs={'class': 'form-control', 'step': '0.01'}),
             'duration_months': forms.NumberInput(attrs={'class': 'form-control'}),
             'start_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
@@ -2268,11 +2277,11 @@ class CapitalEventForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.Mo
             'exclude_from_averages', 'exclude_from_budget', 'include_in_net_worth',
         ]
         widgets = {
-            'date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+            'date': DateChipInput(),
             'amount': PrimaryMoneyInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0.01'}),
             'currency': forms.Select(attrs={'class': 'form-select'}),
             'account': forms.Select(attrs={'class': 'form-select'}),
-            'subtype': forms.Select(attrs={'class': 'form-select', 'id': 'id_subtype'}),
+            'subtype': ChipSelect({'id': 'id_subtype'}, primary=('large_purchase', 'loan_down_payment', 'loan_prepayment', 'medical_lump_sum', 'gift_given')),
             'category': forms.Select(attrs={'class': 'form-select', 'id': 'id_category'}),
             'linked_loan': forms.Select(attrs={'class': 'form-select', 'id': 'id_linked_loan'}),
             'note': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),

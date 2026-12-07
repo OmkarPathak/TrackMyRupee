@@ -80,6 +80,9 @@ Click **Save Subscription** when done.
 
 ---
 
+!!! tip "Chips instead of dropdowns"
+    **Transaction Type**, **Frequency** and **Payment Source Method** are rows of chips: tap one. For **Frequency**, **Weekly, Monthly, Quarterly** and **Yearly** are shown and **More** opens the rest. Picking a type still shows or hides the same fields as before.
+
 ## 3. How Auto-Posting Works
 
 On each scheduled date, the recurring engine automatically creates a new entry. You do not need to log it manually. The entry appears in your Transactions list, Expenses or Income list, and the relevant Budget bar, and your account balance moves just as if you had added it yourself. Posted entries are labelled with **(Recurring)** after the description.

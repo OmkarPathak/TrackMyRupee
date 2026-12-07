@@ -1,0 +1,45 @@
+{
+  "$schema": "https://fundingjson.org/schema/v1.1.0.json",
+  "version": "v1.1.0",
+  "entity": {
+    "type": "individual",
+    "role": "owner",
+    "name": "Omkar Pathak",
+    "email": "support@trackmyrupee.com",
+    "description": "Independent developer in India. I build and maintain TrackMyRupee on my own.",
+    "webpageUrl": { "url": "https://trackmyrupee.com" }
+  },
+  "projects": [
+    {
+      "guid": "trackmyrupee",
+      "name": "TrackMyRupee",
+      "description": "An open-source, privacy-first personal finance tracker built for Indian money. No bank scraping, no ads, no selling of data: you enter transactions on purpose, which is what makes you aware of where your money goes. It handles accounts, expenses and income, budgets, transfers, loans and EMIs, FDs and RDs, mutual funds and SIPs, goals, net worth and available cash, with Hindi and Marathi translations. It can be self-hosted.",
+      "webpageUrl": { "url": "https://trackmyrupee.com" },
+      "repositoryUrl": { "url": "https://github.com/OmkarPathak/TrackMyRupee" },
+      "licenses": ["spdx:AGPL-3.0"],
+      "tags": ["finance", "personal-finance", "privacy", "self-hosted", "django", "python", "india"]
+    }
+  ],
+  "funding": {
+    "channels": [
+      {
+        "guid": "github-sponsors",
+        "type": "payment-provider",
+        "address": "https://github.com/sponsors/omkarpathak",
+        "description": "GitHub Sponsors"
+      }
+    ],
+    "plans": [
+      {
+        "guid": "sustain-trackmyrupee",
+        "status": "active",
+        "name": "Keep TrackMyRupee going for a year",
+        "description": "Time to maintain and improve the project full-time: new features, security updates, translations, documentation and hosting.",
+        "amount": 10000,
+        "currency": "USD",
+        "frequency": "yearly",
+        "channels": ["github-sponsors"]
+      }
+    ]
+  }
+}

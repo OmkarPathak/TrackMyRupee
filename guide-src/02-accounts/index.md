@@ -60,6 +60,9 @@ Account names must be unique among your active accounts (capital letters do not 
 !!! info "Balances are stored in the account's currency"
     An expense or income in another currency is converted into the account's currency when it is posted. Because of that, the **currency of an account is locked** as soon as it has any transaction (expense, income, transfer, goal contribution, loan repayment or big purchase). Change it only while the account is unused. If you later edit or delete such a transaction, the account gets back exactly the amount it took or gave at the time, even if the exchange rate has moved since.
 
+!!! tip "Deposit terms"
+    On a Fixed Deposit, **Compounding Frequency** (Simple, Quarterly, Monthly, Annual) and **Interest paid** (At maturity, every month, every 3 months, every year) are rows of chips. **At maturity** means the interest is added to the deposit instead of being paid out.
+
 ## 3. Account Types Reference
 
 | Type | Use for |

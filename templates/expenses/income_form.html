@@ -25,7 +25,7 @@
 
                     <div class="row g-3">
                         <!-- Row 1: Date and Account -->
-                        <div class="col-6 mb-3">
+                        <div class="col-12 mb-3">
                             <label for="{{ form.date.id_for_label }}" class="form-label small text-muted fw-bold">{{ form.date.label }}</label>
                             {{ form.date }}
                             {% if form.date.errors %}
@@ -45,7 +45,7 @@
                         </div>
 
                         <!-- Row 2: Amount (the currency joins it) -->
-                        <div class="col-12 col-md-6 mb-3">
+                        <div class="col-6 mb-3">
                             <label for="{{ form.amount.id_for_label }}" class="form-label small text-muted fw-bold">{{ form.amount.label }}</label>
                             {{ form.amount }}
                             {% if form.amount.errors %}
@@ -54,8 +54,8 @@
                                 </div>
                             {% endif %}
                         </div>
-                        <!-- Row 2: Source Type, beside the amount -->
-                        <div class="col-12 col-md-6 mb-3">
+                        <!-- Row 2: Source Type, as chips (they need the full width) -->
+                        <div class="col-12 mb-3">
                             <label for="{{ form.source_type.id_for_label }}" class="form-label small text-muted fw-bold">{{ form.source_type.label }}</label>
                             {{ form.source_type }}
                             {% if form.source_type.errors %}

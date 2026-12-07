@@ -66,6 +66,9 @@ Click **Save** when done.
 
 ---
 
+!!! tip "Tap, don't type"
+    The **Date** shows three chips, the same as the New Expense form: **Today**, **Yesterday** and **Pick date**. Tap **Pick date** to open the calendar; the chip then shows the date you chose. **Source Type** is a row of chips too: tap one (**Other** is at the end of the row). The fields underneath are the same as before.
+
 ## 4. Refunds and Reimbursements: Link Them to What They Paid Back
 
 Say you paid Rs. 20,000 for a trip stay for four friends, and they sent you back Rs. 15,000. Your real cost was Rs. 5,000. If you simply log the Rs. 15,000 as income, your income looks higher than it was and the Rs. 20,000 still sits in your spending as if it were all yours.

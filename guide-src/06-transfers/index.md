@@ -56,6 +56,9 @@ When the **To Account** is a Mutual Fund, Demat, ETF, SGB, ULIP or Gold account,
 
 ---
 
+!!! tip "Shortcuts on the form"
+    The **Date** is three chips (**Today**, **Yesterday**, **Pick date**), as on the New Expense form. Above **From Account**, **Recent** lists the pairs of accounts you move money between most often: tap one to fill both accounts. Under **To Account**, **Often to** offers the accounts you send money to most; under **Amount**, **Amounts used before** offers the amounts you have moved between the two accounts you picked. Each shortcut only fills in the same fields you would, so you can still change anything before you save. In **Allocate to funds**, the cut-off question is two chips: **Before the cut-off** and **After the cut-off**.
+
 ## 4. What Happens After a Transfer
 
 The transfer debits the **From Account** and credits the **To Account** immediately. Both account balances update the moment you click Execute Transfer.
