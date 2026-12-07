@@ -308,11 +308,11 @@ class IncomeForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.ModelFor
             'amount': PrimaryMoneyInput(attrs={'class': 'form-control', 'step': '0.01', 'data-money-keep-col': ''}),
             'currency': forms.Select(attrs={'class': 'form-select'}),
             'account': forms.Select(attrs={'class': 'form-select searchable-select'}),
-            'source_type': ChipSelect(icons=INCOME_SOURCE_ICONS),
+            'source_type': ChipSelect(icons=INCOME_SOURCE_ICONS, primary=('Salary', 'Freelance / Consulting', 'Business', 'Other')),
             # (both links are chosen with the one search box on the page, which fills these in)
             'refund_for_capital_event': forms.HiddenInput(),
             'refund_for_expense': forms.HiddenInput(),
-            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 2, 'placeholder': _('e.g. Salary from company, Freelance project details')}),
+            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 1, 'placeholder': _('e.g. Salary from company, Freelance project details')}),
             'client_dedup_key': forms.HiddenInput(),
         }
     

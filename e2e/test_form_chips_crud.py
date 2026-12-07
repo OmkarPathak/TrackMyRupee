@@ -199,7 +199,7 @@ class BigPurchaseTests(Fixture):
         self.assertEqual(made.date, self.today - timedelta(days=1))
         self.open(page, reverse('capital-event-edit', kwargs={'pk': ident(made)}))
         self.assertTrue(page.locator('[data-chip-value="large_purchase"].active').is_visible())
-        page.click('[data-chip-more]')
+        page.click('[data-chip-more]') if page.locator('[data-chip-more]:visible').count() else None
         page.click('[data-chip-value="investment_lump_sum"]')
         submit(page)
         self.wait_until(lambda: CapitalEvent.objects.filter(pk=made.pk, subtype='investment_lump_sum').exists(), 'edit not saved')

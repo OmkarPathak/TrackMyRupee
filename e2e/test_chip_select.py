@@ -17,6 +17,7 @@ class ChipTests(E2ETestCase):
         self.assertEqual(page.input_value('#id_source_type'), 'Freelance / Consulting')
         self.assertTrue(page.locator('[data-chip-value="Freelance / Consulting"].active').is_visible())
         self.assertFalse(page.locator('#refund-for-container').is_visible())
+        page.click('[data-chip-more]') if page.locator('[data-chip-more]:visible').count() else None
         page.click('[data-chip-value="Refund / Reimbursement"]')
         self.assertEqual(page.input_value('#id_source_type'), 'Refund / Reimbursement')
         self.assertTrue(page.locator('#refund-for-container').is_visible())          # (the page's own script heard the change)
@@ -26,6 +27,7 @@ class ChipTests(E2ETestCase):
         page = self.new_page(self.user)
         self.open(page, reverse('income-create'))
         page.fill('#id_amount', '1200')
+        page.click('[data-chip-more]') if page.locator('[data-chip-more]:visible').count() else None
         page.click('[data-chip-value="Rental Income"]')
         page.locator('form button[type="submit"]:visible').first.click()
         self.wait_until(lambda: Income.objects.filter(user=self.user, source_type='Rental Income').exists(), 'the income was not saved')
@@ -39,7 +41,7 @@ class ChipTests(E2ETestCase):
         page.click('[data-chip-value="EXPENSE"]')
         self.assertEqual(page.evaluate("document.getElementById('sourceGroup').style.display"), 'none')
         page.evaluate("document.getElementById('step1Content').classList.add('d-none'); document.getElementById('step2Content').classList.remove('d-none')")   # (the frequency is on step 2)
-        page.click('[data-chip-more]')
+        page.click('[data-chip-more]') if page.locator('[data-chip-more]:visible').count() else None
         page.click('[data-chip-value="BIWEEKLY"]')
         self.assertEqual(page.input_value('#id_frequency'), 'BIWEEKLY')
         page.click('[data-chip-value="MONTHLY"]')

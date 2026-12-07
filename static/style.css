@@ -3673,6 +3673,8 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
 .tmr-date-chips .tmr-flow-cat:focus-within, .tmr-date-chips button.tmr-flow-cat:focus-visible { outline: 2px solid var(--color-success, #0F7657); outline-offset: 2px; }
 /* every chip in a form looks like the New Expense form's (.tmr-flow-cat): gray pill, solid green when chosen */
 .tmr-chip-select .tmr-chip { padding: 0.35rem 1.1rem; font-size: 0.85rem; font-weight: 600; font-family: inherit; line-height: 1.3; border: 1px solid rgba(0, 0, 0, 0.06); background: var(--bs-tertiary-bg); color: var(--bs-secondary-color); transition: all 0.2s ease; }
+/* a long label (an account pair, a name) wraps inside the chip instead of running past the form */
+.tmr-chip-select .tmr-chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; }
 .tmr-chip-select .tmr-chip:hover { background: var(--bs-secondary-bg); color: var(--bs-body-color); }
 .tmr-chip-select .tmr-chip.active { background: var(--color-secondary, #0F7657); border-color: var(--color-secondary, #0F7657) !important; color: #fff; box-shadow: 0 2px 6px rgba(15, 118, 87, 0.25); }
 [data-bs-theme="dark"] .tmr-chip-select .tmr-chip { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.08); }
@@ -3685,6 +3687,11 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
 .tmr-chip--tile > i { font-size: 1.4rem; line-height: 1; color: var(--bs-secondary-color); }
 .tmr-chip--tile.active > i { color: inherit; }
 .tmr-chip-select .tmr-chip-more { border-style: dashed; }
+/* on a wide screen every choice fits, so there is no "More": all the chips show (on a phone the rest wait under it) */
+@media (min-width: 768px) {
+  .tmr-chip-select .tmr-chip[data-chip-extra].d-none { display: inline-flex !important; }
+  .tmr-chip-select .tmr-chip-more { display: none !important; }
+}
 .tmr-stage { border-radius: 18px !important; }
 .tmr-addon-fields {
   display: grid;
