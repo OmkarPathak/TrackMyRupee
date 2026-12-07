@@ -38,6 +38,9 @@ description: "TrackMyRupee में लोन की चुकौती, बक
 
 ---
 
+!!! tip "ऋण का प्रकार"
+    **Loan Type** हर एक के आइकन वाले चिप की पंक्ति है (Home, Car, Personal, Education, Business, Other): एक पर टैप करें।
+
 ## 3. पुनर्भुगतान कैसे लॉग किए जाते हैं
 
 ऋण पुनर्भुगतान **Add → Add Subscription** के माध्यम से आवर्ती लेनदेन के रूप में सेट किए जाते हैं। सदस्यता फॉर्म में, **Transaction Type** को `Loan Repayment` पर सेट करें और इसे संबंधित ऋण से जोड़ें।

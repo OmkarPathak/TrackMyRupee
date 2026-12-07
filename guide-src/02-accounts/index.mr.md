@@ -42,6 +42,9 @@ description: "TrackMyRupee मध्ये अकाउंटचे प्रक
 
 ---
 
+!!! tip "ठेवीच्या अटी"
+    फिक्स्ड डिपॉझिटवर **Compounding Frequency** (Simple, Quarterly, Monthly, Annual) आणि **Interest paid** (At maturity, दर महिन्याला, दर 3 महिन्यांनी, दरवर्षी) या चिपच्या रांगा आहेत. **At maturity** म्हणजे व्याज बाहेर दिले जात नाही, ठेवीत जोडले जाते.
+
 ## 3. खाते प्रकार संदर्भ
 
 | प्रकार | कशासाठी वापरावे |

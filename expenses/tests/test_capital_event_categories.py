@@ -220,9 +220,12 @@ class PlaceholderAndLayoutTests(Base):
         self.assertIn('searchable-select-clear', html)
         self.assertIn("(placeholder || opt.text.trim() === '---------')", html)
 
-    def test_subtype_category_and_account_share_one_row(self):
+    def test_subtype_chips_have_a_row_and_category_and_account_share_the_next(self):
         html = self.client.get(reverse('capital-event-create')).content.decode()
-        row = html[html.index('Row 2: Subtype + Category + Account'):html.index('Loan link (shown only')]
-        self.assertEqual(row.count('col-md-4'), 3)
-        for field in ('id_subtype', 'id_category', 'id_account'):
+        subtype = html[html.index('Row 2: Subtype'):html.index('Row 3: Category + Account')]
+        self.assertIn('id_subtype', subtype)
+        self.assertIn('col-12', subtype)
+        row = html[html.index('Row 3: Category + Account'):html.index('Loan link (shown only')]
+        self.assertEqual(row.count('col-md-6'), 2)
+        for field in ('id_category', 'id_account'):
             self.assertIn(field, row)

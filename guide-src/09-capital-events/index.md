@@ -68,6 +68,9 @@ Complete the following fields:
 
 Click **Save** when done.
 
+!!! tip "Chips"
+    The **Date** is three chips (**Today**, **Yesterday**, **Pick date**), and the **Subtype** is a row of chips: the five most common ones are shown, and **More** opens the rest. Choosing **Loan Down Payment** or **Loan Prepayment** shows the **Linked Loan** field, as before.
+
 ### Categories and your year-end audit
 
 A big purchase never appears in your everyday expense list, so a total "by category" for the year would normally leave out your biggest purchases. The optional **Category** fixes that:

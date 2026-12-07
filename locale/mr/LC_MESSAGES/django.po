@@ -25666,3 +25666,15 @@ msgid "in %(n)s cash or bank account"
 msgid_plural "in %(n)s cash and bank accounts"
 msgstr[0] "तुमच्या %(n)s रोख किंवा बँक खात्यात"
 msgstr[1] "तुमच्या %(n)s रोख आणि बँक खात्यांमध्ये"
+
+msgid "Before the cut-off"
+msgstr "कट-ऑफपूर्वी"
+
+msgid "Amounts used before"
+msgstr "आधी वापरलेल्या रकमा"
+
+msgid "Often to"
+msgstr "वारंवार येथे"
+
+msgid "Recent transfers"
+msgstr "अलीकडील हस्तांतरणे"

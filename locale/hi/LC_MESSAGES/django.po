@@ -25603,3 +25603,15 @@ msgid "in %(n)s cash or bank account"
 msgid_plural "in %(n)s cash and bank accounts"
 msgstr[0] "आपके %(n)s नकद या बैंक खाते में"
 msgstr[1] "आपके %(n)s नकद और बैंक खातों में"
+
+msgid "Before the cut-off"
+msgstr "कट-ऑफ से पहले"
+
+msgid "Amounts used before"
+msgstr "पहले इस्तेमाल की गई रकम"
+
+msgid "Often to"
+msgstr "अक्सर इन्हें"
+
+msgid "Recent transfers"
+msgstr "हाल के ट्रांसफ़र"

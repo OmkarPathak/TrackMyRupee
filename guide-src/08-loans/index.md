@@ -54,6 +54,9 @@ You can also try the numbers first with the free [EMI calculator](https://trackm
 
 ---
 
+!!! tip "Loan type"
+    **Loan Type** is a row of chips with an icon each (Home, Car, Personal, Education, Business, Other): tap one.
+
 ## 3. How Repayments Are Logged
 
 There are two ways, and you can mix them.

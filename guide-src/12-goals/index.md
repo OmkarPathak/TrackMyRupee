@@ -57,6 +57,9 @@ You can **edit** a contribution (the account and goal balances move by the diffe
 
 ---
 
+!!! tip "Date chips"
+    When you add or edit a contribution, the **Date** is three chips: **Today**, **Yesterday** and **Pick date**.
+
 ## 4. Reading the Goal
 
 Each goal shows:
