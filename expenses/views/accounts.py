@@ -1087,6 +1087,12 @@ class TransferCreateView(TransferAllocationMixin, LoginRequiredMixin, CreateView
             return redirect('home')
         return super().dispatch(request, *args, **kwargs)
 
+    def get_context_data(self, **kwargs):
+        from ..transfer_shortcuts import transfer_shortcuts
+        ctx = super().get_context_data(**kwargs)
+        ctx['transfer_shortcuts'] = transfer_shortcuts(self.request.user, ctx['form'])
+        return ctx
+
     def get_initial(self):
         initial = super().get_initial()
         from_account_val = self.request.GET.get('from_account')

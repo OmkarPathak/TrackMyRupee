@@ -20,7 +20,7 @@ from django_recaptcha.widgets import ReCaptchaV3
 from finance_tracker.plans import get_limit
 
 from .account_valuation import get_baseline, get_current
-from .chip_select import ChipSelect
+from .chip_select import ChipSelect, DateChipInput
 from .form_defaults import default_account, default_payer_account, last_used_account, most_used_account, only_choice
 from .investing import is_investment_type
 from .models import (
@@ -303,8 +303,8 @@ class IncomeForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.ModelFor
         fields = ['date', 'amount', 'currency', 'account', 'source_type', 'refund_for_capital_event',
                   'refund_for_expense', 'description', 'client_dedup_key']
         widgets = {
-            'date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
-            'amount': PrimaryMoneyInput(attrs={'class': 'form-control', 'step': '0.01'}),
+            'date': DateChipInput(),
+            'amount': PrimaryMoneyInput(attrs={'class': 'form-control', 'step': '0.01', 'data-money-keep-col': ''}),
             'currency': forms.Select(attrs={'class': 'form-select'}),
             'account': forms.Select(attrs={'class': 'form-select searchable-select'}),
             'source_type': ChipSelect(icons=INCOME_SOURCE_ICONS),
@@ -1043,7 +1043,7 @@ class GoalContributionForm(AccountRequiredMixin, SearchableSelectFormMixin, form
         widgets = {
             'account': forms.Select(attrs={'class': 'form-select searchable-select'}),
             'amount': MoneyInput(attrs={'class': 'form-control', 'step': '0.01', 'placeholder': _('Amount')}),
-            'date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+            'date': DateChipInput(),
         }
     
     def __init__(self, *args, **kwargs):
@@ -1810,7 +1810,7 @@ class TransferForm(SearchableSelectFormMixin, forms.ModelForm):
         model = Transfer
         fields = ['date', 'amount', 'from_account', 'to_account', 'description', 'client_dedup_key']
         widgets = {
-            'date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+            'date': DateChipInput(),
             # (a transfer is in the currency of its From account, so the currency segment follows that account)
             'amount': PrimaryMoneyInput(attrs={'class': 'form-control', 'step': '0.01',
                                                'data-money-currency-from': '#id_from_account'}),
@@ -2276,7 +2276,7 @@ class CapitalEventForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.Mo
             'exclude_from_averages', 'exclude_from_budget', 'include_in_net_worth',
         ]
         widgets = {
-            'date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+            'date': DateChipInput(),
             'amount': PrimaryMoneyInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0.01'}),
             'currency': forms.Select(attrs={'class': 'form-select'}),
             'account': forms.Select(attrs={'class': 'form-select'}),

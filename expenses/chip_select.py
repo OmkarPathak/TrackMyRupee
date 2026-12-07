@@ -3,7 +3,10 @@
 The <select> stays in the page (hidden), so the form saves, validates and is read by the page's own scripts exactly as before;
 tapping a chip sets it and fires its "change" event (static/js/chip_select.js). Use it for lists of about eight choices or fewer.
 """
+from datetime import date, timedelta
+
 from django import forms
+from django.utils import timezone
 from django.utils.html import format_html, format_html_join
 from django.utils.translation import gettext_lazy as _
 
@@ -54,3 +57,27 @@ class ChipSelect(forms.Select):
         return format_html('<div class="tmr-chip-select{}" data-chip-select>{}<div class="tmr-chip-row" role="radiogroup"{}>{}{}</div></div>',
                            ' tmr-chip-select--tiles' if self.tiles else '', select, format_html(' aria-labelledby="{}"', f'{attrs["id"]}_label') if attrs.get('id') else '',
                            format_html_join('', '{}', ((chip(c),) for c in chips)), more)
+
+
+class DateChipInput(forms.DateInput):
+    """A date field drawn like the New Expense form's: "Today", "Yesterday" and "Pick date" chips (static/js/chip_select.js).
+
+    The date input is still the field (same name, id, format and value): it sits invisibly over the "Pick date" chip, which
+    opens the browser's date picker and shows the chosen date. The other two chips only set it and fire "input" and "change"."""
+
+    def __init__(self, attrs=None, format=None):
+        super().__init__({'type': 'date', 'class': 'tmr-date-overlay', **(attrs or {})}, format)
+
+    def render(self, name, value, attrs=None, renderer=None):
+        today = timezone.localdate()
+        shown = value.isoformat() if isinstance(value, date) else str(value or '')[:10]
+        days = ((_('Today'), today), (_('Yesterday'), today - timedelta(days=1)))
+        chips = format_html_join('', '{}', ((format_html(
+            '<button type="button" class="tmr-flow-cat{}" data-date-chip="{}" aria-pressed="{}">{}</button>',
+            ' active' if day.isoformat() == shown else '', day.isoformat(), 'true' if day.isoformat() == shown else 'false', label),)
+            for label, day in days))
+        custom = bool(shown) and shown not in {day.isoformat() for _label, day in days}
+        return format_html(
+            '<div class="tmr-chip-select tmr-date-chips" data-date-chips><div class="tmr-chip-row" role="group">{}'
+            '<label class="tmr-flow-cat tmr-date-pick{}"><span data-date-face data-pick-label="{}">{}</span>{}</label></div></div>',
+            chips, ' active' if custom else '', _('Pick date'), _('Pick date'), super().render(name, value, attrs, renderer))

@@ -59,3 +59,69 @@ class ChipTests(E2ETestCase):
         self.open(page, reverse('income-create'))
         page.locator('.tmr-chip-select').first.scroll_into_view_if_needed()
         self.assertEqual(page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), True)
+
+
+class TransferChipTests(E2ETestCase):
+    def setUp(self):
+        super().setUp()
+        from datetime import timedelta
+        from decimal import Decimal
+        from django.utils import timezone
+        from expenses.models import Account, Transfer
+        self.user = make_user('mover-e2e')
+        self.hdfc = make_account(self.user, 'HDFC Savings', 'SAVINGS_ACCOUNT', 90000)
+        self.sbi = make_account(self.user, 'SBI Savings', 'SAVINGS_ACCOUNT', 50000)
+        self.fund = Account.objects.create(user=self.user, name='Nifty 50 Fund', account_type='MUTUAL_FUND', balance=Decimal('0'), currency='₹')
+        today = timezone.localdate()
+        for days, source, target, amount in ((8, self.hdfc, self.fund, '5000'), (4, self.hdfc, self.fund, '10000'), (2, self.sbi, self.hdfc, '25000')):
+            Transfer.objects.create(user=self.user, from_account=source, to_account=target, amount=Decimal(amount), converted_amount=Decimal(amount),
+                                    date=today - timedelta(days=days))
+
+    def test_a_recent_pair_fills_both_accounts_and_offers_the_amounts(self):
+        page = self.new_page(self.user)
+        self.open(page, reverse('transfer-create'))
+        page.click('[data-pair-from="%s"][data-pair-to="%s"]' % (self.hdfc.pk, self.fund.pk))
+        self.assertEqual(page.input_value('#id_from_account'), str(self.hdfc.pk))
+        self.assertEqual(page.input_value('#id_to_account'), str(self.fund.pk))
+        self.assertTrue(page.locator('#pastAmounts [data-past-amount="10000"]').is_visible())
+        page.click('#pastAmounts [data-past-amount="10000"]')
+        self.assertEqual(page.input_value('#id_amount').replace(',', ''), '10000')
+        page.click('[data-pair-from="%s"][data-pair-to="%s"]' % (self.sbi.pk, self.hdfc.pk))
+        self.assertEqual(page.input_value('#id_from_account'), str(self.sbi.pk))
+        self.assertTrue(page.locator('#pastAmounts [data-past-amount="25000"]').is_visible())
+        self.assertEqual(page.locator('#pastAmounts [data-past-amount="10000"]').count(), 0)
+
+    def test_often_to_fills_only_the_to_account(self):
+        page = self.new_page(self.user)
+        self.open(page, reverse('transfer-create'))
+        from_before = page.input_value('#id_from_account')
+        page.click('[data-often-to="%s"]' % self.fund.pk)
+        self.assertEqual(page.input_value('#id_to_account'), str(self.fund.pk))
+        self.assertEqual(page.input_value('#id_from_account'), from_before)          # (From is left as it was)
+
+    def test_date_chips_and_a_transfer_saved_from_the_shortcuts(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from expenses.models import Transfer
+        page = self.new_page(self.user)
+        self.open(page, reverse('transfer-create'))
+        page.click('[data-date-chip]:has-text("Yesterday")')
+        self.assertEqual(page.input_value('#id_date'), (timezone.localdate() - timedelta(days=1)).isoformat())
+        page.click('[data-pair-from="%s"][data-pair-to="%s"]' % (self.hdfc.pk, self.fund.pk))
+        page.click('#pastAmounts [data-past-amount="5000"]')
+        page.screenshot(path='/private/tmp/claude-501/-Users-omkarpathak-Documents-GITS-django-finance-tracker/46963ca9-01e6-4b20-87f8-24f64b6cc7b2/scratchpad/transfer_chips.png', full_page=True)
+        before = Transfer.objects.count()
+        page.click('#moveMoneySubmit')
+        self.wait_until(lambda: Transfer.objects.count() == before + 1, 'the transfer was not saved')
+        saved = Transfer.objects.latest('id')
+        self.assertEqual((saved.from_account_id, saved.to_account_id, saved.amount), (self.hdfc.pk, self.fund.pk, 5000))
+        self.assertEqual(saved.date, timezone.localdate() - timedelta(days=1))
+
+    def test_the_cutoff_chips_set_the_select(self):
+        page = self.new_page(self.user)
+        self.open(page, reverse('transfer-create'))
+        page.click('[data-often-to="%s"]' % self.fund.pk)
+        page.click('#allocAdd')
+        page.fill('#allocRows [data-f="amount"]', '1000')                          # (the cut-off is asked once a fund has an amount)
+        page.click('#allocCutoffBox [data-chip-value="after"]')
+        self.assertEqual(page.input_value('#allocCutoff'), 'after')

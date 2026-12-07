@@ -109,3 +109,94 @@ class FormTests(TestCase):
         html = self.page('income-edit', income.pk)
         self.assertRegex(html, r'tmr-chip( tmr-chip--tile)? active" role="radio" aria-checked="true" tabindex="0" data-chip-value="Rental Income"')
         self.assertIn('<option value="Rental Income" selected>', select_of(html, 'source_type'))
+
+
+class DateChipTests(TestCase):
+    def setUp(self):
+        from django.utils import timezone
+        self.today = timezone.localdate()
+
+    def draw(self, value):
+        from expenses.chip_select import DateChipInput
+        return DateChipInput().render('date', value, {'id': 'id_date'})
+
+    def test_the_input_is_unchanged(self):
+        html = self.draw(self.today)
+        self.assertRegex(html, r'<input type="date" name="date" value="%s" class="tmr-date-overlay" id="id_date"' % self.today.isoformat())
+
+    def test_today_and_yesterday_chips_with_the_matching_one_lit(self):
+        from datetime import timedelta
+        html = self.draw(self.today)
+        self.assertRegex(html, r'tmr-flow-cat active" data-date-chip="%s" aria-pressed="true">Today' % self.today.isoformat())
+        self.assertIn('data-date-chip="%s" aria-pressed="false">Yesterday' % (self.today - timedelta(days=1)).isoformat(), html)
+
+    def test_another_date_lights_the_pick_chip_only(self):
+        html = self.draw('2020-01-01')
+        self.assertNotIn('aria-pressed="true"', html)
+        self.assertIn('tmr-flow-cat tmr-date-pick active', html)
+        self.assertIn('Pick date', html)
+
+    def test_the_four_forms_have_them(self):
+        from expenses.forms import CapitalEventForm, GoalContributionForm, IncomeForm, TransferForm
+        for form in (IncomeForm, GoalContributionForm, TransferForm, CapitalEventForm):
+            self.assertIn('data-date-chips', str(form(user=None)['date']), form.__name__)
+
+
+class TransferShortcutTests(TestCase):
+    def setUp(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        cache.clear()
+        self.user = User.objects.create_user('shortcut', password='pw')
+        UserProfile.objects.filter(user=self.user).update(tier='PRO', currency='₹', has_seen_tutorial=True, consent_granted=True)
+        self.user = User.objects.get(pk=self.user.pk)
+        self.client.force_login(self.user)
+        make = lambda n, t: Account.objects.create(user=self.user, name=n, account_type=t, balance=Decimal('100000'), currency='₹')
+        self.hdfc, self.sbi, self.fund, self.ppf = make('HDFC', 'SAVINGS_ACCOUNT'), make('SBI', 'SAVINGS_ACCOUNT'), make('Nifty', 'MUTUAL_FUND'), make('PPF', 'PPF')
+        from expenses.models import Transfer
+        today = timezone.localdate()
+        for days, source, target, amount in ((9, self.hdfc, self.fund, '5000'), (6, self.hdfc, self.fund, '10000'), (5, self.hdfc, self.fund, '5000'),
+                                             (3, self.sbi, self.hdfc, '25000'), (1, self.hdfc, self.ppf, '12500')):
+            Transfer.objects.create(user=self.user, from_account=source, to_account=target, amount=Decimal(amount), converted_amount=Decimal(amount),
+                                    date=today - timedelta(days=days))
+
+    def shortcuts(self):
+        return self.client.get(reverse('transfer-create')).context['transfer_shortcuts']
+
+    def test_recent_pairs_newest_first(self):
+        pairs = self.shortcuts()['pairs']
+        self.assertEqual([p['label'] for p in pairs], ['HDFC → PPF', 'SBI → HDFC', 'HDFC → Nifty'])
+
+    def test_often_to_by_count(self):
+        often = [d['name'] for d in self.shortcuts()['often']]
+        self.assertEqual(often[0], 'Nifty')
+        self.assertEqual(set(often), {'Nifty', 'PPF', 'HDFC'})
+
+    def test_amounts_used_for_a_pair_without_repeats_newest_first(self):
+        amounts = self.shortcuts()['amounts']
+        self.assertEqual(amounts[f'{self.hdfc.pk}|{self.fund.pk}'], ['5000', '10000'])
+        self.assertEqual(amounts[f'{self.hdfc.pk}|{self.ppf.pk}'], ['12500'])
+
+    def test_nothing_for_someone_with_no_transfers(self):
+        from expenses.models import Transfer
+        Transfer.objects.all().delete()
+        self.assertEqual(self.shortcuts(), {'pairs': [], 'often': [], 'amounts': {}})
+        self.assertNotIn('id="recentPairs"', self.client.get(reverse('transfer-create')).content.decode())
+
+    def test_the_page_shows_them_and_a_transfer_still_saves(self):
+        from expenses.models import Transfer
+        html = self.client.get(reverse('transfer-create')).content.decode()
+        self.assertIn('id="recentPairs"', html)
+        self.assertIn('data-often-to=', html)
+        self.assertIn('id="allocCutoff"', html)
+        before = Transfer.objects.count()
+        response = self.client.post(reverse('transfer-create'), {
+            'date': '2026-12-01', 'amount': '5000', 'from_account': self.hdfc.pk, 'to_account': self.sbi.pk, 'description': ''})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Transfer.objects.count(), before + 1)
+
+    def test_an_edit_does_not_offer_them(self):
+        from expenses.models import Transfer
+        transfer = Transfer.objects.first()
+        html = self.client.get(reverse('transfer-edit', args=[transfer.pk])).content.decode()
+        self.assertNotIn('id="recentPairs"', html)

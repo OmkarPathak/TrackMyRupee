@@ -22,7 +22,7 @@
     if (left < row.scrollLeft) row.scrollTo({ left: left - 8, behavior: 'smooth' });
     else if (right > row.scrollLeft + row.clientWidth) row.scrollTo({ left: right - row.clientWidth + 8, behavior: 'smooth' });
   }
-  function start() { document.querySelectorAll('[data-chip-select]').forEach(reveal); }
+  function start() { document.querySelectorAll('[data-chip-select]').forEach(reveal); document.querySelectorAll('[data-date-chips]').forEach(markDates); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   function choose(box, chip) {
     var select = box.querySelector('[data-chip-input]'), value = chip.getAttribute('data-chip-value');
@@ -51,6 +51,46 @@
     e.preventDefault();
     next.focus();
     choose(box, next);
+  });
+  // Date fields drawn as Today / Yesterday / Pick date chips (the date input sits over the last one)
+  var LOCALE = { hi: 'hi-IN', mr: 'mr-IN' }[(document.documentElement.lang || 'en').slice(0, 2)] || 'en-IN';
+  function dateBox(el) { return el.closest ? el.closest('[data-date-chips]') : null; }
+  function niceDate(iso) {
+    var p = iso.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]);
+    var opts = { day: 'numeric', month: 'short' };
+    if (d.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric';
+    try { return d.toLocaleDateString(LOCALE, opts); } catch (e) { return iso; }
+  }
+  function markDates(box) {
+    var input = box.querySelector('input'), face = box.querySelector('[data-date-face]'), pick = box.querySelector('.tmr-date-pick');
+    var fixed = false;
+    box.querySelectorAll('[data-date-chip]').forEach(function (chip) {
+      var on = !!input && input.value === chip.getAttribute('data-date-chip');
+      fixed = fixed || on;
+      chip.classList.toggle('active', on);
+      chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var custom = !!input && /^\d{4}-\d{2}-\d{2}$/.test(input.value) && !fixed;
+    if (pick) pick.classList.toggle('active', custom);
+    if (face) face.textContent = custom ? niceDate(input.value) : face.getAttribute('data-pick-label');
+  }
+  document.addEventListener('click', function (e) {
+    var chip = e.target.closest && e.target.closest('[data-date-chip]');
+    var box = chip && dateBox(chip), input = box && box.querySelector('input');
+    if (input) {
+      input.value = chip.getAttribute('data-date-chip');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      return;
+    }
+    var overlay = e.target.matches && e.target.matches('[data-date-chips] input') ? e.target : null;
+    if (overlay) { try { if (overlay.showPicker) overlay.showPicker(); } catch (err) { /* needs a gesture */ } }
+  });
+  ['input', 'change'].forEach(function (type) {
+    document.addEventListener(type, function (e) {
+      var box = e.target.matches && e.target.matches('[data-date-chips] input') ? dateBox(e.target) : null;
+      if (box) markDates(box);
+    });
   });
   // a script elsewhere on the page may set the select: the chips follow it
   document.addEventListener('change', function (e) {
