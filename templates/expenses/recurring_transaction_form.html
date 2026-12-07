@@ -226,16 +226,16 @@
                                     <div class="row g-3">
                                         <div class="col-12 col-md-6">
                                             <div class="p-3 rounded border monthly-rule-card h-100">
-                                                <div class="form-check form-switch m-0 d-flex align-items-start gap-2 ps-0">
-                                                    <div class="flex-grow-1 ms-1">
-                                                        <label class="form-check-label fw-semibold small cursor-pointer d-block" for="{{ form.is_last_day_of_month.id_for_label }}">
+                                                <div class="form-check form-switch m-0 d-flex align-items-start gap-3 ps-0">
+                                                    <div class="flex-grow-1">
+                                                        <label class="form-check-label fw-semibold cursor-pointer mb-1 d-block" for="{{ form.is_last_day_of_month.id_for_label }}">
                                                             {% trans "Last Calendar Day of Month" %}
                                                         </label>
-                                                        <div class="form-text small mt-1">
+                                                        <div class="form-text mt-0">
                                                             {% trans "e.g. Apr 30 → May 31 → Jun 30 → Feb 28/29" %}
                                                         </div>
                                                     </div>
-                                                    <div>
+                                                    <div class="pt-1">
                                                         {{ form.is_last_day_of_month }}
                                                     </div>
                                                 </div>
@@ -243,16 +243,16 @@
                                         </div>
                                         <div class="col-12 col-md-6">
                                             <div class="p-3 rounded border monthly-rule-card h-100">
-                                                <div class="form-check form-switch m-0 d-flex align-items-start gap-2 ps-0">
-                                                    <div class="flex-grow-1 ms-1">
-                                                        <label class="form-check-label fw-semibold small cursor-pointer d-block" for="{{ form.is_last_working_day.id_for_label }}">
+                                                <div class="form-check form-switch m-0 d-flex align-items-start gap-3 ps-0">
+                                                    <div class="flex-grow-1">
+                                                        <label class="form-check-label fw-semibold cursor-pointer mb-1 d-block" for="{{ form.is_last_working_day.id_for_label }}">
                                                             {% trans "Last Working Day of Month" %}
                                                         </label>
-                                                        <div class="form-text small mt-1">
+                                                        <div class="form-text mt-0">
                                                             {% trans "Last weekday (Mon–Fri). Steps back if weekend." %}
                                                         </div>
                                                     </div>
-                                                    <div>
+                                                    <div class="pt-1">
                                                         {{ form.is_last_working_day }}
                                                     </div>
                                                 </div>
@@ -262,8 +262,8 @@
                                 </div>
                             </div>
 
-                            <div class="col-12 mt-3">
-                                <div class="p-3 border rounded card-switch-wrapper mb-2">
+                            <div class="col-12">
+                                <div class="p-3 border rounded card-switch-wrapper mb-3">
                                     <div class="form-check form-switch m-0 d-flex align-items-start gap-3 ps-0">
                                         <div class="flex-grow-1">
                                             <label class="form-check-label fw-semibold cursor-pointer mb-1 d-block" for="{{ form.create_historical_entries.id_for_label }}">

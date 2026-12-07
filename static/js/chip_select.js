@@ -12,7 +12,18 @@
       chip.tabIndex = on ? 0 : -1;
     });
     if (!found) { var first = chips(box)[0]; if (first) first.tabIndex = 0; }
+    reveal(box);
   }
+  // in a row of tiles that scrolls sideways, the lit tile is kept in view (without moving the page)
+  function reveal(box) {
+    var row = box.querySelector('.tmr-chip-row'), on = box.querySelector('.tmr-chip.active');
+    if (!row || !on || !box.classList.contains('tmr-chip-select--tiles') || row.scrollWidth <= row.clientWidth) return;
+    var left = on.offsetLeft - row.offsetLeft, right = left + on.offsetWidth;
+    if (left < row.scrollLeft) row.scrollTo({ left: left - 8, behavior: 'smooth' });
+    else if (right > row.scrollLeft + row.clientWidth) row.scrollTo({ left: right - row.clientWidth + 8, behavior: 'smooth' });
+  }
+  function start() { document.querySelectorAll('[data-chip-select]').forEach(reveal); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   function choose(box, chip) {
     var select = box.querySelector('[data-chip-input]'), value = chip.getAttribute('data-chip-value');
     if (!select || select.value === value) { show(box, value); return; }

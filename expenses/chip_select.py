@@ -9,12 +9,14 @@ from django.utils.translation import gettext_lazy as _
 
 
 class ChipSelect(forms.Select):
-    def __init__(self, attrs=None, choices=(), *, icons=None, primary=None):
+    def __init__(self, attrs=None, choices=(), *, icons=None, primary=None, tiles=False):
         """``icons``: {choice value: Bootstrap Icons class}. ``primary``: the values shown as chips, in that order; the rest
-        wait under a "More" chip (opened as it is when one of them is chosen)."""
+        wait under a "More" chip (opened as it is when one of them is chosen). ``tiles``: square tiles (icon above the
+        label) in one row that scrolls sideways, instead of chips that wrap."""
         super().__init__(attrs, choices)
         self.icons = icons or {}
         self.primary = list(primary) if primary else None
+        self.tiles = tiles
 
     def use_required_attribute(self, initial):
         return False        # the select is hidden, and a browser cannot focus a hidden field to say it is missing; the form checks it
@@ -38,8 +40,8 @@ class ChipSelect(forms.Select):
 
         def chip(c):
             return format_html(
-                '<button type="button" class="tmr-chip{}{}" role="radio" aria-checked="{}" tabindex="{}" data-chip-value="{}"{}>{}{}</button>',
-                ' active' if c['selected'] else '', ' d-none' if c['extra'] and not opened else '',
+                '<button type="button" class="tmr-chip{}{}{}" role="radio" aria-checked="{}" tabindex="{}" data-chip-value="{}"{}>{}{}</button>',
+                ' tmr-chip--tile' if self.tiles else '', ' active' if c['selected'] else '', ' d-none' if c['extra'] and not opened else '',
                 'true' if c['selected'] else 'false', 0 if c['value'] == stop else -1, c['value'],
                 format_html(' data-chip-extra') if c['extra'] else '',
                 format_html('<i class="bi {}" aria-hidden="true"></i>', c['icon']) if c['icon'] else '', c['label'])
@@ -49,6 +51,6 @@ class ChipSelect(forms.Select):
             more = format_html(
                 '<button type="button" class="tmr-chip tmr-chip-more{}" data-chip-more aria-expanded="{}">{} <i class="bi bi-chevron-down" aria-hidden="true"></i></button>',
                 ' d-none' if opened else '', 'true' if opened else 'false', _('More'))
-        return format_html('<div class="tmr-chip-select" data-chip-select>{}<div class="tmr-chip-row" role="radiogroup"{}>{}{}</div></div>',
-                           select, format_html(' aria-labelledby="{}"', f'{attrs["id"]}_label') if attrs.get('id') else '',
+        return format_html('<div class="tmr-chip-select{}" data-chip-select>{}<div class="tmr-chip-row" role="radiogroup"{}>{}{}</div></div>',
+                           ' tmr-chip-select--tiles' if self.tiles else '', select, format_html(' aria-labelledby="{}"', f'{attrs["id"]}_label') if attrs.get('id') else '',
                            format_html_join('', '{}', ((chip(c),) for c in chips)), more)

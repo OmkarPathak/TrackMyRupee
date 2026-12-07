@@ -107,5 +107,5 @@ class FormTests(TestCase):
         income = Income.objects.create(user=self.user, account=self.account, date=date(2026, 12, 1), amount=Decimal('5'), base_amount=Decimal('5'),
                                        currency='₹', source_type='Rental Income', source='Rental Income')
         html = self.page('income-edit', income.pk)
-        self.assertRegex(html, r'tmr-chip active" role="radio" aria-checked="true" tabindex="0" data-chip-value="Rental Income"')
+        self.assertRegex(html, r'tmr-chip( tmr-chip--tile)? active" role="radio" aria-checked="true" tabindex="0" data-chip-value="Rental Income"')
         self.assertIn('<option value="Rental Income" selected>', select_of(html, 'source_type'))
