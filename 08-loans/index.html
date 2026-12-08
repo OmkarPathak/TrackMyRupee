@@ -1142,6 +1142,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#loans-the-lender-pays-out-in-stages-pre-emi-interest" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Loans the lender pays out in stages (pre-EMI interest)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#loans-you-add-for-the-past" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Loans you add for the past
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#topping-up-a-loan" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1712,6 +1734,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#loans-the-lender-pays-out-in-stages-pre-emi-interest" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Loans the lender pays out in stages (pre-EMI interest)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#loans-you-add-for-the-past" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Loans you add for the past
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#topping-up-a-loan" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1847,7 +1891,7 @@
 <h2 id="1-opening-the-loans-page">1. Opening the Loans Page<a class="headerlink" href="#1-opening-the-loans-page" title="Permanent link">&para;</a></h2>
 <p>Navigate to <strong>Sidebar → Loans</strong> on desktop, or go to <strong>More → Loans</strong> on mobile.</p>
 <p><img alt="The Loans and Liabilities page" loading="lazy" src="img/loans-list-desktop.webp" /></p>
-<p>Click <strong>Add</strong> to open the Add New Loan form.</p>
+<p>Click <strong>Add</strong> to open the <strong>I took a loan</strong> guided setup, which also adds the repayment schedule and can add the EMIs already paid. For the one-screen Add New Loan form described below, choose <strong>Quick add</strong> at the top of the guided setup.</p>
 <hr />
 <h2 id="2-filling-the-loan-form">2. Filling the Loan Form<a class="headerlink" href="#2-filling-the-loan-form" title="Permanent link">&para;</a></h2>
 <p>Complete the following required fields:</p>
@@ -1892,6 +1936,23 @@
 <h3 id="recording-the-money-you-received">Recording the money you received<a class="headerlink" href="#recording-the-money-you-received" title="Permanent link">&para;</a></h3>
 <p>When the lender pays the loan into your account, the loan page has a <strong>Money received</strong> card with a <strong>Record amount received</strong> button. Choose the account it arrived in, the amount (it starts as the loan amount you have not recorded yet) and the date. The amount is added to that account's balance, and the loan's balance in the ledger grows with it. It is <strong>not income</strong>, so your income and savings figures do not change.</p>
 <p>New loans set up through <a href="../13-tmr-flows/debt/">Guided Setup</a> record this for you. <strong>Loans you added earlier are left as they are</strong>, because many people already entered the money by hand: if yours is not in the account's balance yet, use <strong>Record amount received</strong> once. To undo it, delete the entry from the card or from the account's activity list, and the amount is taken out of the account again. To change an amount, delete it and record it again.</p>
+<h3 id="loans-the-lender-pays-out-in-stages-pre-emi-interest">Loans the lender pays out in stages (pre-EMI interest)<a class="headerlink" href="#loans-the-lender-pays-out-in-stages-pre-emi-interest" title="Permanent link">&para;</a></h3>
+<p>Home loans, and some others, are paid out in stages as the work progresses. Until the full EMI starts you pay <strong>interest only</strong>, every day on the money paid out so far. Banks call it pre-EMI interest.</p>
+<ul>
+<li><strong>Setting it up.</strong> In the Add Loan form and in the <strong>I took a loan</strong> Flow, choose <strong>In stages</strong> under <strong>How is the money paid out?</strong>. Enter the amount paid out so far, the date the full EMI starts, the day of the month the bank takes the interest, and the account it is paid from. The Flow adds a step for this, and its review lists the first payout and the interest-only stretch.</li>
+<li><strong>Each later payout.</strong> Record it on the loan page with <strong>Record amount received</strong> as it arrives.</li>
+<li><strong>On a loan you already have.</strong> The <strong>Pre-EMI interest</strong> card on the loan page has <strong>Set up pre-EMI interest</strong>. The months that were already due are added straight away.</li>
+<li><strong>How the interest is worked out.</strong> For each day, the amount paid out so far times the loan's rate, divided by 365. A later payout raises the interest from the day it arrives, and a rate change applies from its date. This is an estimate: banks round differently.</li>
+<li><strong>It adds itself.</strong> After each bill day (and for the last time on the day the full EMI starts) the month's interest is added as an interest-only payment from the account you chose. It counts as interest paid on the loan, takes nothing off the principal, and the loan's balance does not change. Switch off <strong>Post the interest every month</strong> to record each month yourself.</li>
+<li><strong>Correct a month.</strong> Use the pencil on a month to enter the bank's figure. It replaces the estimate and the account is adjusted by the difference. A month you delete stays deleted and is not added again.</li>
+<li><strong>The full EMI.</strong> Its schedule starts on the date you gave, so the first EMI is posted then.</li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">What is not covered</p>
+<p>The estimated EMI and the amortization schedule are still worked out on the whole loan amount from the loan's start date, so they can differ from your bank's figures while the loan is being paid out. Use your bank's EMI when you create the schedule.</p>
+</div>
+<h3 id="loans-you-add-for-the-past">Loans you add for the past<a class="headerlink" href="#loans-you-add-for-the-past" title="Permanent link">&para;</a></h3>
+<p>The Add Loan form records the loan and, if you ask, the amount received. It does <strong>not</strong> add the EMIs from the months since the loan began, so a loan that began months ago starts with no repayments and shows the whole principal as owed. To bring it up to date, use <strong>Record Repayment</strong> on the loan page for each EMI, or use the <strong>I took a loan</strong> Flow and turn on <strong>Create historical entries</strong> on its Repayment Schedule step: the review then says how many past EMIs it will add. Leave the option off and the review says they are not added.</p>
 <h3 id="topping-up-a-loan">Topping up a loan<a class="headerlink" href="#topping-up-a-loan" title="Permanent link">&para;</a></h3>
 <p>If you borrow more on a loan you already have, use <strong>Top up</strong> at the top of the loan's page. Fill in:</p>
 <ul>
