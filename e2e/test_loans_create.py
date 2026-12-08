@@ -37,7 +37,7 @@ class AddLoanTests(Base):
         from expenses.models import Loan
         page = self.new_page(self.user)
         for loan_type in ('HOME', 'CAR', 'PERSONAL', 'EDUCATION', 'BUSINESS', 'OTHER'):
-            self.open(page, reverse('loan-create'))
+            self.open(page, reverse('loan-create') + '?quick=1')
             self.fill_form(page, name=f'{loan_type.title()} loan', loan_type=loan_type)
             page.click('button[type="submit"]:visible')
             page.wait_for_url(lambda url: '/loans/add' not in url)
@@ -49,7 +49,7 @@ class AddLoanTests(Base):
 
     def test_the_emi_preview_follows_what_is_typed(self):
         page = self.new_page(self.user)
-        self.open(page, reverse('loan-create'))
+        self.open(page, reverse('loan-create') + '?quick=1')
         self.assertEqual(page.inner_text('#emi-preview-value').strip(), '--')
         self.fill_form(page, principal='1200000', rate='9', months='120')
         expected = emi(1200000, 9, 120)
@@ -60,7 +60,7 @@ class AddLoanTests(Base):
 
     def test_a_loan_at_zero_interest_previews_the_principal_over_the_months(self):
         page = self.new_page(self.user)
-        self.open(page, reverse('loan-create'))
+        self.open(page, reverse('loan-create') + '?quick=1')
         self.fill_form(page, principal='120000', rate='0', months='12')
         shown = page.inner_text('#emi-preview-value').replace(',', '')
         self.assertAlmostEqual(float(''.join(ch for ch in shown if ch.isdigit() or ch == '.')), 10000.0, delta=0.01)
@@ -77,7 +77,7 @@ class AddLoanTests(Base):
         )
         for fields, message in cases:
             with self.subTest(fields=fields):
-                self.open(page, reverse('loan-create'))
+                self.open(page, reverse('loan-create') + '?quick=1')
                 self.fill_form(page, **fields)
                 page.click('button[type="submit"]:visible')
                 page.wait_for_selector('form div.text-danger.small')
@@ -87,14 +87,14 @@ class AddLoanTests(Base):
     def test_a_blank_form_is_not_submitted(self):
         from expenses.models import Loan
         page = self.new_page(self.user)
-        self.open(page, reverse('loan-create'))
+        self.open(page, reverse('loan-create') + '?quick=1')
         page.click('button[type="submit"]:visible')
         page.wait_for_timeout(500)
         self.assertEqual(Loan.objects.filter(user=self.user).count(), 0)
 
     def test_a_loan_added_shows_in_the_list_with_its_figures(self):
         page = self.new_page(self.user)
-        self.open(page, reverse('loan-create'))
+        self.open(page, reverse('loan-create') + '?quick=1')
         self.fill_form(page, name='Car Loan', principal='500000', rate='9', months='60')
         page.click('button[type="submit"]:visible')
         page.wait_for_url(lambda url: '/loans/add' not in url)
@@ -211,7 +211,7 @@ class ListTests(Base):
         self.open(page, reverse('loan-list'))
         self.assertIn('Add Your First Loan', page.inner_text('body'))
         page.click('a:has-text("Add Your First Loan")')
-        page.wait_for_url(lambda url: '/loans/add' in url)
+        page.wait_for_url(lambda url: '/flows/loan' in url)
 
     def test_a_card_shows_what_is_left_and_what_is_paid(self):
         loan = make_loan(self.user, 'Card check', 1000000, 120, '9')
@@ -260,13 +260,13 @@ class PlanTests(Base):
         self.set_tier('PLUS')
         first = make_loan(self.user, 'First', 100000, 12)
         page = self.new_page(self.user)
-        self.open(page, reverse('loan-create'))
+        self.open(page, reverse('loan-create') + '?quick=1')
         self.fill_form(page, name='Second')
         page.click('button[type="submit"]:visible')
         page.wait_for_url(lambda url: '/pricing' in url)
         self.assertFalse(Loan.objects.filter(name='Second').exists())
         make_repayment(first, self.bank, 100000, 0)           # paying the first off frees its place
-        self.open(page, reverse('loan-create'))
+        self.open(page, reverse('loan-create') + '?quick=1')
         self.fill_form(page, name='Second')
         page.click('button[type="submit"]:visible')
         page.wait_for_url(lambda url: '/loans/add' not in url and '/pricing' not in url)

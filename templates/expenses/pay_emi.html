@@ -17,7 +17,7 @@
                     <div class="h5 fw-semibold mb-2">{% trans "You have not added a loan yet" %}</div>
                     <p class="text-muted mb-4">{% trans "Add your loan to track its EMIs, the balance left and when it ends. It takes about a minute." %}</p>
                     <a href="{% url 'flow-detail' 'loan' %}" class="btn btn-primary rounded-pill px-4">{% trans "Set up a loan" %}</a>
-                    <div class="mt-3"><a href="{% url 'loan-create' %}" class="small text-decoration-none">{% trans "Add a loan manually" %}</a></div>
+                    <div class="mt-3"><a href="{% url 'loan-create' %}?quick=1" class="small text-decoration-none">{% trans "Add a loan manually" %}</a></div>
                 </div>
             {% else %}
                 {% if loans|length > 1 %}

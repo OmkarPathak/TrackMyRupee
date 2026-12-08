@@ -54,7 +54,7 @@ class RateChangeTests(Base):
         self.update_rate(page, '10.5')
         self.assertEqual([str(r.interest_rate) for r in self.loan.interest_rates.order_by('effective_date')], ['9.00', '10.50'])
         self.assertIn('Interest rate updated successfully', page.inner_text('body'))
-        self.assertIn('10.50%', page.inner_text('h4.text-primary'))
+        self.assertIn('10.50%', page.inner_text('.ld-stat b.ld-info'))
 
     def test_the_schedule_follows_the_new_rate(self):
         page = self.open_loan()
@@ -72,7 +72,7 @@ class RateChangeTests(Base):
         page = self.open_loan()
         self.update_rate(page, '11', self.today + timedelta(days=45))
         self.assertEqual(self.loan.interest_rates.count(), 2)
-        self.assertIn('9.00%', page.inner_text('h4.text-primary'))                # the rate in force today is still the first
+        self.assertIn('9.00%', page.inner_text('.ld-stat b.ld-info'))                # the rate in force today is still the first
         history = page.inner_text('#tab-overview-pane')
         self.assertIn('11.00%', history)
         page.click('#tab-schedule-btn')
@@ -83,7 +83,7 @@ class RateChangeTests(Base):
     def test_the_history_marks_the_rate_in_force_as_current_and_a_later_one_as_scheduled(self):
         page = self.open_loan()
         self.update_rate(page, '11', self.today + timedelta(days=45))
-        card = page.locator('#tab-overview-pane .list-group-item')
+        card = page.locator('#rate-history-card .ld-row')
         self.assertEqual(card.count(), 2)
         rows = {card.nth(i).inner_text(): i for i in range(card.count())}
         current = [text for text in rows if 'Current' in text]

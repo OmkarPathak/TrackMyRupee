@@ -250,7 +250,7 @@ class LoanFormTests(Base):
             self.assertIn('pre_emi_day', response.context['form'].errors)
 
     def test_the_form_offers_the_choice_with_its_settings(self):
-        html = self.client.get(reverse('loan-create')).content.decode()
+        html = self.client.get(reverse('loan-create') + '?quick=1').content.decode()
         for needle in ('data-chip-value="ALL"', 'data-chip-value="STAGES"', 'id="staged-block"', 'name="emi_start_date"', 'name="pre_emi_day"', 'name="first_payout_amount"'):
             self.assertIn(needle, html)
 

@@ -25870,3 +25870,9 @@ msgstr "प्री-EMI व्याज नोंदवा"
 
 msgid "Enter what the bank charged for this month. If the month was already added, it is replaced."
 msgstr "या महिन्यात बँकेने जे आकारले ते भरा. महिना आधीच जोडलेला असेल, तर तो बदलला जातो."
+
+msgid "The currency the loan is in. Defaults to your profile currency."
+msgstr "कर्ज कोणत्या चलनात आहे. डिफॉल्ट म्हणून तुमच्या प्रोफाइलचे चलन."
+
+msgid "One screen, no repayment schedule"
+msgstr "एक स्क्रीन, परतफेड वेळापत्रकाशिवाय"

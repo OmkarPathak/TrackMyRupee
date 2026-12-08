@@ -76,7 +76,7 @@ class FormTests(Base):
             self.assertIn('received_account', LoanForm(self.data(received_account=account.pk), user=self.user).errors, account.name)
 
     def test_the_page_shows_the_switch_and_the_account(self):
-        html = self.client.get(reverse('loan-create')).content.decode()
+        html = self.client.get(reverse('loan-create') + '?quick=1').content.decode()
         self.assertIn('id="received-block"', html)
         self.assertIn('Add the loan amount to an account', html)
 

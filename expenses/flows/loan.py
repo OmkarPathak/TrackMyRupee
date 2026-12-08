@@ -11,7 +11,7 @@ from django.utils.translation import gettext_lazy as _
 
 from finance_tracker.plans import get_limit
 
-from ..models import Account, CapitalEvent, Loan, LoanDisbursement, LoanInterestRate, RecurringTransaction
+from ..models import CURRENCY_CHOICES, Account, CapitalEvent, Loan, LoanDisbursement, LoanInterestRate, RecurringTransaction
 from ..chip_select import ChipSelect
 from ..forms import MoneyInput
 from ..services import LoanService
@@ -24,6 +24,7 @@ class NewLoanFlowForm(forms.Form):
     loan_type = forms.ChoiceField(choices=Loan.LOAN_TYPES, required=False, initial='PERSONAL', widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('Choose the loan category so reports and reminders stay consistent.'))
     repayment_type = forms.ChoiceField(choices=Loan.REPAYMENT_TYPE_CHOICES, initial='EMI', widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('Choose how loan repayments are calculated.'))
     name = forms.CharField(widget=forms.TextInput(attrs={'class': 'form-control'}), help_text=_('A clear label for this loan in dashboards and reports.'))
+    currency = forms.ChoiceField(choices=CURRENCY_CHOICES, required=False, label=_('Currency'), widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('The currency the loan is in. Defaults to your profile currency.'))
     principal = forms.DecimalField(min_value=Decimal('0.01'), max_digits=15, decimal_places=2, widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}), help_text=_('The original amount borrowed.'))
     annual_rate = forms.DecimalField(min_value=Decimal('0.00'), max_digits=7, decimal_places=2, widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}), help_text=_('Nominal annual interest rate for EMI estimation.'))
     tenure_months = forms.IntegerField(min_value=1, widget=forms.NumberInput(attrs={'class': 'form-control'}), help_text=_('How long the repayment runs in months.'))
@@ -66,6 +67,7 @@ class NewLoanFlowForm(forms.Form):
             self.fields['loan_received_account'].queryset = accounts
             self.fields['pre_emi_account'].queryset = accounts
             if not self.is_bound:           # (a POST does not need the starting value)
+                self.fields['currency'].initial = getattr(getattr(user, 'profile', None), 'currency', '₹') or '₹'
                 cash_default = default_funding_account(accounts)
                 self.fields['payment_account'].initial = cash_default
                 self.fields['down_payment_account'].initial = cash_default
@@ -169,7 +171,7 @@ class NewLoanFlow(Flow):
         'custom_note': 'include_down_payment',
     }
     wizard_steps = [
-        FlowWizardStep('loan_basics', _('Loan Basics'), ['loan_type', 'repayment_type', 'name', 'principal', 'annual_rate', 'tenure_months', 'start_date', 'loan_payout', 'record_loan_received', 'loan_received_account'], _('Core loan details for principal, rate, and tenure.')),
+        FlowWizardStep('loan_basics', _('Loan Basics'), ['loan_type', 'repayment_type', 'name', 'currency', 'principal', 'annual_rate', 'tenure_months', 'start_date', 'loan_payout', 'record_loan_received', 'loan_received_account'], _('Core loan details for principal, rate, and tenure.')),
         FlowWizardStep('loan_pre_emi', _('Payout and pre-EMI'), ['first_payout_amount', 'pre_emi_auto', 'pre_emi_day', 'emi_start_date', 'pre_emi_account'], _('For a loan the lender pays out in stages: you pay interest only, on what has been paid out so far, until the full EMI starts.')),
         FlowWizardStep('loan_repayment', _('Repayment Schedule'), ['create_repayment_schedule', 'payment_account', 'repayment_amount', 'repayment_frequency', 'repayment_start_date', 'create_historical_entries', 'repayment_is_active'], _('Control if and how recurring loan repayments should be created.')),
         FlowWizardStep('loan_adjustments', _('Adjustments'), ['mid_tenure', 'opening_paid_principal', 'first_emi_date', 'include_down_payment', 'down_payment_amount', 'down_payment_account', 'custom_note'], _('Optional fields for already-started loans or upfront payments.')),
@@ -201,7 +203,7 @@ class NewLoanFlow(Flow):
         if data.get('repayment_amount') is not None:
             data['repayment_amount'] = Decimal(str(data.get('repayment_amount') or 0))
         user = data.get('user')
-        data['currency'] = (
+        data['currency'] = data.get('currency') or (
             data['payment_account'].currency
             if data.get('payment_account')
             else (getattr(getattr(user, 'profile', None), 'currency', '₹') if user else '₹')

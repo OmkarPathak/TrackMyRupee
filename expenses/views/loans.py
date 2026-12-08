@@ -195,6 +195,12 @@ class LoanCreateView(LoginRequiredMixin, LoanFeatureGateMixin, CreateView):
     template_name = 'expenses/loan_form.html'
     success_url = reverse_lazy('loan-list')
 
+    def get(self, request, *args, **kwargs):
+        # New loans go through the guided setup (schedule, past EMIs, pre-EMI); ?quick=1 keeps the one-screen form
+        if not request.GET.get('quick'):
+            return redirect('flow-detail', key='loan')
+        return super().get(request, *args, **kwargs)
+
     def form_valid(self, form):
         if not self.request.user.profile.can_add_loan():
             limit = get_limit(self.request.user.profile.active_tier, 'loans')

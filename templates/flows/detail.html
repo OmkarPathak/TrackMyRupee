@@ -4,7 +4,7 @@
 {% block title %}{{ flow.label }} | {% trans "Guided Setup" %}{% endblock %}
 
 {% block extra_js %}
-<script defer src="{% static 'tmr_flows.js' %}?v=20261207b"></script>
+<script defer src="{% static 'tmr_flows.js' %}?v=20261208a"></script>
 {% endblock %}
 
 {% block content %}
@@ -201,7 +201,10 @@
                 <div class="card-header bg-transparent pt-4 pb-2 border-0">
                     <div class="d-flex justify-content-between align-items-start">
                         <div>
-                            <h1 class="h4 mb-1 fw-bold text-body">{{ flow.label|default:flow.title }}</h1>
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                <h1 class="h4 mb-0 fw-bold text-body">{{ flow.label|default:flow.title }}</h1>
+                                {% if flow.key == 'loan' %}<a href="{% url 'loan-create' %}?quick=1" class="btn btn-action-outline btn-sm d-inline-flex align-items-center gap-1 text-nowrap tmr-ic" title="{% trans "One screen, no repayment schedule" %}" data-quick-add-loan x-show="!isReviewStep()"><i class="bi bi-lightning-charge"></i>{% trans "Quick add" %}</a>{% endif %}
+                            </div>
                             <p class="text-muted small mb-0" x-show="isReviewStep()">{% trans "Check everything, then confirm." %}</p>
                             <p class="text-muted small mb-0" x-show="!isReviewStep()">{{ flow.description }}</p>
                             <p class="small mb-0 mt-1" x-show="!isReviewStep()">{% trans "How this setup works" as how_label %}{% docs_help help_page.path how_label 'flow-detail' %}</p>

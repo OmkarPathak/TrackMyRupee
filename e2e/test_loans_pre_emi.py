@@ -206,7 +206,7 @@ class PastEmiReportTests(FlowBase):
     def test_the_add_loan_form_says_it_does_not_add_past_emis(self):
         from expenses.models import Loan
         page = self.new_page(self.user)
-        self.open(page, reverse('loan-create'))
+        self.open(page, reverse('loan-create') + '?quick=1')
         page.fill('#id_name', 'Old Plain')
         page.fill('#id_initial_principal', '120000')
         page.fill('#id_interest_rate', '12')
@@ -221,7 +221,7 @@ class PastEmiReportTests(FlowBase):
 class AddLoanFormTests(StagedFixture):
     def open_form(self):
         page = self.new_page(self.user)
-        self.open(page, reverse('loan-create'))
+        self.open(page, reverse('loan-create') + '?quick=1')
         page.fill('#id_name', 'Plot Loan')
         page.fill('#id_initial_principal', '4000000')
         page.fill('#id_interest_rate', '12')
@@ -296,7 +296,7 @@ class AddLoanFormTests(StagedFixture):
 
     def test_the_phone_layout_shows_the_settings_without_sideways_scrolling(self):
         page = self.new_page(self.user, phone=True)
-        self.open(page, reverse('loan-create'))
+        self.open(page, reverse('loan-create') + '?quick=1')
         page.click('[data-chip-value="STAGES"]')
         self.assertTrue(page.locator('#staged-block').is_visible())
         self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), page.evaluate('window.innerWidth') + 1)

@@ -72,7 +72,7 @@ class EveryFormOpensTests(Fixture):
             reverse('income-create'), reverse('income-edit', kwargs=pk(self.income)),
             reverse('transfer-create'), reverse('transfer-edit', kwargs=pk(self.transfer)),
             reverse('capital-event-create'), reverse('capital-event-edit', kwargs=pk(self.big)),
-            reverse('loan-create'), reverse('loan-edit', kwargs=pk(self.loan)),
+            reverse('loan-create') + '?quick=1', reverse('loan-edit', kwargs=pk(self.loan)),
             reverse('loan-detail', kwargs=pk(self.loan)),          # (the repayment, top-up, EMI and rate forms are modals on this page)
             reverse('recurring-create'), reverse('recurring-edit', kwargs=pk(self.recurring)),
             reverse('account-create'), reverse('account-create') + '?type=FD', reverse('account-edit', kwargs=pk(self.bank)),
@@ -214,7 +214,7 @@ class LoanTests(Fixture):
     def test_create_edit_delete(self):
         from expenses.models import Loan
         page = self.new_page(self.user)
-        self.open(page, reverse('loan-create'))
+        self.open(page, reverse('loan-create') + '?quick=1')
         page.fill('#id_name', 'Study Loan')
         page.click('[data-chip-value="EDUCATION"]')
         page.fill('#id_initial_principal', '300000')

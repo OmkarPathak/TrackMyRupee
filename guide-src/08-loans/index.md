@@ -22,7 +22,7 @@ Navigate to **Sidebar → Loans** on desktop, or go to **More → Loans** on mob
 ![The Loans and Liabilities page](img/loans-list-desktop.webp){ loading=lazy }
 
 
-Click **Add** to open the Add New Loan form.
+Click **Add** to open the **I took a loan** guided setup, which also adds the repayment schedule and can add the EMIs already paid. For the one-screen Add New Loan form described below, choose **Quick add** at the top of the guided setup.
 
 ---
 
