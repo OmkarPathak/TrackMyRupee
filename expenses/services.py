@@ -266,6 +266,16 @@ class FinancialService:
         return FinancialService.month_end_net_worths(user, [previous]).get((previous.year, previous.month))
 
 
+def _add_months(d, months):
+    year = d.year + (d.month - 1 + months) // 12
+    month = (d.month - 1 + months) % 12 + 1
+    return date(year, month, min(d.day, calendar.monthrange(year, month)[1]))
+
+
+def _months_between(earlier, later):
+    return (later.year - earlier.year) * 12 + later.month - earlier.month
+
+
 class LoanService:
     @staticmethod
     def calculate_emi(principal, annual_rate, months):
@@ -409,11 +419,37 @@ class LoanService:
         return loan.is_active
 
     @staticmethod
+    def staged_emi_months(start_date, tenure_months, emi_start_date):
+        """EMIs of a loan paid out in stages: the term still ends at start + tenure, but the full EMI only starts on
+        ``emi_start_date``, so only the months from then to the end are EMIs (at least one)."""
+        return max(1, _months_between(emi_start_date, _add_months(start_date, tenure_months)))
+
+    @staticmethod
+    def emi_basis(loan, today=None):
+        """What the EMI and the schedule are worked out on: the principal, the number of EMIs still to pay and the
+        date of the first of them.
+
+        A loan paid out all at once amortises from its start. One paid out in stages (pre-EMI) amortises from the date
+        the full EMI starts, over the months left of the term, on the money actually paid out: the part of the
+        sanctioned amount not yet paid out is not owed yet, so no EMI is charged on it."""
+        today = today or timezone.localdate()
+        owed = Decimal(str(LoanService.get_loan_summary(loan)['remaining_principal']))
+        from .pre_emi import PreEmiService
+        if not PreEmiService.is_on(loan):
+            passed = max(0, _months_between(loan.start_date, today))
+            return {'principal': owed, 'months': loan.total_duration_months - passed,
+                    'first_date': _add_months(loan.start_date, passed), 'staged': False, 'undisbursed': Decimal('0.00')}
+        paid_out = sum((Decimal(str(d.amount)) for d in loan.disbursements.filter(is_deleted=False, topup__isnull=True)), Decimal('0'))
+        undisbursed = max(Decimal('0.00'), Decimal(str(loan.initial_principal)) - paid_out) if paid_out > 0 else Decimal('0.00')
+        total = LoanService.staged_emi_months(loan.start_date, loan.total_duration_months, loan.emi_start_date)
+        passed = max(0, _months_between(loan.emi_start_date, today))
+        return {'principal': max(Decimal('0.00'), owed - undisbursed), 'months': total - passed,
+                'first_date': _add_months(loan.emi_start_date, passed), 'staged': True, 'undisbursed': undisbursed}
+
+    @staticmethod
     def months_left(loan, today=None):
         """Months of the term still ahead, at least one."""
-        today = today or timezone.localdate()
-        passed = max(0, (today.year - loan.start_date.year) * 12 + today.month - loan.start_date.month)
-        return max(1, loan.total_duration_months - passed)
+        return max(1, LoanService.emi_basis(loan, today)['months'])
 
     @staticmethod
     def suggest_emi(loan, today=None):
@@ -422,10 +458,11 @@ class LoanService:
         if getattr(loan, 'repayment_type', 'EMI') != 'EMI':
             return None
         today = today or timezone.localdate()
-        remaining = Decimal(str(LoanService.get_loan_summary(loan)['remaining_principal']))
+        basis = LoanService.emi_basis(loan, today)
+        remaining = basis['principal']
         if remaining <= 0:
             return None
-        months_left = LoanService.months_left(loan, today)
+        months_left = max(1, basis['months'])
         rate = LoanService.current_rate(loan, today)
         emi = Decimal(str(LoanService.calculate_emi(remaining, rate, months_left))).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
         return {'emi': emi, 'months': months_left, 'rate': rate, 'remaining': remaining}
@@ -491,23 +528,14 @@ class LoanService:
         Generates the planned amortization schedule from today until the end of the loan,
         taking into account current remaining principal and latest interest rate.
         """
-        summary = LoanService.get_loan_summary(loan)
-        remaining_principal = Decimal(str(summary['remaining_principal']))
-
         today = timezone.localdate()
         # The rate in force today (a rate change that starts later is not used yet)
         annual_rate = LoanService.current_rate(loan, today)
 
-        def _add_months(d, months):
-            year = d.year + (d.month - 1 + months) // 12
-            month = (d.month - 1 + months) % 12 + 1
-            day = min(d.day, calendar.monthrange(year, month)[1])
-            return date(year, month, day)
-
-        # Months of the term already gone. A loan that has not started yet has none gone (it used to
-        # get a negative number, which added extra months to the schedule).
-        months_passed = max(0, (today.year - loan.start_date.year) * 12 + today.month - loan.start_date.month)
-        remaining_months = loan.total_duration_months - months_passed
+        # The principal, the EMIs left and the date of the first one (a loan paid out in stages starts at its full EMI date)
+        basis = LoanService.emi_basis(loan, today)
+        remaining_principal = basis['principal']
+        remaining_months = basis['months']
 
         if remaining_months <= 0 and remaining_principal > 0:
             # Past the term but still owing: show one final payment that clears the balance.
@@ -521,7 +549,7 @@ class LoanService:
         emi = Decimal(str(LoanService.calculate_emi(remaining_principal, annual_rate, remaining_months)))
 
         schedule = []
-        current_date = _add_months(loan.start_date, months_passed)
+        current_date = basis['first_date']
         balance = remaining_principal
 
         for i in range(remaining_months):
@@ -562,18 +590,17 @@ class LoanService:
         Calculates interest saved and months reduced by paying one extra EMI per year
         applied entirely toward principal reduction.
         """
-        summary = LoanService.get_loan_summary(loan)
-        remaining_principal = Decimal(str(summary['remaining_principal']))
+        today = timezone.localdate()
+        basis = LoanService.emi_basis(loan, today)
+        remaining_principal = basis['principal']
 
         if remaining_principal <= 0:
             return None
         if getattr(loan, 'repayment_type', 'EMI') != 'EMI':
             return None   # "one extra EMI a year" only makes sense for an amortising loan
 
-        today = timezone.localdate()
         annual_rate = LoanService.current_rate(loan, today)
-        months_passed = max(0, (today.year - loan.start_date.year) * 12 + today.month - loan.start_date.month)
-        remaining_months = loan.total_duration_months - months_passed
+        remaining_months = basis['months']
 
         if remaining_months <= 0:
             return None

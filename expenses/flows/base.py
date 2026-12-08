@@ -397,6 +397,8 @@ class Flow:
             annual_rate = cleaned_data.get('annual_rate') or 0
             tenure = int(cleaned_data.get('tenure_months') or 1)
             from ..services import LoanService
+            if cleaned_data.get('loan_payout') == 'STAGES' and cleaned_data.get('emi_start_date') and cleaned_data.get('start_date'):
+                tenure = LoanService.staged_emi_months(cleaned_data['start_date'], tenure, cleaned_data['emi_start_date'])
             emi = LoanService.calculate_emi(Decimal(str(principal)), Decimal(str(annual_rate)), tenure)
             cards.append({
                 'icon': 'bi-bank',

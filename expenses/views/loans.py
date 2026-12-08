@@ -299,7 +299,9 @@ def _emi_card(loan, *, has_topups):
     schedule = _loan_schedule(loan)
     if schedule is None:
         return None
-    suggestion = LoanService.suggest_emi(loan) if has_topups else None
+    # (a loan paid out in stages is offered its EMI once the full EMI has started: before that, later payouts are still due)
+    staged_started = PreEmiService.is_on(loan) and loan.emi_start_date <= timezone.localdate()
+    suggestion = LoanService.suggest_emi(loan) if (has_topups or staged_started) else None
     differs = bool(suggestion) and abs(Decimal(str(schedule.amount)) - suggestion['emi']) >= Decimal('1')
     stopped = (not schedule.is_active) and bool(suggestion)          # (a paid-off loan that a top-up reopened)
     return {'schedule': schedule, 'suggestion': suggestion, 'differs': differs, 'stopped': stopped,

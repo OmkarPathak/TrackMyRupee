@@ -49,7 +49,7 @@ def _next_bill_day(after: date, day: int) -> date:
 class PreEmiService:
     @staticmethod
     def is_on(loan) -> bool:
-        return bool(loan.pre_emi_enabled and loan.emi_start_date and loan.pre_emi_day)
+        return bool(getattr(loan, 'pre_emi_enabled', False) and loan.emi_start_date and loan.pre_emi_day)
 
     @staticmethod
     def interest_for(loan, start: date, end: date, payouts=None, rates=None) -> Decimal:

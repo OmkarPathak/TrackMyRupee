@@ -106,8 +106,8 @@ Home loans, and some others, are paid out in stages as the work progresses. Unti
 - **Correct a month.** Use the pencil on a month to enter the bank's figure. It replaces the estimate and the account is adjusted by the difference. A month you delete stays deleted and is not added again.
 - **The full EMI.** Its schedule starts on the date you gave, so the first EMI is posted then.
 
-!!! note "What is not covered"
-    The estimated EMI and the amortization schedule are still worked out on the whole loan amount from the loan's start date, so they can differ from your bank's figures while the loan is being paid out. Use your bank's EMI when you create the schedule.
+!!! note "How the EMI is worked out"
+    For a loan paid out in stages, the EMI and the schedule start on the date the full EMI starts and run over the months left of the loan's term. They are worked out on the money paid out so far, so they rise as you record each later payout. When you create the schedule in the **I took a loan** guided setup, the EMI is worked out on the whole sanctioned amount, as if every payout had arrived by then; the loan page offers to update it as the stages come in. They can still differ from your bank's figures: use your bank's EMI when you create the schedule.
 
 ### Loans you add for the past
 
