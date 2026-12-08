@@ -12,6 +12,7 @@ from ..models import (
     CapitalEvent,
     Expense,
     Income,
+    LoanDisbursement,
     LoanInterestRate,
     LoanRepayment,
     LoanTopUp,
@@ -91,6 +92,7 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None):
     loan_principal_paid_map = {}
     loan_balance_changes = {}       # {loan id: [(date, change to the principal)]}: prepayments (-) and top-ups (+)
     latest_rate_map = {}
+    staged_payouts = {}             # {loan id: [(date, amount)]} of a loan paid out in stages: interest is only on what has been paid out
     
     try:
         base_currency = user.profile.currency
@@ -116,6 +118,12 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None):
             loan_balance_changes.setdefault(row['linked_loan_id'], []).append((row['date'], -Decimal(str(row['amount'] or 0))))
         for row in LoanTopUp.objects.filter(loan_id__in=loan_ids).values('loan_id', 'date', 'amount'):
             loan_balance_changes.setdefault(row['loan_id'], []).append((row['date'], Decimal(str(row['amount'] or 0))))
+
+        # A loan paid out in stages owes interest only on the money paid out by each posting date (not the sanctioned amount)
+        for row in (LoanDisbursement.objects
+                    .filter(loan_id__in=loan_ids, loan__pre_emi_enabled=True, is_deleted=False, topup__isnull=True)
+                    .values('loan_id', 'date', 'amount')):
+            staged_payouts.setdefault(row['loan_id'], []).append((row['date'], Decimal(str(row['amount'] or 0))))
 
         # Every rate of each loan: the one in force on each posting date is picked below
         rates = LoanInterestRate.objects.filter(loan_id__in=loan_ids).order_by('loan_id', 'effective_date', 'id')
@@ -249,7 +257,12 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None):
                     # not apply today's rate to old months, nor a future rate to today).
                     annual_rate = LoanService.rate_on(latest_rate_map.get(rt.loan_id, []), current_date)
 
-                    interest_payment = LoanService.period_interest(remaining_principal, annual_rate, rt.frequency)
+                    interest_base = remaining_principal
+                    payouts = staged_payouts.get(rt.loan_id)
+                    if payouts:
+                        paid_out = sum((amount for when, amount in payouts if when <= current_date), Decimal('0.00'))
+                        interest_base = max(Decimal('0.00'), remaining_principal - max(Decimal('0.00'), Decimal(str(rt.loan.initial_principal)) - paid_out))
+                    interest_payment = LoanService.period_interest(interest_base, annual_rate, rt.frequency)
 
                     repayment_amount = Decimal(str(rt.amount)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
                     principal_payment = (repayment_amount - interest_payment).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)

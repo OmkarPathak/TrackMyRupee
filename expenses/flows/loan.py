@@ -199,8 +199,10 @@ class NewLoanFlow(Flow):
         data['start_date'] = data.get('start_date') or timezone.localdate()
         data['name'] = data.get('name') or _('Loan')
         # (a loan paid out in stages: only the months from the full EMI start to the end of the term are EMIs)
-        data['emi_tenure'] = (LoanService.staged_emi_months(data['start_date'], data['tenure_months'], data['emi_start_date'])
-                              if data.get('loan_payout') == 'STAGES' and data.get('emi_start_date') else data['tenure_months'])
+        staged = data.get('loan_payout') == 'STAGES' and data.get('emi_start_date')
+        data['emi_tenure'] = LoanService.staged_emi_months(data['start_date'], data['tenure_months'], data['emi_start_date']) if staged else data['tenure_months']
+        # (the lender works the EMI out on what has been paid out so far, and re-works it as each later stage arrives)
+        data['emi_principal'] = Decimal(str(data.get('first_payout_amount') or data['principal'])) if staged else data['principal']
         data['payment_account'] = data.get('payment_account')
         data['create_repayment_schedule'] = data.get('create_repayment_schedule', True)
         if data.get('repayment_amount') is not None:
@@ -220,7 +222,7 @@ class NewLoanFlow(Flow):
         repayment_start = data.get('repayment_start_date') or data.get('first_emi_date') or (data.get('emi_start_date') if staged else None) or start_date
         repayment_frequency = data.get('repayment_frequency') or 'MONTHLY'
         repayment_type = data.get('repayment_type') or 'EMI'
-        emi = Decimal(str(LoanService.calculate_repayment(data['principal'], data['annual_rate'], data.get('emi_tenure') or data['tenure_months'], repayment_type)))
+        emi = Decimal(str(LoanService.calculate_repayment(data.get('emi_principal') or data['principal'], data['annual_rate'], data.get('emi_tenure') or data['tenure_months'], repayment_type)))
         repayment_amount = data.get('repayment_amount') or emi
         create_historical = data.get('create_historical_entries', False)
         last_processed = None if create_historical else RecurringService.last_due_before_today(repayment_start, repayment_frequency)
@@ -327,7 +329,7 @@ class NewLoanFlow(Flow):
         annual_rate = Decimal(str(data.get('annual_rate') or 0))
         tenure = int(data.get('emi_tenure') or data.get('tenure_months') or 1)
         repayment_type = data.get('repayment_type') or 'EMI'
-        headline = LoanService.calculate_repayment(principal, annual_rate, tenure, repayment_type)
+        headline = LoanService.calculate_repayment(Decimal(str(data.get('emi_principal') or principal)), annual_rate, tenure, repayment_type)
         schedule_enabled = cleaned_data.get('create_repayment_schedule', True)
         return {
             'headline': headline,

@@ -2309,7 +2309,7 @@ class LoanRepaymentForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.M
         remaining_months = max(1, basis['months'])
 
         suggested_amount = LoanService.calculate_emi(float(basis['principal']), annual_rate, remaining_months)
-        estimated_interest = float(LoanService.period_interest(summary['remaining_principal'], annual_rate, 'MONTHLY'))
+        estimated_interest = float(LoanService.period_interest(basis['principal'], annual_rate, 'MONTHLY'))
 
         if use_initial_preview:
             return {

@@ -107,7 +107,7 @@ Home loans, and some others, are paid out in stages as the work progresses. Unti
 - **The full EMI.** Its schedule starts on the date you gave, so the first EMI is posted then.
 
 !!! note "How the EMI is worked out"
-    For a loan paid out in stages, the EMI and the schedule start on the date the full EMI starts and run over the months left of the loan's term. They are worked out on the money paid out so far, so they rise as you record each later payout. When you create the schedule in the **I took a loan** guided setup, the EMI is worked out on the whole sanctioned amount, as if every payout had arrived by then; the loan page offers to update it as the stages come in. They can still differ from your bank's figures: use your bank's EMI when you create the schedule.
+    For a loan paid out in stages, the EMI and the schedule start on the date the full EMI starts and run over the months left of the loan's term. They are worked out on the money paid out so far, so they rise as you record each later payout. When you create the schedule in the **I took a loan** guided setup, the EMI is worked out on the first payout, the way lenders do; the loan page offers to update it as each later stage comes in. They can still differ from your bank's figures: use your bank's EMI when you create the schedule.
 
 ### Loans you add for the past
 
