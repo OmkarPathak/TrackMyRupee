@@ -64,6 +64,7 @@ function tmrFlowWizard(totalSteps, initialStep = 1, initialHasWarnings = false) 
     createRepaymentSchedule: true,
     recordLoanReceived: true,
     midTenure: false,
+    loanPayout: 'ALL',
     includeDownPayment: false,
     // True from the moment the review step is opened until the server's answer for the form as it is now has been
     // swapped in: the review box holds the previous answer until then, so it is shown faded and Confirm is held.
@@ -195,6 +196,10 @@ function tmrFlowWizard(totalSteps, initialStep = 1, initialHasWarnings = false) 
       if (recvInput) {
         this.recordLoanReceived = recvInput.checked;
       }
+      const loanPayoutInput = document.querySelector('[name="loan_payout"]');
+      if (loanPayoutInput) {
+        this.loanPayout = loanPayoutInput.value || 'ALL';
+      }
       const midInput = document.querySelector('[name="mid_tenure"]');
       if (midInput) {
         this.midTenure = midInput.checked;
@@ -216,6 +221,9 @@ function tmrFlowWizard(totalSteps, initialStep = 1, initialHasWarnings = false) 
       }
       if (stepKey === 'sip_funds') {
         return this.instrumentType === 'SIP';
+      }
+      if (stepKey === 'loan_pre_emi') {
+        return this.loanPayout === 'STAGES';
       }
       if (stepKey === 'fd_rd') {
         return this.interestPayout === 'MONTHLY';      // (an RD is funded monthly: only monthly payouts can feed one)

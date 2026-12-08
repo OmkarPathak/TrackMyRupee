@@ -15,7 +15,8 @@ from expenses.views.utils import get_safe_redirect_url
 from finance_tracker.plans import get_limit
 
 from ..form_defaults import default_payer_account
-from ..forms import LoanDisbursementForm, LoanForm, LoanInterestRateForm, LoanRepaymentForm, LoanTopUpForm
+from ..forms import (LoanDisbursementForm, LoanForm, LoanInterestRateForm, LoanPreEmiRecordForm, LoanPreEmiSetupForm,
+                     LoanRepaymentForm, LoanTopUpForm)
 from ..models import (
     CapitalEvent,
     Loan,
@@ -26,6 +27,7 @@ from ..models import (
     RecurringTransaction,
 )
 from ..posthog_utils import ph_capture
+from ..pre_emi import PreEmiService
 from ..services import LoanService, annotate_loan_principal_totals
 from ..templatetags.digit_filters import ind_comma
 from ..services_recurring import RecurringService
@@ -193,6 +195,12 @@ class LoanCreateView(LoginRequiredMixin, LoanFeatureGateMixin, CreateView):
     template_name = 'expenses/loan_form.html'
     success_url = reverse_lazy('loan-list')
 
+    def get(self, request, *args, **kwargs):
+        # New loans go through the guided setup (schedule, past EMIs, pre-EMI); ?quick=1 keeps the one-screen form
+        if not request.GET.get('quick'):
+            return redirect('flow-detail', key='loan')
+        return super().get(request, *args, **kwargs)
+
     def form_valid(self, form):
         if not self.request.user.profile.can_add_loan():
             limit = get_limit(self.request.user.profile.active_tier, 'loans')
@@ -208,12 +216,19 @@ class LoanCreateView(LoginRequiredMixin, LoanFeatureGateMixin, CreateView):
                 interest_rate=form.cleaned_data['interest_rate'],
                 effective_date=self.object.start_date
             )
-            received_in = form.cleaned_data.get('received_account') if form.cleaned_data.get('record_received') else None
+            received_in = form.cleaned_data.get('received_account') if (form.cleaned_data.get('record_received') or form.staged) else None
             if received_in:
                 LoanDisbursement.objects.create(
-                    loan=self.object, account=received_in, amount=self.object.initial_principal,
+                    loan=self.object, account=received_in, amount=form.payout_amount(),
                     date=self.object.start_date, note=_('Loan amount received'))
         messages.success(self.request, _("Loan created successfully!"))
+        if self.object.start_date < timezone.localdate() - timedelta(days=45) and not form.staged:
+            messages.info(self.request, _("This loan started on %(date)s. This form does not add the EMIs paid since then: record them with Record Repayment on the loan page, or use the \"I took a loan\" guided setup, which can add them for you.") % {'date': self.object.start_date})
+        if form.staged:
+            from ..pre_emi import PreEmiService
+            posted = PreEmiService.post_due(self.object)
+            if posted:
+                messages.info(self.request, _("Added %(count)s month(s) of pre-EMI interest that were already due.") % {'count': posted})
         if received_in:
             messages.info(self.request, _("The loan amount was added to %(account)s. It is not counted as income.") % {'account': received_in.name})
         ph_capture(self.request.user, 'loan_created', {'loan_type': getattr(self.object, 'loan_type', ''), 'currency': self.object.currency, 'tenure_months': self.object.duration_months})
@@ -304,9 +319,13 @@ class LoanDetailView(LoginRequiredMixin, LoanFeatureGateMixin, View):
         redirect_response = redirect_to_uuid_url_if_needed(request, loan)
         if redirect_response:
             return redirect_response
+        PreEmiService.post_due(loan)            # (the months of interest whose bill day has come)
         summary = LoanService.get_loan_summary(loan)
         schedule = LoanService.generate_amortization_schedule(loan)
         repayments = loan.repayments.select_related('from_account').order_by('-date')
+        pre_emi = PreEmiService.summary(loan)
+        pre_emi_setup_form = LoanPreEmiSetupForm(user=request.user, loan=loan)
+        pre_emi_record_form = LoanPreEmiRecordForm(user=request.user, loan=loan)
         
         repayment_form = LoanRepaymentForm(user=request.user, loan=loan)
         disbursements = list(loan.disbursements.filter(is_deleted=False).select_related('account').order_by('-date', '-id'))
@@ -507,6 +526,7 @@ class LoanDetailView(LoginRequiredMixin, LoanFeatureGateMixin, View):
             'repayment_form': repayment_form,
             'disbursements': disbursements,
             'disbursement_form': disbursement_form,
+            'pre_emi': pre_emi, 'pre_emi_setup_form': pre_emi_setup_form, 'pre_emi_record_form': pre_emi_record_form,
             'topups': topups,
             'topup_form': topup_form,
             'topup_basis': topup_basis,
@@ -661,6 +681,54 @@ class LoanDisbursementDeleteView(LoginRequiredMixin, LoanFeatureGateMixin, UUIDO
         if next_url:
             return get_safe_redirect_url(self.request, next_url, fallback)
         return fallback
+
+
+class LoanPreEmiSetupView(LoginRequiredMixin, LoanFeatureGateMixin, View):
+    """Turn pre-EMI interest on (or off) for a loan, from its page."""
+
+    def post(self, request, pk):
+        loan = get_object_by_uuid_or_pk(Loan, pk, user=request.user)
+        if request.POST.get('action') == 'off':
+            Loan.objects.filter(pk=loan.pk).update(pre_emi_enabled=False)
+            messages.success(request, _("Pre-EMI interest is off. The interest already added stays."))
+            return redirect('loan-detail', pk=loan.uuid)
+        form = LoanPreEmiSetupForm(request.POST, user=request.user, loan=loan)
+        if not form.is_valid():
+            problems = " ".join(f"{err}" for errs in form.errors.values() for err in errs)
+            messages.error(request, _("Could not set up pre-EMI interest: %(err)s") % {'err': problems or _("Please check the form.")})
+            return redirect('loan-detail', pk=loan.uuid)
+        data = form.cleaned_data
+        Loan.objects.filter(pk=loan.pk).update(
+            pre_emi_enabled=True, emi_start_date=data['emi_start_date'], pre_emi_day=data['pre_emi_day'],
+            pre_emi_account=data['pre_emi_account'] if data['pre_emi_auto'] else None)
+        loan.refresh_from_db()
+        posted = PreEmiService.post_due(loan)
+        messages.success(request, _("Pre-EMI interest is on until the full EMI starts on %(date)s.") % {'date': data['emi_start_date']})
+        if posted:
+            messages.info(request, _("Added %(count)s month(s) of interest that were already due.") % {'count': posted})
+        ph_capture(request.user, 'loan_pre_emi_enabled', {'auto': bool(data['pre_emi_auto'])})
+        return redirect('loan-detail', pk=loan.uuid)
+
+
+class LoanPreEmiRecordView(LoginRequiredMixin, LoanFeatureGateMixin, View):
+    """Record one month's pre-EMI interest at the bank's figure, or correct the one that was added by itself."""
+
+    def post(self, request, pk):
+        loan = get_object_by_uuid_or_pk(Loan, pk, user=request.user)
+        form = LoanPreEmiRecordForm(request.POST, user=request.user, loan=loan)
+        if not PreEmiService.is_on(loan) or not form.is_valid():
+            problems = " ".join(f"{err}" for errs in form.errors.values() for err in errs)
+            messages.error(request, _("Could not record the interest: %(err)s") % {'err': problems or _("Please check the form.")})
+            return redirect('loan-detail', pk=loan.uuid)
+        data = form.cleaned_data
+        try:
+            PreEmiService.record(loan, data['period_end'], data['amount'], data['account'], data['paid_on'])
+        except (RuntimeError, ValidationError):
+            messages.error(request, _("Unable to record the interest because the data is invalid."))
+            return redirect('loan-detail', pk=loan.uuid)
+        messages.success(request, _("Recorded %(amount)s of pre-EMI interest.") % {'amount': data['amount']})
+        ph_capture(request.user, 'loan_pre_emi_recorded', {})
+        return redirect('loan-detail', pk=loan.uuid)
 
 
 class LoanTopUpCreateView(LoginRequiredMixin, LoanFeatureGateMixin, View):

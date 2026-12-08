@@ -3,7 +3,7 @@
 <div class="card border-0 shadow-sm rounded-4 mb-4">
     <div class="card-header bg-transparent border-0 p-4">
         <h5 class="fw-bold mb-0">{% trans "Repayment History" %}</h5>
-        <p class="text-muted small mb-0">{% trans "A record of all repayments made towards this loan." %}</p>
+        <p class="ld-muted small mb-0">{% trans "A record of all repayments made towards this loan." %}</p>
     </div>
     <div class="card-body p-0">
         {% if repayments %}
@@ -28,7 +28,7 @@
                             {% if r.from_account %}
                             <span class="tmr-truncate" title="{{ r.from_account.name }}">{{ r.from_account.name }}</span>
                             {% else %}
-                            <span class="text-muted small">—</span>
+                            <span class="ld-muted small">—</span>
                             {% endif %}
                         </td>
                         <td class="text-end fw-bold tmr-amount amount-loan">
@@ -40,7 +40,7 @@
                                         type="button"
                                         data-bs-toggle="dropdown"
                                         data-bs-popper-config='{"strategy":"fixed"}'>
-                                    <i class="bi bi-three-dots-vertical text-muted"></i>
+                                    <i class="bi bi-three-dots-vertical ld-muted"></i>
                                 </button>
                                 <ul class="dropdown-menu dropdown-menu-end shadow border-0">
                                     <li>
@@ -67,18 +67,18 @@
             <div class="d-flex align-items-center gap-3 px-3 py-3{% if not forloop.last %} border-bottom{% endif %} repayment-card{% if forloop.counter > 10 %} repayment-extra d-none{% endif %}">
                 <div class="flex-grow-1 min-width-0">
                     <div class="fw-semibold" style="font-size: 0.93rem;">{{ r.date|date:"d M Y" }}</div>
-                    <div class="text-muted" style="font-size: 0.72rem;">
+                    <div class="ld-muted" style="font-size: 0.72rem;">
                         {% if r.from_account %}{{ r.from_account.name }}{% else %}—{% endif %}
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-2 flex-shrink-0">
-                    <span class="fw-bold text-success">-{{ loan.currency }}{{ r.amount|ind_comma:loan.currency|translate_digits }}</span>
+                    <span class="fw-bold amount-loan">-{{ loan.currency }}{{ r.amount|ind_comma:loan.currency|translate_digits }}</span>
                     <div class="dropdown">
                         <button class="btn btn-link btn-sm text-decoration-none p-0 no-caret"
                                 type="button"
                                 data-bs-toggle="dropdown"
                                 data-bs-popper-config='{"strategy":"fixed"}'>
-                            <i class="bi bi-three-dots-vertical text-muted"></i>
+                            <i class="bi bi-three-dots-vertical ld-muted"></i>
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end shadow border-0">
                             <li>
@@ -100,7 +100,7 @@
         {% if repayments|length > 10 %}
         <div class="p-3 text-center border-top">
             <button type="button" id="toggleRepaymentRows"
-                    class="btn btn-outline-primary btn-sm rounded-pill px-4 fw-medium"
+                    class="btn btn-action-outline btn-sm"
                     aria-expanded="false">
                 {% trans "Show more repayments" %} ({{ repayments|length|add:-10 }})
             </button>
@@ -109,10 +109,10 @@
 
         {% else %}
         {# ── Empty state ────────────────────────────────────────────────────── #}
-        <div class="text-center py-5 p-3 text-muted">
-            <i class="bi bi-clock-history fs-2 text-secondary d-block mb-2"></i>
-            <h6 class="fw-bold mb-1">{% trans "No Repayments Recorded Yet" %}</h6>
-            <p class="small mb-0 text-muted">{% trans "Record a repayment using the button above to track your history." %}</p>
+        <div class="text-center py-5 p-3 ld-muted">
+            <i class="bi bi-clock-history fs-2 d-block mb-2"></i>
+            <h6 class="fw-bold mb-1 text-body">{% trans "No Repayments Recorded Yet" %}</h6>
+            <p class="small mb-0">{% trans "Record a repayment using the button above to track your history." %}</p>
         </div>
         {% endif %}
 

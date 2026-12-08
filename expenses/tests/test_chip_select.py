@@ -83,7 +83,7 @@ class FormTests(TestCase):
         self.assertEqual([v.replace('&amp;', '&') for v in re.findall(r'<option value="([^"]+)"', select_of(income, 'source_type'))],
                          [v for v, _ in Income.SOURCE_TYPE_CHOICES])
         self.assertIn('id="id_source_type"', income)
-        loan = self.page('loan-create')
+        loan = self.client.get(reverse('loan-create') + '?quick=1').content.decode()
         self.assertEqual(re.findall(r'<option value="([^"]+)"', select_of(loan, 'loan_type')), [v for v, _ in Loan._meta.get_field('loan_type').choices])
         recurring = self.page('recurring-create')
         self.assertIn('onchange="toggleFields()"', select_of(recurring, 'transaction_type'))

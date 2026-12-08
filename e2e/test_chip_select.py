@@ -52,7 +52,7 @@ class ChipTests(E2ETestCase):
 
     def test_loan_type_chips(self):
         page = self.new_page(self.user)
-        self.open(page, reverse('loan-create'))
+        self.open(page, reverse('loan-create') + '?quick=1')
         page.click('[data-chip-value="CAR"]')
         self.assertEqual(page.input_value('#id_loan_type'), 'CAR')
 

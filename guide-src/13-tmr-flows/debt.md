@@ -38,6 +38,7 @@ The form has three steps.
 | **Annual rate** | The yearly interest rate, for example 8.5. |
 | **Tenure months** | How long the loan runs, in months. A 20-year loan is 240. |
 | **Start date** | The date the loan begins. |
+| **How is the money paid out?** | **All at once** (the usual) or **In stages**. In stages adds a step, **Payout and pre-EMI**: the amount paid out so far, the date the full EMI starts, the day of the month the bank takes the interest, and the account it is paid from. Until that date you pay interest only, and it is added each month for you. See [pre-EMI interest](../08-loans/index.md#loans-the-lender-pays-out-in-stages-pre-emi-interest). |
 | **Add the loan amount to an account** | On by default for a new loan. Turn it on if the lender has paid the money into one of your accounts: the amount is added to that account's balance, so the balance matches your bank. It is recorded as money received, not as income. Switch it off if you have already recorded the money yourself. |
 | **Received in account** | The account the loan amount was paid into. It starts on the account you use most. |
 
@@ -53,7 +54,7 @@ The form has three steps.
 | **Repayment amount** | Leave this blank and TrackMyRupee uses the EMI it calculates. Fill it in only if your bank's figure is slightly different. |
 | **Repayment frequency** | Monthly by default. |
 | **Repayment start date** | Optional. Defaults to the first EMI date, or the loan start date. |
-| **Create historical entries** | Turn on if the loan started in the past and you want the earlier EMIs posted now. See [the backfill switch](index.md#4-create-historical-entries-the-backfill-switch). |
+| **Create historical entries** | Turn on if the loan started in the past and you want the earlier EMIs posted now. The review shows a **Past EMIs** card that says how many are added, or that they are not. See [the backfill switch](index.md#4-create-historical-entries-the-backfill-switch). |
 | **Repayment is active** | Keep this on so the schedule keeps posting. |
 
 **Step 3: Adjustments** (both parts are optional)

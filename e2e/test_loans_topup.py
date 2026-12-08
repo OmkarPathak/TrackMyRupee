@@ -169,8 +169,8 @@ class RecordTests(Base):
         page = self.open_loan()
         self.top_up(page, amount=100000, rate=11)
         self.assertEqual(sorted(str(r.interest_rate) for r in self.loan.interest_rates.all()), ['11.00', '9.00'])
-        self.assertIn('11.00%', page.inner_text('h4.text-primary'))
-        self.assertIn('Current', page.inner_text('#tab-overview-pane .list-group-item >> nth=0'))
+        self.assertIn('11.00%', page.inner_text('.ld-stat b.ld-info'))
+        self.assertIn('Current', page.inner_text('#rate-history-card .ld-row >> nth=0'))
 
     def test_added_months_lengthen_the_term_and_the_schedule(self):
         page = self.open_loan('?tab=schedule')

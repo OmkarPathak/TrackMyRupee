@@ -25678,3 +25678,201 @@ msgstr "वारंवार येथे"
 
 msgid "Recent transfers"
 msgstr "अलीकडील हस्तांतरणे"
+
+msgid "How is the money paid out?"
+msgstr "पैसे कसे दिले जातात?"
+
+msgid "All at once"
+msgstr "एकदम"
+
+msgid "In stages"
+msgstr "टप्प्याटप्प्याने"
+
+msgid "Amount paid out so far"
+msgstr "आतापर्यंत मिळालेली रक्कम"
+
+msgid "Record the later payouts from the loan page as they arrive. Each is added to that account, not counted as income."
+msgstr "नंतरचे टप्पे येताच कर्जाच्या पानावरून नोंदवा. प्रत्येक टप्पा त्या खात्यात जमा होतो, उत्पन्नात मोजला जात नाही."
+
+msgid "Post the interest every month"
+msgstr "दर महिन्याला व्याज आपोआप जमा करा"
+
+msgid "Until the full EMI starts, each month's interest is added by itself, worked out from the days each amount was out. You can change any month to the bank's figure."
+msgstr "पूर्ण EMI सुरू होईपर्यंत प्रत्येक महिन्याचे व्याज आपोआप जमा होते, जे प्रत्येक रक्कम बाहेर असलेल्या दिवसांवरून काढले जाते. तुम्ही कोणताही महिना बँकेच्या रकमेत बदलू शकता."
+
+msgid "Each month's interest is added by itself, worked out from the days each amount was out. You can change any month to the bank's figure."
+msgstr "प्रत्येक महिन्याचे व्याज आपोआप जमा होते, जे प्रत्येक रक्कम बाहेर असलेल्या दिवसांवरून काढले जाते. तुम्ही कोणताही महिना बँकेच्या रकमेत बदलू शकता."
+
+msgid "Full EMI starts on"
+msgstr "पूर्ण EMI सुरू होण्याची तारीख"
+
+msgid "Interest day of the month"
+msgstr "महिन्यातील व्याजाचा दिवस"
+
+msgid "Pay interest from"
+msgstr "व्याज कोणत्या खात्यातून द्यायचे"
+
+msgid "Enter the amount paid out so far."
+msgstr "आतापर्यंत मिळालेली रक्कम भरा."
+
+msgid "The amount paid out cannot be more than the loan amount."
+msgstr "मिळालेली रक्कम कर्जाच्या रकमेपेक्षा जास्त असू शकत नाही."
+
+msgid "Enter the date the full EMI starts."
+msgstr "पूर्ण EMI सुरू होण्याची तारीख भरा."
+
+msgid "The full EMI must start after the loan starts."
+msgstr "पूर्ण EMI कर्ज सुरू झाल्यानंतर सुरू व्हायला हवी."
+
+msgid "Enter the day of the month the bank takes the interest."
+msgstr "बँक व्याज घेते तो महिन्याचा दिवस भरा."
+
+msgid "Select the account the interest is paid from."
+msgstr "व्याज ज्या खात्यातून भरले जाते ते खाते निवडा."
+
+msgid "Interest charged"
+msgstr "आकारलेले व्याज"
+
+msgid "Date paid"
+msgstr "भरल्याची तारीख"
+
+msgid "That is not one of this loan's pre-EMI months."
+msgstr "हा या कर्जाच्या प्री-EMI महिन्यांपैकी नाही."
+
+msgid "Pre-EMI interest"
+msgstr "प्री-EMI व्याज"
+
+msgid "Banks often pay a loan out in stages as the work progresses. You then pay interest only on what has been paid out so far (pre-EMI interest) until the full EMI starts."
+msgstr "बँका अनेकदा काम पुढे सरकेल तसे कर्ज टप्प्याटप्प्याने देतात. तेव्हा पूर्ण EMI सुरू होईपर्यंत तुम्ही फक्त आतापर्यंत दिलेल्या रकमेवर व्याज (प्री-EMI व्याज) भरता."
+
+msgid "The day the bank takes the interest each month."
+msgstr "बँक दर महिन्याला व्याज घेते तो दिवस."
+
+msgid "The first date the full EMI is due. Until then you pay interest only."
+msgstr "पूर्ण EMI देय असण्याची पहिली तारीख. तोपर्यंत तुम्ही फक्त व्याज भरता."
+
+msgid "The account the pre-EMI interest is paid from."
+msgstr "प्री-EMI व्याज ज्या खात्यातून भरले जाते ते खाते."
+
+msgid "A loan paid out in stages cannot also be a mid-tenure entry. Turn one of them off."
+msgstr "टप्प्याटप्प्याने दिलेले कर्ज मिड-टेन्योर नोंदही असू शकत नाही. त्यापैकी एक बंद करा."
+
+msgid "Payout and pre-EMI"
+msgstr "टप्पे आणि प्री-EMI"
+
+msgid "For a loan the lender pays out in stages: you pay interest only, on what has been paid out so far, until the full EMI starts."
+msgstr "टप्प्याटप्प्याने मिळणाऱ्या कर्जासाठी: पूर्ण EMI सुरू होईपर्यंत तुम्ही आतापर्यंत मिळालेल्या रकमेवर फक्त व्याज भरता."
+
+msgid "If the start date is in the past, add the EMIs that were already due now, so the balance is where it is today. Without this they are left out."
+msgstr "सुरुवातीची तारीख उलटून गेली असेल, तर आधीच देय असलेल्या EMI आत्ता जोडा, म्हणजे शिल्लक आजच्या स्थितीवर येईल. याशिवाय त्या सोडल्या जातात."
+
+msgid "First payout"
+msgstr "पहिला टप्पा"
+
+msgid "Interest only until %(date)s, posted monthly"
+msgstr "%(date)s पर्यंत फक्त व्याज, दर महिन्याला जमा होते"
+
+msgid "Interest only until %(date)s"
+msgstr "%(date)s पर्यंत फक्त व्याज"
+
+msgid "Past EMIs"
+msgstr "मागील EMI"
+
+msgid "%(count)s already due, added now"
+msgstr "%(count)s आधीच देय होत्या, आत्ता जोडल्या जात आहेत"
+
+msgid "Not added: %(count)s already due"
+msgstr "जोडल्या जात नाहीत: %(count)s आधीच देय होत्या"
+
+msgid "Adds the first payout to %(account)s"
+msgstr "पहिला टप्पा %(account)s मध्ये जमा करतो"
+
+msgid "Posts interest only each month until the full EMI starts on %(date)s"
+msgstr "%(date)s रोजी पूर्ण EMI सुरू होईपर्यंत दर महिन्याला फक्त व्याज नोंदवतो"
+
+msgid "Added %(count)s month(s) of pre-EMI interest that were already due."
+msgstr "प्री-EMI व्याजाचे %(count)s महिने जोडले, जे आधीच देय होते."
+
+msgid "This loan started on %(date)s. This form does not add the EMIs paid since then: record them with Record Repayment on the loan page, or use the \"I took a loan\" guided setup, which can add them for you."
+msgstr "हे कर्ज %(date)s रोजी सुरू झाले होते. हा फॉर्म तेव्हापासून भरलेल्या EMI जोडत नाही: त्या कर्जाच्या पानावर Record Repayment ने नोंदवा, किंवा \"I took a loan\" मार्गदर्शित सेटअप वापरा, जो त्या तुमच्यासाठी जोडू शकतो."
+
+msgid "Pre-EMI interest is off. The interest already added stays."
+msgstr "प्री-EMI व्याज बंद आहे. आधी जोडलेले व्याज राहील."
+
+msgid "Could not set up pre-EMI interest: %(err)s"
+msgstr "प्री-EMI व्याज सेट अप करता आले नाही: %(err)s"
+
+msgid "Pre-EMI interest is on until the full EMI starts on %(date)s."
+msgstr "%(date)s रोजी पूर्ण EMI सुरू होईपर्यंत प्री-EMI व्याज चालू आहे."
+
+msgid "Added %(count)s month(s) of interest that were already due."
+msgstr "व्याजाचे %(count)s महिने जोडले, जे आधीच देय होते."
+
+msgid "Could not record the interest: %(err)s"
+msgstr "व्याज नोंदवता आले नाही: %(err)s"
+
+msgid "Unable to record the interest because the data is invalid."
+msgstr "डेटा अवैध असल्याने व्याज नोंदवता आले नाही."
+
+msgid "Recorded %(amount)s of pre-EMI interest."
+msgstr "प्री-EMI व्याज %(amount)s नोंदवले."
+
+msgid "Ended"
+msgstr "संपले"
+
+msgid "Interest only"
+msgstr "फक्त व्याज"
+
+msgid "Until the full EMI starts on %(date)s, you pay interest only, on the money paid out so far."
+msgstr "%(date)s रोजी पूर्ण EMI सुरू होईपर्यंत तुम्ही आतापर्यंत मिळालेल्या रकमेवर फक्त व्याज भरता."
+
+msgid "Due %(date)s (est.)"
+msgstr "%(date)s रोजी देय (अंदाजे)"
+
+msgid "not added yet"
+msgstr "अजून जोडलेले नाही"
+
+msgid "adds itself on the day"
+msgstr "त्या दिवशी आपोआप जमा होईल"
+
+msgid "Change this month"
+msgstr "हा महिना बदला"
+
+msgid "Are you sure you want to delete this interest? The amount goes back into the account. It will not be added again."
+msgstr "हे व्याज हटवायचे आहे का? रक्कम खात्यात परत जाते. ते पुन्हा जोडले जाणार नाही."
+
+msgid "Interest is not posted by itself on this loan. Use the pencil to record each month at the bank's figure."
+msgstr "या कर्जावर व्याज आपोआप जमा होत नाही. प्रत्येक महिना बँकेच्या रकमेवर नोंदवण्यासाठी पेन्सिल वापरा."
+
+msgid "Change pre-EMI settings"
+msgstr "प्री-EMI सेटिंग्ज बदला"
+
+msgid "If the lender pays this loan out in stages, you pay interest only on what has been paid out until the full EMI starts. Set that up here and the interest is added for you each month."
+msgstr "कर्ज देणारा हे कर्ज टप्प्याटप्प्याने देत असेल, तर पूर्ण EMI सुरू होईपर्यंत तुम्ही आतापर्यंत दिलेल्या रकमेवर फक्त व्याज भरता. ते येथे सेट करा आणि व्याज दर महिन्याला तुमच्यासाठी जमा होईल."
+
+msgid "Set up pre-EMI interest"
+msgstr "प्री-EMI व्याज सेट अप करा"
+
+msgid "%(cur)s%(paid)s of %(cur)s%(total)s paid out"
+msgstr "%(cur)s%(total)s पैकी %(cur)s%(paid)s मिळाले"
+
+msgid "Until the full EMI starts you pay interest only, on the money paid out so far. Record each payout under Money received."
+msgstr "पूर्ण EMI सुरू होईपर्यंत तुम्ही आतापर्यंत मिळालेल्या रकमेवर फक्त व्याज भरता. प्रत्येक टप्पा मिळालेली रक्कम यामध्ये नोंदवा."
+
+msgid "Worked out from the days each amount was out. You can change any month to the bank's figure."
+msgstr "प्रत्येक रक्कम बाहेर असलेल्या दिवसांवरून काढले जाते. तुम्ही कोणताही महिना बँकेच्या रकमेत बदलू शकता."
+
+msgid "Turn off"
+msgstr "बंद करा"
+
+msgid "Record pre-EMI interest"
+msgstr "प्री-EMI व्याज नोंदवा"
+
+msgid "Enter what the bank charged for this month. If the month was already added, it is replaced."
+msgstr "या महिन्यात बँकेने जे आकारले ते भरा. महिना आधीच जोडलेला असेल, तर तो बदलला जातो."
+
+msgid "The currency the loan is in. Defaults to your profile currency."
+msgstr "कर्ज कोणत्या चलनात आहे. डिफॉल्ट म्हणून तुमच्या प्रोफाइलचे चलन."
+
+msgid "One screen, no repayment schedule"
+msgstr "एक स्क्रीन, परतफेड वेळापत्रकाशिवाय"

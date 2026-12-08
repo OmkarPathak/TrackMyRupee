@@ -45,7 +45,7 @@ class LoanAndGoalTests(Base):
     def test_a_loan_is_created_and_shows_in_the_loans_list(self):
         from expenses.models import Loan
         page = self.new_page(self.user)
-        self.open(page, reverse('loan-create'))
+        self.open(page, reverse('loan-create') + '?quick=1')
         page.fill('input[name="name"]', 'Car loan')
         page.fill('input[name="initial_principal"]', '500000')
         page.fill('input[name="interest_rate"]', '9')

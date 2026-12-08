@@ -21,7 +21,7 @@ class Base(E2ETestCase):
 
     def open_form(self, phone=False):
         page = self.new_page(self.user, phone=phone)
-        self.open(page, reverse('loan-create'))
+        self.open(page, reverse('loan-create') + '?quick=1')
         page.wait_for_selector('#received-block')
         return page
 

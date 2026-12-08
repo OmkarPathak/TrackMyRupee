@@ -74,7 +74,7 @@ class CalculatorTests(E2ETestCase):
         self.calculate('1200000', '9', '120')
         calculator = self.figure('#emiValue')
         app = self.new_page(user)
-        self.open(app, reverse('loan-create'))
+        self.open(app, reverse('loan-create') + '?quick=1')
         app.fill('input[name="initial_principal"]', '1200000')
         app.fill('input[name="interest_rate"]', '9')
         app.fill('input[name="duration_months"]', '120')

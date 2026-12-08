@@ -286,6 +286,9 @@ class FlowCommitView(FlowBaseView, View):
             if form.cleaned_data.get('create_historical_entries'):
                 from .mixins import process_user_recurring_transactions
                 process_user_recurring_transactions(request.user, force=True)
+            if self.flow.key == 'loan' and form.cleaned_data.get('loan_payout') == 'STAGES':
+                from ..pre_emi import PreEmiService
+                PreEmiService.post_due_for_user(request.user)        # (the months of interest that were already due)
         except ValidationError as exc:
             telemetry.event(request.user, 'confirm_failed', flow=self.flow.key,
                             kind='plan_limit' if isinstance(exc, PlanLimitError) else 'error')

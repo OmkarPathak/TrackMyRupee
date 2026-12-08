@@ -1015,12 +1015,12 @@ class LoanCreateViewTest(BaseComprehensiveTest):
     def test_loan_create_requires_login(self):
         """Test that anonymous users are redirected."""
         self._logout()
-        response = self.client.get(reverse('loan-create'))
+        response = self.client.get(reverse('loan-create') + '?quick=1')
         self.assertEqual(response.status_code, 302)
     
     def test_loan_create_get_returns_200(self):
         """Test that form loads."""
-        response = self.client.get(reverse('loan-create'))
+        response = self.client.get(reverse('loan-create') + '?quick=1')
         self.assertEqual(response.status_code, 200)
         self.assertIn('form', response.context)
     

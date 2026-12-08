@@ -4,7 +4,7 @@
 {% block title %}{{ flow.label }} | {% trans "Guided Setup" %}{% endblock %}
 
 {% block extra_js %}
-<script defer src="{% static 'tmr_flows.js' %}?v=20261125"></script>
+<script defer src="{% static 'tmr_flows.js' %}?v=20261208a"></script>
 {% endblock %}
 
 {% block content %}
@@ -206,7 +206,10 @@
                             <p class="text-muted small mb-0" x-show="!isReviewStep()">{{ flow.description }}</p>
                             <p class="small mb-0 mt-1" x-show="!isReviewStep()">{% trans "How this setup works" as how_label %}{% docs_help help_page.path how_label 'flow-detail' %}</p>
                         </div>
-                        <span class="badge rounded-pill px-3 py-2 fw-semibold tmr-step-counter-badge" id="stepCounterBadge" x-text="stepCounterLabel()"></span>
+                        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                            {% if flow.key == 'loan' %}<a href="{% url 'loan-create' %}?quick=1" class="btn btn-action-outline btn-sm d-inline-flex align-items-center gap-1 text-nowrap tmr-ic" title="{% trans "One screen, no repayment schedule" %}" data-quick-add-loan x-show="!isReviewStep()"><i class="bi bi-lightning-charge"></i>{% trans "Quick add" %}</a>{% endif %}
+                            <span class="badge rounded-pill px-3 py-2 fw-semibold tmr-step-counter-badge" id="stepCounterBadge" x-text="stepCounterLabel()"></span>
+                        </div>
                     </div>
                 </div>
 

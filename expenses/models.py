@@ -2741,6 +2741,14 @@ class Loan(models.Model):
     start_date = models.DateField(default=timezone.now, verbose_name=_('Start Date'))
     currency = models.CharField(max_length=5, choices=CURRENCY_CHOICES, default='₹', verbose_name=_('Currency'))
     is_active = models.BooleanField(default=True, verbose_name=_('Is Active'))
+    # Pre-EMI interest: a loan the lender pays out in stages charges interest only, on what has been paid out so far,
+    # until the full EMI starts (expenses/pre_emi.py works out and posts it)
+    pre_emi_enabled = models.BooleanField(default=False, verbose_name=_('Pre-EMI interest'))
+    emi_start_date = models.DateField(null=True, blank=True, verbose_name=_('Full EMI starts on'))
+    pre_emi_day = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name=_('Interest day of the month'))
+    pre_emi_account = models.ForeignKey('Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+                                        verbose_name=_('Pay interest from'))
+    pre_emi_posted_through = models.DateField(null=True, blank=True)       # the last period end posted by itself
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -2928,6 +2936,7 @@ class LoanRepayment(models.Model):
     exchange_rate = models.DecimalField(max_digits=15, decimal_places=6, default=1.0, verbose_name=_('Exchange Rate'))
     base_amount = models.DecimalField(max_digits=15, decimal_places=2, default=0.0, verbose_name=_('Amount in Base Currency'))
 
+    pre_emi_period_end = models.DateField(null=True, blank=True)     # set on pre-EMI interest: the end of the period it covers
     created_at = models.DateTimeField(auto_now_add=True)
     
     is_deleted = models.BooleanField(default=False)

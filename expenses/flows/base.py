@@ -410,12 +410,31 @@ class Flow:
                     'description': f"EMI: {currency}{format_indian_number(emi)} monthly for {tenure} months",
                 })
             received_in = cleaned_data.get('loan_received_account')
+            staged = cleaned_data.get('loan_payout') == 'STAGES'
             if cleaned_data.get('record_loan_received') and received_in and not cleaned_data.get('mid_tenure'):
+                first = (cleaned_data.get('first_payout_amount') or principal) if staged else principal
                 cards.append({
                     'icon': 'bi-box-arrow-in-down',
-                    'title': _('Money received'),
-                    'description': f"{currency}{format_indian_number(principal)} added to {received_in.name}",
+                    'title': _('First payout') if staged else _('Money received'),
+                    'description': f"{currency}{format_indian_number(first)} added to {received_in.name}",
                 })
+            if staged and cleaned_data.get('emi_start_date'):
+                cards.append({
+                    'icon': 'bi-hourglass-split',
+                    'title': _('Pre-EMI interest'),
+                    'description': (_('Interest only until %(date)s, posted monthly') if cleaned_data.get('pre_emi_auto') else _('Interest only until %(date)s')) % {'date': cleaned_data['emi_start_date'].strftime('%d %b %Y')},
+                })
+            if cleaned_data.get('create_repayment_schedule', True) and cleaned_data.get('start_date'):
+                from .loan import NewLoanFlow
+                first_emi = (cleaned_data.get('repayment_start_date') or cleaned_data.get('first_emi_date')
+                             or (cleaned_data.get('emi_start_date') if staged else None) or cleaned_data['start_date'])
+                past = NewLoanFlow._past_emi_count(first_emi, cleaned_data.get('repayment_frequency') or 'MONTHLY', timezone.localdate())
+                if past:
+                    cards.append({
+                        'icon': 'bi-clock-history',
+                        'title': _('Past EMIs'),
+                        'description': (_('%(count)s already due, added now') if cleaned_data.get('create_historical_entries') else _('Not added: %(count)s already due')) % {'count': past},
+                    })
         elif self.key == 'creditcard':
             name = cleaned_data.get('name') or _('Credit Card')
             limit = cleaned_data.get('credit_limit') or 0
@@ -719,7 +738,7 @@ class Flow:
                 elif field_name in (
                     'amount', 'principal', 'balance', 'credit_limit', 'target_amount',
                     'acquisition_cost', 'premium', 'premium_amount', 'down_payment',
-                    'down_payment_amount', 'loan_amount', 'purchase_price', 'cost',
+                    'down_payment_amount', 'first_payout_amount', 'loan_amount', 'purchase_price', 'cost',
                     'repayment_amount', 'opening_paid_principal', 'annual_amount',
                     'deposit_principal', 'sum_assured', 'current_value', 'current_amount',
                 ):

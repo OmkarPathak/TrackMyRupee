@@ -141,7 +141,7 @@ class LoanServiceTest(TestCase):
 
     def test_loan_create_page_shows_emi_preview_calculator(self):
         self.client.force_login(self.user)
-        response = self.client.get(reverse('loan-create'))
+        response = self.client.get(reverse('loan-create') + '?quick=1')
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'id="emi-preview-value"')

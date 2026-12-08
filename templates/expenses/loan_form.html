@@ -75,6 +75,46 @@
                         </div>
                     </div>
 
+                    {% if form.payout %}
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase" id="id_payout_label">{% trans "How is the money paid out?" %}</label>
+                        {{ form.payout }}
+                        <div class="form-text">{% trans "Banks often pay a loan out in stages as the work progresses. You then pay interest only on what has been paid out so far (pre-EMI interest) until the full EMI starts." %}</div>
+                    </div>
+                    <div class="rounded-3 border p-3 mb-3 bg-body-tertiary {% if form.payout.value != 'STAGES' %}d-none{% endif %}" id="staged-block">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-uppercase" for="{{ form.first_payout_amount.id_for_label }}">{% trans "Amount paid out so far" %}</label>
+                            {{ form.first_payout_amount }}
+                            <div class="form-text">{{ form.first_payout_amount.help_text }}</div>
+                            {% if form.first_payout_amount.errors %}<div class="text-danger small">{{ form.first_payout_amount.errors }}</div>{% endif %}
+                        </div>
+                        <div class="form-check form-switch m-0 d-flex justify-content-between align-items-start gap-3 ps-0 mb-3">
+                            <div>
+                                <label class="form-check-label fw-semibold cursor-pointer d-block mb-1" for="{{ form.pre_emi_auto.id_for_label }}">{% trans "Post the interest every month" %}</label>
+                                <div class="form-text mt-0">{{ form.pre_emi_auto.help_text }}</div>
+                            </div>
+                            <div>{{ form.pre_emi_auto }}</div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold small text-uppercase" for="{{ form.emi_start_date.id_for_label }}">{% trans "Full EMI starts on" %}</label>
+                                {{ form.emi_start_date }}
+                                {% if form.emi_start_date.errors %}<div class="text-danger small">{{ form.emi_start_date.errors }}</div>{% endif %}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold small text-uppercase" for="{{ form.pre_emi_day.id_for_label }}">{% trans "Interest day of the month" %}</label>
+                                {{ form.pre_emi_day }}
+                                {% if form.pre_emi_day.errors %}<div class="text-danger small">{{ form.pre_emi_day.errors }}</div>{% endif %}
+                            </div>
+                        </div>
+                        <div id="pre-emi-account-row">
+                            <label class="form-label fw-bold small text-uppercase" for="{{ form.pre_emi_account.id_for_label }}">{% trans "Pay interest from" %}</label>
+                            {{ form.pre_emi_account }}
+                            {% if form.pre_emi_account.errors %}<div class="text-danger small">{{ form.pre_emi_account.errors }}</div>{% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+
                     {% if form.record_received %}
                     <div class="mb-3" id="received-block">
                         <div class="form-check form-switch m-0 d-flex justify-content-between align-items-start gap-3 ps-0">
@@ -137,13 +177,33 @@
     const emiPreviewHint = document.getElementById('emi-preview-hint');
 
     // A loan taken a while ago: its money reached an account long ago, so the switch to add it starts off
+    // Paid out in stages: the pre-EMI settings appear, and the account the first stage arrived in is always asked for
+    const payoutSelect = document.getElementById('id_payout');
+    const stagedBlock = document.getElementById('staged-block');
+    const autoSwitch = document.getElementById('id_pre_emi_auto');
+    const payRow = document.getElementById('pre-emi-account-row');
+    function showStaged() {
+        const staged = payoutSelect && payoutSelect.value === 'STAGES';
+        if (stagedBlock) stagedBlock.classList.toggle('d-none', !staged);
+        const sw = document.getElementById('id_record_received');
+        const swWrap = sw && sw.closest('.form-check');
+        if (swWrap) swWrap.classList.toggle('d-none', !!staged);
+        const accRow = document.getElementById('received-account-row');
+        if (accRow && staged) accRow.style.display = '';
+        if (payRow && autoSwitch) payRow.style.display = autoSwitch.checked ? '' : 'none';
+    }
+    if (payoutSelect) {
+        payoutSelect.addEventListener('change', showStaged);
+        if (autoSwitch) autoSwitch.addEventListener('change', showStaged);
+    }
+
     const receivedSwitch = document.getElementById('id_record_received');
     const startInput = document.getElementById('id_start_date');
     const accountRow = document.getElementById('received-account-row');
     if (receivedSwitch && startInput) {
         let touched = false;
         receivedSwitch.addEventListener('change', function () { touched = true; showAccount(); });
-        function showAccount() { if (accountRow) accountRow.style.display = receivedSwitch.checked ? '' : 'none'; }
+        function showAccount() { if (accountRow) accountRow.style.display = (receivedSwitch.checked || (payoutSelect && payoutSelect.value === 'STAGES')) ? '' : 'none'; }
         function followStartDate() {
             if (touched || !startInput.value) return;
             const started = new Date(startInput.value + 'T00:00:00');
@@ -156,6 +216,7 @@
         showAccount();
         followStartDate();
     }
+    showStaged();
 
     if (!principalInput || !rateInput || !durationInput || !emiPreviewValue || !emiPreviewHint) {
         return;

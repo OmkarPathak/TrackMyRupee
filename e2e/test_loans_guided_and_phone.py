@@ -320,7 +320,7 @@ class PhoneTests(Base):
     def test_the_loan_can_be_added_on_a_phone(self):
         from expenses.models import Loan
         page = self.new_page(self.user, phone=True)
-        self.open(page, reverse('loan-create'))
+        self.open(page, reverse('loan-create') + '?quick=1')
         page.fill('input[name="name"]', 'Phone loan')
         page.fill('input[name="initial_principal"]', '90000')
         page.fill('input[name="interest_rate"]', '11')
