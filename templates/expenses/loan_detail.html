@@ -95,43 +95,43 @@
                     </a>
                 </div>
 
-                <!-- 1. Simplified Balance Trend Visualization -->
-                <div class="card border-0 shadow-sm rounded-4">
-                    <div class="card-header bg-transparent border-bottom p-4 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
-                        <div>
-                            <h5 class="fw-bold mb-0">{% trans "Balance Trend" %}</h5>
-                            {% if trend_summary_text %}
-                            <p class="ld-in fw-semibold small mb-0 mt-1">
-                                <i class="bi bi-graph-down me-1"></i>{{ trend_summary_text }}
-                            </p>
+                <!-- 1. Balance Trend and Loan Structure Breakdown: side by side on a desktop screen -->
+                <div class="row g-4">
+                    <div class="col-12 col-xl-6">
+                    <div class="card border-0 shadow-sm rounded-4 h-100">
+                        <div class="card-header bg-transparent border-bottom p-4 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+                            <div>
+                                <h5 class="fw-bold mb-0">{% trans "Balance Trend" %}</h5>
+                                {% if trend_summary_text %}
+                                <p class="ld-in fw-semibold small mb-0 mt-1">
+                                    <i class="bi bi-graph-down me-1"></i>{{ trend_summary_text }}
+                                </p>
+                                {% else %}
+                                <p class="ld-muted small mb-0">{% trans "Recent balance trajectory over time." %}</p>
+                                {% endif %}
+                            </div>
+                            <div>
+                                <button type="button" class="btn btn-action-outline btn-sm text-nowrap d-inline-flex align-items-center gap-2 tmr-ic" onclick="switchToScheduleTab()">
+                                    <i class="bi bi-calendar-check"></i>{% trans "View full schedule" %}
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body p-4">
+                            {% if trend_chart_data.labels %}
+                            <div style="position: relative; min-height: 220px; max-height: 260px;">
+                                <canvas id="loanTrendChart"></canvas>
+                            </div>
                             {% else %}
-                            <p class="ld-muted small mb-0">{% trans "Recent balance trajectory over time." %}</p>
+                            <div class="text-center py-4 ld-muted">
+                                <i class="bi bi-bar-chart-line fs-2 d-block mb-2"></i>
+                                <h6 class="fw-bold mb-1 text-body">{% trans "No Balance Trend Yet" %}</h6>
+                                <p class="small mb-0">{% trans "Record your first repayment to start tracking your balance trend." %}</p>
+                            </div>
                             {% endif %}
                         </div>
-                        <div>
-                            <button type="button" class="btn btn-action-outline btn-sm text-nowrap d-inline-flex align-items-center gap-2 tmr-ic" onclick="switchToScheduleTab()">
-                                <i class="bi bi-calendar-check"></i>{% trans "View full schedule" %}
-                            </button>
-                        </div>
                     </div>
-                    <div class="card-body p-4">
-                        {% if trend_chart_data.labels %}
-                        <div style="position: relative; min-height: 220px; max-height: 260px;">
-                            <canvas id="loanTrendChart"></canvas>
-                        </div>
-                        {% else %}
-                        <div class="text-center py-4 ld-muted">
-                            <i class="bi bi-bar-chart-line fs-2 d-block mb-2"></i>
-                            <h6 class="fw-bold mb-1 text-body">{% trans "No Balance Trend Yet" %}</h6>
-                            <p class="small mb-0">{% trans "Record your first repayment to start tracking your balance trend." %}</p>
-                        </div>
-                        {% endif %}
                     </div>
-                </div>
-
-                <!-- 2. Loan Structure Breakdown & Loan Summary (Side-by-side on wide screens, stacked in exact order on mobile) -->
-                <div class="row g-4">
-                    <div class="col-12 col-md-6">
+                    <div class="col-12 col-xl-6">
                         <div class="card border-0 shadow-sm rounded-4 h-100">
                             <div class="card-header bg-transparent border-bottom p-4">
                                 <h5 class="fw-bold mb-0">{% trans "Loan Structure Breakdown" %}</h5>
@@ -144,8 +144,13 @@
                             </div>
                         </div>
                     </div>
-                    <div class="col-12 col-md-6">
-                        <div class="card border-0 shadow-sm rounded-4 ld-summary h-100">
+                </div>
+
+                <!-- The section cards: one column, two side by side on a very wide screen -->
+                <div class="ld-grid">
+
+                <!-- Loan Summary -->
+                        <div class="card border-0 shadow-sm rounded-4 ld-summary">
                             <div class="card-body p-4">
                                 <h5 class="fw-bold mb-3">{% trans "Loan Summary" %}</h5>
                                 <div class="d-flex justify-content-between mb-2">
@@ -178,11 +183,7 @@
                                 </div>
                             </div>
                         </div>
-                    </div>
-                </div>
 
-                <!-- The section cards: one column, two side by side on a very wide screen -->
-                <div class="ld-grid">
 
                 <!-- Top-ups: more borrowed on this loan -->
                 <div class="card border-0 shadow-sm rounded-4" id="topups-card">

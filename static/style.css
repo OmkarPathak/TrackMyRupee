@@ -4925,4 +4925,4 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 @media (max-width: 575.98px) { .ld-stat b { font-size: 1.1rem; } }
 
 .ld-grid { display: flex; flex-direction: column; gap: 1.5rem; }
-@media (min-width: 1400px) { .ld-grid { display: block; column-count: 2; column-gap: 1.5rem; } .ld-grid > .card { break-inside: avoid; margin-bottom: 1.5rem; } }
+@media (min-width: 1200px) { .ld-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; } .ld-grid > .card { height: 100%; } }
