@@ -49,6 +49,17 @@ class Base(E2ETestCase):
 
 
 class RateChangeTests(Base):
+    def test_the_modal_shows_the_emi_and_months_of_each_choice(self):
+        page = self.open_loan()
+        page.click('button[data-bs-target="#rateModal"]')
+        page.wait_for_selector(RATE + '.show')
+        page.wait_for_timeout(400)
+        page.fill(f'{RATE} input[name="interest_rate"]', '12')
+        page.wait_for_function("document.getElementById('rate-est-term').textContent.includes('EMI')")
+        self.assertIn('ends in', page.inner_text('#rate-est-emi'))
+        self.assertIn('EMI', page.inner_text('#rate-est-term'))
+        self.assertTrue(page.is_checked('#rate-keep-emi'))
+
     def test_a_new_rate_from_today_becomes_the_current_one(self):
         page = self.open_loan()
         self.update_rate(page, '10.5')
@@ -236,7 +247,7 @@ class PayOffTests(Base):
         second = make_loan(self.user, 'Second loan', 100000, 12, '10', days_ago=100)
         page = self.new_page(self.user)
         self.open(page, reverse('loan-list'))
-        self.assertRegex(page.inner_text('#loans-shell'), r'Active\s*2')
+        self.assertNotRegex(page.inner_text('#loans-shell'), r'All Loans')          # (no filter pills until a loan is paid off)
         make_repayment(second, self.bank, 100000, 1000, days_ago=1)
         self.open(page, reverse('loan-list'))
         shell = page.inner_text('#loans-shell')

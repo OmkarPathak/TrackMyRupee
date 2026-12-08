@@ -4925,4 +4925,75 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 @media (max-width: 575.98px) { .ld-stat b { font-size: 1.1rem; } }
 
 .ld-grid { display: flex; flex-direction: column; gap: 1.5rem; }
-@media (min-width: 1400px) { .ld-grid { display: block; column-count: 2; column-gap: 1.5rem; } .ld-grid > .card { break-inside: avoid; margin-bottom: 1.5rem; } }
+/* Loan page: hero, folded sections (a phone gets one-line rows that open in place; a wider screen shows them open as cards), sticky actions */
+.ld-stat--bare { background: none; border: 0; padding: 0; height: auto; }
+.ld-hero-amt { font-size: 1.9rem !important; letter-spacing: -.02em; }
+.ld-next { padding: .65rem .85rem; border-radius: 12px; background: color-mix(in srgb, var(--color-success-text) 10%, var(--color-surface, var(--bs-card-bg))); }
+.ld-kpis .ld-stat { padding: .6rem .7rem; }
+.ld-kpis .ld-stat small { font-size: .72rem; }
+.ld-kpis .ld-stat b { font-size: 1rem; }
+.ld-fold-head { display: none; }
+.ld-attn { display: flex; align-items: center; gap: .6rem; width: 100%; text-align: left; padding: .65rem .85rem; border-radius: 12px; font-size: .85rem; color: var(--bs-body-color); background: color-mix(in srgb, var(--color-warning-text) 12%, var(--color-surface, var(--bs-card-bg))); border: 1px solid color-mix(in srgb, var(--color-warning-text) 30%, transparent); }
+@media (max-width: 767.98px) {
+  .ld-grid { gap: .6rem; }
+  .ld-fold { overflow: hidden; }
+  .ld-fold-head { display: flex; align-items: center; gap: .65rem; width: 100%; padding: .8rem .9rem; background: none; border: 0; color: var(--bs-body-color); text-align: left; }
+  .ld-fold-title { flex: 1; font-weight: 600; font-size: .92rem; min-width: 0; }
+  .ld-fold-val { font-size: .8rem; color: var(--color-muted-text, var(--bs-secondary-color)); text-align: right; font-variant-numeric: tabular-nums; }
+  .ld-fold-chev { transition: transform .2s; color: var(--color-muted-text, var(--bs-secondary-color)); }
+  .ld-fold-head[aria-expanded="true"] .ld-fold-chev { transform: rotate(180deg); }
+  .ld-fold .ld-sec-title, .ld-fold .ld-fold-hide-m { display: none; }
+  .ld-fold .ld-sec-head { justify-content: flex-end; }
+  .ld-fold .card-body { padding: .25rem .9rem .9rem !important; border-top: 1px solid var(--bs-border-color); padding-top: .8rem !important; }
+}
+@media (min-width: 768px) { .ld-fold-body.collapse:not(.show) { display: block; } }
+@media (min-width: 1200px) { .ld-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; } .ld-grid > .card { height: 100%; } }
+
+/* Loan page: the same card, type and figure styling as the Accounts page */
+.ld-page { --ld-line: rgba(26,26,24,.10); }
+[data-bs-theme="dark"] .ld-page { --ld-line: rgba(255,255,255,.10); }
+.ld-page h1 { font-size: clamp(1.5rem, 4.5vw, 2rem); font-weight: 800; letter-spacing: -.03em; }
+.ld-page .card, .ld-page .ld-stat { background: var(--bs-card-bg, var(--bs-body-bg)); border: 1px solid var(--ld-line) !important; border-radius: 20px !important; box-shadow: none !important; }
+.ld-page .ld-stat--bare { border: 0 !important; border-radius: 0 !important; background: none; }
+.ld-page .ld-stat small { font-size: .85rem; font-weight: 500; }
+.ld-page .ld-kpis .ld-stat small { font-size: .78rem; }
+.ld-page .ld-stat b { font-weight: 700; letter-spacing: -.02em; }
+.ld-page .ld-hero-amt { font-size: clamp(2rem, 6.5vw, 3rem) !important; font-weight: 800; letter-spacing: -.04em; line-height: 1.05; color: var(--bs-body-color); }
+.ld-page .ld-next { border-radius: 14px; }
+.ld-page .ld-hero-actions .btn { flex: 1 1 0; }
+@media (min-width: 768px) { .ld-page .ld-hero-actions .btn { flex: 0 0 auto; } }
+.ld-page .ld-row, .ld-page .ld-mini { border-radius: 12px; }
+/* Loan page: quiet buttons (smaller, flat, no glow) */
+.ld-page .btn-action-outline, .ld-page .btn-action-primary { box-shadow: none !important; border-radius: 10px; font-size: .84rem; font-weight: 600; padding: .38rem .8rem; min-height: 0; }
+.ld-page .btn-action-primary:hover, .ld-page .btn-action-outline:hover { box-shadow: none !important; transform: none; }
+.ld-page .ld-fold .ld-sec-head { justify-content: flex-start; }
+.ld-page .ld-fold .ld-sec-actions { width: 100%; }
+@media (min-width: 768px) { .ld-page .ld-fold .ld-sec-head { justify-content: space-between; } .ld-page .ld-fold .ld-sec-actions { width: auto; } }
+.tmr-flow-links .bi-book { display: none; }
+
+/* Loan page on a phone: the sections in the order that matters most (what posts, the trend, the terms, rates, savings, then the rest) */
+@media (max-width: 767.98px) {
+  .ld-grid { display: contents; }
+  #tab-overview-pane > .d-flex { gap: .6rem !important; }
+  .ld-page .ld-attn { order: 0; }
+  .ld-o1 { order: 1; } .ld-o2 { order: 2; } .ld-o3 { order: 3; } .ld-o4 { order: 4; } .ld-o5 { order: 5; }
+  .ld-o6 { order: 6; } .ld-o7 { order: 7; } .ld-o8 { order: 8; } .ld-o9 { order: 9; }
+}
+
+/* Loan hero, wider screens: balance with a segmented bar and legend on the left, the next EMI on the right (as on the Accounts page) */
+.ld-hero-grid { display: grid; gap: .75rem; grid-template-columns: minmax(0, 1fr); }
+.ld-segbar { height: 12px; gap: 2px; margin: .8rem 0 .7rem; border-radius: 99px; overflow: hidden; }
+.ld-seg { display: block; height: 100%; border-radius: 99px; flex-shrink: 0; }
+.ld-seg--paid { background: var(--color-success-text); }
+.ld-seg--interest { background: var(--color-warning); }
+.ld-seg--owed { flex: 1 1 auto; background: var(--color-danger); opacity: .85; }
+.ld-legend { flex-wrap: wrap; gap: .3rem 1.4rem; font-size: .85rem; }
+.ld-page .ld-legend .ld-leg { display: inline-flex; align-items: center; gap: .35rem; padding: 0; height: auto; }
+.ld-page .ld-legend .ld-leg small { display: inline; margin: 0; font-size: .85rem; }
+.ld-page .ld-legend .ld-leg b { font-size: .85rem; font-weight: 700; }
+.ld-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.ld-dot--paid { background: var(--color-success-text); } .ld-dot--interest { background: var(--color-warning); }
+.ld-next-wide { display: flex; flex-direction: column; gap: .25rem; align-self: center; min-width: 13rem; }
+.ld-fig-label { font-size: .85rem; font-weight: 500; color: var(--color-muted-text, var(--bs-secondary-color)); }
+.ld-fig-amt { font-size: 2rem; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+@media (min-width: 768px) { .ld-hero-grid { grid-template-columns: minmax(0, 1fr) auto; gap: 3.5rem; align-items: center; } }

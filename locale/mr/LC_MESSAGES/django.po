@@ -11679,10 +11679,8 @@ msgid "Update Interest Rate"
 msgstr "व्याजदर अपडेट करा"
 
 #: templates/expenses/loan_detail.html:387
-msgid ""
-"Changing the rate will update all future projections in the amortization "
-"schedule."
-msgstr "दर बदलल्याने अमॉर्टायझेशन शेड्यूलमधील सर्व पुढील अंदाज अपडेट होतील."
+msgid "Changing the rate updates the amortization schedule from the date it takes effect."
+msgstr "दर बदलल्यास अमॉर्टायझेशन शेड्यूल लागू होण्याच्या तारखेपासून अपडेट होते."
 
 #: templates/expenses/loan_detail.html:389
 #, python-format
@@ -25876,3 +25874,39 @@ msgstr "कर्ज कोणत्या चलनात आहे. डिफ�
 
 msgid "One screen, no repayment schedule"
 msgstr "एक स्क्रीन, परतफेड वेळापत्रकाशिवाय"
+
+msgid "How you pay the loan back.<br><strong>EMI Amortizing</strong>: the same amount every month, part interest and part of the loan itself. The usual kind for home, car and personal loans.<br><strong>Interest Only</strong>: you pay only the interest each month and the whole loan at the end. Common for gold loans.<br><strong>Bullet Repayment</strong>: the whole loan is paid back in one go at the end. TrackMyRupee tracks it like Interest Only, with the interest each month."
+msgstr "कर्जाची परतफेड तुम्ही कशी करता.<br><strong>EMI Amortizing</strong>: दर महिन्याला तीच रक्कम, ज्यात काही व्याज आणि काही कर्जाची मूळ रक्कम असते. गृह, कार आणि वैयक्तिक कर्जासाठी हाच नेहमीचा प्रकार.<br><strong>Interest Only</strong>: तुम्ही दर महिन्याला फक्त व्याज भरता आणि संपूर्ण कर्ज शेवटी फेडता. सोने कर्जात सामान्य.<br><strong>Bullet Repayment</strong>: संपूर्ण कर्ज शेवटी एकदाच फेडले जाते. TrackMyRupee ते Interest Only प्रमाणे, दर महिन्याच्या व्याजासह ट्रॅक करते."
+
+msgid "What stays the same?"
+msgstr "काय तसेच राहावे?"
+
+msgid "Keep my EMI"
+msgstr "माझी EMI तीच ठेवा"
+
+msgid "Keep the end date"
+msgstr "शेवटची तारीख तीच ठेवा"
+
+msgid "the loan runs longer if the rate goes up (what banks usually do)"
+msgstr "दर वाढल्यास कर्ज जास्त काळ चालते (बँका सहसा असेच करतात)"
+
+msgid "the EMI changes instead"
+msgstr "त्याऐवजी EMI बदलते"
+
+#, python-format
+msgid "Your EMI stays the same. The loan now ends %(months)s months from now."
+msgstr "तुमची EMI तीच राहते. कर्ज आता आजपासून %(months)s महिन्यांनी संपेल."
+
+#, python-format
+msgid "The loan still ends on the same date. Your EMI is now %(emi)s."
+msgstr "कर्ज अजूनही त्याच तारखेला संपेल. तुमची EMI आता %(emi)s आहे."
+
+#, python-format
+msgid "The loan still ends on the same date. Your EMI becomes about %(emi)s."
+msgstr "कर्ज अजूनही त्याच तारखेला संपेल. तुमची EMI सुमारे %(emi)s होईल."
+
+msgid "ends in"
+msgstr "संपेल"
+
+msgid "This EMI would not cover the interest at this rate."
+msgstr "या दराने ही EMI व्याजही भरू शकणार नाही."

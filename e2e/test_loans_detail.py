@@ -66,8 +66,10 @@ class FigureTests(Base):
         make_repayment(loan, self.bank, 8100, 3900, days_ago=10)
         page = self.open_loan(loan)
         page.wait_for_timeout(1000)
-        for chart in ('#loanBreakdownChart', '#loanTrendChart'):
-            self.assertGreater(page.eval_on_selector(chart, 'c => c.width * c.height'), 0, chart)
+        self.assertGreater(page.eval_on_selector('#loanTrendChart', 'c => c.width * c.height'), 0)
+        page.click('#ld-chart-structure-btn')          # (the structure chart is on the second tab of the chart card)
+        page.wait_for_timeout(800)
+        self.assertGreater(page.eval_on_selector('#loanBreakdownChart', 'c => c.width * c.height'), 0)
 
     def test_the_back_arrow_returns_to_the_list(self):
         loan = make_loan(self.user, 'Back test')

@@ -300,7 +300,7 @@ class PhoneTests(Base):
         loan = make_loan(self.user, 'Home Loan', 1200000, 120, '9', days_ago=100)
         page = self.new_page(self.user, phone=True)
         self.open(page, reverse('loan-detail', kwargs={'pk': loan.uuid}))
-        page.click('button[data-bs-target="#repaymentModal"]')
+        page.click('button[data-bs-target="#repaymentModal"]:visible >> nth=0')
         page.wait_for_selector('#repaymentModal.show')
         page.wait_for_timeout(400)
         page.fill('#repaymentModal input[name="amount"]', '20000')

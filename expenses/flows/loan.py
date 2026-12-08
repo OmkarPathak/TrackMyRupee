@@ -22,7 +22,7 @@ from .registry import register_flow
 
 class NewLoanFlowForm(forms.Form):
     loan_type = forms.ChoiceField(choices=Loan.LOAN_TYPES, required=False, initial='PERSONAL', widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('Choose the loan category so reports and reminders stay consistent.'))
-    repayment_type = forms.ChoiceField(choices=Loan.REPAYMENT_TYPE_CHOICES, initial='EMI', widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('Choose how loan repayments are calculated.'))
+    repayment_type = forms.ChoiceField(choices=Loan.REPAYMENT_TYPE_CHOICES, initial='EMI', widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('How you pay the loan back.<br><strong>EMI Amortizing</strong>: the same amount every month, part interest and part of the loan itself. The usual kind for home, car and personal loans.<br><strong>Interest Only</strong>: you pay only the interest each month and the whole loan at the end. Common for gold loans.<br><strong>Bullet Repayment</strong>: the whole loan is paid back in one go at the end. TrackMyRupee tracks it like Interest Only, with the interest each month.'))
     name = forms.CharField(widget=forms.TextInput(attrs={'class': 'form-control'}), help_text=_('A clear label for this loan in dashboards and reports.'))
     currency = forms.ChoiceField(choices=CURRENCY_CHOICES, required=False, label=_('Currency'), widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('The currency the loan is in. Defaults to your profile currency.'))
     principal = forms.DecimalField(min_value=Decimal('0.01'), max_digits=15, decimal_places=2, widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}), help_text=_('The original amount borrowed.'))
@@ -198,6 +198,11 @@ class NewLoanFlow(Flow):
         data['tenure_months'] = int(data.get('tenure_months') or 0)
         data['start_date'] = data.get('start_date') or timezone.localdate()
         data['name'] = data.get('name') or _('Loan')
+        # (a loan paid out in stages: only the months from the full EMI start to the end of the term are EMIs)
+        staged = data.get('loan_payout') == 'STAGES' and data.get('emi_start_date')
+        data['emi_tenure'] = LoanService.staged_emi_months(data['start_date'], data['tenure_months'], data['emi_start_date']) if staged else data['tenure_months']
+        # (the lender works the EMI out on what has been paid out so far, and re-works it as each later stage arrives)
+        data['emi_principal'] = Decimal(str(data.get('first_payout_amount') or data['principal'])) if staged else data['principal']
         data['payment_account'] = data.get('payment_account')
         data['create_repayment_schedule'] = data.get('create_repayment_schedule', True)
         if data.get('repayment_amount') is not None:
@@ -217,7 +222,7 @@ class NewLoanFlow(Flow):
         repayment_start = data.get('repayment_start_date') or data.get('first_emi_date') or (data.get('emi_start_date') if staged else None) or start_date
         repayment_frequency = data.get('repayment_frequency') or 'MONTHLY'
         repayment_type = data.get('repayment_type') or 'EMI'
-        emi = Decimal(str(LoanService.calculate_repayment(data['principal'], data['annual_rate'], data['tenure_months'], repayment_type)))
+        emi = Decimal(str(LoanService.calculate_repayment(data.get('emi_principal') or data['principal'], data['annual_rate'], data.get('emi_tenure') or data['tenure_months'], repayment_type)))
         repayment_amount = data.get('repayment_amount') or emi
         create_historical = data.get('create_historical_entries', False)
         last_processed = None if create_historical else RecurringService.last_due_before_today(repayment_start, repayment_frequency)
@@ -322,9 +327,9 @@ class NewLoanFlow(Flow):
         warnings = self.check_limits(user, steps)
         principal = Decimal(str(data.get('principal') or 0))
         annual_rate = Decimal(str(data.get('annual_rate') or 0))
-        tenure = int(data.get('tenure_months') or 1)
+        tenure = int(data.get('emi_tenure') or data.get('tenure_months') or 1)
         repayment_type = data.get('repayment_type') or 'EMI'
-        headline = LoanService.calculate_repayment(principal, annual_rate, tenure, repayment_type)
+        headline = LoanService.calculate_repayment(Decimal(str(data.get('emi_principal') or principal)), annual_rate, tenure, repayment_type)
         schedule_enabled = cleaned_data.get('create_repayment_schedule', True)
         return {
             'headline': headline,

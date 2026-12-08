@@ -2,9 +2,9 @@
 {% load static i18n digit_filters humanize %}{% load help_tags %}
 
 {% block content %}
-<div class="fade-in">
+<div class="fade-in ld-page">
     <!-- Header -->
-    <div class="row align-items-center mb-4">
+    <div class="row align-items-center mb-3 mb-md-4">
         <div class="col-lg-7">
             <div class="d-flex align-items-center mb-2">
                 <a href="{% url 'loan-list' %}" class="btn me-3 icon-btn">
@@ -16,27 +16,72 @@
                     <i class="bi bi-info-circle" aria-hidden="true"></i>
                 </a>
             </div>
-            <p class="ld-muted ms-5 mb-0">{% trans "Track repayments and monitor your amortization schedule." %}</p>
+            <p class="ld-muted ms-5 mb-0 d-none d-md-block">{% trans "Track repayments and monitor your amortization schedule." %}</p>
         </div>
-        <div class="col-lg-5 mt-3 mt-lg-0 d-flex flex-wrap gap-2 justify-content-lg-end">
-            <button type="button" class="btn btn-action-outline d-inline-flex align-items-center justify-content-center gap-2 text-nowrap tmr-ic" data-bs-toggle="modal" data-bs-target="#topupModal">
+        <div class="col-lg-5 mt-3 mt-lg-0 d-none d-md-flex flex-wrap gap-2 justify-content-lg-end">
+            <button type="button" class="btn btn-sm btn-action-outline d-inline-flex align-items-center justify-content-center gap-2 text-nowrap tmr-ic" data-bs-toggle="modal" data-bs-target="#topupModal">
                 <i class="bi bi-arrow-up-circle" aria-hidden="true"></i> {% trans "Top up" %}
             </button>
-            <button type="button" class="btn btn-action-primary d-inline-flex align-items-center justify-content-center gap-2 text-nowrap tmr-ic" data-bs-toggle="modal" data-bs-target="#repaymentModal">
+            <button type="button" class="btn btn-sm btn-action-primary d-inline-flex align-items-center justify-content-center gap-2 text-nowrap tmr-ic" data-bs-toggle="modal" data-bs-target="#repaymentModal">
                 <i class="bi bi-plus-lg" aria-hidden="true"></i> {% trans "Record Repayment" %}
             </button>
         </div>
     </div>
 
-    <!-- Top Stats Row (Always visible across all tabs) -->
-    <div class="row g-3 mb-4">
-        <div class="col-6 col-lg-3">
-            <div class="ld-stat">
-                <small>{% trans "Remaining Principal" %}</small>
-                <b class="ld-out">{{ loan.currency }}{{ summary.remaining_principal|ind_comma:loan.currency|translate_digits }}</b>
+    <!-- Hero (always visible across all tabs): what is left, how far along, and what is next -->
+    <div class="card border-0 shadow-sm rounded-4 ld-hero mb-3" id="loan-hero">
+        <div class="card-body p-3 p-md-4">
+            <div class="ld-hero-grid">
+                <div>
+                    <div class="ld-stat ld-stat--bare">
+                        <small>{% trans "Remaining Principal" %}</small>
+                        <b class="ld-out ld-hero-amt">{{ loan.currency }}{{ summary.remaining_principal|ind_comma:loan.currency|translate_digits }}</b>
+                    </div>
+                    <!-- Phone: a plain progress bar. Wider screens: the bar is split into principal paid, interest paid and what is still owed -->
+                    <div class="progress ld-progress mt-2 d-md-none" role="progressbar" aria-valuenow="{{ repaid_percent }}" aria-valuemin="0" aria-valuemax="100"><i style="width: {{ repaid_percent }}%"></i></div>
+                    <div class="ld-segbar d-none d-md-flex" role="img" aria-label="{{ repaid_percent }}% {% trans 'repaid' %}">
+                        <span class="ld-seg ld-seg--paid" style="width: {{ bar_paid_pct }}%"></span>
+                        <span class="ld-seg ld-seg--interest" style="width: {{ bar_interest_pct }}%"></span>
+                        <span class="ld-seg ld-seg--owed"></span>
+                    </div>
+                    <div class="d-flex justify-content-between ld-muted small d-md-none">
+                        <span>{{ repaid_percent|translate_digits }}% {% trans "repaid" %}</span>
+                        {% if ends_on %}<span>{% trans "Ends" %} {{ ends_on|date:"M Y" }}</span>{% endif %}
+                    </div>
+                    <div class="ld-legend d-none d-md-flex">
+                        <span class="ld-stat ld-stat--bare ld-leg"><span class="ld-dot ld-dot--paid"></span><small>{% trans "Principal Paid" %}</small> <b>{{ loan.currency }}{{ principal_paid_all|ind_comma:loan.currency|translate_digits }}</b> <span class="ld-muted">&middot; {{ repaid_percent|translate_digits }}%</span></span>
+                        <span class="ld-stat ld-stat--bare ld-leg"><span class="ld-dot ld-dot--interest"></span><small>{% trans "Interest Paid" %}</small> <b>{{ loan.currency }}{{ summary.interest_paid|ind_comma:loan.currency|translate_digits }}</b></span>
+                        <span class="ld-stat ld-stat--bare ld-leg"><small>{% trans "Interest Rate" %}</small> <b class="ld-info">{{ current_rate|translate_digits }}%</b><button type="button" class="ld-icon-btn ms-1" data-bs-toggle="modal" data-bs-target="#rateModal" aria-label="{% trans 'Update Interest Rate' %}"><i class="bi bi-pencil-square"></i></button></span>
+                    </div>
+                </div>
+                {% if schedule %}
+                <div class="ld-next-wide d-none d-md-flex" id="next-emi-wide">
+                    <span class="ld-fig-label">{% trans "Next EMI" %} &middot; {{ schedule.0.date|date:"j M Y" }}</span>
+                    <span class="ld-fig-amt ld-in">{{ loan.currency }}{{ schedule.0.emi|ind_comma:loan.currency|translate_digits }}</span>
+                    <span class="ld-fig-label">{{ months_left }} {% trans "months left" %}{% if ends_on %} &middot; {% trans "ends" %} {{ ends_on|date:"M Y" }}{% endif %}</span>
+                </div>
+                <div class="d-md-none">
+                    <div class="ld-next d-flex justify-content-between align-items-center gap-2" id="next-emi">
+                        <div>
+                            <small class="ld-muted d-block">{% trans "Next EMI" %} &middot; {{ schedule.0.date|date:"j M Y" }}</small>
+                            <b class="ld-in fs-5">{{ loan.currency }}{{ schedule.0.emi|ind_comma:loan.currency|translate_digits }}</b>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            <div class="d-flex gap-2 mt-3 ld-hero-actions d-md-none">
+                <button type="button" class="btn btn-sm btn-action-outline d-inline-flex align-items-center justify-content-center gap-2 text-nowrap tmr-ic" data-bs-toggle="modal" data-bs-target="#topupModal">
+                    <i class="bi bi-arrow-up-circle" aria-hidden="true"></i> {% trans "Top up" %}
+                </button>
+                <button type="button" class="btn btn-sm btn-action-primary d-inline-flex align-items-center justify-content-center gap-2 text-nowrap tmr-ic" data-bs-toggle="modal" data-bs-target="#repaymentModal">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i> {% trans "Record Repayment" %}
+                </button>
             </div>
         </div>
-        <div class="col-6 col-lg-3">
+    </div>
+    <div class="row g-2 g-md-3 mb-3 mb-md-4 ld-kpis d-md-none">
+        <div class="col-4">
             <div class="ld-stat">
                 <small>{% trans "Principal Paid" %}</small>
                 <b class="ld-in">{{ loan.currency }}{{ principal_paid_all|ind_comma:loan.currency|translate_digits }}</b>
@@ -45,13 +90,13 @@
                 {% endif %}
             </div>
         </div>
-        <div class="col-6 col-lg-3">
+        <div class="col-4">
             <div class="ld-stat">
                 <small>{% trans "Interest Paid" %}</small>
                 <b class="ld-warn">{{ loan.currency }}{{ summary.interest_paid|ind_comma:loan.currency|translate_digits }}</b>
             </div>
         </div>
-        <div class="col-6 col-lg-3">
+        <div class="col-4">
             <div class="ld-stat">
                 <small>{% trans "Interest Rate" %}</small>
                 <div class="d-flex align-items-center justify-content-between">
@@ -81,73 +126,71 @@
     <div class="tab-content" id="loanDetailTabsContent">
         <!-- 1. OVERVIEW TAB (Default, Initial Render) -->
         <div class="tab-pane fade show active" id="tab-overview-pane" role="tabpanel" aria-labelledby="tab-overview-btn">
-            <div class="d-flex flex-column gap-4">
+            <div class="d-flex flex-column gap-3 gap-md-4">
+                {% if emi_card and emi_card.offer %}
+                <button type="button" class="ld-attn d-md-none" data-bs-toggle="collapse" data-bs-target="#fold-emi" onclick="document.getElementById('emi-card').scrollIntoView({behavior:'smooth'})">
+                    <i class="bi bi-exclamation-triangle-fill ld-warn" aria-hidden="true"></i>
+                    <span><b>{% trans "EMI schedule differs" %}</b> {% trans "from what you owe now." %}</span>
+                    <span class="ms-auto fw-semibold">{% trans "Review" %}</span>
+                </button>
+                {% endif %}
 
-                <!-- Tutorial Banner -->
-                <div class="ld-callout ld-callout--info d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
-                    <div class="d-flex align-items-center gap-2">
-                        <i class="bi bi-book-fill ld-info fs-5"></i>
-                        <span class="small">{% trans "Want to learn more about how loan amortization, prepayments, and interest savings work?" %}</span>
-                    </div>
-                    <a href="{% docs_url '08-loans/' 'loan_detail' %}" target="_blank" rel="noopener" data-docs-path="08-loans/" data-docs-src="loan_detail" class="btn btn-action-outline btn-sm text-nowrap d-inline-flex align-items-center gap-1 tmr-ic">
-                        <span>{% trans "View Loans Tutorial" %}</span>
-                        <i class="bi bi-arrow-right"></i>
-                    </a>
-                </div>
-
-                <!-- 1. Simplified Balance Trend Visualization -->
-                <div class="card border-0 shadow-sm rounded-4">
-                    <div class="card-header bg-transparent border-bottom p-4 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
-                        <div>
-                            <h5 class="fw-bold mb-0">{% trans "Balance Trend" %}</h5>
-                            {% if trend_summary_text %}
-                            <p class="ld-in fw-semibold small mb-0 mt-1">
-                                <i class="bi bi-graph-down me-1"></i>{{ trend_summary_text }}
-                            </p>
-                            {% else %}
-                            <p class="ld-muted small mb-0">{% trans "Recent balance trajectory over time." %}</p>
-                            {% endif %}
-                        </div>
-                        <div>
-                            <button type="button" class="btn btn-action-outline btn-sm text-nowrap d-inline-flex align-items-center gap-2 tmr-ic" onclick="switchToScheduleTab()">
-                                <i class="bi bi-calendar-check"></i>{% trans "View full schedule" %}
-                            </button>
-                        </div>
-                    </div>
-                    <div class="card-body p-4">
-                        {% if trend_chart_data.labels %}
-                        <div style="position: relative; min-height: 220px; max-height: 260px;">
-                            <canvas id="loanTrendChart"></canvas>
-                        </div>
-                        {% else %}
-                        <div class="text-center py-4 ld-muted">
-                            <i class="bi bi-bar-chart-line fs-2 d-block mb-2"></i>
-                            <h6 class="fw-bold mb-1 text-body">{% trans "No Balance Trend Yet" %}</h6>
-                            <p class="small mb-0">{% trans "Record your first repayment to start tracking your balance trend." %}</p>
-                        </div>
-                        {% endif %}
-                    </div>
-                </div>
-
-                <!-- 2. Loan Structure Breakdown & Loan Summary (Side-by-side on wide screens, stacked in exact order on mobile) -->
-                <div class="row g-4">
-                    <div class="col-12 col-md-6">
-                        <div class="card border-0 shadow-sm rounded-4 h-100">
-                            <div class="card-header bg-transparent border-bottom p-4">
-                                <h5 class="fw-bold mb-0">{% trans "Loan Structure Breakdown" %}</h5>
-                                <p class="ld-muted small mb-0">{% trans "Principal vs. Interest distribution." %}</p>
+                <!-- Balance Trend and Loan Structure: one card, a toggle between them -->
+                <div class="card ld-fold border-0 shadow-sm rounded-4 ld-o2" id="ld-charts">
+                    <button type="button" class="ld-fold-head" data-bs-toggle="collapse" data-bs-target="#fold-charts" aria-expanded="false" aria-controls="fold-charts">
+                        <span class="ld-sec-ic ld-sec-ic--info"><i class="bi bi-graph-down" aria-hidden="true"></i></span>
+                        <span class="ld-fold-title">{% trans "Balance Trend" %}</span>
+                        <span class="ld-fold-val">{% if trend_chart_data.labels %}{{ loan.currency }}{{ trend_chart_data.balance.0|compact_amount:loan.currency|translate_digits }} → {{ loan.currency }}{{ trend_chart_data.balance|last|compact_amount:loan.currency|translate_digits }}{% else %}{% trans "None yet" %}{% endif %}</span>
+                        <i class="bi bi-chevron-down ld-fold-chev" aria-hidden="true"></i>
+                    </button>
+                    <div class="collapse ld-fold-body" id="fold-charts">
+                    <div class="card-body p-3 p-md-4">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                            <div class="tmr-tabs mb-0" id="ldChartTabs" role="tablist">
+                                <button class="tmr-tab active" id="ld-chart-trend-btn" data-bs-toggle="tab" data-bs-target="#ld-chart-trend" type="button" role="tab" aria-selected="true">{% trans "Balance Trend" %}</button>
+                                <button class="tmr-tab" id="ld-chart-structure-btn" data-bs-toggle="tab" data-bs-target="#ld-chart-structure" type="button" role="tab" aria-selected="false">{% trans "Loan Structure Breakdown" %}</button>
                             </div>
-                            <div class="card-body p-4">
-                                <div style="position: relative; height: 220px;">
+                        </div>
+                        <div class="tab-content">
+                            <div class="tab-pane fade show active" id="ld-chart-trend" role="tabpanel">
+                                {% if trend_chart_data.labels %}
+                            <div class="pt-2 px-1" style="position: relative; min-height: 240px; max-height: 280px;">
+                                <canvas id="loanTrendChart"></canvas>
+                            </div>
+                            {% if trend_summary_text %}<p class="ld-in small text-center mt-3 mb-0">{{ trend_summary_text }}</p>{% endif %}
+                            {% else %}
+                            <div class="text-center py-4 ld-muted">
+                                <i class="bi bi-bar-chart-line fs-2 d-block mb-2"></i>
+                                <h6 class="fw-bold mb-1 text-body">{% trans "No Balance Trend Yet" %}</h6>
+                                <p class="small mb-0">{% trans "Record your first repayment to start tracking your balance trend." %}</p>
+                            </div>
+                            {% endif %}
+                            </div>
+                            <div class="tab-pane fade" id="ld-chart-structure" role="tabpanel">
+                                <div class="pt-2 px-1" style="position: relative; height: 240px;">
                                     <canvas id="loanBreakdownChart"></canvas>
                                 </div>
+                                <p class="ld-muted small text-center mt-3 mb-0">{% trans "Principal vs. Interest distribution." %}</p>
                             </div>
                         </div>
                     </div>
-                    <div class="col-12 col-md-6">
-                        <div class="card border-0 shadow-sm rounded-4 ld-summary h-100">
-                            <div class="card-body p-4">
-                                <h5 class="fw-bold mb-3">{% trans "Loan Summary" %}</h5>
+                    </div>
+                </div>
+
+                <!-- The section cards: one column, two side by side on a very wide screen -->
+                <div class="ld-grid">
+
+                <!-- Loan Summary -->
+                        <div class="card ld-fold border-0 shadow-sm rounded-4 ld-o3 ld-summary">
+                    <button type="button" class="ld-fold-head" data-bs-toggle="collapse" data-bs-target="#fold-terms" aria-expanded="{% if 0 %}true{% else %}false{% endif %}" aria-controls="fold-terms">
+                        <span class="ld-sec-ic "><i class="bi bi-card-list" aria-hidden="true"></i></span>
+                        <span class="ld-fold-title">{% trans "Loan terms" %}</span>
+                        <span class="ld-fold-val">{{ loan.total_duration_months }} {% trans "months" %} · {{ current_rate|translate_digits }}%</span>
+                        <i class="bi bi-chevron-down ld-fold-chev" aria-hidden="true"></i>
+                    </button>
+                            <div class="collapse ld-fold-body" id="fold-terms">
+                    <div class="card-body p-4">
+                                <h5 class="fw-bold mb-3 ld-fold-hide-m">{% trans "Loan Summary" %}</h5>
                                 <div class="d-flex justify-content-between mb-2">
                                     <span class="ld-muted small">{% trans "Initial Principal" %}</span>
                                     <span class="fw-bold">{{ loan.currency }}{{ loan.initial_principal|ind_comma:loan.currency|translate_digits }}</span>
@@ -178,14 +221,18 @@
                                 </div>
                             </div>
                         </div>
-                    </div>
                 </div>
 
-                <!-- The section cards: one column, two side by side on a very wide screen -->
-                <div class="ld-grid">
 
                 <!-- Top-ups: more borrowed on this loan -->
-                <div class="card border-0 shadow-sm rounded-4" id="topups-card">
+                <div class="card ld-fold border-0 shadow-sm rounded-4 ld-o6" id="topups-card">
+                    <button type="button" class="ld-fold-head" data-bs-toggle="collapse" data-bs-target="#fold-topups" aria-expanded="{% if 0 %}true{% else %}false{% endif %}" aria-controls="fold-topups">
+                        <span class="ld-sec-ic "><i class="bi bi-arrow-up" aria-hidden="true"></i></span>
+                        <span class="ld-fold-title">{% trans "Top-ups" %}</span>
+                        <span class="ld-fold-val">{% if topups %}{{ topups|length }} · +{{ loan.currency }}{{ summary.topped_up|ind_comma:loan.currency|translate_digits }}{% else %}{% trans "None yet" %}{% endif %}</span>
+                        <i class="bi bi-chevron-down ld-fold-chev" aria-hidden="true"></i>
+                    </button>
+                    <div class="collapse ld-fold-body" id="fold-topups">
                     <div class="card-body p-4">
                         <div class="ld-sec-head">
                             <h6 class="ld-sec-title"><span class="ld-sec-ic"><i class="bi bi-arrow-up"></i></span>{% trans "Top-ups" %}</h6>
@@ -214,10 +261,18 @@
                         {% endif %}
                     </div>
                 </div>
+                </div>
 
                 {% if emi_card %}
                 <!-- The EMI schedule, and (after a top-up) the EMI that now fits -->
-                <div class="card border-0 shadow-sm rounded-4" id="emi-card">
+                <div class="card ld-fold border-0 shadow-sm rounded-4 ld-o1" id="emi-card">
+                    <button type="button" class="ld-fold-head" data-bs-toggle="collapse" data-bs-target="#fold-emi" aria-expanded="{% if emi_card.offer %}true{% else %}false{% endif %}" aria-controls="fold-emi">
+                        <span class="ld-sec-ic ld-sec-ic--info"><i class="bi bi-calendar-check" aria-hidden="true"></i></span>
+                        <span class="ld-fold-title">{% trans "EMI schedule" %}</span>
+                        <span class="ld-fold-val">{{ loan.currency }}{{ emi_card.schedule.amount|ind_comma:loan.currency|translate_digits }}{% if emi_card.offer %} · <span class="ld-warn">{% trans "Review" %}</span>{% endif %}</span>
+                        <i class="bi bi-chevron-down ld-fold-chev" aria-hidden="true"></i>
+                    </button>
+                    <div class="collapse ld-fold-body{% if emi_card.offer %} show{% endif %}" id="fold-emi">
                     <div class="card-body p-4">
                         <div class="ld-sec-head">
                             <h6 class="ld-sec-title"><span class="ld-sec-ic ld-sec-ic--info"><i class="bi bi-calendar-check"></i></span>{% trans "EMI schedule" %}</h6>
@@ -235,10 +290,18 @@
                         {% endif %}
                     </div>
                 </div>
+                </div>
                 {% endif %}
 
                 <!-- Pre-EMI interest: interest only, on what has been paid out so far, until the full EMI starts -->
-                <div class="card border-0 shadow-sm rounded-4" id="pre-emi-card">
+                <div class="card ld-fold border-0 shadow-sm rounded-4 ld-o8" id="pre-emi-card">
+                    <button type="button" class="ld-fold-head" data-bs-toggle="collapse" data-bs-target="#fold-preemi" aria-expanded="{% if 0 %}true{% else %}false{% endif %}" aria-controls="fold-preemi">
+                        <span class="ld-sec-ic ld-sec-ic--warn"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span>
+                        <span class="ld-fold-title">{% trans "Pre-EMI interest" %}</span>
+                        <span class="ld-fold-val">{% if pre_emi %}{% if pre_emi.finished %}{% trans "Ended" %}{% elif pre_emi.next %}{{ loan.currency }}{{ pre_emi.next.amount|ind_comma:loan.currency|translate_digits }} · {{ pre_emi.next.end|date:"j M" }}{% else %}{% trans "Interest only" %}{% endif %}{% else %}{% trans "Not set up" %}{% endif %}</span>
+                        <i class="bi bi-chevron-down ld-fold-chev" aria-hidden="true"></i>
+                    </button>
+                    <div class="collapse ld-fold-body" id="fold-preemi">
                     <div class="card-body p-4">
                         <div class="ld-sec-head">
                             <h6 class="ld-sec-title"><span class="ld-sec-ic ld-sec-ic--warn"><i class="bi bi-hourglass-split"></i></span>{% trans "Pre-EMI interest" %}</h6>
@@ -284,9 +347,17 @@
                         {% endif %}
                     </div>
                 </div>
+                </div>
 
                 <!-- Money received: the loan amount (or a top-up) arriving in an account -->
-                <div class="card border-0 shadow-sm rounded-4" id="money-received-card">
+                <div class="card ld-fold border-0 shadow-sm rounded-4 ld-o7" id="money-received-card">
+                    <button type="button" class="ld-fold-head" data-bs-toggle="collapse" data-bs-target="#fold-money" aria-expanded="{% if 0 %}true{% else %}false{% endif %}" aria-controls="fold-money">
+                        <span class="ld-sec-ic "><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i></span>
+                        <span class="ld-fold-title">{% trans "Money received" %}</span>
+                        <span class="ld-fold-val">{% if pre_emi %}{{ loan.currency }}{{ pre_emi.paid_out|ind_comma:loan.currency|translate_digits }} / {{ loan.currency }}{{ pre_emi.sanctioned|ind_comma:loan.currency|translate_digits }}{% elif disbursements %}{{ disbursements|length }}{% else %}{% trans "None yet" %}{% endif %}</span>
+                        <i class="bi bi-chevron-down ld-fold-chev" aria-hidden="true"></i>
+                    </button>
+                    <div class="collapse ld-fold-body" id="fold-money">
                     <div class="card-body p-4">
                         <div class="ld-sec-head">
                             <h6 class="ld-sec-title"><span class="ld-sec-ic"><i class="bi bi-box-arrow-in-down"></i></span>{% trans "Money received" %}</h6>
@@ -323,10 +394,18 @@
                         {% endif %}
                     </div>
                 </div>
+                </div>
 
                 <!-- 3. Linked Capital Events Card (if present) -->
                 {% if linked_capital_events %}
-                <div class="card border-0 shadow-sm rounded-4">
+                <div class="card ld-fold border-0 shadow-sm rounded-4 ld-o9">
+                    <button type="button" class="ld-fold-head" data-bs-toggle="collapse" data-bs-target="#fold-bigbuy" aria-expanded="{% if 0 %}true{% else %}false{% endif %}" aria-controls="fold-bigbuy">
+                        <span class="ld-sec-ic ld-sec-ic--info"><i class="bi bi-flag-fill" aria-hidden="true"></i></span>
+                        <span class="ld-fold-title">{% trans "Big purchases" %}</span>
+                        <span class="ld-fold-val">{{ loan.currency }}{{ linked_capital_total|ind_comma:loan.currency|translate_digits }}</span>
+                        <i class="bi bi-chevron-down ld-fold-chev" aria-hidden="true"></i>
+                    </button>
+                    <div class="collapse ld-fold-body" id="fold-bigbuy">
                     <div class="card-body p-4">
                         <div class="ld-sec-head">
                             <h6 class="ld-sec-title"><span class="ld-sec-ic ld-sec-ic--info"><i class="bi bi-flag-fill"></i></span>{% trans "Big purchases" %}</h6>
@@ -360,11 +439,19 @@
                         </div>
                     </div>
                 </div>
+                </div>
                 {% endif %}
 
                 <!-- 4. Pay-1-Extra-EMI Insight Card (if present) -->
                 {% if extra_emi_savings and extra_emi_savings.months_saved > 0 %}
-                <div class="card border-0 shadow-sm rounded-4">
+                <div class="card ld-fold border-0 shadow-sm rounded-4 ld-o5">
+                    <button type="button" class="ld-fold-head" data-bs-toggle="collapse" data-bs-target="#fold-extra" aria-expanded="{% if 0 %}true{% else %}false{% endif %}" aria-controls="fold-extra">
+                        <span class="ld-sec-ic ld-sec-ic--warn"><i class="bi bi-lightbulb" aria-hidden="true"></i></span>
+                        <span class="ld-fold-title">{% trans "Pay 1 Extra EMI/Year" %}</span>
+                        <span class="ld-fold-val">{% trans "Saves" %} {{ loan.currency }}{{ extra_emi_savings.interest_saved|ind_comma:loan.currency|translate_digits }}</span>
+                        <i class="bi bi-chevron-down ld-fold-chev" aria-hidden="true"></i>
+                    </button>
+                    <div class="collapse ld-fold-body" id="fold-extra">
                     <div class="card-body p-4">
                         <div class="ld-sec-head">
                             <h6 class="ld-sec-title"><span class="ld-sec-ic ld-sec-ic--warn"><i class="bi bi-lightbulb" aria-hidden="true"></i></span>{% trans "Pay 1 Extra EMI/Year" %}</h6>
@@ -401,10 +488,18 @@
                         </div>
                     </div>
                 </div>
+                </div>
                 {% endif %}
 
                 <!-- 5. Interest Rate History Card -->
-                <div class="card border-0 shadow-sm rounded-4" id="rate-history-card">
+                <div class="card ld-fold border-0 shadow-sm rounded-4 ld-o4" id="rate-history-card">
+                    <button type="button" class="ld-fold-head" data-bs-toggle="collapse" data-bs-target="#fold-rates" aria-expanded="{% if 0 %}true{% else %}false{% endif %}" aria-controls="fold-rates">
+                        <span class="ld-sec-ic ld-sec-ic--info"><i class="bi bi-percent" aria-hidden="true"></i></span>
+                        <span class="ld-fold-title">{% trans "Interest Rate History" %}</span>
+                        <span class="ld-fold-val">{% for row in rate_rows %}{% if forloop.counter <= 2 %}{% if not forloop.first %} ← {% endif %}{{ row.rate|translate_digits }}%{% endif %}{% endfor %}</span>
+                        <i class="bi bi-chevron-down ld-fold-chev" aria-hidden="true"></i>
+                    </button>
+                    <div class="collapse ld-fold-body" id="fold-rates">
                     <div class="card-body p-4">
                         <div class="ld-sec-head">
                             <h6 class="ld-sec-title"><span class="ld-sec-ic ld-sec-ic--info"><i class="bi bi-percent"></i></span>{% trans "Interest Rate History" %}</h6>
@@ -428,6 +523,7 @@
                         </div>
                         {% endfor %}
                     </div>
+                </div>
                 </div>
 
                 </div>
@@ -709,6 +805,50 @@
     </script>
     {% endif %}
 
+    {% if loan.repayment_type == 'EMI' %}
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const rate = document.getElementById('{{ rate_form.interest_rate.id_for_label }}');
+        const when = document.getElementById('{{ rate_form.effective_date.id_for_label }}');
+        const outEmi = document.getElementById('rate-est-emi');
+        const outTerm = document.getElementById('rate-est-term');
+        if (!rate || !when || !outEmi || !outTerm) return;
+        const cur = '{{ loan.currency|escapejs }}';
+        let timer = null;
+        function months(n) { return n + ' ' + (n === 1 ? '{% trans "month" %}' : '{% trans "months" %}'); }
+        function show() {
+            if (rate.value === '') { outEmi.textContent = ''; outTerm.textContent = ''; return; }
+            fetch("{% url 'loan-rate-preview' loan.uuid %}?rate=" + encodeURIComponent(rate.value) + "&date=" + encodeURIComponent(when.value))
+                .then(r => r.json()).then(d => {
+                    if (!d.ok) { outEmi.textContent = ''; outTerm.textContent = ''; return; }
+                    if (d.emi) {
+                        const delta = d.emi.delta === 0 ? '' : ' (' + (d.emi.delta > 0 ? '+' : '') + d.emi.delta + ')';
+                        outEmi.textContent = '{% trans "EMI" %} ' + cur + d.emi.emi + ' · {% trans "ends in" %} ' + months(d.emi.months) + delta;
+                    } else {
+                        outEmi.textContent = '{% trans "This EMI would not cover the interest at this rate." %}';
+                    }
+                    outTerm.textContent = d.term ? '{% trans "EMI" %} ' + cur + d.term.emi + ' · {% trans "ends in" %} ' + months(d.term.months) : '';
+                }).catch(() => {});
+        }
+        function later() { clearTimeout(timer); timer = setTimeout(show, 250); }
+        rate.addEventListener('input', later);
+        when.addEventListener('change', later);
+    });
+    </script>
+    {% endif %}
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const fold = document.getElementById('fold-charts');
+        if (fold) fold.addEventListener('shown.bs.collapse', function () {
+            ['loanTrendChart', 'loanBreakdownChart'].forEach(function (id) {
+                const c = window.Chart && Chart.getChart(document.getElementById(id));
+                if (c) c.resize();
+            });
+        });
+    });
+    </script>
+
     <!-- Interest Rate Modal -->
     <div class="modal fade" id="rateModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
@@ -720,15 +860,30 @@
                 <form action="{% url 'loan-rate-update' loan.uuid %}" method="post">
                     {% csrf_token %}
                     <div class="modal-body p-4">
-                        <p class="text-muted small mb-4">{% trans "Changing the rate will update all future projections in the amortization schedule." %}</p>
+                        <p class="text-muted small mb-4">{% trans "Changing the rate updates the amortization schedule from the date it takes effect." %}</p>
                         <div class="mb-3">
                             <label class="form-label fw-bold small text-uppercase text-muted">{% trans "New Annual Rate (%)" %}</label>
                             {{ rate_form.interest_rate }}
                         </div>
-                        <div class="mb-0">
+                        <div class="mb-3">
                             <label class="form-label fw-bold small text-uppercase text-muted">{% trans "Effective From" %}</label>
                             {{ rate_form.effective_date }}
                         </div>
+                        {% if loan.repayment_type == 'EMI' %}
+                        <div class="mb-0">
+                            <label class="form-label fw-bold small text-uppercase text-muted">{% trans "What stays the same?" %}</label>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="keep" id="rate-keep-emi" value="emi" checked>
+                                <label class="form-check-label" for="rate-keep-emi">{% trans "Keep my EMI" %} <span class="text-muted small">— {% trans "the loan runs longer if the rate goes up (what banks usually do)" %}</span>
+                                    <span class="d-block small fw-semibold" id="rate-est-emi" aria-live="polite"></span></label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="keep" id="rate-keep-term" value="term">
+                                <label class="form-check-label" for="rate-keep-term">{% trans "Keep the end date" %} <span class="text-muted small">— {% trans "the EMI changes instead" %}</span>
+                                    <span class="d-block small fw-semibold" id="rate-est-term" aria-live="polite"></span></label>
+                            </div>
+                        </div>
+                        {% endif %}
                     </div>
                     <div class="modal-footer border-0 p-4 pt-0">
                         <button type="button" class="btn btn-action-cancel" data-bs-dismiss="modal">{% trans "Cancel" %}</button>
@@ -743,14 +898,6 @@
 {% block scripts %}
     {{ block.super }}
     <script>
-        function switchToScheduleTab() {
-            const scheduleTabBtn = document.getElementById('tab-schedule-btn');
-            if (scheduleTabBtn && typeof bootstrap !== 'undefined' && bootstrap.Tab) {
-                const tab = bootstrap.Tab.getOrCreateInstance(scheduleTabBtn);
-                tab.show();
-            }
-        }
-
         document.addEventListener('DOMContentLoaded', function() {
             // Tab Deep Linking handling via URL parameter (?tab=schedule|history) or Hash (#schedule|#history)
             const urlParams = new URLSearchParams(window.location.search);

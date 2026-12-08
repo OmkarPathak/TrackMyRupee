@@ -2048,6 +2048,13 @@ class LoanInterestRateForm(SearchableSelectFormMixin, forms.ModelForm):
             'effective_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
         }
 
+    # What stays as it is when the rate changes: the EMI (the loan runs longer or shorter, as a bank does it) or the term
+    keep = forms.ChoiceField(required=False, initial='emi', widget=forms.RadioSelect(attrs={'class': 'form-check-input'}),
+                             choices=[('emi', _('Keep my EMI')), ('term', _('Keep the end date'))])
+
+    def clean_keep(self):
+        return self.cleaned_data.get('keep') or 'emi'
+
     def clean_interest_rate(self):
         value = self.cleaned_data.get('interest_rate')
         if value is not None and not 0 <= value <= 100:
@@ -2305,12 +2312,11 @@ class LoanRepaymentForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.M
         annual_rate = float(LoanService.current_rate(loan))
 
         # EMI suggestion is useful for the initial preview only.
-        today = timezone.localdate()
-        months_passed = max(0, (today.year - loan.start_date.year) * 12 + today.month - loan.start_date.month)
-        remaining_months = max(1, loan.total_duration_months - months_passed)
+        basis = LoanService.emi_basis(loan)
+        remaining_months = max(1, basis['months'])
 
-        suggested_amount = LoanService.calculate_emi(summary['remaining_principal'], annual_rate, remaining_months)
-        estimated_interest = float(LoanService.period_interest(summary['remaining_principal'], annual_rate, 'MONTHLY'))
+        suggested_amount = LoanService.calculate_emi(float(basis['principal']), annual_rate, remaining_months)
+        estimated_interest = float(LoanService.period_interest(basis['principal'], annual_rate, 'MONTHLY'))
 
         if use_initial_preview:
             return {

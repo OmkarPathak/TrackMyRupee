@@ -481,6 +481,8 @@ class LoanPageTests(StagedFixture):
         loan = self.staged_loan()
         page = self.open_loan(loan, phone=True)
         self.assertTrue(page.locator(CARD).is_visible())
+        page.click('[data-bs-target="#fold-preemi"]')          # (on a phone the section is a row that opens in place)
+        page.wait_for_timeout(500)
         self.assertTrue(page.locator('[data-pre-emi-change]').is_visible())
         self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), page.evaluate('window.innerWidth') + 1)
         page.locator(f'{CARD} [data-pre-emi-edit]').first.click()

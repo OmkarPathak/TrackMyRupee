@@ -316,7 +316,7 @@ class ReopenAndDeleteTests(Base):
         self.assertTrue(self.fresh().is_active)
         self.open(page, reverse('loan-list'))
         self.assertIn('Home Loan', page.inner_text('#loans-shell'))
-        self.assertRegex(page.inner_text('#loans-shell'), r'Active\s*1')
+        self.assertNotRegex(page.inner_text('#loans-shell'), r'All Loans')          # (nothing is paid off now, so no filter pills)
 
     def test_deleting_it_takes_everything_back(self):
         page = self.open_loan()
