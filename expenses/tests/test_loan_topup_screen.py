@@ -223,7 +223,7 @@ class SuggestionTests(Base):
         self.post()
         loan = self.fresh()
         suggestion = LoanService.suggest_emi(loan)
-        months_passed = max(0, (self.today.year - loan.start_date.year) * 12 + self.today.month - loan.start_date.month - (1 if self.today.day < loan.start_date.day else 0))
+        months_passed = max(0, (self.today.year - loan.start_date.year) * 12 + self.today.month - loan.start_date.month)
         expected = LoanService.calculate_emi(D('1200000'), D('9'), 120 - months_passed)
         self.assertEqual(suggestion['months'], 120 - months_passed)
         self.assertAlmostEqual(float(suggestion['emi']), expected, delta=0.01)

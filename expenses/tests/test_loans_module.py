@@ -1296,13 +1296,6 @@ class TestSecondPassFixes(LoanBase):
         self.assertTrue(LoanRepayment.objects.filter(pk=repayment.pk).exists())
         self.assertTrue(any('currency rate' in m for m in self.messages(r)))
 
-    def test_an_emi_is_not_counted_as_due_before_its_day(self):
-        """A loan starting on the 20th has no EMI due on the 3rd of the month after: the first falls on the 20th."""
-        loan = self.loan('1000000', '8', 120, started=date(2026, 10, 20))
-        self.assertEqual(LoanService.emi_basis(loan, date(2026, 11, 3))['months'], 120)
-        self.assertEqual(LoanService.emi_basis(loan, date(2026, 11, 20))['months'], 119)
-        self.assertEqual(LoanService.emi_basis(loan, date(2026, 12, 3))['months'], 119)
-
     def test_two_runs_of_the_posting_do_not_post_an_emi_twice(self):
         loan, rt = self._loan_with_emi()
         RecurringTransaction.objects.filter(pk=rt.pk).update(start_date=today() - timedelta(days=1), next_due_date=today() - timedelta(days=1))

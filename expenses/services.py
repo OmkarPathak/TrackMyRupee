@@ -546,15 +546,9 @@ class LoanService:
         owed = Decimal(str(summary['remaining_principal']))
         from .pre_emi import PreEmiService
         if not PreEmiService.is_on(loan):
-            # EMIs already due: the first is a month after the start, then one a month, up to today
-            anchor = _add_months(loan.start_date, 1)
-            if today < anchor:
-                passed = 0
-            else:
-                elapsed = _months_between(anchor, today)
-                passed = elapsed + (1 if today >= _add_months(anchor, elapsed) else 0)
+            passed = max(0, _months_between(loan.start_date, today))
             return {'principal': owed, 'months': loan.total_duration_months - passed,
-                    'first_date': _add_months(anchor, passed - 1), 'staged': False, 'undisbursed': Decimal('0.00')}
+                    'first_date': _add_months(loan.start_date, passed), 'staged': False, 'undisbursed': Decimal('0.00')}
         paid_out = sum((Decimal(str(d.amount)) for d in loan.disbursements.filter(is_deleted=False, topup__isnull=True)), Decimal('0'))
         undisbursed = max(Decimal('0.00'), Decimal(str(loan.initial_principal)) - paid_out) if paid_out > 0 else Decimal('0.00')
         total = LoanService.staged_emi_months(loan.start_date, loan.total_duration_months, loan.emi_start_date)
