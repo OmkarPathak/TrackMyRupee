@@ -25876,3 +25876,6 @@ msgstr "कर्ज कोणत्या चलनात आहे. डिफ�
 
 msgid "One screen, no repayment schedule"
 msgstr "एक स्क्रीन, परतफेड वेळापत्रकाशिवाय"
+
+msgid "How you pay the loan back.<br><strong>EMI Amortizing</strong>: the same amount every month, part interest and part of the loan itself. The usual kind for home, car and personal loans.<br><strong>Interest Only</strong>: you pay only the interest each month and the whole loan at the end. Common for gold loans.<br><strong>Bullet Repayment</strong>: the whole loan is paid back in one go at the end. TrackMyRupee tracks it like Interest Only, with the interest each month."
+msgstr "कर्जाची परतफेड तुम्ही कशी करता.<br><strong>EMI Amortizing</strong>: दर महिन्याला तीच रक्कम, ज्यात काही व्याज आणि काही कर्जाची मूळ रक्कम असते. गृह, कार आणि वैयक्तिक कर्जासाठी हाच नेहमीचा प्रकार.<br><strong>Interest Only</strong>: तुम्ही दर महिन्याला फक्त व्याज भरता आणि संपूर्ण कर्ज शेवटी फेडता. सोने कर्जात सामान्य.<br><strong>Bullet Repayment</strong>: संपूर्ण कर्ज शेवटी एकदाच फेडले जाते. TrackMyRupee ते Interest Only प्रमाणे, दर महिन्याच्या व्याजासह ट्रॅक करते."

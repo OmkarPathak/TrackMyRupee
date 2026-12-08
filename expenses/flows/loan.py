@@ -22,7 +22,7 @@ from .registry import register_flow
 
 class NewLoanFlowForm(forms.Form):
     loan_type = forms.ChoiceField(choices=Loan.LOAN_TYPES, required=False, initial='PERSONAL', widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('Choose the loan category so reports and reminders stay consistent.'))
-    repayment_type = forms.ChoiceField(choices=Loan.REPAYMENT_TYPE_CHOICES, initial='EMI', widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('Choose how loan repayments are calculated.'))
+    repayment_type = forms.ChoiceField(choices=Loan.REPAYMENT_TYPE_CHOICES, initial='EMI', widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('How you pay the loan back.<br><strong>EMI Amortizing</strong>: the same amount every month, part interest and part of the loan itself. The usual kind for home, car and personal loans.<br><strong>Interest Only</strong>: you pay only the interest each month and the whole loan at the end. Common for gold loans.<br><strong>Bullet Repayment</strong>: the whole loan is paid back in one go at the end. TrackMyRupee tracks it like Interest Only, with the interest each month.'))
     name = forms.CharField(widget=forms.TextInput(attrs={'class': 'form-control'}), help_text=_('A clear label for this loan in dashboards and reports.'))
     currency = forms.ChoiceField(choices=CURRENCY_CHOICES, required=False, label=_('Currency'), widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('The currency the loan is in. Defaults to your profile currency.'))
     principal = forms.DecimalField(min_value=Decimal('0.01'), max_digits=15, decimal_places=2, widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}), help_text=_('The original amount borrowed.'))

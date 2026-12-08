@@ -25813,3 +25813,6 @@ msgstr "इस लोन की मुद्रा। डिफ़ॉल्ट �
 
 msgid "One screen, no repayment schedule"
 msgstr "एक स्क्रीन, बिना रीपेमेंट शेड्यूल"
+
+msgid "How you pay the loan back.<br><strong>EMI Amortizing</strong>: the same amount every month, part interest and part of the loan itself. The usual kind for home, car and personal loans.<br><strong>Interest Only</strong>: you pay only the interest each month and the whole loan at the end. Common for gold loans.<br><strong>Bullet Repayment</strong>: the whole loan is paid back in one go at the end. TrackMyRupee tracks it like Interest Only, with the interest each month."
+msgstr "लोन आप कैसे चुकाते हैं।<br><strong>EMI Amortizing</strong>: हर महीने एक ही रकम, जिसमें कुछ ब्याज और कुछ लोन की मूल राशि होती है। होम, कार और पर्सनल लोन में यही आम तरीका है।<br><strong>Interest Only</strong>: आप हर महीने सिर्फ ब्याज देते हैं और पूरा लोन आख़िर में चुकाते हैं। गोल्ड लोन में आम है।<br><strong>Bullet Repayment</strong>: पूरा लोन आख़िर में एक बार में चुकाया जाता है। TrackMyRupee इसे Interest Only की तरह, हर महीने के ब्याज के साथ ट्रैक करता है।"
