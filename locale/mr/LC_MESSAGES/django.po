@@ -25857,7 +25857,7 @@ msgid "%(cur)s%(paid)s of %(cur)s%(total)s paid out"
 msgstr "%(cur)s%(total)s पैकी %(cur)s%(paid)s मिळाले"
 
 msgid "Until the full EMI starts you pay interest only, on the money paid out so far. Record each payout under Money received."
-msgstr "पूर्ण EMI सुरू होईपर्यंत तुम्ही आतापर्यंत मिळालेल्या रकमेवर फक्त व्याज भरता. प्रत्येक टप्पा Money received मध्ये नोंदवा."
+msgstr "पूर्ण EMI सुरू होईपर्यंत तुम्ही आतापर्यंत मिळालेल्या रकमेवर फक्त व्याज भरता. प्रत्येक टप्पा मिळालेली रक्कम यामध्ये नोंदवा."
 
 msgid "Worked out from the days each amount was out. You can change any month to the bank's figure."
 msgstr "प्रत्येक रक्कम बाहेर असलेल्या दिवसांवरून काढले जाते. तुम्ही कोणताही महिना बँकेच्या रकमेत बदलू शकता."
