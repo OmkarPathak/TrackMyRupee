@@ -9,6 +9,7 @@ from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView, View
 
@@ -52,7 +53,7 @@ class LoanListView(HtmxPartialTemplateMixin, LoginRequiredMixin, LoanFeatureGate
 
     def get_queryset(self):
         status_filter = self.request.GET.get('status', 'active').lower()
-        queryset = Loan.objects.filter(user=self.request.user).prefetch_related('repayments', 'interest_rates')
+        queryset = Loan.objects.filter(user=self.request.user)
         if status_filter == 'inactive':
             return queryset.filter(is_active=False).order_by('-start_date')
         elif status_filter == 'all':
@@ -102,6 +103,7 @@ class LoanListView(HtmxPartialTemplateMixin, LoginRequiredMixin, LoanFeatureGate
             r = repayment_map.get(loan.id, {})
             loan.paid_principal = r.get('total_principal') or Decimal('0.00')
             loan.capital_prepaid = capital_prepayment_map.get(loan.id) or Decimal('0.00')
+            loan.topped_up_principal = topup_map.get(loan.id, Decimal('0.00'))      # (else remaining_principal asks the database, once per loan)
 
         active_count = sum(1 for l in all_loans if l.is_active)
         inactive_count = sum(1 for l in all_loans if not l.is_active)
@@ -190,6 +192,19 @@ class LoanListView(HtmxPartialTemplateMixin, LoginRequiredMixin, LoanFeatureGate
         context['loan_comparison_chart'] = loan_comparison_chart
         return context
 
+class ConversionSafeDeleteMixin:
+    """Deleting a loan record can need a currency rate (the account is put right again): when that cannot be had, say so
+    and leave everything as it was, instead of an error page."""
+
+    def post(self, request, *args, **kwargs):
+        try:
+            with transaction.atomic():
+                return super().post(request, *args, **kwargs)
+        except (RuntimeError, ValidationError):
+            messages.error(request, _("This could not be deleted right now because a currency rate could not be fetched. Please try again in a moment."))
+            return self.get(request, *args, **kwargs)
+
+
 class LoanCreateView(LoginRequiredMixin, LoanFeatureGateMixin, CreateView):
     model = Loan
     form_class = LoanForm
@@ -208,25 +223,31 @@ class LoanCreateView(LoginRequiredMixin, LoanFeatureGateMixin, CreateView):
             messages.error(self.request, _("You have reached your current plan limit of %(limit)s tracked loans. Please upgrade to add more.") % {'limit': limit})
             return redirect('pricing')
 
-        with transaction.atomic():
-            form.instance.user = self.request.user
-            self.object = form.save()
-            # Create initial interest rate
-            LoanInterestRate.objects.create(
-                loan=self.object,
-                interest_rate=form.cleaned_data['interest_rate'],
-                effective_date=self.object.start_date
-            )
-            received_in = form.cleaned_data.get('received_account') if (form.cleaned_data.get('record_received') or form.staged) else None
-            if received_in:
-                LoanDisbursement.objects.create(
-                    loan=self.object, account=received_in, amount=form.payout_amount(),
-                    date=self.object.start_date, note=_('Loan amount received'))
+        try:
+            with transaction.atomic():
+                form.instance.user = self.request.user
+                self.object = form.save()
+                self._create_rate_and_payout(form)
+        except (RuntimeError, ValidationError):
+            messages.error(self.request, _("The loan could not be saved because a currency rate could not be fetched. Please try again in a moment."))
+            return self.form_invalid(form)
+        received_in = form.cleaned_data.get('received_account') if (form.cleaned_data.get('record_received') or form.staged) else None
         messages.success(self.request, _("Loan created successfully!"))
+        return self._after_create(form, received_in)
+
+    def _create_rate_and_payout(self, form):
+        LoanInterestRate.objects.create(
+            loan=self.object, interest_rate=form.cleaned_data['interest_rate'], effective_date=self.object.start_date)
+        received_in = form.cleaned_data.get('received_account') if (form.cleaned_data.get('record_received') or form.staged) else None
+        if received_in:
+            LoanDisbursement.objects.create(
+                loan=self.object, account=received_in, amount=form.payout_amount(),
+                date=self.object.start_date, note=_('Loan amount received'))
+
+    def _after_create(self, form, received_in):
         if self.object.start_date < timezone.localdate() - timedelta(days=45) and not form.staged:
             messages.info(self.request, _("This loan started on %(date)s. This form does not add the EMIs paid since then: record them with Record Repayment on the loan page, or use the \"I took a loan\" guided setup, which can add them for you.") % {'date': self.object.start_date})
         if form.staged:
-            from ..pre_emi import PreEmiService
             posted = PreEmiService.post_due(self.object)
             if posted:
                 messages.info(self.request, _("Added %(count)s month(s) of pre-EMI interest that were already due.") % {'count': posted})
@@ -270,7 +291,7 @@ class LoanUpdateView(LoginRequiredMixin, LoanFeatureGateMixin, UUIDOrIntLookupMi
         kwargs['user'] = self.request.user
         return kwargs
 
-class LoanDeleteView(LoginRequiredMixin, LoanFeatureGateMixin, UUIDOrIntLookupMixin, DeleteView):
+class LoanDeleteView(ConversionSafeDeleteMixin, LoginRequiredMixin, LoanFeatureGateMixin, UUIDOrIntLookupMixin, DeleteView):
     model = Loan
     success_url = reverse_lazy('loan-list')
 
@@ -294,10 +315,19 @@ def _loan_schedule(loan):
             .order_by('-is_active', '-id').first())
 
 
-def _emi_card(loan, *, has_topups):
+def _attach_posted_emi(loan):
+    """Tell the loan what its recurring schedule posts, so its schedule and savings figures use that EMI. Returns the schedule."""
+    schedule = _loan_schedule(loan)
+    monthly = bool(schedule and schedule.is_active and schedule.frequency == 'MONTHLY')
+    loan._emi_override = schedule.amount if monthly else None
+    return schedule
+
+
+def _emi_card(loan, *, has_topups, schedule=False):
     """What the loan page says about the EMI schedule: what it posts now and, after a top-up, what the EMI would be
     for the balance and term the loan has now. The person decides whether to update it. None with no schedule."""
-    schedule = _loan_schedule(loan)
+    if schedule is False:                # (not given: look it up)
+        schedule = _loan_schedule(loan)
     if schedule is None:
         return None
     # (a loan paid out in stages is offered its EMI once the full EMI has started: before that, later payouts are still due)
@@ -323,19 +353,22 @@ class LoanDetailView(LoginRequiredMixin, LoanFeatureGateMixin, View):
         if redirect_response:
             return redirect_response
         PreEmiService.post_due(loan)            # (the months of interest whose bill day has come)
+        if LoanService.apply_pending_rate_changes(loan):     # (a rate dated ahead that has now started)
+            loan.refresh_from_db()
+        posted_schedule = _attach_posted_emi(loan)
         summary = LoanService.get_loan_summary(loan)
         schedule = LoanService.generate_amortization_schedule(loan)
         repayments = loan.repayments.select_related('from_account').order_by('-date')
         pre_emi = PreEmiService.summary(loan)
         pre_emi_setup_form = LoanPreEmiSetupForm(user=request.user, loan=loan)
-        pre_emi_record_form = LoanPreEmiRecordForm(user=request.user, loan=loan)
+        pre_emi_record_form = LoanPreEmiRecordForm(user=request.user, loan=loan, auto_id='id_pre_%s')
         
         repayment_form = LoanRepaymentForm(user=request.user, loan=loan)
-        disbursements = list(loan.disbursements.filter(is_deleted=False).select_related('account').order_by('-date', '-id'))
-        disbursement_form = LoanDisbursementForm(user=request.user, loan=loan)
+        disbursements = list(loan.disbursements.filter(is_deleted=False).select_related('account', 'topup').order_by('-date', '-id'))
+        disbursement_form = LoanDisbursementForm(user=request.user, loan=loan, auto_id='id_recv_%s')
         topups = list(loan.topups.select_related('disbursement__account').order_by('-date', '-id'))
-        topup_form = LoanTopUpForm(user=request.user, loan=loan)
-        emi_card = _emi_card(loan, has_topups=bool(topups))
+        topup_form = LoanTopUpForm(user=request.user, loan=loan, auto_id='id_topup_%s')
+        emi_card = _emi_card(loan, has_topups=bool(topups), schedule=posted_schedule)
         topup_basis = {'remaining': summary['remaining_principal'], 'rate': float(LoanService.current_rate(loan, timezone.localdate())),
                        'months': LoanService.months_left(loan), 'is_emi': loan.repayment_type == 'EMI'}
         rate_form = LoanInterestRateForm()
@@ -346,7 +379,7 @@ class LoanDetailView(LoginRequiredMixin, LoanFeatureGateMixin, View):
         linked_capital_events = CapitalEvent.objects.filter(
             linked_loan=loan
         ).select_related('account').order_by('date')
-        linked_capital_total = sum(float(e.base_amount) for e in linked_capital_events)
+        linked_capital_total = sum(float(e.amount) for e in linked_capital_events)
 
         principal_paid_total = round(summary['principal_paid'] + summary['capital_prepaid'] + summary['opening_paid_principal'], 2)
         interest_paid_total = round(summary['interest_paid'], 2)
@@ -378,7 +411,7 @@ class LoanDetailView(LoginRequiredMixin, LoanFeatureGateMixin, View):
             for c in capital_events:
                 all_events.append({
                     'date': c.date,
-                    'principal': float(c.base_amount or 0),
+                    'principal': float(c.amount or 0),
                     'interest': 0.0,
                     'type': 'capital',
                 })
@@ -404,6 +437,7 @@ class LoanDetailView(LoginRequiredMixin, LoanFeatureGateMixin, View):
         # Check if there's any prior payment history (EMIs or capital events)
         has_prior_history = repayments.exists() or linked_capital_events.exists() or loan.topups.exists()
 
+        amortization_chart_data = {}
         if schedule:
             hist_labels, hist_principals, hist_interests, hist_balances = [], [], [], []
             if has_prior_history:
@@ -432,7 +466,7 @@ class LoanDetailView(LoginRequiredMixin, LoanFeatureGateMixin, View):
             for c in linked_capital_events:
                 all_events.append({
                     'date': c.date,
-                    'principal': float(c.base_amount or 0),
+                    'principal': float(c.amount or 0),
                     'interest': 0.0,
                 })
             for t in loan.topups.all():
@@ -518,7 +552,7 @@ class LoanDetailView(LoginRequiredMixin, LoanFeatureGateMixin, View):
         } for r in rates]
 
         # The hero bar splits what was borrowed into principal paid, interest paid and what is still owed
-        _paid = float(summary['principal_paid'] + summary['capital_prepaid'])
+        _paid = float(summary['principal_paid'] + summary['capital_prepaid'] + summary['opening_paid_principal'])
         _bar_total = _paid + float(summary['interest_paid']) + float(summary['remaining_principal'])
         bar_paid = round(_paid * 100 / _bar_total, 1) if _bar_total else 0
         bar_interest = round(float(summary['interest_paid']) * 100 / _bar_total, 1) if _bar_total else 0
@@ -526,11 +560,11 @@ class LoanDetailView(LoginRequiredMixin, LoanFeatureGateMixin, View):
         context = {
             'loan': loan,
             'summary': summary,
-            'repaid_percent': min(100, max(0, int(round(float(summary['principal_paid'] + summary['capital_prepaid']) * 100 / float(loan.total_principal))))) if loan.total_principal else 0,
+            'repaid_percent': min(100, max(0, int(round(float(summary['principal_paid'] + summary['capital_prepaid'] + summary['opening_paid_principal']) * 100 / float(loan.total_principal))))) if loan.total_principal else 0,
             'ends_on': schedule[-1]['date'] if schedule else None,
             'months_left': len(schedule),
             'bar_paid_pct': bar_paid, 'bar_interest_pct': bar_interest,
-            'principal_paid_all': round(summary['principal_paid'] + summary['capital_prepaid'], 2),     # (repaid, and paid by prepayments and down payments)
+            'principal_paid_all': round(summary['principal_paid'] + summary['capital_prepaid'] + summary['opening_paid_principal'], 2),     # (repaid, and paid by prepayments and down payments)
             'grand_total_paid': round(float(linked_capital_total) + summary['total_paid'], 2),
             'current_rate': in_force.interest_rate if in_force else None,
             'rate_rows': rate_rows,
@@ -561,6 +595,7 @@ class LoanScheduleTabView(LoginRequiredMixin, LoanFeatureGateMixin, View):
 
     def get(self, request, pk):
         loan = get_object_by_uuid_or_pk(Loan, pk, user=request.user)
+        _attach_posted_emi(loan)
         schedule = LoanService.generate_amortization_schedule(loan)
         return render(request, self.template_name, {'loan': loan, 'schedule': schedule})
 
@@ -665,7 +700,7 @@ class LoanDisbursementCreateView(LoginRequiredMixin, LoanFeatureGateMixin, View)
         return redirect('loan-detail', pk=loan.uuid)
 
 
-class LoanDisbursementDeleteView(LoginRequiredMixin, LoanFeatureGateMixin, UUIDOrIntLookupMixin, DeleteView):
+class LoanDisbursementDeleteView(ConversionSafeDeleteMixin, LoginRequiredMixin, LoanFeatureGateMixin, UUIDOrIntLookupMixin, DeleteView):
     model = LoanDisbursement
 
     def get_queryset(self):
@@ -702,7 +737,7 @@ class LoanPreEmiSetupView(LoginRequiredMixin, LoanFeatureGateMixin, View):
     def post(self, request, pk):
         loan = get_object_by_uuid_or_pk(Loan, pk, user=request.user)
         if request.POST.get('action') == 'off':
-            Loan.objects.filter(pk=loan.pk).update(pre_emi_enabled=False)
+            Loan.objects.filter(pk=loan.pk).update(pre_emi_enabled=False, updated_at=timezone.now())
             messages.success(request, _("Pre-EMI interest is off. The interest already added stays."))
             return redirect('loan-detail', pk=loan.uuid)
         form = LoanPreEmiSetupForm(request.POST, user=request.user, loan=loan)
@@ -712,7 +747,7 @@ class LoanPreEmiSetupView(LoginRequiredMixin, LoanFeatureGateMixin, View):
             return redirect('loan-detail', pk=loan.uuid)
         data = form.cleaned_data
         Loan.objects.filter(pk=loan.pk).update(
-            pre_emi_enabled=True, emi_start_date=data['emi_start_date'], pre_emi_day=data['pre_emi_day'],
+            updated_at=timezone.now(), pre_emi_enabled=True, emi_start_date=data['emi_start_date'], pre_emi_day=data['pre_emi_day'],
             pre_emi_account=data['pre_emi_account'] if data['pre_emi_auto'] else None)
         loan.refresh_from_db()
         posted = PreEmiService.post_due(loan)
@@ -779,7 +814,7 @@ class LoanTopUpCreateView(LoginRequiredMixin, LoanFeatureGateMixin, View):
         return redirect('loan-detail', pk=loan.uuid)
 
 
-class LoanTopUpDeleteView(LoginRequiredMixin, LoanFeatureGateMixin, UUIDOrIntLookupMixin, DeleteView):
+class LoanTopUpDeleteView(ConversionSafeDeleteMixin, LoginRequiredMixin, LoanFeatureGateMixin, UUIDOrIntLookupMixin, DeleteView):
     model = LoanTopUp
 
     def get_queryset(self):
@@ -871,16 +906,18 @@ class LoanInterestRatePreviewView(LoginRequiredMixin, LoanFeatureGateMixin, View
         loan = get_object_by_uuid_or_pk(Loan, pk, user=request.user)
         try:
             rate = Decimal(request.GET.get('rate', ''))
+            if not rate.is_finite():
+                return JsonResponse({'ok': False})
             effective = date.fromisoformat(request.GET.get('date', '')) if request.GET.get('date') else timezone.localdate()
         except (InvalidOperation, ValueError):
             return JsonResponse({'ok': False})
         if not 0 <= rate <= 100:
             return JsonResponse({'ok': False})
-        schedule = _loan_schedule(loan)
+        schedule = _attach_posted_emi(loan)
         out = {'ok': True}
         for keep in ('emi', 'term'):
             plan = LoanService.rate_change_plan(loan, rate, effective, keep, emi_now=schedule.amount if schedule else None)
-            out[keep] = plan and {'emi': f"{plan['new_emi']:,.2f}", 'months': plan['new_months_left'], 'delta': plan['delta_months']}
+            out[keep] = plan and {'emi': ind_comma(plan['new_emi'], loan.currency), 'months': plan['new_months_left'], 'delta': plan['delta_months']}
         return JsonResponse(out)
 
 
@@ -888,20 +925,45 @@ class LoanInterestRateCreateView(LoginRequiredMixin, LoanFeatureGateMixin, View)
     def post(self, request, pk):
         loan = get_object_by_uuid_or_pk(Loan, pk, user=request.user)
         form = LoanInterestRateForm(request.POST)
-        if form.is_valid():
-            rate = form.save(commit=False)
-            rate.loan = loan
-            schedule = _loan_schedule(loan)
+        if not form.is_valid():
+            messages.error(request, _("Error updating interest rate."))
+            return redirect('loan-detail', pk=loan.uuid)
+        rate = form.save(commit=False)
+        rate.loan = loan
+        keep = form.cleaned_data['keep']
+        today = timezone.localdate()
+        with transaction.atomic():
+            Loan.objects.select_for_update().get(pk=loan.pk)         # (one rate change at a time)
+            # The same change sent twice (a double click): the second one finds the first and does nothing
+            if LoanInterestRate.objects.filter(loan=loan, interest_rate=rate.interest_rate, effective_date=rate.effective_date).exists():
+                messages.info(request, _("This interest rate is already recorded."))
+                return redirect('loan-detail', pk=loan.uuid)
+            LoanService.apply_pending_rate_changes(loan, today)
+            if loan.repayment_type != 'EMI':
+                rate.save()
+                messages.success(request, _("Interest rate updated successfully!"))
+                return redirect('loan-detail', pk=loan.uuid)
+            if rate.effective_date > today:
+                # Dated ahead: it is recorded now and moves the loan's end (or the EMI) when its day comes
+                rate.keep, rate.applied = keep, False
+                rate.save()
+                messages.success(request, _("Interest rate updated successfully!"))
+                messages.info(request, _("This rate starts on %(date)s. The loan's end or its EMI is adjusted then.")
+                              % {'date': date_format(rate.effective_date, 'DATE_FORMAT')})
+                ph_capture(request.user, 'loan_interest_rate_updated', {'keep': keep})
+                return redirect('loan-detail', pk=loan.uuid)
+            schedule = _attach_posted_emi(loan)
             # (worked out before the new rate is saved: it starts from the schedule the old rate gave)
-            plan = LoanService.rate_change_plan(loan, rate.interest_rate, rate.effective_date, form.cleaned_data['keep'],
+            plan = LoanService.rate_change_plan(loan, rate.interest_rate, rate.effective_date, keep,
                                                 emi_now=schedule.amount if schedule else None)
+            rate.keep = keep
             rate.save()
-            messages.success(request, _("Interest rate updated successfully!"))
             if plan:
                 self._apply(request, loan, schedule, plan, rate.effective_date)
-            ph_capture(request.user, 'loan_interest_rate_updated', {'keep': form.cleaned_data['keep']})
-        else:
-            messages.error(request, _("Error updating interest rate."))
+        messages.success(request, _("Interest rate updated successfully!"))
+        if not plan and keep == 'emi':
+            messages.warning(request, _("Your EMI would not cover the interest at this rate, so the end of the loan was left as it is."))
+        ph_capture(request.user, 'loan_interest_rate_updated', {'keep': keep})
         return redirect('loan-detail', pk=loan.uuid)
 
     @staticmethod
@@ -913,7 +975,7 @@ class LoanInterestRateCreateView(LoginRequiredMixin, LoanFeatureGateMixin, View)
                 loan.save(update_fields=['duration_months', 'updated_at'])
             messages.info(request, _("Your EMI stays the same. The loan now ends %(months)s months from now.")
                           % {'months': plan['new_months_left']})
-        elif schedule and schedule.is_active and effective <= timezone.localdate():
+        elif schedule and schedule.is_active:
             schedule.amount = plan['new_emi']
             schedule.save(update_fields=['amount'])
             messages.info(request, _("The loan still ends on the same date. Your EMI is now %(emi)s.")
@@ -921,7 +983,9 @@ class LoanInterestRateCreateView(LoginRequiredMixin, LoanFeatureGateMixin, View)
         else:
             messages.info(request, _("The loan still ends on the same date. Your EMI becomes about %(emi)s.")
                           % {'emi': f"{loan.currency}{plan['new_emi']:,.2f}"})
-class LoanRepaymentDeleteView(LoginRequiredMixin, LoanFeatureGateMixin, UUIDOrIntLookupMixin, DeleteView):
+
+
+class LoanRepaymentDeleteView(ConversionSafeDeleteMixin, LoginRequiredMixin, LoanFeatureGateMixin, UUIDOrIntLookupMixin, DeleteView):
     model = LoanRepayment
 
     def get_queryset(self):

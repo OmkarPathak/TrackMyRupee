@@ -25846,3 +25846,69 @@ msgstr "खत्म होगा"
 
 msgid "This EMI would not cover the interest at this rate."
 msgstr "इस दर पर यह EMI ब्याज भी नहीं चुका पाएगी।"
+
+msgid "Next EMI"
+msgstr "अगली EMI"
+
+msgid "None yet"
+msgstr "अभी कोई नहीं"
+
+msgid "months left"
+msgstr "महीने बाकी"
+
+msgid "repaid"
+msgstr "चुकाया गया"
+
+msgid "Loan terms"
+msgstr "लोन की शर्तें"
+
+msgid "EMI schedule differs"
+msgstr "EMI शेड्यूल अलग है"
+
+msgid "from what you owe now."
+msgstr "जो रकम अभी बाकी है उससे।"
+
+msgid "Saves"
+msgstr "बचत"
+
+msgid "Not set up"
+msgstr "सेट नहीं है"
+
+msgid "ends"
+msgstr "खत्म"
+
+msgid "Your EMI would not cover the interest at this rate, so the end of the loan was left as it is."
+msgstr "इस दर पर आपकी EMI ब्याज भी नहीं चुका पाएगी, इसलिए लोन की अंतिम तारीख वही रखी गई है।"
+
+msgid "This interest rate is already recorded."
+msgstr "यह ब्याज दर पहले से दर्ज है।"
+
+msgid "This rate starts on %(date)s. The loan's end or its EMI is adjusted then."
+msgstr "यह दर %(date)s से लागू होगी। तभी लोन की अंतिम तारीख या EMI बदली जाएगी।"
+
+msgid "This could not be deleted right now because a currency rate could not be fetched. Please try again in a moment."
+msgstr "मुद्रा दर न मिल पाने के कारण इसे अभी हटाया नहीं जा सका। कृपया कुछ देर बाद फिर कोशिश करें।"
+
+msgid "The loan could not be saved because a currency rate could not be fetched. Please try again in a moment."
+msgstr "मुद्रा दर न मिल पाने के कारण लोन सहेजा नहीं जा सका। कृपया कुछ देर बाद फिर कोशिश करें।"
+
+msgid "This could not be saved right now because a currency rate could not be fetched. Please try again in a moment."
+msgstr "मुद्रा दर न मिल पाने के कारण इसे अभी सहेजा नहीं जा सका। कृपया कुछ देर बाद फिर कोशिश करें।"
+
+msgid "%(label)s created successfully."
+msgstr "%(label)s सफलतापूर्वक बनाया गया।"
+
+msgid "Fixed once the loan has repayments or payouts."
+msgstr "लोन में भुगतान या वितरण दर्ज होने के बाद यह बदला नहीं जा सकता।"
+
+msgid "The rate has changed over the loan. Change it with Update Interest Rate on the loan page."
+msgstr "लोन के दौरान दर बदल चुकी है। इसे लोन पेज पर \"ब्याज दर अपडेट करें\" से बदलें।"
+
+msgid "Repayment actions"
+msgstr "भुगतान के विकल्प"
+
+msgid "Paid out"
+msgstr "वितरित"
+
+msgid "Repaid"
+msgstr "चुकाया गया"

@@ -289,7 +289,10 @@ class FlowCommitView(FlowBaseView, View):
             if self.flow.key == 'loan' and form.cleaned_data.get('loan_payout') == 'STAGES':
                 from ..pre_emi import PreEmiService
                 PreEmiService.post_due_for_user(request.user)        # (the months of interest that were already due)
-        except ValidationError as exc:
+        except (ValidationError, RuntimeError) as exc:
+            # (a RuntimeError is a currency rate that could not be fetched)
+            if not isinstance(exc, ValidationError):
+                exc = ValidationError(_("This could not be saved right now because a currency rate could not be fetched. Please try again in a moment."))
             telemetry.event(request.user, 'confirm_failed', flow=self.flow.key,
                             kind='plan_limit' if isinstance(exc, PlanLimitError) else 'error')
             preview = self.flow.preview(request.user, form.cleaned_data)
@@ -301,7 +304,7 @@ class FlowCommitView(FlowBaseView, View):
         # Allow subsequent runs of the same flow in the same session.
         self.rotate_idempotency_key()
 
-        messages.success(request, f'{self.flow.label} created successfully.')
+        messages.success(request, _('%(label)s created successfully.') % {'label': self.flow.label})
         success_url = self.flow.get_success_url(result)
         if request.headers.get('HX-Request', '').lower() == 'true':
             response = HttpResponse(status=204)

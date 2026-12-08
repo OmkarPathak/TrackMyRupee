@@ -863,7 +863,7 @@ class TestLoanFlowPlan(TestCase):
             'create_repayment_schedule': True,
             'payment_account': self.account,
             'repayment_amount': Decimal('22000.00'),
-            'repayment_frequency': 'WEEKLY',
+            'repayment_frequency': 'MONTHLY',
             'repayment_start_date': date(2026, 10, 7),
             'repayment_is_active': False,
             'mid_tenure': False,
@@ -874,7 +874,7 @@ class TestLoanFlowPlan(TestCase):
         steps = flow.plan(data)
         emi_step = next(step for step in steps if step.key == 'emi')
         self.assertEqual(emi_step.fields['amount'], Decimal('22000.00'))
-        self.assertEqual(emi_step.fields['frequency'], 'WEEKLY')
+        self.assertEqual(emi_step.fields['frequency'], 'MONTHLY')
         self.assertEqual(emi_step.fields['start_date'], date(2026, 10, 7))
         self.assertFalse(emi_step.fields['is_active'])
         self.assertTrue(emi_step.condition)

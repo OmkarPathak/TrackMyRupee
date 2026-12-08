@@ -62,7 +62,7 @@
 
         {% if schedule|length > 24 %}
         <div class="p-3 text-center border-top">
-            <button type="button" id="toggleScheduleRows" class="btn btn-action-outline btn-sm" aria-expanded="false">
+            <button type="button" id="toggleScheduleRows" data-count="{{ schedule|length|add:-24 }}" class="btn btn-action-outline btn-sm" aria-expanded="false">
                 {% trans "Show remaining schedule" %} ({{ schedule|length|add:-24 }} {% trans "months" %})
             </button>
         </div>
@@ -90,7 +90,7 @@
             const expanded = this.getAttribute('aria-expanded') === 'true';
             hiddenRows.forEach(row => row.classList.toggle('d-none', expanded));
             this.setAttribute('aria-expanded', expanded ? 'false' : 'true');
-            this.textContent = expanded ? `${showLabel} (${hiddenRows.length} {% trans 'months' %})` : hideLabel;
+            this.textContent = expanded ? `${showLabel} (${this.dataset.count} {% trans 'months' %})` : hideLabel;
         });
     }
 })();

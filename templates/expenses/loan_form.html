@@ -45,6 +45,7 @@
                         <div class="col-md-6 mb-3">
                             <label class="form-label fw-bold small text-uppercase" for="{{ form.currency.id_for_label }}">{% trans "Currency" %}</label>
                             {{ form.currency }}
+                            {% if form.currency.help_text and form.currency.field.disabled %}<div class="form-text">{{ form.currency.help_text }}</div>{% endif %}
                             {% if form.currency.errors %}<div class="text-danger small">{{ form.currency.errors }}</div>{% endif %}
                         </div>
                     </div>
@@ -53,11 +54,13 @@
                         <div class="col-md-6 mb-3">
                             <label class="form-label fw-bold small text-uppercase" for="{{ form.initial_principal.id_for_label }}">{% trans "Principal Amount" %}</label>
                             {{ form.initial_principal }}
+                            {% if form.initial_principal.help_text %}<div class="form-text">{{ form.initial_principal.help_text }}</div>{% endif %}
                             {% if form.initial_principal.errors %}<div class="text-danger small">{{ form.initial_principal.errors }}</div>{% endif %}
                         </div>
                         <div class="col-md-6 mb-3">
                             <label class="form-label fw-bold small text-uppercase" for="{{ form.interest_rate.id_for_label }}">{% trans "Interest Rate (%)" %}</label>
                             {{ form.interest_rate }}
+                            {% if form.interest_rate.help_text and form.interest_rate.field.disabled %}<div class="form-text">{{ form.interest_rate.help_text }}</div>{% endif %}
                             {% if form.interest_rate.errors %}<div class="text-danger small">{{ form.interest_rate.errors }}</div>{% endif %}
                         </div>
                     </div>

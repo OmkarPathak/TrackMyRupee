@@ -2817,6 +2817,12 @@ class LoanInterestRate(models.Model):
     interest_rate = models.DecimalField(max_digits=5, decimal_places=2, verbose_name=_('Annual Interest Rate (%)'))
     effective_date = models.DateField(default=timezone.now, verbose_name=_('Effective Date'))
     created_at = models.DateTimeField(auto_now_add=True)
+    # the top-up that brought this rate (deleted with it)
+    topup = models.ForeignKey('LoanTopUp', null=True, blank=True, on_delete=models.CASCADE, related_name='interest_rates')
+    # what to hold constant when the rate takes effect ('emi' or 'term'), and whether that has been carried out yet
+    # (a rate dated in the future is applied once its date arrives)
+    keep = models.CharField(max_length=4, blank=True, default='')
+    applied = models.BooleanField(default=True)
 
     class Meta:
         ordering = ['-effective_date']
@@ -2976,7 +2982,7 @@ class LoanRepayment(models.Model):
         )['total_principal'] or Decimal('0.00')
         capital_prepaid = (
             self.loan.capital_events
-            .filter(subtype__in=['loan_down_payment', 'loan_prepayment'])
+            .filter(subtype__in=['loan_down_payment', 'loan_prepayment'], date__lte=self.date)      # (a later prepayment is not owed off yet)
             .aggregate(total=models.Sum('amount'))['total']
         ) or Decimal('0.00')
         topped_up = self.loan.topups.filter(date__lte=self.date).aggregate(total=models.Sum('amount'))['total'] or Decimal('0.00')

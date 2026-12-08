@@ -91,7 +91,7 @@ class WindowTests(Base):
         page.wait_for_timeout(300)
         self.assertTrue(page.locator('#topup-preview').is_visible())
         self.assertEqual(page.inner_text('#topup-owed').replace(',', ''), '₹1200000')
-        months_left = 120 - ((self.today.year - self.loan.start_date.year) * 12 + self.today.month - self.loan.start_date.month)
+        months_left = 120 - ((self.today.year - self.loan.start_date.year) * 12 + self.today.month - self.loan.start_date.month - (1 if self.today.day < self.loan.start_date.day else 0))
         expected = emi(1200000, 9, months_left)
         shown = float(page.inner_text('#topup-emi').replace('₹', '').replace(',', ''))
         self.assertAlmostEqual(shown, expected, delta=1)
@@ -191,7 +191,7 @@ class RecordTests(Base):
         self.open(page, reverse('loan-detail', kwargs={'pk': self.loan.uuid}) + '?tab=schedule')
         page.wait_for_selector('#tab-schedule-pane table tbody tr')
         first_emi = float(page.inner_text('#tab-schedule-pane table tbody tr:first-child td:nth-child(2)').replace('₹', '').replace(',', ''))
-        months_left = 120 - ((self.today.year - self.loan.start_date.year) * 12 + self.today.month - self.loan.start_date.month)
+        months_left = 120 - ((self.today.year - self.loan.start_date.year) * 12 + self.today.month - self.loan.start_date.month - (1 if self.today.day < self.loan.start_date.day else 0))
         self.assertAlmostEqual(first_emi, emi(1200000, 9, months_left), delta=1)
 
     def test_a_repayment_after_it_is_split_on_the_larger_balance(self):

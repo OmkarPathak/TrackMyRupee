@@ -38,7 +38,7 @@
                         <b class="ld-out ld-hero-amt">{{ loan.currency }}{{ summary.remaining_principal|ind_comma:loan.currency|translate_digits }}</b>
                     </div>
                     <!-- Phone: a plain progress bar. Wider screens: the bar is split into principal paid, interest paid and what is still owed -->
-                    <div class="progress ld-progress mt-2 d-md-none" role="progressbar" aria-valuenow="{{ repaid_percent }}" aria-valuemin="0" aria-valuemax="100"><i style="width: {{ repaid_percent }}%"></i></div>
+                    <div class="progress ld-progress mt-2 d-md-none" role="progressbar" aria-label="{% trans "Repaid" %}" aria-valuenow="{{ repaid_percent }}" aria-valuemin="0" aria-valuemax="100"><i style="width: {{ repaid_percent }}%"></i></div>
                     <div class="ld-segbar d-none d-md-flex" role="img" aria-label="{{ repaid_percent }}% {% trans 'repaid' %}">
                         <span class="ld-seg ld-seg--paid" style="width: {{ bar_paid_pct }}%"></span>
                         <span class="ld-seg ld-seg--interest" style="width: {{ bar_interest_pct }}%"></span>
@@ -369,7 +369,7 @@
                         </div>
                         {% if pre_emi %}
                         <p class="ld-help mb-1" data-paid-out-text>{% blocktrans with cur=loan.currency paid=pre_emi.paid_out|ind_comma:loan.currency|translate_digits total=pre_emi.sanctioned|ind_comma:loan.currency|translate_digits %}{{ cur }}{{ paid }} of {{ cur }}{{ total }} paid out{% endblocktrans %}</p>
-                        <div class="progress ld-progress" role="progressbar" aria-valuenow="{{ pre_emi.paid_out_percent }}" aria-valuemin="0" aria-valuemax="100"><i style="width: {{ pre_emi.paid_out_percent }}%"></i></div>
+                        <div class="progress ld-progress" role="progressbar" aria-label="{% trans "Paid out" %}" aria-valuenow="{{ pre_emi.paid_out_percent }}" aria-valuemin="0" aria-valuemax="100"><i style="width: {{ pre_emi.paid_out_percent }}%"></i></div>
                         {% endif %}
                         {% if disbursements %}
                         <p class="ld-help">{% trans "The loan amount that reached your accounts. It is added to the account's balance and is not counted as income." %}</p>
@@ -377,7 +377,7 @@
                         <div class="ld-row" data-disbursement="{{ d.uuid }}">
                             <div class="ld-row-main">
                                 <span class="ld-row-title">{{ d.account.name|default:"-" }}</span>
-                                <span class="ld-row-sub">{{ d.date }}{% if d.note %} · {{ d.note }}{% endif %}</span>
+                                <span class="ld-row-sub">{{ d.date|date:"j M Y" }}{% if d.note %} · {{ d.note }}{% endif %}</span>
                             </div>
                             <div class="ld-row-end">
                                 <span class="fw-bold ld-in">+{{ loan.currency }}{{ d.amount|ind_comma:loan.currency|translate_digits }}</span>
@@ -420,7 +420,7 @@
                         <div class="ld-row">
                             <div class="ld-row-main">
                                 <span class="ld-row-title">{{ ev.get_subtype_display }}</span>
-                                <span class="ld-row-sub">{{ ev.date }}</span>
+                                <span class="ld-row-sub">{{ ev.date|date:"j M Y" }}</span>
                             </div>
                             <span class="fw-bold ld-info">{{ loan.currency }}{{ ev.amount|ind_comma:loan.currency|translate_digits }}</span>
                         </div>
@@ -574,25 +574,25 @@
                     {% csrf_token %}
                     <div class="modal-body p-4">
                         <div class="mb-3">
-                            <label class="form-label fw-bold small text-uppercase text-muted">{% trans "Funding Account" %} <span class="text-danger">*</span></label>
+                            <label for="{{ repayment_form.from_account.id_for_label }}" class="form-label fw-bold small text-uppercase text-muted">{% trans "Funding Account" %} <span class="text-danger">*</span></label>
                             {{ repayment_form.from_account }}
                         </div>
                         <div class="mb-3">
-                            <label class="form-label fw-bold small text-uppercase text-muted">{% trans "Total Amount" %}</label>
+                            <label for="{{ repayment_form.amount.id_for_label }}" class="form-label fw-bold small text-uppercase text-muted">{% trans "Total Amount" %}</label>
                             {{ repayment_form.amount }}
                         </div>
                         <div class="row">
                             <div class="col-6 mb-3">
-                                <label class="form-label fw-bold small text-uppercase text-muted">{% trans "Principal" %}</label>
+                                <label for="{{ repayment_form.principal_portion.id_for_label }}" class="form-label fw-bold small text-uppercase text-muted">{% trans "Principal" %}</label>
                                 {{ repayment_form.principal_portion }}
                             </div>
                             <div class="col-6 mb-3">
-                                <label class="form-label fw-bold small text-uppercase text-muted">{% trans "Interest" %}</label>
+                                <label for="{{ repayment_form.interest_portion.id_for_label }}" class="form-label fw-bold small text-uppercase text-muted">{% trans "Interest" %}</label>
                                 {{ repayment_form.interest_portion }}
                             </div>
                         </div>
                         <div class="mb-0">
-                            <label class="form-label fw-bold small text-uppercase text-muted">{% trans "Payment Date" %}</label>
+                            <label for="{{ repayment_form.date.id_for_label }}" class="form-label fw-bold small text-uppercase text-muted">{% trans "Payment Date" %}</label>
                             {{ repayment_form.date }}
                         </div>
 
@@ -634,28 +634,28 @@
                         <p class="text-muted small">{% trans "More borrowed on this loan. It is added to what you owe from the date you give." %}</p>
                         <div class="row g-3">
                             <div class="col-7">
-                                <label class="form-label fw-bold small text-uppercase text-muted">{% trans "Amount added" %}</label>
+                                <label for="{{ topup_form.amount.id_for_label }}" class="form-label fw-bold small text-uppercase text-muted">{% trans "Amount added" %}</label>
                                 {{ topup_form.amount }}
                             </div>
                             <div class="col-5">
-                                <label class="form-label fw-bold small text-uppercase text-muted">{% trans "Date" %}</label>
+                                <label for="{{ topup_form.date.id_for_label }}" class="form-label fw-bold small text-uppercase text-muted">{% trans "Date" %}</label>
                                 {{ topup_form.date }}
                             </div>
                             <div class="col-12">
-                                <label class="form-label fw-bold small text-uppercase text-muted">{% trans "Received in account" %}</label>
+                                <label for="{{ topup_form.received_account.id_for_label }}" class="form-label fw-bold small text-uppercase text-muted">{% trans "Received in account" %}</label>
                                 {{ topup_form.received_account }}
                                 <div class="form-text">{% trans "If the lender paid it into one of your accounts, it is added to that balance and is not counted as income." %}</div>
                             </div>
                             <div class="col-6">
-                                <label class="form-label fw-bold small text-uppercase text-muted">{% trans "Months added to the term" %}</label>
+                                <label for="{{ topup_form.extra_months.id_for_label }}" class="form-label fw-bold small text-uppercase text-muted">{% trans "Months added to the term" %}</label>
                                 {{ topup_form.extra_months }}
                             </div>
                             <div class="col-6">
-                                <label class="form-label fw-bold small text-uppercase text-muted">{% trans "New interest rate (%)" %}</label>
+                                <label for="{{ topup_form.new_rate.id_for_label }}" class="form-label fw-bold small text-uppercase text-muted">{% trans "New interest rate (%)" %}</label>
                                 {{ topup_form.new_rate }}
                             </div>
                             <div class="col-12">
-                                <label class="form-label fw-bold small text-uppercase text-muted">{% trans "Note (optional)" %}</label>
+                                <label for="{{ topup_form.note.id_for_label }}" class="form-label fw-bold small text-uppercase text-muted">{% trans "Note (optional)" %}</label>
                                 {{ topup_form.note }}
                             </div>
                         </div>
@@ -686,19 +686,19 @@
                     <div class="modal-body p-4">
                         <p class="text-muted small">{% trans "The money the lender paid out. It is added to the account you choose, and is not counted as income." %}</p>
                         <div class="mb-3">
-                            <label class="form-label fw-bold small text-uppercase text-muted">{% trans "Received in account" %} <span class="text-danger">*</span></label>
+                            <label for="{{ disbursement_form.account.id_for_label }}" class="form-label fw-bold small text-uppercase text-muted">{% trans "Received in account" %} <span class="text-danger">*</span></label>
                             {{ disbursement_form.account }}
                         </div>
                         <div class="mb-3">
-                            <label class="form-label fw-bold small text-uppercase text-muted">{% trans "Amount received" %}</label>
+                            <label for="{{ disbursement_form.amount.id_for_label }}" class="form-label fw-bold small text-uppercase text-muted">{% trans "Amount received" %}</label>
                             {{ disbursement_form.amount }}
                         </div>
                         <div class="mb-3">
-                            <label class="form-label fw-bold small text-uppercase text-muted">{% trans "Date received" %}</label>
+                            <label for="{{ disbursement_form.date.id_for_label }}" class="form-label fw-bold small text-uppercase text-muted">{% trans "Date received" %}</label>
                             {{ disbursement_form.date }}
                         </div>
                         <div class="mb-0">
-                            <label class="form-label fw-bold small text-uppercase text-muted">{% trans "Note (optional)" %}</label>
+                            <label for="{{ disbursement_form.note.id_for_label }}" class="form-label fw-bold small text-uppercase text-muted">{% trans "Note (optional)" %}</label>
                             {{ disbursement_form.note }}
                         </div>
                     </div>
@@ -862,11 +862,11 @@
                     <div class="modal-body p-4">
                         <p class="text-muted small mb-4">{% trans "Changing the rate updates the amortization schedule from the date it takes effect." %}</p>
                         <div class="mb-3">
-                            <label class="form-label fw-bold small text-uppercase text-muted">{% trans "New Annual Rate (%)" %}</label>
+                            <label for="{{ rate_form.interest_rate.id_for_label }}" class="form-label fw-bold small text-uppercase text-muted">{% trans "New Annual Rate (%)" %}</label>
                             {{ rate_form.interest_rate }}
                         </div>
                         <div class="mb-3">
-                            <label class="form-label fw-bold small text-uppercase text-muted">{% trans "Effective From" %}</label>
+                            <label for="{{ rate_form.effective_date.id_for_label }}" class="form-label fw-bold small text-uppercase text-muted">{% trans "Effective From" %}</label>
                             {{ rate_form.effective_date }}
                         </div>
                         {% if loan.repayment_type == 'EMI' %}

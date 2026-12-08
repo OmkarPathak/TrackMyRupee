@@ -250,3 +250,27 @@ class PostingTests(Base):
         if first:   # today is past the first EMI date
             self.assertEqual(first.interest_portion.quantize(D('1')), D('12637'))
             self.assertGreater(first.principal_portion, 0)
+
+    def test_the_first_emi_posts_even_when_the_last_pre_emi_interest_is_dated_the_same_day(self):
+        from expenses.models import LoanRepayment
+        from expenses.pre_emi import PreEmiService
+        from expenses.views.mixins import process_user_recurring_transactions
+        loan, rt = self.hdfc()
+        loan.pre_emi_account = self.bank
+        loan.save()
+        PreEmiService.post_due(loan)
+        self.assertTrue(LoanRepayment.objects.filter(loan=loan, date=date(2026, 10, 1), pre_emi_period_end__isnull=False).exists())
+        process_user_recurring_transactions(self.user)
+        self.assertTrue(LoanRepayment.objects.filter(loan=loan, date=date(2026, 10, 1), pre_emi_period_end__isnull=True,
+                                                     amount=D('17619.74')).exists())
+
+
+class ScheduleDatesTests(Base):
+    def test_a_31st_does_not_drift_to_the_28th_after_february(self):
+        from expenses.models import LoanInterestRate
+        loan = Loan.objects.create(user=self.user, name='Car', loan_type='CAR', initial_principal=D('120000'), duration_months=60,
+                                   start_date=timezone.localdate() - timedelta(days=1), currency='₹')
+        LoanInterestRate.objects.create(loan=loan, interest_rate=D('9'), effective_date=loan.start_date)
+        rows = LoanService.generate_amortization_schedule(loan)
+        self.assertEqual(rows[1]['date'], _add_months(rows[0]['date'], 1))
+        self.assertEqual(rows[5]['date'], _add_months(rows[0]['date'], 5))

@@ -25910,3 +25910,69 @@ msgstr "संपेल"
 
 msgid "This EMI would not cover the interest at this rate."
 msgstr "या दराने ही EMI व्याजही भरू शकणार नाही."
+
+msgid "Next EMI"
+msgstr "पुढील EMI"
+
+msgid "None yet"
+msgstr "अजून काही नाही"
+
+msgid "months left"
+msgstr "महिने बाकी"
+
+msgid "repaid"
+msgstr "फेडले"
+
+msgid "Loan terms"
+msgstr "कर्जाच्या अटी"
+
+msgid "EMI schedule differs"
+msgstr "EMI शेड्यूल वेगळे आहे"
+
+msgid "from what you owe now."
+msgstr "सध्या तुमच्याकडे बाकी असलेल्या रकमेपासून."
+
+msgid "Saves"
+msgstr "बचत"
+
+msgid "Not set up"
+msgstr "सेट केलेले नाही"
+
+msgid "ends"
+msgstr "संपेल"
+
+msgid "Your EMI would not cover the interest at this rate, so the end of the loan was left as it is."
+msgstr "या दराने तुमची EMI व्याजही भरू शकणार नाही, म्हणून कर्जाची शेवटची तारीख तशीच ठेवली आहे."
+
+msgid "This interest rate is already recorded."
+msgstr "हा व्याजदर आधीच नोंदवला आहे."
+
+msgid "This rate starts on %(date)s. The loan's end or its EMI is adjusted then."
+msgstr "हा दर %(date)s पासून लागू होईल. तेव्हाच कर्जाची शेवटची तारीख किंवा EMI बदलली जाईल."
+
+msgid "This could not be deleted right now because a currency rate could not be fetched. Please try again in a moment."
+msgstr "चलन दर मिळू न शकल्यामुळे हे आत्ता हटवता आले नाही. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा."
+
+msgid "The loan could not be saved because a currency rate could not be fetched. Please try again in a moment."
+msgstr "चलन दर मिळू न शकल्यामुळे कर्ज जतन करता आले नाही. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा."
+
+msgid "This could not be saved right now because a currency rate could not be fetched. Please try again in a moment."
+msgstr "चलन दर मिळू न शकल्यामुळे हे आत्ता जतन करता आले नाही. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा."
+
+msgid "%(label)s created successfully."
+msgstr "%(label)s यशस्वीरित्या तयार झाले."
+
+msgid "Fixed once the loan has repayments or payouts."
+msgstr "कर्जात परतफेड किंवा वितरण नोंदवल्यानंतर हे बदलता येत नाही."
+
+msgid "The rate has changed over the loan. Change it with Update Interest Rate on the loan page."
+msgstr "कर्जाच्या काळात दर बदलला आहे. तो कर्ज पेजवरील \"व्याजदर अपडेट करा\" मधून बदला."
+
+msgid "Repayment actions"
+msgstr "परतफेडीचे पर्याय"
+
+msgid "Paid out"
+msgstr "वितरित"
+
+msgid "Repaid"
+msgstr "परतफेड झाली"

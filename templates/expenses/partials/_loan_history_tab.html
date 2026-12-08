@@ -37,7 +37,7 @@
                         <td class="text-end pe-4">
                             <div class="dropdown">
                                 <button class="btn btn-link btn-sm text-decoration-none p-0 no-caret"
-                                        type="button"
+                                        type="button" aria-label="{% trans 'Repayment actions' %}"
                                         data-bs-toggle="dropdown"
                                         data-bs-popper-config='{"strategy":"fixed"}'>
                                     <i class="bi bi-three-dots-vertical ld-muted"></i>
@@ -47,7 +47,7 @@
                                         <button class="dropdown-item py-2 text-danger"
                                                 data-bs-toggle="modal"
                                                 data-bs-target="#deleteModal"
-                                                data-url="{% url 'loan-repayment-delete' r.uuid %}?next={{ request.get_full_path|urlencode }}"
+                                                data-url="{% url 'loan-repayment-delete' r.uuid %}?next={% url 'loan-detail' loan.uuid as back_url %}{{ back_url|urlencode }}%3Ftab%3Dhistory"
                                                 data-message="{% trans 'Delete this repayment record? The account balance will be restored.' %}">
                                             <i class="bi bi-trash me-2"></i>{% trans "Delete" %}
                                         </button>
@@ -75,7 +75,7 @@
                     <span class="fw-bold amount-loan">-{{ loan.currency }}{{ r.amount|ind_comma:loan.currency|translate_digits }}</span>
                     <div class="dropdown">
                         <button class="btn btn-link btn-sm text-decoration-none p-0 no-caret"
-                                type="button"
+                                type="button" aria-label="{% trans 'Repayment actions' %}"
                                 data-bs-toggle="dropdown"
                                 data-bs-popper-config='{"strategy":"fixed"}'>
                             <i class="bi bi-three-dots-vertical ld-muted"></i>
@@ -85,7 +85,7 @@
                                 <button class="dropdown-item py-2 text-danger"
                                         data-bs-toggle="modal"
                                         data-bs-target="#deleteModal"
-                                        data-url="{% url 'loan-repayment-delete' r.uuid %}?next={{ request.get_full_path|urlencode }}"
+                                        data-url="{% url 'loan-repayment-delete' r.uuid %}?next={% url 'loan-detail' loan.uuid as back_url %}{{ back_url|urlencode }}%3Ftab%3Dhistory"
                                         data-message="{% trans 'Delete this repayment record? The account balance will be restored.' %}">
                                     <i class="bi bi-trash me-2"></i>{% trans "Delete" %}
                                 </button>
@@ -99,7 +99,7 @@
 
         {% if repayments|length > 10 %}
         <div class="p-3 text-center border-top">
-            <button type="button" id="toggleRepaymentRows"
+            <button type="button" id="toggleRepaymentRows" data-count="{{ repayments|length|add:-10 }}"
                     class="btn btn-action-outline btn-sm"
                     aria-expanded="false">
                 {% trans "Show more repayments" %} ({{ repayments|length|add:-10 }})
@@ -131,7 +131,7 @@
             const expanded = this.getAttribute('aria-expanded') === 'true';
             hiddenRows.forEach(row => row.classList.toggle('d-none', expanded));
             this.setAttribute('aria-expanded', expanded ? 'false' : 'true');
-            this.textContent = expanded ? `${showLabel} (${hiddenRows.length})` : hideLabel;
+            this.textContent = expanded ? `${showLabel} (${this.dataset.count})` : hideLabel;
         });
     }
 })();

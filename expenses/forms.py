@@ -2038,6 +2038,27 @@ class LoanForm(SearchableSelectFormMixin, forms.ModelForm):
             latest_rate = self.instance.interest_rates.order_by('-effective_date').first()
             if latest_rate:
                 self.fields['interest_rate'].initial = latest_rate.interest_rate
+            self._lock_what_records_depend_on()
+
+    def _lock_what_records_depend_on(self):
+        """Once a loan has records, the currency and start date they were made in stay as they are, and so does the
+        amount when money has been paid out or topped up; once the rate has changed, the rate is changed from the loan
+        page (editing it here would only touch the first one)."""
+        loan = self.instance
+        has_money = (loan.repayments.exists() or loan.disbursements.filter(is_deleted=False).exists()
+                     or loan.topups.exists() or CapitalEvent.objects.filter(linked_loan=loan).exists())
+        locked = []
+        if has_money:
+            locked += ['currency', 'start_date']
+        if loan.disbursements.filter(is_deleted=False).exists() or loan.topups.exists():
+            locked.append('initial_principal')
+        for name in locked:
+            self.fields[name].disabled = True
+        if has_money:
+            self.fields['currency'].help_text = _('Fixed once the loan has repayments or payouts.')
+        if loan.interest_rates.count() > 1:
+            self.fields['interest_rate'].disabled = True
+            self.fields['interest_rate'].help_text = _('The rate has changed over the loan. Change it with Update Interest Rate on the loan page.')
 
 class LoanInterestRateForm(SearchableSelectFormMixin, forms.ModelForm):
     class Meta:
@@ -2232,7 +2253,7 @@ class LoanTopUpForm(SearchableSelectFormMixin, forms.Form):
                 loan=self.loan, date=data['date'], amount=data['amount'], extra_months=data.get('extra_months') or 0,
                 note=data.get('note') or '', disbursement=received)
             if data.get('new_rate') is not None:
-                LoanInterestRate.objects.create(loan=self.loan, interest_rate=data['new_rate'], effective_date=data['date'])
+                LoanInterestRate.objects.create(loan=self.loan, interest_rate=data['new_rate'], effective_date=data['date'], topup=topup)
         return topup
 
 
@@ -2244,7 +2265,7 @@ class LoanRepaymentForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.M
         widget=forms.CheckboxInput(attrs={'class': 'form-check-input', 'role': 'switch'})
     )
     recurring_frequency = forms.ChoiceField(
-        choices=RecurringTransaction.FREQUENCY_CHOICES,
+        choices=[('MONTHLY', _('Monthly'))],   # (an EMI is a monthly amount)
         required=False,
         initial='MONTHLY',
         label=_("Frequency"),

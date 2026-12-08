@@ -458,11 +458,13 @@ class TestLoanFlowEndToEnd(FlowTestBase):
         rt = self.one(self.run_flow('loan', self.payload(name='L3')), RecurringTransaction)
         self.assertEqual(rt.start_date, date(2026, 10, 1))
 
-    def test_every_repayment_frequency_is_accepted(self):
-        for index, (freq, _label) in enumerate(RecurringTransaction.FREQUENCY_CHOICES):
+    def test_an_emi_is_only_ever_posted_monthly(self):
+        """The schedule posts the monthly EMI, so no other frequency is offered (a weekly one would post it every week)."""
+        emi = self.one(self.run_flow('loan', self.payload(name='L0', repayment_frequency='MONTHLY')), RecurringTransaction)
+        self.assertEqual(emi.frequency, 'MONTHLY')
+        for freq in ('WEEKLY', 'QUARTERLY', 'YEARLY'):
             with self.subTest(frequency=freq):
-                emi = self.one(self.run_flow('loan', self.payload(name=f'L{index}', repayment_frequency=freq)), RecurringTransaction)
-                self.assertEqual(emi.frequency, freq)
+                self.assertErrorOn('loan', self.payload(name='L1', repayment_frequency=freq), 'repayment_frequency')
 
     def test_inactive_schedule_flag_is_respected(self):
         data = self.payload()

@@ -6,6 +6,7 @@ from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
 
 from django.conf import settings
 from django.core.cache import cache
+from django.db import transaction
 from django.db.models import F, Sum
 from django.db.models.functions import TruncMonth
 from django.utils import timezone
@@ -15,6 +16,7 @@ from .models import (
     Expense,
     Income,
     Loan,
+    LoanInterestRate,
     LoanRepayment,
     annotate_loan_principal_totals,
 )
@@ -469,6 +471,43 @@ class LoanService:
         return plan
 
     @staticmethod
+    def apply_pending_rate_changes(loan, today=None) -> int:
+        """Carry out the rate changes that were dated in the future and whose date has now come: move the end of the loan
+        (the EMI stays) or the EMI (the end stays), as the person chose, worked out on what is owed on that day.
+        Each change is applied once. Returns how many were applied."""
+        from .models import RecurringTransaction
+        today = today or timezone.localdate()
+        if not LoanInterestRate.objects.filter(loan=loan, applied=False, effective_date__lte=today).exists():
+            return 0
+        done = 0
+        with transaction.atomic():
+            fresh = Loan.objects.select_for_update().get(pk=loan.pk)
+            pending = list(LoanInterestRate.objects.select_for_update()
+                           .filter(loan=fresh, applied=False, effective_date__lte=today).order_by('effective_date', 'id'))
+            for rate in pending:
+                if fresh.repayment_type == 'EMI':
+                    basis = LoanService.emi_basis(fresh, today)
+                    balance, months = basis['principal'], max(1, basis['months'])
+                    schedule = (RecurringTransaction.objects.filter(loan=fresh, transaction_type='LOAN', is_active=True,
+                                                                    frequency='MONTHLY').order_by('-id').first())
+                    if balance > 0 and rate.keep == 'emi':
+                        emi = Decimal(str(schedule.amount)) if schedule else LoanService.suggest_emi(fresh, today)['emi']
+                        n = LoanService.months_to_repay(balance, Decimal(str(rate.interest_rate)), emi)
+                        if n is not None and n != months:
+                            fresh.duration_months = max(1, int(fresh.duration_months) + (n - months))
+                            fresh.save(update_fields=['duration_months', 'updated_at'])
+                    elif balance > 0 and rate.keep == 'term' and schedule:
+                        new_emi = Decimal(str(LoanService.calculate_emi(balance, Decimal(str(rate.interest_rate)), months)))
+                        schedule.amount = new_emi.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+                        schedule.save(update_fields=['amount'])
+                rate.applied = True
+                rate.save(update_fields=['applied'])
+                done += 1
+        if done and hasattr(loan, '_cached_summary'):
+            del loan._cached_summary
+        return done
+
+    @staticmethod
     def staged_emi_months(start_date, tenure_months, emi_start_date):
         """EMIs of a loan paid out in stages: the term still ends at start + tenure, but the full EMI only starts on
         ``emi_start_date``. Every monthly due date from then to the end of the term is an EMI (at least one): a loan
@@ -490,12 +529,32 @@ class LoanService:
         the full EMI starts, over the months left of the term, on the money actually paid out: the part of the
         sanctioned amount not yet paid out is not owed yet, so no EMI is charged on it."""
         today = today or timezone.localdate()
-        owed = Decimal(str(LoanService.get_loan_summary(loan)['remaining_principal']))
+        summary = LoanService.get_loan_summary(loan)
+        # Worked out once for as long as the loan's summary, term and dates are the ones it was worked out on
+        # (it is asked for many times in a page: the schedule, the savings, the forms)
+        key = (id(summary), today, loan.duration_months, loan.start_date, getattr(loan, 'pre_emi_enabled', None),
+               getattr(loan, 'emi_start_date', None), getattr(loan, 'topped_up_months', None))
+        cached = getattr(loan, '_emi_basis_cache', None)
+        if cached and cached[0] == key:
+            return dict(cached[1])
+        basis = LoanService._emi_basis(loan, today, summary)
+        loan._emi_basis_cache = (key, basis, summary)      # (the summary is kept so its id cannot be reused)
+        return dict(basis)
+
+    @staticmethod
+    def _emi_basis(loan, today, summary):
+        owed = Decimal(str(summary['remaining_principal']))
         from .pre_emi import PreEmiService
         if not PreEmiService.is_on(loan):
-            passed = max(0, _months_between(loan.start_date, today))
+            # EMIs already due: the first is a month after the start, then one a month, up to today
+            anchor = _add_months(loan.start_date, 1)
+            if today < anchor:
+                passed = 0
+            else:
+                elapsed = _months_between(anchor, today)
+                passed = elapsed + (1 if today >= _add_months(anchor, elapsed) else 0)
             return {'principal': owed, 'months': loan.total_duration_months - passed,
-                    'first_date': _add_months(loan.start_date, passed), 'staged': False, 'undisbursed': Decimal('0.00')}
+                    'first_date': _add_months(anchor, passed - 1), 'staged': False, 'undisbursed': Decimal('0.00')}
         paid_out = sum((Decimal(str(d.amount)) for d in loan.disbursements.filter(is_deleted=False, topup__isnull=True)), Decimal('0'))
         undisbursed = max(Decimal('0.00'), Decimal(str(loan.initial_principal)) - paid_out) if paid_out > 0 else Decimal('0.00')
         total = LoanService.staged_emi_months(loan.start_date, loan.total_duration_months, loan.emi_start_date)
@@ -588,13 +647,12 @@ class LoanService:
     @staticmethod
     def posted_emi(loan, formula_emi):
         """The EMI the loan's recurring schedule actually posts, when it is close to what the formula gives (a bank keeps the
-        EMI when the rate changes and moves the end instead). Far from it (nobody updated it after a top-up) the
-        formula figure is used. The formula figure when there is no active schedule."""
-        from .models import RecurringTransaction
-        schedule = RecurringTransaction.objects.filter(loan=loan, transaction_type='LOAN', is_active=True).order_by('-id').first()
-        if schedule is None or formula_emi <= 0:
+        EMI when the rate changes and moves the end instead). Far from it (nobody updated it after a top-up), or when the
+        caller has not said what posts (``loan._emi_override``, set by the loan page), the formula figure is used."""
+        actual = getattr(loan, '_emi_override', None)
+        if not actual or formula_emi <= 0:
             return formula_emi
-        actual = Decimal(str(schedule.amount))
+        actual = Decimal(str(actual))
         ratio = actual / formula_emi
         return actual if Decimal('0.97') <= ratio <= Decimal('1.03') else formula_emi
 
@@ -624,7 +682,9 @@ class LoanService:
         interest_only = getattr(loan, 'repayment_type', 'EMI') in ('INTEREST_ONLY', 'BULLET')
         emi = Decimal(str(LoanService.calculate_emi(remaining_principal, annual_rate, remaining_months)))
         if not interest_only:
-            emi = LoanService.posted_emi(loan, emi)
+            posted = LoanService.posted_emi(loan, emi)
+            if posted > remaining_principal * r:        # (an EMI that does not cover the first month's interest would grow the balance)
+                emi = posted
 
         schedule = []
         current_date = basis['first_date']
@@ -658,7 +718,7 @@ class LoanService:
                 'balance': float(abs(balance).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP))
             })
 
-            current_date = _add_months(current_date, 1)
+            current_date = _add_months(basis['first_date'], i + 1)       # (from the first date each time, so a short month does not move the day)
 
         return schedule
 
@@ -685,6 +745,9 @@ class LoanService:
 
         r = annual_rate / Decimal('12') / Decimal('100')
         emi = Decimal(str(LoanService.calculate_emi(remaining_principal, annual_rate, remaining_months)))
+        posted = LoanService.posted_emi(loan, emi)        # (the same EMI the schedule uses, so the two agree)
+        if posted > remaining_principal * r:
+            emi = posted
 
         def _simulate(balance, emi, r, with_extra_emi):
             total_interest = Decimal('0')

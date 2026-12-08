@@ -12,6 +12,7 @@ from ..models import (
     CapitalEvent,
     Expense,
     Income,
+    Loan,
     LoanDisbursement,
     LoanInterestRate,
     LoanRepayment,
@@ -127,8 +128,20 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None):
 
         # Every rate of each loan: the one in force on each posting date is picked below
         rates = LoanInterestRate.objects.filter(loan_id__in=loan_ids).order_by('loan_id', 'effective_date', 'id')
+        pending_loans = set()
         for r in rates:
             latest_rate_map.setdefault(r.loan_id, []).append((r.effective_date, r.interest_rate))
+            if not r.applied and r.effective_date <= today:
+                pending_loans.add(r.loan_id)
+        if pending_loans:
+            # Rate changes dated ahead whose day has come: they move the loan's end or its EMI, as chosen
+            for loan in Loan.objects.filter(pk__in=pending_loans):
+                LoanService.apply_pending_rate_changes(loan, today)
+            fresh = dict(RecurringTransaction.objects.filter(pk__in=[rt.pk for rt in recurring_txs if rt.loan_id in pending_loans])
+                         .values_list('pk', 'amount'))
+            for rt in recurring_txs:
+                if rt.pk in fresh:
+                    rt.amount = fresh[rt.pk]
 
     MAX_CATCHUP_PER_RUN = max_catchup if max_catchup is not None else 100
     backlog_remaining = False
@@ -162,6 +175,18 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None):
 
             if current_date > today:
                 continue
+
+            # Something is due. Two page loads can run this at once: take the row, and go on from what the other left
+            locked = RecurringTransaction.objects.select_for_update().filter(pk=rt.pk).values('last_processed_date', 'is_active').first()
+            if not locked or not locked['is_active']:
+                continue
+            if locked['last_processed_date'] != rt.last_processed_date:
+                rt.last_processed_date = locked['last_processed_date']
+                current_date = (rt.get_next_date(rt.last_processed_date, rt.frequency, rt.start_date,
+                                                 rt.is_last_day_of_month, rt.is_last_working_day)
+                                if rt.last_processed_date else rt.first_due_date())
+                if current_date > today:
+                    continue
 
             exchange_rate = Decimal('1.0')
             if rt.currency != base_currency:
@@ -276,10 +301,12 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None):
                         principal_payment = remaining_principal.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
                         repayment_amount = (principal_payment + interest_payment).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
 
+                    # (a pre-EMI interest entry on the same day, from the same account, is not this EMI)
                     exists = LoanRepayment.objects.filter(
                         loan=rt.loan,
                         date=current_date,
                         from_account=rt.account,
+                        pre_emi_period_end__isnull=True,
                     ).exists()
                     if not exists:
                         try:
