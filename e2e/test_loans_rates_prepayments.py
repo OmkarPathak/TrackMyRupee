@@ -247,7 +247,7 @@ class PayOffTests(Base):
         second = make_loan(self.user, 'Second loan', 100000, 12, '10', days_ago=100)
         page = self.new_page(self.user)
         self.open(page, reverse('loan-list'))
-        self.assertRegex(page.inner_text('#loans-shell'), r'Active\s*2')
+        self.assertNotRegex(page.inner_text('#loans-shell'), r'All Loans')          # (no filter pills until a loan is paid off)
         make_repayment(second, self.bank, 100000, 1000, days_ago=1)
         self.open(page, reverse('loan-list'))
         shell = page.inner_text('#loans-shell')
