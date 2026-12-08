@@ -1930,11 +1930,65 @@ class LoanForm(SearchableSelectFormMixin, forms.ModelForm):
         required=False, queryset=Account.objects.none(), label=_('Received in account'),
         widget=forms.Select(attrs={'class': 'form-select searchable-select'}))
 
+    # Only when adding a loan: is the money paid out all at once, or in stages (with interest-only payments meanwhile)?
+    payout = forms.ChoiceField(
+        required=False, initial='ALL', label=_('How is the money paid out?'),
+        choices=[('ALL', _('All at once')), ('STAGES', _('In stages'))], widget=ChipSelect({'id': 'id_payout'}))
+    first_payout_amount = forms.DecimalField(
+        required=False, min_value=Decimal('0.01'), max_digits=15, decimal_places=2, label=_('Amount paid out so far'),
+        widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}),
+        help_text=_('Record the later payouts from the loan page as they arrive. Each is added to that account, not counted as income.'))
+    pre_emi_auto = forms.BooleanField(
+        required=False, initial=True, label=_('Post the interest every month'),
+        widget=forms.CheckboxInput(attrs={'class': 'form-check-input', 'role': 'switch'}),
+        help_text=_('Until the full EMI starts, each month\'s interest is added by itself, worked out from the days each amount was out. You can change any month to the bank\'s figure.'))
+    emi_start_date = forms.DateField(required=False, label=_('Full EMI starts on'), widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}))
+    pre_emi_day = forms.IntegerField(required=False, min_value=1, max_value=31, initial=5, label=_('Interest day of the month'),
+                                     widget=forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'max': 31}))
+    pre_emi_account = forms.ModelChoiceField(
+        required=False, queryset=Account.objects.none(), label=_('Pay interest from'),
+        widget=forms.Select(attrs={'class': 'form-select searchable-select'}))
+
     def clean(self):
         cleaned = super().clean()
-        if 'record_received' in self.fields and cleaned.get('record_received') and not cleaned.get('received_account'):
+        staged = cleaned.get('payout') == 'STAGES' and 'payout' in self.fields
+        if 'record_received' in self.fields and (cleaned.get('record_received') or staged) and not cleaned.get('received_account'):
             self.add_error('received_account', _('Select the account the loan amount was paid into.'))
+        if staged:
+            principal, start = cleaned.get('initial_principal'), cleaned.get('start_date')
+            paid = cleaned.get('first_payout_amount')
+            if not paid:
+                self.add_error('first_payout_amount', _('Enter the amount paid out so far.'))
+            elif principal is not None and paid > principal:
+                self.add_error('first_payout_amount', _('The amount paid out cannot be more than the loan amount.'))
+            if not cleaned.get('emi_start_date'):
+                self.add_error('emi_start_date', _('Enter the date the full EMI starts.'))
+            elif start and cleaned['emi_start_date'] <= start:
+                self.add_error('emi_start_date', _('The full EMI must start after the loan starts.'))
+            if not cleaned.get('pre_emi_day'):
+                self.add_error('pre_emi_day', _('Enter the day of the month the bank takes the interest.'))
+            if cleaned.get('pre_emi_auto') and not cleaned.get('pre_emi_account'):
+                self.add_error('pre_emi_account', _('Select the account the interest is paid from.'))
         return cleaned
+
+    @property
+    def staged(self):
+        return bool(self.is_bound and self.cleaned_data.get('payout') == 'STAGES')
+
+    def payout_amount(self):
+        """What arrived in the account when the loan was added: the first stage, or the whole loan."""
+        return self.cleaned_data.get('first_payout_amount') if self.staged else self.instance.initial_principal
+
+    def save(self, commit=True):
+        loan = super().save(commit=False)
+        if self.staged:
+            loan.pre_emi_enabled = True
+            loan.emi_start_date = self.cleaned_data['emi_start_date']
+            loan.pre_emi_day = self.cleaned_data['pre_emi_day']
+            loan.pre_emi_account = self.cleaned_data.get('pre_emi_account') if self.cleaned_data.get('pre_emi_auto') else None
+        if commit:
+            loan.save()
+        return loan
 
     def clean_initial_principal(self):
         value = self.cleaned_data.get('initial_principal')
@@ -1965,16 +2019,19 @@ class LoanForm(SearchableSelectFormMixin, forms.ModelForm):
             from .account_types import liability_codes
             accounts = Account.objects.filter(user=user, is_active=True).exclude(account_type__in=liability_codes()).order_by('name')
             self.fields['received_account'].queryset = accounts
+            self.fields['pre_emi_account'].queryset = accounts
             if not self.is_bound:
                 from .form_defaults import CASH_AND_BANK_TYPES
                 start = (default_account(accounts, LoanDisbursement.objects.filter(loan__user=user).order_by('-date', '-id'), 'account_id')
                          or accounts.filter(account_type__in=CASH_AND_BANK_TYPES).first() or accounts.first())
                 self.fields['received_account'].initial = start
+                self.fields['pre_emi_account'].initial = start
                 if start is None:                       # (no account to put it in yet: the switch starts off)
                     self.fields['record_received'].initial = False
         elif self.instance.pk or not user:
-            del self.fields['record_received']
-            del self.fields['received_account']
+            for name in ('record_received', 'received_account', 'payout', 'first_payout_amount', 'pre_emi_auto', 'emi_start_date',
+                         'pre_emi_day', 'pre_emi_account'):
+                del self.fields[name]
 
         if self.instance.pk:
             self.fields['initial_principal'].help_text = _('The amount first borrowed. To borrow more on this loan, use Top up on the loan page instead.')
@@ -2000,6 +2057,71 @@ class LoanInterestRateForm(SearchableSelectFormMixin, forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['effective_date'].initial = timezone.localdate
+
+class LoanPreEmiSetupForm(forms.Form):
+    """Turn on pre-EMI interest for a loan that already exists (the lender pays it out in stages), from the loan's page."""
+    emi_start_date = forms.DateField(label=_('Full EMI starts on'), widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}))
+    pre_emi_day = forms.IntegerField(min_value=1, max_value=31, initial=5, label=_('Interest day of the month'),
+                                     widget=forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'max': 31}))
+    pre_emi_auto = forms.BooleanField(required=False, initial=True, label=_('Post the interest every month'),
+                                      widget=forms.CheckboxInput(attrs={'class': 'form-check-input', 'role': 'switch'}))
+    pre_emi_account = forms.ModelChoiceField(required=False, queryset=Account.objects.none(), label=_('Pay interest from'),
+                                             widget=forms.Select(attrs={'class': 'form-select searchable-select'}))
+
+    def __init__(self, *args, user=None, loan=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.loan = loan
+        if user:
+            from .account_types import liability_codes
+            accounts = Account.objects.filter(user=user, is_active=True).exclude(account_type__in=liability_codes()).order_by('name')
+            self.fields['pre_emi_account'].queryset = accounts
+            if not self.is_bound:
+                last = loan.disbursements.filter(is_deleted=False, account__isnull=False).order_by('-date', '-id').first() if loan else None
+                self.fields['pre_emi_account'].initial = (loan.pre_emi_account if loan and loan.pre_emi_account_id else None) or (last.account if last else None) \
+                    or accounts.first()
+                if loan and loan.emi_start_date:
+                    self.fields['emi_start_date'].initial = loan.emi_start_date
+                if loan and loan.pre_emi_day:
+                    self.fields['pre_emi_day'].initial = loan.pre_emi_day
+
+    def clean(self):
+        cleaned = super().clean()
+        start = cleaned.get('emi_start_date')
+        if start and self.loan and start <= self.loan.start_date:
+            self.add_error('emi_start_date', _('The full EMI must start after the loan starts.'))
+        if cleaned.get('pre_emi_auto') and not cleaned.get('pre_emi_account'):
+            self.add_error('pre_emi_account', _('Select the account the interest is paid from.'))
+        return cleaned
+
+
+class LoanPreEmiRecordForm(forms.Form):
+    """One month's pre-EMI interest at the bank's figure: records a month that has not been posted, or corrects one that has."""
+    period_end = forms.DateField(widget=forms.HiddenInput())
+    amount = forms.DecimalField(min_value=Decimal('0.01'), max_digits=15, decimal_places=2, label=_('Interest charged'),
+                                widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}))
+    account = forms.ModelChoiceField(queryset=Account.objects.none(), label=_('Paid from'),
+                                     widget=forms.Select(attrs={'class': 'form-select searchable-select'}))
+    paid_on = forms.DateField(label=_('Date paid'), widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}))
+
+    def __init__(self, *args, user=None, loan=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.loan = loan
+        if user:
+            from .account_types import liability_codes
+            accounts = Account.objects.filter(user=user, is_active=True).exclude(account_type__in=liability_codes()).order_by('name')
+            self.fields['account'].queryset = accounts
+            if not self.is_bound and loan and loan.pre_emi_account_id:
+                self.fields['account'].initial = loan.pre_emi_account
+        if not self.is_bound:
+            self.fields['paid_on'].initial = timezone.localdate
+
+    def clean_period_end(self):
+        value = self.cleaned_data['period_end']
+        from .pre_emi import PreEmiService
+        if self.loan and value not in {p.end for p in PreEmiService.periods(self.loan)}:
+            raise forms.ValidationError(_('That is not one of this loan\'s pre-EMI months.'))
+        return value
+
 
 class LoanDisbursementForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.ModelForm):
     """Record that the lender's money (the loan amount, or a top-up) arrived in one of the person's accounts."""

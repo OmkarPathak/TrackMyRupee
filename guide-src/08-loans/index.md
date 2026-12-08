@@ -94,6 +94,25 @@ When the lender pays the loan into your account, the loan page has a **Money rec
 New loans set up through [Guided Setup](../13-tmr-flows/debt.md) record this for you. **Loans you added earlier are left as they are**, because many people already entered the money by hand: if yours is not in the account's balance yet, use **Record amount received** once. To undo it, delete the entry from the card or from the account's activity list, and the amount is taken out of the account again. To change an amount, delete it and record it again.
 
 
+### Loans the lender pays out in stages (pre-EMI interest)
+
+Home loans, and some others, are paid out in stages as the work progresses. Until the full EMI starts you pay **interest only**, every day on the money paid out so far. Banks call it pre-EMI interest.
+
+- **Setting it up.** In the Add Loan form and in the **I took a loan** Flow, choose **In stages** under **How is the money paid out?**. Enter the amount paid out so far, the date the full EMI starts, the day of the month the bank takes the interest, and the account it is paid from. The Flow adds a step for this, and its review lists the first payout and the interest-only stretch.
+- **Each later payout.** Record it on the loan page with **Record amount received** as it arrives.
+- **On a loan you already have.** The **Pre-EMI interest** card on the loan page has **Set up pre-EMI interest**. The months that were already due are added straight away.
+- **How the interest is worked out.** For each day, the amount paid out so far times the loan's rate, divided by 365. A later payout raises the interest from the day it arrives, and a rate change applies from its date. This is an estimate: banks round differently.
+- **It adds itself.** After each bill day (and for the last time on the day the full EMI starts) the month's interest is added as an interest-only payment from the account you chose. It counts as interest paid on the loan, takes nothing off the principal, and the loan's balance does not change. Switch off **Post the interest every month** to record each month yourself.
+- **Correct a month.** Use the pencil on a month to enter the bank's figure. It replaces the estimate and the account is adjusted by the difference. A month you delete stays deleted and is not added again.
+- **The full EMI.** Its schedule starts on the date you gave, so the first EMI is posted then.
+
+!!! note "What is not covered"
+    The estimated EMI and the amortization schedule are still worked out on the whole loan amount from the loan's start date, so they can differ from your bank's figures while the loan is being paid out. Use your bank's EMI when you create the schedule.
+
+### Loans you add for the past
+
+The Add Loan form records the loan and, if you ask, the amount received. It does **not** add the EMIs from the months since the loan began, so a loan that began months ago starts with no repayments and shows the whole principal as owed. To bring it up to date, use **Record Repayment** on the loan page for each EMI, or use the **I took a loan** Flow and turn on **Create historical entries** on its Repayment Schedule step: the review then says how many past EMIs it will add. Leave the option off and the review says they are not added.
+
 ### Topping up a loan
 
 If you borrow more on a loan you already have, use **Top up** at the top of the loan's page. Fill in:

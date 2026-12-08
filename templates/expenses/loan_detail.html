@@ -242,6 +242,54 @@
                 </div>
                 {% endif %}
 
+                <!-- Pre-EMI interest: interest only, on what has been paid out so far, until the full EMI starts -->
+                <div class="card border-0 shadow-sm rounded-4" id="pre-emi-card">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="bi bi-hourglass-split text-warning"></i>
+                                <h6 class="fw-bold mb-0">{% trans "Pre-EMI interest" %}</h6>
+                            </div>
+                            {% if pre_emi %}
+                                {% if pre_emi.finished %}<span class="badge bg-success bg-opacity-10 text-success rounded-pill" data-pre-emi-status>{% trans "Ended" %}</span>
+                                {% else %}<span class="badge bg-warning bg-opacity-10 text-warning rounded-pill" data-pre-emi-status>{% trans "Interest only" %}</span>{% endif %}
+                            {% endif %}
+                        </div>
+                        {% if pre_emi %}
+                        <p class="text-muted small mb-3" data-pre-emi-intro>{% blocktrans with date=loan.emi_start_date|date:"j M Y" %}Until the full EMI starts on {{ date }}, you pay interest only, on the money paid out so far.{% endblocktrans %}</p>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6"><div class="bg-body-tertiary rounded-3 p-2 px-3"><div class="text-muted" style="font-size:0.75rem">{% trans "Paid so far" %}</div><div class="fw-bold" data-pre-emi-paid>{{ loan.currency }}{{ pre_emi.paid_total|ind_comma:loan.currency|translate_digits }}</div></div></div>
+                            <div class="col-6"><div class="bg-body-tertiary rounded-3 p-2 px-3">
+                                {% if pre_emi.next %}<div class="text-muted" style="font-size:0.75rem">{% blocktrans with date=pre_emi.next.end|date:"j M" %}Due {{ date }} (est.){% endblocktrans %}</div><div class="fw-bold" data-pre-emi-next>{{ loan.currency }}{{ pre_emi.next.amount|ind_comma:loan.currency|translate_digits }}</div>
+                                {% else %}<div class="text-muted" style="font-size:0.75rem">{% trans "Next due" %}</div><div class="fw-bold" data-pre-emi-next>&mdash;</div>{% endif %}
+                            </div></div>
+                        </div>
+                        {% for p in pre_emi.periods %}{% if p.posted or p.due or p == pre_emi.next %}
+                        <div class="d-flex justify-content-between align-items-center mb-2 p-2 rounded-3 bg-body-tertiary" data-pre-emi-period="{{ p.end|date:'Y-m-d' }}" data-posted="{{ p.posted|yesno:'1,0' }}">
+                            <div>
+                                <span class="small fw-semibold">{{ p.end|date:"j M Y" }}</span>
+                                <span class="d-block text-muted" style="font-size:0.75rem">{{ p.start|date:"j M" }} &ndash; {{ p.end|date:"j M" }}{% if not p.posted %} · {% if p.due %}{% trans "not added yet" %}{% else %}{% trans "adds itself on the day" %}{% endif %}{% endif %}</span>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="fw-bold {% if p.posted %}text-danger{% else %}text-muted{% endif %}">{{ loan.currency }}{{ p.amount|ind_comma:loan.currency|translate_digits }}</span>
+                                <button type="button" class="btn btn-link btn-sm p-0" aria-label="{% trans 'Change this month' %}" data-pre-emi-edit data-period-end="{{ p.end|date:'Y-m-d' }}" data-amount="{{ p.amount }}" data-account="{{ p.repayment.from_account_id|default:loan.pre_emi_account_id|default:'' }}" data-paid-on="{% if p.repayment %}{{ p.repayment.date|date:'Y-m-d' }}{% else %}{{ p.end|date:'Y-m-d' }}{% endif %}" data-bs-toggle="modal" data-bs-target="#preEmiRecordModal"><i class="bi bi-pencil"></i></button>
+                                {% if p.posted %}<button type="button" class="btn btn-link btn-sm p-0 text-danger" aria-label="{% trans 'Delete' %}" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'loan-repayment-delete' p.repayment.uuid %}" data-message="{% trans 'Are you sure you want to delete this interest? The amount goes back into the account. It will not be added again.' %}"><i class="bi bi-trash"></i></button>{% endif %}
+                            </div>
+                        </div>
+                        {% endif %}{% endfor %}
+                        {% if not loan.pre_emi_account_id %}<p class="text-muted small mb-2">{% trans "Interest is not posted by itself on this loan. Use the pencil to record each month at the bank's figure." %}</p>{% endif %}
+                        <button type="button" class="btn btn-action-outline btn-sm w-100 mt-2 d-inline-flex align-items-center justify-content-center gap-2 text-nowrap tmr-ic" data-bs-toggle="modal" data-bs-target="#preEmiSetupModal" data-pre-emi-change>
+                            <i class="bi bi-gear" aria-hidden="true"></i> {% trans "Change pre-EMI settings" %}
+                        </button>
+                        {% else %}
+                        <p class="text-muted small mb-3">{% trans "If the lender pays this loan out in stages, you pay interest only on what has been paid out until the full EMI starts. Set that up here and the interest is added for you each month." %}</p>
+                        <button type="button" class="btn btn-action-outline btn-sm w-100 d-inline-flex align-items-center justify-content-center gap-2 text-nowrap tmr-ic" data-bs-toggle="modal" data-bs-target="#preEmiSetupModal" data-pre-emi-setup>
+                            <i class="bi bi-plus-lg" aria-hidden="true"></i> {% trans "Set up pre-EMI interest" %}
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+
                 <!-- Money received: the loan amount (or a top-up) arriving in an account -->
                 <div class="card border-0 shadow-sm rounded-4" id="money-received-card">
                     <div class="card-body p-4">
@@ -249,6 +297,10 @@
                             <i class="bi bi-box-arrow-in-down text-success"></i>
                             <h6 class="fw-bold mb-0">{% trans "Money received" %}</h6>
                         </div>
+                        {% if pre_emi %}
+                        <p class="text-muted small mb-1" data-paid-out-text>{% blocktrans with cur=loan.currency paid=pre_emi.paid_out|ind_comma:loan.currency|translate_digits total=pre_emi.sanctioned|ind_comma:loan.currency|translate_digits %}{{ cur }}{{ paid }} of {{ cur }}{{ total }} paid out{% endblocktrans %}</p>
+                        <div class="progress mb-3" style="height:6px" role="progressbar" aria-valuenow="{{ pre_emi.paid_out_percent }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar bg-success" style="width: {{ pre_emi.paid_out_percent }}%"></div></div>
+                        {% endif %}
                         {% if disbursements %}
                         <p class="text-muted small mb-3">{% trans "The loan amount that reached your accounts. It is added to the account's balance and is not counted as income." %}</p>
                         {% for d in disbursements %}
@@ -561,6 +613,100 @@
             </div>
         </div>
     </div>
+
+    <!-- Pre-EMI: set up / change -->
+    <div class="modal fade" id="preEmiSetupModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 rounded-4 shadow">
+                <div class="modal-header border-0 p-4 pb-0">
+                    <h5 class="modal-title fw-bold">{% trans "Pre-EMI interest" %}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% trans "Close" %}"></button>
+                </div>
+                <form action="{% url 'loan-pre-emi-setup' loan.uuid %}" method="post">
+                    {% csrf_token %}
+                    <div class="modal-body p-4">
+                        <p class="text-muted small">{% trans "Until the full EMI starts you pay interest only, on the money paid out so far. Record each payout under Money received." %}</p>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-uppercase text-muted" for="{{ pre_emi_setup_form.emi_start_date.id_for_label }}">{% trans "Full EMI starts on" %}</label>
+                            {{ pre_emi_setup_form.emi_start_date }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-uppercase text-muted" for="{{ pre_emi_setup_form.pre_emi_day.id_for_label }}">{% trans "Interest day of the month" %}</label>
+                            {{ pre_emi_setup_form.pre_emi_day }}
+                        </div>
+                        <div class="form-check form-switch mb-3">
+                            {{ pre_emi_setup_form.pre_emi_auto }}
+                            <label class="form-check-label fw-semibold" for="{{ pre_emi_setup_form.pre_emi_auto.id_for_label }}">{% trans "Post the interest every month" %}</label>
+                            <div class="form-text">{% trans "Worked out from the days each amount was out. You can change any month to the bank's figure." %}</div>
+                        </div>
+                        <div class="mb-0">
+                            <label class="form-label fw-bold small text-uppercase text-muted" for="{{ pre_emi_setup_form.pre_emi_account.id_for_label }}">{% trans "Pay interest from" %}</label>
+                            {{ pre_emi_setup_form.pre_emi_account }}
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 p-4 pt-0 d-flex justify-content-between">
+                        {% if pre_emi %}<button type="submit" name="action" value="off" class="btn btn-link text-danger p-0" data-pre-emi-off>{% trans "Turn off" %}</button>{% else %}<span></span>{% endif %}
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-action-cancel" data-bs-dismiss="modal">{% trans "Cancel" %}</button>
+                            <button type="submit" class="btn btn-action-primary" onclick="setButtonLoading(this, '{% trans 'Saving...' %}')">{% trans "Save" %}</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pre-EMI: one month at the bank's figure -->
+    {% if pre_emi %}
+    <div class="modal fade" id="preEmiRecordModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 rounded-4 shadow">
+                <div class="modal-header border-0 p-4 pb-0">
+                    <h5 class="modal-title fw-bold">{% trans "Record pre-EMI interest" %}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% trans "Close" %}"></button>
+                </div>
+                <form action="{% url 'loan-pre-emi-record' loan.uuid %}" method="post">
+                    {% csrf_token %}
+                    {{ pre_emi_record_form.period_end }}
+                    <div class="modal-body p-4">
+                        <p class="text-muted small">{% trans "Enter what the bank charged for this month. If the month was already added, it is replaced." %}</p>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-uppercase text-muted" for="{{ pre_emi_record_form.amount.id_for_label }}">{% trans "Interest charged" %}</label>
+                            {{ pre_emi_record_form.amount }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-uppercase text-muted" for="{{ pre_emi_record_form.account.id_for_label }}">{% trans "Paid from" %}</label>
+                            {{ pre_emi_record_form.account }}
+                        </div>
+                        <div class="mb-0">
+                            <label class="form-label fw-bold small text-uppercase text-muted" for="{{ pre_emi_record_form.paid_on.id_for_label }}">{% trans "Date paid" %}</label>
+                            {{ pre_emi_record_form.paid_on }}
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 p-4 pt-0">
+                        <button type="button" class="btn btn-action-cancel" data-bs-dismiss="modal">{% trans "Cancel" %}</button>
+                        <button type="submit" class="btn btn-action-primary" onclick="setButtonLoading(this, '{% trans 'Saving...' %}')">{% trans "Add" %}</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <script>
+    (function () {
+        const modal = document.getElementById('preEmiRecordModal');
+        if (!modal) return;
+        modal.addEventListener('show.bs.modal', function (event) {
+            const t = event.relatedTarget;
+            if (!t || !t.dataset.periodEnd) return;
+            const set = (id, v) => { const el = document.getElementById(id); if (el) { el.value = v; el.dispatchEvent(new Event('change', {bubbles: true})); } };
+            set('{{ pre_emi_record_form.period_end.id_for_label }}', t.dataset.periodEnd);
+            set('{{ pre_emi_record_form.amount.id_for_label }}', t.dataset.amount);
+            if (t.dataset.account) set('{{ pre_emi_record_form.account.id_for_label }}', t.dataset.account);
+            if (t.dataset.paidOn) set('{{ pre_emi_record_form.paid_on.id_for_label }}', t.dataset.paidOn);
+        });
+    })();
+    </script>
+    {% endif %}
 
     <!-- Interest Rate Modal -->
     <div class="modal fade" id="rateModal" tabindex="-1" aria-hidden="true">

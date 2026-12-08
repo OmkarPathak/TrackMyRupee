@@ -56,6 +56,10 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None):
         return
     today = timezone.localdate()
 
+    # Pre-EMI interest of loans paid out in stages: every bill whose day has come (one cheap query for everyone else)
+    from ..pre_emi import PreEmiService
+    PreEmiService.post_due_for_user(user, today)
+
     # Skip if already processed today for this user (prevents redundant writes on every page load)
     # Bypass cooldown when running unit tests ('test' in sys.argv), when force=True, or when user has due items (next_due_date <= today)
     import sys
