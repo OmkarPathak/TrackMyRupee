@@ -517,9 +517,19 @@ class LoanDetailView(LoginRequiredMixin, LoanFeatureGateMixin, View):
             'status': 'current' if r is in_force else ('upcoming' if r.effective_date > today else 'past'),
         } for r in rates]
 
+        # The hero bar splits what was borrowed into principal paid, interest paid and what is still owed
+        _paid = float(summary['principal_paid'] + summary['capital_prepaid'])
+        _bar_total = _paid + float(summary['interest_paid']) + float(summary['remaining_principal'])
+        bar_paid = round(_paid * 100 / _bar_total, 1) if _bar_total else 0
+        bar_interest = round(float(summary['interest_paid']) * 100 / _bar_total, 1) if _bar_total else 0
+
         context = {
             'loan': loan,
             'summary': summary,
+            'repaid_percent': min(100, max(0, int(round(float(summary['principal_paid'] + summary['capital_prepaid']) * 100 / float(loan.total_principal))))) if loan.total_principal else 0,
+            'ends_on': schedule[-1]['date'] if schedule else None,
+            'months_left': len(schedule),
+            'bar_paid_pct': bar_paid, 'bar_interest_pct': bar_interest,
             'principal_paid_all': round(summary['principal_paid'] + summary['capital_prepaid'], 2),     # (repaid, and paid by prepayments and down payments)
             'grand_total_paid': round(float(linked_capital_total) + summary['total_paid'], 2),
             'current_rate': in_force.interest_rate if in_force else None,
