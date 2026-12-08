@@ -1189,3 +1189,15 @@ class TestRateChangeKeepsEmiOrTerm(LoanBase):
         self.assertEqual(d['term']['delta'], 0)
         self.assertEqual(d['emi']['emi'], '9,798.42')
         self.assertFalse(self.client.get(reverse('loan-rate-preview', kwargs={'pk': self.loan_obj.pk}), {'rate': 'x'}).json()['ok'])
+
+    def test_after_keeping_the_emi_the_schedule_shows_that_emi(self):
+        self.post('8.7', 'emi')
+        schedule = LoanService.generate_amortization_schedule(Loan.objects.get(pk=self.loan_obj.pk))
+        self.assertEqual(schedule[0]['emi'], 9798.42)
+        self.assertEqual(schedule[-1]['balance'], 0)
+
+    def test_an_emi_far_from_the_formula_is_not_used_for_the_schedule(self):
+        self.rt.amount = D('2000')
+        self.rt.save()
+        schedule = LoanService.generate_amortization_schedule(Loan.objects.get(pk=self.loan_obj.pk))
+        self.assertGreater(schedule[0]['emi'], 9000)

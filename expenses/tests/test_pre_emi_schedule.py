@@ -65,7 +65,12 @@ class BasisTests(Base):
     def test_once_the_full_emi_has_started_the_months_count_down_from_its_date(self):
         loan = self.staged_loan(first=D('4000000'))
         basis = LoanService.emi_basis(loan, today=date(2026, 7, 20))
-        self.assertEqual((basis['months'], basis['first_date']), (238 - 3, date(2026, 7, 5)))
+        self.assertEqual((basis['months'], basis['first_date']), (238 - 4, date(2026, 8, 5)))          # (the EMIs of Apr, May, Jun and Jul 5 are already due)
+
+    def test_the_emi_due_today_counts_as_paid_but_not_the_one_due_tomorrow(self):
+        loan = self.staged_loan(first=D('4000000'))
+        self.assertEqual(LoanService.emi_basis(loan, today=date(2026, 7, 5))['first_date'], date(2026, 8, 5))
+        self.assertEqual(LoanService.emi_basis(loan, today=date(2026, 7, 4))['first_date'], date(2026, 7, 5))
 
     def test_a_loan_paid_out_at_once_is_unchanged(self):
         loan = Loan.objects.create(user=self.user, name='Car', loan_type='CAR', initial_principal=D('500000'), duration_months=60,

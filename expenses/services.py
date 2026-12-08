@@ -499,7 +499,13 @@ class LoanService:
         paid_out = sum((Decimal(str(d.amount)) for d in loan.disbursements.filter(is_deleted=False, topup__isnull=True)), Decimal('0'))
         undisbursed = max(Decimal('0.00'), Decimal(str(loan.initial_principal)) - paid_out) if paid_out > 0 else Decimal('0.00')
         total = LoanService.staged_emi_months(loan.start_date, loan.total_duration_months, loan.emi_start_date)
-        passed = max(0, _months_between(loan.emi_start_date, today))
+        # EMIs already due: one on the full EMI date and on the same day of each month after it, up to today
+        # (the principal owed already has the ones recorded taken off, so they are not left in the months ahead)
+        if today < loan.emi_start_date:
+            passed = 0
+        else:
+            elapsed = _months_between(loan.emi_start_date, today)
+            passed = elapsed + (1 if today >= _add_months(loan.emi_start_date, elapsed) else 0)
         return {'principal': max(Decimal('0.00'), owed - undisbursed), 'months': total - passed,
                 'first_date': _add_months(loan.emi_start_date, passed), 'staged': True, 'undisbursed': undisbursed}
 
@@ -580,6 +586,19 @@ class LoanService:
         return summary
 
     @staticmethod
+    def posted_emi(loan, formula_emi):
+        """The EMI the loan's recurring schedule actually posts, when it is close to what the formula gives (a bank keeps the
+        EMI when the rate changes and moves the end instead). Far from it (nobody updated it after a top-up) the
+        formula figure is used. The formula figure when there is no active schedule."""
+        from .models import RecurringTransaction
+        schedule = RecurringTransaction.objects.filter(loan=loan, transaction_type='LOAN', is_active=True).order_by('-id').first()
+        if schedule is None or formula_emi <= 0:
+            return formula_emi
+        actual = Decimal(str(schedule.amount))
+        ratio = actual / formula_emi
+        return actual if Decimal('0.97') <= ratio <= Decimal('1.03') else formula_emi
+
+    @staticmethod
     def generate_amortization_schedule(loan):
         """
         Generates the planned amortization schedule from today until the end of the loan,
@@ -604,6 +623,8 @@ class LoanService:
         r = annual_rate / Decimal('12') / Decimal('100')
         interest_only = getattr(loan, 'repayment_type', 'EMI') in ('INTEREST_ONLY', 'BULLET')
         emi = Decimal(str(LoanService.calculate_emi(remaining_principal, annual_rate, remaining_months)))
+        if not interest_only:
+            emi = LoanService.posted_emi(loan, emi)
 
         schedule = []
         current_date = basis['first_date']
