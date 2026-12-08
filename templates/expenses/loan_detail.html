@@ -710,6 +710,38 @@
     </script>
     {% endif %}
 
+    {% if loan.repayment_type == 'EMI' %}
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const rate = document.getElementById('{{ rate_form.interest_rate.id_for_label }}');
+        const when = document.getElementById('{{ rate_form.effective_date.id_for_label }}');
+        const outEmi = document.getElementById('rate-est-emi');
+        const outTerm = document.getElementById('rate-est-term');
+        if (!rate || !when || !outEmi || !outTerm) return;
+        const cur = '{{ loan.currency|escapejs }}';
+        let timer = null;
+        function months(n) { return n + ' ' + (n === 1 ? '{% trans "month" %}' : '{% trans "months" %}'); }
+        function show() {
+            if (rate.value === '') { outEmi.textContent = ''; outTerm.textContent = ''; return; }
+            fetch("{% url 'loan-rate-preview' loan.uuid %}?rate=" + encodeURIComponent(rate.value) + "&date=" + encodeURIComponent(when.value))
+                .then(r => r.json()).then(d => {
+                    if (!d.ok) { outEmi.textContent = ''; outTerm.textContent = ''; return; }
+                    if (d.emi) {
+                        const delta = d.emi.delta === 0 ? '' : ' (' + (d.emi.delta > 0 ? '+' : '') + d.emi.delta + ')';
+                        outEmi.textContent = '{% trans "EMI" %} ' + cur + d.emi.emi + ' · {% trans "ends in" %} ' + months(d.emi.months) + delta;
+                    } else {
+                        outEmi.textContent = '{% trans "This EMI would not cover the interest at this rate." %}';
+                    }
+                    outTerm.textContent = d.term ? '{% trans "EMI" %} ' + cur + d.term.emi + ' · {% trans "ends in" %} ' + months(d.term.months) : '';
+                }).catch(() => {});
+        }
+        function later() { clearTimeout(timer); timer = setTimeout(show, 250); }
+        rate.addEventListener('input', later);
+        when.addEventListener('change', later);
+    });
+    </script>
+    {% endif %}
+
     <!-- Interest Rate Modal -->
     <div class="modal fade" id="rateModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
@@ -721,15 +753,30 @@
                 <form action="{% url 'loan-rate-update' loan.uuid %}" method="post">
                     {% csrf_token %}
                     <div class="modal-body p-4">
-                        <p class="text-muted small mb-4">{% trans "Changing the rate will update all future projections in the amortization schedule." %}</p>
+                        <p class="text-muted small mb-4">{% trans "Changing the rate updates the amortization schedule from the date it takes effect." %}</p>
                         <div class="mb-3">
                             <label class="form-label fw-bold small text-uppercase text-muted">{% trans "New Annual Rate (%)" %}</label>
                             {{ rate_form.interest_rate }}
                         </div>
-                        <div class="mb-0">
+                        <div class="mb-3">
                             <label class="form-label fw-bold small text-uppercase text-muted">{% trans "Effective From" %}</label>
                             {{ rate_form.effective_date }}
                         </div>
+                        {% if loan.repayment_type == 'EMI' %}
+                        <div class="mb-0">
+                            <label class="form-label fw-bold small text-uppercase text-muted">{% trans "What stays the same?" %}</label>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="keep" id="rate-keep-emi" value="emi" checked>
+                                <label class="form-check-label" for="rate-keep-emi">{% trans "Keep my EMI" %} <span class="text-muted small">— {% trans "the loan runs longer if the rate goes up (what banks usually do)" %}</span>
+                                    <span class="d-block small fw-semibold" id="rate-est-emi" aria-live="polite"></span></label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="keep" id="rate-keep-term" value="term">
+                                <label class="form-check-label" for="rate-keep-term">{% trans "Keep the end date" %} <span class="text-muted small">— {% trans "the EMI changes instead" %}</span>
+                                    <span class="d-block small fw-semibold" id="rate-est-term" aria-live="polite"></span></label>
+                            </div>
+                        </div>
+                        {% endif %}
                     </div>
                     <div class="modal-footer border-0 p-4 pt-0">
                         <button type="button" class="btn btn-action-cancel" data-bs-dismiss="modal">{% trans "Cancel" %}</button>

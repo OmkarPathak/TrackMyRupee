@@ -49,6 +49,17 @@ class Base(E2ETestCase):
 
 
 class RateChangeTests(Base):
+    def test_the_modal_shows_the_emi_and_months_of_each_choice(self):
+        page = self.open_loan()
+        page.click('button[data-bs-target="#rateModal"]')
+        page.wait_for_selector(RATE + '.show')
+        page.wait_for_timeout(400)
+        page.fill(f'{RATE} input[name="interest_rate"]', '12')
+        page.wait_for_function("document.getElementById('rate-est-term').textContent.includes('EMI')")
+        self.assertIn('ends in', page.inner_text('#rate-est-emi'))
+        self.assertIn('EMI', page.inner_text('#rate-est-term'))
+        self.assertTrue(page.is_checked('#rate-keep-emi'))
+
     def test_a_new_rate_from_today_becomes_the_current_one(self):
         page = self.open_loan()
         self.update_rate(page, '10.5')

@@ -1,10 +1,11 @@
-from datetime import timedelta
-from decimal import Decimal
+from datetime import date, timedelta
+from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
+from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
@@ -854,6 +855,25 @@ class PayEmiView(LoginRequiredMixin, LoanFeatureGateMixin, View):
         })
 
 
+class LoanInterestRatePreviewView(LoginRequiredMixin, LoanFeatureGateMixin, View):
+    """The EMI and the months left each choice would give for a new rate (shown live in the rate modal)."""
+    def get(self, request, pk):
+        loan = get_object_by_uuid_or_pk(Loan, pk, user=request.user)
+        try:
+            rate = Decimal(request.GET.get('rate', ''))
+            effective = date.fromisoformat(request.GET.get('date', '')) if request.GET.get('date') else timezone.localdate()
+        except (InvalidOperation, ValueError):
+            return JsonResponse({'ok': False})
+        if not 0 <= rate <= 100:
+            return JsonResponse({'ok': False})
+        schedule = _loan_schedule(loan)
+        out = {'ok': True}
+        for keep in ('emi', 'term'):
+            plan = LoanService.rate_change_plan(loan, rate, effective, keep, emi_now=schedule.amount if schedule else None)
+            out[keep] = plan and {'emi': f"{plan['new_emi']:,.2f}", 'months': plan['new_months_left'], 'delta': plan['delta_months']}
+        return JsonResponse(out)
+
+
 class LoanInterestRateCreateView(LoginRequiredMixin, LoanFeatureGateMixin, View):
     def post(self, request, pk):
         loan = get_object_by_uuid_or_pk(Loan, pk, user=request.user)
@@ -861,12 +881,36 @@ class LoanInterestRateCreateView(LoginRequiredMixin, LoanFeatureGateMixin, View)
         if form.is_valid():
             rate = form.save(commit=False)
             rate.loan = loan
+            schedule = _loan_schedule(loan)
+            # (worked out before the new rate is saved: it starts from the schedule the old rate gave)
+            plan = LoanService.rate_change_plan(loan, rate.interest_rate, rate.effective_date, form.cleaned_data['keep'],
+                                                emi_now=schedule.amount if schedule else None)
             rate.save()
             messages.success(request, _("Interest rate updated successfully!"))
-            ph_capture(request.user, 'loan_interest_rate_updated', {})
+            if plan:
+                self._apply(request, loan, schedule, plan, rate.effective_date)
+            ph_capture(request.user, 'loan_interest_rate_updated', {'keep': form.cleaned_data['keep']})
         else:
             messages.error(request, _("Error updating interest rate."))
         return redirect('loan-detail', pk=loan.uuid)
+
+    @staticmethod
+    def _apply(request, loan, schedule, plan, effective):
+        """Carry out what the person chose: move the end of the loan (the EMI stays) or move the EMI (the end stays)."""
+        if plan['keep'] == 'emi':
+            if plan['delta_months']:
+                loan.duration_months = max(1, int(loan.duration_months) + plan['delta_months'])
+                loan.save(update_fields=['duration_months', 'updated_at'])
+            messages.info(request, _("Your EMI stays the same. The loan now ends %(months)s months from now.")
+                          % {'months': plan['new_months_left']})
+        elif schedule and schedule.is_active and effective <= timezone.localdate():
+            schedule.amount = plan['new_emi']
+            schedule.save(update_fields=['amount'])
+            messages.info(request, _("The loan still ends on the same date. Your EMI is now %(emi)s.")
+                          % {'emi': f"{loan.currency}{plan['new_emi']:,.2f}"})
+        else:
+            messages.info(request, _("The loan still ends on the same date. Your EMI becomes about %(emi)s.")
+                          % {'emi': f"{loan.currency}{plan['new_emi']:,.2f}"})
 class LoanRepaymentDeleteView(LoginRequiredMixin, LoanFeatureGateMixin, UUIDOrIntLookupMixin, DeleteView):
     model = LoanRepayment
 

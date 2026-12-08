@@ -2048,6 +2048,13 @@ class LoanInterestRateForm(SearchableSelectFormMixin, forms.ModelForm):
             'effective_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
         }
 
+    # What stays as it is when the rate changes: the EMI (the loan runs longer or shorter, as a bank does it) or the term
+    keep = forms.ChoiceField(required=False, initial='emi', widget=forms.RadioSelect(attrs={'class': 'form-check-input'}),
+                             choices=[('emi', _('Keep my EMI')), ('term', _('Keep the end date'))])
+
+    def clean_keep(self):
+        return self.cleaned_data.get('keep') or 'emi'
+
     def clean_interest_rate(self):
         value = self.cleaned_data.get('interest_rate')
         if value is not None and not 0 <= value <= 100:

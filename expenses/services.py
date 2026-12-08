@@ -2,7 +2,7 @@ import calendar
 import logging
 import sys
 from datetime import date, timedelta
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
 
 from django.conf import settings
 from django.core.cache import cache
@@ -417,6 +417,56 @@ class LoanService:
                 from .models import RecurringTransaction
                 RecurringTransaction.objects.filter(loan=loan, transaction_type='LOAN', is_active=True).update(is_active=False)
         return loan.is_active
+
+    @staticmethod
+    def months_to_repay(principal, annual_rate, emi):
+        """Months an EMI of ``emi`` takes to clear ``principal`` at ``annual_rate`` (rounded up). None when the EMI
+        does not even cover the interest, so the loan would never clear."""
+        principal = Decimal(str(principal or 0))
+        emi = Decimal(str(emi or 0))
+        if principal <= 0:
+            return 0
+        r = Decimal(str(annual_rate or 0)) / Decimal('12') / Decimal('100')
+        if r == 0:
+            return int((principal / emi).to_integral_value(rounding=ROUND_CEILING)) if emi > 0 else None
+        if emi <= principal * r:
+            return None
+        import math
+        n = -math.log(1 - float(principal * r / emi)) / math.log(1 + float(r))
+        return max(1, math.ceil(round(n, 6)))
+
+    @staticmethod
+    def rate_change_plan(loan, new_rate, effective, keep, emi_now=None):
+        """What a change of rate from ``effective`` does to the loan, in the way the person chose:
+        ``keep`` 'emi' leaves the EMI as it is and moves the end of the loan (a bank's usual way), 'term' leaves the
+        end where it is and moves the EMI. Worked out on the balance at that date. None for a loan that does not
+        amortise, has nothing owing, or whose EMI would no longer cover the interest.
+
+        Returns dict(keep, emi, months_left, new_months_left, balance, delta_months, new_emi)."""
+        if getattr(loan, 'repayment_type', 'EMI') != 'EMI':
+            return None
+        today = timezone.localdate()
+        ref = max(effective, today)
+        schedule = LoanService.generate_amortization_schedule(loan)       # (at the rate in force now)
+        if not schedule:
+            return None
+        before = [row for row in schedule if row['date'] < ref]
+        balance = Decimal(str(before[-1]['balance'])) if before else LoanService.emi_basis(loan, today)['principal']
+        months_left = len(schedule) - len(before)
+        if balance <= 0 or months_left <= 0:
+            return None
+        emi = Decimal(str(emi_now)) if emi_now else Decimal(str(schedule[0]['emi']))
+        new_rate = Decimal(str(new_rate))
+        plan = {'keep': keep, 'emi': emi, 'months_left': months_left, 'balance': balance}
+        if keep == 'emi':
+            n = LoanService.months_to_repay(balance, new_rate, emi)
+            if n is None:
+                return None
+            plan.update(new_months_left=n, delta_months=n - months_left, new_emi=emi)
+        else:
+            new_emi = Decimal(str(LoanService.calculate_emi(balance, new_rate, months_left)))
+            plan.update(new_months_left=months_left, delta_months=0, new_emi=new_emi)
+        return plan
 
     @staticmethod
     def staged_emi_months(start_date, tenure_months, emi_start_date):

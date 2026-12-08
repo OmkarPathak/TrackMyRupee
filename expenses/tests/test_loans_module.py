@@ -1133,3 +1133,59 @@ class TestLoanDocs(LoanBase):
 
     def test_the_guides_emi_example(self):
         self.assertEqual(round(LoanService.calculate_emi(120000, 14, 12)), 10774)
+
+
+class TestRateChangeKeepsEmiOrTerm(LoanBase):
+    """A bank keeps the EMI when the rate goes up and runs the loan longer; the person can instead keep the end date."""
+
+    def setUp(self):
+        super().setUp()
+        self.loan_obj = self.loan('1000000', '8.45', 180, started=today())
+        self.rt = RecurringTransaction.objects.create(
+            user=self.user, transaction_type='LOAN', amount=D('9798.42'), currency='₹', account=self.cash, loan=self.loan_obj,
+            frequency='MONTHLY', start_date=today() + timedelta(days=30), description='EMI')
+
+    def post(self, rate, keep=None):
+        data = {'interest_rate': rate, 'effective_date': today().isoformat()}
+        if keep:
+            data['keep'] = keep
+        return self.client.post(reverse('loan-rate-update', kwargs={'pk': self.loan_obj.pk}), data)
+
+    def test_months_to_repay_matches_the_emi_formula(self):
+        emi = LoanService.calculate_emi(1000000, 8.45, 180)
+        self.assertEqual(LoanService.months_to_repay(1000000, 8.45, emi), 180)
+        self.assertIsNone(LoanService.months_to_repay(1000000, 12, 5000))      # does not cover the interest
+
+    def test_a_higher_rate_keeps_the_emi_and_runs_the_loan_longer_by_default(self):
+        self.post('8.7')
+        self.loan_obj.refresh_from_db()
+        self.rt.refresh_from_db()
+        self.assertGreater(self.loan_obj.total_duration_months, 180)
+        self.assertEqual(self.rt.amount, D('9798.42'))
+
+    def test_a_lower_rate_keeping_the_emi_shortens_the_loan(self):
+        self.post('7.5', 'emi')
+        self.loan_obj.refresh_from_db()
+        self.assertLess(self.loan_obj.total_duration_months, 180)
+
+    def test_keeping_the_end_date_changes_the_emi_instead(self):
+        self.post('8.7', 'term')
+        self.loan_obj.refresh_from_db()
+        self.rt.refresh_from_db()
+        self.assertEqual(self.loan_obj.total_duration_months, 180)
+        self.assertGreater(self.rt.amount, D('9798.42'))
+
+    def test_an_emi_too_small_for_the_interest_leaves_the_term_alone(self):
+        self.post('60', 'emi')
+        self.loan_obj.refresh_from_db()
+        self.assertEqual(self.loan_obj.total_duration_months, 180)
+        self.assertEqual(self.loan_obj.interest_rates.count(), 2)
+
+    def test_the_preview_gives_both_choices(self):
+        r = self.client.get(reverse('loan-rate-preview', kwargs={'pk': self.loan_obj.pk}), {'rate': '8.7', 'date': today().isoformat()})
+        d = r.json()
+        self.assertTrue(d['ok'])
+        self.assertGreater(d['emi']['delta'], 0)
+        self.assertEqual(d['term']['delta'], 0)
+        self.assertEqual(d['emi']['emi'], '9,798.42')
+        self.assertFalse(self.client.get(reverse('loan-rate-preview', kwargs={'pk': self.loan_obj.pk}), {'rate': 'x'}).json()['ok'])

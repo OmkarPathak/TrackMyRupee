@@ -81,6 +81,8 @@ Interest each month is the **annual rate divided by 12, applied to the balance s
 
 Use **Update Interest Rate** on the loan page and give the **New Annual Rate** and the date it is **Effective From**. A rate only applies from its effective date: a rate you enter for next month does not change this month's interest. When the app catches up several months of EMIs, each month uses the rate that was in force in that month.
 
+Choose **What stays the same?**. **Keep my EMI** (the default, and what banks do) leaves your EMI as it is: when the rate goes up the loan runs longer, and when it goes down it ends sooner. **Keep the end date** leaves the end of the loan where it is and changes the EMI instead (your recurring EMI schedule is updated for you once the rate is in force).
+
 A rate you record for a future date shows as **Upcoming** in the **Interest Rate History**. The **Interest Rate** at the top of the page and the schedule keep using the rate in force today, and switch on the effective date.
 
 ### Down payments and prepayments

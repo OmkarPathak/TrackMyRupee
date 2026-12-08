@@ -260,6 +260,7 @@ urlpatterns = [
     path('loans/<uuid_or_int:pk>/topup/', views.LoanTopUpCreateView.as_view(), name='loan-topup-create'),
     path('loans/topup/<uuid_or_int:pk>/delete/', views.LoanTopUpDeleteView.as_view(), name='loan-topup-delete'),
     path('loans/<uuid_or_int:pk>/emi-update/', views.LoanEmiUpdateView.as_view(), name='loan-emi-update'),
+    path('loans/<uuid_or_int:pk>/rate-preview/', views.LoanInterestRatePreviewView.as_view(), name='loan-rate-preview'),
     path('loans/<uuid_or_int:pk>/rate-update/', views.LoanInterestRateCreateView.as_view(), name='loan-rate-update'),
 
     # DNS-over-HTTPS (DoH) resolver endpoints for DNS-AID
