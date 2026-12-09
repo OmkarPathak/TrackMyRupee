@@ -728,6 +728,11 @@
                             {{ pre_emi_setup_form.emi_start_date }}
                         </div>
                         <div class="mb-3">
+                            <label class="form-label fw-bold small text-uppercase text-muted" for="{{ pre_emi_setup_form.tenure_from.id_for_label }}">{% trans "Tenure counts from" %}</label>
+                            {{ pre_emi_setup_form.tenure_from }}
+                            <div class="form-text">{{ pre_emi_setup_form.tenure_from.help_text }}</div>
+                        </div>
+                        <div class="mb-3">
                             <label class="form-label fw-bold small text-uppercase text-muted" for="{{ pre_emi_setup_form.pre_emi_day.id_for_label }}">{% trans "Interest day of the month" %}</label>
                             {{ pre_emi_setup_form.pre_emi_day }}
                         </div>
@@ -812,15 +817,24 @@
         const when = document.getElementById('{{ rate_form.effective_date.id_for_label }}');
         const outEmi = document.getElementById('rate-est-emi');
         const outTerm = document.getElementById('rate-est-term');
+        const outSet = document.getElementById('rate-est-set');
+        const setEmi = document.getElementById('{{ rate_form.new_emi.id_for_label }}');
+        const setWrap = document.getElementById('rate-set-emi-wrap');
+        const setRadio = document.getElementById('rate-keep-set');
         if (!rate || !when || !outEmi || !outTerm) return;
         const cur = '{{ loan.currency|escapejs }}';
         let timer = null;
         function months(n) { return n + ' ' + (n === 1 ? '{% trans "month" %}' : '{% trans "months" %}'); }
         function show() {
-            if (rate.value === '') { outEmi.textContent = ''; outTerm.textContent = ''; return; }
-            fetch("{% url 'loan-rate-preview' loan.uuid %}?rate=" + encodeURIComponent(rate.value) + "&date=" + encodeURIComponent(when.value))
+            if (rate.value === '') { outEmi.textContent = ''; outTerm.textContent = ''; if (outSet) outSet.textContent = ''; return; }
+            fetch("{% url 'loan-rate-preview' loan.uuid %}?rate=" + encodeURIComponent(rate.value) + "&date=" + encodeURIComponent(when.value) + (setEmi && setEmi.value ? "&emi=" + encodeURIComponent(setEmi.value) : ""))
                 .then(r => r.json()).then(d => {
-                    if (!d.ok) { outEmi.textContent = ''; outTerm.textContent = ''; return; }
+                    if (!d.ok) { outEmi.textContent = ''; outTerm.textContent = ''; if (outSet) outSet.textContent = ''; return; }
+                    if (outSet) {
+                        outSet.textContent = !setEmi || !setEmi.value ? '' : d.set
+                            ? '{% trans "EMI" %} ' + cur + d.set.emi + ' · {% trans "ends in" %} ' + months(d.set.months) + (d.set.delta === 0 ? '' : ' (' + (d.set.delta > 0 ? '+' : '') + d.set.delta + ')')
+                            : '{% trans "This EMI would not cover the interest at this rate." %}';
+                    }
                     if (d.emi) {
                         const delta = d.emi.delta === 0 ? '' : ' (' + (d.emi.delta > 0 ? '+' : '') + d.emi.delta + ')';
                         outEmi.textContent = '{% trans "EMI" %} ' + cur + d.emi.emi + ' · {% trans "ends in" %} ' + months(d.emi.months) + delta;
@@ -833,6 +847,10 @@
         function later() { clearTimeout(timer); timer = setTimeout(show, 250); }
         rate.addEventListener('input', later);
         when.addEventListener('change', later);
+        if (setEmi) setEmi.addEventListener('input', later);
+        document.querySelectorAll('input[name="keep"]').forEach(function (r) {
+            r.addEventListener('change', function () { if (setWrap) setWrap.classList.toggle('d-none', !(setRadio && setRadio.checked)); });
+        });
     });
     </script>
     {% endif %}
@@ -881,6 +899,15 @@
                                 <input class="form-check-input" type="radio" name="keep" id="rate-keep-term" value="term">
                                 <label class="form-check-label" for="rate-keep-term">{% trans "Keep the end date" %} <span class="text-muted small">— {% trans "the EMI changes instead" %}</span>
                                     <span class="d-block small fw-semibold" id="rate-est-term" aria-live="polite"></span></label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="keep" id="rate-keep-set" value="set">
+                                <label class="form-check-label" for="rate-keep-set">{% trans "Set my own EMI" %} <span class="text-muted small">— {% trans "the bank gave you a new EMI, or you chose one: the end date follows from it" %}</span>
+                                    <span class="d-block small fw-semibold" id="rate-est-set" aria-live="polite"></span></label>
+                                <div class="mt-2 d-none" id="rate-set-emi-wrap">
+                                    <label for="{{ rate_form.new_emi.id_for_label }}" class="visually-hidden">{% trans "EMI" %}</label>
+                                    {{ rate_form.new_emi }}
+                                </div>
                             </div>
                         </div>
                         {% endif %}

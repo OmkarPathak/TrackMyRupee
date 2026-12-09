@@ -2063,18 +2063,35 @@ class LoanForm(SearchableSelectFormMixin, forms.ModelForm):
 class LoanInterestRateForm(SearchableSelectFormMixin, forms.ModelForm):
     class Meta:
         model = LoanInterestRate
-        fields = ['interest_rate', 'effective_date']
+        fields = ['interest_rate', 'effective_date', 'new_emi']
         widgets = {
             'interest_rate': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
             'effective_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+            'new_emi': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0.01', 'placeholder': _('EMI you agreed with the bank')}),
         }
 
-    # What stays as it is when the rate changes: the EMI (the loan runs longer or shorter, as a bank does it) or the term
+    # What stays as it is when the rate changes: the EMI (the loan runs longer or shorter, as a bank does it), the term, or
+    # neither: the person gives the EMI they have agreed with the bank and the loan's end follows from it
     keep = forms.ChoiceField(required=False, initial='emi', widget=forms.RadioSelect(attrs={'class': 'form-check-input'}),
-                             choices=[('emi', _('Keep my EMI')), ('term', _('Keep the end date'))])
+                             choices=[('emi', _('Keep my EMI')), ('term', _('Keep the end date')), ('set', _('Set my own EMI'))])
 
     def clean_keep(self):
         return self.cleaned_data.get('keep') or 'emi'
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get('keep') == 'set':
+            if not cleaned.get('new_emi'):
+                self.add_error('new_emi', _('Enter the EMI you have agreed with the bank.'))
+        else:
+            cleaned['new_emi'] = None
+        return cleaned
+
+    def clean_new_emi(self):
+        value = self.cleaned_data.get('new_emi')
+        if value is not None and value <= 0:
+            raise forms.ValidationError(_('The EMI must be more than zero.'))
+        return value
 
     def clean_interest_rate(self):
         value = self.cleaned_data.get('interest_rate')
@@ -2085,6 +2102,7 @@ class LoanInterestRateForm(SearchableSelectFormMixin, forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['effective_date'].initial = timezone.localdate
+        self.fields['new_emi'].required = False
 
 class LoanPreEmiSetupForm(forms.Form):
     """Turn on pre-EMI interest for a loan that already exists (the lender pays it out in stages), from the loan's page."""
@@ -2095,6 +2113,9 @@ class LoanPreEmiSetupForm(forms.Form):
                                       widget=forms.CheckboxInput(attrs={'class': 'form-check-input', 'role': 'switch'}))
     pre_emi_account = forms.ModelChoiceField(required=False, queryset=Account.objects.none(), label=_('Pay interest from'),
                                              widget=forms.Select(attrs={'class': 'form-select searchable-select'}))
+    tenure_from = forms.ChoiceField(choices=Loan.TENURE_FROM_CHOICES, required=False, initial='EMI', label=_('Tenure counts from'),
+                                    widget=forms.Select(attrs={'class': 'form-select'}),
+                                    help_text=_('Most banks count the tenure from the first full EMI, so 180 months means 180 EMIs. Choose the loan start date if your sanction letter counts it from there.'))
 
     def __init__(self, *args, user=None, loan=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -2111,6 +2132,8 @@ class LoanPreEmiSetupForm(forms.Form):
                     self.fields['emi_start_date'].initial = loan.emi_start_date
                 if loan and loan.pre_emi_day:
                     self.fields['pre_emi_day'].initial = loan.pre_emi_day
+                if loan:
+                    self.fields['tenure_from'].initial = loan.tenure_from
 
     def clean(self):
         cleaned = super().clean()

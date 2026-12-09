@@ -36,7 +36,8 @@ class NewLoanFlowForm(forms.Form):
     first_payout_amount = forms.DecimalField(required=False, min_value=Decimal('0.01'), max_digits=15, decimal_places=2, label=_('Amount paid out so far'), widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}), help_text=_('Record the later payouts from the loan page as they arrive. Each is added to that account, not counted as income.'))
     pre_emi_auto = forms.BooleanField(required=False, initial=True, label=_('Post the interest every month'), widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}), help_text=_("Each month's interest is added by itself, worked out from the days each amount was out. You can change any month to the bank's figure."))
     pre_emi_day = forms.IntegerField(required=False, min_value=1, max_value=31, initial=5, label=_('Interest day of the month'), widget=forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'max': 31}), help_text=_('The day the bank takes the interest each month.'))
-    emi_start_date = forms.DateField(required=False, label=_('Full EMI starts on'), widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}), help_text=_('The first date the full EMI is due. Until then you pay interest only. The tenure counts from this date.'))
+    emi_start_date = forms.DateField(required=False, label=_('Full EMI starts on'), widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}), help_text=_('The first date the full EMI is due. Until then you pay interest only.'))
+    tenure_from = forms.ChoiceField(choices=[('EMI', _('The first full EMI')), ('START', _('The loan start date'))], required=False, initial='EMI', label=_('Tenure counts from'), widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('Most banks count the tenure from the first full EMI, so 180 months means 180 EMIs. Choose the loan start date if your sanction letter counts it from there.'))
     pre_emi_account = forms.ModelChoiceField(queryset=Account.objects.none(), required=False, label=_('Pay interest from'), widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('The account the pre-EMI interest is paid from.'))
     record_loan_received = forms.BooleanField(required=False, initial=True, label=_('Add the loan amount to an account'), widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}), help_text=_('Turn on if the lender paid the money into one of your accounts. It is added to that balance, not counted as income.'))
     loan_received_account = forms.ModelChoiceField(queryset=Account.objects.none(), required=False, label=_('Received in account'), widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('The account the loan amount was paid into.'))
@@ -172,7 +173,7 @@ class NewLoanFlow(Flow):
     }
     wizard_steps = [
         FlowWizardStep('loan_basics', _('Loan Basics'), ['loan_type', 'repayment_type', 'name', 'currency', 'principal', 'annual_rate', 'tenure_months', 'start_date', 'loan_payout', 'record_loan_received', 'loan_received_account'], _('Core loan details for principal, rate, and tenure.')),
-        FlowWizardStep('loan_pre_emi', _('Payout and pre-EMI'), ['first_payout_amount', 'pre_emi_auto', 'pre_emi_day', 'emi_start_date', 'pre_emi_account'], _('For a loan the lender pays out in stages: you pay interest only, on what has been paid out so far, until the full EMI starts.')),
+        FlowWizardStep('loan_pre_emi', _('Payout and pre-EMI'), ['first_payout_amount', 'pre_emi_auto', 'pre_emi_day', 'emi_start_date', 'tenure_from', 'pre_emi_account'], _('For a loan the lender pays out in stages: you pay interest only, on what has been paid out so far, until the full EMI starts.')),
         FlowWizardStep('loan_repayment', _('Repayment Schedule'), ['create_repayment_schedule', 'payment_account', 'repayment_amount', 'repayment_frequency', 'repayment_start_date', 'create_historical_entries', 'repayment_is_active'], _('Control if and how recurring loan repayments should be created.')),
         FlowWizardStep('loan_adjustments', _('Adjustments'), ['mid_tenure', 'opening_paid_principal', 'first_emi_date', 'include_down_payment', 'down_payment_amount', 'down_payment_account', 'custom_note'], _('Optional fields for already-started loans or upfront payments.')),
     ]
@@ -200,7 +201,7 @@ class NewLoanFlow(Flow):
         data['name'] = data.get('name') or _('Loan')
         # (a loan paid out in stages: only the months from the full EMI start to the end of the term are EMIs)
         staged = data.get('loan_payout') == 'STAGES' and data.get('emi_start_date')
-        data['emi_tenure'] = LoanService.staged_emi_months(data['start_date'], data['tenure_months'], data['emi_start_date']) if staged else data['tenure_months']
+        data['emi_tenure'] = LoanService.staged_emi_months(data['start_date'], data['tenure_months'], data['emi_start_date'], data.get('tenure_from') or 'EMI') if staged else data['tenure_months']
         # (the lender works the EMI out on what has been paid out so far, and re-works it as each later stage arrives)
         data['emi_principal'] = Decimal(str(data.get('first_payout_amount') or data['principal'])) if staged else data['principal']
         data['payment_account'] = data.get('payment_account')
@@ -239,7 +240,7 @@ class NewLoanFlow(Flow):
                     'duration_months': data['tenure_months'],
                     'start_date': start_date,
                     'currency': data['currency'],
-                    **({'pre_emi_enabled': True, 'emi_start_date': data.get('emi_start_date'), 'pre_emi_day': data.get('pre_emi_day'),
+                    **({'pre_emi_enabled': True, 'emi_start_date': data.get('emi_start_date'), 'pre_emi_day': data.get('pre_emi_day'), 'tenure_from': data.get('tenure_from') or 'EMI',
                         'pre_emi_account': data.get('pre_emi_account') if data.get('pre_emi_auto') else None} if staged else {}),
                 },
                 key='loan',

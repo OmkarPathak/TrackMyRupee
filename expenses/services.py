@@ -438,10 +438,11 @@ class LoanService:
         return max(1, math.ceil(round(n, 6)))
 
     @staticmethod
-    def rate_change_plan(loan, new_rate, effective, keep, emi_now=None):
+    def rate_change_plan(loan, new_rate, effective, keep, emi_now=None, new_emi=None):
         """What a change of rate from ``effective`` does to the loan, in the way the person chose:
         ``keep`` 'emi' leaves the EMI as it is and moves the end of the loan (a bank's usual way), 'term' leaves the
-        end where it is and moves the EMI. Worked out on the balance at that date. None for a loan that does not
+        end where it is and moves the EMI, 'set' uses the EMI the person gives (``new_emi``) and moves the end to fit it.
+        Worked out on the balance at that date. None for a loan that does not
         amortise, has nothing owing, or whose EMI would no longer cover the interest.
 
         Returns dict(keep, emi, months_left, new_months_left, balance, delta_months, new_emi)."""
@@ -460,7 +461,11 @@ class LoanService:
         emi = Decimal(str(emi_now)) if emi_now else Decimal(str(schedule[0]['emi']))
         new_rate = Decimal(str(new_rate))
         plan = {'keep': keep, 'emi': emi, 'months_left': months_left, 'balance': balance}
-        if keep == 'emi':
+        if keep in ('emi', 'set'):
+            if keep == 'set':
+                if not new_emi:
+                    return None
+                emi = Decimal(str(new_emi))
             n = LoanService.months_to_repay(balance, new_rate, emi)
             if n is None:
                 return None
@@ -490,8 +495,12 @@ class LoanService:
                     balance, months = basis['principal'], max(1, basis['months'])
                     schedule = (RecurringTransaction.objects.filter(loan=fresh, transaction_type='LOAN', is_active=True,
                                                                     frequency='MONTHLY').order_by('-id').first())
-                    if balance > 0 and rate.keep == 'emi':
-                        emi = Decimal(str(schedule.amount)) if schedule else LoanService.suggest_emi(fresh, today)['emi']
+                    if balance > 0 and rate.keep in ('emi', 'set'):
+                        emi = (Decimal(str(rate.new_emi)) if rate.keep == 'set' and rate.new_emi
+                               else Decimal(str(schedule.amount)) if schedule else LoanService.suggest_emi(fresh, today)['emi'])
+                        if rate.keep == 'set' and rate.new_emi and schedule:
+                            schedule.amount = emi
+                            schedule.save(update_fields=['amount'])
                         n = LoanService.months_to_repay(balance, Decimal(str(rate.interest_rate)), emi)
                         if n is not None and n != months:
                             fresh.duration_months = max(1, int(fresh.duration_months) + (n - months))
@@ -508,11 +517,22 @@ class LoanService:
         return done
 
     @staticmethod
-    def staged_emi_months(start_date, tenure_months, emi_start_date):
-        """EMIs of a loan paid out in stages: the tenure counts from the day the full EMI starts (the way banks give it),
-        so a 180 month loan has 180 EMIs, the first on ``emi_start_date`` and the last 179 months after it. The months of
-        interest-only payments before that are not part of the tenure. (``start_date`` is kept for the callers.)"""
-        return max(1, int(tenure_months))
+    def staged_emi_months(start_date, tenure_months, emi_start_date, tenure_from='EMI'):
+        """EMIs of a loan paid out in stages.
+
+        ``tenure_from`` 'EMI' (how banks usually quote it): the tenure counts from the day the full EMI starts, so 180 months
+        is 180 EMIs, the first on ``emi_start_date``; the interest-only months before it are not part of the tenure.
+        'START': the term ends at start + tenure and every monthly due date from the full EMI start to then is an EMI (at
+        least one): 180 months from 30 Sep 2026 with the first EMI on 1 Oct 2026 is 180 of them, the last on 1 Sep 2041."""
+        if tenure_from != 'START':
+            return max(1, int(tenure_months))
+        end = _add_months(start_date, tenure_months)
+        count = _months_between(emi_start_date, end)
+        if count < 0:
+            return 1
+        if _add_months(emi_start_date, count) < end:
+            count += 1
+        return max(1, count)
 
     @staticmethod
     def emi_basis(loan, today=None):
@@ -526,7 +546,7 @@ class LoanService:
         summary = LoanService.get_loan_summary(loan)
         # Worked out once for as long as the loan's summary, term and dates are the ones it was worked out on
         # (it is asked for many times in a page: the schedule, the savings, the forms)
-        key = (id(summary), today, loan.duration_months, loan.start_date, getattr(loan, 'pre_emi_enabled', None),
+        key = (id(summary), today, loan.duration_months, loan.start_date, getattr(loan, 'tenure_from', 'EMI'), getattr(loan, 'pre_emi_enabled', None),
                getattr(loan, 'emi_start_date', None), getattr(loan, 'topped_up_months', None))
         cached = getattr(loan, '_emi_basis_cache', None)
         if cached and cached[0] == key:
@@ -545,7 +565,7 @@ class LoanService:
                     'first_date': _add_months(loan.start_date, passed), 'staged': False, 'undisbursed': Decimal('0.00')}
         paid_out = sum((Decimal(str(d.amount)) for d in loan.disbursements.filter(is_deleted=False, topup__isnull=True)), Decimal('0'))
         undisbursed = max(Decimal('0.00'), Decimal(str(loan.initial_principal)) - paid_out) if paid_out > 0 else Decimal('0.00')
-        total = LoanService.staged_emi_months(loan.start_date, loan.total_duration_months, loan.emi_start_date)
+        total = LoanService.staged_emi_months(loan.start_date, loan.total_duration_months, loan.emi_start_date, getattr(loan, 'tenure_from', 'EMI'))
         # EMIs already due: one on the full EMI date and on the same day of each month after it, up to today
         # (the principal owed already has the ones recorded taken off, so they are not left in the months ahead)
         if today < loan.emi_start_date:

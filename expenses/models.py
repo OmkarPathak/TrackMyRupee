@@ -2745,6 +2745,9 @@ class Loan(models.Model):
     # until the full EMI starts (expenses/pre_emi.py works out and posts it)
     pre_emi_enabled = models.BooleanField(default=False, verbose_name=_('Pre-EMI interest'))
     emi_start_date = models.DateField(null=True, blank=True, verbose_name=_('Full EMI starts on'))
+    # Of a loan paid out in stages: does the tenure count from the first full EMI (how most banks quote it) or from the loan's start?
+    TENURE_FROM_CHOICES = [('EMI', _('The first full EMI')), ('START', _('The loan start date'))]
+    tenure_from = models.CharField(max_length=5, choices=TENURE_FROM_CHOICES, default='EMI', verbose_name=_('Tenure counts from'))
     pre_emi_day = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name=_('Interest day of the month'))
     pre_emi_account = models.ForeignKey('Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
                                         verbose_name=_('Pay interest from'))
@@ -2821,7 +2824,8 @@ class LoanInterestRate(models.Model):
     topup = models.ForeignKey('LoanTopUp', null=True, blank=True, on_delete=models.CASCADE, related_name='interest_rates')
     # what to hold constant when the rate takes effect ('emi' or 'term'), and whether that has been carried out yet
     # (a rate dated in the future is applied once its date arrives)
-    keep = models.CharField(max_length=4, blank=True, default='')
+    keep = models.CharField(max_length=4, blank=True, default='')       # 'emi', 'term' or 'set' (the person's own EMI)
+    new_emi = models.DecimalField(max_digits=15, decimal_places=2, null=True, blank=True)   # the EMI chosen with keep 'set'
     applied = models.BooleanField(default=True)
 
     class Meta:

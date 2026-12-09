@@ -26003,3 +26003,33 @@ msgstr "ज्या तारखेला पूर्ण EMI देय हो�
 
 msgid "Create"
 msgstr "तयार करा"
+
+msgid "The first full EMI"
+msgstr "पहिली पूर्ण EMI"
+
+msgid "The loan start date"
+msgstr "कर्जाची सुरुवातीची तारीख"
+
+msgid "Tenure counts from"
+msgstr "कालावधी (टेन्योर) मोजला जातो"
+
+msgid "Most banks count the tenure from the first full EMI, so 180 months means 180 EMIs. Choose the loan start date if your sanction letter counts it from there."
+msgstr "बहुतेक बँका कालावधी पहिल्या पूर्ण EMI पासून मोजतात, म्हणजे 180 महिने म्हणजे 180 EMI. तुमच्या मंजुरी पत्रात कालावधी कर्जाच्या सुरुवातीपासून मोजला असेल तर कर्जाची सुरुवातीची तारीख निवडा."
+
+msgid "Set my own EMI"
+msgstr "माझी स्वतःची EMI ठरवा"
+
+msgid "the bank gave you a new EMI, or you chose one: the end date follows from it"
+msgstr "बँकेने नवी EMI दिली आहे किंवा तुम्ही स्वतः निवडली आहे: शेवटची तारीख त्यावरून ठरेल"
+
+msgid "EMI you agreed with the bank"
+msgstr "बँकेशी ठरलेली EMI"
+
+msgid "Enter the EMI you have agreed with the bank."
+msgstr "बँकेशी ठरलेली EMI भरा."
+
+msgid "The EMI must be more than zero."
+msgstr "EMI शून्यापेक्षा जास्त असली पाहिजे."
+
+msgid "Your EMI is now %(emi)s. The loan now ends %(months)s months from now."
+msgstr "तुमची EMI आता %(emi)s आहे. कर्ज आता पासून %(months)s महिन्यांत संपेल."

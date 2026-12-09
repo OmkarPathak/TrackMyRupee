@@ -302,3 +302,23 @@ class LongInterestOnlyStretchTests(Base):
         basis = LoanService.emi_basis(loan, today=date(2026, 12, 9))
         n = LoanService.months_to_repay(basis['principal'], D('8.7'), D('17620'))
         self.assertIn(n, (185, 186))               # (the bank says 184: its figure includes EMIs already paid)
+
+
+class TenureFromInTheFlowTests(Base):
+    def derive(self, **extra):
+        data = {'user': self.user, 'principal': D('6379974'), 'annual_rate': D('8.45'), 'tenure_months': 180, 'start_date': date(2026, 11, 5),
+                'name': 'L', 'loan_payout': 'STAGES', 'emi_start_date': date(2029, 1, 9), 'first_payout_amount': D('1794616'),
+                'create_repayment_schedule': False}
+        data.update(extra)
+        return NewLoanFlow().derive(data)
+
+    def test_the_first_emi_is_the_default_and_the_loan_start_is_a_choice(self):
+        self.assertEqual(self.derive()['emi_tenure'], 180)
+        self.assertEqual(self.derive(tenure_from='EMI')['emi_tenure'], 180)
+        self.assertEqual(self.derive(tenure_from='START')['emi_tenure'], 154)
+
+    def test_the_review_headline_follows_the_choice(self):
+        base = {'principal': D('6379974'), 'annual_rate': D('8.45'), 'tenure_months': 180, 'start_date': date(2026, 11, 5),
+                'loan_payout': 'STAGES', 'emi_start_date': date(2029, 1, 9), 'first_payout_amount': D('1794616'), 'create_repayment_schedule': False}
+        self.assertEqual(round(NewLoanFlow().preview(self.user, {**base, 'tenure_from': 'EMI'})['headline']), 17620)
+        self.assertEqual(round(NewLoanFlow().preview(self.user, {**base, 'tenure_from': 'START'})['headline']), 19129)
