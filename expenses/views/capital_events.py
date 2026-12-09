@@ -20,6 +20,8 @@ from ..filters.definitions import CAPITAL_EVENT_FILTERS
 from ..filters.engine import apply_filter_config
 from ..forms import CapitalEventForm
 from ..models import Account, CapitalEvent, Category, Expense, Income, Loan
+from ..services import LoanService
+from ..templatetags.digit_filters import ind_comma
 from ..posthog_utils import ph_capture
 from .mixins import HtmxPartialTemplateMixin, UUIDOrIntLookupMixin
 from .utils import (
@@ -160,6 +162,14 @@ class CapitalEventCreateView(LoginRequiredMixin, View):
             initial['amount'] = request.GET.get('amount')
         if 'subtype' in request.GET:
             initial['subtype'] = request.GET.get('subtype')
+        wanted_loan = request.GET.get('loan', '')
+        if wanted_loan:
+            try:
+                loan = get_object_by_uuid_or_pk(Loan, wanted_loan, user=request.user)
+            except Http404:
+                loan = None
+            if loan and loan.is_active:
+                initial['linked_loan'] = loan.pk
         initial.update(_prefill_from_query(request))
 
         form = CapitalEventForm(initial=initial, user=request.user)
@@ -178,6 +188,7 @@ class CapitalEventCreateView(LoginRequiredMixin, View):
                     event = form.save(commit=False)
                     event.user = request.user
                     event.save()
+                    _apply_prepayment(request, event)
 
                     # Optionally delete the original expense after conversion
                     if from_expense_id and request.POST.get('delete_source_expense') == '1':
@@ -202,6 +213,26 @@ class CapitalEventCreateView(LoginRequiredMixin, View):
             'from_expense_id': from_expense_id,
             'user_loans': Loan.objects.filter(user=request.user, is_active=True),
         })
+
+
+def _apply_prepayment(request, event, was=None):
+    """Carry out the choice made on a loan prepayment (the loan's end, or its EMI) and say what changed. ``was`` is the event
+    as it stood before an edit: what it had done is put back first."""
+    if was is not None:
+        LoanService.revert_prepayment_effect(was)
+    plan = LoanService.apply_prepayment_effect(event)
+    event.save(update_fields=['prepay_months_cut', 'prepay_emi_before', 'prepay_emi_after'])
+    if not plan:
+        return
+    cur = event.linked_loan.currency
+    if event.prepay_effect == 'term':
+        messages.info(request, _("Your EMI stays %(currency)s%(emi)s and the loan now ends %(months)s months sooner.") % {
+            'currency': cur, 'emi': ind_comma(plan['new_emi'], cur), 'months': plan['cut']} if plan['cut'] else
+            _("Your EMI stays %(currency)s%(emi)s. This payment is too small to bring the end date forward by a month.") % {
+                'currency': cur, 'emi': ind_comma(plan['new_emi'], cur)})
+    else:
+        messages.info(request, _("Your EMI is now %(currency)s%(emi)s (it was %(currency)s%(before)s) and the loan ends when it did.") % {
+            'currency': cur, 'emi': ind_comma(plan['new_emi'], cur), 'before': ind_comma(plan['emi_before'], cur)})
 
 
 def _event_refund_context(event):
@@ -239,7 +270,12 @@ class CapitalEventUpdateView(LoginRequiredMixin, View):
         if form.is_valid():
             try:
                 with transaction.atomic():
+                    was = None
+                    if {'amount', 'linked_loan', 'prepay_effect', 'subtype'} & set(form.changed_data):
+                        was = CapitalEvent.objects.get(pk=event.pk)                 # (as it stands now: what it did is put back before it is saved again)
                     form.save()
+                    if was is not None and (event.prepay_effect or was.prepay_months_cut or was.prepay_emi_after is not None):
+                        _apply_prepayment(request, event, was=was)
                 messages.success(request, _("Big purchase updated."))
                 ph_capture(request.user, 'capital_event_updated', {})
                 next_url = request.POST.get('next') or request.GET.get('next')
@@ -277,7 +313,9 @@ class CapitalEventDeleteView(LoginRequiredMixin, UUIDOrIntLookupMixin, DeleteVie
         # Django 4+ deletes through form_valid on POST; a custom delete() is never called.
         messages.success(self.request, _("Big purchase deleted."))
         ph_capture(self.request.user, 'capital_event_deleted', {})
-        return super().form_valid(form)
+        with transaction.atomic():
+            LoanService.revert_prepayment_effect(self.object)        # (a prepayment that moved the loan's end or EMI puts them back)
+            return super().form_valid(form)
 
     def get_success_url(self):
         next_url = self.request.GET.get('next') or self.request.POST.get('next')
@@ -311,6 +349,7 @@ class CapitalEventConvertToExpenseView(LoginRequiredMixin, View):
                     account=event.account,
                 )
                 expense.save()
+                LoanService.revert_prepayment_effect(event)
                 event.delete()
             messages.success(request, _("Big purchase converted to a regular expense."))
             ph_capture(request.user, 'capital_event_converted_to_expense', {})

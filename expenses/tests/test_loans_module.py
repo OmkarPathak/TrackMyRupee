@@ -1388,3 +1388,108 @@ class TestTenureBasisOfStagedLoans(LoanBase):
         staged.refresh_from_db()
         plain.refresh_from_db()
         self.assertEqual((staged.tenure_from, plain.tenure_from), ('START', 'EMI'))
+
+
+class TestPrepaymentChangesTheLoan(LoanBase):
+    """A lump sum on a loan either shortens it (the EMI stays) or lowers the EMI (the end stays)."""
+
+    def setUp(self):
+        super().setUp()
+        self.loan_obj = self.loan('1000000', '9', 120, started=today() - relativedelta(months=3))
+        self.emi = D(str(LoanService.calculate_emi(D('1000000'), D('9'), 120))).quantize(D('0.01'))
+        self.rt = RecurringTransaction.objects.create(
+            user=self.user, transaction_type='LOAN', amount=self.emi, currency='₹', account=self.cash, loan=self.loan_obj,
+            frequency='MONTHLY', start_date=today() + timedelta(days=10), description='EMI')
+
+    def record(self, effect, amount='300000', loan='default', subtype='loan_prepayment'):
+        return self.client.post(reverse('capital-event-create'), {
+            'date': today().isoformat(), 'amount': amount, 'currency': '₹', 'account': self.cash.pk, 'subtype': subtype,
+            'linked_loan': (self.loan_obj.pk if loan == 'default' else loan), 'prepay_effect': effect, 'note': '',
+            'exclude_from_averages': 'on', 'exclude_from_budget': 'on', 'include_in_net_worth': 'on'})
+
+    def months(self):
+        return LoanService.emi_basis(Loan.objects.get(pk=self.loan_obj.pk))['months']
+
+    def test_shorten_keeps_the_emi_and_brings_the_end_forward(self):
+        before = self.months()
+        self.record('term')
+        self.rt.refresh_from_db()
+        self.assertEqual(self.rt.amount, self.emi)
+        after = self.months()
+        self.assertLess(after, before - 12)
+        ev = CapitalEvent.objects.get()
+        self.assertEqual(ev.prepay_months_cut, before - after)
+        # the loan still clears, at the EMI being posted, in the months now left
+        n = LoanService.months_to_repay(LoanService.emi_basis(Loan.objects.get(pk=self.loan_obj.pk))['principal'], D('9'), self.emi)
+        self.assertEqual(n, after)
+
+    def test_lower_emi_keeps_the_end_and_brings_the_emi_down(self):
+        before = self.months()
+        self.record('emi')
+        self.rt.refresh_from_db()
+        self.assertLess(self.rt.amount, self.emi)
+        self.assertEqual(self.months(), before)
+        basis = LoanService.emi_basis(Loan.objects.get(pk=self.loan_obj.pk))
+        self.assertEqual(self.rt.amount, D(str(LoanService.calculate_emi(basis['principal'], D('9'), basis['months']))).quantize(D('0.01')))
+        ev = CapitalEvent.objects.get()
+        self.assertEqual((ev.prepay_emi_before, ev.prepay_emi_after), (self.emi, self.rt.amount))
+
+    def test_deleting_the_prepayment_puts_the_loan_back(self):
+        before = self.months()
+        self.record('term')
+        ev = CapitalEvent.objects.get()
+        self.client.post(reverse('capital-event-delete', kwargs={'pk': ev.pk}))
+        self.assertEqual(self.months(), before)
+        self.record('emi')
+        ev = CapitalEvent.objects.get()
+        self.client.post(reverse('capital-event-delete', kwargs={'pk': ev.pk}))
+        self.rt.refresh_from_db()
+        self.assertEqual(self.rt.amount, self.emi)
+
+    def test_a_later_change_of_the_emi_is_not_undone_by_deleting(self):
+        self.record('emi')
+        self.rt.refresh_from_db()
+        self.rt.amount = D('1234.00')
+        self.rt.save()
+        ev = CapitalEvent.objects.get()
+        self.client.post(reverse('capital-event-delete', kwargs={'pk': ev.pk}))
+        self.rt.refresh_from_db()
+        self.assertEqual(self.rt.amount, D('1234.00'))
+
+    def test_editing_the_choice_swaps_the_effect(self):
+        before = self.months()
+        self.record('term')
+        ev = CapitalEvent.objects.get()
+        self.client.post(reverse('capital-event-edit', kwargs={'pk': ev.pk}), {
+            'date': today().isoformat(), 'amount': '300000', 'currency': '₹', 'account': self.cash.pk, 'subtype': 'loan_prepayment',
+            'linked_loan': self.loan_obj.pk, 'prepay_effect': 'emi', 'note': '',
+            'exclude_from_averages': 'on', 'exclude_from_budget': 'on', 'include_in_net_worth': 'on'})
+        self.assertEqual(self.months(), before)               # (the months it had taken off are back)
+        self.rt.refresh_from_db()
+        self.assertLess(self.rt.amount, self.emi)
+
+    def test_it_means_nothing_without_a_loan_or_for_another_kind_of_purchase(self):
+        self.record('term', loan='')
+        self.record('term', subtype='loan_down_payment')
+        self.assertEqual(set(CapitalEvent.objects.values_list('prepay_effect', flat=True)), {''})
+        self.assertEqual(self.months(), LoanService.emi_basis(Loan.objects.get(pk=self.loan_obj.pk))['months'])
+
+    def test_a_loan_that_does_not_amortise_is_left_alone(self):
+        Loan.objects.filter(pk=self.loan_obj.pk).update(repayment_type='INTEREST_ONLY')
+        self.record('term')
+        self.assertEqual(Loan.objects.get(pk=self.loan_obj.pk).duration_months, 120)
+
+    def test_without_an_emi_schedule_the_figure_is_worked_out(self):
+        self.rt.delete()
+        before = self.months()
+        self.record('term')
+        self.assertLess(self.months(), before - 12)
+
+    def test_the_form_starts_on_shorten_and_the_loan_page_links_to_it(self):
+        page = self.client.get(reverse('capital-event-create'), {'subtype': 'loan_prepayment', 'loan': str(self.loan_obj.uuid)})
+        form = page.context['form']
+        self.assertEqual(form['prepay_effect'].value(), 'term')
+        self.assertEqual(form['linked_loan'].value(), self.loan_obj.pk)
+        detail = self.client.get(reverse('loan-detail', kwargs={'pk': self.loan_obj.uuid}))
+        self.assertContains(detail, 'data-loan-prepay')
+        self.assertContains(detail, 'subtype=loan_prepayment&loan=%s' % self.loan_obj.uuid)

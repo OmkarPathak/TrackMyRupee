@@ -2445,10 +2445,11 @@ class CapitalEventForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.Mo
         model = CapitalEvent
         fields = [
             'date', 'amount', 'currency', 'account', 'subtype', 'category',
-            'linked_loan', 'note',
+            'linked_loan', 'prepay_effect', 'note',
             'exclude_from_averages', 'exclude_from_budget', 'include_in_net_worth',
         ]
         widgets = {
+            'prepay_effect': forms.RadioSelect(attrs={'class': 'form-check-input'}),
             'date': DateChipInput(),
             'amount': PrimaryMoneyInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0.01'}),
             'currency': forms.Select(attrs={'class': 'form-select'}),
@@ -2505,6 +2506,17 @@ class CapitalEventForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.Mo
             self.fields['linked_loan'].queryset = Loan.objects.filter(user=user, is_active=True).order_by('name')
             self.fields['linked_loan'].required = False
             self.fields['linked_loan'].empty_label = _('— No linked loan —')
+        self.fields['prepay_effect'].required = False
+        self.fields['prepay_effect'].choices = CapitalEvent.PREPAY_EFFECT_CHOICES        # (no blank choice: a new prepayment starts on the usual one)
+        if not self.is_bound and not (self.instance and self.instance.pk):
+            self.fields['prepay_effect'].initial = 'term'
+
+    def clean(self):
+        cleaned = super().clean()
+        # What a prepayment does to the loan only means something for a prepayment of a loan
+        if cleaned.get('subtype') != 'loan_prepayment' or not cleaned.get('linked_loan'):
+            cleaned['prepay_effect'] = ''
+        return cleaned
 
     def clean_amount(self):
         amount = self.cleaned_data.get('amount')

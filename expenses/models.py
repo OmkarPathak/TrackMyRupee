@@ -3342,6 +3342,14 @@ class CapitalEvent(models.Model):
         verbose_name=_('Linked Loan'),
     )
 
+    # Of a loan prepayment: what the lump sum does to the loan. 'term' keeps the EMI and the loan ends sooner (the usual
+    # way), 'emi' keeps the end date and the EMI comes down. The figures are kept so deleting the prepayment puts them back.
+    PREPAY_EFFECT_CHOICES = [('term', _('Shorten the loan (keep my EMI)')), ('emi', _('Lower my EMI (keep the end date)'))]
+    prepay_effect = models.CharField(max_length=4, choices=PREPAY_EFFECT_CHOICES, blank=True, default='', verbose_name=_('What the prepayment changes'))
+    prepay_months_cut = models.PositiveIntegerField(default=0)
+    prepay_emi_before = models.DecimalField(max_digits=15, decimal_places=2, null=True, blank=True)
+    prepay_emi_after = models.DecimalField(max_digits=15, decimal_places=2, null=True, blank=True)
+
     currency = models.CharField(max_length=5, choices=CURRENCY_CHOICES, default='₹', verbose_name=_('Currency'))
     exchange_rate = models.DecimalField(max_digits=15, decimal_places=6, default=Decimal('1.0'), verbose_name=_('Exchange Rate'))
     base_amount = models.DecimalField(max_digits=15, decimal_places=2, default=Decimal('0.00'), verbose_name=_('Amount in Base Currency'))

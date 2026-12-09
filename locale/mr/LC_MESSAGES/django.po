@@ -26033,3 +26033,33 @@ msgstr "EMI शून्यापेक्षा जास्त असली �
 
 msgid "Your EMI is now %(emi)s. The loan now ends %(months)s months from now."
 msgstr "तुमची EMI आता %(emi)s आहे. कर्ज आता पासून %(months)s महिन्यांत संपेल."
+
+msgid "Prepay"
+msgstr "आधी भरा"
+
+msgid "What should the prepayment change?"
+msgstr "प्रीपेमेंटमुळे काय बदलावे?"
+
+msgid "Shorten the loan (keep my EMI)"
+msgstr "कर्ज लवकर संपवा (माझी EMI तीच राहू द्या)"
+
+msgid "Lower my EMI (keep the end date)"
+msgstr "माझी EMI कमी करा (शेवटची तारीख तीच राहू द्या)"
+
+msgid "the loan ends sooner, what banks usually do and saves the most interest"
+msgstr "कर्ज लवकर संपते, बँका सहसा असेच करतात आणि सर्वाधिक व्याज वाचते"
+
+msgid "pay less every month and keep the end date"
+msgstr "दर महिन्याला कमी भरा आणि शेवटची तारीख तीच ठेवा"
+
+msgid "Your loan page shows the new end date or EMI. Deleting the prepayment puts them back."
+msgstr "तुमच्या कर्ज पानावर नवी शेवटची तारीख किंवा EMI दिसेल. प्रीपेमेंट हटवल्यास जुने परत येईल."
+
+msgid "Your EMI stays %(currency)s%(emi)s and the loan now ends %(months)s months sooner."
+msgstr "तुमची EMI %(currency)s%(emi)s तीच राहील आणि कर्ज आता %(months)s महिने लवकर संपेल."
+
+msgid "Your EMI stays %(currency)s%(emi)s. This payment is too small to bring the end date forward by a month."
+msgstr "तुमची EMI %(currency)s%(emi)s तीच राहील. हे पेमेंट शेवटची तारीख एक महिना पुढे आणण्यासाठी खूप लहान आहे."
+
+msgid "Your EMI is now %(currency)s%(emi)s (it was %(currency)s%(before)s) and the loan ends when it did."
+msgstr "तुमची EMI आता %(currency)s%(emi)s आहे (आधी %(currency)s%(before)s होती) आणि कर्ज पूर्वीच्याच तारखेला संपेल."
