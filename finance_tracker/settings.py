@@ -175,6 +175,7 @@ TEMPLATES = [
                 'expenses.insights.context_processors.insights_flags',
                 'expenses.family.context_processors.family_flags',
                 'finance_tracker.context_processors.google_analytics',
+                'finance_tracker.context_processors.canonical_url',
                 'finance_tracker.context_processors.posthog',
                 'finance_tracker.context_processors.plan_details',
                 'expenses.help_links.help_page',

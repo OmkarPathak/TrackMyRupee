@@ -53,7 +53,7 @@ def robots_txt(request):
         "Allow: /features/",
         "Allow: /alternatives/",
 
-        f"Sitemap: {request.scheme}://{request.get_host()}/sitemap.xml",
+        f"Sitemap: {settings.SITE_URL}/sitemap.xml",
     ]
     response = HttpResponse("\n".join(lines), content_type="text/plain; charset=utf-8")
     response["Access-Control-Allow-Origin"] = "*"

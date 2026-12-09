@@ -360,3 +360,24 @@ class GuidePageTests(TestCase):
         from blog.models import BlogPost
         post = BlogPost.objects.create(title='How to Track Net Worth', slug='how-to-track-your-net-worth-in-india-test', summary='s', content='c')
         self.assertIn(reverse('blog_detail', args=[post.slug]), self.get('net-worth-tracker-india').content.decode())
+
+
+class CanonicalAddressTests(TestCase):
+    def canonical(self, path, **extra):
+        import re
+        html = self.client.get(path, **extra).content.decode()
+        found = re.findall(r'<link rel="canonical" href="([^"]*)"', html)
+        self.assertEqual(len(found), 1, (path, found))
+        return found[0]
+
+    def test_a_page_has_one_canonical_on_the_site_host_over_https(self):
+        for path in ('/alternatives/', '/alternatives/axio-alternative/', '/blog/', '/pricing/', '/net-worth-tracker-india/'):
+            with self.subTest(path=path):
+                self.assertEqual(self.canonical(path), f'https://trackmyrupee.com{path}')
+
+    def test_another_way_in_does_not_change_it(self):
+        self.assertEqual(self.canonical('/alternatives/?utm_source=x', HTTP_HOST='testserver'),
+                         'https://trackmyrupee.com/alternatives/')
+
+    def test_robots_points_to_the_one_sitemap(self):
+        self.assertIn('Sitemap: https://trackmyrupee.com/sitemap.xml', self.client.get('/robots.txt').content.decode())

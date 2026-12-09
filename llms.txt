@@ -44,4 +44,4 @@ People in India who want to track expenses, budgets and net worth without giving
 - [Home Page](https://trackmyrupee.com/)
 - [Security & Privacy](https://trackmyrupee.com/security/)
 - [Blog & Comparisons](https://trackmyrupee.com/blog/)
-- [GitHub Repository](https://github.com/omkarpathak/django-finance-tracker)
+- [GitHub Repository](https://github.com/OmkarPathak/TrackMyRupee)

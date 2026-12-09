@@ -66,3 +66,23 @@ class SearchSnippetTests(TestCase):
         edited.refresh_from_db()
         self.assertIn('Walnut (Axio)', compare.seo_title)
         self.assertEqual(edited.seo_title, 'Mine')           # (an edited snippet is left alone)
+
+
+class SlugVariantTests(TestCase):
+    def setUp(self):
+        self.post = BlogPost.objects.create(title='T', slug='how-to-track-your-net-worth-in-india-without-a-ca', summary='s', content='c')
+        BlogPost.objects.create(title='U', slug='how-to-track-your-spending-every-day-of-the-month', summary='s', content='c')
+
+    def test_a_cut_off_address_goes_to_the_post_once_and_for_good(self):
+        r = self.client.get('/blog/how-to-track-your-net-worth-in-india/')
+        self.assertEqual(r.status_code, 301)
+        self.assertEqual(r['Location'], reverse('blog_detail', args=[self.post.slug]))
+
+    def test_an_address_that_fits_two_posts_or_none_is_not_guessed(self):
+        self.assertEqual(self.client.get('/blog/how-to-track-your-/').status_code, 404)      # (short: never guessed)
+        self.assertEqual(self.client.get('/blog/how-to-track-your-money-in-india-now/').status_code, 404)
+        BlogPost.objects.create(title='V', slug='how-to-track-your-net-worth-in-india-for-families', summary='s', content='c')
+        self.assertEqual(self.client.get('/blog/how-to-track-your-net-worth-in-india/').status_code, 404)
+
+    def test_the_real_address_is_served_as_it_is(self):
+        self.assertEqual(self.client.get(reverse('blog_detail', args=[self.post.slug])).status_code, 200)
