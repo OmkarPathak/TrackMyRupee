@@ -748,6 +748,7 @@ class LoanPreEmiSetupView(LoginRequiredMixin, LoanFeatureGateMixin, View):
         data = form.cleaned_data
         Loan.objects.filter(pk=loan.pk).update(
             updated_at=timezone.now(), pre_emi_enabled=True, emi_start_date=data['emi_start_date'], pre_emi_day=data['pre_emi_day'],
+            tenure_from=data.get('tenure_from') or loan.tenure_from,
             pre_emi_account=data['pre_emi_account'] if data['pre_emi_auto'] else None)
         loan.refresh_from_db()
         posted = PreEmiService.post_due(loan)
@@ -915,8 +916,14 @@ class LoanInterestRatePreviewView(LoginRequiredMixin, LoanFeatureGateMixin, View
             return JsonResponse({'ok': False})
         schedule = _attach_posted_emi(loan)
         out = {'ok': True}
-        for keep in ('emi', 'term'):
-            plan = LoanService.rate_change_plan(loan, rate, effective, keep, emi_now=schedule.amount if schedule else None)
+        try:
+            chosen = Decimal(request.GET.get('emi', '')) if request.GET.get('emi') else None
+            if chosen is not None and (not chosen.is_finite() or chosen <= 0):
+                chosen = None
+        except InvalidOperation:
+            chosen = None
+        for keep in ('emi', 'term') + (('set',) if chosen else ()):
+            plan = LoanService.rate_change_plan(loan, rate, effective, keep, emi_now=schedule.amount if schedule else None, new_emi=chosen)
             out[keep] = plan and {'emi': ind_comma(plan['new_emi'], loan.currency), 'months': plan['new_months_left'], 'delta': plan['delta_months']}
         return JsonResponse(out)
 
@@ -955,13 +962,13 @@ class LoanInterestRateCreateView(LoginRequiredMixin, LoanFeatureGateMixin, View)
             schedule = _attach_posted_emi(loan)
             # (worked out before the new rate is saved: it starts from the schedule the old rate gave)
             plan = LoanService.rate_change_plan(loan, rate.interest_rate, rate.effective_date, keep,
-                                                emi_now=schedule.amount if schedule else None)
+                                                emi_now=schedule.amount if schedule else None, new_emi=rate.new_emi)
             rate.keep = keep
             rate.save()
             if plan:
                 self._apply(request, loan, schedule, plan, rate.effective_date)
         messages.success(request, _("Interest rate updated successfully!"))
-        if not plan and keep == 'emi':
+        if not plan and keep in ('emi', 'set'):
             messages.warning(request, _("Your EMI would not cover the interest at this rate, so the end of the loan was left as it is."))
         ph_capture(request.user, 'loan_interest_rate_updated', {'keep': keep})
         return redirect('loan-detail', pk=loan.uuid)
@@ -969,7 +976,16 @@ class LoanInterestRateCreateView(LoginRequiredMixin, LoanFeatureGateMixin, View)
     @staticmethod
     def _apply(request, loan, schedule, plan, effective):
         """Carry out what the person chose: move the end of the loan (the EMI stays) or move the EMI (the end stays)."""
-        if plan['keep'] == 'emi':
+        if plan['keep'] == 'set':
+            if schedule and schedule.is_active:
+                schedule.amount = plan['new_emi']
+                schedule.save(update_fields=['amount'])
+            if plan['delta_months']:
+                loan.duration_months = max(1, int(loan.duration_months) + plan['delta_months'])
+                loan.save(update_fields=['duration_months', 'updated_at'])
+            messages.info(request, _("Your EMI is now %(emi)s. The loan now ends %(months)s months from now.")
+                          % {'emi': f"{loan.currency}{plan['new_emi']:,.2f}", 'months': plan['new_months_left']})
+        elif plan['keep'] == 'emi':
             if plan['delta_months']:
                 loan.duration_months = max(1, int(loan.duration_months) + plan['delta_months'])
                 loan.save(update_fields=['duration_months', 'updated_at'])

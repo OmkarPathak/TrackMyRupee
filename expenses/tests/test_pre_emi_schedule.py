@@ -16,14 +16,16 @@ D = Decimal
 
 
 class BasisTests(Base):
-    """start 10 Jan 2026, 240-month term (ends 10 Jan 2046), full EMI from 5 Apr 2026, 40 lakh sanctioned, 10 lakh paid out"""
+    """start 10 Jan 2026, 240-month tenure counted from the full EMI on 5 Apr 2026, 40 lakh sanctioned, 10 lakh paid out"""
 
-    def test_the_emis_run_from_the_full_emi_date_to_the_end_of_the_term(self):
-        self.assertEqual(LoanService.staged_emi_months(date(2026, 1, 10), 240, date(2026, 4, 5)), 238)
+    def test_the_tenure_counts_from_the_full_emi_date(self):
+        """A 240 month tenure is 240 EMIs, whenever the full EMI starts: the interest-only months are not part of it."""
+        self.assertEqual(LoanService.staged_emi_months(date(2026, 1, 10), 240, date(2026, 4, 5)), 240)
         self.assertEqual(LoanService.staged_emi_months(date(2026, 1, 10), 240, date(2026, 1, 10)), 240)
+        self.assertEqual(LoanService.staged_emi_months(date(2026, 1, 10), 12, date(2030, 1, 1)), 12)
 
     def test_there_is_always_at_least_one_emi(self):
-        self.assertEqual(LoanService.staged_emi_months(date(2026, 1, 10), 12, date(2030, 1, 1)), 1)
+        self.assertEqual(LoanService.staged_emi_months(date(2026, 1, 10), 0, date(2030, 1, 1)), 1)
 
     def test_before_the_full_emi_starts_the_basis_is_the_money_paid_out(self):
         loan = self.staged_loan()
@@ -31,7 +33,7 @@ class BasisTests(Base):
         self.assertTrue(basis['staged'])
         self.assertEqual(basis['principal'], D('1000000.00'))
         self.assertEqual(basis['undisbursed'], D('3000000.00'))
-        self.assertEqual((basis['months'], basis['first_date']), (238, date(2026, 4, 5)))
+        self.assertEqual((basis['months'], basis['first_date']), (240, date(2026, 4, 5)))
 
     def test_a_later_stage_raises_the_basis(self):
         loan = self.staged_loan()
@@ -65,7 +67,7 @@ class BasisTests(Base):
     def test_once_the_full_emi_has_started_the_months_count_down_from_its_date(self):
         loan = self.staged_loan(first=D('4000000'))
         basis = LoanService.emi_basis(loan, today=date(2026, 7, 20))
-        self.assertEqual((basis['months'], basis['first_date']), (238 - 4, date(2026, 8, 5)))          # (the EMIs of Apr, May, Jun and Jul 5 are already due)
+        self.assertEqual((basis['months'], basis['first_date']), (240 - 4, date(2026, 8, 5)))          # (the EMIs of Apr, May, Jun and Jul 5 are already due)
 
     def test_the_emi_due_today_counts_as_paid_but_not_the_one_due_tomorrow(self):
         loan = self.staged_loan(first=D('4000000'))
@@ -81,11 +83,11 @@ class BasisTests(Base):
 
     def test_months_left_and_the_suggested_emi_use_the_basis(self):
         loan = self.staged_loan()
-        self.assertEqual(LoanService.months_left(loan, date(2026, 2, 1)), 238)
+        self.assertEqual(LoanService.months_left(loan, date(2026, 2, 1)), 240)
         suggestion = LoanService.suggest_emi(loan, date(2026, 2, 1))
-        self.assertEqual(suggestion['months'], 238)
+        self.assertEqual(suggestion['months'], 240)
         self.assertEqual(suggestion['remaining'], D('1000000.00'))
-        self.assertEqual(suggestion['emi'], D(str(LoanService.calculate_emi(D('1000000'), D('12'), 238))).quantize(D('0.01')))
+        self.assertEqual(suggestion['emi'], D(str(LoanService.calculate_emi(D('1000000'), D('12'), 240))).quantize(D('0.01')))
 
 
 class ScheduleTests(Base):
@@ -144,7 +146,7 @@ class FlowTests(Base):
 
     def test_the_flows_emi_is_for_the_months_after_the_full_emi_date(self):
         data = self.derived()
-        self.assertEqual(data['emi_tenure'], 238)
+        self.assertEqual(data['emi_tenure'], 240)
 
     def test_a_loan_paid_out_at_once_keeps_the_whole_tenure(self):
         data = self.derived(loan_payout='ALL', emi_start_date=None)
@@ -153,7 +155,7 @@ class FlowTests(Base):
     def test_the_recurring_emi_is_worked_out_on_the_first_payout_over_those_months(self):
         steps = NewLoanFlow().plan(self.derived(create_repayment_schedule=True, payment_account=self.bank, first_payout_amount=D('1000000')))
         emi_step = next(s for s in steps if s.key == 'emi')
-        expected = D(str(LoanService.calculate_repayment(D('1000000'), D('12'), 238, 'EMI')))
+        expected = D(str(LoanService.calculate_repayment(D('1000000'), D('12'), 240, 'EMI')))
         self.assertEqual(D(str(emi_step.fields['amount'])), expected)
 
     def test_the_headline_and_the_review_card_use_the_same_months(self):
@@ -161,7 +163,7 @@ class FlowTests(Base):
         preview = flow.preview(self.user, {'principal': D('4000000'), 'annual_rate': D('12'), 'tenure_months': 240,
                                            'start_date': date(2026, 1, 10), 'loan_payout': 'STAGES', 'emi_start_date': date(2026, 4, 5),
                                            'first_payout_amount': D('1000000'), 'create_repayment_schedule': False})
-        self.assertEqual(preview['headline'], LoanService.calculate_repayment(D('1000000'), D('12'), 238, 'EMI'))
+        self.assertEqual(preview['headline'], LoanService.calculate_repayment(D('1000000'), D('12'), 240, 'EMI'))
 
 
 class EmiCardTests(Base):
@@ -274,3 +276,49 @@ class ScheduleDatesTests(Base):
         rows = LoanService.generate_amortization_schedule(loan)
         self.assertEqual(rows[1]['date'], _add_months(rows[0]['date'], 1))
         self.assertEqual(rows[5]['date'], _add_months(rows[0]['date'], 5))
+
+
+class LongInterestOnlyStretchTests(Base):
+    """63,79,974 sanctioned, 17,94,616 paid out, 5 Nov 2026 start, the full EMI only from 9 Jan 2029, 180 months: the bank's
+    EMI of 17,620 is 180 EMIs at 8.45%, and after the rate went to 8.7% it kept the EMI and ran 184 months."""
+
+    def loan(self):
+        from expenses.models import LoanInterestRate
+        loan = Loan.objects.create(user=self.user, name='Commercial', loan_type='OTHER', initial_principal=D('6379974'), duration_months=180,
+                                   start_date=date(2026, 11, 5), currency='₹', pre_emi_enabled=True, emi_start_date=date(2029, 1, 9),
+                                   pre_emi_day=5, pre_emi_account=self.bank)
+        LoanInterestRate.objects.create(loan=loan, interest_rate=D('8.45'), effective_date=date(2026, 11, 5))
+        LoanDisbursement.objects.create(loan=loan, account=self.bank, amount=D('1794616'), date=date(2026, 11, 5))
+        return loan
+
+    def test_the_emi_is_the_banks_and_the_loan_runs_180_emis_from_the_full_emi_date(self):
+        loan = self.loan()
+        basis = LoanService.emi_basis(loan, today=date(2026, 12, 9))
+        self.assertEqual((basis['months'], basis['first_date']), (180, date(2029, 1, 9)))
+        self.assertEqual(round(LoanService.calculate_emi(basis['principal'], D('8.45'), basis['months'])), 17620)
+
+    def test_keeping_the_emi_after_the_rate_rise_runs_about_184_months(self):
+        loan = self.loan()
+        basis = LoanService.emi_basis(loan, today=date(2026, 12, 9))
+        n = LoanService.months_to_repay(basis['principal'], D('8.7'), D('17620'))
+        self.assertIn(n, (185, 186))               # (the bank says 184: its figure includes EMIs already paid)
+
+
+class TenureFromInTheFlowTests(Base):
+    def derive(self, **extra):
+        data = {'user': self.user, 'principal': D('6379974'), 'annual_rate': D('8.45'), 'tenure_months': 180, 'start_date': date(2026, 11, 5),
+                'name': 'L', 'loan_payout': 'STAGES', 'emi_start_date': date(2029, 1, 9), 'first_payout_amount': D('1794616'),
+                'create_repayment_schedule': False}
+        data.update(extra)
+        return NewLoanFlow().derive(data)
+
+    def test_the_first_emi_is_the_default_and_the_loan_start_is_a_choice(self):
+        self.assertEqual(self.derive()['emi_tenure'], 180)
+        self.assertEqual(self.derive(tenure_from='EMI')['emi_tenure'], 180)
+        self.assertEqual(self.derive(tenure_from='START')['emi_tenure'], 154)
+
+    def test_the_review_headline_follows_the_choice(self):
+        base = {'principal': D('6379974'), 'annual_rate': D('8.45'), 'tenure_months': 180, 'start_date': date(2026, 11, 5),
+                'loan_payout': 'STAGES', 'emi_start_date': date(2029, 1, 9), 'first_payout_amount': D('1794616'), 'create_repayment_schedule': False}
+        self.assertEqual(round(NewLoanFlow().preview(self.user, {**base, 'tenure_from': 'EMI'})['headline']), 17620)
+        self.assertEqual(round(NewLoanFlow().preview(self.user, {**base, 'tenure_from': 'START'})['headline']), 19129)

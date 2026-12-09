@@ -25933,3 +25933,39 @@ msgstr "INDmoney के विकल्प ढूंढ रहे हैं? Tra
 
 msgid "INDmoney Alternatives: Track Your Net Worth Privately"
 msgstr "INDmoney के विकल्प: अपनी नेट वर्थ निजी तौर पर ट्रैक करें"
+
+msgid "The first date the full EMI is due. Until then you pay interest only. The tenure counts from this date."
+msgstr "पहली तारीख जब पूरी EMI देय होती है। तब तक आप सिर्फ ब्याज चुकाते हैं। अवधि (टेन्योर) इसी तारीख से गिनी जाती है।"
+
+msgid "Create"
+msgstr "बनाएँ"
+
+msgid "The first full EMI"
+msgstr "पहली पूरी EMI"
+
+msgid "The loan start date"
+msgstr "लोन की शुरुआत की तारीख"
+
+msgid "Tenure counts from"
+msgstr "अवधि (टेन्योर) गिनी जाती है"
+
+msgid "Most banks count the tenure from the first full EMI, so 180 months means 180 EMIs. Choose the loan start date if your sanction letter counts it from there."
+msgstr "ज़्यादातर बैंक अवधि पहली पूरी EMI से गिनते हैं, यानी 180 महीने का मतलब 180 EMI। अगर आपके स्वीकृति पत्र में अवधि लोन की शुरुआत से गिनी गई है तो लोन की शुरुआत की तारीख चुनें।"
+
+msgid "Set my own EMI"
+msgstr "अपनी EMI तय करें"
+
+msgid "the bank gave you a new EMI, or you chose one: the end date follows from it"
+msgstr "बैंक ने नई EMI दी है या आपने खुद चुनी है: अंतिम तारीख उसी के अनुसार तय होगी"
+
+msgid "EMI you agreed with the bank"
+msgstr "बैंक के साथ तय हुई EMI"
+
+msgid "Enter the EMI you have agreed with the bank."
+msgstr "बैंक के साथ तय हुई EMI दर्ज करें।"
+
+msgid "The EMI must be more than zero."
+msgstr "EMI शून्य से ज़्यादा होनी चाहिए।"
+
+msgid "Your EMI is now %(emi)s. The loan now ends %(months)s months from now."
+msgstr "आपकी EMI अब %(emi)s है। लोन अब से %(months)s महीने में खत्म होगा।"

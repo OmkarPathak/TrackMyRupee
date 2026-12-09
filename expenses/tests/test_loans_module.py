@@ -1304,3 +1304,87 @@ class TestSecondPassFixes(LoanBase):
         self.assertEqual(count, 1)
         process_user_recurring_transactions(self.user, force=True)
         self.assertEqual(LoanRepayment.objects.filter(loan=loan).count(), count)
+
+
+class TestSetYourOwnEmi(LoanBase):
+    """After a rate change the bank gives the EMI; the loan's end follows from it."""
+
+    def setUp(self):
+        super().setUp()
+        self.loan_obj = self.loan('1000000', '8.45', 180, started=today())
+        self.rt = RecurringTransaction.objects.create(
+            user=self.user, transaction_type='LOAN', amount=D('9798.42'), currency='₹', account=self.cash, loan=self.loan_obj,
+            frequency='MONTHLY', start_date=today() + timedelta(days=30), description='EMI')
+
+    def post(self, **extra):
+        data = {'interest_rate': '8.7', 'effective_date': today().isoformat(), 'keep': 'set'}
+        data.update(extra)
+        return self.client.post(reverse('loan-rate-update', kwargs={'pk': self.loan_obj.pk}), data)
+
+    def test_the_given_emi_is_posted_and_the_end_follows_from_it(self):
+        self.post(new_emi='10000')
+        self.loan_obj.refresh_from_db()
+        self.rt.refresh_from_db()
+        self.assertEqual(self.rt.amount, D('10000.00'))
+        self.assertLess(self.loan_obj.total_duration_months, 180)          # (a higher EMI than the old one ends it sooner)
+        self.assertEqual(self.loan_obj.interest_rates.get(interest_rate=D('8.70')).new_emi, D('10000.00'))
+
+    def test_a_smaller_emi_runs_the_loan_longer(self):
+        self.post(new_emi='9500')
+        self.loan_obj.refresh_from_db()
+        self.assertGreater(self.loan_obj.total_duration_months, 180)
+
+    def test_the_emi_is_needed_and_must_cover_the_interest(self):
+        self.post()
+        self.assertEqual(self.loan_obj.interest_rates.count(), 1)           # (nothing recorded without the EMI)
+        self.post(new_emi='1000')
+        self.loan_obj.refresh_from_db()
+        self.assertEqual(self.loan_obj.total_duration_months, 180)           # (too small: the end is left alone)
+        self.rt.refresh_from_db()
+        self.assertEqual(self.rt.amount, D('9798.42'))
+
+    def test_the_preview_shows_the_chosen_emi(self):
+        d = self.client.get(reverse('loan-rate-preview', kwargs={'pk': self.loan_obj.pk}),
+                            {'rate': '8.7', 'date': today().isoformat(), 'emi': '9798.42'}).json()
+        self.assertEqual(d['set']['emi'], d['emi']['emi'])
+        self.assertEqual(d['set']['months'], d['emi']['months'])
+        self.assertNotIn('set', self.client.get(reverse('loan-rate-preview', kwargs={'pk': self.loan_obj.pk}),
+                                                {'rate': '8.7', 'date': today().isoformat()}).json())
+
+    def test_a_rate_dated_ahead_applies_the_given_emi_when_it_starts(self):
+        later = today() + relativedelta(months=1)
+        self.post(new_emi='12000', effective_date=later.isoformat())
+        self.rt.refresh_from_db()
+        self.assertEqual(self.rt.amount, D('9798.42'))
+        LoanService.apply_pending_rate_changes(self.loan_obj, later)
+        self.rt.refresh_from_db()
+        self.loan_obj.refresh_from_db()
+        self.assertEqual(self.rt.amount, D('12000.00'))
+        self.assertLess(self.loan_obj.total_duration_months, 180)
+
+
+class TestTenureBasisOfStagedLoans(LoanBase):
+    def test_counting_from_the_first_emi_or_from_the_loan_start(self):
+        start, emi_start = date(2026, 11, 5), date(2029, 1, 9)
+        self.assertEqual(LoanService.staged_emi_months(start, 180, emi_start), 180)
+        self.assertEqual(LoanService.staged_emi_months(start, 180, emi_start, 'EMI'), 180)
+        self.assertEqual(LoanService.staged_emi_months(start, 180, emi_start, 'START'), 154)
+
+    def test_the_loan_uses_its_own_basis(self):
+        loan = self.loan('6379974', '8.45', 180, started=date(2026, 11, 5), pre_emi_enabled=True,
+                         emi_start_date=date(2029, 1, 9), pre_emi_day=5, tenure_from='START')
+        self.assertEqual(LoanService.emi_basis(loan, date(2026, 12, 9))['months'], 154)
+        loan.tenure_from = 'EMI'
+        self.assertEqual(LoanService.emi_basis(loan, date(2026, 12, 9))['months'], 180)
+
+    def test_loans_already_paid_out_in_stages_keep_the_old_counting_after_the_migration(self):
+        from importlib import import_module
+
+        from django.apps import apps
+        staged = self.loan('100000', '10', 60, name='S', pre_emi_enabled=True, emi_start_date=today() + timedelta(days=60), pre_emi_day=5)
+        plain = self.loan('100000', '10', 60, name='P')
+        Loan.objects.update(tenure_from='EMI')
+        import_module('expenses.migrations.0152_loan_tenure_from_rate_new_emi').keep_existing_staged_loans_as_they_were(apps, None)
+        staged.refresh_from_db()
+        plain.refresh_from_db()
+        self.assertEqual((staged.tenure_from, plain.tenure_from), ('START', 'EMI'))
