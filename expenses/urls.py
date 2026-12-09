@@ -191,6 +191,10 @@ urlpatterns = [
     path('alternatives/axio-alternative/', views.AlternativePageView.as_view(competitor='axio'), name='axio-alternative'),
     path('alternatives/walnut-alternative-no-sms/', views.AlternativePageView.as_view(competitor='walnut'), name='walnut-alternative-no-sms'),
     path('alternatives/indmoney-alternative-privacy/', views.AlternativePageView.as_view(competitor='indmoney'), name='indmoney-alternative-privacy'),
+    path('alternatives/is-axio-safe/', views.GuidePageView.as_view(page='is-axio-safe'), name='is-axio-safe'),
+    path('alternatives/axio-vs-walnut/', views.GuidePageView.as_view(page='axio-vs-walnut'), name='axio-vs-walnut'),
+    path('net-worth-tracker-india/', views.GuidePageView.as_view(page='net-worth-tracker-india'), name='net-worth-tracker-india'),
+    path('family-net-worth-tracker/', views.GuidePageView.as_view(page='family-net-worth-tracker'), name='family-net-worth-tracker'),
 
 
     # to keep alive on render

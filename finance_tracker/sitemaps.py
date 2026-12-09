@@ -12,7 +12,8 @@ class StaticViewSitemap(sitemaps.Sitemap):
             'landing', 'features', 'about', 'account_signup', 'account_login', 'contact',
             'privacy-policy', 'terms-of-service', 'refund-policy', 'security',
             'blog_list', 'loan-emi-calculator', 'alternatives', 'axio-alternative',
-            'walnut-alternative-no-sms', 'indmoney-alternative-privacy'
+            'walnut-alternative-no-sms', 'indmoney-alternative-privacy', 'is-axio-safe', 'axio-vs-walnut',
+            'net-worth-tracker-india', 'family-net-worth-tracker',
         ]
 
     def location(self, item):

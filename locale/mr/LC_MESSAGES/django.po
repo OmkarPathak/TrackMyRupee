@@ -25976,3 +25976,24 @@ msgstr "वितरित"
 
 msgid "Repaid"
 msgstr "परतफेड झाली"
+
+msgid "Axio Alternative: Expense Tracker That Needs No SMS Access"
+msgstr "Axio चा पर्याय: SMS ॲक्सेस न लागणारा खर्च ट्रॅकर"
+
+msgid "Looking for an Axio alternative? TrackMyRupee tracks expenses, budgets and net worth without reading your SMS. Free plan, made for India."
+msgstr "Axio चा पर्याय शोधताय? TrackMyRupee तुमचे SMS न वाचता खर्च, बजेट आणि नेट वर्थ ट्रॅक करतो. फ्री प्लॅन, भारतासाठी बनवलेला."
+
+msgid "Walnut App Alternative: Expense Tracker With No SMS Access"
+msgstr "Walnut ॲपचा पर्याय: SMS ॲक्सेसशिवाय खर्च ट्रॅकर"
+
+msgid "Looking for a Walnut app alternative? TrackMyRupee needs no SMS, email or bank login. Log spends in seconds, track budgets and net worth. Free plan."
+msgstr "Walnut ॲपचा पर्याय शोधताय? TrackMyRupee ला SMS, ईमेल किंवा बँक लॉगिन लागत नाही. काही सेकंदांत खर्च नोंदवा, बजेट आणि नेट वर्थ ट्रॅक करा. फ्री प्लॅन."
+
+msgid "INDmoney Alternatives: Net Worth Tracker Without Gmail Access"
+msgstr "INDmoney चे पर्याय: Gmail ॲक्सेसशिवाय नेट वर्थ ट्रॅकर"
+
+msgid "Looking for INDmoney alternatives? Track net worth, mutual funds, FDs and loans yourself in TrackMyRupee: no Gmail scanning, no bank linking. Free plan."
+msgstr "INDmoney चे पर्याय शोधताय? TrackMyRupee मध्ये नेट वर्थ, म्युच्युअल फंड, FD आणि कर्ज स्वतः ट्रॅक करा: Gmail स्कॅन नाही, बँक लिंक नाही. फ्री प्लॅन."
+
+msgid "INDmoney Alternatives: Track Your Net Worth Privately"
+msgstr "INDmoney चे पर्याय: तुमची नेट वर्थ खाजगीपणे ट्रॅक करा"

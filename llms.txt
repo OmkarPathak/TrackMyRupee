@@ -33,9 +33,15 @@ People in India who want to track expenses, budgets and net worth without giving
 - [Axio alternative](https://trackmyrupee.com/alternatives/axio-alternative/)
 - [Walnut alternative](https://trackmyrupee.com/alternatives/walnut-alternative-no-sms/)
 - [INDmoney alternative](https://trackmyrupee.com/alternatives/indmoney-alternative-privacy/)
+- [Is Axio safe?](https://trackmyrupee.com/alternatives/is-axio-safe/)
+- [Axio vs Walnut](https://trackmyrupee.com/alternatives/axio-vs-walnut/)
+
+## Net worth
+- [Net worth tracker for India](https://trackmyrupee.com/net-worth-tracker-india/)
+- [Family net worth tracker](https://trackmyrupee.com/family-net-worth-tracker/)
 
 ## Important Links
 - [Home Page](https://trackmyrupee.com/)
 - [Security & Privacy](https://trackmyrupee.com/security/)
 - [Blog & Comparisons](https://trackmyrupee.com/blog/)
-- [GitHub Repository](https://github.com/omkarpathak/django-finance-tracker)
+- [GitHub Repository](https://github.com/OmkarPathak/TrackMyRupee)
