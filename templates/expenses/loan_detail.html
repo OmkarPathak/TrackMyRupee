@@ -5,7 +5,7 @@
 <div class="fade-in ld-page">
     <!-- Header -->
     <div class="row align-items-center mb-3 mb-md-4">
-        <div class="col-lg-7">
+        <div class="col-lg">
             <div class="d-flex align-items-center mb-2">
                 <a href="{% url 'loan-list' %}" class="btn me-3 icon-btn">
                     <i class="bi bi-arrow-left"></i>
@@ -18,10 +18,13 @@
             </div>
             <p class="ld-muted ms-5 mb-0 d-none d-md-block">{% trans "Track repayments and monitor your amortization schedule." %}</p>
         </div>
-        <div class="col-lg-5 mt-3 mt-lg-0 d-none d-md-flex flex-wrap gap-2 justify-content-lg-end">
+        <div class="col-lg-auto mt-3 mt-lg-0 d-none d-md-flex flex-nowrap gap-2 justify-content-lg-end">
             <button type="button" class="btn btn-sm btn-action-outline d-inline-flex align-items-center justify-content-center gap-2 text-nowrap tmr-ic" data-bs-toggle="modal" data-bs-target="#topupModal">
                 <i class="bi bi-arrow-up-circle" aria-hidden="true"></i> {% trans "Top up" %}
             </button>
+            {% if loan.repayment_type == 'EMI' %}<a href="{% url 'capital-event-create' %}?subtype=loan_prepayment&loan={{ loan.uuid }}" class="btn btn-sm btn-action-outline d-inline-flex align-items-center justify-content-center gap-2 text-nowrap tmr-ic" data-loan-prepay>
+                <i class="bi bi-cash-coin" aria-hidden="true"></i> {% trans "Prepay" %}
+            </a>{% endif %}
             <button type="button" class="btn btn-sm btn-action-primary d-inline-flex align-items-center justify-content-center gap-2 text-nowrap tmr-ic" data-bs-toggle="modal" data-bs-target="#repaymentModal">
                 <i class="bi bi-plus-lg" aria-hidden="true"></i> {% trans "Record Repayment" %}
             </button>
@@ -70,11 +73,14 @@
                 </div>
                 {% endif %}
             </div>
-            <div class="d-flex gap-2 mt-3 ld-hero-actions d-md-none">
-                <button type="button" class="btn btn-sm btn-action-outline d-inline-flex align-items-center justify-content-center gap-2 text-nowrap tmr-ic" data-bs-toggle="modal" data-bs-target="#topupModal">
+            <div class="d-flex flex-wrap gap-2 mt-3 ld-hero-actions d-md-none">
+                <button type="button" class="btn btn-sm flex-fill btn-action-outline d-inline-flex align-items-center justify-content-center gap-2 text-nowrap tmr-ic" data-bs-toggle="modal" data-bs-target="#topupModal">
                     <i class="bi bi-arrow-up-circle" aria-hidden="true"></i> {% trans "Top up" %}
                 </button>
-                <button type="button" class="btn btn-sm btn-action-primary d-inline-flex align-items-center justify-content-center gap-2 text-nowrap tmr-ic" data-bs-toggle="modal" data-bs-target="#repaymentModal">
+                {% if loan.repayment_type == 'EMI' %}<a href="{% url 'capital-event-create' %}?subtype=loan_prepayment&loan={{ loan.uuid }}" class="btn btn-sm flex-fill btn-action-outline d-inline-flex align-items-center justify-content-center gap-2 text-nowrap tmr-ic" data-loan-prepay>
+                    <i class="bi bi-cash-coin" aria-hidden="true"></i> {% trans "Prepay" %}
+                </a>{% endif %}
+                <button type="button" class="btn btn-sm flex-fill btn-action-primary d-inline-flex align-items-center justify-content-center gap-2 text-nowrap tmr-ic" data-bs-toggle="modal" data-bs-target="#repaymentModal">
                     <i class="bi bi-plus-lg" aria-hidden="true"></i> {% trans "Record Repayment" %}
                 </button>
             </div>

@@ -114,6 +114,20 @@
                             {% if form.linked_loan.errors %}<div class="text-danger small mt-1">{{ form.linked_loan.errors.0 }}</div>{% endif %}
                         </div>
 
+                        <!-- What a loan prepayment changes (shown for a prepayment of a loan) -->
+                        <div class="mb-3" id="prepay-effect-row">
+                            <label class="form-label fw-semibold">{% trans "What should the prepayment change?" %}</label>
+                            {% for radio in form.prepay_effect %}
+                            <div class="form-check">
+                                {{ radio.tag }}
+                                <label class="form-check-label" for="{{ radio.id_for_label }}">{{ radio.choice_label }}
+                                    <span class="text-muted small">— {% if radio.data.value == 'term' %}{% trans "the loan ends sooner, what banks usually do and saves the most interest" %}{% else %}{% trans "pay less every month and keep the end date" %}{% endif %}</span>
+                                </label>
+                            </div>
+                            {% endfor %}
+                            <div class="form-text">{% trans "Your loan page shows the new end date or EMI. Deleting the prepayment puts them back." %}</div>
+                        </div>
+
                         <!-- Note -->
                         <div class="mb-3">
                             <label class="form-label fw-semibold" for="{{ form.note.id_for_label }}">{{ form.note.label }}</label>
@@ -202,14 +216,18 @@
     const subtypeEl = document.getElementById('id_subtype');
     const loanRow = document.getElementById('loan-link-row');
     const LOAN_SUBTYPES = ['loan_down_payment', 'loan_prepayment'];
+    const prepayRow = document.getElementById('prepay-effect-row');
+    const loanEl = document.getElementById('id_linked_loan');
 
     function toggleLoanRow() {
         if (!subtypeEl || !loanRow) return;
         const show = LOAN_SUBTYPES.includes(subtypeEl.value);
         loanRow.style.display = show ? '' : 'none';
+        if (prepayRow) prepayRow.style.display = (subtypeEl.value === 'loan_prepayment' && loanEl && loanEl.value) ? '' : 'none';
     }
 
     if (subtypeEl) {
+        if (loanEl) loanEl.addEventListener('change', toggleLoanRow);
         subtypeEl.addEventListener('change', toggleLoanRow);
         toggleLoanRow(); // run on page load
     }

@@ -535,6 +535,70 @@ class LoanService:
         return max(1, count)
 
     @staticmethod
+    def _emi_schedule(loan):
+        from .models import RecurringTransaction
+        return (RecurringTransaction.objects.filter(loan=loan, transaction_type='LOAN', is_active=True, frequency='MONTHLY')
+                .order_by('-id').first())
+
+    @staticmethod
+    def apply_prepayment_effect(event):
+        """What a loan prepayment (already saved) does to the loan, as the person chose: ``event.prepay_effect`` 'term' keeps the
+        EMI and moves the end of the loan sooner, 'emi' keeps the end and brings the EMI down (the EMI schedule is updated).
+        The figures are kept on the event so ``revert_prepayment_effect`` can put them back. Returns the plan used (see
+        ``rate_change_plan``), or None when nothing was to change (no choice, not an EMI loan, or nothing left owing)."""
+        event.prepay_months_cut, event.prepay_emi_before, event.prepay_emi_after = 0, None, None
+        if event.subtype != 'loan_prepayment' or not event.linked_loan_id or event.prepay_effect not in ('term', 'emi'):
+            return None
+        with transaction.atomic():
+            loan = Loan.objects.select_for_update().get(pk=event.linked_loan_id)
+            if loan.repayment_type != 'EMI':
+                return None
+            today = timezone.localdate()
+            rate = LoanService.current_rate(loan, today)
+            schedule = LoanService._emi_schedule(loan)
+            basis = LoanService.emi_basis(loan, today)
+            balance, months = basis['principal'], max(1, basis['months'])
+            if balance <= 0:
+                return None
+            # The EMI before the lump sum came off: the one being posted, or what the balance then and the months left give
+            emi_before = (Decimal(str(schedule.amount)) if schedule
+                          else Decimal(str(LoanService.calculate_emi(balance + Decimal(str(event.amount)), rate, months))))
+            emi_before = emi_before.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+            plan = {'keep': event.prepay_effect, 'balance': balance, 'months_left': months, 'emi': emi_before, 'rate': rate}
+            if event.prepay_effect == 'term':
+                n = LoanService.months_to_repay(balance, rate, emi_before)
+                if n is None:
+                    return None
+                plan.update(new_months_left=n, delta_months=n - months, new_emi=emi_before)
+                cut = min(months - n, int(loan.duration_months) - 1)
+                if cut > 0:
+                    Loan.objects.filter(pk=loan.pk).update(duration_months=F('duration_months') - cut, updated_at=timezone.now())
+                    event.prepay_months_cut = cut
+            else:
+                new_emi = Decimal(str(LoanService.calculate_emi(balance, rate, months))).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+                plan.update(new_months_left=months, delta_months=0, new_emi=new_emi)
+                if schedule and new_emi != schedule.amount:
+                    schedule.amount = new_emi
+                    schedule.save(update_fields=['amount'])
+                    event.prepay_emi_before, event.prepay_emi_after = emi_before, new_emi
+            plan['emi_before'] = emi_before
+            plan['cut'] = event.prepay_months_cut
+            return plan
+
+    @staticmethod
+    def revert_prepayment_effect(event):
+        """Put back what ``apply_prepayment_effect`` changed (the prepayment is being deleted or changed): the months it took
+        off the loan, and the EMI it lowered when that is still the EMI being posted."""
+        if event.prepay_months_cut and event.linked_loan_id:
+            Loan.objects.filter(pk=event.linked_loan_id).update(duration_months=F('duration_months') + event.prepay_months_cut, updated_at=timezone.now())
+        if event.prepay_emi_after is not None and event.prepay_emi_before is not None and event.linked_loan_id:
+            schedule = LoanService._emi_schedule(Loan.objects.get(pk=event.linked_loan_id))
+            if schedule and schedule.amount == event.prepay_emi_after:
+                schedule.amount = event.prepay_emi_before
+                schedule.save(update_fields=['amount'])
+        event.prepay_months_cut, event.prepay_emi_before, event.prepay_emi_after = 0, None, None
+
+    @staticmethod
     def emi_basis(loan, today=None):
         """What the EMI and the schedule are worked out on: the principal, the number of EMIs still to pay and the
         date of the first of them.
