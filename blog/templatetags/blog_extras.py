@@ -33,3 +33,18 @@ def markdown(value):
     )
     
     return mark_safe(cleaned_content)
+
+
+@register.filter()
+@stringfilter
+def plain_text(value, limit=158):
+    """Text for a meta description: markdown marks (*emphasis*, `code`, links) taken out, white space tidied, and cut at a
+    word before ``limit`` characters with an ellipsis."""
+    import re
+    text = re.sub(r'!?\[([^\]]*)\]\([^)]*\)', r'\1', value)          # [label](url) -> label
+    text = re.sub(r'[*_`#>]+', '', text)
+    text = ' '.join(text.split())
+    limit = int(limit)
+    if len(text) <= limit:
+        return text
+    return text[:limit - 1].rsplit(' ', 1)[0].rstrip(' ,;:.') + '\u2026'

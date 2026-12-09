@@ -281,3 +281,20 @@ class StaticPageTest(TestCase):
 
 
  
+
+
+class AlternativeSnippetTests(TestCase):
+    """The titles of the comparison pages use the words people type, and fit a search result."""
+
+    def title(self, name):
+        import re
+        html = self.client.get(reverse(name)).content.decode()
+        return re.search(r'<title>(.*?)</title>', html, re.S).group(1).strip()
+
+    def test_titles_use_the_searched_phrase_and_fit(self):
+        for name, phrase in (('axio-alternative', 'Axio Alternative'), ('walnut-alternative-no-sms', 'Walnut App Alternative'),
+                             ('indmoney-alternative-privacy', 'INDmoney Alternatives')):
+            with self.subTest(page=name):
+                title = self.title(name)
+                self.assertTrue(title.startswith(phrase), title)
+                self.assertLessEqual(len(title), 62, title)
