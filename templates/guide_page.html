@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}{{ meta_title }}{% endblock %}
+
+{% block meta_tags %}
+<meta name="description" content="{{ meta_description }}">
+<meta property="og:type" content="article">
+<meta property="og:url" content="{{ request.build_absolute_uri }}">
+<meta property="og:title" content="{{ meta_title }}">
+<meta property="og:description" content="{{ meta_description }}">
+<meta property="og:image" content="https://trackmyrupee.com/static/img/og-preview-v3.png?v=3.0">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:url" content="{{ request.build_absolute_uri }}">
+<meta name="twitter:title" content="{{ meta_title }}">
+<meta name="twitter:description" content="{{ meta_description }}">
+<meta name="twitter:image" content="https://trackmyrupee.com/static/img/og-preview-v3.png?v=3.0">
+<script type="application/ld+json">{{ faq_schema|safe }}</script>
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <nav aria-label="{% trans "breadcrumb" %}" class="mb-4">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="/" class="text-decoration-none">{% trans "Home" %}</a></li>
+                    {% if section == 'alternatives' %}<li class="breadcrumb-item"><a href="{% url 'alternatives' %}" class="text-decoration-none">{% trans "Alternatives" %}</a></li>{% endif %}
+                    <li class="breadcrumb-item active" aria-current="page">{{ h1 }}</li>
+                </ol>
+            </nav>
+
+            <article class="blog-content fs-blog-content text-break">
+                <h1 class="display-6 fw-bold mb-3">{{ h1 }}</h1>
+                <p class="lead text-muted mb-4">{{ lead }}</p>
+
+                {% for sec in sections %}
+                    <h2 class="fw-bold mt-5 mb-3">{{ sec.heading }}</h2>
+                    {% for para in sec.paragraphs %}<p class="text-muted" style="line-height: 1.8; font-size: 16px;">{{ para }}</p>{% endfor %}
+                    {% if sec.bullets %}<ul class="text-muted" style="line-height: 1.8;">{% for item in sec.bullets %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
+                {% endfor %}
+
+                {% if guide_post %}
+                    <p class="mt-4"><a href="{% url 'blog_detail' guide_post.slug %}" class="fw-semibold">{{ guide_post.title }}</a></p>
+                {% endif %}
+
+                <h2 class="fw-bold mt-5 mb-3">{% trans "Frequently Asked Questions" %}</h2>
+                <div class="d-flex flex-column gap-4 mt-3 mb-5">
+                    {% for faq in faqs %}
+                        <div>
+                            <h3 class="h5 fw-bold text-body mb-2">{{ faq.question }}</h3>
+                            <p class="text-muted mb-0" style="line-height: 1.7; font-size: 15px;">{{ faq.answer }}</p>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <div class="list-group mb-5">
+                    {% for url, label in links %}<a href="{{ url }}" class="list-group-item list-group-item-action fw-semibold">{{ label }}</a>{% endfor %}
+                </div>
+
+                <div class="d-flex flex-wrap justify-content-center gap-3 my-5">
+                    <a href="{% url 'account_signup' %}" class="btn btn-primary rounded-pill px-4 py-2 fw-bold">{% trans "Create Free Account" %}</a>
+                    <a href="{% url 'pricing' %}" class="btn btn-outline-primary rounded-pill px-4 py-2 fw-bold">{% trans "View Subscriptions" %}</a>
+                </div>
+            </article>
+        </div>
+    </div>
+</div>
+{% endblock %}

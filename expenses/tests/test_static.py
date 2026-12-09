@@ -298,3 +298,65 @@ class AlternativeSnippetTests(TestCase):
                 title = self.title(name)
                 self.assertTrue(title.startswith(phrase), title)
                 self.assertLessEqual(len(title), 62, title)
+
+
+class GuidePageTests(TestCase):
+    NAMES = ('is-axio-safe', 'axio-vs-walnut', 'net-worth-tracker-india', 'family-net-worth-tracker')
+
+    def get(self, name):
+        return self.client.get(reverse(name))
+
+    def test_each_page_renders_with_its_own_title_description_and_one_heading(self):
+        import re
+        seen = set()
+        for name in self.NAMES:
+            with self.subTest(page=name):
+                response = self.get(name)
+                self.assertEqual(response.status_code, 200)
+                html = response.content.decode()
+                title = re.search(r'<title>(.*?)</title>', html, re.S).group(1).strip()
+                self.assertLessEqual(len(title), 66, title)
+                self.assertNotIn(title, seen)
+                seen.add(title)
+                description = re.search(r'<meta name="description" content="([^"]*)"', html).group(1)
+                self.assertTrue(70 <= len(description) <= 170, len(description))
+                self.assertEqual(html.count('<h1'), 1)
+
+    def test_the_questions_are_marked_up_for_search(self):
+        import re
+        for name in self.NAMES:
+            with self.subTest(page=name):
+                block = re.search(r'<script type="application/ld\+json">(\{.*?"FAQPage".*?\})</script>', self.get(name).content.decode(), re.S).group(1)
+                data = json.loads(block)
+                self.assertGreaterEqual(len(data['mainEntity']), 2)
+
+    def test_the_pages_are_in_the_sitemap_and_the_hub_and_llms_txt(self):
+        from finance_tracker.sitemaps import StaticViewSitemap
+        items = StaticViewSitemap().items()
+        llms = self.client.get('/llms.txt').content.decode()
+        for name in self.NAMES:
+            with self.subTest(page=name):
+                self.assertIn(name, items)
+                self.assertIn(reverse(name), llms)
+        hub = self.client.get(reverse('alternatives')).content.decode()
+        self.assertIn(reverse('is-axio-safe'), hub)
+        self.assertIn(reverse('axio-vs-walnut'), hub)
+
+    def test_every_internal_link_on_the_pages_resolves(self):
+        import re
+        for name in self.NAMES:
+            html = self.get(name).content.decode()
+            for href in set(re.findall(r'href="(/[^"#?]*)', html)):
+                if href.startswith(('/static/', '/media/', '//')):
+                    continue
+                self.assertNotEqual(self.client.get(href).status_code, 404, (name, href))
+
+    def test_a_signed_in_person_is_sent_home(self):
+        from django.contrib.auth.models import User
+        self.client.force_login(User.objects.create_user('someone', password='x'))
+        self.assertEqual(self.get('net-worth-tracker-india').status_code, 302)
+
+    def test_the_net_worth_pages_point_to_the_guide_post_when_it_exists(self):
+        from blog.models import BlogPost
+        post = BlogPost.objects.create(title='How to Track Net Worth', slug='how-to-track-your-net-worth-in-india-test', summary='s', content='c')
+        self.assertIn(reverse('blog_detail', args=[post.slug]), self.get('net-worth-tracker-india').content.decode())
