@@ -25997,3 +25997,9 @@ msgstr "INDmoney चे पर्याय शोधताय? TrackMyRupee म�
 
 msgid "INDmoney Alternatives: Track Your Net Worth Privately"
 msgstr "INDmoney चे पर्याय: तुमची नेट वर्थ खाजगीपणे ट्रॅक करा"
+
+msgid "The first date the full EMI is due. Until then you pay interest only. The tenure counts from this date."
+msgstr "ज्या तारखेला पूर्ण EMI देय होते. तोपर्यंत तुम्ही फक्त व्याज भरता. कालावधी (टेन्योर) याच तारखेपासून मोजला जातो."
+
+msgid "Create"
+msgstr "तयार करा"

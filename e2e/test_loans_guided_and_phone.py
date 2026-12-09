@@ -336,3 +336,38 @@ class PhoneTests(Base):
         self.open(page, reverse('loan-list'))
         self.assertIn('Card one', page.inner_text('body'))
         self.assertTrue(page.locator(f'a[href="{reverse("loan-detail", kwargs={"pk": loan.uuid})}"]').first.is_visible())
+
+
+class FooterButtonTests(Base):
+    """Back, Cancel and Next (Confirm on the review) are on one line on every screen."""
+
+    def one_line(self, page, expected):
+        page.wait_for_timeout(700)                               # (let the step finish changing)
+        boxes = []
+        for button in page.locator('.wizard-footer-nav a.btn:visible, .wizard-footer-nav button:visible').all():
+            box = button.bounding_box()
+            if box:
+                boxes.append((button.inner_text().strip(), box))
+        self.assertEqual(len(boxes), expected, [b[0] for b in boxes])
+        tops = {round(box['y']) for _, box in boxes}
+        self.assertLessEqual(max(tops) - min(tops), 3, boxes)
+        right_edge = max(box['x'] + box['width'] for _, box in boxes)
+        self.assertLessEqual(right_edge, page.viewport_size['width'])
+
+    def walk(self, page):
+        form = self.start_flow(page)
+        self.one_line(page, 2)                                   # Cancel, Next
+        self.basics(form)
+        self.set_select(page, 'select[name="loan_received_account"]', str(self.bank.pk))
+        form.locator('input[name="record_loan_received"]').uncheck()
+        self.next(page, form)
+        self.one_line(page, 3)                                   # Back, Cancel, Next
+        self.set_select(page, 'select[name="payment_account"]', str(self.bank.pk))
+        self.to_review(page, form, steps=2)
+        self.one_line(page, 3)                                   # Back, Cancel, Confirm
+
+    def test_on_a_phone(self):
+        self.walk(self.new_page(self.user, phone=True))
+
+    def test_on_a_desktop(self):
+        self.walk(self.new_page(self.user))

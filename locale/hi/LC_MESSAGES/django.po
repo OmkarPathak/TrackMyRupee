@@ -25933,3 +25933,9 @@ msgstr "INDmoney के विकल्प ढूंढ रहे हैं? Tra
 
 msgid "INDmoney Alternatives: Track Your Net Worth Privately"
 msgstr "INDmoney के विकल्प: अपनी नेट वर्थ निजी तौर पर ट्रैक करें"
+
+msgid "The first date the full EMI is due. Until then you pay interest only. The tenure counts from this date."
+msgstr "पहली तारीख जब पूरी EMI देय होती है। तब तक आप सिर्फ ब्याज चुकाते हैं। अवधि (टेन्योर) इसी तारीख से गिनी जाती है।"
+
+msgid "Create"
+msgstr "बनाएँ"

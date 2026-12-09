@@ -509,16 +509,10 @@ class LoanService:
 
     @staticmethod
     def staged_emi_months(start_date, tenure_months, emi_start_date):
-        """EMIs of a loan paid out in stages: the term still ends at start + tenure, but the full EMI only starts on
-        ``emi_start_date``. Every monthly due date from then to the end of the term is an EMI (at least one): a loan
-        starting 30 Sep 2026 for 180 months, with its first EMI on 1 Oct 2026, has 180 of them (the last on 1 Sep 2041)."""
-        end = _add_months(start_date, tenure_months)
-        count = _months_between(emi_start_date, end)
-        if count < 0:
-            return 1
-        if _add_months(emi_start_date, count) < end:
-            count += 1
-        return max(1, count)
+        """EMIs of a loan paid out in stages: the tenure counts from the day the full EMI starts (the way banks give it),
+        so a 180 month loan has 180 EMIs, the first on ``emi_start_date`` and the last 179 months after it. The months of
+        interest-only payments before that are not part of the tenure. (``start_date`` is kept for the callers.)"""
+        return max(1, int(tenure_months))
 
     @staticmethod
     def emi_basis(loan, today=None):
