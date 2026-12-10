@@ -20,6 +20,7 @@ from ..form_defaults import default_payer_account
 from ..forms import (LoanDisbursementForm, LoanForm, LoanInterestRateForm, LoanPreEmiRecordForm, LoanPreEmiSetupForm,
                      LoanRepaymentForm, LoanTopUpForm)
 from ..models import (
+    Account,
     CapitalEvent,
     Loan,
     LoanDisbursement,
@@ -290,6 +291,14 @@ class LoanUpdateView(LoginRequiredMixin, LoanFeatureGateMixin, UUIDOrIntLookupMi
         kwargs = super().get_form_kwargs()
         kwargs['user'] = self.request.user
         return kwargs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        # What was made along with the loan, so the edit page can point at it
+        context['loan_schedule'] = _loan_schedule(self.object)
+        context['loan_account'] = Account.objects.filter(user=self.request.user, linked_loan=self.object, is_active=True).order_by('id').first()
+        return context
+
 
 class LoanDeleteView(ConversionSafeDeleteMixin, LoginRequiredMixin, LoanFeatureGateMixin, UUIDOrIntLookupMixin, DeleteView):
     model = Loan
