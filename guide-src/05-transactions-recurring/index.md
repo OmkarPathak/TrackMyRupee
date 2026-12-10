@@ -1,3 +1,7 @@
+---
+description: "Automate repeating payments in TrackMyRupee: subscriptions, bills and salary. Never miss a due date or forget to log a regular transaction."
+---
+
 # Recurring Transactions and Subscriptions
 
 Automate repeating transactions so you never miss a due date or forget to log a regular payment.
@@ -11,10 +15,17 @@ Automate repeating transactions so you never miss a due date or forget to log a 
 
 You can also navigate to **Sidebar → Subscriptions → Add** on desktop.
 
+### Or start from something you already recorded
+
+Already logged this month's rent, salary or a monthly transfer? Open the row's **⋮** menu on **Transactions**, **Expenses**, **Income** or **Transfers** and choose **Make recurring**. The form opens with the type, amount, account, category (or source) and description filled in, set to repeat **monthly**. Change anything you like, then save.
+
+The first repeat is set to **one month after** that transaction, never on it, so the original is not created a second time. If that date has already passed (an older transaction), it moves on to the next one from today.
+You can also navigate to **Sidebar → Subscriptions → Add** on desktop.
+
 ---
 
 !!! tip "Setting up a common one? Use a Flow"
-    For the most common recurring items you can skip this form entirely. The [TMR Flows](../13-tmr-flows/index.md) page has ready-made shortcuts for **salary** ([I started a new job](../13-tmr-flows/income-and-bills.md#i-started-a-new-job)), **rent and bills** ([I pay rent](../13-tmr-flows/income-and-bills.md#i-pay-rent)), **insurance premiums**, **SIPs**, and **PPF / EPF / NPS contributions**. Each one asks only the questions that matter and creates the recurring entry, plus anything linked to it, in one go.
+    For the most common recurring items you can skip this form entirely. The [Guided Setup](../13-tmr-flows/index.md) page has ready-made shortcuts for **salary** ([I started a new job](../13-tmr-flows/income-and-bills.md#i-started-a-new-job)), **rent and bills** ([I pay rent](../13-tmr-flows/income-and-bills.md#i-pay-rent)), **insurance premiums**, **SIPs**, and **PPF / EPF / NPS contributions**. Each one asks only the questions that matter and creates the recurring entry, plus anything linked to it, in one go.
 
 ---
 
@@ -28,7 +39,7 @@ The form is organized into three steps:
 ![Step 1 of the subscription form](img/subscription-step1-desktop.webp){ loading=lazy width="545" }
 
 
-- **Transaction Type**: Choose Expense for bills like streaming services or phone plans, Income for a monthly retainer, Transfer for a recurring investment or SIP, Loan Repayment for EMI payments, Capital Event for a repeating big one-off (such as an instalment on a purchase), or Insurance Premium for a policy.
+- **Transaction Type**: Choose Expense for bills like streaming services or phone plans, Income for a monthly retainer, Transfer for a recurring investment or SIP, Loan Repayment for EMI payments, big purchase for a repeating big one-off (such as an instalment on a purchase), or Insurance Premium for a policy.
 - **Description**: The name of the subscription (for example, "Airtel Broadband" or "Netflix").
 - **Amount**: The recurring amount. It must be greater than zero.
 - **Currency**: Defaults to your profile currency.
@@ -40,7 +51,7 @@ The form is organized into three steps:
 ![Step 2 of the subscription form](img/subscription-step2-desktop.webp){ loading=lazy width="545" }
 
 
-- **Frequency**: How often the transaction repeats: **Daily, Weekly, Bi-Weekly (every 2 weeks), Monthly, Quarterly (every 3 months), Semi-Annually (every 6 months), or Yearly**.
+- **Frequency**: How often the transaction repeats: **Daily, Weekly, Bi-Weekly (every 2 weeks), Monthly, Bi-Monthly (every 2 months), Quarterly (every 3 months), Semi-Annually (every 6 months), or Yearly**. Choose **Bi-Monthly** for bills that arrive once every two months, such as electricity or water in some states: the next one is posted two months after the last, on the same day of the month, and the forecast counts it only in the months it falls due.
 - **Start Date**: The date of the first occurrence.
 - **End Date** (optional): The date after which the subscription stops auto-posting. When the last occurrence is done, the subscription moves to **Cancelled** by itself.
 - **Monthly Recurrence Rules** (Monthly only): Tick **Last Calendar Day of Month** to post on the 30th, 31st, or 28th/29th as the month requires, or **Last Working Day of Month** to post on the last weekday (Monday to Friday). Exactly one entry is posted each month. With either rule, the first entry lands on the first such day on or after your start date.
@@ -69,6 +80,9 @@ Click **Save Subscription** when done.
 
 ---
 
+!!! tip "Chips instead of dropdowns"
+    **Transaction Type**, **Frequency** and **Payment Source Method** are rows of chips: tap one. For **Frequency**, **Weekly, Monthly, Quarterly** and **Yearly** are shown and **More** opens the rest. Picking a type still shows or hides the same fields as before.
+
 ## 3. How Auto-Posting Works
 
 On each scheduled date, the recurring engine automatically creates a new entry. You do not need to log it manually. The entry appears in your Transactions list, Expenses or Income list, and the relevant Budget bar, and your account balance moves just as if you had added it yourself. Posted entries are labelled with **(Recurring)** after the description.
@@ -88,9 +102,9 @@ A subscription **stops and turns inactive** by itself when:
 
 ## 4. The "Renewing Soon" Section
 
-The Subscriptions list at `/recurring/` shows a **Renewing Soon** section for every subscription that takes money out and is due within the next 30 days, soonest first. That includes expenses, transfers (such as SIPs), loan EMIs, insurance premiums, and capital events. Recurring **income** is not listed, because nothing is leaving your account. The sidebar also shows a due-soon badge when subscriptions are coming up.
+The Subscriptions list at `/recurring/` shows a **Renewing Soon** section for every subscription that takes money out and is due within the next 30 days, soonest first. That includes expenses, transfers (such as SIPs), loan EMIs, insurance premiums, and big purchases. Recurring **income** is not listed, because nothing is leaving your account. The sidebar also shows a due-soon badge when subscriptions are coming up.
 
-Above the list you will see your **monthly, daily, and yearly cost**: every active expense, loan EMI, insurance premium, and capital event converted to a per-month and per-year figure (a quarterly bill of Rs. 1,200 counts as Rs. 400 a month). Income and transfers are not costs, so they are left out.
+Above the list you will see your **monthly, daily, and yearly cost**: every active expense, loan EMI, insurance premium, and big purchase converted to a per-month and per-year figure (a quarterly bill of Rs. 1,200 counts as Rs. 400 a month). Income and transfers are not costs, so they are left out.
 
 
 ![The Subscriptions page](img/subscriptions-list-desktop.webp){ loading=lazy }
@@ -119,6 +133,9 @@ If you ever have more active subscriptions than your plan allows (for example af
     Sneha sets up her Rs. 1,179 per month Airtel Broadband bill once as a recurring expense: Transaction Type Expense, Description Airtel Broadband, Amount 1179, Frequency Monthly, Payment Method NetBanking, Account HDFC Salary Account. Every month the app automatically posts the expense on the due date. She never has to remember to log it. The Renewing Soon section alerts her a few days ahead so a temporarily low balance does not catch her off guard.
 
 ---
+
+!!! tip "A transfer that buys several funds"
+    In the list, a transfer into an investment account that buys more than one fund shows **3 funds** (or however many). Click it to see how much of each instalment buys each fund, in a window on a computer and a sheet from the bottom on a phone.
 
 ## Related Links
 - [Adding Expenses](../03-transactions-expenses/index.md)

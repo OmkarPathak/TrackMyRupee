@@ -13,7 +13,8 @@ from django.utils.translation import gettext_lazy as _
 from django.views.generic import TemplateView, View
 
 from ..flows import *  # noqa: F403
-from ..flows.base import FlowSnapshot
+from ..flows.base import FlowSnapshot, PlanLimitError
+from ..flows import telemetry
 from ..flows.registry import FlowRegistry
 
 
@@ -30,6 +31,8 @@ class FlowBaseView(LoginRequiredMixin):
             self.flow = FlowRegistry.get(key)
         except KeyError as exc:
             raise Http404 from exc
+        if request.user.is_authenticated and not self.flow.is_available(request.user):
+            raise Http404
         return super().dispatch(request, *args, **kwargs)
 
     def get_idempotency_key(self):
@@ -53,6 +56,8 @@ class FlowBaseView(LoginRequiredMixin):
             return {}
 
         data = {}
+        if form.is_bound:
+            form.is_valid()              # (runs the checks, so there is cleaned data: a preview used to be made from the raw post)
         cleaned_data = getattr(form, 'cleaned_data', {})
         for k, v in cleaned_data.items():
             if v is not None:
@@ -60,7 +65,10 @@ class FlowBaseView(LoginRequiredMixin):
 
         if form.is_bound and hasattr(form, 'data'):
             for field_name, field in form.fields.items():
-                if field_name not in data or data[field_name] is None:
+                # Only a field that did not validate is read from what was posted, so the review can still show it for
+                # correcting. One the form cleaned to nothing on purpose (the RD's fields once the payout is not monthly)
+                # stays out, whatever the hidden step still holds.
+                if field_name not in cleaned_data:
                     raw_val = form.data.get(field_name)
                     if raw_val is not None and raw_val != '':
                         try:
@@ -72,7 +80,23 @@ class FlowBaseView(LoginRequiredMixin):
                             continue
         return data
 
-    def render_review(self, request, form, preview, status=200):
+    @staticmethod
+    def field_error_rows(form, confirming):
+        """[(field name, [messages])] for the page's error spots.
+
+        While the person is still filling the form (a preview, sent whenever a field changes) a field that is empty
+        is not an error yet: "This field is required" appears under every field they have not reached. Those are
+        shown only when they confirm. Every other error (an invalid value, dates in the wrong order) shows at once."""
+        rows = []
+        for field in form:               # (every field: a hidden one, like the funds of a SIP, has errors to show too)
+            messages = []
+            for error in field.errors.as_data():
+                if confirming or error.code != 'required':
+                    messages.extend(error.messages)
+            rows.append((field.name, messages))
+        return rows
+
+    def render_review(self, request, form, preview, status=200, confirming=False):
         preview_data = self.get_preview_data(form)
         review = self.flow.review_context(request.user, form, preview_data)
         return render(
@@ -84,6 +108,7 @@ class FlowBaseView(LoginRequiredMixin):
                 'preview': preview,
                 'review': review,
                 'idempotency_key': self.get_idempotency_key(),
+                'field_error_rows': self.field_error_rows(form, confirming),
             },
             status=status,
         )
@@ -93,6 +118,18 @@ class FlowBaseView(LoginRequiredMixin):
 
 class FlowLandingView(LoginRequiredMixin, TemplateView):
     template_name = 'flows/landing.html'
+
+    def _plan_needed(self, flow) -> str:
+        """"Plus plan" when this flow creates something the person's plan does not include at all (the loan flow on
+        the Free plan), so the card says so before they fill in the form. Empty otherwise."""
+        from finance_tracker.plans import PLAN_DETAILS, get_limit, lowest_tier_with
+        tier = self.request.user.profile.active_tier
+        for limit_key in getattr(flow, 'limit_map', None) or {}:
+            if get_limit(tier, limit_key) == 0:
+                needed = lowest_tier_with(limit_key)
+                if needed:
+                    return str(_('%(plan)s plan')) % {'plan': PLAN_DETAILS[needed]['name']}
+        return ''
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -107,11 +144,16 @@ class FlowLandingView(LoginRequiredMixin, TemplateView):
             {'key': 'assets', 'label': _('Assets')},
         ]
 
-        curated_keys = {'salary', 'rentbill', 'creditcard', 'loan', 'sip'}
+        # What most people set up first, in the order that pays off soonest. Setups still to do come first in this order,
+        # then the rest as registered; the first three still to do are marked as the place to start.
+        curated_order = ['salary', 'loan', 'sip', 'creditcard', 'rentbill']
+        curated_keys = set(curated_order)
         snapshot = FlowSnapshot.for_user(self.request.user)
 
         flow_items = []
         for key, flow in all_flows.items():
+            if not flow.is_available(self.request.user):
+                continue
             is_configured = flow.is_configured(self.request.user, snapshot)
             flow_items.append({
                 'key': flow.key,
@@ -125,10 +167,21 @@ class FlowLandingView(LoginRequiredMixin, TemplateView):
                 'estimated_time': str(flow.estimated_time),
                 'creates': [str(c) for c in flow.creates],
                 'is_configured': is_configured,
+                'needs_plan': self._plan_needed(flow),
                 'is_curated': flow.key in curated_keys,
                 'setup_url': reverse('flow-detail', kwargs={'key': flow.key}),
                 'edit_url': flow.get_edit_url(self.request.user),
             })
+
+        rank = {key: index for index, key in enumerate(curated_order)}
+        flow_items.sort(key=lambda f: (f['is_configured'], rank.get(f['key'], len(rank))))    # (a stable sort)
+        for item in flow_items:
+            item['is_suggested'] = False
+        for item in [f for f in flow_items if not f['is_configured'] and f['is_curated']][:3]:
+            item['is_suggested'] = True
+
+        if any(f['category'] == 'family' for f in flow_items):
+            categories.append({'key': 'family', 'label': _('Family')})
 
         configured_count = sum(1 for f in flow_items if f['is_configured'])
         total_count = len(flow_items)
@@ -153,6 +206,7 @@ class FlowLandingView(LoginRequiredMixin, TemplateView):
             'initial_category': 'all',
             'initial_flow_key': flow_items[0]['key'] if flow_items else 'loan',
         })
+        telemetry.event(self.request.user, 'landing_viewed', configured=configured_count, total=total_count)
         return context
 
 
@@ -160,6 +214,7 @@ class FlowDetailView(FlowBaseView, View):
     template_name = 'flows/detail.html'
 
     def get(self, request, key):
+        telemetry.event(request.user, 'started', flow=self.flow.key)
         form = self.get_form()
         preview_data = self.get_preview_data(form)
         return render(
@@ -212,12 +267,14 @@ class FlowCommitView(FlowBaseView, View):
     def post(self, request, key):
         form = self.get_form(data=request.POST)
         if not form.is_valid():
+            telemetry.event(request.user, 'confirm_failed', flow=self.flow.key, kind='invalid',
+                            field_count=len(form.errors), first_field=next(iter(form.errors), ''))
             preview_data = self.get_preview_data(form)
             try:
                 preview = self.flow.preview(request.user, preview_data)
             except Exception:
                 preview = {'headline': 0, 'bullets': []}
-            return self.render_review(request, form, preview, status=200)
+            return self.render_review(request, form, preview, status=200, confirming=True)
 
         raw_key = request.POST.get('idempotency_key') or ''
         try:
@@ -229,18 +286,29 @@ class FlowCommitView(FlowBaseView, View):
             if form.cleaned_data.get('create_historical_entries'):
                 from .mixins import process_user_recurring_transactions
                 process_user_recurring_transactions(request.user, force=True)
-        except ValidationError as exc:
+            if self.flow.key == 'loan' and form.cleaned_data.get('loan_payout') == 'STAGES':
+                from ..pre_emi import PreEmiService
+                PreEmiService.post_due_for_user(request.user)        # (the months of interest that were already due)
+        except (ValidationError, RuntimeError) as exc:
+            # (a RuntimeError is a currency rate that could not be fetched)
+            if not isinstance(exc, ValidationError):
+                exc = ValidationError(_("This could not be saved right now because a currency rate could not be fetched. Please try again in a moment."))
+            telemetry.event(request.user, 'confirm_failed', flow=self.flow.key,
+                            kind='plan_limit' if isinstance(exc, PlanLimitError) else 'error')
             preview = self.flow.preview(request.user, form.cleaned_data)
-            preview['warnings'] = list(exc.messages)
-            return self.render_review(request, form, preview, status=200)
+            # Only a plan limit is a reason to offer the plans; any other problem is shown as the error it is
+            preview['warnings' if isinstance(exc, PlanLimitError) else 'errors'] = list(exc.messages)
+            return self.render_review(request, form, preview, status=200, confirming=True)
 
+        telemetry.event(request.user, 'completed', flow=self.flow.key)
         # Allow subsequent runs of the same flow in the same session.
         self.rotate_idempotency_key()
 
-        messages.success(request, f'{self.flow.label} created successfully.')
+        messages.success(request, _('%(label)s created successfully.') % {'label': self.flow.label})
+        success_url = self.flow.get_success_url(result)
         if request.headers.get('HX-Request', '').lower() == 'true':
             response = HttpResponse(status=204)
-            response['HX-Redirect'] = reverse('home')
+            response['HX-Redirect'] = success_url
             return response
-        return redirect('home')
+        return redirect(success_url)
 

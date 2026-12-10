@@ -12,6 +12,10 @@ site_dir: site
 not_in_nav: |
   screenshots/MANIFEST.md
 
+# (notes for whoever updates the screenshots; not part of the guide, so not in search or the sitemap)
+exclude_docs: |
+  screenshots/MANIFEST*.md
+
 validation:
   nav:
     omitted_files: ignore
@@ -100,7 +104,7 @@ nav:
   - Home: index.md
   - Philosophy: 00-philosophy.md
   - Getting Started: 01-getting-started/index.md
-  - TMR Flows:
+  - Guided Setup:
       - How Flows Work: 13-tmr-flows/index.md
       - Debt (Loan, Credit Card): 13-tmr-flows/debt.md
       - Income and Bills: 13-tmr-flows/income-and-bills.md
@@ -112,18 +116,20 @@ nav:
       - Accrued vs Invested View: 02-accounts/accrued-vs-invested.md
   - Transactions:
       - Adding Expenses: 03-transactions-expenses/index.md
+      - Quick Add from Your Phone: 03-transactions-expenses/quick-add.md
       - Importing a Statement: 03-transactions-expenses/importing.md
       - Adding Income: 04-transactions-income/index.md
       - Recurring & Subscriptions: 05-transactions-recurring/index.md
       - Transfers: 06-transfers/index.md
   - Budgets: 07-budgets/index.md
   - Loans: 08-loans/index.md
-  - Capital Events: 09-capital-events/index.md
+  - Big purchases: 09-capital-events/index.md
   - Calendar: 10-calendar/index.md
   - Analytics: 11-analytics-and-health/index.md
   - Savings Goals: 12-goals/index.md
   - Search and Filters: 14-filters-and-search/index.md
   - Insights: 18-insights/index.md
+  - Family Sharing: 24-family-sharing/index.md
   - Notifications: 16-notifications/index.md
   - Emails: 17-emails/index.md
   - Mobile App (iOS): 20-mobile-app/index.md

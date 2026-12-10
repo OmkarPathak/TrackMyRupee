@@ -8,6 +8,7 @@ from decimal import Decimal
 from django.urls import reverse
 from django.utils import timezone
 
+from expenses.budget_cycle import current_budget_month
 from expenses.filters.definitions import BUDGET_FILTERS
 from expenses.models import Category, Expense
 from expenses.tests.test_budget_api import Base, add_months
@@ -41,6 +42,29 @@ class BudgetFilterTests(Base):
         self.assertEqual([o['key'] for o in config['sort_options']], ['urgent', 'spent', 'limit', 'name'])
         self.assertTrue(BUDGET_FILTERS.calendar_months_only)
 
+    def test_a_period_the_budget_does_not_offer_is_not_shown_as_chosen(self):
+        """(?time_period=today in the address used to label the toolbar "Today" while the page showed the month)"""
+        for key in ('today', 'last_3_months', 'this_year', 'all', 'nonsense'):
+            response = self.page(time_period=key)
+            self.assertEqual(response.context['applied_state']['time_period'], 'this_month', key)
+            html = response.content.decode()
+            label = html.split('class="tmr-time-label">', 1)[1].split('</span>', 1)[0]
+            self.assertNotIn('Today', label, key)
+
+    def test_a_period_the_budget_offers_is_kept(self):
+        for key in ('this_month', 'last_month'):
+            self.assertEqual(self.page(time_period=key).context['applied_state']['time_period'], key)
+
+    def test_pages_without_a_short_list_keep_what_was_asked(self):
+        from django.test import RequestFactory
+        from expenses.filters.definitions import EXPENSE_FILTERS
+        from expenses.filters import apply_filter_config
+        from expenses.models import Expense
+        request = RequestFactory().get('/expenses/', {'time_period': 'today'})
+        request.user = self.user
+        _qs, state = apply_filter_config(Expense.objects.none(), request, EXPENSE_FILTERS)
+        self.assertEqual(state['time_period'], 'today')
+
     def test_time_period_picks_the_calendar_month(self):
         self.assertEqual(self.page().context['month_start'], CUR)
         self.assertEqual(self.page(time_period='this_month').context['month_start'], CUR)
@@ -58,7 +82,9 @@ class BudgetFilterTests(Base):
         profile.salary_date = 25
         profile.save()
         ctx = self.page(time_period='this_month').context
-        self.assertEqual(ctx['month_start'], CUR)
+        # "this month" is the person's current budget month: the salary cycle that names today's month (day 25 or
+        # later, that is next month's), whatever day the suite runs on
+        self.assertEqual(ctx['month_start'], current_budget_month(self.user, timezone.localdate()))
         self.assertFalse(ctx['applied_state']['cycle_active'])
 
     def test_unsupported_periods_fall_back_to_this_month(self):

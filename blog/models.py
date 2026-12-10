@@ -12,6 +12,8 @@ class BlogPost(models.Model):
     published_date = models.DateTimeField(auto_now_add=True)
     updated_date = models.DateTimeField(auto_now=True)
     keywords = models.CharField(max_length=1000, blank=True, help_text="Comma-separated keywords for SEO")
+    seo_title = models.CharField(max_length=70, blank=True, help_text="Title shown in search results (about 60 characters). Leave empty to use the post title.")
+    seo_description = models.CharField(max_length=170, blank=True, help_text="Description shown in search results (about 155 characters). Leave empty to use the summary.")
 
     class Meta:
         ordering = ['-published_date']
@@ -28,3 +30,11 @@ class BlogPost(models.Model):
     def read_time(self):
         word_count = len(self.content.split())
         return max(1, word_count // 200)
+
+    @property
+    def meta_title(self):
+        return self.seo_title or self.title
+
+    @property
+    def meta_description(self):
+        return self.seo_description or self.summary

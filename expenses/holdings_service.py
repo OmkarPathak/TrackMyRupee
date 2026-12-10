@@ -16,6 +16,7 @@ Rules:
 from __future__ import annotations
 
 import json
+import re
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 
@@ -44,6 +45,18 @@ class HoldingError(ValueError):
 
 def instrument_type_for(account) -> str:
     return INSTRUMENT_TYPES.get(account.account_type, 'OTHER')
+
+
+SCHEME_CODE = re.compile(r'[0-9]{1,12}')           # ASCII digits only (\d would also accept Devanagari or Arabic digits)
+
+
+def clean_scheme_code(value) -> str:
+    """The AMFI scheme code as typed ('' when none was given). Codes are plain numbers (101234); anything else is
+    refused here because the code is later put into a request URL to the NAV service."""
+    code = str(value or '').strip()
+    if code and not SCHEME_CODE.fullmatch(code):
+        raise HoldingError(_('A fund code is a number, for example 101234.'))
+    return code
 
 
 def _positive(value, label):
@@ -79,14 +92,24 @@ def derive_purchase(units=None, price=None, amount=None):
 
 def resolve_scheme_code(name, instrument_type):
     """AMFI scheme code for a fund name ('' if none). Only mutual funds are looked up: a stock's name must
-    never be matched to a fund."""
+    never be matched to a fund.
+
+    A name is matched only when it points to one scheme: the full name, or a part of a name that exactly one scheme has. A part
+    several schemes share ("UTI Nifty 50": direct or regular?) matches none, so the person picks from the search results instead
+    of the first of several being chosen for them."""
+    name = (name or '').strip()
     if instrument_type != 'MF' or not name:
         return ''
     from .models import AMFIScheme
 
-    match = AMFIScheme.objects.filter(scheme_name__icontains=name).first()
-    if match:
-        return match.scheme_code
+    exact = list(AMFIScheme.objects.filter(scheme_name__iexact=name)[:2])
+    if len(exact) == 1:
+        return exact[0].scheme_code
+    known = list(AMFIScheme.objects.filter(scheme_name__icontains=name)[:2])
+    if len(known) == 1:
+        return known[0].scheme_code
+    if known:
+        return ''                      # (several: not for the network to guess between either)
     try:
         import urllib.parse
 
@@ -94,9 +117,12 @@ def resolve_scheme_code(name, instrument_type):
         resp = requests.get(f"https://api.mfapi.in/mf/search?q={urllib.parse.quote(name)}",
                             headers={'User-Agent': 'TrackMyRupee/1.0'}, timeout=5)
         if resp.status_code == 200:
-            data = resp.json()
-            if data:
+            data = resp.json() or []
+            if len(data) == 1:
                 return str(data[0].get('schemeCode'))
+            same = [row for row in data if str(row.get('schemeName', '')).strip().lower() == name.lower()]
+            if len(same) == 1:
+                return str(same[0].get('schemeCode'))
     except Exception:
         pass
     return ''
@@ -284,10 +310,15 @@ def estimate_purchase_terms(scheme_code, scheme_name, order_date, amount, before
     a = a.quantize(D2)
     category = nav_rules.fund_category(scheme_name)
     holidays = nav_rules.load_holidays(order_date - timedelta(days=15), order_date + timedelta(days=20))
-    target = nav_rules.applicable_nav_date(order_date, before_cutoff=before_cutoff, category=category,
-                                           holidays=holidays)
+    how, target = nav_rules.nav_target(order_date, before_cutoff=before_cutoff, category=category, holidays=holidays)
     duty = nav_rules.stamp_duty(a)
-    hit = nav_provider.nav_on_or_after(scheme_code, target, fetch=fetch)
+    if how == nav_rules.BEFORE:
+        # a liquid fund looks back: the last NAV it published before the day, which needs no list of holidays
+        hit = nav_provider.nav_before(scheme_code, target, fetch=fetch,
+                                      skip=lambda day: not nav_rules.is_business_day(day, holidays))
+        target = nav_rules.applicable_nav_date(order_date, before_cutoff=before_cutoff, category=category, holidays=holidays)
+    else:
+        hit = nav_provider.nav_on_or_after(scheme_code, target, fetch=fetch)
     if hit is None:
         return {'status': 'PENDING', 'units': None, 'price': None, 'nav_date': target, 'stamp_duty': duty,
                 'amount': a, 'before_cutoff': before_cutoff}
@@ -412,7 +443,7 @@ def create_holding(account, *, name, units=None, price=None, amount=None, date=N
     if account.account_type not in holdings_codes():
         raise HoldingError(_('Holdings can only be added to Mutual Fund, Demat, ETF, SGB, ULIP or Gold accounts.'))
     instrument_type = instrument_type_for(account)
-    scheme_code = (scheme_code or '').strip() or resolve_scheme_code(name, instrument_type)
+    scheme_code = clean_scheme_code(scheme_code) or resolve_scheme_code(name, instrument_type)
     purchase_date = _check_date(date)
     if estimate is None and wants_estimate(units, price, amount):
         estimate = estimate_purchase_terms(scheme_code, name, purchase_date, amount, before_cutoff)
@@ -467,7 +498,7 @@ def parse_allocations(raw, *, user, to_account, from_currency, transfer_amount, 
         elif not (item.get('name') or '').strip():
             raise HoldingError(_('Choose a fund or enter the name of a new one.'))
         name = holding.instrument_name if holding else (item.get('name') or '').strip()
-        scheme_code = holding.scheme_code if holding else (item.get('scheme_code') or '').strip()
+        scheme_code = holding.scheme_code if holding else clean_scheme_code(item.get('scheme_code'))
         before = item.get('cutoff') != 'after'
         row = {'holding': holding, 'name': name, 'scheme_code': scheme_code, 'isin': (item.get('isin') or '').strip(),
                'units': None, 'estimate': None}
@@ -527,7 +558,7 @@ def create_empty_holding(account, *, name, scheme_code='', isin=''):
         raise HoldingError(_('Holdings can only be added to Mutual Fund, Demat, ETF, SGB, ULIP or Gold accounts.'))
     return Holding.objects.create(
         account=account, instrument_name=name[:255], instrument_type=instrument_type_for(account),
-        units=Decimal('0'), avg_cost=None, currency=account.currency, scheme_code=(scheme_code or '').strip() or None,
+        units=Decimal('0'), avg_cost=None, currency=account.currency, scheme_code=clean_scheme_code(scheme_code) or None,
         isin=(isin or '').strip() or None, is_active=True,
     )
 
@@ -561,7 +592,7 @@ def parse_fund_splits(raw, *, user, from_account, to_account, amount, recurring=
         if part is None:
             raise HoldingError(_('Enter an amount for every fund.'))
         part = part.quantize(D2)
-        holding, name, code = None, (item.get('name') or '').strip(), (item.get('scheme_code') or '').strip()
+        holding, name, code = None, (item.get('name') or '').strip(), clean_scheme_code(item.get('scheme_code'))
         if item.get('holding_id') not in (None, '', 'new'):
             try:
                 holding = Holding.objects.get(pk=int(item['holding_id']), account=to_account, is_active=True)

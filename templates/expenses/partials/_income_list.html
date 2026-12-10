@@ -23,11 +23,12 @@
 
     <!-- Desktop Header -->
     <div class="card-header bg-transparent d-none d-md-block pt-1 pb-3">
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
             <div>
                 <h1 class="h2 mb-0 fw-bold d-flex align-items-center gap-3 mb-1">
                     <span class="h3 mb-0">{% trans "Income" %}</span>
                 </h1>
+                <p class="text-muted small mb-1 d-none d-md-block">{% trans "Your salary and any other money coming in." %}</p>
                 <p class="text-muted small mb-0 fw-medium">
                     <span class="fw-bold text-primary">{{ filtered_count|translate_digits }}</span> {% trans "records" %} &middot; 
                     <span class="fw-bold text-primary">{{ user.profile.currency }}{{ filtered_amount|compact_amount:user.profile.currency|translate_digits }}</span> {% trans "received" %}
@@ -50,9 +51,9 @@
     {% if INSIGHTS_ON %}<div hx-get="{% url 'insights-panel' %}?surface=module&modules=income&strip=1" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}
 
     <!-- Summary & Sparkline Widget -->
-    <div class="row g-2 mb-3">
+    <div class="row g-2 mb-3 tmr-income-summary">
         <!-- Summary Cards -->
-        <div class="col-7 col-md-8">
+        <div class="col-12 col-md-8">
             <div class="card border-0 shadow-sm rounded-4 p-2 p-md-3 bg-body h-100">
                 <div class="row text-center text-md-start align-items-center h-100 g-0">
                     <div class="col-4 border-end">
@@ -78,7 +79,7 @@
         </div>
         
         <!-- Sparkline Card -->
-        <div class="col-5 col-md-4">
+        <div class="d-none d-md-block col-md-4">
             <div class="card border-0 shadow-sm rounded-4 p-2 p-md-3 bg-body h-100 d-flex flex-column justify-content-between">
                 <div class="d-flex justify-content-between align-items-center mb-1">
                     <div class="text-muted text-uppercase fw-semibold" style="font-size: 0.65rem;">{% trans "Trend" %}</div>
@@ -161,7 +162,8 @@
                                     <td>
                                         <span class="badge-soft badge-soft-success">{{ income.source_type }}</span>
                                     </td>
-                                    <td title="{{ income.description|default:'' }}">{{ income.description|default:"-" }}</td>
+                                    <td title="{{ income.description|default:'' }}">{{ income.description|default:"-" }}
+                                        {% if income.refund_for_capital_event_id %}<div class="small text-muted tmr-ic" title="{% trans 'Pays back a big purchase: reduces it instead of counting as income' %}"><i class="bi bi-arrow-return-left"></i>{% trans "Pays back" %}: {{ income.refund_for_capital_event.report_category }}</div>{% endif %}{% if income.refund_for_expense_id %}<div class="small text-muted tmr-ic" title="{% trans 'Pays back an expense: reduces its cost instead of counting as income' %}"><i class="bi bi-arrow-return-left"></i>{% trans "Pays back" %}: {{ income.refund_for_expense.description|truncatechars:40 }}</div>{% endif %}</td>
                                     <td title="{{ income.account.name|default:'' }}">{{ income.account.name|default:"-" }}</td>
                                     <td class="text-end fw-bold tmr-amount text-success">
                                         +{{ user.profile.currency}}{{ income.base_amount|compact_amount:user.profile.currency|translate_digits }}
@@ -195,6 +197,7 @@
                                                         <span>{% trans "Edit" %}</span>
                                                     </button>
                                                 </li>
+                                                {% include 'components/make_recurring_item.html' with kind='income' pk=income.uuid %}
                                                 <li>
                                                     <button type="button" class="dropdown-item d-flex align-items-center gap-2 py-2 text-danger delete-btn"
                                                             data-bs-toggle="modal" data-bs-target="#deleteModal"
@@ -228,7 +231,7 @@
                     </div>
                     <!-- Day's Incomes -->
                     {% for income in group.list %}
-                    <div class="card expense-card rounded-4 position-relative mb-2" style="border: 1px solid rgba(0,0,0,0.07) !important;">
+                    <div class="tmr-edge card expense-card rounded-4 position-relative mb-2">
                         <div class="card-body p-3">
                             <div class="mobile-card-inner">
                                 <!-- Left-Mid: Icon -->
@@ -241,6 +244,7 @@
                                     <p class="text-muted small mb-0 mt-1 text-truncate" style="font-size: 0.78rem;" title="{{ income.source }}{% if income.account %} · {{ income.account.name }}{% endif %}">
                                         {{ income.source }}{% if income.account %} &middot; {{ income.account.name }}{% endif %}
                                     </p>
+                                    {% if income.refund_for_capital_event_id %}<p class="text-muted small mb-0 tmr-ic" style="font-size: 0.72rem; min-width: 0;"><i class="bi bi-arrow-return-left"></i><span class="text-truncate">{% trans "Pays back" %}: {{ income.refund_for_capital_event.report_category }}</span></p>{% endif %}{% if income.refund_for_expense_id %}<p class="text-muted small mb-0 tmr-ic" style="font-size: 0.72rem; min-width: 0;"><i class="bi bi-arrow-return-left"></i><span class="text-truncate">{% trans "Pays back" %}: {{ income.refund_for_expense.description }}</span></p>{% endif %}
                                 </div>
                                 <!-- Right: Amount -->
                                 <div class="flex-shrink-0 text-end">
@@ -271,6 +275,7 @@
                                                 <i class="bi bi-pencil-square me-2 text-primary"></i>{% trans "Edit" %}
                                             </button>
                                         </li>
+                                        {% include 'components/make_recurring_item.html' with kind='income' pk=income.uuid %}
                                         <li>
                                             <button type="button" class="dropdown-item py-2 text-danger" 
                                                     data-bs-toggle="modal" data-bs-target="#deleteModal" 

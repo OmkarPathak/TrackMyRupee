@@ -6,18 +6,19 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from ..models import Account, PhysicalAsset, RecurringTransaction
+from ..forms import MoneyInput
 from ..services_recurring import RecurringService
-from .base import CreateStep, Flow, FlowSnapshot, FlowWizardStep
+from .base import CreateStep, Flow, FlowSnapshot, FlowWizardStep, UniqueAccountNameMixin, default_funding_account
 from .registry import register_flow
 
 
-class InsuranceFlowForm(forms.Form):
+class InsuranceFlowForm(UniqueAccountNameMixin, forms.Form):
     name = forms.CharField(widget=forms.TextInput(attrs={'class': 'form-control'}), help_text=_('Policy or plan name.'))
     policy_type = forms.ChoiceField(choices=PhysicalAsset.POLICY_TYPE_SHORT_CHOICES, initial='PROTECTION', required=False, widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('Term and health cover is a cost, not an asset. Choose Savings / endowment only if the policy pays back on maturity: its premiums then count as its value.'))
-    premium_amount = forms.DecimalField(min_value=Decimal('0.01'), max_digits=15, decimal_places=2, widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}), help_text=_('Amount of each premium payment.'))
+    premium_amount = forms.DecimalField(min_value=Decimal('0.01'), max_digits=15, decimal_places=2, widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}), help_text=_('Amount of each premium payment.'))
     premium_frequency = forms.ChoiceField(choices=PhysicalAsset.PREMIUM_FREQUENCY_CHOICES, initial='ANNUAL', widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('How often the premium is paid.'))
     policy_number = forms.CharField(required=False, widget=forms.TextInput(attrs={'class': 'form-control'}), help_text=_('Optional policy reference number.'))
-    sum_assured = forms.DecimalField(required=False, min_value=Decimal('0.00'), max_digits=15, decimal_places=2, widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}), help_text=_('Optional coverage / sum assured amount.'))
+    sum_assured = forms.DecimalField(required=False, min_value=Decimal('0.00'), max_digits=15, decimal_places=2, widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}), help_text=_('Optional coverage / sum assured amount.'))
     premium_payment_account = forms.ModelChoiceField(queryset=Account.objects.none(), widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('Account used to pay premiums.'))
     start_date = forms.DateField(widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}), help_text=_('Date the policy tracking starts.'))
     create_historical_entries = forms.BooleanField(required=False, initial=False, widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}), help_text=_('If start date is in the past, create past due entries immediately.'))
@@ -28,7 +29,8 @@ class InsuranceFlowForm(forms.Form):
         if user:
             accounts = Account.objects.filter(user=user, is_active=True).order_by('name')
             self.fields['premium_payment_account'].queryset = accounts
-            self.fields['premium_payment_account'].initial = accounts.filter(name='Cash').first() or accounts.first()
+            if not self.is_bound:           # (a POST does not need the starting value)
+                self.fields['premium_payment_account'].initial = default_funding_account(accounts)
             if not accounts.exists():
                 self.fields['premium_payment_account'].help_text = _('No active accounts found. <a href="/accounts/add/" target="_blank" class="fw-semibold text-decoration-underline">Add an account</a>.')
 

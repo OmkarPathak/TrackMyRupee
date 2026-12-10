@@ -1,18 +1,46 @@
-title: Investment Holdings and Mutual Fund Portfolio
-description: Learn how TrackMyRupee calculates holdings value, cost basis, and uninvested cash without double-counting transferred SIP funds.
-keywords: TrackMyRupee holdings, mutual fund valuation, SIP transfer, uninvested cash, cost basis, net worth
+title: Investments, Holdings and Mutual Fund Portfolio
+description: See all your investments on one page (market holdings, deposits, schemes and SIPs) and learn how TrackMyRupee calculates their value, cost basis and uninvested cash without double-counting transferred SIP funds.
+keywords: TrackMyRupee investments, holdings, mutual fund valuation, FD, PPF, SIP, uninvested cash, cost basis, net worth
 
-# Investment Holdings and Mutual Fund Portfolio
+# Investments, Holdings and Mutual Fund Portfolio
 
-Track your mutual funds, stocks, and asset valuations in real time with automated NAV synchronization, SIP transfer tracking, and precise portfolio calculations.
+See everything you have invested on one page: market holdings, deposits, schemes and SIPs. Track your mutual funds, stocks, and asset valuations in real time with automated NAV synchronization, SIP transfer tracking, and precise portfolio calculations.
 
 ---
 
 ## 1. Overview and Navigation
 
-Access your portfolio via **Sidebar → Net Worth → Holdings** on desktop or via **More → Holdings** on mobile (URL: `/holdings/`).
+Open your investments via **Sidebar → Net Worth → Investments** on desktop or via **More → Investments** on mobile (URL: `/holdings/`). This page used to be called Holdings.
 
-The Holdings page provides a consolidated dashboard of all active investments across your Mutual Fund, Demat, ETF, SGB, ULIP and Gold accounts. These are the accounts valued from their holdings, so they are the only ones that accept a holding. NPS, PPF, EPF and fixed or recurring deposits are valued from their own balance and interest, and holdings on them would never count in net worth.
+### What the page shows
+
+- **Four summary figures** at the top: **Current value** (and how many investments it covers), **Invested** (what you put in), **Gain** (current value against what you put in, with its percentage) and **Monthly SIPs** (how much your SIPs add up to in a month, with every frequency counted as monthly). The gain appears once a value is recorded for something you hold. On a phone the four figures are compact tiles, two to a row.
+- **Where it is**: a bar and a list showing how your assets divide between the account-type groups (Cash & Bank, Investments, Fixed-Income and so on), each with its amount and share. Loans and cards are not part of it.
+- **Coming up**: the next deposits and schemes to mature and the SIPs due in the next 30 days, soonest first. It is left out when there is nothing to show.
+- **Print report**: opens the printable summary report, which uses the same figures as this page and as your net worth.
+
+The figures on this page, the summary report and your net worth come from the same calculation, so they cannot disagree.
+
+![The Investments page](img/investments-desktop.webp){ loading=lazy }
+
+### Filtering by type
+
+Under the title, **Filter → Investment type** narrows the page to the kinds of investment you choose, for example only mutual funds, or only fixed and recurring deposits. Only the kinds you hold are offered. The figures at the top, **Where it is**, **Coming up**, the cash section and all four tabs follow the filter, and it is kept in the address, so a filtered view can be shared. **Clear all** brings everything back, and the tab you were on stays open.
+
+### The tabs
+
+- **Market**: your mutual funds, stocks and other holdings, with units, average cost, current value and gain, and the actions to buy, sell, rename or refresh a price (see the sections below). These are the accounts valued from their holdings (Mutual Fund, Demat, ETF, SGB, ULIP and Gold), so they are the only ones that accept a holding.
+- **Deposits**: your fixed and recurring deposits with their type, interest rate, maturity date, what you put in, and what they are worth today with the gain.
+- **Schemes**: PPF, EPF, VPF, NPS, Sukanya Samriddhi, Post Office schemes and similar, with the rate and maturity where you have set them, what you put in where it is known, and the balance. NPS, PPF, EPF and deposits are valued from their own balance and interest, and holdings on them would never count in net worth.
+- **SIPs**: every recurring transfer into an investment account, with the funds it buys, its account, how often it runs, its next date and its amount. A weekly or other non-monthly SIP also shows what it comes to in a month.
+
+![The Deposits tab](img/investments-deposits-desktop.webp){ loading=lazy }
+
+![The SIPs tab](img/investments-sips-desktop.webp){ loading=lazy }
+
+The tab you open is kept in the address (for example `/holdings/#deposits`), so a refresh or a shared link comes back to it. Each deposit, scheme and SIP opens its account.
+
+The top of the **Market**, **Deposits** and **Schemes** tabs shows the tab's totals: what you **invested**, what it is **worth now**, and the **gain** with its percentage. They follow the filter. If a deposit has no starting amount recorded, it counts in the value but not in what you invested or the gain, and a note says so. The **SIPs** tab shows what your SIPs come to **every month** and how many schedules there are.
 
 ---
 
@@ -79,7 +107,7 @@ A **Systematic Investment Plan (SIP)** involves transferring a fixed amount regu
 9. Click **Save Subscription**.
 
 !!! info "How SIP transfers affect your balance"
-  On each scheduled date, TrackMyRupee automatically logs an Internal Transfer. Money leaves your bank account and enters your Mutual Fund account as ledger cash. Net worth does not change because the money is still in your own accounts. Once you log the resulting holding, that invested portion is counted through the holding value instead of separate cash. Any amount not yet allocated to a logged holding continues to appear as pending uninvested cash.
+  On each scheduled date, TrackMyRupee automatically logs a transfer (the same as **Move Money**). Money leaves your bank account and enters your Mutual Fund account as ledger cash. Net worth does not change because the money is still in your own accounts. Once you log the resulting holding, that invested portion is counted through the holding value instead of separate cash. Any amount not yet allocated to a logged holding continues to appear as pending uninvested cash.
 
 ---
 
@@ -140,14 +168,14 @@ Then **0.005% stamp duty** is taken off the amount and the rest is divided by th
 Open the holding and click **Sell**. Enter the date and any two of **Units** sold, **Price / unit** and the **Amount** you received; the third is filled in. You cannot sell more units than you held on that date.
 
 - **The money stays in the account as cash.** It shows up as **Uninvested cash** on the account page and on the Holdings page, ready to be transferred out or reinvested. Move it to your bank with a normal [transfer](../06-transfers/index.md).
-- **The profit or loss is recorded for you.** The average cost of the units you sold is taken off what you received. A profit is added to the account as **Investment Returns** income, and a loss as a capital event, both on the date of the sale, so your net worth keeps the gain after the units are gone. A sale at your average cost records nothing.
+- **The profit or loss is recorded for you.** The average cost of the units you sold is taken off what you received. A profit is added to the account as **Investment Returns** income, and a loss as a big purchase, both on the date of the sale, so your net worth keeps the gain after the units are gone. A sale at your average cost records nothing.
 - The units and average cost of what is left are worked out again. Selling every unit closes the holding and removes it from the list.
 - Editing or deleting a sale updates or removes its profit or loss entry. Changing an earlier purchase's price also changes the profit of the sales after it.
 - Exit loads, brokerage and tax are not calculated: enter the amount you actually received.
 
 ### Cash in an Investment Account
 
-The page of an investment account shows **Invested in holdings** (what its holdings cost) and **Uninvested cash** (the money in the account that no holding accounts for: a transfer you have not allocated yet, or the proceeds of a sale). The Holdings page adds the same cash for all your investment accounts under **Cash in your investment accounts**, so portfolio value plus cash matches what these accounts add to your net worth.
+The page of an investment account shows **Invested in holdings** (what its holdings cost) and **Uninvested cash** (the money in the account that no holding accounts for: a transfer you have not allocated yet, or the proceeds of a sale). The Investments page adds the same cash for all your investment accounts under **Cash in your investment accounts**, so portfolio value plus cash matches what these accounts add to your net worth.
 
 If the holdings cost **more** than the money recorded in the account, you will see a warning that a transfer into it may be missing: record that transfer so the account is not understated.
 
@@ -155,8 +183,8 @@ If the holdings cost **more** than the money recorded in the account, you will s
 
 ## 5. Responsive Interface Features
 
-- **Desktop view**: Full multi-column table displaying Fund Name, Account, Units, Average Cost, Current Valuation, NAV, and action buttons.
-- **Mobile view**: Single-card list with touch-friendly controls. Long scheme names such as "Parag Parikh Liquid Fund - Direct Plan - Growth" wrap onto multiple lines without clipping. Tap the three-dot menu on any holding row to Refresh NAV (fund holdings), Update value (holdings priced by hand) or Delete Holding.
+- **Desktop view**: Full multi-column table displaying Fund Name, Account, Units, Average Cost, Current Valuation, NAV, and action buttons. The Deposits, Schemes and SIPs tabs are tables too.
+- **Mobile view**: Compact summary tiles, then single-card lists (the Deposits, Schemes and SIPs tabs are lists of rows) with touch-friendly controls. Long scheme names such as "Parag Parikh Liquid Fund - Direct Plan - Growth" wrap onto multiple lines without clipping. Tap the three-dot menu on any holding row to Refresh NAV (fund holdings), Update value (holdings priced by hand) or Delete Holding.
 
 ---
 

@@ -1,0 +1,27 @@
+{% load i18n digit_filters currency_filters expense_extras bento_tags %}
+{# The Net Worth card's figures and sparkline (the card itself, with its title and lock, is in home.html). #}
+{# Rendered inline when the figures are already known, else fetched after the page paints (dashboard-networth). #}
+<div class="bento-metric-value text-body-emphasis">
+    {{ nw.net_worth|compact_money:currency_symbol|translate_digits }}
+</div>
+<div class="bento-metric-delta">
+    {% trans "this month" as this_month %}{% bento_delta nw.net_worth_moved nw.net_worth_moved_percent this_month currency_symbol 'up' %}
+</div>
+<div class="bento-available-cash" id="nw-available-cash"
+     title="{% trans 'Money in your cash and bank accounts that you can spend today. Deposits, investments and accounts you set aside are not counted.' %}">
+    <span class="d-none d-sm-inline">{% trans "Available cash" %}</span><span class="d-sm-none">{% trans "Cash" %}</span> <strong class="text-body">{% if nw.available_cash < 0 %}&minus;{% endif %}{{ currency_symbol }}{{ nw.available_cash|abs_val|ind_comma:currency_symbol|translate_digits }}</strong>
+</div>
+{% if nw.net_worth_trend %}
+<div class="bento-sparkline-wrap">
+    <canvas id="bentoNwSparkline"></canvas>
+    <div id="bento-nw-tooltip" class="custom-chart-tooltip shadow-sm"></div>
+</div>
+{{ nw.net_worth_trend|json_script:"net-worth-trend" }}
+{{ nw.net_worth_labels|json_script:"net-worth-labels" }}
+<script>
+(function () {
+    function draw() { window.tmrDash.netWorthSparkline(); }
+    if (window.tmrDash) draw(); else document.addEventListener('tmr:dashboard-ready', draw, { once: true });
+})();
+</script>
+{% endif %}

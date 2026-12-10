@@ -1,14 +1,14 @@
 {% extends 'base.html' %}
-{% load static currency_filters i18n digit_filters expense_extras humanize filter_tags %}
+{% load static currency_filters i18n digit_filters expense_extras humanize filter_tags bento_tags %}{% load help_tags %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=2.5">
+    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=2.8">
     <script src="{% static 'js/tmr_filter.js' %}?v=2.1" defer></script>
     {% if show_tutorial %}
     {# Product tour assets only ship when the tour will actually start (new users / ?tour=true). #}
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.css" />
     <script defer src="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.js.iife.js"></script>
-    <script defer src="{% static 'js/tutorial.js' %}?v=1.1"></script>
+    <script defer src="{% static 'js/tutorial.js' %}?v=2.0"></script>
     {% endif %}
     <script>
         window.tutorialCompleteUrl = "{% url 'complete-tutorial' %}";
@@ -64,7 +64,7 @@
 
     /* ── Asset Allocation Chart Color Palette ─────────────────
        Curated palette that works on both light and dark themes.
-       Anchored to the app's Forest-Green primary (#1D9E75).
+       Anchored to the app's Forest-Green primary (#0F7657).
     ─────────────────────────────────────────────────────────── */
     :root,
     [data-bs-theme="dark"] {
@@ -312,6 +312,21 @@
         font-weight: 500;
         color: var(--bs-secondary-color, #6c757d);
     }
+    /* One short line under the change figure, never two: the cards must stay as short as before it was added */
+    .bento-available-cash {
+        font-size: 0.74rem;
+        font-weight: 500;
+        line-height: 1.2;
+        color: var(--bs-secondary-color, #6c757d);
+        margin-bottom: 0.3rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .bento-available-cash strong {
+        font-weight: 700;
+        color: var(--bs-body-color);
+    }
     .bento-sparkline-wrap {
         height: 48px;
         margin: auto -1rem -0px;
@@ -322,8 +337,13 @@
     .bento-sparkline-wrap canvas {
         display: block;
     }
+    /* The Net Worth chart gives up the height of the Available cash line above it, so the card (and the row it shares) is as
+       short as the others were before that line was added */
+    #bento-card-networth .bento-sparkline-wrap {
+        height: 29px;
+    }
     /* Semantic value color variables */
-    .bento-metric-value.income { color: var(--bento-income-color, #1D9E75); }
+    .bento-metric-value.income { color: var(--bento-income-color, #0F7657); }
     .bento-metric-value.spent { color: var(--bento-spent-color, #E05C45); }
     .bento-metric-value.invested { color: var(--bento-invested-color, #378ADD); }
 
@@ -622,17 +642,17 @@
             transition: all 0.15s ease;
         }
         .onboarding-item-done {
-            background-color: rgba(29, 158, 117, 0.05) !important;
-            border: 1px solid rgba(29, 158, 117, 0.14) !important;
+            background-color: rgba(15, 118, 87, 0.05) !important;
+            border: 1px solid rgba(15, 118, 87, 0.14) !important;
             color: #6c757d !important;
         }
         .onboarding-item-pending {
             background-color: var(--color-surface, var(--bs-card-bg, #ffffff)) !important;
-            border: 1px solid rgba(29, 158, 117, 0.25) !important;
+            border: 1px solid rgba(15, 118, 87, 0.25) !important;
             box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03) !important;
         }
         .onboarding-item-pending:active {
-            background-color: rgba(29, 158, 117, 0.08) !important;
+            background-color: rgba(15, 118, 87, 0.08) !important;
             transform: scale(0.98);
         }
         .onboarding-item .item-icon {
@@ -681,11 +701,11 @@
                 {% trans "Your setup is" %} {{ onboarding_checklist_completed_count }} {% trans "of 6 complete" %}
             </div>
             <div style="height: 5px; width: 100px; background-color: rgba(0,0,0,0.1); border-radius: 999px; overflow: hidden;">
-                <div style="height: 100%; width: {% widthratio onboarding_checklist_completed_count 6 100 %}%; min-width: 4px; background-color: #1D9E75; border-radius: 999px;"></div>
+                <div style="height: 100%; width: {% widthratio onboarding_checklist_completed_count 6 100 %}%; min-width: 4px; background-color: #0F7657; border-radius: 999px;"></div>
             </div>
         </div>
         <div class="d-flex align-items-center gap-3">
-            <a href="https://docs.trackmyrupee.com" target="_blank" class="text-primary text-decoration-none fw-bold small">
+            <a href="{% docs_url '' 'home' %}" target="_blank" rel="noopener" data-docs-path="" data-docs-src="home" class="text-primary text-decoration-none fw-bold small">
                 {% trans "Read complete guide" %} &rarr;
             </a>
             <button type="button" class="btn btn-sm btn-link text-muted text-decoration-none p-0 border-0 small" onclick="dismissOnboardingChecklist()">
@@ -706,7 +726,7 @@
             </button>
         </div>
         <div class="mt-2" style="height: 5px; width: 100%; background-color: rgba(0,0,0,0.06); border-radius: 999px; overflow: hidden;">
-            <div style="height: 100%; width: {% widthratio onboarding_checklist_completed_count 6 100 %}%; min-width: 6px; background-color: var(--color-primary, #1D9E75); border-radius: 999px;"></div>
+            <div style="height: 100%; width: {% widthratio onboarding_checklist_completed_count 6 100 %}%; min-width: 6px; background-color: var(--color-primary, #0F7657); border-radius: 999px;"></div>
         </div>
     </div>
 
@@ -729,7 +749,7 @@
 
     <!-- Mobile Footer: Read guide -->
     <div class="d-md-none mt-2 pt-2 text-center" style="border-top: 1px solid var(--border-color, rgba(26,26,24,0.06));">
-        <a href="https://docs.trackmyrupee.com" target="_blank" class="text-primary text-decoration-none fw-semibold" style="font-size: 0.8rem;">
+        <a href="{% docs_url '' 'home' %}" target="_blank" rel="noopener" data-docs-path="" data-docs-src="home" class="text-primary text-decoration-none fw-semibold" style="font-size: 0.8rem;">
             {% trans "Read complete guide" %} &rarr;
         </a>
     </div>
@@ -770,7 +790,7 @@
         </div>
     </div>
     <div class="d-flex gap-2">
-        <a href="https://docs.trackmyrupee.com" target="_blank" class="btn btn-sm btn-success rounded-pill px-3 fw-bold">{% trans "View full tutorial" %} &rarr;</a>
+        <a href="{% docs_url '' 'home' %}" target="_blank" rel="noopener" data-docs-path="" data-docs-src="home" class="btn btn-sm btn-success rounded-pill px-3 fw-bold">{% trans "View full tutorial" %} &rarr;</a>
         <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="dismissOnboardingSuccess()">{% trans "Got it" %}</button>
     </div>
 </div>
@@ -840,17 +860,7 @@
 
         <!-- Header Action Buttons (Desktop only) -->
         <div class="dashboard-header-actions d-none d-md-flex align-items-center">
-            <button class="btn btn-sm btn-link text-primary dashboard-action-btn d-inline-flex align-items-center justify-content-center p-1" 
-                    type="button" 
-                    data-bs-toggle="collapse" 
-                    data-bs-target="#collapseInsights" 
-                    aria-expanded="false" 
-                    aria-controls="collapseInsights"
-                    title="{% trans 'Financial Intelligence' %}"
-                    aria-label="{% trans 'Financial Intelligence' %}">
-                <i class="bi bi-stars"></i>
-            </button>
-            <button class="btn btn-sm btn-link text-muted dashboard-action-btn d-inline-flex align-items-center justify-content-center p-1" 
+            <button type="button" class="tmr-toolbar-btn dashboard-info-btn" 
                     data-bs-toggle="modal" 
                     data-bs-target="#savingsMethodModal" 
                     title="{% trans 'How it works' %}"
@@ -863,7 +873,7 @@
     <div class="tmr-chip-row dashboard-chip-row" id="tmr-chip-row-dashboard"></div>
 </div>
 
-<!-- Secondary Row: Salary cycle (left) & Mobile Action Buttons (right) -->
+<!-- Secondary Row: Salary cycle (phones and narrow screens) -->
 <div class="mb-1 fade-in dashboard-sub-row d-flex d-xl-none align-items-center justify-content-between">
     <div class="salary-cycle-subtle text-muted">
         <span>
@@ -871,378 +881,20 @@
             <a href="{% url 'profile-settings' %}" class="d-inline-flex align-items-center justify-content-center p-1 text-muted text-decoration-none" style="min-width: 24px; min-height: 24px;" aria-label="{% trans 'Edit salary cycle in profile settings' %}" title="{% trans 'Edit salary cycle' %}"><i class="bi bi-pencil"></i></a>
         </span>
     </div>
-
-    <!-- Mobile Action Buttons (Spark and Info on same row as salary day) -->
-    <div class="dashboard-header-actions d-flex d-md-none align-items-center gap-1 ms-auto">
-        <button class="btn btn-sm btn-link text-primary dashboard-action-btn d-inline-flex align-items-center justify-content-center p-1" 
-                type="button" 
-                data-bs-toggle="collapse" 
-                data-bs-target="#collapseInsights" 
-                aria-expanded="false" 
-                aria-controls="collapseInsights"
-                title="{% trans 'Financial Intelligence' %}"
-                aria-label="{% trans 'Financial Intelligence' %}">
-            <i class="bi bi-stars"></i>
-        </button>
-        <button class="btn btn-sm btn-link text-muted dashboard-action-btn d-inline-flex align-items-center justify-content-center p-1" 
-                data-bs-toggle="modal" 
-                data-bs-target="#savingsMethodModal" 
-                title="{% trans 'How it works' %}"
-                aria-label="{% trans 'How it works' %}">
-            <i class="bi bi-info-circle"></i>
-        </button>
-    </div>
 </div>
 
-{% if user.username != 'demo' %}
+{% if show_reminder_card %}
 {% include 'components/reminder_optin.html' with variant='card' %}
-<!-- PWA Promotion Card (Mobile Only, Non-Standalone) -->
-<div id="pwa-promo-card" class="card shadow-sm border-0 rounded-4 mb-2 mt-4 overflow-hidden nw-animate-in d-md-none" style="display: none !important; background: linear-gradient(135deg, rgba(29, 158, 117, 0.1), rgba(29, 158, 117, 0.05)); border: 1px solid rgba(29, 158, 117, 0.2) !important;">
-    <div class="card-body p-3 d-flex align-items-center gap-3 position-relative" style="padding-right: 2.75rem !important;">
-        <button type="button" class="btn-close position-absolute top-0 end-0 m-2" style="font-size: 0.75rem; min-width: 28px; min-height: 28px;" onclick="dismissPwaPromo()" aria-label="{% trans "Close" %}"></button>
-        <div class="rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center flex-shrink-0" style="width: 48px; height: 48px;">
-            <i class="bi bi-bell-fill fs-4"></i>
-        </div>
-        <div class="flex-grow-1">
-            <div class="fw-bold mb-1 fs-6">{% trans "Never Miss an Expense!" %}</div>
-            <p class="text-muted small mb-0">{% trans "Install the app to get daily reminders to add your spends." %}</p>
-        </div>
-        <button class="btn btn-primary btn-sm rounded-pill px-3 fw-bold flex-shrink-0" onclick="document.getElementById('installAppBtn').click()">
-            {% trans "Install" %}
-        </button>
-    </div>
-</div>
-
-<script>
-    function dismissPwaPromo() {
-        const pwaPromo = document.getElementById('pwa-promo-card');
-        if (pwaPromo) pwaPromo.style.setProperty('display', 'none', 'important');
-        // Hide it for 7 days
-        const expiry = new Date().getTime() + (7 * 24 * 60 * 60 * 1000);
-        localStorage.setItem('pwa_promo_dismissed_until', expiry);
-    }
-
-    document.addEventListener('DOMContentLoaded', function() {
-        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
-        const pwaPromo = document.getElementById('pwa-promo-card');
-        const dismissedUntil = localStorage.getItem('pwa_promo_dismissed_until');
-        const isDismissed = dismissedUntil && new Date().getTime() < parseInt(dismissedUntil);
-
-        const isMobile = window.innerWidth < 768;
-
-        if (!isStandalone && pwaPromo && !isDismissed && isMobile) {
-            pwaPromo.style.setProperty('display', 'block', 'important');
-        }
-    });
-</script>
 {% endif %}
 
-<!-- FINANCIAL INTELLIGENCE HUB -->
-
-
-
-<div class="accordion mb-0" id="insightsAccordion">
-    <div class="accordion-item border-0 rounded-4 overflow-hidden">
-        <h2 class="accordion-header d-none" id="headingInsights">
-            <button class="accordion-button collapsed px-4 py-2 fw-bold bg-transparent text-primary" type="button" data-bs-toggle="collapse" data-bs-target="#collapseInsights" aria-expanded="false" aria-controls="collapseInsights" style="font-size: 1rem; box-shadow: none;">
-                <div class="d-flex align-items-center gap-3 w-100">
-                    <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center flex-shrink-0" style="width: 40px; height: 40px;">
-                        <i class="bi bi-stars fs-5"></i>
-                    </div>
-                    <span>
-                        {% trans "Your Financial Insights" %}
-                        {% if salary_breakdown.month_name and salary_breakdown.year %}
-                            <span class="d-none d-md-inline text-muted fw-normal fs-6 pb-1"> — {{ salary_breakdown.month_name }} {{ salary_breakdown.year|translate_digits }}</span>
-                        {% endif %}
-                    </span>
-                </div>
-            </button>
-        </h2>
-        <div id="collapseInsights" class="accordion-collapse collapse" aria-labelledby="headingInsights" data-bs-parent="#insightsAccordion">
-            <div class="accordion-body p-3 p-md-4 position-relative">
-                {% if is_ai_locked %}
-                <div class="nw-locked-overlay position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center px-4 text-center" style="z-index: 10; border-radius: inherit;">
-                    <div class="mb-3 bg-primary bg-opacity-10 rounded-circle text-primary d-flex align-items-center justify-content-center" style="width: 64px; height: 64px;">
-                        <i class="bi bi-lock-fill fs-3"></i>
-                    </div>
-                    <div class="h5 fw-bold mb-2">{% trans "Financial Intelligence Hub" %}</div>
-                    <p class="text-muted small mb-4">{% trans "Unlock advanced spending analysis and more insights about your own money with TrackMyRupee Pro." %}</p>
-                    <a href="{% url 'pricing' %}" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">{% trans "Upgrade Now" %}</a>
-                </div>
-                {% endif %}
-                
-            {% if has_any_budget or total_income > 0 %}
-            <div class="card shadow-lg border-0 mb-4 fade-in" id="tour-money-flow-card" style="animation-delay: 0.2s;">
-                <div class="card-header bg-transparent border-bottom py-2 px-4 fw-bold">
-                    <div class="text-uppercase text-muted d-inline-flex align-items-center" style="letter-spacing: 0.6px; font-size: 0.9rem;">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="me-2 text-primary flex-shrink-0">
-                            <path d="M21.21 15.89A10 10 0 1 1 8 2.83" class="anim-pie" fill="currentColor" fill-opacity="0.3"/>
-                            <path d="M22 12A10 10 0 0 0 12 2v10z"/>
-                        </svg> 
-                        <span class="cursor-pointer" data-bs-toggle="tooltip" data-bs-placement="top" 
-                              title="{% trans 'Overview of how your income is distributed between categorised spending and savings.' %}">
-                            {% trans "Where Did My Salary Go?" %}
-                        </span>
-                    </div>
-                </div>
-                <div class="card-body p-3 p-md-4">
-                    {% if category_data or hero_metrics.saved > 0 %}
-                    <div class="row align-items-center g-4">
-                        
-                        <!-- Left: Ultra-Compact Stacked Bar -->
-                        <div class="col-12 col-lg-6 px-md-3">
-                            <div style="height: 100px; width: 100%; position: relative;">
-                                <canvas id="moneyFlowChart"></canvas>
-                            </div>
-                        </div>
-                        
-                        <!-- Right: Financial Story -->
-                        <div class="col-12 col-lg-6 text-center text-lg-start px-md-4">
-                            {% if monthly_story %}
-                            <div class="position-relative border-start-lg border-opacity-10 ps-lg-4">
-                                <div class="h4 fw-bold text-primary mb-3" style="letter-spacing: -0.5px;">{% trans "Your Financial Story" %}</div>
-                                <p class="mb-0" style="position: relative; z-index: 1; font-size: 0.95rem;">
-                                    {{ monthly_story|safe }}
-                                </p>
-                            </div>
-                            {% else %}
-                            <div class="text-muted opacity-75 border-start-lg border-opacity-10 ps-lg-4">
-                                <i class="bi bi-journal-text fs-1 mb-2"></i>
-                                <p class="mb-0">{% trans "Your story is still being written for this period." %}</p>
-                            </div>
-                            {% endif %}
-                        </div>
-                        
-                    </div>
-                    {% else %}
-                    <div class="empty-state-container text-center py-5">
-                        <div class="mb-3">
-                            {% include 'illustrations/empty_home.svg' %}
-                        </div>
-                        <p class="text-muted mb-0">{% trans "No data available yet." %}</p>
-                        <a href="{% url 'expense-create' %}" class="btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add Expense" %}</a>
-                    </div>
-                    {% endif %}
-                </div>
-            </div>
-            {% endif %}
-
-            {% if not INSIGHTS_ON %}
-            <!-- SMART INSIGHTS & ACTIONABLE ALERTS (Layers 3 & 4) -->
-            <div class="row g-4 mb-4">
-                <!-- SMART INSIGHTS (Layer 3) -->
-                <div class="col-12 col-md-6">
-                    <div class="card shadow-lg border-0 h-100 fade-in" id="tour-smart-insights-card" style="animation-delay: 0.3s;">
-                        <div class="card-header bg-transparent border-bottom py-3 fw-bold">
-                            <div class="text-uppercase text-muted d-inline-flex align-items-center" style="letter-spacing: 0.6px;">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="me-2 text-primary flex-shrink-0">
-                                    <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" class="anim-trend"/>
-                                    <polyline points="16 7 22 7 22 13" class="anim-trend"/>
-                                </svg> 
-                                <span class="cursor-pointer" data-bs-toggle="tooltip" data-bs-placement="top" 
-                                      title="{% trans 'Analysis of your spending trends and notable financial habits.' %}">
-                                    {% trans "Money Flow Analysis" %}
-                                </span>
-                            </div>
-                        </div>
-                        <div class="card-body p-4">
-                            {% if smart_insights or salary_breakdown.viral_insight or salary_breakdown.relatable_metric %}
-                            <div class="d-flex flex-column gap-4">
-                                {% if salary_breakdown.viral_insight %}
-                                    <div class="d-flex align-items-start gap-3">
-                                        <div class="d-flex align-items-center justify-content-center rounded-circle border flex-shrink-0" style="width: 42px; height: 42px; background-color: rgba(29, 158, 117, 0.1);">
-                                            <i class="bi bi-magic text-primary" style="font-size: 1.2rem;"></i>
-                                        </div>
-                                        <div class="flex-grow-1">
-                                            <div class="fw-bold mb-1 text-body">{% trans "Trend Alert" %}</div>
-                                            <p class="mb-0 text-muted" style="font-size: 0.9rem;">{{ salary_breakdown.viral_insight }}</p>
-                                        </div>
-                                    </div>
-                                {% endif %}
-                                
-                                {% for insight in smart_insights %}
-                                <div class="d-flex align-items-start gap-3">
-                                    <div class="d-flex align-items-center justify-content-center rounded-circle border flex-shrink-0" style="width: 42px; height: 42px; background-color: rgba(29, 158, 117, 0.1);">
-                                        <i class="bi bi-{{ insight.icon }} text-success" style="font-size: 1.2rem;"></i>
-                                    </div>
-                                    <div class="flex-grow-1">
-                                        <div class="fw-bold mb-1 text-body">{{ insight.title }}</div>
-                                        <p class="mb-0 text-muted" style="font-size: 0.9rem;">{{ insight.message|safe }}</p>
-                                    </div>
-                                </div>
-                                {% endfor %}
-                                
-                                {% if salary_breakdown.relatable_metric %}
-                                    <div class="d-flex align-items-start gap-3">
-                                        <div class="d-flex align-items-center justify-content-center rounded-circle border flex-shrink-0" style="width: 42px; height: 42px; background-color: rgba(212, 131, 26, 0.1);">
-                                            <i class="bi bi-{{ salary_breakdown.relatable_metric.icon }} text-warning" style="font-size: 1.2rem;"></i>
-                                        </div>
-                                        <div class="flex-grow-1">
-                                            <div class="fw-bold mb-1 text-body">{% trans "Fun Fact" %}</div>
-                                            <p class="mb-0 text-muted fst-italic" style="font-size: 0.9rem;">{{ salary_breakdown.relatable_metric.text }}</p>
-                                        </div>
-                                    </div>
-                                {% endif %}
-                            </div>
-                            {% else %}
-                            <div class="h-100 d-flex flex-column align-items-center justify-content-center text-center py-4">
-                                <div class="mb-3">
-                                    {% include 'illustrations/empty_home.svg' %}
-                                </div>
-                                <p class="text-muted mb-0">{% trans "Keep tracking to unlock personalized AI insights." %}</p>
-                            </div>
-                            {% endif %}
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- ACTIONABLE ALERTS (Layer 4) -->
-                <div class="col-12 col-md-6">
-                    <div class="card shadow-lg border-0 h-100 fade-in" id="tour-actionable-alerts-card" style="animation-delay: 0.4s;">
-                        <div class="card-header bg-transparent border-bottom py-3 fw-bold">
-                            <div class="text-uppercase text-muted d-inline-flex align-items-center" style="letter-spacing: 0.6px;">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="me-2 text-danger animate-pulse-light flex-shrink-0">
-                                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-                                    <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-                                </svg> 
-                                <span class="cursor-pointer" data-bs-toggle="tooltip" data-bs-placement="top" 
-                                      title="{% trans 'Urgent notifications regarding budget overruns or unusual spending.' %}">
-                                    {% trans "Actionable Alerts" %}
-                                </span>
-                            </div>
-                        </div>
-                        <div class="card-body p-4">
-                            {% if actionable_alerts %}
-                            <div class="d-flex flex-column gap-4">
-                                {% for alert in actionable_alerts %}
-                                <div class="d-flex align-items-start gap-3">
-                                    <div class="d-flex align-items-center justify-content-center rounded-circle border border-danger border-opacity-25 flex-shrink-0 bg-danger bg-opacity-10" style="width: 42px; height: 42px;">
-                                        <i class="bi bi-{{ alert.icon }} text-danger" style="font-size: 1.2rem;"></i>
-                                    </div>
-                                    <div class="flex-grow-1">
-                                        <div class="fw-bold mb-1 text-danger">{{ alert.title }}</div>
-                                        <p class="mb-0 text-muted" style="font-size: 0.9rem;">{{ alert.message|safe }}</p>
-                                    </div>
-                                </div>
-                                {% endfor %}
-                            </div>
-                            {% else %}
-                            <div class="h-100 d-flex flex-column align-items-center justify-content-center text-center py-4">
-                                <div class="mb-3">
-                                    {% include 'illustrations/empty_notifications.svg' %}
-                                </div>
-                                <p class="text-muted mb-0">{% trans "You're all set! No urgent alerts right now." %}</p>
-                            </div>
-                            {% endif %}
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {% endif %}
-
-            <!-- SHAREABLE MONEY REPORT (Layer 6) -->
-            {% if salary_breakdown or total_income > 0 %}
-            <div class="card shadow-sm border-0 bg-transparent fade-in text-center" style="animation-delay: 0.5s;">
-                <div class="card-body">
-                    <div class="fw-bold text-muted text-uppercase mb-3" style="letter-spacing: 1px;">
-                        <i class="bi bi-share-fill text-primary me-2"></i> {% trans "Share Your Financial Snapshot" %}
-                    </div>
-                    <div class="d-flex flex-wrap gap-3 justify-content-center">
-                        <button class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm d-flex align-items-center gap-2 transition-all" onclick="downloadBreakdown()">
-                            <i class="bi bi-download"></i> {% trans "Save Image Report" %}
-                        </button>
-                        <button class="btn btn-success rounded-pill px-4 py-2 fw-bold shadow-sm d-flex align-items-center gap-2 transition-all" onclick="shareToWhatsApp()">
-                            <i class="bi bi-whatsapp"></i> {% trans "Share to WhatsApp" %}
-                        </button>
-                    </div>
-                    <p class="text-muted small mt-3 mb-0 opacity-75">{% trans "Generates a beautiful summary card of your financial health." %}</p>
-                </div>
-            </div>
-            {% endif %}
-
-            </div>
-        </div>
-    </div>
-</div>
-
-
-<!-- Hidden Shareable Card for Social Media -->
-<div id="capture-container" style="position: absolute; left: -9999px; top: -9999px;" aria-hidden="true">
-    {% if salary_breakdown or total_income > 0 %}
-
-    <div id="salary-wrapped-card" style="width: 400px; padding: 40px; background-color: #1a1a18; color: #ffffff; border-radius: 0;">
-        <div style="margin-bottom: 30px; display: flex; align-items: center; justify-content: space-between;">
-            <div>
-                <h2 style="margin: 0; font-weight: 800; font-size: 24px; letter-spacing: -0.5px; color: #ffffff;">{% trans "My salary journey" %}</h2>
-                <div style="opacity: 0.8; font-size: 14px; color: #ffffff;">{{ salary_breakdown.month_name }} {{ salary_breakdown.year|translate_digits }} • TrackMyRupee</div>
-            </div>
-            <div style="background: rgba(255,255,255,0.2); padding: 6px 14px; border-radius: 20px; font-size: 14px; font-weight: 700; color: #ffffff;">
-                 {{ hero_metrics.savings_rate|translate_digits }}% {% trans "Saved" %}
-            </div>
-        </div>
-
-        <div style="margin-bottom: 35px;">
-            <div style="opacity: 0.7; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; color: #ffffff;">{% trans "Total Income" %}</div>
-            <div style="font-size: 36px; font-weight: 800; color: #ffffff;">{{ currency_symbol }}{{ hero_metrics.income|humanize_currency:currency_symbol|translate_digits }}</div>
-        </div>
-
-        <div style="margin-bottom: 40px;">
-            <div style="opacity: 0.7; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 15px; color: #ffffff;">{% trans "Top Spending" %}</div>
-            <div style="display: flex; flex-direction: column; gap: 14px;">
-                {% for cat in category_limits|slice:":3" %}
-                <div style="display: flex; align-items: center; justify-content: space-between;">
-                    <div style="display: flex; align-items: center; gap: 12px;">
-                         <div style="width: 32px; height: 32px; background: rgba(255,255,255,0.15); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #ffffff;">
-                            <i class="bi {% category_icon cat.name user %}"></i>
-                         </div>
-                         <div style="font-weight: 600; font-size: 16px; color: #ffffff;">{{ cat.name }}</div>
-                    </div>
-                    <div style="font-weight: 700; font-size: 16px; color: #ffffff;">{{ currency_symbol }}{{ cat.total|humanize_currency:currency_symbol|translate_digits }}</div>
-                </div>
-                {% endfor %}
-            </div>
-        </div>
-
-        <div style="background: rgba(255,255,255,0.1); padding: 20px; border-radius: 15px; border-left: 4px solid {% if hero_metrics.savings_rate < 0 %}#E53E3E{% else %}#1D9E75{% endif %}; margin-bottom: 25px;">
-             <div style="font-weight: 700; font-size: 14px; margin-bottom: 6px; color: #ffffff;">✨ {% trans "AI Insight" %}</div>
-             <div style="font-size: 14px; opacity: 0.9; line-height: 1.5; color: #ffffff;">
-                {% if hero_metrics.savings_rate < 0 %}
-                    {% if salary_breakdown.top_categories|length > 1 %}
-                        {% blocktrans with month=salary_breakdown.month_name cat1=salary_breakdown.top_categories.0.name cat2=salary_breakdown.top_categories.1.name %}{{ month }} was a tough month — {{ cat1 }} and {{ cat2 }} ran over. Next month is a fresh start.{% endblocktrans %}
-                    {% elif salary_breakdown.top_categories|length == 1 %}
-                        {% blocktrans with month=salary_breakdown.month_name cat1=salary_breakdown.top_categories.0.name %}{{ month }} was a tough month — {{ cat1 }} ran over. Next month is a fresh start.{% endblocktrans %}
-                    {% else %}
-                        {% blocktrans with month=salary_breakdown.month_name %}{{ month }} was a tough month — spending ran over. Next month is a fresh start.{% endblocktrans %}
-                    {% endif %}
-                {% else %}
-                    {% if salary_breakdown.viral_insight %}
-                        {{ salary_breakdown.viral_insight }}
-                    {% else %}
-                        {% trans "You're consistently building wealth with a positive savings rate. That's a huge win!" %}
-                    {% endif %}
-                {% endif %}
-             </div>
-        </div>
-
-        <div style="display: flex; align-items: center; justify-content: center; opacity: 0.9;">
-            <div style="text-align: center; background: rgba(255,255,255,0.05); padding: 15px 25px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.1);">
-                <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: #ffffff; opacity: 0.8; margin-bottom: 4px; font-weight: 700;">🔥 {% trans "Daily Burn Rate" %}</div>
-                <div style="font-size: 24px; font-weight: 900; color: #ffffff; letter-spacing: -0.5px;">{{ currency_symbol }}{{ salary_breakdown.daily_burn|humanize_currency:currency_symbol|translate_digits }}</div>
-            </div>
-        </div>
-
-        <div style="margin-top: 40px; text-align: center; opacity: 0.4; font-size: 11px; font-weight: 600; color: #ffffff; letter-spacing: 0.5px;">
-            TRACKMYRUPEE.COM • {% trans "MASTER YOUR MONEY" %}
-        </div>
-    </div>
-    {% endif %}
-</div>
+{% if show_simple_nudge %}
+{% include 'components/simple_dashboard_nudge.html' %}
+{% endif %}
 
 <!-- Year in Review Banner -->
 {% if show_year_in_review and user.username != 'demo' %}
-<div id="yir-banner-container" style="display: none;">
-    <div class="alert alert-primary border-0 shadow-sm d-flex flex-column flex-sm-row align-items-sm-center justify-content-between fade-in mb-4 gap-3 position-relative pe-5" role="alert" style="background-color: rgba(29, 158, 117, 0.06);">
+<div id="yir-banner-container"{% if yir_waits_for_reminder %} hidden data-prompt-fallback-for="reminder"{% endif %}>
+    <div class="alert alert-primary border-0 shadow-sm d-flex flex-column flex-sm-row align-items-sm-center justify-content-between fade-in mb-4 gap-3 position-relative pe-5" role="alert" style="background-color: rgba(15, 118, 87, 0.06);">
         
         <!-- Dismiss Button -->
         <button type="button" class="btn-close position-absolute top-0 end-0 m-2 mt-2 me-2" id="dismiss-yir-btn" aria-label="{% trans "Close" %}" style="font-size: 0.75rem;"></button>
@@ -1264,25 +916,13 @@
 document.addEventListener('DOMContentLoaded', function() {
     const yirContainer = document.getElementById('yir-banner-container');
     const dismissBtn = document.getElementById('dismiss-yir-btn');
-    const storageKey = 'trackmyrupee_dismissed_yir_{{ year_in_review_year }}';
-
     if (yirContainer && dismissBtn) {
-        // Check if previously dismissed
-        if (localStorage.getItem(storageKey) !== 'true') {
-            yirContainer.style.display = 'block'; // Show it
-        }
-
-        // Handle dismiss click
         dismissBtn.addEventListener('click', function(e) {
             e.preventDefault();
-            // Store preference
-            localStorage.setItem(storageKey, 'true');
-            // Hide nicely
+            if (window.tmrPrompt) window.tmrPrompt('yir:{{ year_in_review_year }}', 'dismiss');   // kept with the account
             yirContainer.style.transition = 'opacity 0.3s ease';
             yirContainer.style.opacity = '0';
-            setTimeout(() => {
-                yirContainer.style.display = 'none';
-            }, 300);
+            setTimeout(() => { yirContainer.style.display = 'none'; }, 300);
         });
     }
 });
@@ -1333,13 +973,13 @@ document.addEventListener('DOMContentLoaded', function() {
     /* Net Worth hero block */
     .nw-hero-block {
         position: relative;
-        background: linear-gradient(135deg, rgba(29, 158, 117, 0.06) 0%, rgba(29, 158, 117, 0.02) 100%);
-        border: 1px solid rgba(29, 158, 117, 0.08);
+        background: linear-gradient(135deg, rgba(15, 118, 87, 0.06) 0%, rgba(15, 118, 87, 0.02) 100%);
+        border: 1px solid rgba(15, 118, 87, 0.08);
         overflow: hidden;
     }
     [data-bs-theme="dark"] .nw-hero-block {
-        background: linear-gradient(135deg, rgba(29, 158, 117, 0.15) 0%, rgba(29, 158, 117, 0.05) 100%);
-        border-color: rgba(29, 158, 117, 0.15);
+        background: linear-gradient(135deg, rgba(15, 118, 87, 0.15) 0%, rgba(15, 118, 87, 0.05) 100%);
+        border-color: rgba(15, 118, 87, 0.15);
     }
 
     .nw-trend-badge {
@@ -1538,6 +1178,16 @@ document.addEventListener('DOMContentLoaded', function() {
         color: var(--color-success-text, #0F7657);
         border-bottom-color: var(--color-success-text, #0F7657);
     }
+    /* Category spend bars: one row per category, the bar is its spend against the biggest category */
+    .cat-bar-row { display: flex; align-items: center; gap: 14px; padding: 12px 10px; border-radius: 12px; text-decoration: none; color: inherit; }
+    .cat-bar-row:hover { background: var(--bs-primary-bg-subtle); color: inherit; }
+    .cat-bar-icon { width: 38px; height: 38px; flex: 0 0 38px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--bs-primary-bg-subtle); color: var(--color-success-text, #0F7657); font-size: 1rem; }
+    .cat-bar-main { flex: 1 1 auto; min-width: 0; display: block; }
+    .cat-bar-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 0.9rem; line-height: 1.3; }
+    .cat-bar-name { font-weight: 600; min-width: 0; }
+    .cat-bar-amount { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .cat-bar-track { display: block; height: 6px; margin-top: 8px; border-radius: 99px; background: var(--bs-secondary-bg, rgba(0,0,0,.06)); overflow: hidden; }
+    .cat-bar-fill { display: block; height: 100%; min-width: 4px; border-radius: 99px; background: var(--color-success-text, #0F7657); }
     /* Hide the status badge when on the Impulse tab */
     #spendingPaceTabs .spending-pace-tab-btn[data-bs-target="#impulse-panel"].active ~ * #spending-pace-status-badge {
         display: none;
@@ -1590,39 +1240,20 @@ document.addEventListener('DOMContentLoaded', function() {
                         <a href="{% url 'account-list' %}" class="text-muted text-decoration-none d-inline-flex align-items-center justify-content-center px-1" style="min-width: 24px; min-height: 24px;" aria-label="{% trans 'View accounts' %}"> →</a>
                     </div>
                 </div>
-                <div class="bento-metric-value text-body-emphasis">
-                    {{ currency_symbol }}{{ net_worth|compact_amount:currency_symbol|translate_digits }}
-                </div>
-                <div class="bento-metric-delta">
-                    {% if net_worth_change >= 0 %}
-                        <span class="text-success d-inline-flex align-items-center gap-1">
-                            <i class="bi bi-caret-up-fill"></i>
-                            {{ currency_symbol }}{{ net_worth_change|compact_amount:currency_symbol|translate_digits }}
-                        </span>
-                        {% if net_worth_percent > 999 %}
-                        <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-2">10x+</span>
-                        {% else %}
-                        <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-2">+{{ net_worth_percent|translate_digits }}%</span>
-                        {% endif %}
-                    {% else %}
-                        <span class="text-danger d-inline-flex align-items-center gap-1">
-                            <i class="bi bi-caret-down-fill"></i>
-                            {{ currency_symbol }}{{ net_worth_change|abs_val|compact_amount:currency_symbol|translate_digits }}
-                        </span>
-                        {% if net_worth_percent > 999 %}
-                        <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill px-2">10x+</span>
-                        {% else %}
-                        <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill px-2">{{ net_worth_percent|translate_digits }}%</span>
-                        {% endif %}
-                    {% endif %}
-                    <span class="bento-comparison-label">{% trans "this month" %}</span>
-                </div>
-                {% if net_worth_trend %}
-                <div class="bento-sparkline-wrap">
-                    <canvas id="bentoNwSparkline"></canvas>
-                    <div id="bento-nw-tooltip" class="custom-chart-tooltip shadow-sm"></div>
-                </div>
+                <div id="nw-slot" style="display: contents">
+                {% if nw %}
+                    {% include 'expenses/partials/_dashboard_networth.html' %}
+                {% else %}
+                    {# not worked out yet: the figures are fetched once the page has painted #}
+                    <div hx-get="{% url 'dashboard-networth' %}" hx-trigger="load" hx-target="#nw-slot" hx-swap="innerHTML" aria-busy="true" style="display: contents"
+                         hx-on::response-error="this.innerHTML = '<div class=&quot;bento-metric-value text-muted&quot;>&mdash;</div>'"
+                         hx-on::send-error="this.innerHTML = '<div class=&quot;bento-metric-value text-muted&quot;>&mdash;</div>'">
+                        <div class="skeleton-block mb-2" style="height: 1.75rem; width: 70%;"></div>
+                        <div class="skeleton-block mb-2" style="height: 1rem; width: 50%;"></div>
+                        <div class="skeleton-block mt-auto" style="height: 48px; width: 100%;"></div>
+                    </div>
                 {% endif %}
+                </div>
             </div>
 
             <!-- ── Card 2: Total Income ── -->
@@ -1637,7 +1268,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     </div>
                     <span class="ms-auto badge bg-secondary bg-opacity-10 text-success fw-bold cursor-help d-inline-flex align-items-center" style="font-size: 0.75rem; text-transform: none; letter-spacing: 0;" data-bs-toggle="tooltip" data-bs-placement="top" title="{% trans 'Saved / Remaining' %}">
                         <i class="bi bi-piggy-bank-fill me-1" style="font-size: 0.85rem; margin-top: -1px;"></i>
-                        <span>{{ currency_symbol }}{{ savings|compact_amount:currency_symbol|translate_digits }}</span>
+                        <span>{{ savings|compact_money:currency_symbol|translate_digits }}</span>
                     </span>
                 </div>
                 <div class="bento-metric-value income">
@@ -1645,28 +1276,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 </div>
                 <div class="bento-metric-delta">
                     {% if prev_month_data %}
-                        {% if prev_month_data.income_diff_amount >= 0 %}
-                            <span class="text-success d-inline-flex align-items-center gap-1">
-                                <i class="bi bi-caret-up-fill"></i>
-                                {{ currency_symbol }}{{ prev_month_data.income_diff_amount|compact_amount:currency_symbol|translate_digits }}
-                            </span>
-                            {% if prev_month_data.income_pct %}
-                                {% if prev_month_data.income_pct > 999 %}
-                                <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-2">10x+</span>
-                                {% else %}
-                                <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-2">+{{ prev_month_data.income_pct|floatformat:1|translate_digits }}%</span>
-                                {% endif %}
-                            {% endif %}
-                        {% else %}
-                            <span class="text-danger d-inline-flex align-items-center gap-1">
-                                <i class="bi bi-caret-down-fill"></i>
-                                {{ currency_symbol }}{{ prev_month_data.income_diff_amount|abs_val|compact_amount:currency_symbol|translate_digits }}
-                            </span>
-                            {% if prev_month_data.income_pct %}
-                            <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill px-2">{{ prev_month_data.income_pct|floatformat:1|translate_digits }}%</span>
-                            {% endif %}
-                        {% endif %}
-                        <span class="bento-comparison-label">{{ comparison_label }}</span>
+                        {% bento_delta prev_month_data.income_diff_amount prev_month_data.income_pct comparison_label currency_symbol 'up' %}
                     {% else %}
                         <span class="bento-comparison-label">{% trans "No comparison" %}</span>
                     {% endif %}
@@ -1694,31 +1304,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 </div>
                 <div class="bento-metric-delta">
                     {% if prev_month_data %}
-                        {# For spent: positive diff_amount means MORE spent (bad) → show red; negative means LESS spent (good) → show green #}
-                        {% if prev_month_data.expense_diff_amount > 0 %}
-                            <span class="text-danger d-inline-flex align-items-center gap-1">
-                                <i class="bi bi-caret-up-fill"></i>
-                                {{ currency_symbol }}{{ prev_month_data.expense_diff_amount|compact_amount:currency_symbol|translate_digits }}
-                            </span>
-                            {% if prev_month_data.expense_pct %}
-                                {% if prev_month_data.expense_pct > 999 %}
-                                <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill px-2">10x+</span>
-                                {% else %}
-                                <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill px-2">+{{ prev_month_data.expense_pct|floatformat:1|translate_digits }}%</span>
-                                {% endif %}
-                            {% endif %}
-                        {% elif prev_month_data.expense_diff_amount < 0 %}
-                            <span class="text-success d-inline-flex align-items-center gap-1">
-                                <i class="bi bi-caret-down-fill"></i>
-                                {{ currency_symbol }}{{ prev_month_data.expense_diff_amount|abs_val|compact_amount:currency_symbol|translate_digits }}
-                            </span>
-                            {% if prev_month_data.expense_pct %}
-                            <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-2">{{ prev_month_data.expense_pct|floatformat:1|translate_digits }}%</span>
-                            {% endif %}
-                        {% else %}
-                            <span class="bento-comparison-label">{% trans "Same as before" %}</span>
-                        {% endif %}
-                        <span class="bento-comparison-label">{{ comparison_label }}</span>
+                        {% bento_delta prev_month_data.expense_diff_amount prev_month_data.expense_pct comparison_label currency_symbol 'down' %}
                     {% else %}
                         <span class="bento-comparison-label">{% trans "No comparison" %}</span>
                     {% endif %}
@@ -1732,7 +1318,7 @@ document.addEventListener('DOMContentLoaded', function() {
             <!-- ── Card 4: Total Invested ── -->
             <div class="card bento-metric-card" id="bento-card-invested">
                 <div class="bento-metric-title">
-                    <div class="d-flex align-items-center gap-1 cursor-help" data-bs-toggle="tooltip" data-bs-placement="top" title="{% trans 'Total amount transferred to investment accounts within the selected period.' %}">
+                    <div class="d-flex align-items-center gap-1 cursor-help" data-bs-toggle="tooltip" data-bs-placement="top" title="{% trans 'Money you moved into investments, minus money you took out. Moving it between investments does not count.' %}">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 0.1rem; margin-top: -2px;">
                             <path d="M21.21 15.89A10 10 0 1 1 8 2.83"/>
                             <path d="M22 12A10 10 0 0 0 12 2v10z"/>
@@ -1741,32 +1327,16 @@ document.addEventListener('DOMContentLoaded', function() {
                     </div>
                 </div>
                 <div class="bento-metric-value invested">
-                    {{ currency_symbol }}{{ total_investments|compact_amount:currency_symbol|translate_digits }}
+                    {{ total_investments|compact_money:currency_symbol|translate_digits }}
                 </div>
+                {% if invested_out > 0 %}
+                <div class="bento-metric-delta" id="bento-invested-inout">
+                    <span class="bento-comparison-label">{% if total_investments < 0 %}{% trans "More taken out than put in" %} · {% endif %}{{ currency_symbol }}{{ invested_in|compact_amount:currency_symbol|translate_digits }} {% trans "in" %} · {{ currency_symbol }}{{ invested_out|compact_amount:currency_symbol|translate_digits }} {% trans "out" %}</span>
+                </div>
+                {% endif %}
                 <div class="bento-metric-delta">
                     {% if prev_month_data %}
-                        {% if prev_month_data.investments_diff_amount >= 0 %}
-                            <span class="text-success d-inline-flex align-items-center gap-1">
-                                <i class="bi bi-caret-up-fill"></i>
-                                {{ currency_symbol }}{{ prev_month_data.investments_diff_amount|compact_amount:currency_symbol|translate_digits }}
-                            </span>
-                            {% if prev_month_data.investments_pct %}
-                                {% if prev_month_data.investments_pct > 999 %}
-                                <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-2">10x+</span>
-                                {% else %}
-                                <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-2">+{{ prev_month_data.investments_pct|floatformat:1|translate_digits }}%</span>
-                                {% endif %}
-                            {% endif %}
-                        {% else %}
-                            <span class="text-danger d-inline-flex align-items-center gap-1">
-                                <i class="bi bi-caret-down-fill"></i>
-                                {{ currency_symbol }}{{ prev_month_data.investments_diff_amount|abs_val|compact_amount:currency_symbol|translate_digits }}
-                            </span>
-                            {% if prev_month_data.investments_pct %}
-                            <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill px-2">{{ prev_month_data.investments_pct|floatformat:1|translate_digits }}%</span>
-                            {% endif %}
-                        {% endif %}
-                        <span class="bento-comparison-label">{{ comparison_label }}</span>
+                        {% bento_delta prev_month_data.investments_diff_amount prev_month_data.investments_pct comparison_label currency_symbol 'up' %}
                     {% else %}
                         <span class="bento-comparison-label">{% trans "No comparison" %}</span>
                     {% endif %}
@@ -1787,7 +1357,7 @@ document.addEventListener('DOMContentLoaded', function() {
            30rem, and when there are more insights than fit they scroll inside the card. */
         .insights-card { max-height: 30rem; overflow: hidden; }          /* clips the scrolling body to the card's rounded corners */
         .insights-card .card-body {
-            min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+            min-height: 0; overflow-y: auto; overscroll-behavior: auto; scrollbar-width: thin;
             /* a soft shadow at an edge that has more to scroll to (the card's own colour, so it works in both themes) */
             --ins-bg: var(--bs-card-bg, var(--bs-body-bg)); --ins-clear: color-mix(in srgb, var(--ins-bg) 0%, transparent);
             background:
@@ -2117,83 +1687,17 @@ document.addEventListener('DOMContentLoaded', function() {
                     </span>
                 </div>
             </div>
-            {% if asset_allocation %}
-            <div class="card-body p-4 d-flex flex-column justify-content-center align-items-center text-center">
-                <!-- SVG Donut Chart for Allocation (Desktop) -->
-                <div class="position-relative mb-3 d-none d-lg-block" style="width: 170px; height: 170px;">
-                    <svg viewBox="0 0 120 120" class="w-100 h-100" style="transform: rotate(-90deg);">
-                        <circle cx="60" cy="60" r="45" fill="none" stroke="var(--bs-tertiary-bg)" stroke-width="12"/>
-                        {% for item in asset_allocation %}
-                        <a href="{% url 'account-list' %}?type={{ item.type_key }}&status=active" class="text-decoration-none" aria-label="{{ item.type }}">
-                            <circle cx="60" cy="60" r="45" fill="none" class="allocation-segment"
-                                stroke-width="12"
-                                stroke-dasharray="{{ item.arc_length|floatformat:2 }} 282.74"
-                                stroke-dashoffset="-{{ item.offset_length|floatformat:2 }}"
-                                style="transition: stroke-dashoffset 1.2s ease, stroke-dasharray 1.2s ease; stroke: {% if 'CASH' in item.type_key or 'LIQUID' in item.type_key %}var(--alloc-cash){% elif 'DEPOSIT' in item.type_key or 'FIXED' in item.type_key %}var(--alloc-fixed){% elif 'INVEST' in item.type_key or 'MARKET' in item.type_key %}var(--alloc-invest){% elif 'CREDIT' in item.type_key or 'SHORT' in item.type_key %}var(--alloc-credit){% elif 'LOAN' in item.type_key or 'LIABIL' in item.type_key %}var(--alloc-loan){% elif 'PHYSICAL' in item.type_key or 'INSURANCE' in item.type_key %}var(--alloc-physical){% else %}var(--alloc-other){% endif %}; cursor: pointer;"/>
-                        </a>
-                        {% endfor %}
-                    </svg>
-                    <div class="position-absolute top-50 start-50 translate-middle text-center">
-                        <span class="text-body-emphasis allocation-center-value">{{ asset_allocation.0.percent|translate_digits }}%</span>
-                        <span class="d-block text-muted allocation-center-label" style="margin-top: -2px;">{{ asset_allocation.0.type }}</span>
-                    </div>
-                </div>
-
-                <!-- Horizontal Stacked Bar (Mobile) -->
-                <div class="d-lg-none w-100 mb-4 px-1">
-                    <div class="progress rounded-pill overflow-hidden bg-body-tertiary" style="height: 24px;">
-                        {% for item in asset_allocation %}
-                            <a href="{% url 'account-list' %}?type={{ item.type_key }}&status=active"
-                               class="progress-bar {% if not forloop.last %}border-end border-white border-opacity-25{% endif %} text-decoration-none"
-                               aria-label="{{ item.type }}: {{ item.percent|floatformat:0|translate_digits }}%"
-                               style="display: flex; align-items: center; justify-content: center; width: {{ item.percent }}%; background-color: {% if 'CASH' in item.type_key or 'LIQUID' in item.type_key %}var(--alloc-cash){% elif 'DEPOSIT' in item.type_key or 'FIXED' in item.type_key %}var(--alloc-fixed){% elif 'INVEST' in item.type_key or 'MARKET' in item.type_key %}var(--alloc-invest){% elif 'CREDIT' in item.type_key or 'SHORT' in item.type_key %}var(--alloc-credit){% elif 'LOAN' in item.type_key or 'LIABIL' in item.type_key %}var(--alloc-loan){% elif 'PHYSICAL' in item.type_key or 'INSURANCE' in item.type_key %}var(--alloc-physical){% else %}var(--alloc-other){% endif %}; cursor: pointer;">
-                                 {% if item.percent > 12 %}
-                                    <span class="fw-bold text-white" style="font-size: 0.75rem;">{{ item.percent|floatformat:0|translate_digits }}%</span>
-                                 {% endif %}
-                            </a>
-                        {% endfor %}
-                    </div>
-                    <!-- Label Row for small segments -->
-                    <div class="mt-3 row g-3 text-start">
-                        {% for item in asset_allocation %}
-                        <div class="col-6">
-                            <a href="{% url 'account-list' %}?type={{ item.type_key }}&status=active" class="d-flex align-items-start gap-2 text-decoration-none text-reset">
-                                <span class="rounded-circle d-inline-block mt-1" style="width: 10px; height: 10px; background-color: {% if 'CASH' in item.type_key or 'LIQUID' in item.type_key %}var(--alloc-cash){% elif 'DEPOSIT' in item.type_key or 'FIXED' in item.type_key %}var(--alloc-fixed){% elif 'INVEST' in item.type_key or 'MARKET' in item.type_key %}var(--alloc-invest){% elif 'CREDIT' in item.type_key or 'SHORT' in item.type_key %}var(--alloc-credit){% elif 'LOAN' in item.type_key or 'LIABIL' in item.type_key %}var(--alloc-loan){% elif 'PHYSICAL' in item.type_key or 'INSURANCE' in item.type_key %}var(--alloc-physical){% else %}var(--alloc-other){% endif %}; flex-shrink: 0;"></span>
-                                <div>
-                                    <div class="small text-body-emphasis lh-sm fw-bold allocation-legend-label">{{ item.type }}</div>
-                                    <div class="text-body-emphasis fs-4 lh-1 mt-1 allocation-legend-value">{{ item.percent|translate_digits }}%</div>
-                                    <div class="text-muted small mt-1 opacity-75">({{ currency_symbol }}{{ item.total|humanize_currency:currency_symbol|translate_digits }})</div>
-                                </div>
-                            </a>
-                        </div>
-                        {% endfor %}
-                    </div>
-                </div>
-
-                <!-- Legend (Desktop) -->
-                <div class="d-none d-lg-flex flex-wrap justify-content-center gap-3 mb-3">
-                    {% for item in asset_allocation %}
-                    <a href="{% url 'account-list' %}?type={{ item.type_key }}&status=active" class="text-center px-1 text-decoration-none text-reset allocation-type-link">
-                        <div class="d-flex align-items-center justify-content-center gap-1 mb-1">
-                            <span class="rounded-circle d-inline-block flex-shrink-0" style="width: 10px; height: 10px; background-color: {% if 'CASH' in item.type_key or 'LIQUID' in item.type_key %}var(--alloc-cash){% elif 'DEPOSIT' in item.type_key or 'FIXED' in item.type_key %}var(--alloc-fixed){% elif 'INVEST' in item.type_key or 'MARKET' in item.type_key %}var(--alloc-invest){% elif 'CREDIT' in item.type_key or 'SHORT' in item.type_key %}var(--alloc-credit){% elif 'LOAN' in item.type_key or 'LIABIL' in item.type_key %}var(--alloc-loan){% elif 'PHYSICAL' in item.type_key or 'INSURANCE' in item.type_key %}var(--alloc-physical){% else %}var(--alloc-other){% endif %};"></span>
-                            <span class="text-muted allocation-legend-label">{{ item.type }}</span>
-                        </div>
-                        <div class="allocation-legend-value">{{ item.percent|translate_digits }}% <span class="text-muted small opacity-50">({{ currency_symbol }}{{ item.total|humanize_currency:currency_symbol|translate_digits }})</span></div>
-                    </a>
-                    {% endfor %}
-                </div>
-            </div>
+            <div id="nw-allocation-slot" style="display: contents">
+            {% if nw %}
+                {% include 'expenses/partials/_dashboard_allocation.html' %}
             {% else %}
-            <div class="card-body p-4 d-flex flex-column justify-content-center align-items-center text-center">
-                <div class="empty-state-container py-4">
-                    <div class="mb-3">
-                        {% include 'illustrations/empty_chart_allocation.svg' %}
-                    </div>
-                    <p class="text-muted small mb-0">{% trans "Add accounts to see your allocation." %}</p>
-                    <a href="{% url 'account-create' %}" class="btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add Account" %}</a>
-                </div>
+            <div class="card-body p-4 d-flex flex-column justify-content-center align-items-center text-center" aria-hidden="true">
+                <div class="skeleton-block rounded-circle mb-3 d-none d-lg-block" style="width: 170px; height: 170px;"></div>
+                <div class="skeleton-block mb-3 d-lg-none" style="height: 24px; width: 100%;"></div>
+                <div class="skeleton-block" style="height: 14px; width: 60%;"></div>
             </div>
             {% endif %}
+            </div>
         </div>
     </div>
 
@@ -2230,6 +1734,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     </div>
                 </div>
 
+                {% if counting_loan_payments %}<div class="small text-muted" id="loan-payments-note">{% trans "Counting all loan payments as spending" %}</div>{% endif %}
                 <div class="metric-mini-text">
                     <span class="fw-bold text-body-emphasis">{{ currency_symbol }}{{ hero_metrics.saved|humanize_currency:currency_symbol|translate_digits }} {% trans "saved" %}</span>
                     <span class="text-muted"> {% trans "of" %} {{ currency_symbol }}{{ hero_metrics.income|humanize_currency:currency_symbol|translate_digits }} {% trans "income" %}</span>
@@ -2442,10 +1947,42 @@ document.addEventListener('DOMContentLoaded', function() {
                     </span>
                 </div>
             </div>
+            {% if categories %}
+            <div class="px-3 pt-2 pb-0" style="background: transparent; border-bottom: 1px solid var(--bs-border-color);">
+                <ul class="nav spending-pace-tabs mb-0" id="categoryViewTabs" role="tablist" style="gap: 2px;">
+                    <li class="nav-item" role="presentation">
+                        <button class="spending-pace-tab-btn active" id="cat-share-tab-btn" data-bs-toggle="tab" data-bs-target="#cat-share-panel" type="button" role="tab" aria-controls="cat-share-panel" aria-selected="true">{% trans "Breakdown" %}</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="spending-pace-tab-btn" id="cat-bars-tab-btn" data-bs-toggle="tab" data-bs-target="#cat-bars-panel" type="button" role="tab" aria-controls="cat-bars-panel" aria-selected="false">{% trans "All categories" %}</button>
+                    </li>
+                </ul>
+            </div>
+            {% endif %}
             <div class="card-body">
                 {% if categories %}
-                <div style="height: 320px; width: 100%;">
-                    <canvas id="categoryChart"></canvas>
+                <div class="tab-content">
+                    <div class="tab-pane fade show active" id="cat-share-panel" role="tabpanel" aria-labelledby="cat-share-tab-btn">
+                        <div style="height: 320px; width: 100%;">
+                            <canvas id="categoryChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="tab-pane fade" id="cat-bars-panel" role="tabpanel" aria-labelledby="cat-bars-tab-btn">
+                        <div class="cat-bars" style="max-height: 360px; overflow-y: auto; padding: 4px 2px;">
+                            {% for row in category_bars %}
+                            <a href="#" class="cat-bar-row" data-category="{{ row.category }}" title="{{ row.category }}: {{ currency_symbol }}{{ row.total|humanize_currency:currency_symbol|translate_digits }} ({{ row.pct|floatformat:0|translate_digits }}%)">
+                                <span class="cat-bar-icon"><i class="bi {% category_icon row.category user %}"></i></span>
+                                <span class="cat-bar-main">
+                                    <span class="cat-bar-head">
+                                        <span class="cat-bar-name text-truncate">{{ row.category }}</span>
+                                        <span class="cat-bar-amount">{{ currency_symbol }}{{ row.total|humanize_currency:currency_symbol|translate_digits }} <small class="text-muted">{{ row.pct|floatformat:0|translate_digits }}%</small></span>
+                                    </span>
+                                    <span class="cat-bar-track"><span class="cat-bar-fill" style="width: {{ row.width }}%;"></span></span>
+                                </span>
+                            </a>
+                            {% endfor %}
+                        </div>
+                    </div>
                 </div>
                 {% else %}
                 <div class="empty-state-container" style="min-height: 320px;">
@@ -2765,8 +2302,6 @@ document.addEventListener('DOMContentLoaded', function() {
 {{ proj_labels|json_script:"proj-labels" }}
 {{ proj_historical|json_script:"proj-historical" }}
 {{ proj_forecast|json_script:"proj-forecast" }}
-{{ net_worth_trend|json_script:"net-worth-trend" }}
-{{ net_worth_labels|json_script:"net-worth-labels" }}
 {{ capital_event_annotations|json_script:"capital-event-annotations" }}
 {{ bento_income_data|json_script:"bento-income-data" }}
 {{ bento_income_labels|json_script:"bento-income-labels" }}
@@ -2846,8 +2381,6 @@ document.addEventListener('DOMContentLoaded', function() {
         const sYears = safeParse('selected-years-data');
         const paymentLabels = safeParse('payment-labels');
         const paymentData = safeParse('payment-data');
-        const nwTrend = safeParse('net-worth-trend');
-        const nwLabels = safeParse('net-worth-labels');
         const salaryCycleActive = {{ salary_cycle_active|yesno:"true,false" }};
         const salaryCycleStart = "{{ salary_cycle_start|date:'Y-m-d' }}";
         const salaryCycleEnd = "{{ salary_cycle_end|date:'Y-m-d' }}";
@@ -2886,7 +2419,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const getChartPalette = () => {
             return isDarkTheme() ? [
                 '#0E9DB8',  // Teal        H192 (5.26:1 on dark)
-                '#1D9E75',  // Green       H159 (4.99:1 on dark)
+                '#0F7657',  // Green       H159 (4.99:1 on dark)
                 '#4A90D9',  // Sky Blue    H212 (5.06:1 on dark)
                 '#3DBEAA',  // Aqua        H174 (7.36:1 on dark)
                 '#7B80CF',  // Periwinkle  H234 (4.70:1 on dark)
@@ -2897,7 +2430,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 '#6DD4BC',  // Aqua Mint   H170 (9.50:1 on dark)
             ] : [
                 '#0E9DB8',  // Teal        (3.21:1 on white)
-                '#1D9E75',  // Green       (3.39:1 on white)
+                '#0F7657',  // Green       (3.39:1 on white)
                 '#4A90D9',  // Sky Blue    (3.34:1 on white)
                 '#199986',  // Deep Aqua   (3.53:1 on white)
                 '#7B80CF',  // Periwinkle  (3.60:1 on white)
@@ -2913,7 +2446,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const dark = isDarkTheme();
             return {
                 teal:       '#0E9DB8',
-                green:      '#1D9E75',
+                green:      '#0F7657',
                 skyBlue:    '#4A90D9',
                 aqua:       dark ? '#3DBEAA' : '#199986',
                 periwinkle: '#7B80CF',
@@ -2976,9 +2509,9 @@ document.addEventListener('DOMContentLoaded', function() {
                         const formattedValue = formatCurrencyCompact(val);
                         
                         // Get color
-                        let color = dataPoint.dataset.borderColor || dataPoint.dataset.backgroundColor || '#1D9E75';
+                        let color = dataPoint.dataset.borderColor || dataPoint.dataset.backgroundColor || '#0F7657';
                         if (typeof color === 'function') {
-                            color = '#1D9E75';
+                            color = '#0F7657';
                         }
                         
                         let label = dataPoint.dataset.label || defaultLabel || '';
@@ -3059,7 +2592,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const gaugeFill = document.getElementById('gauge-fill-path');
         const percentageText = document.getElementById('ie-percentage');
         
-        let chartColor = '#1D9E75'; // Brand Teal
+        let chartColor = '#0F7657'; // Brand Teal
 
         if (percentageText) {
             if (iePercentage > 100) {
@@ -3069,7 +2602,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 chartColor = '#D4831A'; // Brand Amber
                 percentageText.classList.add('text-warning');
             } else {
-                chartColor = '#1D9E75';
+                chartColor = '#0F7657';
                 percentageText.classList.add('text-primary');
             }
         }
@@ -3160,14 +2693,20 @@ document.addEventListener('DOMContentLoaded', function() {
         };
 
         // ── Bento 1: Net Worth (historical only, no forecast segment in bento) ──
-        const bentoNwData = nwTrend.slice(0, forecastIndexStart);
-        const bentoNwLabels = nwLabels.slice(0, forecastIndexStart);
-        makeBentoSparkline(
-            'bentoNwSparkline', 'bento-nw-tooltip',
-            bentoNwData, bentoNwLabels,
-            'rgb(14, 157, 184)', 0.22,  // CHART_COLORS.teal
-            false, null
-        );
+        // Its figures come with the card (inline, or fetched after the page paints), so the card draws it.
+        window.tmrDash = {
+            netWorthSparkline: function () {
+                const trend = safeParse('net-worth-trend') || [];
+                const labels = safeParse('net-worth-labels') || [];
+                makeBentoSparkline(
+                    'bentoNwSparkline', 'bento-nw-tooltip',
+                    trend.slice(0, forecastIndexStart), labels.slice(0, forecastIndexStart),
+                    'rgb(14, 157, 184)', 0.22,  // CHART_COLORS.teal
+                    false, null
+                );
+            }
+        };
+        document.dispatchEvent(new Event('tmr:dashboard-ready'));
 
         // Shared period labels for Spent & Invested sparklines
         const bentoPeriodLabels = safeParse('bento-period-labels');
@@ -3178,7 +2717,7 @@ document.addEventListener('DOMContentLoaded', function() {
         makeBentoSparkline(
             'bentoIncomeSparkline', 'bento-income-tooltip',
             bentoIncomeData, bentoIncomeLabels,
-            'rgb(29, 158, 117)', 0.20,  // CHART_COLORS.green
+            'rgb(15, 118, 87)', 0.20,  // CHART_COLORS.green
             false, null
         );
 
@@ -3227,7 +2766,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const hasCapitalEvents = Object.keys(capitalEventsByIndex).length > 0;
             const capitalEventDataset = {
                 type: 'line',
-                label: '{% trans "Capital event" %}',
+                label: '{% trans "Big purchase" %}',
                 isCapitalEvent: true,
                 data: capitalEventPoints,
                 showLine: false,
@@ -3252,7 +2791,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
             if (trendIsDaily && trendLabels.length > 1) {
             // --- Daily view: Area line + 7-day moving average ---
-            const areaGradient = 'rgba(29, 158, 117, 0.12)';
+            const areaGradient = 'rgba(15, 118, 87, 0.12)';
 
             const dailyDatasets = [
                 {
@@ -3272,13 +2811,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 {
                     label: '{% trans "Daily Spend" %}',
                     data: trendDatasets[0].data,
-                    borderColor: '#1D9E75',
-                    backgroundColor: 'rgba(29, 158, 117, 0.08)',
+                    borderColor: '#0F7657',
+                    backgroundColor: 'rgba(15, 118, 87, 0.08)',
                     fill: true,
                     tension: 0.35,
                     borderWidth: 2,
                     pointRadius: 3,
-                    pointBackgroundColor: '#1D9E75',
+                    pointBackgroundColor: '#0F7657',
                     pointHoverRadius: 6,
                     pointHoverBackgroundColor: '#0F6E56',
                     pointHoverBorderColor: '#fff',
@@ -3418,160 +2957,6 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    // --- 2. Money Flow Chart (Layer 2) ---
-        const moneyFlowCanvas = document.getElementById('moneyFlowChart');
-        const savedAmount = parseFloat("{{ hero_metrics.saved|stringformat:'f'|default:'0' }}");
-
-        if (moneyFlowCanvas) {
-            const ctxFlow = moneyFlowCanvas.getContext('2d');
-            
-            const incomeTotal = parseFloat("{{ total_income|stringformat:'f'|default:'0' }}");
-            const lifestyleTotal = parseFloat("{{ total_expenses|stringformat:'f'|default:'0' }}");
-            const investmentTotal = parseFloat("{{ total_investments|stringformat:'f'|default:'0' }}");
-            const remainingTotal = Math.max(0, incomeTotal - lifestyleTotal - investmentTotal);
-            
-            const flowLabels = ['{% trans "Lifestyle" %}', '{% trans "Investments" %}', '{% trans "Remaining" %}'];
-            const flowData = [lifestyleTotal, investmentTotal, remainingTotal];
-            
-            const flowColors = [
-                '#E05C45', // Lifestyle (Brand Coral)
-                '#378ADD', // Investments (Brand Blue)
-                '#1D9E75'  // Remaining (theme green, less opacity)
-            ];
-
-            const flowDatasets = flowLabels.map((label, index) => ({
-                label: label,
-                data: [flowData[index]],
-                backgroundColor: flowColors[index],
-                borderWidth: 0, 
-                borderRadius: 0,
-                barPercentage: 1.0,
-                categoryPercentage: 1.0
-            }));
-
-            const totalWidth = incomeTotal;
-
-            charts.moneyFlow = new Chart(ctxFlow, {
-                type: 'bar',
-                data: {
-                    labels: [''], // Only one row
-                    datasets: flowDatasets
-                },
-                options: {
-                    indexAxis: 'y',
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { 
-                        legend: { 
-                            position: 'bottom', 
-                            labels: { 
-                                boxWidth: 8, 
-                                boxHeight: 8, 
-                                usePointStyle: true,
-                                pointStyle: 'circle',
-                                font: {size: 11, weight: '500'} 
-                            }, 
-                            display: true 
-                        },
-                        tooltip: {
-                            callbacks: {
-                                label: function(context) {
-                                    return context.dataset.label + ': ' + formatCurrencyCompact(context.parsed.x);
-                                }
-                            }
-                        }
-                    },
-                    scales: {
-                        x: { 
-                            stacked: true, 
-                            display: false,
-                            max: totalWidth > 0 ? totalWidth : undefined 
-                        },
-                        y: { stacked: true, display: false }
-                    },
-                    onHover: (event, chartElement) => {
-                        event.native.target.style.cursor = chartElement[0] ? 'pointer' : 'default';
-                    },
-                    onClick: (evt, elements, chart) => {
-                        if (elements.length > 0) {
-                            const index = elements[0].datasetIndex;
-                            const label = chart.data.datasets[index].label;
-                            
-                            // Build Query Params
-                            const queryParams = new URLSearchParams();
-                            appendExpensePeriodFilters(queryParams);
-
-                            if (label === '{% trans "Lifestyle" %}') {
-                                showLoader();
-                                window.location.href = "{% url 'expense-list' %}?" + queryParams.toString();
-                            } else if (label === '{% trans "Investments" %}') {
-                                showLoader();
-                                window.location.href = "{% url 'account-list' %}";
-                            } else if (label === '{% trans "Remaining" %}') {
-                                return; // No link for remaining
-                            } else if (label !== '{% trans "Unallocated" %}' && label !== '{% trans "Balance" %}') {
-                                queryParams.append('category', label);
-                                showLoader();
-                                window.location.href = "{% url 'expense-list' %}?" + queryParams.toString();
-                            }
-                        }
-                    }
-                },
-                plugins: [{
-                    id: 'stackLabels',
-                    afterDatasetsDraw(chart) {
-                        const { ctx } = chart;
-                        ctx.save();
-                        
-                        chart.data.datasets.forEach((dataset, i) => {
-                            const meta = chart.getDatasetMeta(i);
-                            if (meta.hidden || !meta.data || !meta.data.length) return;
-                            const bar = meta.data[0];
-                            const val = dataset.data[0];
-                            if (val <= 0 || !bar) return;
-                            
-                            const total = totalWidth; 
-                            const percentage = Math.round((val / total) * 100);
-                            
-                            if (percentage >= 8 && bar.x !== undefined) {
-                                ctx.textAlign = 'center';
-                                ctx.textBaseline = 'middle';
-                                // Use dark text on light "Remaining" segment
-                                const isLight = dataset.backgroundColor === '#D4D4D2';
-                                ctx.fillStyle = isLight ? '#1a1a18' : '#ffffff';
-                                ctx.shadowColor = isLight ? 'rgba(255,255,255,0.3)' : 'rgba(0, 0, 0, 0.5)';
-                                ctx.shadowBlur = isLight ? 2 : 4;
-                                
-                                const x = bar.x - (bar.width / 2);
-                                const y = bar.y;
-                                
-                                // 1. Label (e.g., Lifestyle)
-                                ctx.font = '700 10px "DM Sans", sans-serif';
-                                ctx.fillText(dataset.label.toUpperCase(), x, y - 8);
-                                
-                                ctx.font = '700 13px "DM Sans", sans-serif';
-                                ctx.fillText('{{ currency_symbol }}' + window.compactAmount(val, '{{ currency_symbol }}'), x, y + 8);
-                                
-                                ctx.shadowBlur = 0;
-                            } else if (percentage >= 4) {
-                                // Fallback for smaller segments: just the amount
-                                const isLightSmall = dataset.backgroundColor === '#D4D4D2';
-                                ctx.font = '700 11px "DM Sans", sans-serif';
-                                ctx.fillStyle = isLightSmall ? '#1a1a18' : '#ffffff';
-                                ctx.textAlign = 'center';
-                                ctx.textBaseline = 'middle';
-                                const x = bar.x - (bar.width / 2);
-                                if (x !== undefined && bar.y !== undefined) {
-                                    ctx.fillText('{{ currency_symbol }}' + window.compactAmount(val, '{{ currency_symbol }}'), x, bar.y);
-                                }
-                            }
-                        });
-                        ctx.restore();
-                    }
-                }]
-            });
-        }
-
         // --- 3. Category Distribution Chart (Layer 2/Row 3) ---
         const categoryCanvas = document.getElementById('categoryChart');
         if (categoryCanvas && categories.length > 0) {
@@ -3675,6 +3060,18 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         }
 
+        // The "All categories" bars open that category's expenses, like a click on the donut
+        document.querySelectorAll('.cat-bar-row').forEach(function (row) {
+            row.addEventListener('click', function (e) {
+                e.preventDefault();
+                const queryParams = new URLSearchParams();
+                queryParams.append('category', row.getAttribute('data-category'));
+                appendExpensePeriodFilters(queryParams);
+                showLoader();
+                window.location.href = "{% url 'expense-list' %}?" + queryParams.toString();
+            });
+        });
+
         // --- 4. Budget vs Spent Chart ---
         const limitsData = JSON.parse(document.getElementById('category-limits-data').textContent);
         const withLimits = limitsData.filter(item => item.limit !== null && item.limit > 0);
@@ -3692,7 +3089,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const spentColors = withLimits.map(item => {
                 if (item.status === 'over') return '#E05C45'; // Coral (Over)
                 if (item.status === 'limit') return '#D4831A'; // Amber (at limit: 85%+, same rule as the Budget page)
-                return '#1D9E75'; // Brand Teal (Safe)
+                return '#0F7657'; // Brand Teal (Safe)
             });
 
             charts.budget = new Chart(ctxBudget, {
@@ -3954,12 +3351,12 @@ document.addEventListener('DOMContentLoaded', function() {
                                  {
                                      label: '{% trans "Actual Spend" %}',
                                      data: projHistorical,
-                                     borderColor: '#1D9E75',
-                                     backgroundColor: 'rgba(29, 158, 117, 0.08)',
+                                     borderColor: '#0F7657',
+                                     backgroundColor: 'rgba(15, 118, 87, 0.08)',
                                      fill: true,
                                      tension: 0.4,
                                      pointRadius: 4,
-                                     pointBackgroundColor: '#1D9E75',
+                                     pointBackgroundColor: '#0F7657',
                                      spanGaps: true
                                  },
                                  {
@@ -4058,77 +3455,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             }, 30);
         };
-
-        // Lazily loads html2canvas (~200KB) only when the user actually shares/downloads a card,
-        // instead of blocking every dashboard page load with it.
-        function loadHtml2Canvas() {
-            if (typeof html2canvas !== 'undefined') {
-                return Promise.resolve();
-            }
-            if (window._html2canvasLoadPromise) {
-                return window._html2canvasLoadPromise;
-            }
-            window._html2canvasLoadPromise = new Promise((resolve, reject) => {
-                const script = document.createElement('script');
-                script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
-                script.onload = () => resolve();
-                script.onerror = () => reject(new Error('Failed to load html2canvas'));
-                document.head.appendChild(script);
-            });
-            return window._html2canvasLoadPromise;
-        }
-
-        window.downloadBreakdown = function() {
-            if (window.showLoader) window.showLoader();
-
-            // Give the browser a moment to paint the loader before the heavy work starts
-            setTimeout(() => {
-                const card = document.getElementById('salary-wrapped-card');
-                if (!card) {
-                    if (window.hideLoader) window.hideLoader();
-                    return;
-                }
-
-                loadHtml2Canvas().then(() => {
-                    html2canvas(card, {
-                        backgroundColor: null,
-                        scale: 2 
-                    }).then(canvas => {
-                        const link = document.createElement('a');
-                        link.download = 'My-Salary-Wrapped-TrackMyRupee.png';
-                        link.href = canvas.toDataURL('image/png');
-                        link.click();
-                        if (window.hideLoader) window.hideLoader();
-                    }).catch(err => {
-                        console.error("Image generation failed:", err);
-                        if (window.hideLoader) window.hideLoader();
-                    });
-                }).catch(err => {
-                    console.error("Failed to load sharing engine:", err);
-                    if (window.hideLoader) window.hideLoader();
-                    alert("{% trans 'Sharing engine failed to load. Please check your connection and try again.' %}");
-                });
-            }, 50);
-        };
-
-        window.shareToWhatsApp = function() {
-            const text = encodeURIComponent("{% trans 'I just analyzed where my salary went using TrackMyRupee! 🚀 Check out your financial story too: ' %}" + window.location.origin);
-            window.open(`https://wa.me/?text=${text}`, '_blank');
-        };
-
-        // --- Visibility / Accordion Fixes ---
-        // Ensure charts resize correctly when the hidden accordion is expanded
-        const insightsCollapse = document.getElementById('collapseInsights');
-        if (insightsCollapse) {
-            insightsCollapse.addEventListener('shown.bs.collapse', function () {
-                if (window.charts && window.charts.moneyFlow) {
-                    window.charts.moneyFlow.resize();
-                    window.charts.moneyFlow.update();
-                }
-                // Trigger global resize as safety for any other responsive elements
-                window.dispatchEvent(new Event('resize'));
-            });
-        }
     });
 </script>
 

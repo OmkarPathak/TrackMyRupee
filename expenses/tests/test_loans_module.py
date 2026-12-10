@@ -15,6 +15,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from expenses.tests.clock import pin_today
 from expenses.forms import LoanForm, LoanInterestRateForm, LoanRepaymentForm
 from expenses.models import (
     Account,
@@ -24,6 +25,7 @@ from expenses.models import (
     Loan,
     LoanInterestRate,
     LoanRepayment,
+    LoanTopUp,
     RecurringTransaction,
     UserProfile,
 )
@@ -224,6 +226,7 @@ class TestAmortizationSchedule(LoanBase):
     def schedule(self, loan):
         return LoanService.generate_amortization_schedule(Loan.objects.get(pk=loan.pk))
 
+    @pin_today()      # "two months ago" plus two months is today only if no month is cut short: not on the 31st
     def test_covers_the_remaining_term_and_clears_the_balance(self):
         loan = self.loan('100000', '12', 12, started=today() - relativedelta(months=2))
         rows = self.schedule(loan)
@@ -1131,3 +1134,411 @@ class TestLoanDocs(LoanBase):
 
     def test_the_guides_emi_example(self):
         self.assertEqual(round(LoanService.calculate_emi(120000, 14, 12)), 10774)
+
+
+class TestRateChangeKeepsEmiOrTerm(LoanBase):
+    """A bank keeps the EMI when the rate goes up and runs the loan longer; the person can instead keep the end date."""
+
+    def setUp(self):
+        super().setUp()
+        self.loan_obj = self.loan('1000000', '8.45', 180, started=today())
+        self.rt = RecurringTransaction.objects.create(
+            user=self.user, transaction_type='LOAN', amount=D('9798.42'), currency='₹', account=self.cash, loan=self.loan_obj,
+            frequency='MONTHLY', start_date=today() + timedelta(days=30), description='EMI')
+
+    def post(self, rate, keep=None):
+        data = {'interest_rate': rate, 'effective_date': today().isoformat()}
+        if keep:
+            data['keep'] = keep
+        return self.client.post(reverse('loan-rate-update', kwargs={'pk': self.loan_obj.pk}), data)
+
+    def test_months_to_repay_matches_the_emi_formula(self):
+        emi = LoanService.calculate_emi(1000000, 8.45, 180)
+        self.assertEqual(LoanService.months_to_repay(1000000, 8.45, emi), 180)
+        self.assertIsNone(LoanService.months_to_repay(1000000, 12, 5000))      # does not cover the interest
+
+    def test_a_higher_rate_keeps_the_emi_and_runs_the_loan_longer_by_default(self):
+        self.post('8.7')
+        self.loan_obj.refresh_from_db()
+        self.rt.refresh_from_db()
+        self.assertGreater(self.loan_obj.total_duration_months, 180)
+        self.assertEqual(self.rt.amount, D('9798.42'))
+
+    def test_a_lower_rate_keeping_the_emi_shortens_the_loan(self):
+        self.post('7.5', 'emi')
+        self.loan_obj.refresh_from_db()
+        self.assertLess(self.loan_obj.total_duration_months, 180)
+
+    def test_keeping_the_end_date_changes_the_emi_instead(self):
+        self.post('8.7', 'term')
+        self.loan_obj.refresh_from_db()
+        self.rt.refresh_from_db()
+        self.assertEqual(self.loan_obj.total_duration_months, 180)
+        self.assertGreater(self.rt.amount, D('9798.42'))
+
+    def test_an_emi_too_small_for_the_interest_leaves_the_term_alone(self):
+        self.post('60', 'emi')
+        self.loan_obj.refresh_from_db()
+        self.assertEqual(self.loan_obj.total_duration_months, 180)
+        self.assertEqual(self.loan_obj.interest_rates.count(), 2)
+
+    def test_the_preview_gives_both_choices(self):
+        r = self.client.get(reverse('loan-rate-preview', kwargs={'pk': self.loan_obj.pk}), {'rate': '8.7', 'date': today().isoformat()})
+        d = r.json()
+        self.assertTrue(d['ok'])
+        self.assertGreater(d['emi']['delta'], 0)
+        self.assertEqual(d['term']['delta'], 0)
+        self.assertEqual(d['emi']['emi'], '9,798')
+        self.assertFalse(self.client.get(reverse('loan-rate-preview', kwargs={'pk': self.loan_obj.pk}), {'rate': 'x'}).json()['ok'])
+
+    def test_after_keeping_the_emi_the_schedule_shows_that_emi(self):
+        from expenses.views.loans import _attach_posted_emi
+        self.post('8.7', 'emi')
+        loan = Loan.objects.get(pk=self.loan_obj.pk)
+        _attach_posted_emi(loan)
+        schedule = LoanService.generate_amortization_schedule(loan)
+        self.assertEqual(schedule[0]['emi'], 9798.42)
+        self.assertEqual(schedule[-1]['balance'], 0)
+
+    def test_an_emi_far_from_the_formula_is_not_used_for_the_schedule(self):
+        from expenses.views.loans import _attach_posted_emi
+        self.rt.amount = D('2000')
+        self.rt.save()
+        loan = Loan.objects.get(pk=self.loan_obj.pk)
+        _attach_posted_emi(loan)
+        schedule = LoanService.generate_amortization_schedule(loan)
+        self.assertGreater(schedule[0]['emi'], 9000)
+
+
+class TestSecondPassFixes(LoanBase):
+    """The loose ends of the second pass over the loans module."""
+
+    def _rate_post(self, loan, rate, when, keep='emi'):
+        return self.client.post(reverse('loan-rate-update', kwargs={'pk': loan.pk}),
+                                {'interest_rate': rate, 'effective_date': when.isoformat(), 'keep': keep})
+
+    def _loan_with_emi(self):
+        loan = self.loan('1000000', '8.45', 180, started=today())
+        rt = RecurringTransaction.objects.create(
+            user=self.user, transaction_type='LOAN', amount=D('9798.42'), currency='₹', account=self.cash, loan=loan,
+            frequency='MONTHLY', start_date=today() + timedelta(days=30), description='EMI')
+        return loan, rt
+
+    def test_deleting_a_topup_takes_the_rate_it_brought_with_it(self):
+        loan = self.loan('100000', '10', 24, started=today() - relativedelta(months=3))
+        topup = LoanTopUp.objects.create(loan=loan, date=today(), amount=D('50000'), extra_months=0)
+        LoanInterestRate.objects.create(loan=loan, interest_rate=D('11'), effective_date=today(), topup=topup)
+        self.assertEqual(loan.interest_rates.count(), 2)
+        topup.delete()
+        self.assertEqual(loan.interest_rates.count(), 1)
+
+    def test_a_rate_dated_ahead_waits_for_its_day_and_then_moves_the_end_once(self):
+        loan, rt = self._loan_with_emi()
+        later = today() + relativedelta(months=2)
+        self._rate_post(loan, '9.5', later)
+        loan.refresh_from_db()
+        rate = loan.interest_rates.get(interest_rate=D('9.50'))
+        self.assertFalse(rate.applied)
+        self.assertEqual(loan.duration_months, 180)                      # (nothing moved yet)
+        self.assertEqual(LoanService.apply_pending_rate_changes(loan, today()), 0)
+        self.assertEqual(LoanService.apply_pending_rate_changes(loan, later), 1)
+        loan.refresh_from_db()
+        self.assertGreater(loan.duration_months, 180)
+        moved = loan.duration_months
+        self.assertEqual(LoanService.apply_pending_rate_changes(loan, later), 0)    # (applied once)
+        loan.refresh_from_db()
+        self.assertEqual(loan.duration_months, moved)
+
+    def test_a_rate_dated_ahead_that_keeps_the_end_date_changes_the_emi_when_it_starts(self):
+        loan, rt = self._loan_with_emi()
+        later = today() + relativedelta(months=1)
+        self._rate_post(loan, '9.5', later, keep='term')
+        rt.refresh_from_db()
+        self.assertEqual(rt.amount, D('9798.42'))
+        LoanService.apply_pending_rate_changes(loan, later)
+        rt.refresh_from_db()
+        self.assertGreater(rt.amount, D('9798.42'))
+
+    def test_sending_the_same_rate_twice_records_it_once(self):
+        loan, rt = self._loan_with_emi()
+        self._rate_post(loan, '8.7', today())
+        loan.refresh_from_db()
+        months = loan.duration_months
+        self._rate_post(loan, '8.7', today())
+        loan.refresh_from_db()
+        self.assertEqual(loan.interest_rates.filter(interest_rate=D('8.70')).count(), 1)
+        self.assertEqual(loan.duration_months, months)
+
+    def test_a_rate_change_is_not_applied_when_it_cannot_be_recorded(self):
+        loan, rt = self._loan_with_emi()
+        with patch.object(LoanService, 'rate_change_plan', side_effect=RuntimeError('boom')):
+            with self.assertRaises(RuntimeError):
+                self._rate_post(loan, '8.7', today())
+        self.assertEqual(loan.interest_rates.count(), 1)
+
+    def test_the_edit_form_locks_what_records_depend_on(self):
+        loan = self.loan('100000', '10', 24)
+        self.assertFalse(LoanForm(instance=loan, user=self.user).fields['currency'].disabled)
+        self.pay(loan, '1000', '500')
+        form = LoanForm(instance=loan, user=self.user)
+        self.assertTrue(form.fields['currency'].disabled)
+        self.assertTrue(form.fields['start_date'].disabled)
+        self.assertFalse(form.fields['initial_principal'].disabled)
+        LoanInterestRate.objects.create(loan=loan, interest_rate=D('11'), effective_date=today())
+        self.assertTrue(LoanForm(instance=loan, user=self.user).fields['interest_rate'].disabled)
+
+    def test_deleting_with_no_currency_rate_leaves_everything_and_says_so(self):
+        loan = self.loan('100000', '10', 24)
+        repayment = self.pay(loan, '1000', '500')
+        with patch.object(LoanRepayment, 'delete', side_effect=RuntimeError('no rate')):
+            r = self.client.post(reverse('loan-repayment-delete', kwargs={'pk': repayment.pk}))
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(LoanRepayment.objects.filter(pk=repayment.pk).exists())
+        self.assertTrue(any('currency rate' in m for m in self.messages(r)))
+
+    def test_two_runs_of_the_posting_do_not_post_an_emi_twice(self):
+        loan, rt = self._loan_with_emi()
+        RecurringTransaction.objects.filter(pk=rt.pk).update(start_date=today() - timedelta(days=1), next_due_date=today() - timedelta(days=1))
+        process_user_recurring_transactions(self.user, force=True)
+        count = LoanRepayment.objects.filter(loan=loan).count()
+        self.assertEqual(count, 1)
+        process_user_recurring_transactions(self.user, force=True)
+        self.assertEqual(LoanRepayment.objects.filter(loan=loan).count(), count)
+
+
+class TestSetYourOwnEmi(LoanBase):
+    """After a rate change the bank gives the EMI; the loan's end follows from it."""
+
+    def setUp(self):
+        super().setUp()
+        self.loan_obj = self.loan('1000000', '8.45', 180, started=today())
+        self.rt = RecurringTransaction.objects.create(
+            user=self.user, transaction_type='LOAN', amount=D('9798.42'), currency='₹', account=self.cash, loan=self.loan_obj,
+            frequency='MONTHLY', start_date=today() + timedelta(days=30), description='EMI')
+
+    def post(self, **extra):
+        data = {'interest_rate': '8.7', 'effective_date': today().isoformat(), 'keep': 'set'}
+        data.update(extra)
+        return self.client.post(reverse('loan-rate-update', kwargs={'pk': self.loan_obj.pk}), data)
+
+    def test_the_given_emi_is_posted_and_the_end_follows_from_it(self):
+        self.post(new_emi='10000')
+        self.loan_obj.refresh_from_db()
+        self.rt.refresh_from_db()
+        self.assertEqual(self.rt.amount, D('10000.00'))
+        self.assertLess(self.loan_obj.total_duration_months, 180)          # (a higher EMI than the old one ends it sooner)
+        self.assertEqual(self.loan_obj.interest_rates.get(interest_rate=D('8.70')).new_emi, D('10000.00'))
+
+    def test_a_smaller_emi_runs_the_loan_longer(self):
+        self.post(new_emi='9500')
+        self.loan_obj.refresh_from_db()
+        self.assertGreater(self.loan_obj.total_duration_months, 180)
+
+    def test_the_emi_is_needed_and_must_cover_the_interest(self):
+        self.post()
+        self.assertEqual(self.loan_obj.interest_rates.count(), 1)           # (nothing recorded without the EMI)
+        self.post(new_emi='1000')
+        self.loan_obj.refresh_from_db()
+        self.assertEqual(self.loan_obj.total_duration_months, 180)           # (too small: the end is left alone)
+        self.rt.refresh_from_db()
+        self.assertEqual(self.rt.amount, D('9798.42'))
+
+    def test_the_preview_shows_the_chosen_emi(self):
+        d = self.client.get(reverse('loan-rate-preview', kwargs={'pk': self.loan_obj.pk}),
+                            {'rate': '8.7', 'date': today().isoformat(), 'emi': '9798.42'}).json()
+        self.assertEqual(d['set']['emi'], d['emi']['emi'])
+        self.assertEqual(d['set']['months'], d['emi']['months'])
+        self.assertNotIn('set', self.client.get(reverse('loan-rate-preview', kwargs={'pk': self.loan_obj.pk}),
+                                                {'rate': '8.7', 'date': today().isoformat()}).json())
+
+    def test_a_rate_dated_ahead_applies_the_given_emi_when_it_starts(self):
+        later = today() + relativedelta(months=1)
+        self.post(new_emi='12000', effective_date=later.isoformat())
+        self.rt.refresh_from_db()
+        self.assertEqual(self.rt.amount, D('9798.42'))
+        LoanService.apply_pending_rate_changes(self.loan_obj, later)
+        self.rt.refresh_from_db()
+        self.loan_obj.refresh_from_db()
+        self.assertEqual(self.rt.amount, D('12000.00'))
+        self.assertLess(self.loan_obj.total_duration_months, 180)
+
+
+class TestTenureBasisOfStagedLoans(LoanBase):
+    def test_counting_from_the_first_emi_or_from_the_loan_start(self):
+        start, emi_start = date(2026, 11, 5), date(2029, 1, 9)
+        self.assertEqual(LoanService.staged_emi_months(start, 180, emi_start), 180)
+        self.assertEqual(LoanService.staged_emi_months(start, 180, emi_start, 'EMI'), 180)
+        self.assertEqual(LoanService.staged_emi_months(start, 180, emi_start, 'START'), 154)
+
+    def test_the_loan_uses_its_own_basis(self):
+        loan = self.loan('6379974', '8.45', 180, started=date(2026, 11, 5), pre_emi_enabled=True,
+                         emi_start_date=date(2029, 1, 9), pre_emi_day=5, tenure_from='START')
+        self.assertEqual(LoanService.emi_basis(loan, date(2026, 12, 9))['months'], 154)
+        loan.tenure_from = 'EMI'
+        self.assertEqual(LoanService.emi_basis(loan, date(2026, 12, 9))['months'], 180)
+
+    def test_loans_already_paid_out_in_stages_keep_the_old_counting_after_the_migration(self):
+        from importlib import import_module
+
+        from django.apps import apps
+        staged = self.loan('100000', '10', 60, name='S', pre_emi_enabled=True, emi_start_date=today() + timedelta(days=60), pre_emi_day=5)
+        plain = self.loan('100000', '10', 60, name='P')
+        Loan.objects.update(tenure_from='EMI')
+        import_module('expenses.migrations.0152_loan_tenure_from_rate_new_emi').keep_existing_staged_loans_as_they_were(apps, None)
+        staged.refresh_from_db()
+        plain.refresh_from_db()
+        self.assertEqual((staged.tenure_from, plain.tenure_from), ('START', 'EMI'))
+
+
+class TestPrepaymentChangesTheLoan(LoanBase):
+    """A lump sum on a loan either shortens it (the EMI stays) or lowers the EMI (the end stays)."""
+
+    def setUp(self):
+        super().setUp()
+        self.loan_obj = self.loan('1000000', '9', 120, started=today() - relativedelta(months=3))
+        self.emi = D(str(LoanService.calculate_emi(D('1000000'), D('9'), 120))).quantize(D('0.01'))
+        self.rt = RecurringTransaction.objects.create(
+            user=self.user, transaction_type='LOAN', amount=self.emi, currency='₹', account=self.cash, loan=self.loan_obj,
+            frequency='MONTHLY', start_date=today() + timedelta(days=10), description='EMI')
+
+    def record(self, effect, amount='300000', loan='default', subtype='loan_prepayment'):
+        return self.client.post(reverse('capital-event-create'), {
+            'date': today().isoformat(), 'amount': amount, 'currency': '₹', 'account': self.cash.pk, 'subtype': subtype,
+            'linked_loan': (self.loan_obj.pk if loan == 'default' else loan), 'prepay_effect': effect, 'note': '',
+            'exclude_from_averages': 'on', 'exclude_from_budget': 'on', 'include_in_net_worth': 'on'})
+
+    def months(self):
+        return LoanService.emi_basis(Loan.objects.get(pk=self.loan_obj.pk))['months']
+
+    def test_shorten_keeps_the_emi_and_brings_the_end_forward(self):
+        before = self.months()
+        self.record('term')
+        self.rt.refresh_from_db()
+        self.assertEqual(self.rt.amount, self.emi)
+        after = self.months()
+        self.assertLess(after, before - 12)
+        ev = CapitalEvent.objects.get()
+        self.assertEqual(ev.prepay_months_cut, before - after)
+        # the loan still clears, at the EMI being posted, in the months now left
+        n = LoanService.months_to_repay(LoanService.emi_basis(Loan.objects.get(pk=self.loan_obj.pk))['principal'], D('9'), self.emi)
+        self.assertEqual(n, after)
+
+    def test_lower_emi_keeps_the_end_and_brings_the_emi_down(self):
+        before = self.months()
+        self.record('emi')
+        self.rt.refresh_from_db()
+        self.assertLess(self.rt.amount, self.emi)
+        self.assertEqual(self.months(), before)
+        basis = LoanService.emi_basis(Loan.objects.get(pk=self.loan_obj.pk))
+        self.assertEqual(self.rt.amount, D(str(LoanService.calculate_emi(basis['principal'], D('9'), basis['months']))).quantize(D('0.01')))
+        ev = CapitalEvent.objects.get()
+        self.assertEqual((ev.prepay_emi_before, ev.prepay_emi_after), (self.emi, self.rt.amount))
+
+    def test_deleting_the_prepayment_puts_the_loan_back(self):
+        before = self.months()
+        self.record('term')
+        ev = CapitalEvent.objects.get()
+        self.client.post(reverse('capital-event-delete', kwargs={'pk': ev.pk}))
+        self.assertEqual(self.months(), before)
+        self.record('emi')
+        ev = CapitalEvent.objects.get()
+        self.client.post(reverse('capital-event-delete', kwargs={'pk': ev.pk}))
+        self.rt.refresh_from_db()
+        self.assertEqual(self.rt.amount, self.emi)
+
+    def test_a_later_change_of_the_emi_is_not_undone_by_deleting(self):
+        self.record('emi')
+        self.rt.refresh_from_db()
+        self.rt.amount = D('1234.00')
+        self.rt.save()
+        ev = CapitalEvent.objects.get()
+        self.client.post(reverse('capital-event-delete', kwargs={'pk': ev.pk}))
+        self.rt.refresh_from_db()
+        self.assertEqual(self.rt.amount, D('1234.00'))
+
+    def test_editing_the_choice_swaps_the_effect(self):
+        before = self.months()
+        self.record('term')
+        ev = CapitalEvent.objects.get()
+        self.client.post(reverse('capital-event-edit', kwargs={'pk': ev.pk}), {
+            'date': today().isoformat(), 'amount': '300000', 'currency': '₹', 'account': self.cash.pk, 'subtype': 'loan_prepayment',
+            'linked_loan': self.loan_obj.pk, 'prepay_effect': 'emi', 'note': '',
+            'exclude_from_averages': 'on', 'exclude_from_budget': 'on', 'include_in_net_worth': 'on'})
+        self.assertEqual(self.months(), before)               # (the months it had taken off are back)
+        self.rt.refresh_from_db()
+        self.assertLess(self.rt.amount, self.emi)
+
+    def test_it_means_nothing_without_a_loan_or_for_another_kind_of_purchase(self):
+        self.record('term', loan='')
+        self.record('term', subtype='loan_down_payment')
+        self.assertEqual(set(CapitalEvent.objects.values_list('prepay_effect', flat=True)), {''})
+        self.assertEqual(self.months(), LoanService.emi_basis(Loan.objects.get(pk=self.loan_obj.pk))['months'])
+
+    def test_a_loan_that_does_not_amortise_is_left_alone(self):
+        Loan.objects.filter(pk=self.loan_obj.pk).update(repayment_type='INTEREST_ONLY')
+        self.record('term')
+        self.assertEqual(Loan.objects.get(pk=self.loan_obj.pk).duration_months, 120)
+
+    def test_without_an_emi_schedule_the_figure_is_worked_out(self):
+        self.rt.delete()
+        before = self.months()
+        self.record('term')
+        self.assertLess(self.months(), before - 12)
+
+    def test_the_form_starts_on_shorten_and_the_loan_page_links_to_it(self):
+        page = self.client.get(reverse('capital-event-create'), {'subtype': 'loan_prepayment', 'loan': str(self.loan_obj.uuid)})
+        form = page.context['form']
+        self.assertEqual(form['prepay_effect'].value(), 'term')
+        self.assertEqual(form['linked_loan'].value(), self.loan_obj.pk)
+        detail = self.client.get(reverse('loan-detail', kwargs={'pk': self.loan_obj.uuid}))
+        self.assertContains(detail, 'data-loan-prepay')
+        self.assertContains(detail, 'subtype=loan_prepayment&loan=%s' % self.loan_obj.uuid)
+
+
+class TestEditPagePointsToTheLoanPage(LoanBase):
+    def test_the_edit_page_lists_the_changes_made_from_the_loan_page(self):
+        loan = self.loan('100000', '10', 12)
+        page = self.client.get(reverse('loan-edit', kwargs={'pk': loan.uuid}))
+        for key in ('rate', 'pre-emi', 'topup', 'prepay', 'repayment'):
+            self.assertContains(page, f'data-other-change="{key}"')
+        self.assertContains(page, '?open=rateModal')
+        self.assertContains(page, 'Set up pre-EMI interest')
+
+    def test_a_staged_loan_offers_to_change_its_pre_emi_settings(self):
+        loan = self.loan('100000', '10', 12, pre_emi_enabled=True, emi_start_date=today() + timedelta(days=60), pre_emi_day=5)
+        self.assertContains(self.client.get(reverse('loan-edit', kwargs={'pk': loan.uuid})), 'Change pre-EMI settings')
+
+    def test_a_loan_that_does_not_amortise_has_no_prepay_link(self):
+        loan = self.loan('100000', '10', 12, repayment_type='INTEREST_ONLY')
+        self.assertNotContains(self.client.get(reverse('loan-edit', kwargs={'pk': loan.uuid})), 'data-other-change="prepay"')
+
+    def test_the_add_page_does_not_show_it(self):
+        self.assertNotContains(self.client.get(reverse('loan-create'), {'quick': 1}), 'id="other-changes"')
+
+    def test_a_locked_rate_points_at_update_interest_rate(self):
+        loan = self.loan('100000', '10', 12)
+        LoanInterestRate.objects.create(loan=loan, interest_rate=D('11'), effective_date=today())
+        self.assertContains(self.client.get(reverse('loan-edit', kwargs={'pk': loan.uuid})), '?open=rateModal">')
+
+    def test_the_loan_page_knows_which_windows_it_may_open(self):
+        loan = self.loan('100000', '10', 12)
+        page = self.client.get(reverse('loan-detail', kwargs={'pk': loan.uuid}))
+        for modal in ('rateModal', 'preEmiSetupModal', 'topupModal', 'repaymentModal'):
+            self.assertContains(page, f'id="{modal}"')
+
+
+    def test_it_also_points_at_what_was_made_with_the_loan(self):
+        loan = self.loan('100000', '10', 12)
+        url = reverse('loan-edit', kwargs={'pk': loan.uuid})
+        page = self.client.get(url)
+        self.assertContains(page, 'data-other-change="received"')
+        self.assertContains(page, '?open=disbursementModal')
+        self.assertNotContains(page, 'data-other-change="schedule"')       # (no EMI schedule, no loan account: nothing to link to)
+        self.assertNotContains(page, 'data-other-change="account"')
+        rt = RecurringTransaction.objects.create(
+            user=self.user, transaction_type='LOAN', amount=D('9000'), currency='₹', account=self.cash, loan=loan,
+            frequency='MONTHLY', start_date=today() + timedelta(days=5), description='EMI')
+        owed = Account.objects.create(user=self.user, name='Home Loan', account_type='LOAN', balance=D('0'), currency='₹', linked_loan=loan)
+        page = self.client.get(url)
+        self.assertContains(page, reverse('recurring-edit', kwargs={'pk': rt.uuid}))
+        self.assertContains(page, reverse('account-detail', kwargs={'pk': owed.uuid}))

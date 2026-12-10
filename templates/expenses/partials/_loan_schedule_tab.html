@@ -1,9 +1,9 @@
 {% load i18n digit_filters humanize %}
 
 <div class="card border-0 shadow-sm rounded-4 mb-4">
-    <div class="card-header bg-transparent border-0 p-4">
+    <div class="card-header bg-transparent border-0 p-3 p-md-4">
         <h5 class="fw-bold mb-0">{% trans "Amortization Schedule" %}</h5>
-        <p class="text-muted small mb-0">{% trans "Planned payments for the remaining term." %}</p>
+        <p class="ld-muted small mb-0">{% trans "Planned payments for the remaining term." %}</p>
     </div>
     <div class="card-body p-0">
         {% if schedule %}
@@ -40,19 +40,19 @@
             <div class="p-3 {% if not forloop.last %}border-bottom{% endif %} schedule-card{% if forloop.counter > 24 %} schedule-extra d-none{% endif %}">
                 <div class="d-flex justify-content-between align-items-center mb-1">
                     <span class="fw-bold text-body fs-6">{{ item.month }}</span>
-                    <span class="fw-bold text-primary fs-6">{{ loan.currency }}{{ item.emi|ind_comma:loan.currency|translate_digits }}</span>
+                    <span class="fw-bold ld-info fs-6">{{ loan.currency }}{{ item.emi|ind_comma:loan.currency|translate_digits }}</span>
                 </div>
-                <div class="d-flex justify-content-between align-items-center small text-muted mb-1">
+                <div class="d-flex justify-content-between align-items-center small ld-muted mb-1">
                     <div>
                         <span>{% trans "Principal" %}:</span>
-                        <span class="fw-semibold text-success ms-1">{{ loan.currency }}{{ item.principal|ind_comma:loan.currency|translate_digits }}</span>
+                        <span class="fw-semibold ld-in ms-1">{{ loan.currency }}{{ item.principal|ind_comma:loan.currency|translate_digits }}</span>
                     </div>
                     <div>
                         <span>{% trans "Interest" %}:</span>
-                        <span class="fw-semibold text-warning ms-1">{{ loan.currency }}{{ item.interest|ind_comma:loan.currency|translate_digits }}</span>
+                        <span class="fw-semibold ld-warn ms-1">{{ loan.currency }}{{ item.interest|ind_comma:loan.currency|translate_digits }}</span>
                     </div>
                 </div>
-                <div class="d-flex justify-content-between align-items-center small text-muted">
+                <div class="d-flex justify-content-between align-items-center small ld-muted">
                     <span>{% trans "Remaining Balance" %}:</span>
                     <span class="fw-semibold text-body-secondary">{{ loan.currency }}{{ item.balance|ind_comma:loan.currency|translate_digits }}</span>
                 </div>
@@ -62,17 +62,17 @@
 
         {% if schedule|length > 24 %}
         <div class="p-3 text-center border-top">
-            <button type="button" id="toggleScheduleRows" class="btn btn-outline-primary btn-sm rounded-pill px-3" aria-expanded="false">
+            <button type="button" id="toggleScheduleRows" data-count="{{ schedule|length|add:-24 }}" class="btn btn-action-outline btn-sm" aria-expanded="false">
                 {% trans "Show remaining schedule" %} ({{ schedule|length|add:-24 }} {% trans "months" %})
             </button>
         </div>
         {% endif %}
 
         {% else %}
-        <div class="text-center py-5 p-3 text-muted">
-            <i class="bi bi-check-circle-fill text-success d-block fs-2 mb-2"></i>
-            <h6 class="fw-bold mb-1">{% trans "This loan is fully paid off!" %}</h6>
-            <p class="small mb-0 text-muted">{% trans "No remaining schedule items." %}</p>
+        <div class="text-center py-5 p-3 ld-muted">
+            <i class="bi bi-check-circle-fill ld-in d-block fs-2 mb-2"></i>
+            <h6 class="fw-bold mb-1 text-body">{% trans "This loan is fully paid off!" %}</h6>
+            <p class="small mb-0">{% trans "No remaining schedule items." %}</p>
         </div>
         {% endif %}
     </div>
@@ -90,7 +90,7 @@
             const expanded = this.getAttribute('aria-expanded') === 'true';
             hiddenRows.forEach(row => row.classList.toggle('d-none', expanded));
             this.setAttribute('aria-expanded', expanded ? 'false' : 'true');
-            this.textContent = expanded ? `${showLabel} (${hiddenRows.length} {% trans 'months' %})` : hideLabel;
+            this.textContent = expanded ? `${showLabel} (${this.dataset.count} {% trans 'months' %})` : hideLabel;
         });
     }
 })();

@@ -1,10 +1,10 @@
 {% extends 'base.html' %}
-{% load static i18n %}
+{% load static i18n help_tags %}
 
-{% block title %}{{ flow.label }} | TMR Flows{% endblock %}
+{% block title %}{{ flow.label }} | {% trans "Guided Setup" %}{% endblock %}
 
 {% block extra_js %}
-<script defer src="{% static 'tmr_flows.js' %}?v=20261005"></script>
+<script defer src="{% static 'tmr_flows.js' %}?v=20261208a"></script>
 {% endblock %}
 
 {% block content %}
@@ -115,6 +115,9 @@
     [data-bs-theme="dark"] .wizard-step-tab.active .wizard-step-title {
         color: var(--bs-body-color) !important;
     }
+    /* The review shows the previous answer until the server's answer for the form as it is now arrives */
+    [id^="tmr-review-"] { transition: opacity 0.15s ease; }
+    [id^="tmr-review-"].tmr-review-loading { opacity: 0.4; pointer-events: none; }
     [data-bs-theme="dark"] .tmr-review-card,
     [data-bs-theme="dark"] .tmr-create-card {
         background-color: var(--bs-card-bg, #1f2937) !important;
@@ -160,21 +163,55 @@
             font-size: 0.82rem;
         }
     }
+
+    /* On a phone the tabs have no room for their names, so the steps are numbered circles and only the current step's
+       name is written out, underneath. Tablets and computers keep the tabs. */
+    .wizard-dots { display: none; }
+    .wizard-dots-row { display: flex; align-items: center; width: 100%; }
+    .wizard-dot-item { display: flex; align-items: center; flex: 1 1 0; min-width: 0; }
+    .wizard-dot-item:last-child { flex: 0 0 auto; }
+    .wizard-dot {
+        width: 28px; height: 28px; flex: 0 0 auto; padding: 0;
+        display: inline-flex; align-items: center; justify-content: center;
+        border-radius: 50%; border: 2px solid #d1d5db; background: transparent;
+        color: var(--bs-secondary-color, #6c757d); font-size: 0.78rem; font-weight: 700; line-height: 1;
+        transition: all 0.2s ease;
+    }
+    .wizard-dot.completed { background: var(--color-secondary, #0F7657); border-color: var(--color-secondary, #0F7657); color: #fff; }
+    .wizard-dot.active { border-color: var(--color-secondary, #0F7657); color: var(--color-secondary, #0F7657); box-shadow: 0 0 0 3px rgba(15, 118, 87, 0.15); }
+    .wizard-dot:disabled { cursor: default; opacity: 1; }
+    .wizard-dot-line { flex: 1 1 auto; height: 2px; margin: 0 0.35rem; border-radius: 2px; background: #e5e7eb; transition: background-color 0.25s ease; }
+    .wizard-dot-line.completed { background: var(--color-secondary, #0F7657); }
+    .wizard-dots-title { margin-top: 0.6rem; font-size: 0.95rem; font-weight: 700; color: var(--bs-body-color); }
+    [data-bs-theme="dark"] .wizard-dot { border-color: #4b5563; }
+    [data-bs-theme="dark"] .wizard-dot.completed { border-color: var(--color-secondary, #0F7657); }
+    [data-bs-theme="dark"] .wizard-dot.active { border-color: #5fd4a8; color: #5fd4a8; box-shadow: 0 0 0 3px rgba(95, 212, 168, 0.18); }
+    [data-bs-theme="dark"] .wizard-dot-line { background: #374151; }
+    [data-bs-theme="dark"] .wizard-dot-line.completed { background: var(--color-secondary, #0F7657); }
+    @media (max-width: 575.98px) {
+        .wizard-steps-tabs-row { display: none; }
+        .wizard-dots { display: block; }
+    }
 </style>
 
-<div class="container py-4" x-data="tmrFlowWizard({{ flow.get_wizard_steps|length }}, 1, false)">
+<div class="container py-4" data-flow-key="{{ flow.key }}" x-data="tmrFlowWizard({{ flow.get_wizard_steps|length }}, 1, false)">
     <div class="row justify-content-center fade-in">
         <div class="col-md-9 col-lg-8">
             <div class="card shadow-lg border-0 fade-in">
                 <div class="card-header bg-transparent pt-4 pb-2 border-0">
-                    <div class="d-flex justify-content-between align-items-start">
-                        <div>
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                        <div class="min-w-0" style="min-width:0">
                             <h1 class="h4 mb-1 fw-bold text-body">{{ flow.label|default:flow.title }}</h1>
                             <p class="text-muted small mb-0" x-show="isReviewStep()">{% trans "Check everything, then confirm." %}</p>
                             <p class="text-muted small mb-0" x-show="!isReviewStep()">{{ flow.description }}</p>
+                            
                         </div>
-                        <span class="badge rounded-pill px-3 py-2 fw-semibold tmr-step-counter-badge" id="stepCounterBadge" x-text="stepCounterLabel()"></span>
+                        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                            {% if flow.key == 'loan' %}<a href="{% url 'loan-create' %}?quick=1" class="btn btn-action-outline btn-sm d-none d-sm-inline-flex align-items-center gap-1 text-nowrap tmr-ic" title="{% trans "One screen, no repayment schedule" %}" data-quick-add-loan x-show="!isReviewStep()"><i class="bi bi-lightning-charge"></i>{% trans "Quick add" %}</a>{% endif %}
+                            <span class="badge rounded-pill px-3 py-2 fw-semibold tmr-step-counter-badge" id="stepCounterBadge" x-text="stepCounterLabel()"></span>
+                        </div>
                     </div>
+                    <p class="small mb-0 mt-2 d-flex flex-wrap align-items-center gap-2 tmr-flow-links" x-show="!isReviewStep()">{% trans "How this setup works" as how_label %}{% docs_help help_page.path how_label 'flow-detail' %}{% if flow.key == 'loan' %}<span class="ld-muted d-sm-none" aria-hidden="true">&middot;</span><a href="{% url 'loan-create' %}?quick=1" class="d-sm-none text-nowrap ld-in" title="{% trans "One screen, no repayment schedule" %}" data-quick-add-loan-mobile>{% trans "Quick add" %}</a>{% endif %}</p>
                 </div>
 
                 <div class="card-body p-4 pt-2">
@@ -204,6 +241,35 @@
                                 </div>
                                 <div class="wizard-tab-line rounded-pill"></div>
                             </div>
+                        </div>
+
+                        <div class="wizard-dots" aria-label="{% trans 'Steps' %}">
+                            <div class="wizard-dots-row">
+                                {% for step in flow.get_wizard_steps %}
+                                <div class="wizard-dot-item" x-cloak x-show="isStepVisible('{{ step.key }}')">
+                                    <button type="button" class="wizard-dot" data-step="{{ forloop.counter }}" data-title="{{ step.title }}"
+                                            :class="stepTabClass({{ forloop.counter }})"
+                                            :disabled="currentStep <= {{ forloop.counter }}"
+                                            :aria-current="currentStep === {{ forloop.counter }} ? 'step' : null"
+                                            aria-label="{{ step.title }}"
+                                            @click="goToStep({{ forloop.counter }})">
+                                        <i class="bi bi-check-lg" x-show="currentStep > {{ forloop.counter }}"></i>
+                                        <span x-show="currentStep <= {{ forloop.counter }}" x-text="visibleOrdinal({{ forloop.counter }})"></span>
+                                    </button>
+                                    <span class="wizard-dot-line" :class="{ completed: currentStep > {{ forloop.counter }} }"></span>
+                                </div>
+                                {% endfor %}
+                                <div class="wizard-dot-item">
+                                    <button type="button" class="wizard-dot" data-step="{{ flow.get_wizard_steps|length|add:1 }}" data-title="{% trans 'Review' %}"
+                                            :class="stepTabClass({{ flow.get_wizard_steps|length|add:1 }})"
+                                            disabled
+                                            :aria-current="isReviewStep() ? 'step' : null"
+                                            aria-label="{% trans 'Review' %}">
+                                        <span x-text="visibleStepsCount()"></span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="wizard-dots-title" x-text="stepTitle()"></div>
                         </div>
                     </div>
 
@@ -239,7 +305,7 @@
                              x-cloak
                              x-show="isReviewStep()"
                              x-transition>
-                            <div id="tmr-review-{{ flow.key }}">
+                            <div id="tmr-review-{{ flow.key }}" :class="{ 'tmr-review-loading': reviewLoading }" :aria-busy="reviewLoading ? 'true' : 'false'">
                                 {% if preview %}
                                     {% include 'flows/partials/_review.html' %}
                                 {% else %}
@@ -252,11 +318,11 @@
 
                         <!-- WIZARD NAVIGATION FOOTER -->
                         <div class="mt-4 pt-3 border-top wizard-footer-nav">
-                            <!-- Desktop / Tablet layout -->
-                            <div class="d-none d-sm-flex justify-content-between align-items-center gap-2">
+                            <!-- Back, Cancel and Next (or Confirm) stay on one line on every screen: the long label shortens on a phone -->
+                            <div class="d-flex flex-nowrap justify-content-between align-items-center gap-2">
                                 <button
                                     type="button"
-                                    class="btn btn-action-cancel"
+                                    class="btn btn-action-cancel text-nowrap"
                                     x-cloak
                                     x-show="currentStep > 1"
                                     :class="{ 'd-none': currentStep <= 1 }"
@@ -264,12 +330,12 @@
                                     <i class="bi bi-arrow-left me-1"></i> {% trans "Back" %}
                                 </button>
 
-                                <div class="ms-auto d-flex align-items-center gap-2">
-                                    <a href="{% url 'flow-landing' %}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
+                                <div class="ms-auto d-flex flex-nowrap align-items-center gap-2">
+                                    <a href="{% url 'flow-landing' %}" class="btn btn-action-cancel text-nowrap">{% trans "Cancel" %}</a>
 
                                     <button
                                         type="button"
-                                        class="btn btn-action-primary"
+                                        class="btn btn-action-primary text-nowrap"
                                         x-cloak
                                         x-show="!isReviewStep()"
                                         :class="{ 'd-none': isReviewStep() }"
@@ -279,63 +345,19 @@
 
                                     <button
                                         type="button"
-                                        class="btn tmr-confirm-btn"
+                                        class="btn tmr-confirm-btn text-nowrap"
                                         x-cloak
                                         x-show="isReviewStep()"
-                                        :class="{ 'd-none': !isReviewStep(), 'disabled opacity-50': hasWarnings }"
-                                        :disabled="hasWarnings"
+                                        :class="{ 'd-none': !isReviewStep(), 'disabled opacity-50': hasWarnings || reviewLoading }"
+                                        :disabled="hasWarnings || reviewLoading"
                                         :title="hasWarnings ? '{% trans "Plan limit reached. Please upgrade to create." %}' : ''"
                                         data-confirm-btn
                                         hx-post="{% url 'flow-commit' key=flow.key %}"
                                         hx-include="#tmr-flow-form-{{ flow.key }}"
                                         hx-target="#tmr-review-{{ flow.key }}"
                                         hx-swap="innerHTML">
-                                        <i class="bi" :class="hasWarnings ? 'bi-lock-fill me-1' : 'bi-check2 me-1'"></i> {% trans "Confirm and create" %}
+                                        <i class="bi" :class="hasWarnings ? 'bi-lock-fill me-1' : 'bi-check2 me-1'"></i> <span class="d-none d-sm-inline">{% trans "Confirm and create" %}</span><span class="d-sm-none">{% trans "Create" %}</span>
                                     </button>
-                                </div>
-                            </div>
-
-                            <!-- Mobile layout (matching mockup Review · Mobile) -->
-                            <div class="d-flex d-sm-none flex-column gap-2">
-                                <button
-                                    type="button"
-                                    class="btn tmr-confirm-btn w-100 py-2 fw-bold"
-                                    x-cloak
-                                    x-show="isReviewStep()"
-                                    :class="{ 'd-none': !isReviewStep(), 'disabled opacity-50': hasWarnings }"
-                                    :disabled="hasWarnings"
-                                    :title="hasWarnings ? '{% trans "Plan limit reached. Please upgrade to create." %}' : ''"
-                                    data-confirm-btn
-                                    hx-post="{% url 'flow-commit' key=flow.key %}"
-                                    hx-include="#tmr-flow-form-{{ flow.key }}"
-                                    hx-target="#tmr-review-{{ flow.key }}"
-                                    hx-swap="innerHTML">
-                                    <i class="bi" :class="hasWarnings ? 'bi-lock-fill me-1' : 'bi-check2 me-1'"></i> {% trans "Confirm and create" %}
-                                </button>
-
-                                <button
-                                    type="button"
-                                    class="btn btn-action-primary w-100 py-2 fw-bold"
-                                    x-cloak
-                                    x-show="!isReviewStep()"
-                                    :class="{ 'd-none': isReviewStep() }"
-                                    @click="nextStep(1)">
-                                    {% trans "Next" %} <i class="bi bi-arrow-right ms-1"></i>
-                                </button>
-
-                                <div class="d-flex gap-2">
-                                    <button
-                                        type="button"
-                                        class="btn btn-action-cancel flex-fill py-2"
-                                        x-cloak
-                                        x-show="currentStep > 1"
-                                        :class="{ 'invisible': currentStep <= 1 }"
-                                        @click="nextStep(-1)">
-                                        {% trans "Back" %}
-                                    </button>
-                                    <a href="{% url 'flow-landing' %}" class="btn btn-action-cancel flex-fill py-2 text-center">
-                                        {% trans "Cancel" %}
-                                    </a>
                                 </div>
                             </div>
                         </div>

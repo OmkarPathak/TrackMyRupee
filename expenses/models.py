@@ -132,13 +132,24 @@ class ExpenseManager(FinanceBaseManager):
     def get_queryset(self):
         return super().get_queryset().select_related('account')
 
+    def get_monthly_summary(self, user, year, month):
+        # what the expenses really cost: the amount less anything refunded against them
+        return self.filter(
+            user=user,
+            date__year=year,
+            date__month=month
+        ).aggregate(
+            total=models.Sum(models.F('base_amount') - models.F('refunded_base')),
+            count=models.Count('id')
+        )
+
     def get_category_breakdown(self, user, year, month):
         return self.filter(
             user=user, 
             date__year=year, 
             date__month=month
         ).values('category').annotate(
-            total=models.Sum('base_amount')
+            total=models.Sum(models.F('base_amount') - models.F('refunded_base'))
         ).order_by('-total')
 
 class IncomeManager(FinanceBaseManager):
@@ -183,6 +194,9 @@ class Account(models.Model):
 
     is_active = models.BooleanField(default=True)
     is_pinned = models.BooleanField(default=False, verbose_name=_('Is Pinned'))
+    include_in_available_cash = models.BooleanField(
+        default=True, verbose_name=_('Count in available cash'),
+        help_text=_('Turn off for a cash or bank account you keep apart from everyday spending (an investment pot, an emergency fund).'))
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -241,6 +255,19 @@ class Account(models.Model):
         null=True, blank=True,
         verbose_name=_('Deposit Maturity Date'),
     )
+    # How often a fixed deposit pays its interest out to another account. Empty (the default) means the interest is
+    # added to the deposit and paid at maturity. A deposit that pays out stays worth its principal.
+    PAYOUT_CHOICES = [
+        ('MONTHLY', _('Every month')),
+        ('QUARTERLY', _('Every 3 months')),
+        ('ANNUAL', _('Every year')),
+    ]
+    deposit_payout = models.CharField(
+        max_length=10,
+        choices=PAYOUT_CHOICES,
+        null=True, blank=True,
+        verbose_name=_('Interest Payout'),
+    )
     show_accrued_balance = models.BooleanField(
         default=True,
         verbose_name=_('Show Accrued Balance'),
@@ -275,6 +302,11 @@ class Account(models.Model):
         validators=[MinValueValidator(1), MaxValueValidator(31)],
         verbose_name=_('Credit Card Billing Day'),
     )
+    credit_card_due_day = models.PositiveIntegerField(
+        null=True, blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(31)],
+        verbose_name=_('Credit Card Payment Due Day'),
+    )
 
     def get_account_type_display(self) -> str:
         if self.account_type == 'CREDIT_CARD':
@@ -305,18 +337,31 @@ class Account(models.Model):
         return target_date
 
     @property
+    def counts_as_available_cash(self) -> bool:
+        """Whether this account's balance is part of "available cash": an active cash or bank account not set aside."""
+        from .account_types import available_cash_codes
+        return bool(self.is_active and self.include_in_available_cash and self.account_type in available_cash_codes())
+
+    @property
+    def is_set_aside(self) -> bool:
+        """A cash or bank account the person has kept out of available cash."""
+        from .account_types import available_cash_codes
+        return self.account_type in available_cash_codes() and not self.include_in_available_cash
+
+    @property
     def has_credit_limit(self) -> bool:
         return self.credit_limit is not None and self.credit_limit > Decimal('0.00')
 
     @property
     def used_credit(self) -> Decimal:
-        """Amount of credit used (positive decimal balance)."""
+        """Amount of the limit in use: what is owed, never less than zero."""
         bal = getattr(self, 'display_balance', self.balance)
         if bal is None:
             return Decimal('0.00')
         try:
-            d_bal = Decimal(str(bal))
-            return abs(d_bal)
+            # What is owed is a negative balance. A positive one is credit in the holder's favour (an overpayment or
+            # refund), which uses none of the limit.
+            return max(Decimal('0.00'), -Decimal(str(bal)))
         except Exception:
             return Decimal('0.00')
 
@@ -342,6 +387,13 @@ class Account(models.Model):
     @property
     def is_deposit_type(self) -> bool:
         return self.account_type in {'FD', 'RD', 'FIXED_DEPOSIT', 'SCSS', 'NSC', 'KVP'}
+
+    @property
+    def days_to_maturity(self) -> int | None:
+        """Days until a deposit matures (negative once it has), or None when it has no maturity date or is closed."""
+        if not self.is_deposit_type or not self.deposit_maturity_date or self.deposit_closed_date:
+            return None
+        return (self.deposit_maturity_date - timezone.localdate()).days
 
     class Meta:
         constraints = [
@@ -433,9 +485,10 @@ class JournalEntry(models.Model):
         ('INCOME', _('Income')),
         ('TRANSFER', _('Transfer')),
         ('LOAN_REPAYMENT', _('Loan Repayment')),
+        ('LOAN_DISBURSEMENT', _('Loan received')),
         ('GOAL_CONTRIBUTION', _('Goal Contribution')),
         ('ADJUSTMENT', _('Adjustment')),
-        ('CAPITAL_EVENT', _('Capital Event')),
+        ('CAPITAL_EVENT', _('Big purchase')),
     ]
     STATUS_CHOICES = [
         ('POSTED', _('Posted')),
@@ -555,6 +608,213 @@ class LedgerReconciliationReport(models.Model):
     def __str__(self):
         return f"{self.user_id}:{self.account_id}:{self.as_of_date} ({self.status})"
 
+class Household(models.Model):
+    """A family that shares part of its finances (docs/FAMILY_SHARING.md). Members each keep their own account."""
+
+    uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    name = models.CharField(max_length=100, default='Our family', verbose_name=_('Family name'))
+    # PROTECT, not CASCADE: deleting an owner must never silently end everyone else's family. The account
+    # deletion flow hands the family on first (households.leave); anything else is refused.
+    owner = models.ForeignKey(User, on_delete=models.PROTECT, related_name='owned_households')
+    # Bumped whenever a share, a member or a plan changes, so cached family totals are never read stale
+    cache_version = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.name} ({self.owner_id})"
+
+
+class HouseholdMember(models.Model):
+    """One person in a household. A user belongs to at most one household (the one-to-one enforces it)."""
+
+    household = models.ForeignKey(Household, on_delete=models.CASCADE, related_name='members')
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='household_membership')
+    joined_at = models.DateTimeField(default=timezone.now)
+    # Off by default: when this member shares something new, tell the other members in the app
+    notify_new_shares = models.BooleanField(default=False)
+    # Gentle notes on the family inventory: on by default, and each person can switch them off for themselves
+    gentle_notes = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ['joined_at', 'id']
+
+    def __str__(self):
+        return f"{self.user_id} in {self.household_id}"
+
+
+class FamilyShare(models.Model):
+    """One account its owner has chosen to show to their household. No row means private.
+
+    Family members only ever see a fixed set of fields of a shared account (expenses/family/summary.py), and the
+    ``alias`` is what they see as its name, so a personal account name never has to be revealed.
+    """
+
+    AMOUNTS, LIST_ONLY = 'AMOUNTS', 'LIST'
+    LEVEL_CHOICES = [
+        (AMOUNTS, _('Show amounts')),
+        (LIST_ONLY, _('List only')),
+    ]
+
+    household = models.ForeignKey(Household, on_delete=models.CASCADE, related_name='shares')
+    owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='family_shares')
+    account = models.OneToOneField(Account, on_delete=models.CASCADE, related_name='family_share')
+    level = models.CharField(max_length=8, choices=LEVEL_CHOICES, default=AMOUNTS)
+    alias = models.CharField(max_length=100, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+    # When the family first got to see amounts for this account; the shared history never reaches back before it
+    amounts_since = models.DateTimeField(default=timezone.now)
+    # What the account was worth (negative if owed) on that day: the first point of the shared history, so the line
+    # exists from day one instead of after the first month-end. Null for shares made before this was recorded.
+    amounts_start_value = models.DecimalField(max_digits=15, decimal_places=2, null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['created_at', 'id']
+        indexes = [models.Index(fields=['household', 'owner'], name='famshare_household_owner_idx')]
+
+    def __str__(self):
+        return f"{self.owner_id} shares account {self.account_id} ({self.level})"
+
+
+class GentleNoteDismissal(models.Model):
+    """A gentle note one person has dismissed. The key says what the note was about, so the same note stays away
+    and a note about something new can still appear."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='gentle_note_dismissals')
+    household = models.ForeignKey(Household, on_delete=models.CASCADE, related_name='note_dismissals')
+    key = models.CharField(max_length=120)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['user', 'key'], name='unique_gentle_note_dismissal')]
+
+    def __str__(self):
+        return f"{self.user_id} dismissed {self.key}"
+
+
+class EmergencySheet(models.Model):
+    """What someone wants their family to find if something happens to them: which accounts and policies exist,
+    who the nominee is, where documents are. Never account numbers or passwords. Independent of any plan: it
+    must still open when a subscription has lapsed."""
+
+    REQUEST, ALWAYS = 'REQUEST', 'ALWAYS'
+    MODE_CHOICES = [
+        (REQUEST, _('On request, with a delay')),
+        (ALWAYS, _('Always visible to them')),
+    ]
+
+    owner = models.OneToOneField(User, on_delete=models.CASCADE, related_name='emergency_sheet')
+    mode = models.CharField(max_length=8, choices=MODE_CHOICES, default=REQUEST)
+    documents_note = models.TextField(blank=True, max_length=1000)
+    contacts_note = models.TextField(blank=True, max_length=1000)
+    # How long access given by a request lasts (None: until the owner withdraws it); not used in the always mode
+    access_days = models.PositiveSmallIntegerField(null=True, blank=True)
+    # Show the nicknames the owner uses for family sharing instead of the real account names
+    use_nicknames = models.BooleanField(default=False)
+    created_at = models.DateTimeField(default=timezone.now)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Emergency sheet of {self.owner_id} ({self.mode})"
+
+
+class EmergencySheetItem(models.Model):
+    """An account on the sheet (no row, no mention) and who is the nominee for it."""
+
+    sheet = models.ForeignKey(EmergencySheet, on_delete=models.CASCADE, related_name='items')
+    account = models.ForeignKey(Account, on_delete=models.CASCADE, related_name='emergency_items')
+    nominee = models.CharField(max_length=100, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['sheet', 'account'], name='unique_emergency_sheet_account')]
+
+    def __str__(self):
+        return f"{self.account_id} on sheet {self.sheet_id}"
+
+
+class EmergencyAllowed(models.Model):
+    """A person who may ask for (or, in the always-visible mode, open) a sheet."""
+
+    sheet = models.ForeignKey(EmergencySheet, on_delete=models.CASCADE, related_name='allowed')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='emergency_allowed')
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['sheet', 'user'], name='unique_emergency_allowed')]
+
+    def __str__(self):
+        return f"{self.user_id} may ask for sheet {self.sheet_id}"
+
+
+class EmergencyRequest(models.Model):
+    """A request for a sheet. If the owner does not answer by ``release_at`` the requester gets it."""
+
+    PENDING, APPROVED, DENIED, CANCELLED = 'PENDING', 'APPROVED', 'DENIED', 'CANCELLED'
+    STATUS_CHOICES = [(PENDING, 'Pending'), (APPROVED, 'Approved'), (DENIED, 'Denied'), (CANCELLED, 'Cancelled')]
+
+    uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    sheet = models.ForeignKey(EmergencySheet, on_delete=models.CASCADE, related_name='requests')
+    requester = models.ForeignKey(User, on_delete=models.CASCADE, related_name='emergency_requests')
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=PENDING)
+    created_at = models.DateTimeField(default=timezone.now)
+    release_at = models.DateTimeField()
+    decided_at = models.DateTimeField(null=True, blank=True)
+    release_noted = models.BooleanField(default=False)     # the owner was told that the delay ran out
+    expires_at = models.DateTimeField(null=True, blank=True)   # when the access this request gives ends (None: never)
+    expiry_noted = models.BooleanField(default=False)      # the owner was told that access is about to end
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+        indexes = [models.Index(fields=['sheet', 'requester', 'status'], name='emreq_sheet_req_status_idx')]
+
+    def __str__(self):
+        return f"{self.requester_id} asked for sheet {self.sheet_id} ({self.status})"
+
+
+class FamilyShareEvent(models.Model):
+    """What an owner shared, changed or stopped sharing, for the owner's own "Sharing activity" list."""
+
+    SHARED, CHANGED, STOPPED = 'SHARED', 'CHANGED', 'STOPPED'
+    KIND_CHOICES = [(SHARED, 'Shared'), (CHANGED, 'Changed'), (STOPPED, 'Stopped')]
+
+    owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='family_share_events')
+    kind = models.CharField(max_length=8, choices=KIND_CHOICES)
+    item_name = models.CharField(max_length=100)
+    level = models.CharField(max_length=8, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+
+    def __str__(self):
+        return f"{self.owner_id} {self.kind} {self.item_name}"
+
+
+class HouseholdInvitation(models.Model):
+    """A single-use invitation link. Only a hash of the token is stored, so a link cannot be read back."""
+
+    household = models.ForeignKey(Household, on_delete=models.CASCADE, related_name='invitations')
+    uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    email = models.EmailField(blank=True)
+    token_hash = models.CharField(max_length=64, unique=True)
+    invited_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name='household_invitations_sent')
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    accepted_at = models.DateTimeField(null=True, blank=True)
+    accepted_by = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name='household_invitations_accepted')
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    @property
+    def is_open(self):
+        return self.accepted_at is None and self.cancelled_at is None and self.expires_at > timezone.now()
+
+    def __str__(self):
+        return f"Invitation to {self.household_id} for {self.email or 'a link'}"
+
+
 class AccountReconciliation(models.Model):
     """A user-submitted check of an account's balance against a bank statement."""
 
@@ -612,6 +872,9 @@ class Expense(models.Model):
     currency = models.CharField(max_length=5, choices=CURRENCY_CHOICES, default='₹', verbose_name=_('Currency'))
     exchange_rate = models.DecimalField(max_digits=15, decimal_places=6, default=1.0, verbose_name=_('Exchange Rate'))
     base_amount = models.DecimalField(max_digits=15, decimal_places=2, default=0.0, verbose_name=_('Amount in Base Currency'))
+    # Money paid back against this expense (income entries linked to it), in base currency. Kept up to date by
+    # Income (expenses/refunds.py); reports add up base_amount - refunded_base so the cost shown is the real one.
+    refunded_base = models.DecimalField(max_digits=15, decimal_places=2, default=0, editable=False, verbose_name=_('Refunded (base currency)'))
 
     account = models.ForeignKey(Account, on_delete=models.SET_NULL, null=True, blank=True, related_name='expenses', verbose_name=_('Account'))
     linked_physical_asset = models.ForeignKey('PhysicalAsset', on_delete=models.SET_NULL, null=True, blank=True, related_name='expenses', verbose_name=_('Linked Physical Asset'))
@@ -625,6 +888,11 @@ class Expense(models.Model):
 
     objects = ExpenseManager()
     active = SoftDeleteManager()
+
+    @property
+    def net_base_amount(self):
+        """What this expense really cost (base currency): the amount less anything refunded against it."""
+        return (self.base_amount or Decimal('0')) - (self.refunded_base or Decimal('0'))
 
     def save(self, *args, **kwargs):
         with transaction.atomic():
@@ -645,6 +913,9 @@ class Expense(models.Model):
 
                     old_account.balance += reversal_amount
                     old_account.save(update_fields=['balance', 'updated_at'])
+
+            if old_instance is not None:
+                self.refunded_base = old_instance.refunded_base    # owned by Income; never overwritten from a stale copy
 
             if getattr(self, 'category_fk', None):
                 self.category = self.category_fk.name
@@ -1042,9 +1313,21 @@ class Income(models.Model):
     account = models.ForeignKey(Account, on_delete=models.SET_NULL, null=True, blank=True, related_name='incomes', verbose_name=_('Account'))
     import_batch = models.ForeignKey('ImportBatch', on_delete=models.SET_NULL, null=True, blank=True, related_name='incomes', verbose_name=_('Import'))
 
+    # Optional: this money is paying back (part of) a capital event, e.g. friends settling a trip you paid for.
+    # The account balance is credited as for any income, but in the reports the amount is taken off that
+    # event instead of counting as income. Empty (every existing row) means an ordinary income entry.
+    refund_for_capital_event = models.ForeignKey(
+        'CapitalEvent', on_delete=models.SET_NULL, null=True, blank=True, related_name='refunds',
+        verbose_name=_('Refund for'))
+    # ...or an expense (a repaid group dinner). Only one of the two is ever set. The expense's own month, category and
+    # budget then show what it really cost (Expense.refunded_base).
+    refund_for_expense = models.ForeignKey(
+        'Expense', on_delete=models.SET_NULL, null=True, blank=True, related_name='refunds',
+        verbose_name=_('Refund for expense'))
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-    
+
     is_deleted = models.BooleanField(default=False)
     deleted_at = models.DateTimeField(null=True, blank=True)
 
@@ -1088,6 +1371,10 @@ class Income(models.Model):
                 self.base_amount = (self.amount * self.exchange_rate).quantize(Decimal('0.01'))
 
             super().save(*args, **kwargs)
+
+            # The expense this pays back (or no longer pays back, or no longer counts for) shows what it really cost
+            from .refunds import recompute_expense_refunds
+            recompute_expense_refunds({self.refund_for_expense_id, old_instance.refund_for_expense_id if old_instance else None})
 
             # Apply new balance
             if self.account:
@@ -1219,7 +1506,10 @@ class Income(models.Model):
                     diff={'deleted': True}
                 )
             else:
+                refunded_expense_id = self.refund_for_expense_id
                 super().delete(*args, **kwargs)
+                from .refunds import recompute_expense_refunds
+                recompute_expense_refunds({refunded_expense_id})
 
     class Meta:
         constraints = [
@@ -1475,6 +1765,7 @@ class RecurringTransaction(models.Model):
         ('WEEKLY', _('Weekly')),
         ('BIWEEKLY', _('Bi-Weekly (Every 2 Weeks)')),
         ('MONTHLY', _('Monthly')),
+        ('BIMONTHLY', _('Bi-Monthly (Every 2 Months)')),
         ('QUARTERLY', _('Quarterly (Every 3 Months)')),
         ('SEMIANNUALLY', _('Semi-Annually (Every 6 Months)')),
         ('YEARLY', _('Yearly')),
@@ -1484,7 +1775,7 @@ class RecurringTransaction(models.Model):
         ('INCOME', _('Income')),
         ('TRANSFER', _('Transfer')),
         ('LOAN', _('Loan Repayment')),
-        ('CAPITAL', _('Capital Event')),
+        ('CAPITAL', _('Big purchase')),
         ('INSURANCE_PREMIUM', _('Insurance Premium')),
     ]
 
@@ -1506,6 +1797,9 @@ class RecurringTransaction(models.Model):
     account = models.ForeignKey(Account, on_delete=models.SET_NULL, null=True, blank=True, verbose_name=_('Account'))
     loan = models.ForeignKey('Loan', on_delete=models.CASCADE, null=True, blank=True, related_name='recurring_schedules', verbose_name=_('Loan'))
     physical_asset = models.ForeignKey('PhysicalAsset', on_delete=models.CASCADE, null=True, blank=True, related_name='recurring_schedules', verbose_name=_('Insurance Policy'))
+    # The fixed deposit whose interest this schedule records (set by the FD setup). The schedule follows the deposit:
+    # it ends when the deposit is closed or matures, and goes with it when the deposit is deleted.
+    payout_for = models.ForeignKey(Account, on_delete=models.CASCADE, null=True, blank=True, related_name='payout_schedules', verbose_name=_('Pays out interest of'))
 
     # Capital event-specific fields
     capital_subtype = models.CharField(
@@ -1513,7 +1807,7 @@ class RecurringTransaction(models.Model):
         choices=CAPITAL_SUBTYPE_CHOICES,
         blank=True,
         null=True,
-        verbose_name=_('Capital Event Subtype'),
+        verbose_name=_('Big purchase type'),
     )
     exclude_from_averages = models.BooleanField(default=True, verbose_name=_('Exclude from Averages & Trends'))
     exclude_from_budget = models.BooleanField(default=True, verbose_name=_('Exclude from Budget'))
@@ -1533,6 +1827,24 @@ class RecurringTransaction(models.Model):
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    @property
+    def is_investment_transfer(self) -> bool:
+        """A scheduled transfer that puts money into an investment or deposit account (see transfer_kinds)."""
+        from .transfer_kinds import is_investment_move
+        if self.transaction_type != 'TRANSFER' or not self.from_account_id or not self.to_account_id:
+            return False
+        return is_investment_move(self.from_account.account_type, self.to_account.account_type)
+
+    @property
+    def fund_split_total(self) -> Decimal:
+        """What the fund rows add up to each time (uses the prefetched splits, so a list of schedules costs no queries)."""
+        return sum((split.amount for split in self.fund_splits.all()), Decimal('0.00'))
+
+    @property
+    def fund_cash_remainder(self) -> Decimal:
+        """The part of each transfer the funds leave out: it stays as cash in the investment account."""
+        return max(Decimal(self.amount or 0) - self.fund_split_total, Decimal('0.00'))
 
     def clean(self):
         super().clean()
@@ -1612,6 +1924,8 @@ class RecurringTransaction(models.Model):
                     return next_dt.date()
             else:
                 return RecurringTransaction._next_month_step(current_date, start_date, 1)
+        elif frequency == 'BIMONTHLY':
+            return RecurringTransaction._next_month_step(current_date, start_date, 2)
         elif frequency == 'QUARTERLY':
             return RecurringTransaction._next_month_step(current_date, start_date, 3)
         elif frequency == 'SEMIANNUALLY':
@@ -1735,6 +2049,12 @@ class UserProfile(models.Model):
     ]
     persona = models.CharField(max_length=20, choices=PERSONA_CHOICES, blank=True, null=True)
     dismissed_onboarding_checklist = models.BooleanField(default=False)
+    # Set when onboarding finishes, cleared when the person finishes or skips the app tour on their first visit to
+    # the dashboard. A separate flag, because has_seen_tutorial also means "this account was set up" elsewhere.
+    app_tour_pending = models.BooleanField(default=False)
+    # What this person has answered or dismissed (the cookie choice, the daily-reminder card, announcements, the year
+    # in review banner), kept with the account so a new phone or browser does not ask again. See expenses/prompts.py.
+    prompt_state = models.JSONField(default=dict, blank=True)
 
     # DPDPA Consent Fields
     consent_granted = models.BooleanField(default=False)
@@ -1761,7 +2081,21 @@ class UserProfile(models.Model):
     expiry_reminder_sent = models.BooleanField(default=False)
     daily_reminder = models.BooleanField(default=True, verbose_name=_('Daily Expense Reminder'))
     
+    # Which dashboard this person sees: a calm one with what is needed each day, or the one with every chart.
+    # Existing accounts keep the detailed one; the first-time setup offers both.
+    SIMPLE_DASHBOARD, DETAILED_DASHBOARD = 'SIMPLE', 'DETAILED'
+    DASHBOARD_VIEW_CHOICES = [(SIMPLE_DASHBOARD, _('Simple')), (DETAILED_DASHBOARD, _('Detailed'))]
+    dashboard_view = models.CharField(
+        max_length=10, choices=DASHBOARD_VIEW_CHOICES, default=DETAILED_DASHBOARD, verbose_name=_('Dashboard'),
+        help_text=_('Simple shows what you need each day. Detailed shows every chart and breakdown.'))
+    # Which cards the Simple dashboard shows, their order and options (see expenses/simple_layout.py). Empty means the standard layout.
+    simple_layout = models.JSONField(default=dict, blank=True)
+
     # Salary settings
+    count_loan_payments_as_spending = models.BooleanField(
+        default=False, verbose_name=_('Count all loan payments as spending'),
+        help_text=_('Off: only the interest part of an EMI counts as spending, because the rest repays borrowed money and raises your net worth. '
+                    'On: the whole EMI, and loan prepayments and down payments, count as spending, so your savings are what is left after every loan payment.'))
     salary_date = models.IntegerField(
         default=1,
         validators=[MinValueValidator(1), MaxValueValidator(31)],
@@ -2199,7 +2533,8 @@ class GoalContribution(models.Model):
             old_instance = None
             kept_amount = None  # the amount already applied to the account, when this save leaves it unchanged
             if self.pk:
-                old_instance = GoalContribution.objects.select_related('goal', 'account').select_for_update().get(pk=self.pk)
+                # of=('self',): the account link is nullable, and PostgreSQL cannot lock the nullable side of an outer join.
+                old_instance = GoalContribution.objects.select_related('goal', 'account').select_for_update(of=('self',)).get(pk=self.pk)
                 # Revert old balance and goal amount
                 if old_instance.account_id:
                     old_account = Account.objects.select_for_update().get(pk=old_instance.account_id)
@@ -2406,6 +2741,17 @@ class Loan(models.Model):
     start_date = models.DateField(default=timezone.now, verbose_name=_('Start Date'))
     currency = models.CharField(max_length=5, choices=CURRENCY_CHOICES, default='₹', verbose_name=_('Currency'))
     is_active = models.BooleanField(default=True, verbose_name=_('Is Active'))
+    # Pre-EMI interest: a loan the lender pays out in stages charges interest only, on what has been paid out so far,
+    # until the full EMI starts (expenses/pre_emi.py works out and posts it)
+    pre_emi_enabled = models.BooleanField(default=False, verbose_name=_('Pre-EMI interest'))
+    emi_start_date = models.DateField(null=True, blank=True, verbose_name=_('Full EMI starts on'))
+    # Of a loan paid out in stages: does the tenure count from the first full EMI (how most banks quote it) or from the loan's start?
+    TENURE_FROM_CHOICES = [('EMI', _('The first full EMI')), ('START', _('The loan start date'))]
+    tenure_from = models.CharField(max_length=5, choices=TENURE_FROM_CHOICES, default='EMI', verbose_name=_('Tenure counts from'))
+    pre_emi_day = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name=_('Interest day of the month'))
+    pre_emi_account = models.ForeignKey('Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+                                        verbose_name=_('Pay interest from'))
+    pre_emi_posted_through = models.DateField(null=True, blank=True)       # the last period end posted by itself
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -2413,13 +2759,37 @@ class Loan(models.Model):
         with transaction.atomic():
             for repayment in self.repayments.all():
                 repayment.delete()
+            for disbursement in self.disbursements.all():
+                disbursement.delete()          # (the money received goes back out of the account it arrived in)
             super().delete(*args, **kwargs)
+
+    @property
+    def topped_up(self) -> Decimal:
+        """Everything added to the principal by top-ups. Read from ``topped_up_principal`` when a queryset
+        already carried it (see annotate_loan_principal_totals), else summed here."""
+        value = getattr(self, 'topped_up_principal', None)
+        if value is None:
+            value = self.topups.aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
+        return Decimal(str(value))
+
+    @property
+    def total_principal(self) -> Decimal:
+        """The amount borrowed in all: the original principal plus every top-up."""
+        return Decimal(str(self.initial_principal)) + self.topped_up
+
+    @property
+    def total_duration_months(self) -> int:
+        """The term in months: the original term plus the months top-ups added to it."""
+        value = getattr(self, 'topped_up_months', None)
+        if value is None:
+            value = self.topups.aggregate(total=Sum('extra_months'))['total'] or 0
+        return int(self.duration_months) + int(value)
 
     @property
     def remaining_principal(self) -> Decimal:
         """
         Calculates remaining outstanding principal:
-        initial_principal - sum(repayments.principal_portion) - sum(capital_prepaid) - opening_paid_principal
+        initial_principal + top-ups - sum(repayments.principal_portion) - sum(capital_prepaid) - opening_paid_principal
         """
         
         principal_paid = getattr(self, 'paid_principal', None)
@@ -2435,7 +2805,7 @@ class Loan(models.Model):
             ).aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
 
         rem = (
-            Decimal(str(self.initial_principal))
+            self.total_principal
             - Decimal(str(principal_paid))
             - Decimal(str(capital_prepaid))
             - Decimal(str(self.opening_paid_principal or 0))
@@ -2450,6 +2820,13 @@ class LoanInterestRate(models.Model):
     interest_rate = models.DecimalField(max_digits=5, decimal_places=2, verbose_name=_('Annual Interest Rate (%)'))
     effective_date = models.DateField(default=timezone.now, verbose_name=_('Effective Date'))
     created_at = models.DateTimeField(auto_now_add=True)
+    # the top-up that brought this rate (deleted with it)
+    topup = models.ForeignKey('LoanTopUp', null=True, blank=True, on_delete=models.CASCADE, related_name='interest_rates')
+    # what to hold constant when the rate takes effect ('emi' or 'term'), and whether that has been carried out yet
+    # (a rate dated in the future is applied once its date arrives)
+    keep = models.CharField(max_length=4, blank=True, default='')       # 'emi', 'term' or 'set' (the person's own EMI)
+    new_emi = models.DecimalField(max_digits=15, decimal_places=2, null=True, blank=True)   # the EMI chosen with keep 'set'
+    applied = models.BooleanField(default=True)
 
     class Meta:
         ordering = ['-effective_date']
@@ -2479,6 +2856,11 @@ def annotate_loan_principal_totals(queryset, as_of=None):
         # Only what had been paid by that date (net worth "as of" a past day)
         repayments = repayments.filter(date__lte=as_of)
         prepayments = prepayments.filter(date__lte=as_of)
+    topups = LoanTopUp.objects.filter(loan=OuterRef('pk'))
+    if as_of is not None:
+        topups = topups.filter(date__lte=as_of)     # (a top-up made after that day had not been taken yet)
+    topped_amount = topups.order_by().values('loan').annotate(total=Sum('amount')).values('total')
+    topped_months = topups.order_by().values('loan').annotate(total=Sum('extra_months')).values('total')
     paid = (
         repayments
         .order_by().values('loan')
@@ -2498,7 +2880,56 @@ def annotate_loan_principal_totals(queryset, as_of=None):
             Subquery(prepaid, output_field=CapitalEvent._meta.get_field('amount')),
             zero, output_field=CapitalEvent._meta.get_field('amount'),
         ),
+        topped_up_principal=Coalesce(
+            Subquery(topped_amount, output_field=LoanRepayment._meta.get_field('amount')),
+            zero, output_field=LoanRepayment._meta.get_field('amount'),
+        ),
+        topped_up_months=Coalesce(
+            Subquery(topped_months, output_field=models.IntegerField()), Value(0), output_field=models.IntegerField(),
+        ),
     )
+
+
+class LoanTopUp(models.Model):
+    """More borrowed on an existing loan, part-way through its term.
+
+    The loan's original principal is never edited: a top-up adds to it from its date, so the history and the "how
+    much is repaid" figures stay honest. It may also add months to the term. Where the money went is recorded
+    separately, as a LoanDisbursement linked here (deleting the top-up takes that out of the account again)."""
+    uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    loan = models.ForeignKey(Loan, on_delete=models.CASCADE, related_name='topups')
+    date = models.DateField(default=timezone.now, verbose_name=_('Date'))
+    amount = models.DecimalField(max_digits=15, decimal_places=2, verbose_name=_('Amount added'))
+    extra_months = models.PositiveIntegerField(default=0, verbose_name=_('Months added to the term'))
+    note = models.CharField(max_length=120, blank=True, default='', verbose_name=_('Note'))
+    disbursement = models.OneToOneField('LoanDisbursement', null=True, blank=True, on_delete=models.SET_NULL,
+                                        related_name='topup')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['date', 'id']
+        indexes = [models.Index(fields=['loan', 'date'], name='loantopup_loan_date_idx')]
+
+    def __str__(self):
+        loan_name = getattr(self, 'loan_id', None) and getattr(self.loan, 'name', _('Loan')) or _('Loan')
+        return f"{loan_name} top-up - {self.amount} on {self.date}"
+
+    def clean(self):
+        if self.amount is None or self.amount <= 0:
+            raise ValidationError({'amount': _('The top-up amount must be greater than zero.')})
+        if self.loan_id and self.date and self.date < self.loan.start_date:
+            raise ValidationError({'date': _('A top-up cannot be dated before the loan started.')})
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        with transaction.atomic():
+            received = self.disbursement
+            super().delete(*args, **kwargs)
+            if received is not None:
+                received.delete()               # (the money it put into an account goes back out)
 
 
 class LoanRepayment(models.Model):
@@ -2515,6 +2946,7 @@ class LoanRepayment(models.Model):
     exchange_rate = models.DecimalField(max_digits=15, decimal_places=6, default=1.0, verbose_name=_('Exchange Rate'))
     base_amount = models.DecimalField(max_digits=15, decimal_places=2, default=0.0, verbose_name=_('Amount in Base Currency'))
 
+    pre_emi_period_end = models.DateField(null=True, blank=True)     # set on pre-EMI interest: the end of the period it covers
     created_at = models.DateTimeField(auto_now_add=True)
     
     is_deleted = models.BooleanField(default=False)
@@ -2554,11 +2986,12 @@ class LoanRepayment(models.Model):
         )['total_principal'] or Decimal('0.00')
         capital_prepaid = (
             self.loan.capital_events
-            .filter(subtype__in=['loan_down_payment', 'loan_prepayment'])
+            .filter(subtype__in=['loan_down_payment', 'loan_prepayment'], date__lte=self.date)      # (a later prepayment is not owed off yet)
             .aggregate(total=models.Sum('amount'))['total']
         ) or Decimal('0.00')
+        topped_up = self.loan.topups.filter(date__lte=self.date).aggregate(total=models.Sum('amount'))['total'] or Decimal('0.00')
         remaining_principal = max(
-            self.loan.initial_principal - prior_paid - capital_prepaid
+            self.loan.initial_principal + topped_up - prior_paid - capital_prepaid
             - (self.loan.opening_paid_principal or Decimal('0.00')),
             Decimal('0.00'),
         )
@@ -2726,6 +3159,139 @@ class LoanRepayment(models.Model):
                 super().delete(*args, **kwargs)
 
 
+class LoanDisbursement(models.Model):
+    """The money a lender paid out: the loan amount (or a top-up) arriving in one of the person's accounts.
+
+    The mirror of a repayment: the account is credited and the loan's liability grows by the same amount. Nothing about
+    it is income, and it is not an expense, so it never shows in either total. Its amount cannot be edited (delete it
+    and record it again): the account's balance and the ledger are changed by exactly the amount that was recorded."""
+    LEDGER_FIELDS = ('amount', 'account_id', 'loan_id')
+    uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    loan = models.ForeignKey(Loan, on_delete=models.CASCADE, related_name='disbursements')
+    account = models.ForeignKey(Account, on_delete=models.SET_NULL, null=True, blank=True, related_name='loan_disbursements',
+                                verbose_name=_('Received in account'))
+    amount = models.DecimalField(max_digits=15, decimal_places=2, verbose_name=_('Amount received'))
+    # in the person's own currency, as on a repayment: what the Transactions list shows
+    exchange_rate = models.DecimalField(max_digits=15, decimal_places=6, default=1.0, verbose_name=_('Exchange Rate'))
+    base_amount = models.DecimalField(max_digits=15, decimal_places=2, default=0.0, verbose_name=_('Amount in Base Currency'))
+    date = models.DateField(default=timezone.now, verbose_name=_('Date received'))
+    note = models.CharField(max_length=120, blank=True, default='', verbose_name=_('Note'))
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    is_deleted = models.BooleanField(default=False)
+    deleted_at = models.DateTimeField(null=True, blank=True)
+
+    objects = models.Manager()
+    active = SoftDeleteManager()
+
+    class Meta:
+        ordering = ['date', 'id']
+        indexes = [models.Index(fields=['loan', 'date'], name='loandisb_loan_date_idx')]
+
+    def __str__(self):
+        loan_name = getattr(self, 'loan_id', None) and getattr(self.loan, 'name', _('Loan')) or _('Loan')
+        return f"{loan_name} received - {self.amount} on {self.date}"
+
+    def clean(self):
+        if self.amount is None or self.amount <= 0:
+            raise ValidationError({'amount': _('The amount received must be greater than zero.')})
+        if self.account_id is None:
+            raise ValidationError({'account': _('Choose the account the money arrived in.')})
+        if self.account.user_id != self.loan.user_id:
+            raise ValidationError({'account': _('Selected account does not belong to this user.')})
+        if self.pk:
+            old = LoanDisbursement.objects.filter(pk=self.pk).first()
+            if old and not _ledger_inputs_unchanged(old, self):
+                raise ValidationError(_('To change the amount or the account, delete this entry and record it again.'))
+
+    def _amount_in_account_currency(self, account):
+        if self.loan.currency == account.currency:
+            return self.amount
+        return (self.amount * get_exchange_rate(self.loan.currency, account.currency)).quantize(Decimal('0.01'))
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        with transaction.atomic():
+            is_new = self.pk is None
+            if is_new:
+                base_currency = self.loan.user.profile.currency
+                if self.loan.currency == base_currency:
+                    self.exchange_rate, self.base_amount = Decimal('1.0'), self.amount
+                else:
+                    self.exchange_rate = get_exchange_rate(self.loan.currency, base_currency)
+                    self.base_amount = (self.amount * self.exchange_rate).quantize(Decimal('0.01'))
+            super().save(*args, **kwargs)
+            if not is_new:
+                return                      # (only the date or the note can change: the account and the ledger stay as they are)
+
+            locked_account = Account.objects.select_for_update().get(pk=self.account_id)
+            locked_account.balance += self._amount_in_account_currency(locked_account)
+            locked_account.save(update_fields=['balance', 'updated_at'])
+
+            def _post_shadow_entry():
+                from .ledger_service import LedgerPostingService
+                LedgerPostingService.shadow_post_loan_disbursement_create(
+                    disbursement=self, version_token=_build_ledger_version(self, 'CREATE'))
+
+            _run_ledger_shadow(
+                _post_shadow_entry,
+                source_type='LOAN_DISBURSEMENT',
+                source_id=self.id,
+                action='CREATE',
+                payload={
+                    'handler': 'loan_disbursement_create',
+                    'version_token': _build_ledger_version(self, 'CREATE'),
+                    'loan_disbursement': {
+                        'loan_id': self.loan_id, 'amount': str(self.amount), 'account_id': self.account_id,
+                        'source_id': self.id,
+                    },
+                },
+            )
+            FinancialAuditLog.objects.create(
+                user=self.loan.user, model_name='LoanDisbursement', object_id=self.id, object_uuid=self.uuid,
+                action='CREATE', diff={'before': None, 'after': {'amount': str(self.amount)}},
+            )
+
+    def delete(self, *args, **kwargs):
+        with transaction.atomic():
+            if self.account_id:
+                locked_account = Account.objects.select_for_update().get(pk=self.account_id)
+                undo = _undo_amount('LOAN_DISBURSEMENT', self.pk, locked_account, inflow=True,
+                                    fallback=self._amount_in_account_currency(locked_account))
+                locked_account.balance -= undo
+                locked_account.save(update_fields=['balance', 'updated_at'])
+
+            def _post_shadow_entry():
+                from .ledger_service import LedgerPostingService
+                LedgerPostingService.shadow_post_loan_disbursement_delete(
+                    disbursement=self, version_token=_build_ledger_version(self, 'DELETE'))
+
+            _run_ledger_shadow(
+                _post_shadow_entry,
+                source_type='LOAN_DISBURSEMENT',
+                source_id=self.id,
+                action='DELETE',
+                payload={
+                    'handler': 'loan_disbursement_delete',
+                    'version_token': _build_ledger_version(self, 'DELETE'),
+                    'loan_disbursement': {
+                        'loan_id': self.loan_id, 'amount': str(self.amount), 'account_id': self.account_id,
+                        'source_id': self.id,
+                    },
+                },
+            )
+            if getattr(settings, 'SOFT_DELETE_ENABLED', False):
+                self.is_deleted = True
+                self.deleted_at = timezone.now()
+                super().save(update_fields=['is_deleted', 'deleted_at'])
+                FinancialAuditLog.objects.create(
+                    user=self.loan.user, model_name='LoanDisbursement', object_id=self.id, object_uuid=self.uuid,
+                    action='DELETE', diff={'deleted': True},
+                )
+            else:
+                super().delete(*args, **kwargs)
+
+
 class DeletionRequestAuditLog(models.Model):
     email = models.EmailField()
     username = models.CharField(max_length=150)
@@ -2775,6 +3341,14 @@ class CapitalEvent(models.Model):
         related_name='capital_events',
         verbose_name=_('Linked Loan'),
     )
+
+    # Of a loan prepayment: what the lump sum does to the loan. 'term' keeps the EMI and the loan ends sooner (the usual
+    # way), 'emi' keeps the end date and the EMI comes down. The figures are kept so deleting the prepayment puts them back.
+    PREPAY_EFFECT_CHOICES = [('term', _('Shorten the loan (keep my EMI)')), ('emi', _('Lower my EMI (keep the end date)'))]
+    prepay_effect = models.CharField(max_length=4, choices=PREPAY_EFFECT_CHOICES, blank=True, default='', verbose_name=_('What the prepayment changes'))
+    prepay_months_cut = models.PositiveIntegerField(default=0)
+    prepay_emi_before = models.DecimalField(max_digits=15, decimal_places=2, null=True, blank=True)
+    prepay_emi_after = models.DecimalField(max_digits=15, decimal_places=2, null=True, blank=True)
 
     currency = models.CharField(max_length=5, choices=CURRENCY_CHOICES, default='₹', verbose_name=_('Currency'))
     exchange_rate = models.DecimalField(max_digits=15, decimal_places=6, default=Decimal('1.0'), verbose_name=_('Exchange Rate'))
@@ -3242,6 +3816,8 @@ class PhysicalAsset(models.Model):
         help_text=_('Savings policies count the premiums paid as their value; pure protection policies are worth nothing.'),
     )
     sum_assured = models.DecimalField(max_digits=15, decimal_places=2, null=True, blank=True, verbose_name=_('Sum Assured'))
+    # Who the policy covers, as names ("Arjun, Priya"). Shown to family only when the owner shares the policy.
+    covers = models.CharField(max_length=255, blank=True, verbose_name=_('Covers'))
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

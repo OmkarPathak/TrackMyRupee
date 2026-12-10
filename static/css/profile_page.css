@@ -1,0 +1,118 @@
+/* The Profile settings page: short cards in groups, one-line help, two columns on a wide screen, and a save bar that appears
+   only when something has changed. Surfaces, borders and text come from the theme (and the card surface the Detailed dashboard
+   uses), so both themes match the rest of the app. */
+.pf-page { max-width: 1120px; }
+@media (min-width: 768px) and (max-width: 1199.98px) { .pf-page { max-width: 680px; } }
+.pf-intro { font-size: 0.88rem; color: var(--bs-secondary-color); margin: 0 0 0.25rem; }
+
+.pf-cols { display: block; }
+@media (min-width: 1200px) { .pf-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.5rem; align-items: start; } }
+
+.pf-title { font-size: 0.8rem; font-weight: 600; color: var(--bs-secondary-color); margin: 1.25rem 0 0.5rem; }
+.pf-card {
+    background-color: var(--color-surface, var(--bs-card-bg, var(--bs-body-bg)));
+    border: 1px solid var(--border-color, var(--bs-border-color));
+    border-radius: 1rem; padding: 0.25rem 1.1rem; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+[data-bs-theme="dark"] .pf-card { background-color: var(--color-surface, #1e1e2d); border-color: rgba(255, 255, 255, 0.08); }
+
+.pf-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.8rem 0; min-width: 0; }
+.pf-row + .pf-row { border-top: 1px solid var(--bs-border-color); }
+.pf-row-block { display: block; }
+.pf-text { min-width: 0; }
+.pf-row-title { font-weight: 600; font-size: 0.93rem; margin: 0; color: var(--bs-body-color); }
+.pf-help { font-size: 0.8rem; color: var(--bs-secondary-color); margin: 0.15rem 0 0; line-height: 1.4; }
+.pf-help a, .pf-link { color: var(--color-secondary, #0F7657); text-decoration: none; font-weight: 500; }
+[data-bs-theme="dark"] .pf-help a, [data-bs-theme="dark"] .pf-link { color: #4cc9a0; }
+.pf-help a:hover, .pf-link:hover { text-decoration: underline; }
+.pf-link { font-size: 0.85rem; white-space: nowrap; background: none; border: 0; padding: 0; }
+.pf-link[aria-disabled="true"] { color: var(--bs-secondary-color); pointer-events: none; opacity: 0.7; }
+.pf-details { font-size: 0.8rem; color: var(--bs-secondary-color); line-height: 1.55; border-top: 1px dashed var(--bs-border-color); padding: 0.75rem 0 0.9rem; margin: 0; }
+.pf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+@media (max-width: 575.98px) { .pf-grid { grid-template-columns: minmax(0, 1fr); } }
+.pf-field label { display: block; font-size: 0.78rem; color: var(--bs-secondary-color); margin-bottom: 0.25rem; }
+.pf-error { font-size: 0.8rem; color: var(--bs-danger-text-emphasis, var(--bs-danger)); margin-top: 0.25rem; }
+.pf-select-short { width: auto; min-width: 7.5rem; }
+
+.pf-avatar {
+    width: 44px; height: 44px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%;
+    font-weight: 600; font-size: 0.95rem; background: rgba(var(--bs-success-rgb), 0.14); color: var(--bs-success);
+}
+
+/* the two dashboard choices: small, side by side, never stretched across a wide page */
+.pf-card .dv-options { display: grid; grid-template-columns: repeat(2, minmax(0, 240px)); gap: 0.75rem; padding: 0.9rem 0 1rem; }
+@media (max-width: 575.98px) { .pf-card .dv-options { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; } }
+
+/* the daily reminder's notice, only when the browser blocks notifications */
+.pf-card [data-variant="settings"] { margin: 0.5rem 0 0 !important; }
+.pf-card [data-variant="settings"] [data-reminder-when="blocked"] {
+    padding: 0.5rem 0.7rem; border-radius: 0.7rem; background: rgba(var(--bs-warning-rgb), 0.14); color: var(--bs-warning-text-emphasis, var(--bs-body-color));
+}
+.pf-card [data-variant="settings"] [data-reminder-when="blocked"] i { color: inherit !important; }
+
+/* the Insights tab: one calm column, never stretched */
+.pf-insights-pane { max-width: 640px; }
+.pf-insights { padding: 1.1rem 1.1rem 1.4rem; margin-top: 0.5rem; }
+.pf-topics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem 0.75rem; }
+@media (max-width: 575.98px) { .pf-topics { grid-template-columns: minmax(0, 1fr); } }
+
+/* the save bar: out of the way until something changes */
+.pf-savebar {
+    position: sticky; bottom: 1rem; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+    margin-top: 1rem; padding: 0.6rem 0.75rem 0.6rem 1rem; border-radius: 1rem;
+    background-color: var(--color-surface, var(--bs-card-bg, var(--bs-body-bg))); border: 1px solid var(--bs-border-color-translucent, var(--bs-border-color));
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14);
+    opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease;
+}
+[data-bs-theme="dark"] .pf-savebar { background-color: var(--color-surface, #1e1e2d); border-color: rgba(255, 255, 255, 0.12); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5); }
+.pf-savebar.show { opacity: 1; transform: none; pointer-events: auto; }
+.pf-savebar-text { font-size: 0.85rem; color: var(--bs-secondary-color); }
+.pf-savebar-actions { display: flex; gap: 0.5rem; }
+.pf-savebar-actions .btn-action-outline, .pf-savebar-actions .btn-action-primary { white-space: nowrap; width: auto; min-height: 0; padding: 0.45rem 1rem; font-size: 0.88rem; }
+.pf-savebar-text { min-width: 0; }
+@media (max-width: 991.98px) { .pf-savebar { bottom: 6rem; } }
+@media (prefers-reduced-motion: reduce) { .pf-savebar { transition: none; } }
+
+/* the switches sit at the end of their row and never overlap the text beside them */
+.pf-card .form-switch .form-check-input { float: none; margin: 0; flex: 0 0 auto; }
+@media (max-width: 575.98px) { .pf-savebar { justify-content: flex-end; } .pf-savebar-text { display: none; } .pf-savebar-actions { width: 100%; } .pf-savebar-actions > * { flex: 1 1 0; } }
+
+/* the Home page tab: cards in a list, each with a drag handle, a switch and its options */
+.hp-card { padding-top: 0; padding-bottom: 0; }
+.hp-item + .hp-item, .hp-item + #hp-list { border-top: 1px solid var(--bs-border-color); }
+.hp-item .pf-row + .pf-row { border-top: 0; }
+.hp-grip { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 2rem; align-self: stretch; padding: 0; border: 0; background: transparent;
+          color: var(--bs-secondary-color); font-size: 1.25rem; cursor: grab; touch-action: none; border-radius: 0.5rem; }
+.hp-grip:hover, .hp-grip:focus-visible { color: var(--bs-body-color); background: var(--bs-tertiary-bg); }
+.hp-grip:focus-visible { outline: 2px solid var(--color-secondary, #0F7657); outline-offset: 1px; }
+.hp-pin { flex: 0 0 auto; width: 2rem; text-align: center; color: var(--bs-secondary-color); }
+.hp-row { align-items: center; }
+.hp-toggle { cursor: pointer; }
+.hp-toggle:focus-visible { outline: 2px solid var(--color-secondary, #0F7657); outline-offset: 2px; border-radius: 0.4rem; }
+.hp-chevron { font-size: 0.75rem; margin-left: 0.25rem; color: var(--bs-secondary-color); transition: transform 0.15s ease; }
+.hp-open .hp-chevron { transform: rotate(180deg); }
+.hp-dragging { background: var(--bs-tertiary-bg); box-shadow: 0 0.35rem 0.9rem -0.2rem rgba(0, 0, 0, 0.3); position: relative; z-index: 2; will-change: transform; user-select: none; -webkit-user-select: none; }
+/* a dragged card spans the full width of its panel, past the panel's side padding */
+.hp-item.hp-dragging { margin: 0 -1.1rem; padding: 0 1.1rem; }
+.hp-subitem.hp-dragging { margin: 0 -0.7rem; padding: 0.15rem 0.7rem; }
+.hp-dragging .hp-grip { cursor: grabbing; background: transparent; }
+.hp-grip { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.hp-opts { padding: 0 0 0.9rem 2.75rem; display: grid; gap: 0.7rem; }
+.hp-opts[hidden] { display: none; }
+@media (min-width: 576px) { .hp-opts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.5rem; } }
+.hp-field { display: grid; gap: 0.35rem; }
+.hp-field-label { font-size: 0.8rem; color: var(--bs-secondary-color); }
+.hp-field-switch { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.hp-field-switch .hp-field-label { margin: 0; color: var(--bs-body-color); font-size: 0.86rem; }
+.hp-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.hp-chips .btn-check:checked + .tmr-flow-cat {
+    background-color: var(--color-secondary, #0F7657); border-color: var(--color-secondary, #0F7657); color: var(--bs-white);
+}
+.hp-chips .btn-check:focus-visible + .tmr-flow-cat { outline: 2px solid var(--color-secondary, #0F7657); outline-offset: 2px; }
+.hp-sublist { border: 1px solid var(--bs-border-color); border-radius: 0.7rem; padding: 0 0.7rem; }
+.hp-subitem { display: flex; align-items: center; gap: 0.5rem; padding: 0.15rem 0; }
+.hp-subitem .hp-grip { align-self: auto; height: 2rem; font-size: 1.1rem; }
+.hp-subitem + .hp-subitem { border-top: 1px solid var(--bs-border-color); }
+.hp-subtitle { flex: 1 1 auto; font-size: 0.88rem; margin: 0; }
+.hp-actions { display: flex; align-items: center; justify-content: flex-start; flex-direction: row-reverse; gap: 1.25rem; margin-top: 1.25rem; flex-wrap: wrap; }   /* Save is first in the page (so Enter saves) but shows on the right */
+.hp-actions .btn-action-primary { width: auto; min-height: 0; padding: 0.5rem 1.6rem; }

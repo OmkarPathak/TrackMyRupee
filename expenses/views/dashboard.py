@@ -19,8 +19,10 @@ from django.utils.html import escape, format_html, format_html_join, mark_safe
 from django.utils.translation import gettext as _
 from django.views.generic import TemplateView
 
-from ..account_types import investment_codes, is_liability
+from .. import prompts
+from ..account_types import investment_codes
 from ..filters import DASHBOARD_FILTERS
+from ..investing import into_investments, invested_totals, investing_transfers, is_investment_type, out_of_investments
 from ..ledger_read_service import LedgerReadService
 from ..models import (
     Account,
@@ -47,15 +49,26 @@ from ..budgets import (
     capital_report_name,
     normalize_category,
 )
+from ..refunds import net_sum
 from ..savings import (
+    LINKED_REFUND,
+    LINKED_TO_COUNTED,
+    LOAN_CAPITAL_SUBTYPES,
     calculate_savings,
-    counted_capital_total,
-    income_totals,
-    monthly_savings,
+    period_totals,
     savings_for_period,
     savings_from_querysets,
+    totals_by_period,
+    user_counts_loan_payments,
 )
-from ..services import FinancialService, LoanService, SalaryAnalysisService
+from ..services import FinancialService, SalaryAnalysisService
+from ..dashboard_warm import dashboard_version, wait_for_warm
+from .dashboard_networth import (
+    NET_WORTH_KEYS,
+    cached_net_worth_card,
+    net_worth_card,
+)
+from .dashboard_networth import monthly_summary_map as get_monthly_summary_map
 from ..templatetags.digit_filters import compact_amount
 from ..utils import (
     format_indian_number,
@@ -63,6 +76,7 @@ from ..utils import (
     get_exchange_rate,
 )
 from ..cache_utils import suppress_dashboard_cache_invalidation
+from ..insights import is_engine_on
 from ..insights import shadow as insights_shadow
 from .mixins import HtmxPartialTemplateMixin, process_user_recurring_transactions
 from .utils import parse_month_year
@@ -73,6 +87,11 @@ def home_view(request):
     """
     Dashboard view with filters and multiple charts.
     """
+    # Someone who chose the Simple dashboard gets the small page (unless they arrived with Detailed filters in the address).
+    from .dashboard_simple import simple_home_view, wants_simple
+    if wants_simple(request):
+        return simple_home_view(request)
+
     # --- ZERO-QUERY WARM LOAD ---
     # 95%+ of dashboard opens (login/PWA) hit this view with no filter params. Cache the
     # fully-built context for 4 hours so repeat loads skip every query below entirely.
@@ -91,11 +110,18 @@ def home_view(request):
     )
     home_cache_key = f'home_default_data_{request.user.id}' if (is_default_filter_view and not is_testing) else None
     cached_context = cache.get(home_cache_key) if home_cache_key else None
+    dashboard_ver = dashboard_version(request.user.id)       # a write while this builds retires the result (see below)
+    if cached_context is None and home_cache_key and not getattr(request, 'is_dashboard_warm', False) and wait_for_warm(request.user.id):
+        cached_context = cache.get(home_cache_key)           # a rebuild after the person's save was already under way
     if cached_context is not None:
         user_salary_date = getattr(getattr(request.user, 'profile', None), 'salary_date', 1) or 1
         if cached_context.get('salary_date', 1) != user_salary_date:
             cached_context = None
             cache.delete(home_cache_key)
+    if cached_context is not None and cached_context.get('built_on') != timezone.localdate().isoformat():
+        # Worked out on another day: its month, cycle and "today" figures are those of that day
+        cached_context = None
+        cache.delete(home_cache_key)
 
     # Compute once — reused both for the onboarding redirect AND the year-in-review
     # banner near the bottom of this view. On a cache hit it is derived from the cached
@@ -122,8 +148,10 @@ def home_view(request):
         context = dict(cached_context)
         # Refresh the handful of fields that are request/profile-specific and must never be stale.
         context['is_net_worth_locked'] = not request.user.profile.has_net_worth_access
+        if is_engine_on(request.user):
+            context['nw'] = cached_net_worth_card(request.user.pk)    # None: the page asks for it after it paints
         context['is_ai_locked'] = not request.user.profile.has_ai_access
-        context['show_tutorial'] = not request.user.profile.has_seen_tutorial or request.GET.get('tour') == 'true'
+        context['show_tutorial'] = should_show_tutorial(request)
         context['is_new_user'] = not has_any_data
         context['filter_config'] = DASHBOARD_FILTERS
         if 'applied_state' not in context:
@@ -135,6 +163,7 @@ def home_view(request):
                 'sort': '',
                 'filters': {},
             }
+        _apply_prompts(request, context, has_any_data)
         return render(request, 'home.html', context)
 
     # Process recurring transactions on cache miss / custom filter
@@ -165,7 +194,8 @@ def home_view(request):
     expenses = Expense.objects.filter(user=request.user).select_related('account', 'category_fk').order_by('-date')
     
     # Wealth Growth (Investments) - Transfers to Investment accounts
-    investments = Transfer.objects.filter(user=request.user, to_account__account_type__in=list(investment_codes())).select_related('from_account', 'to_account')
+    # (money moved into investments, and money taken out of them: see expenses/investing.py)
+    investments = investing_transfers(Transfer.objects.filter(user=request.user)).select_related('from_account', 'to_account')
     
     # Logic for EOM projection
     now = timezone.localtime(timezone.now())
@@ -279,6 +309,12 @@ def home_view(request):
             display_year = str(last_day_last_month.year)
             display_month = _(calendar.month_name[last_day_last_month.month])
 
+        elif resolved_period.key == 'today':
+            trend_title = _("Today's Expenses")
+            trend_is_daily = True
+            display_year = str(today.year)
+            display_month = _(calendar.month_name[today.month])
+
         elif resolved_period.key == 'last_3_months':
             trend_title = _("Expenses Trend (Last 3 Months)")
             trend_is_daily = False
@@ -365,6 +401,7 @@ def home_view(request):
         'calendar_month_range': cycle_ctx['calendar_month_range'],
         'last_month_range': cycle_ctx['last_month_range'],
         'last_3_months_range': cycle_ctx['last_3_months_range'],
+        'today_range': cycle_ctx['today_range'],
         'this_year_range': cycle_ctx['this_year_range'],
         'cycle_day': cycle_ctx['cycle_day'],
         'cycle_total_days': cycle_ctx['cycle_total_days'],
@@ -392,9 +429,8 @@ def home_view(request):
             incomes = incomes.filter(date__month__in=selected_months)
             investments = investments.filter(date__month__in=selected_months)
     
-    # One aggregate call for income and its cashback/refund part (see expenses/savings.py)
-    total_income, total_cb_rf_income = income_totals(incomes)
-    total_investments = sum_transfers_base(investments)
+    _invested = invested_totals(investments)
+    invested_in, invested_out, total_investments = _invested['inflow'], _invested['outflow'], _invested['net']
     
     # Fetch loan repayments for the selected period (moved up to fix UnboundLocalError)
     loan_repayments_selected = LoanRepayment.objects.filter(loan__user=request.user).select_related('loan')
@@ -411,11 +447,15 @@ def home_view(request):
         if selected_months:
             loan_repayments_selected = loan_repayments_selected.filter(date__month__in=selected_months)
     
-    loan_stats = loan_repayments_selected.aggregate(
-        total_interest=Sum(F('interest_portion') * F('exchange_rate')),
-        total_emi=Sum('base_amount'),
-        repayment_count=Count('id'),  # reused for transaction_count below (saves a COUNT query)
-    )
+    # Income (with its cashback/refund part) and the loan repayments come back in one query (expenses/savings.py);
+    # the repayment count is reused for transaction_count below.
+    _period = period_totals(incomes, Expense.objects.none(), loan_repayments_selected, CapitalEvent.objects.none())
+    total_income, total_cb_rf_income = _period['income'], _period['cashback_refund']
+    loan_stats = {
+        'total_interest': _period['interest'] or None,
+        'total_emi': _period['emi'] or None,
+        'repayment_count': _period['repayments'],
+    }
     total_loan_interest = loan_stats['total_interest'] or 0
     total_loan_emi = loan_stats['total_emi'] or 0
     total_loan_principal = total_loan_emi - total_loan_interest
@@ -429,48 +469,14 @@ def home_view(request):
     # --- PERFORMANCE OPTIMIZATION: BATCH MONTHLY TOTALS ---
     # Fetch 2 years of monthly totals in one go to avoid multiple N+1 aggregations in loops
     # Using Django Cache to prevent hitting the DB on every single dashboard load.
-    monthly_summary_cache_key = f'monthly_summary_map_{request.user.id}' if not is_testing else None
-    monthly_summary_map = cache.get(monthly_summary_cache_key) if monthly_summary_cache_key else None
-
-    if monthly_summary_map is None:
-        hist_start = (timezone.now().replace(day=1) - timedelta(days=730)).date()
-        batch_inc = Income.objects.filter(user=request.user, date__gte=hist_start).annotate(m=TruncMonth('date')).values('m').annotate(total=Sum('base_amount'))
-        batch_exp = Expense.objects.filter(user=request.user, date__gte=hist_start).annotate(m=TruncMonth('date')).values('m').annotate(total=Sum('base_amount'))
-        batch_loan = LoanRepayment.objects.filter(loan__user=request.user, date__gte=hist_start).annotate(m=TruncMonth('date')).values('m').annotate(total_interest=Sum(F('interest_portion') * F('exchange_rate')))
-        batch_cap_exp = CapitalEvent.objects.filter(user=request.user, date__gte=hist_start, exclude_from_averages=False).annotate(m=TruncMonth('date')).values('m').annotate(total=Sum('base_amount'))
-        
-        # 'expense' is the combined total (expense + loan interest + capital events) used by
-        # the trend/average code below. 'expense_base' and 'loan_interest' are kept separate
-        # too, so YTD / historical-average figures elsewhere can be derived without extra queries.
-        monthly_summary_map = {} # (year, month) -> {'income': 0, 'expense': 0, 'expense_base': 0, 'loan_interest': 0}
-        for item in batch_inc:
-            dt = item['m'].date() if hasattr(item['m'], 'date') else item['m']
-            monthly_summary_map[(dt.year, dt.month)] = {'income': float(item['total']), 'expense': 0.0, 'expense_base': 0.0, 'loan_interest': 0.0}
-        for item in batch_exp:
-            dt = item['m'].date() if hasattr(item['m'], 'date') else item['m']
-            if (dt.year, dt.month) not in monthly_summary_map:
-                monthly_summary_map[(dt.year, dt.month)] = {'income': 0.0, 'expense': 0.0, 'expense_base': 0.0, 'loan_interest': 0.0}
-            monthly_summary_map[(dt.year, dt.month)]['expense'] = float(item['total'])
-            monthly_summary_map[(dt.year, dt.month)]['expense_base'] = float(item['total'])
-        for item in batch_loan:
-            dt = item['m'].date() if hasattr(item['m'], 'date') else item['m']
-            if (dt.year, dt.month) not in monthly_summary_map:
-                monthly_summary_map[(dt.year, dt.month)] = {'income': 0.0, 'expense': 0.0, 'expense_base': 0.0, 'loan_interest': 0.0}
-            monthly_summary_map[(dt.year, dt.month)]['expense'] += float(item['total_interest'] or 0)
-            monthly_summary_map[(dt.year, dt.month)]['loan_interest'] += float(item['total_interest'] or 0)
-        for item in batch_cap_exp:
-            dt = item['m'].date() if hasattr(item['m'], 'date') else item['m']
-            if (dt.year, dt.month) not in monthly_summary_map:
-                monthly_summary_map[(dt.year, dt.month)] = {'income': 0.0, 'expense': 0.0, 'expense_base': 0.0, 'loan_interest': 0.0}
-            monthly_summary_map[(dt.year, dt.month)]['expense'] += float(item['total'] or 0)
-        
-        if monthly_summary_cache_key:
-            cache.set(monthly_summary_cache_key, monthly_summary_map, 300) # Cache for 5 minutes
-
+    monthly_summary_map = get_monthly_summary_map(request.user, is_testing)
 
     # 1. Category Chart Data (Distribution) & Summary Table
     # We need to fetch raw values and merge them in Python to handle whitespace duplicates
-    raw_category_data = expenses.values('category').annotate(total=Sum('base_amount'))
+    # One grouped query feeds the category chart, the payment-method split and the totals below.
+    expense_groups = list(expenses.order_by().values('category', 'payment_method')
+                          .annotate(total=net_sum(), n=Count('id')))
+    raw_category_data = expense_groups
     
     # Process and merge duplicates
     merged_category_map = {}
@@ -654,6 +660,16 @@ def home_view(request):
         categories = [item['category'] for item in category_data]
         category_amounts = [float(item['total']) for item in category_data]
     
+    # Every category as a bar: width against the biggest one, share against the total (the donut keeps the top 5)
+    bars_total = sum(float(item['total']) for item in category_data)
+    bars_max = max((float(item['total']) for item in category_data), default=0.0)
+    category_bars = [{
+        'category': item['category'],
+        'total': float(item['total']),
+        'pct': round(float(item['total']) / bars_total * 100, 1) if bars_total else 0,
+        'width': round(float(item['total']) / bars_max * 100, 1) if bars_max else 0,
+    } for item in category_data if float(item['total']) > 0]
+
     # 2. Time Trend (Stacked) Data
     if trend_is_daily:
         trend_qs = expenses.annotate(period=TruncDay('date'))
@@ -663,7 +679,7 @@ def home_view(request):
         date_fmt = '%b %Y'
 
     # Aggregate by Period for Total Spend
-    total_data = trend_qs.values('period').annotate(total=Sum('base_amount')).order_by('period')
+    total_data = trend_qs.values('period').annotate(total=net_sum()).order_by('period')
     
     # Process into Chart.js Datasets
     periods = [item['period'] for item in total_data]
@@ -697,45 +713,48 @@ def home_view(request):
 
     # Include capital events that are NOT excluded from averages (i.e. exclude_from_averages=False)
     included_events_qs = CapitalEvent.objects.filter(user=request.user, exclude_from_averages=False)
+    # Loan prepayments and down payments kept out of averages: spending only when the person counts all loan payments as
+    # spending (Settings → Profile), so they are looked up only then. Same filters as the counted events.
+    count_loan_payments = user_counts_loan_payments(request.user)
+    loan_capital_qs = (CapitalEvent.objects.filter(user=request.user, exclude_from_averages=True, subtype__in=LOAN_CAPITAL_SUBTYPES)
+                       if count_loan_payments else CapitalEvent.objects.none())
     if selected_accounts:
         included_events_qs = included_events_qs.filter(account_id__in=selected_accounts)
+        loan_capital_qs = loan_capital_qs.filter(account_id__in=selected_accounts)
     if effective_start_date or effective_end_date:
         if effective_start_date:
             included_events_qs = included_events_qs.filter(date__gte=effective_start_date)
+            loan_capital_qs = loan_capital_qs.filter(date__gte=effective_start_date)
         if effective_end_date:
             included_events_qs = included_events_qs.filter(date__lte=effective_end_date)
+            loan_capital_qs = loan_capital_qs.filter(date__lte=effective_end_date)
     else:
         if selected_years:
             included_events_qs = included_events_qs.filter(date__year__in=selected_years)
+            loan_capital_qs = loan_capital_qs.filter(date__year__in=selected_years)
         if selected_months:
             included_events_qs = included_events_qs.filter(date__month__in=selected_months)
+            loan_capital_qs = loan_capital_qs.filter(date__month__in=selected_months)
 
     # --- NEW: Income vs Expenses Trend Data ---
     trunc_func = TruncDay if trend_is_daily else TruncMonth
         
-    inc_trend = incomes.annotate(period=trunc_func('date')).values('period').annotate(total=Sum('base_amount')).order_by('period')
-    exp_trend_base = expenses.annotate(period=trunc_func('date')).values('period').annotate(total=Sum('base_amount')).order_by('period')
-    
-    # Include loan repayments in expense trend
-    loan_repayments_filtered = LoanRepayment.objects.filter(loan__user=request.user).select_related('loan')
-    if selected_accounts:
-        loan_repayments_filtered = loan_repayments_filtered.filter(from_account_id__in=selected_accounts)
-    if effective_start_date or effective_end_date:
-        if effective_start_date:
-            loan_repayments_filtered = loan_repayments_filtered.filter(date__gte=effective_start_date)
-        if effective_end_date:
-            loan_repayments_filtered = loan_repayments_filtered.filter(date__lte=effective_end_date)
-    else:
-        if selected_years:
-            loan_repayments_filtered = loan_repayments_filtered.filter(date__year__in=selected_years)
-        if selected_months:
-            loan_repayments_filtered = loan_repayments_filtered.filter(date__month__in=selected_months)
+    # The expense trend is the one already fetched for the Total Spent chart (same period, same filters). Income,
+    # loan interest and counted capital events for the same periods come back in one query. The loan repayments
+    # are filtered exactly like loan_repayments_selected above.
+    exp_trend_base = total_data
+    _trend = totals_by_period(
+        trunc_func,
+        income=(incomes, Sum('base_amount')),
+        interest=(loan_repayments_selected, Sum(F('interest_portion') * F('exchange_rate'))),
+        capital=(included_events_qs, Sum('base_amount')),
+        principal=(loan_repayments_selected if count_loan_payments else LoanRepayment.objects.none(),
+                   Sum(F('principal_portion') * F('exchange_rate'))),
+        loan_capital=(loan_capital_qs, Sum('base_amount')),
+        refunds=(incomes, Sum('base_amount', filter=LINKED_REFUND)),
+        refunds_counted=(incomes, Sum('base_amount', filter=LINKED_TO_COUNTED)),
+    )
 
-    loan_trend = loan_repayments_filtered.annotate(period=trunc_func('date')).values('period').annotate(
-        total_interest=Sum(F('interest_portion') * F('exchange_rate')),
-        total_emi=Sum('base_amount')
-    ).order_by('period')
-    
     # Merge periods
     def normalize_period(p):
         if hasattr(p, 'date'):
@@ -752,24 +771,29 @@ def home_view(request):
             amt = float((t.amount * rate).quantize(Decimal('0.01')))
         else:
             amt = float(t.amount)
+        if t.from_account and is_investment_type(t.from_account.account_type):
+            amt = -amt              # money coming back out of an investment
         invest_map[p_key] = invest_map.get(p_key, 0.0) + amt
 
-    inc_periods = set(normalize_period(i['period']) for i in inc_trend)
+    # income that pays back a capital event is not income: it is left out here and taken off the (counted) event
+    inc_map = {normalize_period(p): float(v) - float(_trend['refunds'].get(p) or 0) for p, v in _trend['income'].items()}
+    inc_periods = set(inc_map)
     exp_periods_base = set(normalize_period(e['period']) for e in exp_trend_base)
-    loan_periods = set(normalize_period(l['period']) for l in loan_trend)
+    loan_map = {normalize_period(p): {'interest': float(v or 0)} for p, v in _trend['interest'].items()}
+    loan_periods = set(loan_map)
     invest_periods = set(invest_map.keys())
-    cap_map = {
-        normalize_period(c['period']): float(c['total'] or 0)
-        for c in included_events_qs.annotate(period=trunc_func('date')).values('period').annotate(total=Sum('base_amount'))
-    }
+    cap_map = {normalize_period(p): float(v or 0) for p, v in _trend['capital'].items()}
+    for source in ('principal', 'loan_capital'):          # (empty unless all loan payments count as spending)
+        for p, v in _trend[source].items():
+            cap_map[normalize_period(p)] = cap_map.get(normalize_period(p), 0.0) + float(v or 0)
+    for p, v in _trend['refunds_counted'].items():
+        cap_map[normalize_period(p)] = cap_map.get(normalize_period(p), 0.0) - float(v or 0)
     all_periods_sorted = sorted(list(inc_periods.union(exp_periods_base).union(loan_periods).union(invest_periods).union(cap_map.keys())))
     
     ie_labels = [p.strftime(date_fmt) for p in all_periods_sorted]
     
     # Optimization: Use dict lookup instead of filter inside loop
-    inc_map = {normalize_period(i['period']): float(i['total']) for i in inc_trend}
     exp_map = {normalize_period(e['period']): float(e['total']) for e in exp_trend_base}
-    loan_map = {normalize_period(l['period']): {'interest': float(l['total_interest'] or 0)} for l in loan_trend}
     # Add loan interest to exp_map and calculate savings
     ie_income_data = []
     ie_expense_data = []
@@ -789,11 +813,11 @@ def home_view(request):
         ie_invested_data.append(inv_val)
 
     # --- NEW: Payment Method Distribution ---
-    raw_payment_data = expenses.values('payment_method').annotate(total=Sum('base_amount')).order_by('payment_method')
+    raw_payment_data = expense_groups
     payment_map = {}
     for item in raw_payment_data:
         pm_name = item['payment_method'] or 'Unknown'
-        payment_map[pm_name] = float(item['total'])
+        payment_map[pm_name] = payment_map.get(pm_name, 0.0) + float(item['total'])
     
     # Sort by total desc
     sorted_payment_items = sorted(payment_map.items(), key=lambda x: x[1], reverse=True)
@@ -802,15 +826,18 @@ def home_view(request):
 
 
     # 4. Summary Stats
-    _expense_agg = expenses.aggregate(total=Sum('base_amount'), count=Count('id'))
+    _expense_agg = {'total': sum((g['total'] or 0 for g in expense_groups), Decimal('0')) if expense_groups else None,
+                    'count': sum(g['n'] for g in expense_groups)}
     total_expenses_base = _expense_agg['total'] or 0
     
     # Single aggregate replaces both the Python-loop sum and the separate .count() call
     _cap_agg = included_events_qs.aggregate(total=Sum('base_amount'), count=Count('id'))
-    included_capital_events_total = _cap_agg['total'] or Decimal('0.00')
+    # money paying back a counted capital event comes off it (period_totals already left it out of income)
+    included_capital_events_total = (_cap_agg['total'] or Decimal('0.00')) - _period['refund_capital']
     _included_events_count = _cap_agg['count'] or 0
 
     total_expenses = total_expenses_base + total_loan_interest + included_capital_events_total
+    loan_capital_total = loan_capital_qs.aggregate(total=Sum('base_amount'))['total'] or Decimal('0.00') if count_loan_payments else Decimal('0.00')
     transaction_count = _expense_agg['count'] + loan_stats['repayment_count'] + _included_events_count
     
     # Savings and the savings rate are defined once, in expenses/savings.py
@@ -821,7 +848,11 @@ def home_view(request):
         operating_expenses=total_expenses_base,
         loan_interest=total_loan_interest,
         capital_events=included_capital_events_total,
+        loan_principal=_period['principal'],
+        loan_capital=loan_capital_total,
+        count_loan_payments=count_loan_payments,
     )
+    total_expenses = current_savings.spending          # (what the Spent card shows: with the setting on it holds the whole EMI too)
     savings = current_savings.savings
     savings_rate_denominator = current_savings.denominator
     
@@ -862,9 +893,7 @@ def home_view(request):
             prev_incomes_qs = Income.objects.filter(user=request.user, **prev_window)
             prev_repayments_qs = LoanRepayment.objects.filter(loan__user=request.user, **prev_window)
             prev_capital_qs = CapitalEvent.objects.filter(user=request.user, **prev_window)
-            prev_investments_qs = Transfer.objects.filter(
-                user=request.user, to_account__account_type__in=list(investment_codes()), **prev_window
-            )
+            prev_investments_qs = investing_transfers(Transfer.objects.filter(user=request.user, **prev_window))
             if selected_accounts:
                 prev_expenses_all = prev_expenses_all.filter(account_id__in=selected_accounts)
                 prev_incomes_qs = prev_incomes_qs.filter(account_id__in=selected_accounts)
@@ -874,16 +903,13 @@ def home_view(request):
                     Q(from_account_id__in=selected_accounts) | Q(to_account_id__in=selected_accounts)
                 )
 
-            prev_expenses_op = prev_expenses_all.aggregate(Sum('base_amount'))['base_amount__sum'] or 0
-            prev_investments = sum_transfers_base(prev_investments_qs)
-            prev_income, prev_cb_rf = income_totals(prev_incomes_qs)
-            prev_loan_stats = prev_repayments_qs.aggregate(
-                total_interest=Sum(F('interest_portion') * F('exchange_rate')),
-                total_emi=Sum('base_amount')
-            )
-            prev_cap_events = counted_capital_total(prev_capital_qs)
-            prev_loan_interest = prev_loan_stats['total_interest'] or 0
-            prev_loan_emi = prev_loan_stats['total_emi'] or 0
+            prev_investments = invested_totals(prev_investments_qs)['net']
+            _prev = period_totals(prev_incomes_qs, prev_expenses_all, prev_repayments_qs, prev_capital_qs)
+            prev_expenses_op = _prev['expenses'] or 0
+            prev_income, prev_cb_rf = _prev['income'], _prev['cashback_refund']
+            prev_cap_events = _prev['capital']
+            prev_loan_interest = _prev['interest'] or 0
+            prev_loan_emi = _prev['emi'] or 0
             prev_loan_principal = prev_loan_emi - prev_loan_interest
             prev_result = calculate_savings(
                 income=prev_income,
@@ -891,18 +917,24 @@ def home_view(request):
                 operating_expenses=prev_expenses_op,
                 loan_interest=prev_loan_interest,
                 capital_events=prev_cap_events,
+                loan_principal=_prev['principal'],
+                loan_capital=_prev['loan_capital'],
+                count_loan_payments=count_loan_payments,
             )
             prev_expenses_total = prev_result.spending
             prev_savings = prev_result.savings
 
             def calc_pct(current, previous):
-                if previous == 0:
+                # A percentage change is only meaningful against a positive base. Against zero it is undefined, and
+                # against a negative one the sign flips (-59,772 to 65,228 would read as -209%), so the card shows
+                # just the change in money.
+                if previous is None or previous <= 0:
                     return None
                 return ((current - previous) / previous) * 100
 
             # TREND DATA FOR PREVIOUS MONTH
             prev_trend_qs = prev_expenses_all.annotate(period=TruncDay('date'))
-            prev_day_data = prev_trend_qs.values('period').annotate(total=Sum('base_amount')).order_by('period')
+            prev_day_data = prev_trend_qs.values('period').annotate(total=net_sum()).order_by('period')
             if salary_cycle_active and salary_cycle_start and salary_cycle_end:
                 prev_day_map = {
                     ((item['period'].date() if hasattr(item['period'], 'date') else item['period']) - prev_cycle_start).days + 1: float(item['total'])
@@ -1238,7 +1270,7 @@ def home_view(request):
                 'allow_share': False
             })
         
-    # --- "Where Did My Salary Go?" Data ---
+    # --- Salary-cycle breakdown (feeds the insights, spending pace and health cards) ---
     salary_breakdown = None
     
     if total_expenses > 0:
@@ -1277,7 +1309,7 @@ def home_view(request):
                 user=request.user, 
                 category__iexact=top_cat,
                 date__gte=now.replace(day=1) - timedelta(days=100)
-            ).annotate(m=TruncMonth('date')).values('m').annotate(total=Sum('base_amount'))
+            ).annotate(m=TruncMonth('date')).values('m').annotate(total=net_sum())
             cat_3m_map = {(item['m'].year, item['m'].month): float(item['total']) for item in cat_3m_history}
 
             cat_3_month_total = 0
@@ -1433,8 +1465,8 @@ def home_view(request):
 
             # DB-side aggregation — no Python iteration over expense rows
             agg = period_expenses_qs.aggregate(
-                planned_total=Sum('base_amount', filter=planned_q),
-                impulse_total=Sum('base_amount', filter=~planned_q),
+                planned_total=net_sum(filter=planned_q),
+                impulse_total=net_sum(filter=~planned_q),
             )
             planned_total = agg['planned_total'] or Decimal('0.00')
             impulse_total = agg['impulse_total'] or Decimal('0.00')
@@ -1470,8 +1502,8 @@ def home_view(request):
                     if prev_exp_qs is not None:
                         # DB-side aggregation for previous period impulse too
                         prev_agg = prev_exp_qs.aggregate(
-                            prev_total=Sum('base_amount'),
-                            prev_planned=Sum('base_amount', filter=planned_q),
+                            prev_total=net_sum(),
+                            prev_planned=net_sum(filter=planned_q),
                         )
                         prev_period_total = prev_agg['prev_total'] or Decimal('0.00')
                         prev_planned_total = prev_agg['prev_planned'] or Decimal('0.00')
@@ -1566,7 +1598,7 @@ def home_view(request):
             shadow_legacy['cashflow.savings_momentum'] = False
         # Calculate Category Savings (Cause of the win)
         # We need prev month category breakdown
-        prev_cat_qs = Expense.objects.filter(user=request.user, **prev_window).values('category').annotate(total=Sum('base_amount'))
+        prev_cat_qs = Expense.objects.filter(user=request.user, **prev_window).values('category').annotate(total=net_sum())
         prev_cat_map = {item['category'].strip(): float(item['total']) for item in prev_cat_qs}
         
         # Add micro trend indicators to category_limits
@@ -1774,92 +1806,14 @@ def home_view(request):
     if insights_shadow.should_compare(request.user):
         insights_shadow.compare(request.user, shadow_legacy)
     
-    # Layer 5: Monthly Story Generation
-    if len(selected_months) == 1 and len(selected_years) == 1:
-        story_month_name = calendar.month_name[int(selected_months[0])]
-    else:
-        story_month_name = _("This period")
-
-    # Calculate Future Growth (Total Surplus = Investments + Remaining Savings)
-    # savings is already (income - lifestyle_expenses) because total_expenses excludes investments
-    total_wealth_contribution = max(0, savings)
-    future_growth_pct = round(float(total_wealth_contribution) / float(total_income) * 100) if total_income > 0 else 0
-    lifestyle_pct = round(float(total_expenses) / float(total_income) * 100) if total_income > 0 else 0
-    
-    # Calculate one-off income for flagging in Monthly Story
-    one_off_income_agg = incomes.filter(source_type__in=['Investment Returns', 'Other']).aggregate(Sum('base_amount'))['base_amount__sum'] or Decimal('0.00')
-    
-    income_bold = mark_safe(f"<b>{currency_symbol}{compact_amount(total_income, currency_symbol)}</b>")
-    if one_off_income_agg > 0:
-        one_off_bold = mark_safe(f"<b>{currency_symbol}{compact_amount(one_off_income_agg, currency_symbol)}</b>")
-        income_bold = format_html(
-            _("{income} (including {one_off} in one-off/investment income)"),
-            income=income_bold,
-            one_off=one_off_bold
-        )
-    lifestyle_bold = mark_safe(f"<b>{currency_symbol}{compact_amount(total_expenses, currency_symbol)}</b>")
-    invest_bold = mark_safe(f"<b>{currency_symbol}{compact_amount(total_investments, currency_symbol)}</b>")
-    future_total_bold = mark_safe(f"<b>{currency_symbol}{compact_amount(total_wealth_contribution, currency_symbol)}</b>")
-    
-    # Narrative Structure
-    if total_wealth_contribution > 0:
-        if total_investments > 0:
-            monthly_story = format_html(
-                _("In {month}, you earned {income}. You spent {lifestyle} ({life_pct}%) on lifestyle, and saved {future_total} ({future_pct}%) for your future (including {invest} invested)."),
-                month=story_month_name,
-                income=income_bold,
-                lifestyle=lifestyle_bold,
-                life_pct=lifestyle_pct,
-                future_total=future_total_bold,
-                future_pct=future_growth_pct,
-                invest=invest_bold
-            )
-        else:
-            monthly_story = format_html(
-                _("In {month}, you earned {income}. You spent {lifestyle} ({life_pct}%) on lifestyle, and saved {future_total} ({future_pct}%) for your future."),
-                month=story_month_name,
-                income=income_bold,
-                lifestyle=lifestyle_bold,
-                life_pct=lifestyle_pct,
-                future_total=future_total_bold,
-                future_pct=future_growth_pct
-            )
-    else:
-        if total_investments > 0:
-            monthly_story = format_html(
-                _("In {month}, you earned {income}. You spent {lifestyle} on lifestyle, and invested {invest} toward future wealth."),
-                month=story_month_name,
-                income=income_bold,
-                lifestyle=lifestyle_bold,
-                invest=invest_bold
-            )
-        else:
-            monthly_story = format_html(
-                _("In {month}, you earned {income}. You spent {lifestyle} on lifestyle."),
-                month=story_month_name,
-                income=income_bold,
-                lifestyle=lifestyle_bold
-            )
-    
-    if projected_savings > 0:
-        proj_bold = mark_safe(f"<b>{currency_symbol}{compact_amount(projected_savings, currency_symbol)}</b>")
-        monthly_story += format_html(
-            _(" At this pace (using your year-to-date average), you could save {proj} by year's end."),
-            proj=proj_bold
-        )
     # has_any_data was computed once at the very top of this view — no second query needed.
 
     # Logic for "Year in Review" Banner
     show_year_in_review = False
     year_in_review_year = None
     if has_any_data:
-        # Show last year's review from Jan to Oct
-        # Show this year's review in Nov/Dec
-        if now.month >= 11:
-            year_in_review_year = now.year
-        else:
-            year_in_review_year = now.year - 1
-            
+        # Shown from 15 December (this year's review) to 31 January (last year's); see prompts.yir_year
+        year_in_review_year = prompts.yir_year(now.date())
         if year_in_review_year:
             show_year_in_review = Expense.objects.filter(user=request.user, date__year=year_in_review_year).exists()
 
@@ -1912,7 +1866,7 @@ def home_view(request):
                 capital_event_callout = {
                     'count': len(excluded_events),
                     'total': sum(float(e.base_amount) for e in excluded_events),
-                    'label': _('Capital Events'),
+                    'label': _('Big purchases'),
                     'regular_spent': float(total_expenses),
                     'events': excluded_events,
                 }
@@ -1926,17 +1880,17 @@ def home_view(request):
         if capital_event_callout['count'] == 1:
             ev = capital_event_callout['events'][0]
             if ev.note and ev.note.strip():
-                title_text = format_html(_("Capital Event: <b>{}</b> this month"), ev.note.strip())
+                title_text = format_html(_("Big purchase: <b>{}</b> this month"), ev.note.strip())
             else:
-                title_text = mark_safe(_("<b>One-off Capital Event</b>"))
+                title_text = mark_safe(_("<b>Big purchase</b>"))
         else:
-            title_text = format_html(_("<b>{} Capital Events this month</b>"), capital_event_callout['count'])
+            title_text = format_html(_("<b>{} big purchases this month</b>"), capital_event_callout['count'])
         
         curr_symbol = capital_event_callout['events'][0].currency
         event_text = format_html(
             _("{title}"
               " You made a one-off payment of {curr}{total}. "
-              "<a href='{url}' class='text-primary fw-semibold text-decoration-none ms-1'>View Capital Events &rarr;</a>"),
+              "<a href='{url}' class='text-primary fw-semibold text-decoration-none ms-1'>View big purchases &rarr;</a>"),
             title=title_text,
             curr=curr_symbol,
             total=compact_amount(capital_event_callout['total'], curr_symbol),
@@ -2023,7 +1977,7 @@ def home_view(request):
                 user=request.user, 
                 date__year=prev_year, 
                 date__month=prev_month
-            ).values('category').annotate(total=Sum('base_amount'))
+            ).values('category').annotate(total=net_sum())
             prev_cat_map = {item['category'].strip(): float(item['total']) for item in prev_cat_qs}
         
         spikes = []
@@ -2111,24 +2065,29 @@ def home_view(request):
     # 4. Financial Coach Moments (Milestones)
     # Net Worth Milestone (match Net Worth card logic to avoid contradictory insights)
     # NOTE: _ledger_net_worth_result is reused below in the Net Worth section to avoid a second bulk query.
-    _ledger_net_worth_result = LedgerReadService.get_net_worth(request.user)
-    milestone_net_worth = _ledger_net_worth_result[0]
-    milestones = [100000, 500000, 1000000, 2500000, 5000000, 10000000]
-    applicable_milestone = None
-    for m in milestones:
-        if float(milestone_net_worth) >= m:
-            applicable_milestone = m
-        else:
-            break
+    # Only the legacy insights card shows the milestone; with the Insights Engine on, the Net Worth card is
+    # fetched after the page paints (dashboard_networth.py) and net worth is not worked out here at all.
+    defer_net_worth = is_engine_on(request.user)
+    _ledger_net_worth_result = None
+    if not defer_net_worth:
+        _ledger_net_worth_result = LedgerReadService.get_net_worth(request.user)
+        milestone_net_worth = _ledger_net_worth_result[0]
+        milestones = [100000, 500000, 1000000, 2500000, 5000000, 10000000]
+        applicable_milestone = None
+        for m in milestones:
+            if float(milestone_net_worth) >= m:
+                applicable_milestone = m
+            else:
+                break
 
-    if applicable_milestone:
-        raw_insights.append({
-            'text': format_html(_("You crossed <span class='fw-bold'>{}</span> in net worth! <br> <span class='small opacity-50'>That's years of discipline showing up as a number. Most people never get here. You did.</span>"), compact_amount(applicable_milestone, currency_symbol)),
-            'icon': 'bi-trophy',
-            'theme': 'warning',
-            'score': 10 # Milestone
-        })
-            
+        if applicable_milestone:
+            raw_insights.append({
+                'text': format_html(_("You crossed <span class='fw-bold'>{}</span> in net worth! <br> <span class='small opacity-50'>That's years of discipline showing up as a number. Most people never get here. You did.</span>"), compact_amount(applicable_milestone, currency_symbol)),
+                'icon': 'bi-trophy',
+                'theme': 'warning',
+                'score': 10 # Milestone
+            })
+
     # Good Month Moment
     if prev_month_data and prev_month_data.get('savings', 0) > 0 and savings > prev_month_data['savings'] * Decimal('1.2'):
         projected_annual = savings * 12
@@ -2169,7 +2128,7 @@ def home_view(request):
         'INVESTMENT': {'items': [], 'total': Decimal('0.00'), 'icon': '📈', 'label': _('Investments')},
         'TRANSFER': {'items': [], 'total': Decimal('0.00'), 'icon': '🔄', 'label': _('Transfers')},
         'LOAN': {'items': [], 'total': Decimal('0.00'), 'icon': '🏦', 'label': _('Loan Repayments')},
-        'CAPITAL': {'items': [], 'total': Decimal('0.00'), 'icon': '💼', 'label': _('Capital Events')},
+        'CAPITAL': {'items': [], 'total': Decimal('0.00'), 'icon': '💼', 'label': _('Big purchases')},
         'INSURANCE_PREMIUM': {'items': [], 'total': Decimal('0.00'), 'icon': '🛡️', 'label': _('Insurance Premiums')},
     }
     active_recurring = RecurringTransaction.objects.filter(user=request.user, is_active=True).select_related('account', 'from_account', 'to_account')
@@ -2185,8 +2144,9 @@ def home_view(request):
         if due_date.year == v_year and due_date.month == v_month:
             rtype = rt.transaction_type
             # Determine if it's an investment
-            if rtype == 'TRANSFER' and rt.to_account and rt.to_account.account_type in investment_codes():
-                rtype = 'INVESTMENT'
+            if (rtype == 'TRANSFER' and rt.to_account and rt.to_account.account_type in investment_codes()
+                    and not (rt.from_account and rt.from_account.account_type in investment_codes())):
+                rtype = 'INVESTMENT'      # (a move between two investments is not new investing)
                 
             item = {
                 'id': rt.id,
@@ -2277,106 +2237,42 @@ def home_view(request):
         proj_historical.append(None)
         proj_forecast.append(float(avg_spend))
 
-    # Net Worth & Asset Allocation Calculation (multi-currency aware)
-    accounts = Account.objects.filter(user=request.user, is_active=True)
-    base_currency = currency_symbol  # user's profile currency
-
-    # Convert balances to base currency from adapter (feature-flagged with fallback).
-    # Reuse the result already fetched for the milestone section above (avoids duplicate bulk queries).
-    net_worth, account_base_balances = _ledger_net_worth_result
-
-    # Net Worth Change Calculation (Growth this month)
-    # We estimate start-of-month net worth as current net worth minus this month's net cashflow (income - expense)
-    # This assumes all income/expense transactions affect the total net worth.
-    
-    total_liabilities = Decimal(str(LoanService.get_total_liabilities(request.user)))
-    net_worth_before_liabilities = net_worth + total_liabilities
-    # Note: LedgerReadService.get_net_worth already subtracted liabilities. Do not double subtract.
-    
-    net_worth_change = Decimal('0.00')
-    net_worth_percent = Decimal('0.00')
-    
-    # Get income and expense sums for the current month ONLY (for change indicators)
-    curr_mon_start = timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-
-    # If the view above already computed totals for exactly this calendar month (the default,
-    # unfiltered dashboard view — including the common case where the salary cycle happens to
-    # span the full calendar month), reuse them instead of firing 4 duplicate queries.
-    _reuse_month_totals = (
-        not (start_date or end_date)
-        and is_current_month_view
-        and not selected_categories
-        and not selected_payment_methods
-        and not selected_accounts
-        and (
-            not salary_cycle_active
-            or (salary_cycle_start == curr_mon_start.date() and salary_cycle_end and salary_cycle_end >= now.date())
-        )
-    )
-    if _reuse_month_totals:
-        # The page already computed this month's savings (same definition).
-        month_savings = current_savings
+    # Net Worth and Asset Allocation (multi-currency aware) are worked out in dashboard_networth.py. With the Insights
+    # Engine on they are not worked out here: the page includes the cached figures, or asks for them after it paints.
+    accounts = Account.objects.filter(user=request.user, is_active=True)    # evaluated by the nudges below
+    if defer_net_worth:
+        nw = cached_net_worth_card(request.user.pk)
     else:
-        month_savings = savings_for_period(request.user, curr_mon_start.date(), timezone.localdate())
+        # Get income and expense sums for the current month ONLY (for change indicators)
+        curr_mon_start = timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
-    # Net worth grows by what you save: income minus spending, where repaying loan principal is
-    # not spending (cash becomes less debt) and capital events count per their own switches.
-    net_worth_change = month_savings.savings
-    start_net_worth = net_worth - net_worth_change
-    
-    if start_net_worth > 0:
-        net_worth_percent = (net_worth_change / start_net_worth * 100).quantize(Decimal('0.1'))
-    elif start_net_worth == 0 and net_worth_change > 0:
-        net_worth_percent = Decimal('100.0')
+        # If the view above already computed totals for exactly this calendar month (the default,
+        # unfiltered dashboard view — including the common case where the salary cycle happens to
+        # span the full calendar month), reuse them instead of firing 4 duplicate queries.
+        _reuse_month_totals = (
+            not (start_date or end_date)
+            and is_current_month_view
+            and not selected_categories
+            and not selected_payment_methods
+            and not selected_accounts
+            and (
+                not salary_cycle_active
+                or (salary_cycle_start == curr_mon_start.date() and salary_cycle_end and salary_cycle_end >= now.date())
+            )
+        )
+        if _reuse_month_totals:
+            # The page already computed this month's savings (same definition).
+            month_savings = current_savings
+        else:
+            month_savings = savings_for_period(request.user, curr_mon_start.date(), timezone.localdate())
 
-    # --- NET WORTH TREND (Sparkline and Chart) ---
-    net_worth_trend = FinancialService.get_cumulative_net_worth_history(request.user, net_worth, 6)
-    
-    # For the main chart context
-    net_worth_history_formatted = FinancialService.get_monthly_history(request.user, 6)
-    net_worth_labels = [date_format(m['month'], 'M Y') for m in net_worth_history_formatted]
-    net_worth_data = net_worth_trend # Use the cumulative values for the trend
-
-    # Group by account type group for Asset Allocation chart (using converted balances)
-    code_to_group = {}
-    for group_name, choices in Account.ACCOUNT_TYPES:
-        for val, label in choices:
-            if val not in code_to_group:
-                code_to_group[val] = group_name
-
-    from collections import defaultdict
-    group_totals = defaultdict(Decimal)
-    liability_pks = set()
-    for acc in accounts:
-        if is_liability(acc.account_type):
-            # Cards and loans are what you owe, not what you hold (a loan account's value is the
-            # outstanding principal, a positive number), so they never belong in the allocation.
-            liability_pks.add(acc.pk)
-            continue
-        group_name = code_to_group.get(acc.account_type, 'Other')
-        group_totals[group_name] += account_base_balances[acc.pk]
-
-    asset_allocation = []
-    cumulative_percent = 0
-    circumference = 2 * 3.14159 * 45
-    
-    # Use sum of positive balances for allocation donut to avoid >100% or negative segments
-    total_assets = sum(float(v) for pk, v in account_base_balances.items() if v > 0 and pk not in liability_pks)
-    
-    import re
-    for group_name, total in sorted(group_totals.items(), key=lambda x: x[1], reverse=True):
-        if total <= 0: continue # Skip liabilities in allocation donut
-        percent = round((float(total) / float(total_assets) * 100), 1) if total_assets > 0 else 0
-        group_type_id = re.sub(r'[^A-Z0-9_]', '_', group_name.upper())
-        asset_allocation.append({
-            'type_key': group_type_id,
-            'type': group_name,
-            'total': float(total),
-            'percent': percent,
-            'arc_length': (percent / 100) * circumference,
-            'offset_length': (cumulative_percent / 100) * circumference
-        })
-        cumulative_percent += percent
+        # Net worth grows by what you save: income minus spending, where repaying loan principal is
+        # not spending (cash becomes less debt) and capital events count per their own switches.
+        nw = net_worth_card(request.user, currency_symbol=currency_symbol, accounts=list(accounts),
+                            ledger_result=_ledger_net_worth_result, month_savings=month_savings,
+                            summary_map=monthly_summary_map)
+    if nw:
+        hero_metrics['savings_amount'] = nw['net_worth_change']
 
     # 5. Unified Activity Feed (Combined Expenses, Incomes, Transfers)
     # We'll tag each with 'transaction_type' for the template
@@ -2401,44 +2297,6 @@ def home_view(request):
         reverse=True
     )[:10]
 
-    # Add Savings Amount to hero_metrics for the hero card
-    hero_metrics['savings_amount'] = net_worth_change
-
-    # --- NET WORTH FORECAST (Next 3 Months) ---
-    # Derive the 3-month historical average from monthly_summary_map (0 extra DB queries)
-    # instead of FinancialService.get_historical_average, which re-queries the same data.
-    _hist_y, _hist_m = now.year, now.month
-    _hist_months = []
-    for _hist_i in range(3):
-        _hist_m -= 1
-        if _hist_m == 0:
-            _hist_m = 12
-            _hist_y -= 1
-        _hist_months.append((_hist_y, _hist_m))
-    _hist_income_sum = sum(monthly_summary_map.get(k, {}).get('income', 0.0) for k in _hist_months)
-    _hist_expense_sum = sum(
-        monthly_summary_map.get(k, {}).get('expense_base', 0.0) + monthly_summary_map.get(k, {}).get('loan_interest', 0.0)
-        for k in _hist_months
-    )
-    avg_monthly_savings = Decimal(str((_hist_income_sum - _hist_expense_sum) / 3))
-    
-    # 0.5 Integrated Sparkline Logic
-    # History is 6 months. We append 3 forecast months.
-    forecast_index_start = len(net_worth_trend) # Usually 6
-    
-    for i in range(1, 4):
-        f_month = now.month + i
-        f_year = now.year
-        while f_month > 12:
-            f_month -= 12
-            f_year += 1
-        
-        month_date = date(f_year, f_month, 1)
-        projected_val = net_worth + (avg_monthly_savings * i)
-        
-        # Add to the integrated sparkline arrays
-        net_worth_labels.append(date_format(month_date, 'M Y'))
-        net_worth_trend.append(float(projected_val))
     # Onboarding Checklist State
     profile = request.user.profile
     checklist_cache_key = f'checklist_done_{request.user.id}'
@@ -2471,18 +2329,19 @@ def home_view(request):
     # Optimization: Calculate bento invested data in a single query instead of N+1
     if net_worth_history:
         bento_start_date = net_worth_history[0]['month'].replace(day=1)
-        investments_grouped = Transfer.objects.filter(
+        investments_grouped = investing_transfers(Transfer.objects.filter(
             user=request.user,
-            to_account__account_type__in=list(investment_codes()),
             date__gte=bento_start_date
-        ).annotate(
+        )).annotate(
             month_group=TruncMonth('date')
         ).values('month_group').annotate(
-            total=Sum('converted_amount')
+            inflow=Sum('converted_amount', filter=into_investments()),
+            outflow=Sum('converted_amount', filter=out_of_investments()),
         ).order_by('month_group')
-        
+
         investments_by_month = {
-            item['month_group'].strftime('%Y-%m') if item['month_group'] else '': item['total'] or Decimal('0.00')
+            item['month_group'].strftime('%Y-%m') if item['month_group'] else '':
+                (item['inflow'] or Decimal('0.00')) - (item['outflow'] or Decimal('0.00'))
             for item in investments_grouped
         }
         
@@ -2503,30 +2362,25 @@ def home_view(request):
         'show_onboarding_checklist': show_onboarding_checklist,
         'onboarding_checklist_completed_count': completed_count,
         'onboarding_checklist_items': checklist_items,
-        'net_worth': net_worth,
-        'net_worth_change': net_worth_change,
-        'net_worth_percent': net_worth_percent,
-        'net_worth_trend': net_worth_trend,
-        'forecast_index_start': forecast_index_start,
-        'net_worth_labels': net_worth_labels,
+        'nw': nw,
+        **({k: nw[k] for k in NET_WORTH_KEYS} if nw else {}),
         'is_net_worth_locked': not request.user.profile.has_net_worth_access,
         'is_ai_locked': not request.user.profile.has_ai_access,
         'accounts': list(accounts),
-        'net_worth_before_liabilities': net_worth_before_liabilities,
-        'asset_allocation': asset_allocation,
         'recent_activity': recent_activity,
         'has_projection': has_projection,
         'projected_savings': projected_savings,
         'is_new_user': not has_any_data,
+        'built_on': timezone.localdate().isoformat(),       # the day this was worked out (a cached page is served only that day)
         'actionable_alerts': actionable_alerts,
         'smart_insights': smart_insights,
-        'monthly_story': monthly_story,
         'total_income': total_income,
         'total_expenses': total_expenses,
         'savings': savings,
-        'remaining_savings': savings - total_investments,
+        'remaining_savings': savings - max(total_investments, Decimal('0.00')),     # money taken out of investments is not extra savings
         'categories': categories,
         'category_amounts': category_amounts,
+        'category_bars': category_bars,
         'category_data': category_data, # Passing full queryset for the summary table
         'category_limits': category_limits,
         'trend_labels': trend_labels,
@@ -2573,14 +2427,17 @@ def home_view(request):
         'prev_month_data': prev_month_data,
         'prev_month_url': prev_month_url,
         'next_month_url': next_month_url,
-        'show_tutorial': not request.user.profile.has_seen_tutorial or request.GET.get('tour') == 'true',
+        'show_tutorial': should_show_tutorial(request),
         'has_any_budget': any((c.get('limit') or 0) > 0 for c in category_limits),
         'show_year_in_review': show_year_in_review,
         'year_in_review_year': year_in_review_year,
         'salary_breakdown': salary_breakdown,
         'hero_metrics': hero_metrics,
+        'counting_loan_payments': count_loan_payments,
         'smart_bullet_insights': smart_bullet_insights,
         'total_investments': total_investments,
+        'invested_in': invested_in,
+        'invested_out': invested_out,
         'trend_iso_dates': trend_iso_dates,
         'proj_labels': proj_labels,
         'proj_historical': proj_historical,
@@ -2589,7 +2446,7 @@ def home_view(request):
         'capital_event_annotations': capital_event_annotations,
     }
 
-    if home_cache_key:
+    if home_cache_key and dashboard_version(request.user.id) == dashboard_ver:   # nothing was saved while this built
         cache.set(home_cache_key, context, 14400)  # 4 hours (was 300s)
 
     # --- SMART CONTEXTUAL NUDGES ---
@@ -2704,14 +2561,35 @@ def home_view(request):
 
         cache.set(nudge_repeat_cache_key, True, 60 * 60 * 24)
 
+    _apply_prompts(request, context, has_any_data)
     return render(request, 'home.html', context)
+
+
+def _apply_prompts(request, context, has_any_data) -> None:
+    """Decide, for this visit only, which of the daily-reminder card and the year in review banner the page shows
+    (never both at once, and neither beside an announcement or the cookie question). Done after the context is cached,
+    so a dismissal is felt on the next page view; costs no query (the answers sit on the profile the request has)."""
+    window_year = prompts.yir_year(timezone.localdate())
+    candidate = window_year if (context.get('show_year_in_review') and context.get('year_in_review_year') == window_year) else None
+    context.update(prompts.inline_flags(request, has_any_data=has_any_data, yir_candidate_year=candidate,
+                                        tour_pending=bool(context.get('show_tutorial'))))
+    context['year_in_review_year'] = window_year
+
+
+def should_show_tutorial(request) -> bool:
+    """The app tour runs for someone who has never seen a tour (an older account), for someone who has just finished
+    onboarding, and whenever it is asked for with ?tour=true (Settings, "Tutorial")."""
+    profile = request.user.profile
+    return (not profile.has_seen_tutorial) or profile.app_tour_pending or request.GET.get('tour') == 'true'
+
 
 @login_required
 def complete_tutorial(request):
     if request.method == 'POST':
         profile = request.user.profile
         profile.has_seen_tutorial = True
-        profile.save()
+        profile.app_tour_pending = False
+        profile.save(update_fields=['has_seen_tutorial', 'app_tour_pending'])
         return JsonResponse({'success': True})
     return JsonResponse({'success': False}, status=400)
 

@@ -15,6 +15,7 @@ class RecurringService:
         'WEEKLY': 7,
         'BIWEEKLY': 14,
         'MONTHLY': 30,
+        'BIMONTHLY': 60,
         'QUARTERLY': 90,
         'SEMIANNUALLY': 180,
         'YEARLY': 365,
@@ -37,7 +38,89 @@ class RecurringService:
         period_days = RecurringService.PERIOD_DAYS.get(frequency, 30)
         return RecurringService.calculate_interest_for_days(principal, annual_rate, period_days)
 
-    MONTH_STEPS = {'MONTHLY': 1, 'QUARTERLY': 3, 'SEMIANNUALLY': 6, 'YEARLY': 12}
+    # A deposit's payout setting (Account.deposit_payout) -> the recurring schedule that records it, and payouts a year.
+    PAYOUT_FREQUENCY = {'MONTHLY': 'MONTHLY', 'QUARTERLY': 'QUARTERLY', 'ANNUAL': 'YEARLY'}
+    PAYOUTS_PER_YEAR = {'MONTHLY': 12, 'QUARTERLY': 4, 'ANNUAL': 1}
+
+    @staticmethod
+    def payout_amount(principal, annual_rate, payout: str) -> Decimal:
+        """One payout of a deposit that pays its interest out: simple interest, split evenly over the year."""
+        per_year = RecurringService.PAYOUTS_PER_YEAR.get(payout)
+        principal_dec = Decimal(str(principal or 0))
+        rate_dec = Decimal(str(annual_rate or 0))
+        if not per_year or principal_dec <= 0 or rate_dec <= 0:
+            return Decimal('0.00')
+        return (principal_dec * rate_dec / Decimal('100') / Decimal(per_year)).quantize(Decimal('0.01'))
+
+    @staticmethod
+    def first_payout_date(start_date: date, payout: str) -> date:
+        """The first payout falls one period after the deposit is booked."""
+        return RecurringTransaction.get_next_date(start_date, RecurringService.PAYOUT_FREQUENCY[payout], start_date)
+
+    @staticmethod
+    def sync_deposit_payouts(account, payout_changed: bool = False, previous: dict | None = None) -> None:
+        """Make a deposit's payout schedules follow the deposit.
+
+        The schedules are the interest income the FD setup creates and, when the payouts go into a recurring deposit
+        (an RD), the monthly transfer that funds it. They end on the day the deposit is closed, or else on its
+        maturity date (a transfer also stops before its RD matures), so closing early or renewing for longer moves them.
+        A deposit that no longer pays out stops them (the RD transfer also stops unless the payouts stay monthly).
+        One that starts paying out again, or whose end moved past today after a schedule had run out, starts it again.
+
+        `previous` ({'principal', 'rate', 'payout'}, as they were before the edit) lets an amount that was worked out
+        from the rate follow the principal, the rate and the payout period when they change; an amount the person
+        typed is left alone. Payouts that fell due before the end are still recorded the next time recurring items
+        are processed."""
+        today = timezone.localdate()
+        end = account.deposit_closed_date or account.deposit_maturity_date
+        payout = account.deposit_payout
+        new_auto = RecurringService.payout_amount(account.deposit_principal, account.deposit_rate, payout) if payout else Decimal('0.00')
+        old_auto = None
+        if previous and previous.get('payout'):
+            old_auto = RecurringService.payout_amount(previous.get('principal'), previous.get('rate'), previous['payout'])
+
+        for schedule in account.payout_schedules.select_related('to_account'):
+            changed = []
+            into_rd = schedule.transaction_type == 'TRANSFER'
+            if not payout or (into_rd and payout != 'MONTHLY'):
+                if schedule.is_active:
+                    schedule.is_active = False
+                    changed.append('is_active')
+                if changed:
+                    schedule.save(update_fields=changed)
+                continue
+
+            schedule_end = end
+            if into_rd and schedule.to_account_id and schedule.to_account.deposit_maturity_date:
+                rd_last_day = schedule.to_account.deposit_maturity_date - timedelta(days=1)
+                schedule_end = min(end, rd_last_day) if end else rd_last_day
+
+            was_over = schedule.end_date is not None and schedule.end_date < today
+            if schedule.end_date != schedule_end:
+                schedule.end_date = schedule_end
+                changed.append('end_date')
+            comes_back = payout_changed or (was_over and (schedule_end is None or schedule_end >= today))
+            if comes_back and not schedule.is_active and (schedule_end is None or schedule_end >= today):
+                schedule.is_active = True
+                changed.append('is_active')
+
+            frequency = RecurringService.PAYOUT_FREQUENCY[payout]
+            if not into_rd and schedule.frequency != frequency:
+                schedule.frequency = frequency
+                changed.append('frequency')
+                if new_auto > 0:                        # (the old figure was for a different period)
+                    schedule.amount = new_auto
+                    changed.append('amount')
+            elif old_auto is not None and new_auto > 0 and old_auto != new_auto and schedule.amount == old_auto:
+                schedule.amount = new_auto
+                changed.append('amount')
+            if 'amount' in changed and into_rd and schedule.to_account_id and schedule.to_account.rd_installment_amount is not None:
+                schedule.to_account.rd_installment_amount = schedule.amount
+                schedule.to_account.save(update_fields=['rd_installment_amount'])
+            if changed:
+                schedule.save(update_fields=changed)
+
+    MONTH_STEPS = {'MONTHLY': 1, 'BIMONTHLY': 2, 'QUARTERLY': 3, 'SEMIANNUALLY': 6, 'YEARLY': 12}
 
     @staticmethod
     def last_due_before_today(start_date: date, frequency: str, is_last_day_of_month: bool = False,

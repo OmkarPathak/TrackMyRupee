@@ -14,13 +14,16 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import NamedTuple
 
-from django.db.models import Count, F, Q, Sum
+from django.db.models import BooleanField, Case, Count, F, Q, Sum, Value, When
 
-from ..account_types import investment_codes
 from ..budgets import capital_report_name, normalize_category
-from ..savings import CASHBACK_REFUND_TYPES, SavingsResult, calculate_savings
+from ..investing import into_investments, out_of_investments
+from ..refunds import NET_EXPENSE, net_sum
+from ..savings import (CASHBACK_REFUND_TYPES, LINKED_REFUND, LINKED_TO_EVENT, LOAN_CAPITAL_SUBTYPES, SavingsResult,
+                       calculate_savings, user_counts_loan_payments)
 
 ZERO = Decimal('0')
+LOAN_PRINCIPAL_KEY = 'loan repayments'          # the Spending tab's line for EMI principal, when loan payments count as spending
 
 
 class ExpenseRow(NamedTuple):
@@ -39,8 +42,10 @@ def load_expense_rows(user, first: date, last: date) -> list[ExpenseRow]:
     """The user's expenses between two dates, oldest first, in one query and without building model objects."""
     from ..models import Expense
 
-    rows = Expense.objects.filter(user=user, date__range=(first, last)).order_by('date', 'id').values_list(
-        'id', 'date', 'category', 'base_amount', 'account_id', 'created_at', 'description', 'import_batch_id')
+    # (what each expense really cost: the amount less anything refunded against it)
+    rows = Expense.objects.filter(user=user, date__range=(first, last)).annotate(
+        net_amount=NET_EXPENSE).order_by('date', 'id').values_list(
+        'id', 'date', 'category', 'net_amount', 'account_id', 'created_at', 'description', 'import_batch_id')
     return [ExpenseRow(i, d, c or '', a or ZERO, acc, made, x.decode('utf-8', 'replace') if isinstance(x, bytes) else (x or ''),
                        batch is not None)
             for i, d, c, a, acc, made, x, batch in rows]
@@ -51,6 +56,7 @@ class IncomeRow(NamedTuple):
     date: date
     source_type: str
     amount: Decimal                  # base currency
+    salary_hint: bool = False        # the entry says "salary" in its source or description, whatever type it was given
 
 
 def load_income_rows(user, first: date, last: date) -> list[IncomeRow]:
@@ -59,9 +65,11 @@ def load_income_rows(user, first: date, last: date) -> list[IncomeRow]:
 
     # (cashback and refunds are not income anywhere else in the app, so they do not count as pay arriving)
     rows = Income.objects.filter(user=user, date__range=(first, last)).exclude(
-        source_type__in=CASHBACK_REFUND_TYPES).order_by('date', 'id').values_list(
-        'date', 'source_type', 'base_amount')
-    return [IncomeRow(d, t or '', a or ZERO) for d, t, a in rows]
+        source_type__in=CASHBACK_REFUND_TYPES).exclude(LINKED_REFUND).order_by('date', 'id').annotate(
+        hint=Case(When(Q(source__icontains='salary') | Q(description__icontains='salary'), then=Value(True)),
+                  default=Value(False), output_field=BooleanField())).values_list(
+        'date', 'source_type', 'base_amount', 'hint')
+    return [IncomeRow(d, t or '', a or ZERO, bool(h)) for d, t, a, h in rows]
 
 
 def load_category_cycles(user, ranges, *, categories: Iterable[str] = (), account_ids: Iterable[int] = ()
@@ -76,7 +84,7 @@ def load_category_cycles(user, ranges, *, categories: Iterable[str] = (), accoun
         rows = rows.filter(category__in=categories)
     if account_ids:
         rows = rows.filter(account_id__in=account_ids)
-    sums = {f'c{i}': Sum('base_amount', filter=Q(date__range=span)) for i, span in enumerate(ranges)}
+    sums = {f'c{i}': net_sum(filter=Q(date__range=span)) for i, span in enumerate(ranges)}
     return {row['category']: [row[f'c{i}'] or ZERO for i in range(len(ranges))]
             for row in rows.values('category').annotate(**sums)}
 
@@ -131,6 +139,7 @@ class Facts:
     first: date
     last: date
     include_capital_events: bool = False
+    count_loan_payments: bool = False        # the person counts all loan payments as spending (Settings → Profile)
     income: list[Decimal] = field(default_factory=list)
     cashback_refund: list[Decimal] = field(default_factory=list)
     interest: list[Decimal] = field(default_factory=list)
@@ -140,14 +149,18 @@ class Facts:
     expense_cats: list[dict[str, Decimal] | None] = field(default_factory=list)
     capital_cats_counted: list[dict[str, Decimal] | None] = field(default_factory=list)
     capital_cats_extra: list[dict[str, Decimal] | None] = field(default_factory=list)
+    principal: list[Decimal] = field(default_factory=list)              # EMI principal paid each day
+    loan_capital: list[Decimal] = field(default_factory=list)           # loan prepayments / down payments kept out of averages
+    loan_capital_cats: list[dict[str, Decimal] | None] = field(default_factory=list)
     invested_dest: list[dict[tuple[int, str], Decimal] | None] = field(default_factory=list)
     names: dict[str, str] = field(default_factory=dict)  # normalised category -> the name to show
 
     def __post_init__(self):
         n = (self.last - self.first).days + 1
-        for attr in ('income', 'cashback_refund', 'interest', 'invested', 'capital_counted', 'capital_extra'):
+        for attr in ('income', 'cashback_refund', 'interest', 'invested', 'capital_counted', 'capital_extra', 'principal',
+                     'loan_capital'):
             setattr(self, attr, [ZERO] * n)
-        for attr in ('expense_cats', 'capital_cats_counted', 'capital_cats_extra', 'invested_dest'):
+        for attr in ('expense_cats', 'capital_cats_counted', 'capital_cats_extra', 'invested_dest', 'loan_capital_cats'):
             setattr(self, attr, [None] * n)
 
     @property
@@ -180,7 +193,20 @@ class Facts:
                 for key, amount in self.invested_dest[i].items():
                     invested_to[key] = invested_to.get(key, ZERO) + amount
         extra = sum((self.capital_extra[i] for i in span), ZERO) if self.include_capital_events else ZERO
-        expenses = sum(categories.values(), ZERO) - sum((self.capital_counted[i] for i in span), ZERO) - extra
+        # When all loan payments count as spending: the EMI principal, and the loan prepayments / down payments that the
+        # "one-off capital events" switch has not already counted. They are shown as spending lines so the totals tie out.
+        principal = sum((self.principal[i] for i in span), ZERO) if self.count_loan_payments else ZERO
+        loan_capital = ZERO
+        if self.count_loan_payments and not self.include_capital_events:
+            loan_capital = sum((self.loan_capital[i] for i in span), ZERO)
+            for i in span:
+                for key, amount in (self.loan_capital_cats[i] or {}).items():
+                    categories[key] = categories.get(key, ZERO) + amount
+        if principal:
+            categories[LOAN_PRINCIPAL_KEY] = categories.get(LOAN_PRINCIPAL_KEY, ZERO) + principal
+            self.names.setdefault(LOAN_PRINCIPAL_KEY, 'Loan repayments')
+        expenses = (sum(categories.values(), ZERO) - sum((self.capital_counted[i] for i in span), ZERO) - extra
+                    - principal - loan_capital)
         result = calculate_savings(
             income=sum((self.income[i] for i in span), ZERO),
             cashback_refund=sum((self.cashback_refund[i] for i in span), ZERO),
@@ -188,6 +214,9 @@ class Facts:
             loan_interest=sum((self.interest[i] for i in span), ZERO),
             capital_events=sum((self.capital_counted[i] for i in span), ZERO),
             extra_capital_events=extra,
+            loan_principal=principal,
+            loan_capital=loan_capital,
+            count_loan_payments=self.count_loan_payments,
         )
         return Summary(savings=result, invested=sum((self.invested[i] for i in span), ZERO),
                        categories=categories, invested_to=invested_to, capital_extra=extra)
@@ -207,6 +236,10 @@ class Facts:
                 out.append(ZERO)
                 continue
             total = self.interest[day_index] + self.capital_counted[day_index]
+            if self.count_loan_payments:
+                total += self.principal[day_index]
+                if not self.include_capital_events:
+                    total += self.loan_capital[day_index]
             if self.include_capital_events:
                 total += self.capital_extra[day_index]
             if self.expense_cats[day_index]:
@@ -256,24 +289,28 @@ def load_facts(user, first: date, last: date, *, categories: Iterable[str] = (),
     from ..models import CapitalEvent, Expense, Income, LoanRepayment, Transfer
 
     categories, account_ids = list(categories), list(account_ids)
-    facts = Facts(first=first, last=last, include_capital_events=include_capital_events)
+    facts = Facts(first=first, last=last, include_capital_events=include_capital_events,
+                  count_loan_payments=user_counts_loan_payments(user))
     window = {'date__range': (first, last)}
 
     incomes = Income.objects.filter(user=user, **window)
     if account_ids:
         incomes = incomes.filter(account_id__in=account_ids)
+    # (money paying back a capital event is not income: it is left out here and taken off that event below)
     for row in incomes.values('date').annotate(
-            total=Sum('base_amount'), cb_rf=Sum('base_amount', filter=Q(source_type__in=CASHBACK_REFUND_TYPES))):
+            total=Sum('base_amount'), cb_rf=Sum('base_amount', filter=Q(source_type__in=CASHBACK_REFUND_TYPES)),
+            linked=Sum('base_amount', filter=LINKED_REFUND),
+            linked_cb_rf=Sum('base_amount', filter=LINKED_REFUND & Q(source_type__in=CASHBACK_REFUND_TYPES))):
         i = facts.index(row['date'])
-        facts.income[i] += row['total'] or ZERO
-        facts.cashback_refund[i] += row['cb_rf'] or ZERO
+        facts.income[i] += (row['total'] or ZERO) - (row['linked'] or ZERO)
+        facts.cashback_refund[i] += (row['cb_rf'] or ZERO) - (row['linked_cb_rf'] or ZERO)
 
     expenses = Expense.objects.filter(user=user, **window)
     if categories:
         expenses = expenses.filter(category__in=categories)
     if account_ids:
         expenses = expenses.filter(account_id__in=account_ids)
-    for row in expenses.values('date', 'category').annotate(total=Sum('base_amount')):
+    for row in expenses.values('date', 'category').annotate(total=net_sum()):
         key = normalize_category(row['category'])
         facts.names.setdefault(key, row['category'])
         facts._add(facts.expense_cats, facts.index(row['date']), key, row['total'] or ZERO)
@@ -282,8 +319,10 @@ def load_facts(user, first: date, last: date, *, categories: Iterable[str] = (),
         repayments = LoanRepayment.objects.filter(loan__user=user, **window)
         if account_ids:
             repayments = repayments.filter(from_account_id__in=account_ids)
-        for row in repayments.values('date').annotate(total=Sum(F('interest_portion') * F('exchange_rate'))):
+        for row in repayments.values('date').annotate(total=Sum(F('interest_portion') * F('exchange_rate')),
+                                                      principal=Sum(F('principal_portion') * F('exchange_rate'))):
             facts.interest[facts.index(row['date'])] += row['total'] or ZERO
+            facts.principal[facts.index(row['date'])] += row['principal'] or ZERO
 
     events = CapitalEvent.objects.filter(user=user, is_deleted=False, **window)
     if categories:
@@ -299,15 +338,47 @@ def load_facts(user, first: date, last: date, *, categories: Iterable[str] = (),
         if row['exclude_from_averages']:
             facts.capital_extra[i] += amount
             facts._add(facts.capital_cats_extra, i, key, amount)
+            if row['subtype'] in LOAN_CAPITAL_SUBTYPES:
+                facts.loan_capital[i] += amount
+                facts._add(facts.loan_capital_cats, i, key, amount)
         else:
             facts.capital_counted[i] += amount
             facts._add(facts.capital_cats_counted, i, key, amount)
 
-    transfers = Transfer.objects.filter(user=user, to_account__account_type__in=list(investment_codes()), **window)
+    # Income that pays back a capital event comes off that event, on the day the money arrived.
+    refunds = incomes.filter(LINKED_TO_EVENT)       # (expense refunds are already in the expenses' own net cost)
+    if categories:
+        refunds = refunds.filter(refund_for_capital_event__category__in=categories)
+    for row in refunds.values(
+            'date', 'refund_for_capital_event__category', 'refund_for_capital_event__subtype',
+            'refund_for_capital_event__exclude_from_averages').annotate(total=Sum('base_amount')):
+        name = capital_report_name(row['refund_for_capital_event__category'], row['refund_for_capital_event__subtype'],
+                                   subtype_names)
+        key = normalize_category(name)
+        facts.names.setdefault(key, name)
+        i, amount = facts.index(row['date']), -(row['total'] or ZERO)
+        if row['refund_for_capital_event__exclude_from_averages']:
+            facts.capital_extra[i] += amount
+            facts._add(facts.capital_cats_extra, i, key, amount)
+        else:
+            facts.capital_counted[i] += amount
+            facts._add(facts.capital_cats_counted, i, key, amount)
+
+    # Invested is money moved into investments minus money taken out (expenses/investing.py). Per account, what went
+    # in counts for the account it went into and what came out counts against the account it came from.
+    transfers = Transfer.objects.filter(user=user, **window)
     if account_ids:
         transfers = transfers.filter(Q(from_account_id__in=account_ids) | Q(to_account_id__in=account_ids))
-    for row in transfers.values('date', 'to_account_id', 'to_account__name').annotate(total=Sum('converted_amount')):
-        i, amount = facts.index(row['date']), row['total'] or ZERO
-        facts.invested[i] += amount
-        facts._add(facts.invested_dest, i, (row['to_account_id'], row['to_account__name']), amount)
+    # (one query: each row is one day between one pair of accounts, with what went in and what came out)
+    for row in (transfers.filter(into_investments() | out_of_investments()).order_by()
+                .values('date', 'to_account_id', 'to_account__name', 'from_account_id', 'from_account__name')
+                .annotate(inflow=Sum('converted_amount', filter=into_investments()),
+                          outflow=Sum('converted_amount', filter=out_of_investments()))):
+        i = facts.index(row['date'])
+        if row['inflow']:
+            facts.invested[i] += row['inflow']
+            facts._add(facts.invested_dest, i, (row['to_account_id'], row['to_account__name']), row['inflow'])
+        if row['outflow']:
+            facts.invested[i] -= row['outflow']
+            facts._add(facts.invested_dest, i, (row['from_account_id'], row['from_account__name']), -row['outflow'])
     return facts

@@ -7,7 +7,7 @@ from unittest.mock import patch
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.db import connection, IntegrityError
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
@@ -28,6 +28,8 @@ from expenses.models import (
     CapitalEvent,
     FinancialFlow,
     Holding,
+    Household,
+    HouseholdMember,
     Income,
     Loan,
     LoanInterestRate,
@@ -54,6 +56,7 @@ class TestFlowRegistry(TestCase):
         'savingsgoal',
         'car',
         'gold',
+        'family',
     }
 
     def test_registry_exposes_core_flows(self):
@@ -69,9 +72,9 @@ class TestFlowRegistry(TestCase):
         self.assertIn('savings', grouped)
         self.assertIn('assets', grouped)
 
-    def test_registry_contains_exactly_11_flows(self):
+    def test_registry_contains_exactly_12_flows(self):
         flows = FlowRegistry.all()
-        self.assertEqual(len(flows), 11)
+        self.assertEqual(len(flows), 12)
         self.assertEqual(set(flows.keys()), self.EXPECTED_KEYS)
 
     def test_flow_classes_defined_exactly_once_per_file(self):
@@ -94,7 +97,7 @@ class TestFlowRegistry(TestCase):
                     if is_flow:
                         class_definitions.setdefault(node.name, []).append(py_file.name)
 
-        self.assertEqual(len(class_definitions), 11)
+        self.assertEqual(len(class_definitions), 12)
         for class_name, files in class_definitions.items():
             self.assertEqual(len(files), 1, f"Flow class {class_name} defined {len(files)} times: {files}")
 
@@ -316,6 +319,7 @@ class TestFlowEndpointCoverage(TestCase):
         'loan',
         'rentbill',
         'savingsgoal',
+        'family',
     }
 
     def setUp(self):
@@ -859,7 +863,7 @@ class TestLoanFlowPlan(TestCase):
             'create_repayment_schedule': True,
             'payment_account': self.account,
             'repayment_amount': Decimal('22000.00'),
-            'repayment_frequency': 'WEEKLY',
+            'repayment_frequency': 'MONTHLY',
             'repayment_start_date': date(2026, 10, 7),
             'repayment_is_active': False,
             'mid_tenure': False,
@@ -870,7 +874,7 @@ class TestLoanFlowPlan(TestCase):
         steps = flow.plan(data)
         emi_step = next(step for step in steps if step.key == 'emi')
         self.assertEqual(emi_step.fields['amount'], Decimal('22000.00'))
-        self.assertEqual(emi_step.fields['frequency'], 'WEEKLY')
+        self.assertEqual(emi_step.fields['frequency'], 'MONTHLY')
         self.assertEqual(emi_step.fields['start_date'], date(2026, 10, 7))
         self.assertFalse(emi_step.fields['is_active'])
         self.assertTrue(emi_step.condition)
@@ -2114,11 +2118,17 @@ class TestFlowLandingPageAndConfiguredStatus(TestCase):
         )
         self.assertTrue(all_flows['gold'].is_configured(self.user, FlowSnapshot.for_user(self.user)))
 
-        # All 11 flows configured now
+        # 12. FamilyFlow: configured once the user is in a family
+        household = Household.objects.create(owner=self.user, name='Our family')
+        HouseholdMember.objects.create(household=household, user=self.user)
+        self.assertTrue(all_flows['family'].is_configured(self.user, FlowSnapshot.for_user(self.user)))
+
+        # All 12 flows configured now
         final_snapshot = FlowSnapshot.for_user(self.user)
         for key, flow in all_flows.items():
             self.assertTrue(flow.is_configured(self.user, final_snapshot), f"Flow '{key}' should now be configured")
 
+    @override_settings(FAMILY_ENABLED=False)
     def test_landing_page_zero_configured(self):
         clean_user = User.objects.create_user(username='clean-user', password='pass')
         UserProfile.objects.get_or_create(user=clean_user, defaults={'currency': '₹'})
@@ -2136,6 +2146,7 @@ class TestFlowLandingPageAndConfiguredStatus(TestCase):
         self.assertContains(response, "What one form creates")
         self.assertNotContains(response, "Already set up")
 
+    @override_settings(FAMILY_ENABLED=False)
     def test_landing_page_all_configured(self):
         # Configure all 11 flows for self.user
         Account.objects.create(user=self.user, name='Visa', account_type='CREDIT_CARD', is_active=True)
@@ -2181,6 +2192,14 @@ class TestFlowLandingPageAndConfiguredStatus(TestCase):
         # Request a flow card is still present in Section 1
         self.assertContains(response, "Don't see your situation?")
 
+    @override_settings(FAMILY_ENABLED=True)
+    def test_landing_page_has_the_family_flow_when_family_sharing_is_on(self):
+        self.client.force_login(self.user)
+        response = self.client.get(reverse('flow-landing'))
+        self.assertEqual(response.context['total_count'], 12)
+        self.assertEqual([c['key'] for c in response.context['categories']][-1], 'family')
+
+    @override_settings(FAMILY_ENABLED=False)
     def test_landing_page_categories_and_metadata(self):
         self.client.force_login(self.user)
         response = self.client.get(reverse('flow-landing'))
@@ -2330,7 +2349,7 @@ class TestFlowLimitMessagingAndUI(TestCase):
         self.client.force_login(self.user)
         response = self.client.get(reverse('flow-detail', kwargs={'key': 'loan'}))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, ':disabled="hasWarnings"')
+        self.assertContains(response, ':disabled="hasWarnings || reviewLoading"')      # (held at the plan limit and while the review loads)
         self.assertContains(response, 'tmrFlowWizard(')
         self.assertContains(response, 'wizard-tab-line')
 

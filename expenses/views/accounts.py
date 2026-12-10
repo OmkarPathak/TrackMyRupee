@@ -1,6 +1,8 @@
+import logging
+import re
 import sys
 from collections import defaultdict
-from datetime import date, timedelta
+from datetime import timedelta
 from decimal import Decimal
 
 from django.conf import settings
@@ -24,7 +26,9 @@ from django.views.generic import CreateView, DeleteView, ListView, UpdateView, V
 from expenses.views.utils import get_safe_redirect_url
 from finance_tracker.plans import get_limit
 
+from .. import transfer_kinds
 from ..account_types import STRATEGY, deposit_codes, holdings_codes, strategy_for
+from ..available_cash import available_cash
 from ..account_valuation import (
     get_baseline,
     get_current,
@@ -36,6 +40,7 @@ from ..account_valuation import (
     premiums_paid_by_asset,
 )
 from ..forms import AccountForm, TransferForm
+from ..investments_overview import build_investments_overview
 from ..ledger_read_service import LedgerReadService, _compute_deposit_value
 from ..models import (
     Account,
@@ -45,6 +50,7 @@ from ..models import (
     GoalContribution,
     Holding,
     Income,
+    LoanDisbursement,
     LoanRepayment,
     RecurringTransaction,
     Transfer,
@@ -53,6 +59,7 @@ from ..models import (
 from ..filters.definitions import (
     ACCOUNT_DETAIL_FILTERS,
     ACCOUNT_LIST_FILTERS,
+    INVESTMENT_FILTERS,
     TRANSFER_FILTERS,
 )
 from ..filters.engine import apply_filter_config
@@ -88,6 +95,7 @@ def _group_id_for(account_type):
             return re.sub(r'[^A-Z0-9_]', '_', group_name.upper())
     return account_type
 
+logger = logging.getLogger(__name__)
 
 class AccountListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
     model = Account
@@ -223,6 +231,10 @@ class AccountListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
         for rec in AccountReconciliation.objects.filter(account__in=all_accounts).order_by('-statement_date', '-created_at'):
             last_reconciliation.setdefault(rec.account_id, rec)
 
+        # What moved in and out of the deposits, loaded once for all of them
+        from ..account_valuation import DepositMovements
+        deposit_movements = DepositMovements.load([a for a in all_accounts if a.account_type in _deposit_codes])
+
         for account in all_accounts:
             try:
                 rate = cached_rate(account.currency, user_currency)
@@ -246,7 +258,7 @@ class AccountListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
 
             # Compute accrued value for fixed-income / deposit accounts
             if account.account_type in _deposit_codes:
-                accrued = _compute_deposit_value(account, Decimal(str(account.display_balance)))
+                accrued = _compute_deposit_value(account, Decimal(str(account.display_balance)), movements=deposit_movements)
                 deposit_principal = account.deposit_principal if account.deposit_principal is not None else Decimal(str(account.display_balance))
                 if getattr(account, 'show_accrued_balance', True) and (accrued != deposit_principal or account.deposit_rate is not None):
                     account.accrued_value = accrued
@@ -257,8 +269,8 @@ class AccountListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
                     account.has_accrued_value = False
 
                 if account.deposit_maturity_date and account.deposit_rate is not None:
-                    from ..account_valuation import get_current_deposit
-                    account.maturity_value = get_current_deposit(account, ledger_balance=Decimal(str(account.display_balance)), today=account.deposit_maturity_date)
+                    from ..account_valuation import get_maturity_value
+                    account.maturity_value = get_maturity_value(account, ledger_balance=Decimal(str(account.display_balance)))
                     account.has_maturity_value = True
                 else:
                     account.has_maturity_value = False
@@ -557,8 +569,8 @@ class AccountListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
             value = native
             if acc.deposit_rate is not None:
                 try:
-                    from ..account_valuation import get_current_deposit
-                    value = get_current_deposit(acc, ledger_balance=native, today=acc.deposit_maturity_date)
+                    from ..account_valuation import get_maturity_value
+                    value = get_maturity_value(acc, ledger_balance=native)
                 except Exception:
                     value = native
             maturing.append((acc.deposit_maturity_date, acc, Decimal(str(value))))
@@ -629,8 +641,17 @@ class AccountListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
         all_accounts = getattr(self, '_all_accounts', accounts)
         groups = self._overview_groups(all_accounts)
         context['overview_groups'] = groups
-        context['overall_total'] = sum((a.base_value for a in all_accounts), Decimal('0.00')).quantize(Decimal('0.01'))
+        unlinked_loans_owed = Decimal('0.00')
+        if current_status == 'active':
+            # A loan with no loan account of its own still counts against net worth (the Dashboard does the same): its
+            # outstanding principal is owed whether or not an account stands for it
+            linked_loan_ids = {a.linked_loan_id for a in all_accounts
+                               if strategy_for(a.account_type) == STRATEGY.LOAN_OUTSTANDING and a.linked_loan_id}
+            unlinked_loans_owed = LedgerReadService._loans_outstanding_base(request.user, user_currency, exclude_ids=linked_loan_ids)
+        context['overall_total'] = (sum((a.base_value for a in all_accounts), Decimal('0.00')) - unlinked_loans_owed).quantize(Decimal('0.01'))
         context['overall_count'] = len(all_accounts)
+        # What can be spent today: cash and bank accounts not set aside (net worth, above, is a different figure)
+        context['available_cash'] = available_cash(all_accounts, lambda account: account.base_value) if current_status == 'active' else None
 
         # Tiles: one per group (what you hold, then what you owe); a click filters the list to it
         tiles = []
@@ -659,10 +680,10 @@ class AccountListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
 
         # Allocation summary: what is held vs. what is owed
         assets_total = sum((g['total'] for g in groups if g['total'] > 0), Decimal('0.00'))
-        owed_total = sum((g['owed'] for g in groups if g['total'] < 0), Decimal('0.00'))
+        owed_total = sum((g['owed'] for g in groups if g['total'] < 0), Decimal('0.00')) + unlinked_loans_owed
         context['assets_total'] = assets_total.quantize(Decimal('0.01'))
         context['owed_total'] = owed_total.quantize(Decimal('0.01'))
-        context['owed_label'] = _('cards and loans') if any('LOAN' in g['type'] and g['total'] < 0 for g in groups) \
+        context['owed_label'] = _('cards and loans') if (unlinked_loans_owed > 0 or any('LOAN' in g['type'] and g['total'] < 0 for g in groups)) \
             else _('cards')
 
         if current_status == 'active':
@@ -676,9 +697,13 @@ class AccountListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
             context['stale_count'] = 0
 
         # Tabs. The counts ignore the tab itself but follow type/search, so they match what a click shows.
-        base = list(all_accounts)
+        # (the page's script keeps these in step as the group or the search changes)
+        needle = (request.GET.get('search') or '').strip().lower()
+        base = [a for a in all_accounts
+                if (not selected_type or getattr(a, 'group_type', '') == selected_type)
+                and (not needle or needle in a.name.lower())]
         context['tab_counts'] = {
-            'all': len(all_accounts),
+            'all': len(base),
             'pinned': sum(1 for a in base if a.is_pinned),
             'needs_update': sum(1 for a in base if a.needs_update),
         }
@@ -723,9 +748,14 @@ class AccountListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
                 a.is_protection = True
                 a.premiums_paid = get_premiums_paid(a, ledger.get(a.id, a.balance), by_asset=by_asset)
         context['display_accounts'] = rows
+        # Which extra columns the list carries (the CSS shows them only for the group in view): the policy number for
+        # insurance, rate and maturity for fixed income, limit / use / next bill for cards
         context['show_policy_column'] = any(
-            getattr(r.linked_physical_asset, 'policy_number', None) for r in rows
+            strategy_for(r.account_type) == STRATEGY.INSURANCE_SURRENDER
+            or getattr(r.linked_physical_asset, 'policy_number', None) for r in rows
         )
+        context['show_fixed_columns'] = any(getattr(r, 'group_type', '') == 'FIXED_INCOME' for r in rows)
+        context['show_credit_columns'] = any(getattr(r, 'group_type', '') == 'SHORT_TERM_CREDIT' for r in rows)
         context['display_count'] = position
         context['view_type'] = selected_type if selected_type in {t['type'] for t in tiles} else ''
         context['sort_label'] = {
@@ -754,6 +784,33 @@ class AccountCreateView(LoginRequiredMixin, CreateView):
         kwargs = super().get_form_kwargs()
         kwargs['user'] = self.request.user
         return kwargs
+
+    def _preset_type(self):
+        """A type named in the address (?type=PPF), if it is one of the current types."""
+        from ..account_types import type_categories
+        wanted = self.request.GET.get('type', '')
+        return wanted if any(wanted in c['codes'] for c in type_categories()) else ''
+
+    def get_initial(self):
+        initial = super().get_initial()
+        if self._preset_type():
+            initial['account_type'] = self._preset_type()
+            if self._preset_type() == 'HEALTH_INSURANCE':
+                # Health cover pays nothing back, so it starts as pure protection (choosing the type from the list does
+                # the same in the page).
+                initial['policy_type'] = 'PROTECTION'
+        return initial
+
+    def get_context_data(self, **kwargs):
+        from ..account_types import deposit_codes, market_linked_codes, type_categories
+        context = super().get_context_data(**kwargs)
+        context['type_categories'] = type_categories()
+        # which types are investments, for the line that explains how money gets in and out of them
+        context['investment_types'] = {'deposit': sorted(deposit_codes()), 'market': sorted(market_linked_codes())}
+        # "What kind of account is it?" comes first for a new account. Not when the type is already settled: named in
+        # the address, or the form came back with errors.
+        context['type_chooser'] = not context['form'].is_bound and not self._preset_type()
+        return context
 
     def form_valid(self, form):
         if not self.request.user.profile.can_add_account():
@@ -1030,6 +1087,12 @@ class TransferCreateView(TransferAllocationMixin, LoginRequiredMixin, CreateView
             return redirect('home')
         return super().dispatch(request, *args, **kwargs)
 
+    def get_context_data(self, **kwargs):
+        from ..transfer_shortcuts import transfer_shortcuts
+        ctx = super().get_context_data(**kwargs)
+        ctx['transfer_shortcuts'] = transfer_shortcuts(self.request.user, ctx['form'])
+        return ctx
+
     def get_initial(self):
         initial = super().get_initial()
         from_account_val = self.request.GET.get('from_account')
@@ -1235,6 +1298,17 @@ class AccountDetailView(LoginRequiredMixin, View):
                 ).select_related('loan')
             }
 
+        received_rows = rows_by_type.get('LOAN_DISBURSEMENT', [])
+        if received_rows:
+            hydrated_by_type['LOAN_DISBURSEMENT'] = {
+                item.id: item
+                for item in LoanDisbursement.active.filter(
+                    loan__user=user,
+                    account=account,
+                    pk__in=[row['id'] for row in received_rows],
+                ).select_related('loan')
+            }
+
         capital_rows = rows_by_type.get('CAPITAL_EVENT', [])
         if capital_rows:
             hydrated_by_type['CAPITAL_EVENT'] = {
@@ -1273,10 +1347,21 @@ class AccountDetailView(LoginRequiredMixin, View):
         if account.is_active:
             try:
                 account.display_balance = LedgerReadService.get_account_balance(account)
+                account._ledger_balance = account.display_balance        # (the balance trend below reads it again otherwise)
             except Exception:
                 account.display_balance = account.balance
         else:
             account.display_balance = account.balance
+
+        # A loan or a property keeps nothing in the ledger: what it is worth comes from the loan's schedule or the
+        # asset's valuations, the same figure the accounts list and net worth use.
+        if account.is_active and strategy_for(account.account_type) in (STRATEGY.LOAN_OUTSTANDING, STRATEGY.PHYSICAL_VALUATION):
+            try:
+                value = get_current(account)
+                account.display_balance = -abs(value) if strategy_for(account.account_type) == STRATEGY.LOAN_OUTSTANDING else value
+            except Exception:
+                # The page still shows the ledger's balance, but a figure that cannot be worked out should be noticed
+                logger.warning('Could not value %s account %s', account.account_type, account.pk, exc_info=True)
 
         if account.account_type in deposit_codes():
             accrued = _compute_deposit_value(account, Decimal(str(account.display_balance)))
@@ -1289,9 +1374,12 @@ class AccountDetailView(LoginRequiredMixin, View):
                 account.has_accrued_value = False
 
             if account.deposit_maturity_date and account.deposit_rate is not None:
-                from ..account_valuation import get_current_deposit
-                account.maturity_value = get_current_deposit(account, ledger_balance=Decimal(str(account.display_balance)), today=account.deposit_maturity_date)
+                from ..account_valuation import get_maturity_value, get_rd_plan
+                account.rd_plan = get_rd_plan(account)       # installments paid and still to come (RD only)
+                account.maturity_value = get_maturity_value(account, ledger_balance=Decimal(str(account.display_balance)), plan=account.rd_plan)
                 account.has_maturity_value = True
+                if account.rd_plan and getattr(account, 'has_accrued_value', False):
+                    account.effective_principal = account.rd_plan['paid_total']     # an RD's principal is what has gone in
             else:
                 account.has_maturity_value = False
         else:
@@ -1330,6 +1418,7 @@ class AccountDetailView(LoginRequiredMixin, View):
         transfers_to = Transfer.objects.filter(user=request.user, to_account=account).select_related('from_account').order_by('-date')
         contributions = GoalContribution.objects.filter(goal__user=request.user, account=account).select_related('goal').order_by('-date')
         loan_repayments = LoanRepayment.objects.filter(loan__user=request.user, from_account=account).select_related('loan').order_by('-date')
+        loan_disbursements = LoanDisbursement.active.filter(loan__user=request.user, account=account).select_related('loan').order_by('-date')
         capital_events = CapitalEvent.objects.filter(user=request.user, account=account).select_related('linked_loan').order_by('-date')
 
         if selected_tx_types:
@@ -1338,12 +1427,20 @@ class AccountDetailView(LoginRequiredMixin, View):
             if 'INCOME' not in selected_tx_types:
                 incomes = Income.objects.none()
             if 'TRANSFER' not in selected_tx_types:
-                transfers_from = Transfer.objects.none()
-                transfers_to = Transfer.objects.none()
+                if 'INVESTMENT' in selected_tx_types and 'ACCOUNT_TRANSFER' not in selected_tx_types:
+                    transfers_from = transfers_from.filter(transfer_kinds.investing())
+                    transfers_to = transfers_to.filter(transfer_kinds.investing())
+                elif 'ACCOUNT_TRANSFER' in selected_tx_types and 'INVESTMENT' not in selected_tx_types:
+                    transfers_from = transfers_from.exclude(transfer_kinds.investing())
+                    transfers_to = transfers_to.exclude(transfer_kinds.investing())
+                elif not {'INVESTMENT', 'ACCOUNT_TRANSFER'} & set(selected_tx_types):
+                    transfers_from = Transfer.objects.none()
+                    transfers_to = Transfer.objects.none()
             if 'SAVINGS' not in selected_tx_types:
                 contributions = GoalContribution.objects.none()
             if 'LOAN' not in selected_tx_types:
                 loan_repayments = LoanRepayment.objects.none()
+                loan_disbursements = LoanDisbursement.objects.none()
             if 'CAPITAL' not in selected_tx_types:
                 capital_events = CapitalEvent.objects.none()
 
@@ -1354,6 +1451,7 @@ class AccountDetailView(LoginRequiredMixin, View):
             transfers_to = Transfer.objects.none()
             contributions = GoalContribution.objects.none()
             loan_repayments = LoanRepayment.objects.none()
+            loan_disbursements = LoanDisbursement.objects.none()
             capital_events = CapitalEvent.objects.none()
 
         if selected_amounts:
@@ -1364,6 +1462,7 @@ class AccountDetailView(LoginRequiredMixin, View):
             transfers_to = filter_amount_range(transfers_to, selected_amounts)
             contributions = filter_amount_range(contributions, selected_amounts)
             loan_repayments = filter_amount_range(loan_repayments, selected_amounts)
+            loan_disbursements = filter_amount_range(loan_disbursements, selected_amounts)
             capital_events = filter_amount_range(capital_events, selected_amounts)
 
         if time_period != 'all':
@@ -1373,6 +1472,7 @@ class AccountDetailView(LoginRequiredMixin, View):
             transfers_to = apply_date_filters(transfers_to, request)
             contributions = apply_date_filters(contributions, request)
             loan_repayments = apply_date_filters(loan_repayments, request)
+            loan_disbursements = apply_date_filters(loan_disbursements, request)
             capital_events = apply_date_filters(capital_events, request)
 
         if search_query:
@@ -1382,6 +1482,7 @@ class AccountDetailView(LoginRequiredMixin, View):
             transfers_to = transfers_to.filter(description__icontains=search_query)
             contributions = contributions.filter(Q(goal__name__icontains=search_query))
             loan_repayments = loan_repayments.filter(Q(loan__name__icontains=search_query))
+            loan_disbursements = loan_disbursements.filter(Q(loan__name__icontains=search_query) | Q(note__icontains=search_query))
             capital_events = capital_events.filter(Q(note__icontains=search_query) | Q(subtype__icontains=search_query))
 
         base_currency = request.user.profile.currency if hasattr(request.user, 'profile') else '₹'
@@ -1461,6 +1562,13 @@ class AccountDetailView(LoginRequiredMixin, View):
         else:
             loan_total = _get_total(loan_repayments)
 
+        received_total = Decimal('0.00')           # loan amounts received: money in
+        for ld in loan_disbursements:
+            if ld.loan.currency != account.currency:
+                received_total += (ld.amount * _get_account_fx(ld.loan.currency, account.currency)).quantize(Decimal('0.01'))
+            else:
+                received_total += ld.amount
+
         # Capital events are in the event's currency
         cap_total = Decimal('0.00')
         for ce in capital_events:
@@ -1471,7 +1579,7 @@ class AccountDetailView(LoginRequiredMixin, View):
                 else:
                     cap_total += ce.amount
 
-        filtered_net_total = inc_total + in_total - exp_total - out_total - sav_total - loan_total - cap_total
+        filtered_net_total = inc_total + in_total + received_total - exp_total - out_total - sav_total - loan_total - cap_total
 
         # Build a lightweight combined ledger first so the database handles
         # the global ordering/counting, then hydrate only the rows on the
@@ -1484,6 +1592,7 @@ class AccountDetailView(LoginRequiredMixin, View):
                 self._build_ledger_source(transfers_to, 'TRANSFER_IN', 3),
                 self._build_ledger_source(contributions, 'SAVINGS', 4),
                 self._build_ledger_source(loan_repayments, 'LOAN_REPAYMENT', 5),
+                self._build_ledger_source(loan_disbursements, 'LOAN_DISBURSEMENT', 7),
                 self._build_ledger_source(capital_events, 'CAPITAL_EVENT', 6),
                 all=True,
             )
@@ -1547,6 +1656,15 @@ class AccountDetailView(LoginRequiredMixin, View):
                 else:
                     item.base_amount_display = None
                 item.description = _("Loan Repayment: %(loan)s") % {'loan': item.loan.name}
+            elif tag == 'LOAN_DISBURSEMENT':
+                item.transaction_type = 'LOAN_DISBURSEMENT'
+                item.display_currency = item.loan.currency
+                if item.loan.currency != account.currency:
+                    rate = get_exchange_rate(item.loan.currency, account.currency)
+                    item.base_amount_display = (item.amount * rate).quantize(Decimal('0.01'))
+                else:
+                    item.base_amount_display = None
+                item.description = item.note or _("Loan received: %(loan)s") % {'loan': item.loan.name}
             elif tag == 'CAPITAL_EVENT':
                 item.transaction_type = 'CAPITAL_EVENT'
                 item.display_currency = item.currency
@@ -1568,12 +1686,13 @@ class AccountDetailView(LoginRequiredMixin, View):
                 + Transfer.objects.filter(user=request.user).filter(Q(from_account=account) | Q(to_account=account)).count()
                 + GoalContribution.objects.filter(goal__user=request.user, account=account).count()
                 + LoanRepayment.objects.filter(loan__user=request.user, from_account=account).count()
+                + LoanDisbursement.active.filter(loan__user=request.user, account=account).count()
                 + CapitalEvent.objects.filter(user=request.user, account=account).count()
             )
         else:
             total_transactions = paginator.count
 
-        money_in = inc_total + in_total
+        money_in = inc_total + in_total + received_total
         money_out = exp_total + out_total + sav_total + loan_total + cap_total
 
         applied_filters = {}
@@ -1641,11 +1760,19 @@ class AccountDetailView(LoginRequiredMixin, View):
         'TRANSFER_IN': ('transfer', _('Transfer'), True),
         'SAVINGS': ('savings', _('Savings'), False),
         'LOAN_REPAYMENT': ('loan', _('Loan Repayment'), False),
-        'CAPITAL_EVENT': ('capital_event', _('Capital Event'), False),
+        'LOAN_DISBURSEMENT': ('loan', _('Loan received'), True),
+        'CAPITAL_EVENT': ('capital_event', _('Big purchase'), False),
     }
 
     def _decorate_row(self, item, account):
         kind, label, is_inflow = self.ROW_KINDS[item.transaction_type]
+        if item.transaction_type in ('TRANSFER_OUT', 'TRANSFER_IN'):
+            # (this account is one end of the transfer, so only the other end's type is read from the row)
+            out = item.transaction_type == 'TRANSFER_OUT'
+            from_type = account.account_type if out else item.from_account.account_type
+            to_type = item.to_account.account_type if out else account.account_type
+            if transfer_kinds.is_investment_move(from_type, to_type):
+                label = _('Investment')
         item.row_kind = kind
         item.row_label = label
         item.row_is_inflow = is_inflow
@@ -1664,7 +1791,7 @@ class AccountDetailView(LoginRequiredMixin, View):
             badge = _('From %(name)s') % {'name': item.from_account.name}
         elif tag == 'SAVINGS':
             badge, variant = item.goal.name, 'warning'
-        elif tag == 'LOAN_REPAYMENT':
+        elif tag in ('LOAN_REPAYMENT', 'LOAN_DISBURSEMENT'):
             badge, variant = item.loan.name, 'warning'
         elif tag == 'CAPITAL_EVENT':
             badge, variant = item.get_subtype_display(), 'danger'
@@ -1673,11 +1800,11 @@ class AccountDetailView(LoginRequiredMixin, View):
 
     def get_trend_data(self, account, user):
         
-        today = date.today()
+        today = timezone.localdate()
         
-        # Determine range and frequency
-        first_tx = self.get_all_transactions(account, user).order_by('date').first()
-        earliest_date = first_tx['date'] if first_tx else today
+        # Determine range and frequency: only the date of the first transaction is needed, so ask for that, not for every
+        # transaction the account ever had
+        earliest_date = self.earliest_transaction_date(account, user) or today
         
         use_monthly = (today - earliest_date).days > 90
         
@@ -1697,7 +1824,7 @@ class AccountDetailView(LoginRequiredMixin, View):
                 key = tx['date'].strftime('%Y-%m')
                 monthly_diffs[key] += tx['net_amount']
                 
-            current_bal = LedgerReadService.get_account_balance(account)
+            current_bal = self._ledger_balance(account)
             check_date = today
             
             for i in range(13): # 12 months + start point
@@ -1726,7 +1853,7 @@ class AccountDetailView(LoginRequiredMixin, View):
             for tx in transactions:
                 daily_diffs[tx['date']] += tx['net_amount']
                 
-            current_bal = LedgerReadService.get_account_balance(account)
+            current_bal = self._ledger_balance(account)
             
             for i in range(31): # 30 days + start point
                 d = today - timedelta(days=i)
@@ -1739,6 +1866,29 @@ class AccountDetailView(LoginRequiredMixin, View):
             values.reverse()
             return {'labels': labels, 'values': values, 'type': 'daily'}
 
+    @staticmethod
+    def _ledger_balance(account):
+        """The account's ledger balance, from the page if it already read it."""
+        known = getattr(account, '_ledger_balance', None)
+        return known if known is not None else LedgerReadService.get_account_balance(account)
+
+    @staticmethod
+    def earliest_transaction_date(account, user):
+        """The date of the account's first transaction (of the kinds get_all_transactions counts), or None, in one query."""
+        sources = [
+            Expense.objects.filter(user=user, account=account),
+            Income.objects.filter(user=user, account=account),
+            Transfer.objects.filter(user=user, from_account=account),
+            Transfer.objects.filter(user=user, to_account=account),
+            GoalContribution.objects.filter(goal__user=user, account=account),
+            LoanRepayment.objects.filter(loan__user=user, from_account=account),
+            LoanDisbursement.active.filter(loan__user=user, account=account),
+            CapitalEvent.objects.filter(user=user, account=account, include_in_net_worth=True),
+        ]
+        dates = [source.order_by().values('date') for source in sources]
+        row = dates[0].union(*dates[1:], all=True).order_by('date').values_list('date', flat=True)[:1]
+        return next(iter(row), None)
+
     def get_all_transactions(self, account, user, start_date=None):
         """Returns a combined queryset-like of all transactions affecting account balance."""
         
@@ -1748,6 +1898,7 @@ class AccountDetailView(LoginRequiredMixin, View):
         transfers_in = Transfer.objects.filter(user=user, to_account=account).select_related('from_account')
         contributions = GoalContribution.objects.filter(goal__user=user, account=account).select_related('goal')
         loan_repayments = LoanRepayment.objects.filter(loan__user=user, from_account=account).select_related('loan')
+        loan_disbursements = LoanDisbursement.active.filter(loan__user=user, account=account).select_related('loan')
         capital_events = CapitalEvent.objects.filter(user=user, account=account, include_in_net_worth=True)
         
         if start_date:
@@ -1757,6 +1908,7 @@ class AccountDetailView(LoginRequiredMixin, View):
             transfers_in = transfers_in.filter(date__gte=start_date)
             contributions = contributions.filter(date__gte=start_date)
             loan_repayments = loan_repayments.filter(date__gte=start_date)
+            loan_disbursements = loan_disbursements.filter(date__gte=start_date)
             capital_events = capital_events.filter(date__gte=start_date)
             
         # For simplicity, we'll manually handle the currency conversion logic in Python 
@@ -1802,6 +1954,13 @@ class AccountDetailView(LoginRequiredMixin, View):
                 amt = (amt * rate).quantize(Decimal('0.01'))
             all_tx.append({'date': lr.date, 'net_amount': -amt})
 
+        for ld in loan_disbursements:
+            amt = ld.amount
+            if ld.loan.currency != account.currency:
+                rate = get_exchange_rate(ld.loan.currency, account.currency)
+                amt = (amt * rate).quantize(Decimal('0.01'))
+            all_tx.append({'date': ld.date, 'net_amount': amt})
+
         for ce in capital_events.values('date', 'amount', 'currency'):
             amt = ce['amount']
             if ce['currency'] != account.currency:
@@ -1824,17 +1983,18 @@ class AccountDetailView(LoginRequiredMixin, View):
         return PseudoQS(all_tx)
 
 
-class RecordMaturityIncomeView(LoginRequiredMixin, UUIDOrIntLookupMixin, View):
+class RecordMaturityIncomeView(LoginRequiredMixin, View):
     """
     Action view to record accrued interest earned on an FD/RD account as an
-    Income entry under 'Investment Returns'.
+    Income entry under 'Investment Returns'. POST only: a GET answers 405 (it used to crash with a 500, because the
+    lookup mixin it carried expects a detail view's object and this view has none).
     """
     def post(self, request, *args, **kwargs):
         account = get_object_by_uuid_or_pk(Account, kwargs.get('pk') or kwargs.get('uuid'), user=request.user)
 
         with transaction.atomic():
             locked_account = Account.objects.select_for_update().get(pk=account.pk)
-            today_val = locked_account.deposit_closed_date or locked_account.deposit_maturity_date or date.today()
+            today_val = locked_account.deposit_closed_date or locked_account.deposit_maturity_date or timezone.localdate()
             current_val = get_current(locked_account, today=today_val)
             baseline_val = get_baseline(locked_account, today=today_val) or Decimal('0.00')
             interest_earned = (current_val - baseline_val).quantize(Decimal('0.01'))
@@ -1894,6 +2054,40 @@ class RecordMaturityIncomeView(LoginRequiredMixin, UUIDOrIntLookupMixin, View):
         return redirect(redirect_url)
 
 
+_FUND_FILLER_WORDS = {'and', 'the', 'of', 'fund', 'plan', 'option'}
+_FUND_CAP_WORD = re.compile(r'^(large|mid|small|flexi|multi|micro)-?cap$')
+
+
+def fund_search_words(text, split_caps=False):
+    """The words of a fund search that carry meaning: "&" reads as "and", and filler words ("and", "fund") are dropped
+    because fund names write them differently ("Large & Mid Cap Fund", "Midcap Fund")."""
+    words = []
+    for word in re.split(r'[\s,/]+', text.lower().replace('&', ' and ')):
+        word = word.strip('.')
+        if not word or word in _FUND_FILLER_WORDS:
+            continue
+        match = _FUND_CAP_WORD.match(word)
+        if split_caps and match:
+            words.extend([match.group(1), 'cap'])
+        else:
+            words.append(word)
+    return words
+
+
+def fund_word_variants(word):
+    """Spellings a fund name may use for one typed word: "midcap" is also written "Mid Cap" and "Mid-Cap"."""
+    match = _FUND_CAP_WORD.match(word)
+    if match:
+        prefix = match.group(1)
+        return [f'{prefix}cap', f'{prefix} cap', f'{prefix}-cap']
+    return [word]
+
+
+def fund_name_matches(name, words):
+    lowered = name.lower().replace('&', ' and ')
+    return all(any(variant in lowered for variant in fund_word_variants(word)) for word in words)
+
+
 def search_amfi_schemes(request):
     """
     Search endpoint over local AMFIScheme search mirror with live MFapi fallback (SPEC §3a).
@@ -1908,12 +2102,15 @@ def search_amfi_schemes(request):
     
     from ..models import AMFIScheme
     results = []
-    
+
     # 1. Try local AMFIScheme table first
-    query_words = [w for w in q.split() if w]
+    query_words = fund_search_words(q) or [w for w in q.split() if w]
     scheme_filter = Q()
     for w in query_words:
-        scheme_filter &= Q(scheme_name__icontains=w)
+        word_filter = Q()
+        for variant in fund_word_variants(w):
+            word_filter |= Q(scheme_name__icontains=variant)
+        scheme_filter &= word_filter
 
     schemes = list(AMFIScheme.objects.filter(
         scheme_filter | Q(scheme_code__icontains=q)
@@ -1958,16 +2155,21 @@ def search_amfi_schemes(request):
             import urllib.parse
 
             import requests
-            encoded_q = urllib.parse.quote(q)
+            # The remote search matches words literally, so "large and midcap" finds nothing for "Large & Mid Cap".
+            # Ask with the words that carry meaning, then keep only names that match every word the person typed.
+            remote_q = ' '.join(fund_search_words(q, split_caps=True)) or q
+            encoded_q = urllib.parse.quote(remote_q)
             url = f"https://api.mfapi.in/mf/search?q={encoded_q}"
             resp = requests.get(url, headers={'User-Agent': 'TrackMyRupee/1.0'}, timeout=5)
             if resp.status_code == 200:
                 data = resp.json()
-                for item in data[:15]:
+                for item in data:
                     code = str(item.get('schemeCode'))
                     name = item.get('schemeName')
-                    if code and name:
+                    if code and name and fund_name_matches(name, query_words):
                         results.append({'scheme_code': code, 'scheme_name': name, 'isin': None})
+                    if len(results) >= 15:
+                        break
         except Exception:
             pass
             
@@ -2276,7 +2478,7 @@ def holding_sell_view(request, pk):
         result = _("a profit of %(amount)s is recorded as Investment Returns income") % {
             'amount': f'{cur}{tx.realized_income.amount:,.2f}'}
     elif tx.realized_loss_id:
-        result = _("a loss of %(amount)s is recorded as a capital event") % {'amount': f'{cur}{tx.realized_loss.amount:,.2f}'}
+        result = _("a loss of %(amount)s is recorded as a big purchase") % {'amount': f'{cur}{tx.realized_loss.amount:,.2f}'}
     else:
         result = _("it sold at your average cost, so no profit or loss is recorded")
     messages.success(request, _("Sold from '%(name)s': %(amount)s is now cash in %(account)s, and %(result)s.") % {
@@ -2347,27 +2549,41 @@ def holding_rename_view(request, pk):
     return redirect(_holding_detail_url(holding))
 
 
-class HoldingsListView(LoginRequiredMixin, ListView):
+class HoldingsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
     """
     Dedicated Holdings & Investment Portfolio page for all active user holdings.
+
+    The "Investment type" filter narrows the accounts the whole page is built from (the figures, the allocation, the tabs, the
+    cash section), so everything on it agrees with the filter.
     """
     model = Holding
     template_name = 'expenses/holding_list.html'
+    htmx_template_name = 'expenses/partials/_investments_content.html'
     context_object_name = 'holdings'
 
+    def filtered_accounts(self):
+        """(the person's active accounts narrowed by the filter, the filter's applied state); all of them when none is chosen."""
+        if not hasattr(self, '_accounts'):
+            from ..investments_overview import active_accounts
+            self._applied_state = {'filters': {}}
+            accounts = active_accounts(self.request.user)
+            _qs, self._applied_state = apply_filter_config(
+                self.request.user.accounts.filter(is_active=True).select_related('linked_loan').order_by('name'),
+                self.request, INVESTMENT_FILTERS)
+            chosen = {a.pk for a in _qs}
+            self._accounts = accounts if not self._applied_state['filters'] else [a for a in accounts if a.pk in chosen]
+        return self._accounts, self._applied_state
+
     def get_queryset(self):
-        return Holding.objects.filter(
-            account__user=self.request.user,
-            is_active=True,
-        ).select_related('account').prefetch_related('valuations')
+        accounts, state = self.filtered_accounts()
+        queryset = Holding.objects.filter(account__user=self.request.user, is_active=True)
+        if state['filters']:
+            queryset = queryset.filter(account__in=accounts)
+        return queryset.select_related('account').prefetch_related('valuations')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         holdings = context['holdings']
-        
-        total_valuation = Decimal('0.00')
-        total_cost = Decimal('0.00')
-        
         user_currency = self.request.user.profile.currency
         rates = {}
 
@@ -2383,19 +2599,27 @@ class HoldingsListView(LoginRequiredMixin, ListView):
 
         for h in holdings:
             val = h.valuations.first()
-            total_valuation += to_user_currency(val.value_for(h.units) if val else h.cost_basis, h.currency)
-            total_cost += to_user_currency(h.cost_basis, h.currency)
-            
-        unrealized_gain = total_valuation - total_cost
-        gain_pct = ((unrealized_gain / total_cost) * Decimal('100')).quantize(Decimal('0.1')) if total_cost > 0 else Decimal('0.0')
-        
-        context['total_valuation'] = total_valuation
-        context['total_cost'] = total_cost
-        context['unrealized_gain'] = unrealized_gain
-        context['gain_pct'] = gain_pct
-        context['user_currency'] = self.request.user.profile.currency
-        cash_accounts = list(Account.objects.filter(
-            user=self.request.user, is_active=True, account_type__in=holdings_codes()).order_by('name'))
+            # What the row shows: today's value, and the gain or loss against cost (none while the value is only the cost)
+            h.current_value = val.value_for(h.units) if val else h.cost_basis
+            h.has_gain = bool(val and h.cost_basis > 0)
+            h.gain = h.current_value - h.cost_basis if h.has_gain else Decimal('0.00')
+            h.gain_pct = (h.gain / h.cost_basis * Decimal('100')).quantize(Decimal('0.1')) if h.has_gain else Decimal('0.0')
+
+        # The totals above the list come from the shared investments overview (the same figures as the summary report and
+        # net worth), not from a sum of the rows here.
+        accounts, applied_state = self.filtered_accounts()
+        overview = build_investments_overview(self.request.user, accounts=accounts)
+        context['overview'] = overview
+        context['filter_config'] = INVESTMENT_FILTERS
+        context['applied_state'] = applied_state
+        context['investment_count'] = len(holdings) + len(overview['deposit_rows'])
+        market_total = sum((b['total'] for b in overview['holding_blocks']), Decimal('0.00'))
+        context['user_currency'] = user_currency
+        ph_capture(self.request.user, 'investments_viewed', {
+            'holdings': len(holdings), 'deposits': len(overview['deposits']), 'schemes': len(overview['schemes']),
+            'sips': len(overview['sip_schedules']), 'has_upcoming': bool(overview['upcoming']),
+        })
+        cash_accounts = [a for a in accounts if a.account_type in holdings_codes()]
         cash = holdings_cash_summary(cash_accounts)
         cash_rows, total_cash = [], Decimal('0.00')
         for acct in cash_accounts:
@@ -2405,7 +2629,7 @@ class HoldingsListView(LoginRequiredMixin, ListView):
             total_cash += to_user_currency(info['uninvested'], acct.currency)
         context['cash_rows'] = cash_rows
         context['total_cash'] = total_cash
-        context['total_with_cash'] = total_valuation + total_cash
+        context['total_with_cash'] = market_total
         context['user_accounts'] = Account.objects.filter(
             user=self.request.user,
             is_active=True,

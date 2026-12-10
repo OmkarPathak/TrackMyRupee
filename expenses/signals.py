@@ -24,6 +24,7 @@ from .models import (
     Loan,
     LoanInterestRate,
     LoanRepayment,
+    LoanTopUp,
     Notification,
     PhysicalAsset,
     RecurringTransaction,
@@ -189,8 +190,10 @@ def handle_physical_asset_deactivation(sender, instance, **kwargs):
 
 @receiver(post_save, sender=LoanRepayment)
 @receiver(post_delete, sender=LoanRepayment)
+@receiver(post_save, sender=LoanTopUp)
+@receiver(post_delete, sender=LoanTopUp)
 def handle_loan_repayment_active_status(sender, instance, **kwargs):
-    """Sync loan active status when a LoanRepayment is saved or deleted."""
+    """Sync loan active status when a LoanRepayment or a top-up is saved or deleted (a top-up reopens a paid-off loan)."""
     if kwargs.get('raw', False):
         return
     if getattr(instance, 'loan_id', None):
@@ -215,7 +218,7 @@ def handle_capital_event_loan_active_status(sender, instance, **kwargs):
 
 def _dashboard_cache_user_id(instance):
     """Resolve the owning user id for cache-invalidation, regardless of model shape."""
-    if isinstance(instance, (LoanRepayment, LoanInterestRate)):
+    if isinstance(instance, (LoanRepayment, LoanInterestRate, LoanTopUp)):
         try:
             return instance.loan.user_id
         except Exception:
@@ -269,6 +272,7 @@ def invalidate_dashboard_cache(sender=None, instance=None, user_id=None, **kwarg
             f'monthly_history_{user_id}_6',
             f'recurring_processed_{user_id}_{today}',
             f'account_net_worth_{user_id}',
+            f'dashboard_networth_{user_id}',
             f'budget_dashboard_{user_id}',
             f'budget_suggestion_rows_{user_id}',
             f'analytics_version_{user_id}',
@@ -277,7 +281,39 @@ def invalidate_dashboard_cache(sender=None, instance=None, user_id=None, **kwarg
         ])
     except Exception:
         pass
+    from .dashboard_warm import bump_dashboard_version
+    bump_dashboard_version(user_id)
     _mark_insights_stale(user_id)
+
+
+def retire_salary_late_on_salary(sender=None, instance=None, **kwargs):
+    """A salary entry was just saved (typed Salary, or named salary): the "Salary has not arrived yet" note is no longer
+    true, so retire it now instead of waiting for the next refresh (which runs after a page's response, can be an hour
+    away, and may be on another worker that never saw this save)."""
+    if kwargs.get('raw', False) or not getattr(instance, 'user_id', None):
+        return
+    text = f"{getattr(instance, 'source', '')} {getattr(instance, 'description', '')}".lower()
+    if getattr(instance, 'source_type', '') != 'Salary' and 'salary' not in text:
+        return
+    try:
+        from types import SimpleNamespace
+
+        from .insights import is_engine_on
+        if not is_engine_on(SimpleNamespace(pk=instance.user_id)):
+            return
+        from datetime import timedelta
+
+        from .models import InsightState
+        InsightState.objects.filter(user_id=instance.user_id, rule_id='income.salary_late',
+                                    valid_until__gte=timezone.localdate()).update(
+            valid_until=timezone.localdate() - timedelta(days=1))
+        from .insights.engine import mark_stale
+        mark_stale(instance.user_id)
+    except Exception:
+        pass
+
+
+post_save.connect(retire_salary_late_on_salary, sender=Income, dispatch_uid='insights_retire_salary_late')
 
 
 def _mark_insights_stale(user_id):
@@ -300,6 +336,7 @@ _DASHBOARD_CACHE_MODELS = (
     Income,
     Transfer,
     LoanRepayment,
+    LoanTopUp,
     CapitalEvent,
     Account,
     RecurringTransaction,

@@ -1,0 +1,48 @@
+{% load i18n %}{# A small drawing of the Simple or the Detailed dashboard. Pass kind='simple' or kind='detailed'. Styled by static/css/dashboard_view.css. #}
+{% if kind == 'simple' %}
+<svg class="dv-thumb" viewBox="0 0 160 108" role="img" aria-label="{% trans 'Drawing of the Simple dashboard: one figure for today, three totals, then what is coming up and what you spent' %}">
+    <rect class="t" x="10" y="7" width="58" height="5" rx="2.5"/>
+    <circle class="t" cx="146" cy="10" r="4"/>
+    <rect class="s" x="10" y="20" width="140" height="42" rx="7"/>
+    <rect class="t" x="19" y="28" width="36" height="3.5" rx="1.75"/>
+    <rect class="n" x="19" y="36" width="58" height="11" rx="3"/>
+    <rect class="al" x="111" y="27" width="30" height="9" rx="4.5"/>
+    <rect class="t" x="19" y="52" width="122" height="4" rx="2"/>
+    <rect class="a" x="19" y="52" width="54" height="4" rx="2"/>
+    <rect class="s" x="10" y="68" width="43" height="16" rx="5"/>
+    <rect class="s" x="58.5" y="68" width="43" height="16" rx="5"/>
+    <rect class="s" x="107" y="68" width="43" height="16" rx="5"/>
+    <rect class="s" x="10" y="90" width="68" height="14" rx="5"/>
+    <rect class="s" x="82" y="90" width="68" height="14" rx="5"/>
+</svg>
+{% else %}
+<svg class="dv-thumb" viewBox="0 0 160 108" role="img" aria-label="{% trans 'Drawing of the Detailed dashboard: four figures, charts, a breakdown and more cards' %}">
+    <rect class="t" x="10" y="7" width="58" height="5" rx="2.5"/>
+    <circle class="t" cx="146" cy="10" r="4"/>
+    <rect class="s" x="10" y="20" width="31" height="20" rx="5"/>
+    <rect class="s" x="45" y="20" width="31" height="20" rx="5"/>
+    <rect class="s" x="80" y="20" width="31" height="20" rx="5"/>
+    <rect class="s" x="115" y="20" width="35" height="20" rx="5"/>
+    <rect class="n" x="14" y="26" width="18" height="5" rx="2"/>
+    <rect class="n" x="49" y="26" width="18" height="5" rx="2"/>
+    <rect class="n" x="84" y="26" width="18" height="5" rx="2"/>
+    <rect class="n" x="119" y="26" width="18" height="5" rx="2"/>
+    <rect class="s" x="10" y="45" width="66" height="32" rx="6"/>
+    <polyline class="ls" points="16,70 28,62 38,66 50,55 60,59 70,50"/>
+    <rect class="s" x="80" y="45" width="70" height="32" rx="6"/>
+    <circle class="ring" cx="103" cy="61" r="10"/>
+    <rect class="t" x="120" y="54" width="24" height="3.5" rx="1.75"/>
+    <rect class="t" x="120" y="62" width="18" height="3.5" rx="1.75"/>
+    <rect class="t" x="120" y="70" width="22" height="3.5" rx="1.75"/>
+    <rect class="s" x="10" y="82" width="44" height="22" rx="5"/>
+    <rect class="al" x="16" y="94" width="6" height="6" rx="1"/>
+    <rect class="al" x="26" y="90" width="6" height="10" rx="1"/>
+    <rect class="al" x="36" y="86" width="6" height="14" rx="1"/>
+    <rect class="s" x="58" y="82" width="44" height="22" rx="5"/>
+    <rect class="t" x="64" y="90" width="30" height="3.5" rx="1.75"/>
+    <rect class="t" x="64" y="97" width="22" height="3.5" rx="1.75"/>
+    <rect class="s" x="106" y="82" width="44" height="22" rx="5"/>
+    <rect class="t" x="112" y="90" width="30" height="3.5" rx="1.75"/>
+    <rect class="t" x="112" y="97" width="22" height="3.5" rx="1.75"/>
+</svg>
+{% endif %}

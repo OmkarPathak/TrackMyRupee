@@ -1,4 +1,4 @@
-{% load static i18n %}
+{% load static i18n help_tags %}
 {% if user.is_authenticated %}
 <!-- Unified Navbar for Authenticated Users -->
 <nav class="navbar navbar-expand-lg sticky-top d-none d-lg-flex bg-body-tertiary">
@@ -94,7 +94,7 @@
                 </li>
                 <li class="nav-item d-lg-none">
                     <a href="{% url 'holding-list' %}" class="nav-link {% if 'holding' in request.resolver_match.url_name %}active{% endif %}">
-                        {% trans "Holdings Portfolio" %}
+                        {% trans "Investments" %}
                     </a>
                 </li>
                 <li class="nav-item d-lg-none">
@@ -110,18 +110,29 @@
 
                 <!-- Action Dropdown -->
                 <li class="nav-item dropdown d-none d-lg-block ms-2">
-                    <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                        <i class="bi bi-plus-circle-fill me-2 fs-5 text-primary"></i>
+                    <a id="tour-add-menu" class="nav-link dropdown-toggle tmr-topbar-action d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-plus-circle me-2 text-primary" aria-hidden="true"></i>
                         <span class="fw-bold">{% trans "Add" %}</span>
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2">
                         <li><a class="dropdown-item py-2 d-flex align-items-center gap-2" href="{% url 'expense-create' %}?next={{ request.path }}"><span class="add-menu-ico text-danger"><i class="bi bi-receipt-cutoff"></i></span> {% trans "Add Expense" %}</a></li>
                         <li><a class="dropdown-item py-2 d-flex align-items-center gap-2" href="{% url 'recurring-create' %}?next={{ request.path }}"><span class="add-menu-ico text-primary"><i class="bi bi-calendar2-check"></i></span> {% trans "Add Subscription" %}</a></li>
                         {% if user.username != 'demo' %}
-                        <li><a class="dropdown-item py-2 d-flex align-items-center gap-2" href="{% url 'transfer-create' %}?next={{ request.path }}"><span class="add-menu-ico text-info"><i class="bi bi-arrow-left-right"></i></span> {% trans "Internal Transfer" %}</a></li>
+                        <li><a class="dropdown-item py-2 d-flex align-items-center gap-2" href="{% url 'transfer-create' %}?next={{ request.path }}"><span class="add-menu-ico text-info"><i class="bi bi-arrow-left-right"></i></span> {% trans "Move Money" %}</a></li>
+                        {% endif %}
+                        {% if user.profile.can_track_loans and active_loans_count %}
+                        <li><a class="dropdown-item py-2 d-flex align-items-center gap-2" href="{% url 'pay-emi' %}?next={{ request.path }}"><span class="add-menu-ico text-warning"><i class="bi bi-bank"></i></span> {% trans "Pay EMI" %}</a></li>
                         {% endif %}
                         <li><a class="dropdown-item py-2 d-flex align-items-center gap-2" href="{% url 'income-create' %}?next={{ request.path }}"><span class="add-menu-ico text-success"><i class="bi bi-wallet2"></i></span> {% trans "Add Income" %}</a></li>
                     </ul>
+                </li>
+
+                <!-- Help: the guide page for this page, in a new tab -->
+                <li class="nav-item d-none d-lg-block ms-2">
+                    <a href="{% docs_url help_page.path 'topbar' %}" target="_blank" rel="noopener" class="nav-link tmr-topbar-action d-flex align-items-center" data-docs-path="{{ help_page.path }}" data-docs-src="topbar" title="{% trans 'Open the guide for this page' %}">
+                        <i class="bi bi-question-circle me-2 text-primary" aria-hidden="true"></i>
+                        <span class="fw-bold">{% trans "Help" %}</span>
+                    </a>
                 </li>
 
                 <!-- Notification Bell -->
@@ -223,14 +234,17 @@
 
     /* Navbar Greeting Pill */
     .navbar-greeting-pill {
-        background: rgba(29, 158, 117, 0.05);
-        border: 1px solid rgba(29, 158, 117, 0.12) !important;
+        background: rgba(15, 118, 87, 0.05);
+        border: 1px solid rgba(15, 118, 87, 0.12) !important;
         transition: all 0.3s ease;
     }
     [data-bs-theme="dark"] .navbar-greeting-pill {
         background: rgba(93, 202, 165, 0.05);
         border: 1px solid rgba(93, 202, 165, 0.12) !important;
     }
+    /* The sheets slide up over the page: a light veil, so the bottom bar and the page behind stay readable */
+    .offcanvas-backdrop { --bs-backdrop-opacity: 0.22; }
+    .offcanvas-backdrop.show { opacity: 0.22; }
 </style>
 <!-- Mobile Bottom Navigation -->
 <nav class="mobile-bottom-nav d-lg-none" aria-label="{% trans 'Mobile Navigation' %}">
@@ -238,10 +252,12 @@
         {% if request.resolver_match.url_name == 'home' %}
         <a href="{% url 'home' %}" class="mobile-nav-item active" title="{% trans 'Dashboard' %}" aria-label="{% trans 'Dashboard' %}">
             <i class="bi bi-house-door-fill"></i>
+            <span class="mobile-nav-label">{% trans "Dashboard" %}</span>
         </a>
         {% else %}
         <a href="{% url 'home' %}" class="mobile-nav-item" title="{% trans 'Dashboard' %}" aria-label="{% trans 'Dashboard' %}">
             <i class="bi bi-house-door"></i>
+            <span class="mobile-nav-label">{% trans "Dashboard" %}</span>
         </a>
         {% endif %}
 
@@ -251,6 +267,7 @@
             {% else %}
             <i class="bi bi-file-text"></i>
             {% endif %}
+            <span class="mobile-nav-label">{% trans "Transactions" %}</span>
         </a>
 
         <a href="{% url 'account-list' %}" class="mobile-nav-item {% if 'account' in request.resolver_match.url_name or 'transfer' in request.resolver_match.url_name %}active{% endif %}" title="{% trans 'Accounts' %}" aria-label="{% trans 'Accounts' %}">
@@ -259,10 +276,12 @@
             {% else %}
             <i class="bi bi-bank"></i>
             {% endif %}
+            <span class="mobile-nav-label">{% trans "Accounts" %}</span>
         </a>
 
         <button class="mobile-nav-item mobile-nav-item-more position-relative" type="button" data-bs-toggle="offcanvas" data-bs-target="#moreMenuSheet" aria-controls="moreMenuSheet" title="{% trans 'More' %}" aria-label="{% trans 'More' %}">
             <i class="bi bi-grid"></i>
+            <span class="mobile-nav-label">{% trans "More" %}</span>
             {% if has_unread_notifications %}
                 <span class="position-absolute badge rounded-circle bg-danger border border-white" 
                       id="notification-badge-more"
@@ -321,8 +340,21 @@
                     <i class="bi bi-arrow-left-right"></i>
                 </div>
                 <div class="flex-grow-1">
-                    <div class="fw-semibold">{% trans "Internal Transfer" %}</div>
+                    <div class="fw-semibold">{% trans "Move Money" %}</div>
                     <small class="text-muted" style="font-size: 0.75rem;">{% trans "Move money between your accounts" %}</small>
+                </div>
+                <i class="bi bi-chevron-right text-muted opacity-50 small"></i>
+            </a>
+            {% endif %}
+
+            {% if user.profile.can_track_loans and active_loans_count %}
+            <a href="{% url 'pay-emi' %}?next={{ request.path }}" class="drawer-action-item">
+                <div class="drawer-icon-badge bg-warning bg-opacity-10 text-warning">
+                    <i class="bi bi-bank"></i>
+                </div>
+                <div class="flex-grow-1">
+                    <div class="fw-semibold">{% trans "Pay EMI" %}</div>
+                    <small class="text-muted" style="font-size: 0.75rem;">{% trans "Record an EMI you have paid on a loan." %}</small>
                 </div>
                 <i class="bi bi-chevron-right text-muted opacity-50 small"></i>
             </a>
@@ -335,6 +367,18 @@
                 <div class="flex-grow-1">
                     <div class="fw-semibold">{% trans "Add Income" %}</div>
                     <small class="text-muted" style="font-size: 0.75rem;">{% trans "Log earnings, salary, or incoming funds" %}</small>
+                </div>
+                <i class="bi bi-chevron-right text-muted opacity-50 small"></i>
+            </a>
+
+            {# a loan, a SIP, a salary: where a phone user is about to add something that is easier done step by step #}
+            <a href="{% url 'tmr-flows' %}" class="drawer-action-item">
+                <div class="drawer-icon-badge bg-success bg-opacity-10 text-success">
+                    <i class="bi bi-diagram-3"></i>
+                </div>
+                <div class="flex-grow-1">
+                    <div class="fw-semibold">{% trans "Set up a loan, SIP or salary" %}</div>
+                    <small class="text-muted" style="font-size: 0.75rem;">{% trans "Step by step, in about a minute" %}</small>
                 </div>
                 <i class="bi bi-chevron-right text-muted opacity-50 small"></i>
             </a>
@@ -356,7 +400,7 @@
     </div>
     <div class="offcanvas-body p-0" style="overflow-y: auto; overflow-x: hidden;">
         <!-- User Profile Header -->
-        <div class="px-4 py-4 border-bottom bg-body-tertiary">
+        <div class="px-4 py-4 border-bottom">
             <div class="d-flex align-items-center gap-3">
                 <div class="profile-avatar rounded-circle bg-primary-subtle text-primary fw-bold border d-flex align-items-center justify-content-center shadow-sm" style="width: 52px; height: 52px; font-size: 1.1rem;">
                     {% if user.first_name and user.last_name %}
@@ -370,7 +414,7 @@
                     <small class="text-muted text-truncate d-block">{{ user.email }}</small>
                 </div>
                 <div class="ms-auto">
-                    <span class="badge rounded-pill {% if user.profile.active_tier == 'PRO' %}bg-success{% elif user.profile.active_tier == 'PLUS' %}bg-primary{% else %}bg-secondary{% endif %} bg-opacity-10 {% if user.profile.active_tier == 'PRO' %}text-success border-success{% elif user.profile.active_tier == 'PLUS' %}text-primary border-primary{% else %}text-secondary border-secondary{% endif %} border px-2 py-1 fw-bold" style="font-size: 0.65rem;">
+                    <span class="tmr-tier {% if user.profile.active_tier == 'PRO' %}tmr-tier--pro{% elif user.profile.active_tier == 'PLUS' %}tmr-tier--plus{% else %}tmr-tier--free{% endif %}">
                         {{ user.profile.active_tier_display|upper }}
                     </span>
                 </div>
@@ -399,6 +443,15 @@
             [data-bs-theme="dark"] .mobile-grid-item.active i {
                 color: #5DCAA5 !important;
             }
+            /* The More sheet's tiles: three to a row, with labels big enough to read */
+            .mmt { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem;
+                   width: 100%; min-height: 84px; padding: .6rem .25rem; border-radius: .75rem; text-decoration: none; }
+            .mmt i { font-size: 1.6rem; line-height: 1; }
+            .mmt .mmt-label { font-size: .8rem; font-weight: 500; line-height: 1.2; text-align: center; color: var(--bs-body-color); }
+            .mmt--small { min-height: 66px; }
+            .mmt--small i { font-size: 1.35rem; }
+            .mmt--small .mmt-label { font-size: .72rem; }
+            .mmt-footer { border-top: 1px solid var(--bs-border-color-translucent); }
             /* Prevent any row-level negative margin bleed */
             #moreMenuSheet .offcanvas-body .row {
                 margin-left: 0;
@@ -406,153 +459,140 @@
             }
         </style>
         <div class="pb-3 mt-2">
-            <!-- Cash Flow Section -->
+            <!-- Everyday: what you use most. Dashboard, Transactions and Accounts are on the bar below, so not repeated. -->
             <div class="px-4 pt-3 pb-2 text-uppercase fw-bold text-muted" style="font-size: 0.75rem; letter-spacing: 0.5px;">
-                {% trans "Cash Flow" %}
+                {% trans "Everyday" %}
             </div>
-            <div class="row row-cols-4 g-2 px-3 mb-1">
+            <div class="row row-cols-3 g-2 px-3 mb-1">
                 <div class="col">
-                    <a href="{% url 'expense-list' %}" class="text-decoration-none d-flex flex-column align-items-center justify-content-center p-2 rounded-3 mobile-grid-item">
-                        <i class="bi bi-credit-card text-danger mb-1" style="font-size: 1.5rem;"></i>
-                        <span class="text-body fw-medium text-center" style="font-size: 0.75rem;">{% trans "Expenses" %}</span>
+                    <a href="{% url 'expense-list' %}" class="mmt mobile-grid-item">
+                        <i class="bi bi-credit-card text-danger"></i>
+                        <span class="mmt-label">{% trans "Expenses" %}</span>
                     </a>
                 </div>
                 <div class="col">
-                    <a href="{% url 'income-list' %}" class="text-decoration-none d-flex flex-column align-items-center justify-content-center p-2 rounded-3 mobile-grid-item">
-                        <i class="bi bi-cash-coin text-success mb-1" style="font-size: 1.5rem;"></i>
-                        <span class="text-body fw-medium text-center" style="font-size: 0.75rem;">{% trans "Income" %}</span>
+                    <a href="{% url 'income-list' %}" class="mmt mobile-grid-item">
+                        <i class="bi bi-cash-coin text-success"></i>
+                        <span class="mmt-label">{% trans "Income" %}</span>
                     </a>
                 </div>
                 <div class="col">
-                    <a href="{% url 'budget' %}" class="text-decoration-none d-flex flex-column align-items-center justify-content-center p-2 rounded-3 mobile-grid-item">
-                        <i class="bi bi-wallet2 text-warning mb-1" style="font-size: 1.5rem;"></i>
-                        <span class="text-body fw-medium text-center" style="font-size: 0.75rem;">{% trans "Budgets" %}</span>
+                    <a href="{% url 'budget' %}" class="mmt mobile-grid-item">
+                        <i class="bi bi-wallet2 text-warning"></i>
+                        <span class="mmt-label">{% trans "Budgets" %}</span>
                     </a>
                 </div>
                 <div class="col">
-                    <a href="{% url 'recurring-list' %}" class="text-decoration-none d-flex flex-column align-items-center justify-content-center p-2 rounded-3 mobile-grid-item">
-                        <i class="bi bi-arrow-repeat text-primary mb-1" style="font-size: 1.5rem;"></i>
-                        <span class="text-body fw-medium text-center" style="font-size: 0.75rem;">{% trans "Subscriptions" %}</span>
+                    <a href="{% url 'recurring-list' %}" class="mmt mobile-grid-item">
+                        <i class="bi bi-arrow-repeat text-primary"></i>
+                        <span class="mmt-label">{% trans "Subscriptions" %}</span>
                     </a>
                 </div>
                 <div class="col">
-                    <a href="{% url 'calendar' %}" class="text-decoration-none d-flex flex-column align-items-center justify-content-center p-2 rounded-3 mobile-grid-item">
-                        <i class="bi bi-calendar3 text-info mb-1" style="font-size: 1.5rem;"></i>
-                        <span class="text-body fw-medium text-center" style="font-size: 0.75rem;">{% trans "Calendar" %}</span>
+                    <a href="{% url 'calendar' %}" class="mmt mobile-grid-item">
+                        <i class="bi bi-calendar3 text-info"></i>
+                        <span class="mmt-label">{% trans "Calendar" %}</span>
                     </a>
                 </div>
                 <div class="col">
-                    <a href="{% url 'analytics' %}" class="text-decoration-none d-flex flex-column align-items-center justify-content-center p-2 rounded-3 mobile-grid-item">
-                        <i class="bi bi-pie-chart text-secondary mb-1" style="font-size: 1.5rem;"></i>
-                        <span class="text-body fw-medium text-center" style="font-size: 0.75rem;">{% trans "Analytics" %}</span>
-                    </a>
-                </div>
-                <div class="col">
-                    <a href="{% url 'tmr-flows' %}" class="text-decoration-none d-flex flex-column align-items-center justify-content-center p-2 rounded-3 mobile-grid-item {% if 'flow-' in request.resolver_match.url_name or request.resolver_match.url_name == 'tmr-flows' %}active{% endif %}">
-                        <i class="bi bi-diagram-3 text-success mb-1" style="font-size: 1.5rem;"></i>
-                        <span class="text-body fw-medium text-center" style="font-size: 0.75rem;">{% trans "TMR Flows" %}</span>
+                    <a href="{% url 'analytics' %}" class="mmt mobile-grid-item {% if 'analytics' in request.resolver_match.url_name %}active{% endif %}">
+                        <i class="bi bi-pie-chart text-secondary"></i>
+                        <span class="mmt-label">{% trans "Analytics" %}</span>
                     </a>
                 </div>
             </div>
 
-            <!-- Net Worth Section -->
+            <!-- Money and plans: everything about what you own, owe and are working towards -->
             <div class="px-4 pt-3 pb-2 text-uppercase fw-bold text-muted" style="font-size: 0.75rem; letter-spacing: 0.5px;">
-                {% trans "Net Worth" %}
+                {% trans "Money & plans" %}
             </div>
-            <div class="row row-cols-4 g-2 px-3 mb-1">
+            <div class="row row-cols-3 g-2 px-3 mb-1">
                 <div class="col">
-                    <a href="{% url 'account-list' %}" class="text-decoration-none d-flex flex-column align-items-center justify-content-center p-2 rounded-3 mobile-grid-item">
-                        <i class="bi bi-bank text-info mb-1" style="font-size: 1.5rem;"></i>
-                        <span class="text-body fw-medium text-center" style="font-size: 0.75rem;">{% trans "Accounts" %}</span>
+                    <a href="{% url 'holding-list' %}" class="mmt mobile-grid-item">
+                        <i class="bi bi-graph-up-arrow text-success"></i>
+                        <span class="mmt-label">{% trans "Investments" %}</span>
                     </a>
                 </div>
-
+                {% if user.profile.can_track_loans %}
                 <div class="col">
-                    <a href="{% url 'holding-list' %}" class="text-decoration-none d-flex flex-column align-items-center justify-content-center p-2 rounded-3 mobile-grid-item">
-                        <i class="bi bi-graph-up-arrow text-success mb-1" style="font-size: 1.5rem;"></i>
-                        <span class="text-body fw-medium text-center" style="font-size: 0.75rem;">{% trans "Holdings" %}</span>
-                    </a>
-                </div>
-
-                <div class="col">
-                    {% if user.profile.can_track_loans %}
-                    <a href="{% url 'loan-list' %}" class="text-decoration-none d-flex flex-column align-items-center justify-content-center p-2 rounded-3 mobile-grid-item">
-                        <i class="bi bi-shield-lock text-primary mb-1" style="font-size: 1.5rem;"></i>
-                        <span class="text-body fw-medium text-center" style="font-size: 0.75rem;">{% trans "Loans" %}</span>
-                    </a>
-                    {% else %}
-                    <a href="{% url 'pricing' %}" class="text-decoration-none d-flex flex-column align-items-center justify-content-center p-2 rounded-3 mobile-grid-item">
-                        <i class="bi bi-shield-lock text-warning mb-1" style="font-size: 1.5rem;"></i>
-                        <span class="text-body fw-medium text-center" style="font-size: 0.75rem;">{% trans "Loans (Pro)" %}</span>
-                    </a>
-                    {% endif %}
-                </div>
-
-                <div class="col">
-                    <a href="{% url 'capital-event-list' %}" class="text-decoration-none d-flex flex-column align-items-center justify-content-center p-2 rounded-3 mobile-grid-item">
-                        <i class="bi bi-gem text-info mb-1" style="font-size: 1.5rem;"></i>
-                        <span class="text-body fw-medium text-center" style="font-size: 0.75rem;">{% trans "Capital Events" %}</span>
-                    </a>
-                </div>
-
-                {% if user.profile.active_tier == 'PRO' %}
-                <div class="col">
-                    <a href="{% url 'goal-list' %}" class="text-decoration-none d-flex flex-column align-items-center justify-content-center p-2 rounded-3 mobile-grid-item">
-                        <i class="bi bi-bullseye text-success mb-1" style="font-size: 1.5rem;"></i>
-                        <span class="text-body fw-medium text-center" style="font-size: 0.75rem;">{% trans "Goals" %}</span>
+                    <a href="{% url 'loan-list' %}" class="mmt mobile-grid-item">
+                        <i class="bi bi-shield-lock text-primary"></i>
+                        <span class="mmt-label">{% trans "Loans" %}</span>
                     </a>
                 </div>
                 {% endif %}
+                <div class="col">
+                    <a href="{% url 'goal-list' %}" class="mmt mobile-grid-item">
+                        <i class="bi bi-bullseye text-success"></i>
+                        <span class="mmt-label">{% trans "Goals" %}</span>
+                    </a>
+                </div>
+                <div class="col">
+                    <a href="{% url 'capital-event-list' %}" class="mmt mobile-grid-item">
+                        <i class="bi bi-gem text-info"></i>
+                        <span class="mmt-label">{% trans "Big purchases" %}</span>
+                    </a>
+                </div>
+                {% if FAMILY_ON %}
+                <div class="col">
+                    <a href="{% url 'family-home' %}" class="mmt mobile-grid-item {% if 'family' in request.resolver_match.url_name %}active{% endif %}">
+                        <i class="bi bi-people text-primary"></i>
+                        <span class="mmt-label">{% trans "Family" %}</span>
+                    </a>
+                </div>
+                {% endif %}
+                <div class="col">
+                    <a href="{% url 'tmr-flows' %}" class="mmt mobile-grid-item {% if 'flow-' in request.resolver_match.url_name or request.resolver_match.url_name == 'tmr-flows' %}active{% endif %}">
+                        <i class="bi bi-diagram-3 text-success"></i>
+                        <span class="mmt-label">{% trans "Guided Setup" %}</span>
+                    </a>
+                </div>
             </div>
 
-            <!-- System Section -->
-            <div class="px-4 pt-3 pb-2 text-uppercase fw-bold text-muted" style="font-size: 0.75rem; letter-spacing: 0.5px;">
-                {% trans "System" %}
-            </div>
-            <div class="row row-cols-4 g-2 px-3">
+            <!-- Your account: quieter, and smaller than the places above -->
+            <div class="row row-cols-5 g-2 px-3 mt-2 pt-3 mmt-footer">
                 <div class="col">
-                    <a href="{% url 'notification-list' %}" class="text-decoration-none d-flex flex-column align-items-center justify-content-center p-2 rounded-3 mobile-grid-item position-relative">
-                        <i class="bi bi-bell-fill text-warning mb-1" style="font-size: 1.5rem;"></i>
+                    <a href="{% url 'notification-list' %}" class="mmt mmt--small mobile-grid-item position-relative">
+                        <i class="bi bi-bell-fill text-warning"></i>
                         {% if has_unread_notifications %}
                             <span class="position-absolute top-0 start-50 translate-middle p-1 bg-danger border border-light rounded-circle" style="margin-top: 10px; margin-left: 10px;">
                                 <span class="visually-hidden">{% trans "New alerts" %}</span>
                             </span>
                         {% endif %}
-                        <span class="text-body fw-medium text-center" style="font-size: 0.75rem;">{% trans "Alerts" %}</span>
+                        <span class="mmt-label">{% trans "Alerts" %}</span>
                     </a>
                 </div>
-
                 <div class="col">
-                    <a href="{% url 'settings-home' %}" class="text-decoration-none d-flex flex-column align-items-center justify-content-center p-2 rounded-3 mobile-grid-item">
-                        <i class="bi bi-gear text-secondary mb-1" style="font-size: 1.5rem;"></i>
-                        <span class="text-body fw-medium text-center" style="font-size: 0.75rem;">{% trans "Settings" %}</span>
+                    <a href="{% docs_url help_page.path 'more-menu' %}" target="_blank" rel="noopener" class="mmt mmt--small mobile-grid-item" data-docs-path="{{ help_page.path }}" data-docs-src="more-menu">
+                        <i class="bi bi-question-circle text-primary"></i>
+                        <span class="mmt-label">{% trans "Help" %}</span>
                     </a>
                 </div>
-
                 <div class="col">
-                    <button class="btn btn-link text-decoration-none d-flex flex-column align-items-center justify-content-center p-2 rounded-3 mobile-grid-item w-100 border-0" type="button" data-bs-toggle="offcanvas" data-bs-target="#supportLegalSheet">
-                        <i class="bi bi-info-circle text-primary mb-1" style="font-size: 1.5rem;"></i>
-                        <span class="text-body fw-medium text-center" style="font-size: 0.75rem;">{% trans "Legal" %}</span>
+                    <a href="{% url 'settings-home' %}" class="mmt mmt--small mobile-grid-item">
+                        <i class="bi bi-gear text-secondary"></i>
+                        <span class="mmt-label">{% trans "Settings" %}</span>
+                    </a>
+                </div>
+                <div class="col">
+                    <button class="mmt mmt--small mobile-grid-item btn btn-link border-0" type="button" data-bs-toggle="offcanvas" data-bs-target="#supportLegalSheet">
+                        <i class="bi bi-info-circle text-primary"></i>
+                        <span class="mmt-label">{% trans "Legal" %}</span>
                     </button>
                 </div>
-
                 <div class="col">
-                    <button class="btn btn-link text-decoration-none d-flex flex-column align-items-center justify-content-center p-2 rounded-3 mobile-grid-item w-100 border-0 theme-toggle-btn">
-                        <i class="bi bi-moon-stars-fill theme-icon-active text-primary mb-1" style="font-size: 1.5rem;"></i>
-                        <span class="text-body fw-medium text-center" style="font-size: 0.75rem;">{% trans "Theme" %}</span>
+                    <button class="mmt mmt--small mobile-grid-item btn btn-link border-0 theme-toggle-btn" type="button">
+                        <i class="bi bi-moon-stars-fill theme-icon-active text-primary"></i>
+                        <span class="mmt-label">{% trans "Theme" %}</span>
                     </button>
-                </div>
-
-                <div class="col">
-                    <form action="{% url 'account_logout' %}" method="post" class="m-0 h-100">
-                        {% csrf_token %}
-                        <button type="submit" class="btn btn-link text-decoration-none d-flex flex-column align-items-center justify-content-center p-2 rounded-3 mobile-grid-item w-100 border-0 h-100">
-                            <i class="bi bi-box-arrow-right text-danger mb-1" style="font-size: 1.5rem;"></i>
-                            <span class="text-danger fw-medium text-center" style="font-size: 0.75rem;">{% trans "Logout" %}</span>
-                        </button>
-                    </form>
                 </div>
             </div>
+            <form action="{% url 'account_logout' %}" method="post" class="m-0 px-3 mt-1">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-link text-danger text-decoration-none w-100 d-flex align-items-center justify-content-center gap-2 py-2 fw-medium">
+                    <i class="bi bi-box-arrow-right" aria-hidden="true"></i>{% trans "Logout" %}
+                </button>
+            </form>
         </div>
     </div>
 </div>

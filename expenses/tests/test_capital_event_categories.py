@@ -8,6 +8,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from expenses.tests.clock import pin_clock
 from expenses.budgets import bulk_monthly_spend, monthly_spend_by_category, normalize_category
 from expenses.forms import CapitalEventForm
 from expenses.models import Account, CapitalEvent, Category, Expense, RecurringTransaction
@@ -128,6 +129,7 @@ class AnalyticsSwitchTests(Base):
 
     def setUp(self):
         super().setUp()
+        pin_clock(self, tick=True)      # 15 January must be behind us, or the year-to-date period cannot reach it
         when = datetime.date(today().year, 1, 15)
         Expense.objects.create(user=self.user, account=self.bank, amount=2000, base_amount=2000, date=when,
                                category='Electronics', currency='₹', exchange_rate=1)
@@ -218,9 +220,12 @@ class PlaceholderAndLayoutTests(Base):
         self.assertIn('searchable-select-clear', html)
         self.assertIn("(placeholder || opt.text.trim() === '---------')", html)
 
-    def test_subtype_category_and_account_share_one_row(self):
+    def test_subtype_chips_have_a_row_and_category_and_account_share_the_next(self):
         html = self.client.get(reverse('capital-event-create')).content.decode()
-        row = html[html.index('Row 2: Subtype + Category + Account'):html.index('Loan link (shown only')]
-        self.assertEqual(row.count('col-md-4'), 3)
-        for field in ('id_subtype', 'id_category', 'id_account'):
+        subtype = html[html.index('Row 2: Subtype'):html.index('Row 3: Category + Account')]
+        self.assertIn('id_subtype', subtype)
+        self.assertIn('col-12', subtype)
+        row = html[html.index('Row 3: Category + Account'):html.index('Loan link (shown only')]
+        self.assertEqual(row.count('col-md-6'), 2)
+        for field in ('id_category', 'id_account'):
             self.assertIn(field, row)

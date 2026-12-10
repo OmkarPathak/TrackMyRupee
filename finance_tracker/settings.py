@@ -25,6 +25,9 @@ from dotenv import load_dotenv
 load_dotenv()
 
 IS_TESTING = 'test' in sys.argv or 'pytest' in sys.modules or os.environ.get('TESTING') == '1'
+if IS_TESTING:
+    from finance_tracker import test_clock
+    test_clock.start_if_asked()           # TMR_TEST_TODAY=YYYY-MM-DD runs the tests as if it were that day
 
 if os.environ.get('SENTRY_DSN') and not IS_TESTING:
     sentry_sdk.init(
@@ -60,6 +63,14 @@ CRON_ALLOW_QUERY_SECRET = os.getenv('CRON_ALLOW_QUERY_SECRET', 'False').lower() 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG', 'False').lower() in {'1', 'true', 'yes', 'on'}
 
+# Networks whose X-Forwarded-For entries are our own proxies (nginx, Docker, Cloudflare): the client address is the
+# first hop, reading from the right, that is not one of them (see finance_tracker/client_ip.py). Set
+# TRUSTED_PROXY_RANGES to a comma-separated list of CIDRs to add another proxy (for example a different CDN).
+from finance_tracker.client_ip import DEFAULT_TRUSTED_PROXY_RANGES  # noqa: E402
+
+TRUSTED_PROXY_RANGES = DEFAULT_TRUSTED_PROXY_RANGES + tuple(
+    r.strip() for r in os.getenv('TRUSTED_PROXY_RANGES', '').split(',') if r.strip())
+
 # Option to disable the admin panel url
 ENABLE_ADMIN_URL = os.getenv('ENABLE_ADMIN_URL', 'False').lower() in {'1', 'true', 'yes', 'on'}
 # The test suite exercises the admin, so it must not depend on the developer's .env.
@@ -70,11 +81,10 @@ ENABLE_ADMIN_URL = ENABLE_ADMIN_URL or IS_TESTING
 if IS_TESTING:
     PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
 
-# Only our own hosts; set ALLOWED_HOSTS (comma separated) in the environment to change them.
-ALLOWED_HOSTS = [host.strip() for host in os.environ.get(
-    'ALLOWED_HOSTS',
-    'trackmyrupee.com,www.trackmyrupee.com,localhost,127.0.0.1'
-).split(',') if host.strip()]
+# Host names the site answers to. Set ALLOWED_HOSTS (comma separated) in the environment to restrict them, for example
+# "trackmyrupee.com,www.trackmyrupee.com"; the host of SITE_URL is always added. Left unset, any host name is accepted (the
+# platform's proxy decides which reach the app), as it always has been.
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get('ALLOWED_HOSTS', '').split(',') if h.strip()] or ['*']
 
 CSRF_TRUSTED_ORIGINS = os.environ.get('CSRF_TRUSTED_ORIGINS', 'https://trackmyrupee.com,https://www.trackmyrupee.com').split(',')
 CSRF_FAILURE_VIEW = 'finance_tracker.csrf.csrf_failure'  # friendly recovery + reason logging for expired login forms
@@ -82,7 +92,7 @@ CSRF_FAILURE_VIEW = 'finance_tracker.csrf.csrf_failure'  # friendly recovery + r
 # Absolute URL for generating links in background tasks (emails, push)
 SITE_URL = os.environ.get('SITE_URL', 'https://trackmyrupee.com').rstrip('/')
 
-# Include SITE_URL host for safety when ALLOWED_HOSTS is not explicitly set.
+# The host of SITE_URL is always one of them.
 site_url_host = urlparse(SITE_URL).hostname
 if site_url_host and site_url_host not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append(site_url_host)
@@ -125,6 +135,7 @@ CRISPY_TEMPLATE_PACK = "bootstrap5"
 MIDDLEWARE = [
     'finance_tracker.server_timing.ServerTimingMiddleware',  # must stay first; no-op unless ENABLE_SERVER_TIMING
     'django.middleware.security.SecurityMiddleware',
+    'finance_tracker.security_headers.SecurityHeadersMiddleware',  # CSP baseline and Permissions-Policy on every response
     'django.middleware.gzip.GZipMiddleware', # Compress responses (~230KB HTML -> ~25KB); must stay high in the stack
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'finance_tracker.html_compact.CompactHtmlMiddleware',  # strips template indentation (~40% of page bytes); must stay below GZip
@@ -160,10 +171,14 @@ TEMPLATES = [
                 'expenses.context_processors.currency_symbol',
                 'expenses.context_processors.global_badge_data',
                 'expenses.context_processors.personalization',
+                'expenses.context_processors.prompt_flags',
                 'expenses.insights.context_processors.insights_flags',
+                'expenses.family.context_processors.family_flags',
                 'finance_tracker.context_processors.google_analytics',
+                'finance_tracker.context_processors.canonical_url',
                 'finance_tracker.context_processors.posthog',
                 'finance_tracker.context_processors.plan_details',
+                'expenses.help_links.help_page',
 
             ],
         },
@@ -200,6 +215,15 @@ else:
             },
         }
     }
+    if os.environ.get('RUN_E2E') == '1':
+        # The browser tests (e2e/) run the app and the test on different threads. An in-memory SQLite database is one
+        # connection shared by all of them, which breaks under parallel requests; a file gives each its own.
+        import tempfile
+        # (scripts/run_e2e.py runs several test processes side by side, each with its own file: E2E_DB_SUFFIX=1, 2, ...)
+        _suffix = os.environ.get('E2E_DB_SUFFIX', '')
+        DATABASES['default']['TEST'] = {'NAME': os.path.join(tempfile.gettempdir(), f'tmr_e2e_test{_suffix}.sqlite3')}
+        # ...and writers take the lock when they start, so two requests cannot deadlock upgrading a read to a write
+        DATABASES['default']['OPTIONS'] = {'timeout': 30, 'transaction_mode': 'IMMEDIATE'}
 
 
 # Password validation
@@ -304,11 +328,21 @@ INSIGHTS_ENGINE_USER_IDS = frozenset(
     int(i) for i in os.environ.get('INSIGHTS_ENGINE_USER_IDS', '').split(',') if i.strip().isdigit())
 INSIGHTS_CHANNELS = frozenset(c.strip() for c in os.environ.get('INSIGHTS_CHANNELS', '').split(',') if c.strip())
 INSIGHTS_REFRESH_IN_BACKGROUND = not IS_TESTING             # re-run a person's quick rules after the response, not inside it
+BACKGROUND_TASKS_ENABLED = not IS_TESTING                       # expenses/background.py: run small jobs after the response (inline under test)
+DASHBOARD_WARM_ENABLED = not IS_TESTING                         # expenses/dashboard_warm.py: rebuild the Dashboard after a save, before the next page asks
 INSIGHTS_STRIP_CACHE_SECONDS = 0 if IS_TESTING else 60      # how long a page's rendered insights strip is reused (htmx list swaps)
 try:
     INSIGHTS_SHADOW_PERCENT = max(0, min(100, int(os.environ.get('INSIGHTS_SHADOW_PERCENT', 10))))
 except ValueError:
     INSIGHTS_SHADOW_PERCENT = 10
+
+# Landing page experiment: share of new visitors (0-100) who see the short product tour; the rest see the classic long
+# page. 100 = everyone sees the tour, 0 = everyone sees the classic page. Under test the tour is shown (unless a test
+# overrides it) so tests of the tour need no setup.
+try:
+    LANDING_TOUR_PERCENT = max(0, min(100, int(os.environ.get('LANDING_TOUR_PERCENT', 100 if IS_TESTING else 50))))
+except ValueError:
+    LANDING_TOUR_PERCENT = 100 if IS_TESTING else 50
 
 # How long a finished Analytics tab is kept (seconds). Any write by the user clears it sooner; tests turn it off.
 ANALYTICS_CACHE_SECONDS = 0 if IS_TESTING else 300
@@ -370,6 +404,13 @@ GOOGLE_ANALYTICS_ID = os.environ.get('GOOGLE_ANALYTICS_ID')
 POSTHOG_API_KEY = os.environ.get('POSTHOG_API_KEY')
 POSTHOG_HOST = os.environ.get('POSTHOG_HOST', 'https://us.i.posthog.com')
 
+# Where `manage.py sync_market_holidays` reads the movable market holidays from (JSON, see expenses/market_holidays.py).
+# Empty: the list that ships with the app (expenses/data/market_holidays.json).
+MARKET_HOLIDAYS_URL = os.environ.get('MARKET_HOLIDAYS_URL', '').strip()
+
+# The user guide the help links open (a mkdocs site; a page in another language sits under /hi/, /mr/).
+DOCS_BASE_URL = os.environ.get('DOCS_BASE_URL', 'https://docs.trackmyrupee.com').rstrip('/')
+
 # Optional exchange rate source, tried before Frankfurter when set
 ALLRATESTODAY_API_KEY = os.environ.get('ALLRATESTODAY_API_KEY', '').strip()
 
@@ -392,7 +433,9 @@ ACCOUNT_ADAPTER = 'expenses.adapters.CustomAccountAdapter'
 # Values are "<count>/<period>" where period is s/m/h/d.
 ACCOUNT_RATE_LIMITS = {
     "confirm_email": "3/d",    # resend confirmation: max 3 per day per IP
-    "login_failed": "5/5m",    # brute-force protection
+    # Brute-force protection: per address AND per account, so a script that changes address on every request still
+    # cannot keep guessing one password. (Overriding this with an address-only limit once dropped the per-account one.)
+    "login_failed": "5/5m/ip,5/5m/key",
     "signup": "3/h",           # registration spam protection
 }
 
@@ -515,11 +558,27 @@ LEDGER_READ_ENABLED = _env_bool('LEDGER_READ_ENABLED', True)
 LEDGER_ENFORCE_BALANCED_WRITE = _env_bool('LEDGER_ENFORCE_BALANCED_WRITE', True)
 LEDGER_RECONCILE_ALERT_THRESHOLD = os.environ.get('LEDGER_RECONCILE_ALERT_THRESHOLD', '10.00')
 LEDGER_READ_COMPARE_ENABLED = _env_bool('LEDGER_READ_COMPARE_ENABLED', True)
-LEDGER_READ_COMPARE_SAMPLE_RATE = float(os.environ.get('LEDGER_READ_COMPARE_SAMPLE_RATE', '1.0'))
+# Log how the ledger and the stored balance compare for this share of account reads (one log line each), not every one.
+LEDGER_READ_COMPARE_SAMPLE_RATE = float(os.environ.get('LEDGER_READ_COMPARE_SAMPLE_RATE', '0.05'))
 LEDGER_READ_COHORT_PERCENT = max(0, min(100, _env_int('LEDGER_READ_COHORT_PERCENT', 100)))
 LEDGER_READ_COHORT_USER_IDS = _env_int_set('LEDGER_READ_COHORT_USER_IDS')
 LEDGER_READ_EXCLUDE_USER_IDS = _env_int_set('LEDGER_READ_EXCLUDE_USER_IDS')
+# Daily net worth snapshots are kept this many days; older ones keep only the last snapshot of each month.
+NET_WORTH_SNAPSHOT_KEEP_DAILY_DAYS = max(31, _env_int('NET_WORTH_SNAPSHOT_KEEP_DAILY_DAYS', 90))
+# A line on the Detailed dashboard offering the Simple one (closed for good once the person closes it or picks Detailed).
+SIMPLE_DASHBOARD_NUDGE_ENABLED = _env_bool('SIMPLE_DASHBOARD_NUDGE_ENABLED', True)
 NET_WORTH_EXTENDED_MODELS_ENABLED = _env_bool('NET_WORTH_EXTENDED_MODELS_ENABLED', True)
+
+# Family sharing (docs/FAMILY_SHARING.md). Off by default. FAMILY_ENABLED turns it on for everyone;
+# FAMILY_USER_IDS (comma separated) turns it on for just those users while it is being tried out.
+FAMILY_ENABLED = _env_bool('FAMILY_ENABLED', False)
+FAMILY_USER_IDS = _env_int_set('FAMILY_USER_IDS')
+FAMILY_MAX_MEMBERS = max(2, _env_int('FAMILY_MAX_MEMBERS', 5))
+FAMILY_INVITE_DAYS = max(1, _env_int('FAMILY_INVITE_DAYS', 7))
+FAMILY_PRO_WARNING_DAYS = max(1, _env_int('FAMILY_PRO_WARNING_DAYS', 14))
+FAMILY_EMERGENCY_DELAY_DAYS = max(1, _env_int('FAMILY_EMERGENCY_DELAY_DAYS', 7))
+FAMILY_EMERGENCY_RETRY_DAYS = max(0, _env_int('FAMILY_EMERGENCY_RETRY_DAYS', 7))
+FAMILY_SUMMARY_CACHE_SECONDS = max(0, _env_int('FAMILY_SUMMARY_CACHE_SECONDS', 60))
 
 # (Cache backend is configured above — single definition, no override needed.)
 

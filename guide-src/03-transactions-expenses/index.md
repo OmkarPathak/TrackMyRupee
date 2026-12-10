@@ -1,3 +1,7 @@
+---
+description: "How to log expenses in TrackMyRupee so your budget, analytics and net worth stay accurate: amount, category, account, date, notes and bulk actions."
+---
+
 # Adding Expenses
 
 Log every outgoing payment so your budget, analytics, and net worth stay accurate.
@@ -96,19 +100,9 @@ Each time you save, TrackMyRupee remembers what you picked for that kind of expe
 
 ## 4. Safety Nets
 
-### Big amounts get a second look
+### Big one-off purchases
 
-If an amount is large (₹1,00,000 or more in rupees), you will see *"... is a large amount. Is that right?"* with three options:
-
-
-![The large amount check](img/large-amount-desktop.webp){ loading=lazy }
-
-
-- **Yes, add it**
-- **Edit amount**
-- **Log as Capital Event instead**, for one-off big payments like a laptop or an advance. See [Capital Events](../09-capital-events/index.md).
-
-This catches the classic extra zero, and it nudges big one-off payments toward the place where they will not wreck your monthly budget.
+For a one-off big payment, a hint above the form suggests **Log as big purchase**, so it does not wreck your monthly budget.
 
 ### Undo for ten minutes
 
@@ -120,7 +114,7 @@ If you tap **Add expense** twice, or your connection hiccups and you retry, the 
 
 ### Monthly limit on the Free plan
 
-The Free plan has a monthly cap on the number of expenses. If you reach it, the composer tells you and offers an **Upgrade** button rather than failing silently. The cap counts expenses dated in the current month, and it applies to every way an expense can be created: the composer, an upload, and converting a Capital Event into an expense. Expenses dated in earlier months do not count towards it.
+The Free plan has a monthly cap on the number of expenses. If you reach it, the composer tells you and offers an **Upgrade** button rather than failing silently. The cap counts expenses dated in the current month, and it applies to every way an expense can be created: the composer, an upload, and converting a big purchase into an expense. Expenses dated in earlier months do not count towards it.
 
 ---
 
@@ -128,10 +122,10 @@ The Free plan has a monthly cap on the number of expenses. If you reach it, the 
 
 If you prefer the classic way, use **Enter details manually**, then fill in:
 
-1. **Amount** (required): The amount you spent.
+1. **Amount** (required): The amount you spent. The box on its left shows the currency; click it to pick another (type to search). Digits are grouped as you type, the way that currency is written (`100000` shows as **1,00,000** for the rupee and **100,000** for others), and the plain number is what is saved.
 2. **Category** (required): The spending category, such as Food, Transport, or Bills.
 3. **Description** (optional): A short note about what you spent on.
-4. **Account**: The account the money came from. **Required.** It is pre-selected for you (the one you used last, or your first account). If you clear it, the form shows "Select the account this was paid from" under the field and nothing is saved, so every expense is always taken out of an account. If you have no account yet, add one first from **Accounts**. Expenses saved before this rule that have no account keep working; pick an account when you next edit one and its balance is charged then.
+4. **Account**: The account the money came from. **Required.** It is pre-selected for you (the account you paid from last, else the cash or bank account you use most, else Cash). If you clear it, the form shows "Select the account this was paid from" under the field and nothing is saved, so every expense is always taken out of an account. If you have no account yet, add one first from **Accounts**. Expenses saved before this rule that have no account keep working; pick an account when you next edit one and its balance is charged then.
 5. **Date**: Defaults to today.
 6. **Payment Method**: Tap one of Cash, Credit Card, Debit Card, UPI, or NetBanking.
 
@@ -202,15 +196,24 @@ Tick the expenses you want, then use the edit or delete icon at the top.
 
 You can only pick from your own categories and the five payment methods.
 
-### Turn an expense into a Capital Event
+### When someone pays you back for part of an expense
 
-If you logged something big as an ordinary expense, open its menu and choose **Convert to Capital Event** (you will be asked to confirm). The expense is removed and an equal Capital Event is created for the same date, account, and amount, so the money is charged once, and your monthly budget no longer includes it. See [Capital Events](../09-capital-events/index.md).
+If you paid for a group dinner and friends send their share, the expense should show what it really cost you, not the full bill. Open the expense's menu and choose **Add refund**: the income form opens with this expense already chosen and the Source Type set to **Refund / Reimbursement**. Type what you received and save. You can also add the refund from the income form and pick the expense with the search box. See [Refunds and Reimbursements](../04-transactions-income/index.md#4-refunds-and-reimbursements-link-them-to-what-they-paid-back).
+
+- The expense stays on its date, but counts for **its amount less the refunds**: in the Expenses total, your category totals, the budget, the Dashboard, and Analytics.
+- On the Expenses list, an expense with refunds shows **refunded** and **Net** under its amount. Open it for editing to see each refund, what has been refunded so far, and the net cost.
+- The refund is **not income**, so your savings are not inflated.
+- Your account balances are untouched by the netting: the account was charged the full amount and credited what you received.
+
+### Turn an expense into a Big Purchase
+
+If you logged something big as an ordinary expense, open its menu and choose **Convert to big purchase** (you will be asked to confirm). The expense is removed and an equal big purchase is created for the same date, account, and amount, so the money is charged once, and your monthly budget no longer includes it. See [big purchases](../09-capital-events/index.md).
 
 ### Export to CSV
 
 On every plan, the export button downloads exactly what the list is showing: the same period, search, filters, and sort. The file has the date, description, amount, currency, exchange rate, amount in your currency, category, payment method, and account. It opens correctly in Excel with the ₹ sign and Hindi text, and any text that starts with `=`, `+`, `-` or `@` is saved with a leading quote so a spreadsheet shows it as text instead of running it as a formula.
 
-To take **all** your data, use **Settings → Export Data**: expenses, income, transfers, loan repayments, subscriptions, goals and goal contributions, accounts (with their current balance), capital events, loans, and categories with their budgets. One choice gives a CSV file; several are packed into a ZIP.
+To take **all** your data, use **Settings → Export Data**: expenses, income, transfers, loan repayments, subscriptions, goals and goal contributions, accounts (with their current balance), big purchases, loans, and categories with their budgets. One choice gives a CSV file; several are packed into a ZIP.
 
 !!! example "Real-world use case"
     After a Swiggy delivery arrives, Meera opens **Add Expense**, types `swiggy dinner 450 upi`, and presses Enter. The amount, UPI, and the Food category are filled in for her, because she has logged Swiggy before and the app remembered. She glances at the form, taps **Add expense**, and the whole thing takes about ten seconds.
@@ -220,6 +223,7 @@ To take **all** your data, use **Settings → Export Data**: expenses, income, t
 ---
 
 ## Related Links
+- [Quick Add from Your Phone](quick-add.md)
 - [Adding Income](../04-transactions-income/index.md)
 - [Budgets](../07-budgets/index.md)
 - [Calendar](../10-calendar/index.md)

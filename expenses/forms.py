@@ -1,6 +1,7 @@
+import json
 import re
 import uuid
-from datetime import date, timedelta
+from datetime import timedelta
 from decimal import Decimal
 
 from allauth.socialaccount.models import SocialAccount
@@ -9,8 +10,9 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Q, Sum
 from django.utils import timezone
+from django.utils.functional import cached_property
 from django.utils.translation import gettext_lazy as _
 from django_recaptcha.fields import ReCaptchaField
 from django_recaptcha.widgets import ReCaptchaV3
@@ -18,6 +20,9 @@ from django_recaptcha.widgets import ReCaptchaV3
 from finance_tracker.plans import get_limit
 
 from .account_valuation import get_baseline, get_current
+from .chip_select import ChipSelect, DateChipInput
+from .form_defaults import default_account, default_payer_account, last_used_account, most_used_account, only_choice
+from .investing import is_investment_type
 from .models import (
     Account,
     CapitalEvent,
@@ -28,7 +33,9 @@ from .models import (
     Income,
     Loan,
     LoanInterestRate,
+    LoanDisbursement,
     LoanRepayment,
+    LoanTopUp,
     PhysicalAsset,
     RecurringTransaction,
     SavingsGoal,
@@ -36,7 +43,7 @@ from .models import (
     UserProfile,
 )
 from .services_recurring import RecurringService
-from .utils import BOOTSTRAP_ICONS
+from .utils import BOOTSTRAP_ICONS, get_exchange_rate
 
 
 class CachedModelChoiceField(forms.ModelChoiceField):
@@ -65,15 +72,66 @@ class CachedModelChoiceField(forms.ModelChoiceField):
         return super().to_python(value)
 
 
+class MoneyInput(forms.NumberInput):
+    """An amount field. static/js/money_input.js shows it grouped for its currency (1,00,000 for the rupee,
+    100,000 for the rest) and posts the plain number; commas that still arrive are dropped here so an amount
+    typed with them is never refused."""
+    input_type = 'number'
+    primary = False
+
+    def __init__(self, attrs=None):
+        attrs = dict(attrs or {})
+        attrs['data-money'] = ''
+        if self.primary:
+            attrs['data-money-primary'] = ''
+        super().__init__(attrs)
+
+    def value_from_datadict(self, data, files, name):
+        value = super().value_from_datadict(data, files, name)
+        return value.replace(',', '').strip() if isinstance(value, str) else value
+
+
+class PrimaryMoneyInput(MoneyInput):
+    """The main amount of a form: the script joins it with the form's currency select into one control."""
+    primary = True
+
+
+INCOME_SOURCE_ICONS = {
+    'Salary': 'bi-briefcase', 'Freelance / Consulting': 'bi-laptop', 'Business': 'bi-shop', 'Investment Returns': 'bi-graph-up-arrow',
+    'Rental Income': 'bi-house', 'Cashback & Rewards': 'bi-gift', 'Refund / Reimbursement': 'bi-arrow-counterclockwise', 'Other': 'bi-three-dots',
+}
+LOAN_TYPE_ICONS = {'HOME': 'bi-house', 'CAR': 'bi-car-front', 'PERSONAL': 'bi-person', 'EDUCATION': 'bi-mortarboard', 'BUSINESS': 'bi-shop', 'OTHER': 'bi-three-dots'}
+PAYMENT_METHOD_ICONS = {'Cash': 'bi-cash-stack', 'Credit Card': 'bi-credit-card', 'Debit Card': 'bi-card-checklist', 'UPI': 'bi-qr-code-scan', 'NetBanking': 'bi-bank'}
+RECURRING_TYPE_ICONS = {'EXPENSE': 'bi-cart', 'INCOME': 'bi-wallet2', 'TRANSFER': 'bi-arrow-left-right', 'LOAN': 'bi-bank', 'CAPITAL': 'bi-bag-check', 'INSURANCE_PREMIUM': 'bi-shield-check'}
+
+
 class SearchableSelectFormMixin:
-    """Mixin to automatically ensure all single-select fields have the 'searchable-select' CSS class."""
+    """Mixin to automatically ensure all single-select fields have the 'searchable-select' CSS class.
+
+    It also pre-selects the only choice: on a form for something new, a required dropdown with exactly one
+    option starts on that option. A form lists fields in `keep_empty_fields` to opt out (for example the
+    "To" account of a transfer, which must differ from the "From" account).
+    """
+    keep_empty_fields = ()
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
-            if isinstance(field.widget, forms.Select) and not isinstance(field.widget, (forms.SelectMultiple, forms.CheckboxSelectMultiple)):
+            if isinstance(field.widget, forms.Select) and not isinstance(field.widget, (forms.SelectMultiple, forms.CheckboxSelectMultiple, ChipSelect)):
                 css_class = field.widget.attrs.get('class', '')
                 if 'searchable-select' not in css_class and 'django-multi-select' not in css_class:
                     field.widget.attrs['class'] = f"{css_class} searchable-select".strip()
+
+    def get_initial_for_field(self, field, field_name):
+        value = super().get_initial_for_field(field, field_name)
+        # Worked out when the field is drawn, because forms set their querysets after this mixin has run
+        if value not in (None, '') or self.is_bound or field_name in self.keep_empty_fields:
+            return value
+        instance = getattr(self, 'instance', None)
+        if instance is None or instance.pk:
+            return value        # editing something that exists (or a form with nothing to fill): leave it as saved
+        only = only_choice(field)
+        return value if only is None else only
 
 
 class AccountRequiredMixin:
@@ -103,13 +161,29 @@ class AccountRequiredMixin:
         return bool(instance is not None and instance.pk and getattr(instance, f'{name}_id', None) is None)
 
 
+def form_category_names(user):
+    """The category names this user may pick on an expense (their own, within what their plan unlocks), in order.
+    Loaded once per request: the result is kept on the user object."""
+    active_tier = user.profile.active_tier
+    cache_ = getattr(user, '_expense_form_category_cache', None)
+    if cache_ and cache_.get('tier') == active_tier:
+        return [name for name, _label in cache_['choices']]
+    categories = Category.objects.filter(user=user).order_by('id')
+    limit = get_limit(active_tier, 'budget_categories')
+    if limit != -1:
+        categories = categories[:limit]
+    choices = [(cat.name, cat.name) for cat in categories]
+    user._expense_form_category_cache = {'tier': active_tier, 'choices': choices}
+    return [name for name, _label in choices]
+
+
 class ExpenseForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.ModelForm):
     class Meta:
         model = Expense
         fields = ['date', 'amount', 'currency', 'account', 'description', 'category', 'payment_method', 'client_dedup_key']
         widgets = {
             'date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
-            'amount': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+            'amount': PrimaryMoneyInput(attrs={'class': 'form-control', 'step': '0.01'}),
             'currency': forms.Select(attrs={'class': 'form-select'}),
             'account': forms.Select(attrs={'class': 'form-select searchable-select'}),
             'description': forms.TextInput(attrs={'class': 'form-control'}),
@@ -123,7 +197,7 @@ class ExpenseForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.ModelFo
         
         if not self.is_bound and not self.instance.pk:
             self.fields['client_dedup_key'].initial = str(uuid.uuid4())
-        self.fields['date'].initial = date.today
+        self.fields['date'].initial = timezone.localdate
         
         # If user is provided, populate category choices
         if user:
@@ -132,22 +206,8 @@ class ExpenseForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.ModelFo
             profile = user.profile
             active_tier = profile.active_tier
 
-            # Cache category choices for this request/user object to avoid repeated queries
-            category_cache = getattr(user, '_expense_form_category_cache', None)
-            if category_cache and category_cache.get('tier') == active_tier:
-                choices = category_cache.get('choices', [])
-            else:
-                categories = Category.objects.filter(user=user).order_by('id')
-                # Enforce Tier Limits
-                limit = get_limit(active_tier, 'budget_categories')
-                if limit != -1:
-                    categories = categories[:limit]
-
-                choices = [(cat.name, cat.name) for cat in categories]
-                user._expense_form_category_cache = {
-                    'tier': active_tier,
-                    'choices': choices,
-                }
+            # Category choices are loaded once per request/user object (see form_category_names)
+            choices = [(name, name) for name in form_category_names(user)]
 
             self.fields['category'].widget = forms.Select(choices=choices, attrs={'class': 'form-select django-multi-select'})
             self._allowed_categories = {name for name, _label in choices}
@@ -156,23 +216,21 @@ class ExpenseForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.ModelFo
             account_cache = getattr(user, '_expense_form_account_cache', None)
             if account_cache and account_cache.get('tier') == active_tier:
                 accounts_qs = account_cache.get('queryset')
-                default_account_id = account_cache.get('default_account_id')
                 account_map = account_cache.get('account_map', {})
             else:
                 all_accounts = Account.objects.filter(user=user, is_active=True).order_by('created_at', 'id')
+                loaded = list(all_accounts)       # one query: the unlocked ones, the lookup map and the default come from it
                 limit = get_limit(active_tier, 'accounts')
                 if limit != -1:
-                    unlocked_ids = list(all_accounts.values_list('id', flat=True)[:limit])
-                    accounts_qs = all_accounts.filter(id__in=unlocked_ids)
+                    loaded = loaded[:limit]
+                    accounts_qs = all_accounts.filter(id__in=[acc.id for acc in loaded])
                 else:
                     accounts_qs = all_accounts
 
-                account_map = {acc.id: acc for acc in accounts_qs}
-                default_account_id = accounts_qs.filter(name='Cash').values_list('id', flat=True).first()
+                account_map = {acc.id: acc for acc in loaded}
                 user._expense_form_account_cache = {
                     'tier': active_tier,
                     'queryset': accounts_qs,
-                    'default_account_id': default_account_id,
                     'account_map': account_map,
                 }
 
@@ -187,9 +245,13 @@ class ExpenseForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.ModelFo
                 widget=existing_field.widget,
             )
 
-            # Default to the first account (likely 'Cash')
-            if default_account_id:
-                self.fields['account'].initial = default_account_id
+            # Start on the account they last paid from, else the one they use most, else Cash (see form_defaults).
+            # Worked out from the accounts already loaded, and only when the form is drawn (not on a POST).
+            if not self.is_bound:
+                found_default = default_account(
+                    list(account_map.values()), Expense.objects.filter(user=user, is_deleted=False).order_by('-date', '-id'), 'account_id')
+                if found_default:
+                    self.fields['account'].initial = found_default.id
         else:
             self.fields['category'].widget = forms.TextInput(attrs={'class': 'form-control'})
             self.fields['account'].queryset = Account.objects.none()
@@ -219,17 +281,38 @@ class ExpenseForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.ModelFo
             raise forms.ValidationError(_('Expense date cannot be in the future.'))
         return value
 
+    def clean(self):
+        cleaned = super().clean()
+        self._check_not_below_refunds(cleaned)
+        return cleaned
+
+    def _check_not_below_refunds(self, cleaned):
+        """An expense that has had money paid back cannot be edited to cost less than what came back."""
+        refunded = getattr(self.instance, 'refunded_base', None)
+        amount, currency = cleaned.get('amount'), cleaned.get('currency')
+        if not self.instance.pk or not refunded or amount is None or not currency:
+            return
+        base = self.instance.user.profile.currency
+        cost = amount if currency == base else (amount * get_exchange_rate(currency, base)).quantize(Decimal('0.01'))
+        if cost < refunded:
+            self.add_error('amount', _('This expense has %(refunded)s paid back against it, so its cost cannot be '
+                                       'less than that. Change or remove the refund first.') % {'refunded': f'{base}{refunded:,.2f}'})
+
 class IncomeForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.ModelForm):
     class Meta:
         model = Income
-        fields = ['date', 'amount', 'currency', 'account', 'source_type', 'description', 'client_dedup_key']
+        fields = ['date', 'amount', 'currency', 'account', 'source_type', 'refund_for_capital_event',
+                  'refund_for_expense', 'description', 'client_dedup_key']
         widgets = {
-            'date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
-            'amount': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+            'date': DateChipInput(),
+            'amount': PrimaryMoneyInput(attrs={'class': 'form-control', 'step': '0.01', 'data-money-keep-col': ''}),
             'currency': forms.Select(attrs={'class': 'form-select'}),
             'account': forms.Select(attrs={'class': 'form-select searchable-select'}),
-            'source_type': forms.Select(attrs={'class': 'form-select'}),
-            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 2, 'placeholder': _('e.g. Salary from company, Freelance project details')}),
+            'source_type': ChipSelect(icons=INCOME_SOURCE_ICONS, primary=('Salary', 'Freelance / Consulting', 'Business', 'Other')),
+            # (both links are chosen with the one search box on the page, which fills these in)
+            'refund_for_capital_event': forms.HiddenInput(),
+            'refund_for_expense': forms.HiddenInput(),
+            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 1, 'placeholder': _('e.g. Salary from company, Freelance project details')}),
             'client_dedup_key': forms.HiddenInput(),
         }
     
@@ -249,11 +332,22 @@ class IncomeForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.ModelFor
 
         if not self.is_bound and not self.instance.pk:
             self.fields['client_dedup_key'].initial = str(uuid.uuid4())
-        self.fields['date'].initial = date.today
+        self.fields['date'].initial = timezone.localdate
         self.fields['source_type'].required = True
         self.fields['source_type'].label = _("Source Type")
         self.fields['description'].required = False
         self.fields['description'].label = _("Description")
+        # Which of the user's own capital events this money pays back (only for "Refund / Reimbursement"). Chosen with the
+        # page's search box, which fills in this hidden field; the queryset is what makes it the user's own, live events.
+        refund_field = self.fields['refund_for_capital_event']
+        refund_field.required = False
+        refund_field.queryset = (CapitalEvent.objects.filter(user=self.user, is_deleted=False)
+                                 if self.user else CapitalEvent.objects.none())
+        # ...or one of their own expenses (a repaid group dinner), found with the search box. Own, not deleted.
+        expense_field = self.fields['refund_for_expense']
+        expense_field.required = False
+        expense_field.queryset = (Expense.objects.filter(user=self.user, is_deleted=False)
+                                  if self.user else Expense.objects.none())
         if self.user:
             self.fields['currency'].initial = self.user.profile.currency
             
@@ -266,12 +360,54 @@ class IncomeForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.ModelFor
             else:
                 self.fields['account'].queryset = all_accounts
 
-            default_account = self.fields['account'].queryset.filter(name='Cash').first()
-            if default_account:
-                self.fields['account'].initial = default_account
+            if not self.instance.pk and not self.is_bound:
+                found = default_account(
+                    self.fields['account'].queryset, Income.objects.filter(user=self.user).order_by('-date', '-id'), 'account_id')
+                if found:
+                    self.fields['account'].initial = found
         else:
             self.fields['account'].queryset = Account.objects.none()
         
+    def clean_refund_for_capital_event(self):
+        event = self.cleaned_data.get('refund_for_capital_event')
+        # A page or client that does not send the field leaves an existing link alone.
+        if 'refund_for_capital_event' not in self.data and self.instance.pk:
+            return self.instance.refund_for_capital_event
+        return event
+
+    def clean_refund_for_expense(self):
+        expense = self.cleaned_data.get('refund_for_expense')
+        # A page or client that does not send the field leaves an existing link alone.
+        if 'refund_for_expense' not in self.data and self.instance.pk:
+            return self.instance.refund_for_expense
+        return expense
+
+    @property
+    def refund_choice(self):
+        """What this refund is linked to, as the picker shows it: a row for the expense or the capital event (or None
+        when it is not linked to either)."""
+        from .refund_targets import event_row, expense_row
+
+        if not self.user:
+            return None
+
+        def current(field, attr):
+            if self.is_bound:
+                return self.data.get(field)
+            return self.initial.get(field) or (getattr(self.instance, attr) if self.instance.pk else None)
+
+        expense_id = current('refund_for_expense', 'refund_for_expense_id')
+        if expense_id:
+            expense = Expense.objects.filter(pk=expense_id, user=self.user, is_deleted=False).select_related('user__profile').first()
+            if expense is not None:
+                return expense_row(expense)
+        event_id = current('refund_for_capital_event', 'refund_for_capital_event_id')
+        if event_id:
+            event = CapitalEvent.objects.filter(pk=event_id, user=self.user, is_deleted=False).select_related('user__profile').first()
+            if event is not None:
+                return event_row(event)
+        return None
+
     def clean_amount(self):
         amount = self.cleaned_data.get('amount')
         if amount is not None and amount <= 0:
@@ -289,7 +425,47 @@ class IncomeForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.ModelFor
         cleaned = super().clean()
         if cleaned.get('add_to_recurring') and not cleaned.get('frequency'):
             self.add_error('frequency', _('Choose how often this income repeats.'))
+        # Only a refund can pay back a capital event or an expense: any other type drops the links rather than hiding them.
+        if cleaned.get('source_type') != 'Refund / Reimbursement':
+            cleaned['refund_for_capital_event'] = None
+            cleaned['refund_for_expense'] = None
+        if cleaned.get('refund_for_capital_event') and cleaned.get('refund_for_expense'):
+            self.add_error('refund_for_expense', _('A refund pays back either a big purchase or an expense, not both.'))
+        self._check_refund_not_above_expense(cleaned)
         return cleaned
+
+    def _refund_in_base(self, cleaned):
+        """This entry's amount in the user's own currency, at the rate saving will apply (None if it cannot be told)."""
+        amount, currency = cleaned.get('amount'), cleaned.get('currency')
+        if amount is None or not currency or not self.user:
+            return None
+        base = self.user.profile.currency
+        if currency == base:
+            return amount
+        return (amount * get_exchange_rate(currency, base)).quantize(Decimal('0.01'))
+
+    def _check_refund_not_above_expense(self, cleaned):
+        """The refunds against one expense, or against one capital event, cannot add up to more than it cost."""
+        expense, event = cleaned.get('refund_for_expense'), cleaned.get('refund_for_capital_event')
+        target = expense or event
+        if not target:
+            return
+        mine = self._refund_in_base(cleaned)
+        if mine is None:
+            return
+        linked = (Income.objects.filter(refund_for_expense=expense, is_deleted=False) if expense
+                  else Income.objects.filter(refund_for_capital_event=event, is_deleted=False))
+        others = linked.exclude(pk=self.instance.pk).aggregate(t=Sum('base_amount'))['t'] or Decimal('0')
+        cost = target.base_amount
+        if others + mine > cost:
+            left = max(cost - others, Decimal('0'))
+            left_text = f'{self.user.profile.currency}{left:,.2f}'
+            if expense:
+                self.add_error('amount', _('Refunds cannot add up to more than the expense cost. At most %(left)s can still be '
+                                           'refunded against it.') % {'left': left_text})
+            else:
+                self.add_error('amount', _('Refunds cannot add up to more than the big purchase cost. At most %(left)s can '
+                                           'still be refunded against it.') % {'left': left_text})
 
     def _post_clean(self):
         super()._post_clean()
@@ -320,8 +496,8 @@ class RecurringTransactionForm(SearchableSelectFormMixin, forms.ModelForm):
                   'description', 'is_active', 'payment_method',
                   'capital_subtype', 'exclude_from_averages', 'exclude_from_budget', 'include_in_net_worth']
         widgets = {
-            'transaction_type': forms.Select(attrs={'class': 'form-select', 'onchange': 'toggleFields()'}),
-            'amount': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+            'transaction_type': ChipSelect({'onchange': 'toggleFields()'}, icons=RECURRING_TYPE_ICONS),
+            'amount': PrimaryMoneyInput(attrs={'class': 'form-control', 'step': '0.01'}),
             'currency': forms.Select(attrs={'class': 'form-select'}),
             'account': forms.Select(attrs={'class': 'form-select searchable-select'}),
             'loan': forms.Select(attrs={'class': 'form-select'}),
@@ -330,14 +506,14 @@ class RecurringTransactionForm(SearchableSelectFormMixin, forms.ModelForm):
             'source': forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('e.g. Salary, Rent')}),
             'from_account': forms.Select(attrs={'class': 'form-select searchable-select'}),
             'to_account': forms.Select(attrs={'class': 'form-select searchable-select'}),
-            'frequency': forms.Select(attrs={'class': 'form-select', 'onchange': 'toggleMonthlyOptions()'}),
+            'frequency': ChipSelect({'onchange': 'toggleMonthlyOptions()'}, primary=('WEEKLY', 'MONTHLY', 'QUARTERLY', 'YEARLY')),
             'start_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
             'end_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
             'is_last_day_of_month': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'is_last_working_day': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),
             'is_active': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-            'payment_method': forms.Select(attrs={'class': 'form-select'}),
+            'payment_method': ChipSelect(icons=PAYMENT_METHOD_ICONS),
             'capital_subtype': forms.Select(attrs={'class': 'form-select'}),
             'exclude_from_averages': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'exclude_from_budget': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
@@ -354,7 +530,7 @@ class RecurringTransactionForm(SearchableSelectFormMixin, forms.ModelForm):
             ('INCOME', _('Income')),
             ('TRANSFER', _('Transfer')),
             ('LOAN', _('Loan Repayment')),
-            ('CAPITAL', _('Capital Event')),
+            ('CAPITAL', _('Big purchase')),
             ('INSURANCE_PREMIUM', _('Insurance Premium')),
         ]
         self.fields['transaction_type'].choices = allowed_types
@@ -393,6 +569,12 @@ class RecurringTransactionForm(SearchableSelectFormMixin, forms.ModelForm):
             self.fields['account'].queryset = accounts_qs
             self.fields['from_account'].queryset = accounts_qs
             self.fields['to_account'].queryset = accounts_qs
+            if not self.is_bound and not self.instance.pk:
+                # A new schedule starts on what the last one used, else the account they use most
+                usual = default_account(accounts_qs, RecurringTransaction.objects.filter(user=user, account__isnull=False).order_by('-created_at', '-id'), 'account_id',
+                                         cash=False)
+                if usual:
+                    self.fields['account'].initial = usual
             self.fields['loan'].queryset = Loan.objects.filter(user=user, is_active=True).order_by('-created_at')
             self.fields['physical_asset'].queryset = (
                 PhysicalAsset.objects.filter(user=user, is_active=True, asset_class='INSURANCE')
@@ -496,7 +678,7 @@ class RecurringTransactionForm(SearchableSelectFormMixin, forms.ModelForm):
         if transaction_type == 'CAPITAL':
             capital_subtype = cleaned_data.get('capital_subtype')
             if not capital_subtype:
-                self.add_error('capital_subtype', _('Subtype is required for capital events.'))
+                self.add_error('capital_subtype', _('Subtype is required for big purchases.'))
 
         amount = cleaned_data.get('amount')
         if amount is not None and amount <= 0:
@@ -619,6 +801,15 @@ class ProfileUpdateForm(SearchableSelectFormMixin, forms.ModelForm):
         label=_('Salary Date'),
         required=True
     )
+    count_loan_payments_as_spending = forms.BooleanField(
+        required=False, label=_('Count all loan payments as spending'),
+        widget=forms.CheckboxInput(attrs={'class': 'form-check-input', 'role': 'switch'}),
+        help_text=_('Off: only the interest part of an EMI counts as spending, because the rest repays borrowed money and raises your net worth. '
+                    'On: the whole EMI, and loan prepayments and down payments, count as spending, so your savings are what is left after every loan payment.'))
+
+    # Left out of a post that does not carry it (an older page, a test): the choice then stays as it is.
+    dashboard_view = forms.ChoiceField(choices=UserProfile.DASHBOARD_VIEW_CHOICES, required=False, label=_('Dashboard'),
+                                       widget=forms.RadioSelect)
 
     class Meta:
         model = User
@@ -628,8 +819,13 @@ class ProfileUpdateForm(SearchableSelectFormMixin, forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields['auth_email'].initial = self.instance.email
         self.fields['daily_reminder'].initial = self.instance.profile.daily_reminder
+        self.fields['count_loan_payments_as_spending'].initial = self.instance.profile.count_loan_payments_as_spending
+        self.fields['dashboard_view'].initial = self.instance.profile.dashboard_view
         self.fields['salary_date'].initial = self.instance.profile.salary_date
         self.fields['auth_email'].widget.attrs.update({'class': 'form-control'})
+        # The page is made of cards with the Insights form among them, so these fields belong to the profile form by id.
+        for field in self.fields.values():
+            field.widget.attrs['form'] = 'profile-form'
 
         # Check if user has social account
         has_social = SocialAccount.objects.filter(user=self.instance).exists() if self.instance.pk else False
@@ -675,6 +871,13 @@ class ProfileUpdateForm(SearchableSelectFormMixin, forms.ModelForm):
             profile = user.profile
             profile.daily_reminder = self.cleaned_data['daily_reminder']
             profile.salary_date = int(self.cleaned_data['salary_date'])
+            profile.count_loan_payments_as_spending = self.cleaned_data['count_loan_payments_as_spending']
+            chosen = self.cleaned_data.get('dashboard_view')
+            if chosen:
+                if chosen == UserProfile.DETAILED_DASHBOARD and profile.dashboard_view != chosen:
+                    from . import prompts
+                    prompts.dismiss_simple_nudge(profile)          # switching to Detailed in Settings is their own choice: do not offer again
+                profile.dashboard_view = chosen
             profile.save()
         return user
 
@@ -734,13 +937,15 @@ class CustomSignupForm(forms.Form):
         profile.consent_version = 'v1.0'
         profile.save()
 
+        from finance_tracker.client_ip import client_ip
+
         from .models import ConsentEvent
         ConsentEvent.objects.create(
             user=user,
             action='GRANTED',
             purpose='Signup Data Collection',
             consent_version='v1.0',
-            ip_address=request.META.get('REMOTE_ADDR') if request else None,
+            ip_address=client_ip(request) if request else None,
             user_agent=request.META.get('HTTP_USER_AGENT', '') if request else ''
         )
 
@@ -777,7 +982,7 @@ class SavingsGoalForm(SearchableSelectFormMixin, forms.ModelForm):
         fields = ['name', 'target_amount', 'currency', 'target_date', 'icon', 'color']
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('e.g. Dream Vacation')}),
-            'target_amount': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+            'target_amount': PrimaryMoneyInput(attrs={'class': 'form-control', 'step': '0.01'}),
             'currency': forms.Select(attrs={'class': 'form-select'}),
             'target_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
             'icon': forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('e.g. ✈️')}),
@@ -838,14 +1043,14 @@ class GoalContributionForm(AccountRequiredMixin, SearchableSelectFormMixin, form
         fields = ['account', 'amount', 'date']
         widgets = {
             'account': forms.Select(attrs={'class': 'form-select searchable-select'}),
-            'amount': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'placeholder': _('Amount')}),
-            'date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+            'amount': MoneyInput(attrs={'class': 'form-control', 'step': '0.01', 'placeholder': _('Amount')}),
+            'date': DateChipInput(),
         }
     
     def __init__(self, *args, **kwargs):
         user = kwargs.pop('user', None)
         super().__init__(*args, **kwargs)
-        self.fields['date'].initial = date.today
+        self.fields['date'].initial = timezone.localdate
         if user:
             # Enforce Tier Limits for Accounts
             all_accounts = Account.objects.filter(user=user, is_active=True).order_by('created_at', 'id')
@@ -855,6 +1060,12 @@ class GoalContributionForm(AccountRequiredMixin, SearchableSelectFormMixin, form
                 self.fields['account'].queryset = all_accounts.filter(id__in=unlocked_ids)
             else:
                 self.fields['account'].queryset = all_accounts
+            if not self.instance.pk and not self.is_bound:
+                last = default_account(self.fields['account'].queryset,
+                                       GoalContribution.objects.filter(goal__user=user).order_by('-date', '-id'), 'account_id',
+                                       cash=False)
+                if last:
+                    self.fields['account'].initial = last
         
     def clean_amount(self):
         amount = self.cleaned_data.get('amount')
@@ -879,7 +1090,7 @@ class CategoryForm(SearchableSelectFormMixin, forms.ModelForm):
         fields = ['name', 'icon', 'limit']
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('Category Name')}),
-            'limit': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'placeholder': '0.00'}),
+            'limit': MoneyInput(attrs={'class': 'form-control', 'step': '0.01', 'placeholder': '0.00'}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -934,7 +1145,7 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
         max_digits=15,
         decimal_places=2,
         label=_('Deposit Principal'),
-        widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+        widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}),
     )
     deposit_rate = forms.DecimalField(
         required=False,
@@ -957,7 +1168,7 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
         ],
         required=False,
         label=_('Compounding Frequency'),
-        widget=forms.Select(attrs={'class': 'form-select'}),
+        widget=ChipSelect(),
     )
     deposit_maturity_date = forms.DateField(
         required=False,
@@ -981,7 +1192,7 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
         max_digits=15,
         decimal_places=2,
         label=_('RD Installment Amount'),
-        widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+        widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}),
     )
     rd_installment_day = forms.IntegerField(
         required=False,
@@ -995,13 +1206,21 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
         max_digits=15,
         decimal_places=2,
         label=_('Credit Limit'),
-        widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+        widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}),
     )
     credit_card_billing_day = forms.IntegerField(
         required=False,
         min_value=1,
         max_value=31,
         label=_('Credit Card Billing Day of Month (1-31)'),
+        widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '1', 'min': '1', 'max': '31'}),
+    )
+
+    credit_card_due_day = forms.IntegerField(
+        required=False,
+        min_value=1,
+        max_value=31,
+        label=_('Credit Card Payment Due Day of Month (1-31)'),
         widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '1', 'min': '1', 'max': '31'}),
     )
 
@@ -1024,7 +1243,7 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
         max_digits=15,
         decimal_places=2,
         label=_('Acquisition Cost / Purchase Price'),
-        widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+        widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}),
     )
     acquisition_date = forms.DateField(
         required=False,
@@ -1042,7 +1261,7 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
         max_digits=15,
         decimal_places=2,
         label=_('Premium Amount'),
-        widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+        widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}),
     )
     premium_frequency = forms.ChoiceField(
         choices=[
@@ -1066,7 +1285,7 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
         max_digits=15,
         decimal_places=2,
         label=_('Sum Assured (Display Only)'),
-        widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+        widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}),
     )
 
     premium_payment_account = forms.ModelChoiceField(
@@ -1096,10 +1315,10 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
     class Meta:
         model = Account
         fields = [
-            'name', 'account_type', 'balance', 'currency', 'is_pinned',
+            'name', 'account_type', 'balance', 'currency', 'is_pinned', 'include_in_available_cash',
             'linked_loan', 'linked_physical_asset',
-            'deposit_principal', 'deposit_rate', 'deposit_start_date', 'deposit_maturity_date', 'deposit_closed_date', 'deposit_compounding', 'show_accrued_balance', 'record_maturity_income',
-            'rd_installment_amount', 'rd_installment_day', 'credit_limit', 'credit_card_billing_day',
+            'deposit_principal', 'deposit_rate', 'deposit_start_date', 'deposit_maturity_date', 'deposit_closed_date', 'deposit_compounding', 'deposit_payout', 'show_accrued_balance', 'record_maturity_income',
+            'rd_installment_amount', 'rd_installment_day', 'credit_limit', 'credit_card_billing_day', 'credit_card_due_day',
             'create_new_asset', 'asset_name', 'acquisition_cost', 'acquisition_date',
             'policy_number', 'premium_amount', 'premium_frequency', 'policy_start_date', 'sum_assured',
             'premium_payment_account', 'create_historical_premiums', 'policy_type',
@@ -1107,15 +1326,25 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('Account Name (e.g. HDFC Bank)')}),
             'account_type': forms.Select(attrs={'class': 'form-select searchable-select'}),
-            'balance': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+            'balance': PrimaryMoneyInput(attrs={'class': 'form-control', 'step': '0.01', 'data-money-keep-col': ''}),
             'currency': forms.Select(attrs={'class': 'form-select'}),
             'is_pinned': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'include_in_available_cash': forms.CheckboxInput(attrs={'class': 'form-check-input', 'role': 'switch'}),
             'linked_physical_asset': forms.Select(attrs={'class': 'form-select'}),
             'show_accrued_balance': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'record_maturity_income': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-            'credit_limit': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+            'deposit_payout': ChipSelect(blank=True),
+            'credit_limit': MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}),
             'credit_card_billing_day': forms.NumberInput(attrs={'class': 'form-control', 'step': '1', 'min': '1', 'max': '31'}),
+            'credit_card_due_day': forms.NumberInput(attrs={'class': 'form-control', 'step': '1', 'min': '1', 'max': '31'}),
         }
+
+    @property
+    def available_cash_types_json(self):
+        import json
+
+        from .account_types import available_cash_codes
+        return json.dumps(sorted(available_cash_codes()))
 
     @property
     def fields_by_type_json(self):
@@ -1125,9 +1354,26 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
         mapping = {code: get_fields_for_account_type(code) for code in ACCOUNT_TYPE_META}
         return json.dumps(mapping)
 
+    def _hide_legacy_account_types(self):
+        """Offer the "(legacy)" types only to an account that already has one.
+
+        New accounts, and accounts already on a current type, see the current types alone. Only the dropdown
+        changes: the field still accepts the legacy codes, so an old open tab or app build that posts one
+        keeps working, and existing rows keep validating and saving.
+        """
+        from .account_types import ACCOUNT_TYPES
+        legacy_codes = {code for group, choices in ACCOUNT_TYPES if group == 'Legacy' for code, _label in choices}
+        current = self.instance.account_type if self.instance and self.instance.pk else None
+        if current in legacy_codes - {'CREDIT_CARD'}:
+            return
+        self.fields['account_type'].widget.choices = [entry for entry in ACCOUNT_TYPES if entry[0] != 'Legacy']
+
     def __init__(self, *args, **kwargs):
         self.user = kwargs.pop('user', None)
         super().__init__(*args, **kwargs)
+        self._hide_legacy_account_types()
+        self.fields['deposit_payout'].choices = [('', _('At maturity (added to the deposit)'))] + list(Account.PAYOUT_CHOICES)
+        self.fields['deposit_payout'].label = _('Interest paid')
         if self.user:
             self.fields['currency'].initial = self.user.profile.currency
             self.fields['linked_loan'].queryset = Loan.objects.filter(
@@ -1190,6 +1436,7 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
             or Transfer.objects.filter(Q(from_account=account) | Q(to_account=account)).exists()
             or GoalContribution.objects.filter(account=account).exists()
             or LoanRepayment.objects.filter(from_account=account).exists()
+            or LoanDisbursement.objects.filter(account=account).exists()
             or CapitalEvent.objects.filter(account=account).exists()
         )
 
@@ -1244,15 +1491,27 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
         # Validation for DEPOSIT strategy
         if strategy == STRATEGY.DEPOSIT:
             deposit_principal = cleaned_data.get('deposit_principal')
-            if deposit_principal is None and (not self.instance.pk or self.instance.account_type != account_type):
+            # A recurring deposit has no single starting amount: its installments are what it is made of.
+            if deposit_principal is None and account_type != 'RD' and (not self.instance.pk or self.instance.account_type != account_type):
                 self.add_error('deposit_principal', _('Deposit principal is required for deposit accounts.'))
-
-            if cleaned_data.get('deposit_rate') is None:
-                self.add_error('deposit_rate', _('Interest rate is required for deposit accounts.'))
+            if account_type == 'RD':
+                # ...so a figure left in the (now hidden) field would never be used: valuation reads the installments
+                cleaned_data['deposit_principal'] = None
 
             start_date = cleaned_data.get('deposit_start_date')
-            if not start_date:
-                self.add_error('deposit_start_date', _('Start date is required for deposit accounts.'))
+            if account_type == 'NPS':
+                # NPS returns follow the market, so a rate is only an optional assumption. Without one the account
+                # is worth what has been paid into it; with one, it needs the date to count from.
+                has_rate = cleaned_data.get('deposit_rate') is not None
+                if has_rate and not start_date:
+                    self.add_error('deposit_start_date', _('Enter the start date, or clear the rate.'))
+                elif start_date and not has_rate:
+                    self.add_error('deposit_rate', _('Enter the assumed rate, or clear the start date.'))
+            else:
+                if cleaned_data.get('deposit_rate') is None:
+                    self.add_error('deposit_rate', _('Interest rate is required for deposit accounts.'))
+                if not start_date:
+                    self.add_error('deposit_start_date', _('Start date is required for deposit accounts.'))
 
             maturity_date = cleaned_data.get('deposit_maturity_date')
             if start_date and maturity_date and maturity_date <= start_date:
@@ -1305,8 +1564,8 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
         # Null out stray/irrelevant fields not belonging to this account_type strategy
         strategy_fields = {
             'deposit_principal', 'deposit_rate', 'deposit_start_date',
-            'deposit_maturity_date', 'deposit_closed_date', 'deposit_compounding',
-            'rd_installment_amount', 'rd_installment_day', 'credit_limit', 'credit_card_billing_day',
+            'deposit_maturity_date', 'deposit_closed_date', 'deposit_compounding', 'deposit_payout',
+            'rd_installment_amount', 'rd_installment_day', 'credit_limit', 'credit_card_billing_day', 'credit_card_due_day',
             'linked_loan', 'linked_physical_asset',
             'create_new_asset', 'asset_name', 'acquisition_cost', 'acquisition_date',
             'policy_number', 'premium_amount', 'premium_frequency', 'policy_start_date', 'sum_assured',
@@ -1488,6 +1747,12 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
                             rt.save(update_fields=['is_active'])
 
                 account.save()
+                if account.pk and account.is_deposit_type:
+                    # A deposit that pays its interest out has a schedule that follows its closing and maturity dates
+                    RecurringService.sync_deposit_payouts(
+                        account, payout_changed='deposit_payout' in self.changed_data,
+                        previous={'principal': self.initial.get('deposit_principal'), 'rate': self.initial.get('deposit_rate'),
+                                  'payout': self.initial.get('deposit_payout')})
                 if self.cleaned_data.get('record_maturity_income'):
                     self._record_maturity_income(account)
         return account
@@ -1510,10 +1775,10 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
             return
         maturity_or_closed_date = account.deposit_closed_date or account.deposit_maturity_date
         # Do not create Income entry immediately if the deposit matures in the future
-        if maturity_or_closed_date and maturity_or_closed_date > date.today():
+        if maturity_or_closed_date and maturity_or_closed_date > timezone.localdate():
             return
 
-        today_val = maturity_or_closed_date or date.today()
+        today_val = maturity_or_closed_date or timezone.localdate()
         current_val = get_current(account, today=today_val)
         baseline_val = get_baseline(account, today=today_val) or Decimal('0.00')
         interest_earned = (current_val - baseline_val).quantize(Decimal('0.01'))
@@ -1533,12 +1798,23 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
                 )
 
 class TransferForm(SearchableSelectFormMixin, forms.ModelForm):
+    # Moving money to the same account is an error, so "To" is never filled in just because it is the only account
+    keep_empty_fields = ('to_account',)
+
+    @cached_property
+    def has_two_accounts(self):
+        """Whether there are enough accounts to move money between. Counted once per form, and not at all when
+        editing, so the page does not repeat the same COUNT query for each place it asks."""
+        return bool(self.instance.pk) or self.fields['from_account'].queryset.count() >= 2
+
     class Meta:
         model = Transfer
         fields = ['date', 'amount', 'from_account', 'to_account', 'description', 'client_dedup_key']
         widgets = {
-            'date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
-            'amount': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+            'date': DateChipInput(),
+            # (a transfer is in the currency of its From account, so the currency segment follows that account)
+            'amount': PrimaryMoneyInput(attrs={'class': 'form-control', 'step': '0.01',
+                                               'data-money-currency-from': '#id_from_account'}),
             'from_account': forms.Select(attrs={'class': 'form-select searchable-select'}),
             'to_account': forms.Select(attrs={'class': 'form-select searchable-select'}),
             'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),
@@ -1556,7 +1832,7 @@ class TransferForm(SearchableSelectFormMixin, forms.ModelForm):
 
         if not self.is_bound and not self.instance.pk:
             self.fields['client_dedup_key'].initial = str(uuid.uuid4())
-        self.fields['date'].initial = date.today
+        self.fields['date'].initial = timezone.localdate
         if user:
             # Enforce Tier Limits for Accounts
             all_accounts = Account.objects.filter(user=user, is_active=True).order_by('created_at', 'id')
@@ -1569,6 +1845,26 @@ class TransferForm(SearchableSelectFormMixin, forms.ModelForm):
 
             self.fields['from_account'].queryset = accounts_qs
             self.fields['to_account'].queryset = accounts_qs
+            if not self.instance.pk:
+                # Start from the last move: same From and To, when both can still be picked
+                last = Transfer.objects.filter(user=user).order_by('-date', '-id').first()
+                if last:
+                    ids = set(accounts_qs.filter(pk__in=[last.from_account_id, last.to_account_id]).values_list('pk', flat=True))
+                    if last.from_account_id in ids and last.to_account_id in ids:
+                        self.fields['from_account'].initial = last.from_account_id
+                        self.fields['to_account'].initial = last.to_account_id
+                if not self.fields['from_account'].initial and not self.is_bound:
+                    # No earlier move, or its accounts cannot be picked any more (closed, or beyond the plan): pay from the
+                    # account they use most
+                    busiest = most_used_account(accounts_qs)
+                    if busiest:
+                        self.fields['from_account'].initial = busiest.pk
+            # {account id: currency}, for the currency segment next to the amount
+            self.fields['from_account'].widget.attrs['data-currencies'] = json.dumps(
+                {str(pk): cur for pk, cur in accounts_qs.values_list('pk', 'currency')})
+            # [ids of the investment and deposit accounts], so the page can say what a move does to "Invested"
+            self.fields['from_account'].widget.attrs['data-investment-ids'] = json.dumps(
+                [pk for pk, kind in accounts_qs.values_list('pk', 'account_type') if is_investment_type(kind)])
 
     def clean(self):
         cleaned_data = super().clean()
@@ -1613,8 +1909,8 @@ class LoanForm(SearchableSelectFormMixin, forms.ModelForm):
         fields = ['name', 'loan_type', 'initial_principal', 'duration_months', 'start_date', 'currency']
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('e.g. Home Loan')}),
-            'loan_type': forms.Select(attrs={'class': 'form-select'}),
-            'initial_principal': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+            'loan_type': ChipSelect(icons=LOAN_TYPE_ICONS),
+            'initial_principal': PrimaryMoneyInput(attrs={'class': 'form-control', 'step': '0.01'}),
             'duration_months': forms.NumberInput(attrs={'class': 'form-control'}),
             'start_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
             'currency': forms.Select(attrs={'class': 'form-select'}),
@@ -1624,6 +1920,75 @@ class LoanForm(SearchableSelectFormMixin, forms.ModelForm):
         max_digits=5, decimal_places=2, label=_('Initial Interest Rate (%)'),
         widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'})
     )
+
+    # Only when adding a loan (editing one never moves money): where the lender's money arrived
+    record_received = forms.BooleanField(
+        required=False, initial=True, label=_('Add the loan amount to an account'),
+        widget=forms.CheckboxInput(attrs={'class': 'form-check-input', 'role': 'switch'}),
+        help_text=_('Turn on if the lender paid the money into one of your accounts. It is added to that balance, not counted as income. Turn it off for a loan you took a while ago, if you have already recorded the money.'))
+    received_account = forms.ModelChoiceField(
+        required=False, queryset=Account.objects.none(), label=_('Received in account'),
+        widget=forms.Select(attrs={'class': 'form-select searchable-select'}))
+
+    # Only when adding a loan: is the money paid out all at once, or in stages (with interest-only payments meanwhile)?
+    payout = forms.ChoiceField(
+        required=False, initial='ALL', label=_('How is the money paid out?'),
+        choices=[('ALL', _('All at once')), ('STAGES', _('In stages'))], widget=ChipSelect({'id': 'id_payout'}))
+    first_payout_amount = forms.DecimalField(
+        required=False, min_value=Decimal('0.01'), max_digits=15, decimal_places=2, label=_('Amount paid out so far'),
+        widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}),
+        help_text=_('Record the later payouts from the loan page as they arrive. Each is added to that account, not counted as income.'))
+    pre_emi_auto = forms.BooleanField(
+        required=False, initial=True, label=_('Post the interest every month'),
+        widget=forms.CheckboxInput(attrs={'class': 'form-check-input', 'role': 'switch'}),
+        help_text=_('Until the full EMI starts, each month\'s interest is added by itself, worked out from the days each amount was out. You can change any month to the bank\'s figure.'))
+    emi_start_date = forms.DateField(required=False, label=_('Full EMI starts on'), widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}))
+    pre_emi_day = forms.IntegerField(required=False, min_value=1, max_value=31, initial=5, label=_('Interest day of the month'),
+                                     widget=forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'max': 31}))
+    pre_emi_account = forms.ModelChoiceField(
+        required=False, queryset=Account.objects.none(), label=_('Pay interest from'),
+        widget=forms.Select(attrs={'class': 'form-select searchable-select'}))
+
+    def clean(self):
+        cleaned = super().clean()
+        staged = cleaned.get('payout') == 'STAGES' and 'payout' in self.fields
+        if 'record_received' in self.fields and (cleaned.get('record_received') or staged) and not cleaned.get('received_account'):
+            self.add_error('received_account', _('Select the account the loan amount was paid into.'))
+        if staged:
+            principal, start = cleaned.get('initial_principal'), cleaned.get('start_date')
+            paid = cleaned.get('first_payout_amount')
+            if not paid:
+                self.add_error('first_payout_amount', _('Enter the amount paid out so far.'))
+            elif principal is not None and paid > principal:
+                self.add_error('first_payout_amount', _('The amount paid out cannot be more than the loan amount.'))
+            if not cleaned.get('emi_start_date'):
+                self.add_error('emi_start_date', _('Enter the date the full EMI starts.'))
+            elif start and cleaned['emi_start_date'] <= start:
+                self.add_error('emi_start_date', _('The full EMI must start after the loan starts.'))
+            if not cleaned.get('pre_emi_day'):
+                self.add_error('pre_emi_day', _('Enter the day of the month the bank takes the interest.'))
+            if cleaned.get('pre_emi_auto') and not cleaned.get('pre_emi_account'):
+                self.add_error('pre_emi_account', _('Select the account the interest is paid from.'))
+        return cleaned
+
+    @property
+    def staged(self):
+        return bool(self.is_bound and self.cleaned_data.get('payout') == 'STAGES')
+
+    def payout_amount(self):
+        """What arrived in the account when the loan was added: the first stage, or the whole loan."""
+        return self.cleaned_data.get('first_payout_amount') if self.staged else self.instance.initial_principal
+
+    def save(self, commit=True):
+        loan = super().save(commit=False)
+        if self.staged:
+            loan.pre_emi_enabled = True
+            loan.emi_start_date = self.cleaned_data['emi_start_date']
+            loan.pre_emi_day = self.cleaned_data['pre_emi_day']
+            loan.pre_emi_account = self.cleaned_data.get('pre_emi_account') if self.cleaned_data.get('pre_emi_auto') else None
+        if commit:
+            loan.save()
+        return loan
 
     def clean_initial_principal(self):
         value = self.cleaned_data.get('initial_principal')
@@ -1646,23 +2011,87 @@ class LoanForm(SearchableSelectFormMixin, forms.ModelForm):
     def __init__(self, *args, **kwargs):
         user = kwargs.pop('user', None)
         super().__init__(*args, **kwargs)
-        self.fields['start_date'].initial = date.today
+        self.fields['start_date'].initial = timezone.localdate
         if user:
             self.fields['currency'].initial = user.profile.currency
         
+        if not self.instance.pk and user:
+            from .account_types import liability_codes
+            accounts = Account.objects.filter(user=user, is_active=True).exclude(account_type__in=liability_codes()).order_by('name')
+            self.fields['received_account'].queryset = accounts
+            self.fields['pre_emi_account'].queryset = accounts
+            if not self.is_bound:
+                from .form_defaults import CASH_AND_BANK_TYPES
+                start = (default_account(accounts, LoanDisbursement.objects.filter(loan__user=user).order_by('-date', '-id'), 'account_id')
+                         or accounts.filter(account_type__in=CASH_AND_BANK_TYPES).first() or accounts.first())
+                self.fields['received_account'].initial = start
+                self.fields['pre_emi_account'].initial = start
+                if start is None:                       # (no account to put it in yet: the switch starts off)
+                    self.fields['record_received'].initial = False
+        elif self.instance.pk or not user:
+            for name in ('record_received', 'received_account', 'payout', 'first_payout_amount', 'pre_emi_auto', 'emi_start_date',
+                         'pre_emi_day', 'pre_emi_account'):
+                del self.fields[name]
+
         if self.instance.pk:
+            self.fields['initial_principal'].help_text = _('The amount first borrowed. To borrow more on this loan, use Top up on the loan page instead.')
             latest_rate = self.instance.interest_rates.order_by('-effective_date').first()
             if latest_rate:
                 self.fields['interest_rate'].initial = latest_rate.interest_rate
+            self._lock_what_records_depend_on()
+
+    def _lock_what_records_depend_on(self):
+        """Once a loan has records, the currency and start date they were made in stay as they are, and so does the
+        amount when money has been paid out or topped up; once the rate has changed, the rate is changed from the loan
+        page (editing it here would only touch the first one)."""
+        loan = self.instance
+        has_money = (loan.repayments.exists() or loan.disbursements.filter(is_deleted=False).exists()
+                     or loan.topups.exists() or CapitalEvent.objects.filter(linked_loan=loan).exists())
+        locked = []
+        if has_money:
+            locked += ['currency', 'start_date']
+        if loan.disbursements.filter(is_deleted=False).exists() or loan.topups.exists():
+            locked.append('initial_principal')
+        for name in locked:
+            self.fields[name].disabled = True
+        if has_money:
+            self.fields['currency'].help_text = _('Fixed once the loan has repayments or payouts.')
+        if loan.interest_rates.count() > 1:
+            self.fields['interest_rate'].disabled = True
+            self.fields['interest_rate'].help_text = _('The rate has changed over the loan. Change it with Update Interest Rate on the loan page.')
 
 class LoanInterestRateForm(SearchableSelectFormMixin, forms.ModelForm):
     class Meta:
         model = LoanInterestRate
-        fields = ['interest_rate', 'effective_date']
+        fields = ['interest_rate', 'effective_date', 'new_emi']
         widgets = {
             'interest_rate': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
             'effective_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+            'new_emi': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0.01', 'placeholder': _('EMI you agreed with the bank')}),
         }
+
+    # What stays as it is when the rate changes: the EMI (the loan runs longer or shorter, as a bank does it), the term, or
+    # neither: the person gives the EMI they have agreed with the bank and the loan's end follows from it
+    keep = forms.ChoiceField(required=False, initial='emi', widget=forms.RadioSelect(attrs={'class': 'form-check-input'}),
+                             choices=[('emi', _('Keep my EMI')), ('term', _('Keep the end date')), ('set', _('Set my own EMI'))])
+
+    def clean_keep(self):
+        return self.cleaned_data.get('keep') or 'emi'
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get('keep') == 'set':
+            if not cleaned.get('new_emi'):
+                self.add_error('new_emi', _('Enter the EMI you have agreed with the bank.'))
+        else:
+            cleaned['new_emi'] = None
+        return cleaned
+
+    def clean_new_emi(self):
+        value = self.cleaned_data.get('new_emi')
+        if value is not None and value <= 0:
+            raise forms.ValidationError(_('The EMI must be more than zero.'))
+        return value
 
     def clean_interest_rate(self):
         value = self.cleaned_data.get('interest_rate')
@@ -1672,7 +2101,184 @@ class LoanInterestRateForm(SearchableSelectFormMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['effective_date'].initial = date.today
+        self.fields['effective_date'].initial = timezone.localdate
+        self.fields['new_emi'].required = False
+
+class LoanPreEmiSetupForm(forms.Form):
+    """Turn on pre-EMI interest for a loan that already exists (the lender pays it out in stages), from the loan's page."""
+    emi_start_date = forms.DateField(label=_('Full EMI starts on'), widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}))
+    pre_emi_day = forms.IntegerField(min_value=1, max_value=31, initial=5, label=_('Interest day of the month'),
+                                     widget=forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'max': 31}))
+    pre_emi_auto = forms.BooleanField(required=False, initial=True, label=_('Post the interest every month'),
+                                      widget=forms.CheckboxInput(attrs={'class': 'form-check-input', 'role': 'switch'}))
+    pre_emi_account = forms.ModelChoiceField(required=False, queryset=Account.objects.none(), label=_('Pay interest from'),
+                                             widget=forms.Select(attrs={'class': 'form-select searchable-select'}))
+    tenure_from = forms.ChoiceField(choices=Loan.TENURE_FROM_CHOICES, required=False, initial='EMI', label=_('Tenure counts from'),
+                                    widget=forms.Select(attrs={'class': 'form-select'}),
+                                    help_text=_('Most banks count the tenure from the first full EMI, so 180 months means 180 EMIs. Choose the loan start date if your sanction letter counts it from there.'))
+
+    def __init__(self, *args, user=None, loan=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.loan = loan
+        if user:
+            from .account_types import liability_codes
+            accounts = Account.objects.filter(user=user, is_active=True).exclude(account_type__in=liability_codes()).order_by('name')
+            self.fields['pre_emi_account'].queryset = accounts
+            if not self.is_bound:
+                last = loan.disbursements.filter(is_deleted=False, account__isnull=False).order_by('-date', '-id').first() if loan else None
+                self.fields['pre_emi_account'].initial = (loan.pre_emi_account if loan and loan.pre_emi_account_id else None) or (last.account if last else None) \
+                    or accounts.first()
+                if loan and loan.emi_start_date:
+                    self.fields['emi_start_date'].initial = loan.emi_start_date
+                if loan and loan.pre_emi_day:
+                    self.fields['pre_emi_day'].initial = loan.pre_emi_day
+                if loan:
+                    self.fields['tenure_from'].initial = loan.tenure_from
+
+    def clean(self):
+        cleaned = super().clean()
+        start = cleaned.get('emi_start_date')
+        if start and self.loan and start <= self.loan.start_date:
+            self.add_error('emi_start_date', _('The full EMI must start after the loan starts.'))
+        if cleaned.get('pre_emi_auto') and not cleaned.get('pre_emi_account'):
+            self.add_error('pre_emi_account', _('Select the account the interest is paid from.'))
+        return cleaned
+
+
+class LoanPreEmiRecordForm(forms.Form):
+    """One month's pre-EMI interest at the bank's figure: records a month that has not been posted, or corrects one that has."""
+    period_end = forms.DateField(widget=forms.HiddenInput())
+    amount = forms.DecimalField(min_value=Decimal('0.01'), max_digits=15, decimal_places=2, label=_('Interest charged'),
+                                widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}))
+    account = forms.ModelChoiceField(queryset=Account.objects.none(), label=_('Paid from'),
+                                     widget=forms.Select(attrs={'class': 'form-select searchable-select'}))
+    paid_on = forms.DateField(label=_('Date paid'), widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}))
+
+    def __init__(self, *args, user=None, loan=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.loan = loan
+        if user:
+            from .account_types import liability_codes
+            accounts = Account.objects.filter(user=user, is_active=True).exclude(account_type__in=liability_codes()).order_by('name')
+            self.fields['account'].queryset = accounts
+            if not self.is_bound and loan and loan.pre_emi_account_id:
+                self.fields['account'].initial = loan.pre_emi_account
+        if not self.is_bound:
+            self.fields['paid_on'].initial = timezone.localdate
+
+    def clean_period_end(self):
+        value = self.cleaned_data['period_end']
+        from .pre_emi import PreEmiService
+        if self.loan and value not in {p.end for p in PreEmiService.periods(self.loan)}:
+            raise forms.ValidationError(_('That is not one of this loan\'s pre-EMI months.'))
+        return value
+
+
+class LoanDisbursementForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.ModelForm):
+    """Record that the lender's money (the loan amount, or a top-up) arrived in one of the person's accounts."""
+    required_account_fields = ('account',)
+
+    class Meta:
+        model = LoanDisbursement
+        fields = ['account', 'amount', 'date', 'note']
+        widgets = {
+            'account': forms.Select(attrs={'class': 'form-select searchable-select'}),
+            'amount': MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}),
+            'date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+            'note': forms.TextInput(attrs={'class': 'form-control', 'maxlength': 120}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        user = kwargs.pop('user', None)
+        loan = kwargs.pop('loan', None)
+        super().__init__(*args, **kwargs)
+        self.loan = loan
+        if loan:
+            self.instance.loan = loan
+        self.fields['date'].input_formats = ['%Y-%m-%d', '%d/%m/%Y', '%d-%m-%Y', '%m/%d/%Y', '%d/%m/%y', '%d-%m-%y']
+        if user:
+            from .account_types import liability_codes
+            accounts = Account.objects.filter(user=user, is_active=True).exclude(account_type__in=liability_codes()).order_by('name')
+            self.fields['account'].queryset = accounts
+            if not self.is_bound:
+                self.fields['account'].initial = default_account(accounts, LoanDisbursement.objects.filter(loan__user=user).order_by('-date', '-id'), 'account_id')
+        if loan and not self.is_bound:
+            received = loan.disbursements.filter(is_deleted=False).aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
+            left = Decimal(str(loan.initial_principal)) - received
+            self.fields['amount'].initial = left if left > 0 else None
+            self.fields['date'].initial = loan.start_date
+        elif not self.is_bound:
+            self.fields['date'].initial = timezone.localdate
+
+    def clean_date(self):
+        value = self.cleaned_data.get('date')
+        if value and value > timezone.localdate() + timedelta(days=1):
+            raise forms.ValidationError(_('The date received cannot be in the future.'))
+        return value
+
+
+class LoanTopUpForm(SearchableSelectFormMixin, forms.Form):
+    """More borrowed on an existing loan. It adds to the loan's principal from its date; it may also add months to the
+    term, start a new interest rate that day, and put the money into one of the person's accounts."""
+    date = forms.DateField(label=_('Date'), widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}))
+    amount = forms.DecimalField(label=_('Amount added'), min_value=Decimal('0.01'), max_digits=15, decimal_places=2,
+                                widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}))
+    extra_months = forms.IntegerField(label=_('Months added to the term'), required=False, min_value=0, initial=0,
+                                      widget=forms.NumberInput(attrs={'class': 'form-control', 'min': 0}))
+    new_rate = forms.DecimalField(label=_('New interest rate (%)'), required=False, min_value=Decimal('0'), max_value=Decimal('100'),
+                                  max_digits=5, decimal_places=2,
+                                  widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}))
+    received_account = forms.ModelChoiceField(label=_('Received in account'), required=False, queryset=Account.objects.none(),
+                                              empty_label=_("Don't add it to an account"),
+                                              widget=forms.Select(attrs={'class': 'form-select searchable-select'}))
+    note = forms.CharField(label=_('Note'), required=False, max_length=120,
+                           widget=forms.TextInput(attrs={'class': 'form-control', 'maxlength': 120}))
+
+    def __init__(self, *args, user=None, loan=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.loan = loan
+        self.fields['date'].input_formats = ['%Y-%m-%d', '%d/%m/%Y', '%d-%m-%Y', '%m/%d/%Y', '%d/%m/%y', '%d-%m-%y']
+        if user:
+            from .account_types import liability_codes
+            accounts = Account.objects.filter(user=user, is_active=True).exclude(account_type__in=liability_codes()).order_by('name')
+            self.fields['received_account'].queryset = accounts
+            if not self.is_bound:
+                self.fields['received_account'].initial = default_account(accounts, LoanDisbursement.objects.filter(loan__user=user).order_by('-date', '-id'), 'account_id')
+        if not self.is_bound:
+            self.fields['date'].initial = timezone.localdate
+
+    def clean_date(self):
+        value = self.cleaned_data.get('date')
+        if value and value > timezone.localdate() + timedelta(days=1):
+            raise forms.ValidationError(_('A top-up cannot be dated in the future.'))
+        if value and self.loan and value < self.loan.start_date:
+            raise forms.ValidationError(_('A top-up cannot be dated before the loan started.'))
+        return value
+
+    def clean(self):
+        cleaned = super().clean()
+        extra = cleaned.get('extra_months') or 0
+        if self.loan and extra and self.loan.total_duration_months + extra > 600:
+            self.add_error('extra_months', _('The whole term cannot be more than 600 months.'))
+        return cleaned
+
+    def save(self):
+        """Record the top-up and whatever goes with it, all or nothing. Returns the LoanTopUp."""
+        from django.db import transaction
+        data = self.cleaned_data
+        with transaction.atomic():
+            received = None
+            if data.get('received_account'):
+                received = LoanDisbursement.objects.create(
+                    loan=self.loan, account=data['received_account'], amount=data['amount'], date=data['date'],
+                    note=str(_('Top-up')))
+            topup = LoanTopUp.objects.create(
+                loan=self.loan, date=data['date'], amount=data['amount'], extra_months=data.get('extra_months') or 0,
+                note=data.get('note') or '', disbursement=received)
+            if data.get('new_rate') is not None:
+                LoanInterestRate.objects.create(loan=self.loan, interest_rate=data['new_rate'], effective_date=data['date'], topup=topup)
+        return topup
+
 
 class LoanRepaymentForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.ModelForm):
     required_account_fields = ('from_account',)
@@ -1682,7 +2288,7 @@ class LoanRepaymentForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.M
         widget=forms.CheckboxInput(attrs={'class': 'form-check-input', 'role': 'switch'})
     )
     recurring_frequency = forms.ChoiceField(
-        choices=RecurringTransaction.FREQUENCY_CHOICES,
+        choices=[('MONTHLY', _('Monthly'))],   # (an EMI is a monthly amount)
         required=False,
         initial='MONTHLY',
         label=_("Frequency"),
@@ -1694,9 +2300,9 @@ class LoanRepaymentForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.M
         fields = ['from_account', 'amount', 'principal_portion', 'interest_portion', 'date']
         widgets = {
             'from_account': forms.Select(attrs={'class': 'form-select searchable-select'}),
-            'amount': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'onchange': 'recalculatePortions()'}),
-            'principal_portion': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
-            'interest_portion': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+            'amount': MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}),
+            'principal_portion': MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}),
+            'interest_portion': MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}),
             'date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
         }
 
@@ -1707,7 +2313,7 @@ class LoanRepaymentForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.M
         self.loan = loan
         if loan:
             self.instance.loan = loan
-        self.fields['date'].initial = date.today
+        self.fields['date'].initial = timezone.localdate
         self.fields['date'].input_formats = ['%Y-%m-%d', '%d/%m/%Y', '%d-%m-%Y', '%m/%d/%Y', '%d/%m/%y', '%d-%m-%y']
         
         if user:
@@ -1720,10 +2326,10 @@ class LoanRepaymentForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.M
             else:
                 self.fields['from_account'].queryset = all_accounts
 
-            # Default to the first account (likely 'Cash')
-            default_account = self.fields['from_account'].queryset.filter(name='Cash').first()
-            if default_account:
-                self.fields['from_account'].initial = default_account
+            if not self.instance.pk:
+                default_account = default_payer_account(self.fields['from_account'].queryset, loan, user)
+                if default_account:
+                    self.fields['from_account'].initial = default_account
         
         if loan:
             # Pre-calculate a suggested split, but the amount can be changed freely.
@@ -1750,12 +2356,11 @@ class LoanRepaymentForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.M
         annual_rate = float(LoanService.current_rate(loan))
 
         # EMI suggestion is useful for the initial preview only.
-        today = date.today()
-        months_passed = max(0, (today.year - loan.start_date.year) * 12 + today.month - loan.start_date.month)
-        remaining_months = max(1, loan.duration_months - months_passed)
+        basis = LoanService.emi_basis(loan)
+        remaining_months = max(1, basis['months'])
 
-        suggested_amount = LoanService.calculate_emi(summary['remaining_principal'], annual_rate, remaining_months)
-        estimated_interest = float(LoanService.period_interest(summary['remaining_principal'], annual_rate, 'MONTHLY'))
+        suggested_amount = LoanService.calculate_emi(float(basis['principal']), annual_rate, remaining_months)
+        estimated_interest = float(LoanService.period_interest(basis['principal'], annual_rate, 'MONTHLY'))
 
         if use_initial_preview:
             return {
@@ -1840,15 +2445,16 @@ class CapitalEventForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.Mo
         model = CapitalEvent
         fields = [
             'date', 'amount', 'currency', 'account', 'subtype', 'category',
-            'linked_loan', 'note',
+            'linked_loan', 'prepay_effect', 'note',
             'exclude_from_averages', 'exclude_from_budget', 'include_in_net_worth',
         ]
         widgets = {
-            'date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
-            'amount': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0.01'}),
+            'prepay_effect': forms.RadioSelect(attrs={'class': 'form-check-input'}),
+            'date': DateChipInput(),
+            'amount': PrimaryMoneyInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0.01'}),
             'currency': forms.Select(attrs={'class': 'form-select'}),
             'account': forms.Select(attrs={'class': 'form-select'}),
-            'subtype': forms.Select(attrs={'class': 'form-select', 'id': 'id_subtype'}),
+            'subtype': ChipSelect({'id': 'id_subtype'}, primary=('large_purchase', 'loan_down_payment', 'loan_prepayment', 'medical_lump_sum', 'gift_given')),
             'category': forms.Select(attrs={'class': 'form-select', 'id': 'id_category'}),
             'linked_loan': forms.Select(attrs={'class': 'form-select', 'id': 'id_linked_loan'}),
             'note': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
@@ -1860,7 +2466,7 @@ class CapitalEventForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.Mo
     def __init__(self, *args, **kwargs):
         user = kwargs.pop('user', None)
         super().__init__(*args, **kwargs)
-        self.fields['date'].initial = date.today
+        self.fields['date'].initial = timezone.localdate
         # Optional category: one of the user's own categories (the ones used in budgets and reports)
         names = []
         if user:
@@ -1875,7 +2481,7 @@ class CapitalEventForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.Mo
             # Shown as muted placeholder text (and cleared with the x), never as a row in the list
             widget=forms.Select(attrs={'class': 'form-select', 'id': 'id_category',
                                        'data-placeholder': str(_('Select a category'))}),
-            help_text=_('Optional. Without one, it is reported under its event type.'),
+            help_text=_('Optional. Without one, it is reported under its purchase type.'),
         )
         if user:
             self.fields['currency'].initial = user.profile.currency
@@ -1888,9 +2494,29 @@ class CapitalEventForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.Mo
                     unlocked_ids.append(self.instance.account_id)
                 all_accounts = all_accounts.filter(id__in=unlocked_ids)
             self.fields['account'].queryset = all_accounts.order_by('name')
+            if not self.instance.pk and not self.is_bound:
+                last = last_used_account(
+                    self.fields['account'].queryset, CapitalEvent.objects.filter(user=user).order_by('-date', '-id'), 'account_id',
+                ) or default_account(
+                    self.fields['account'].queryset, Expense.objects.filter(user=user, is_deleted=False).order_by('-date', '-id'), 'account_id',
+                    cash=False,
+                )
+                if last:
+                    self.fields['account'].initial = last
             self.fields['linked_loan'].queryset = Loan.objects.filter(user=user, is_active=True).order_by('name')
             self.fields['linked_loan'].required = False
             self.fields['linked_loan'].empty_label = _('— No linked loan —')
+        self.fields['prepay_effect'].required = False
+        self.fields['prepay_effect'].choices = CapitalEvent.PREPAY_EFFECT_CHOICES        # (no blank choice: a new prepayment starts on the usual one)
+        if not self.is_bound and not (self.instance and self.instance.pk):
+            self.fields['prepay_effect'].initial = 'term'
+
+    def clean(self):
+        cleaned = super().clean()
+        # What a prepayment does to the loan only means something for a prepayment of a loan
+        if cleaned.get('subtype') != 'loan_prepayment' or not cleaned.get('linked_loan'):
+            cleaned['prepay_effect'] = ''
+        return cleaned
 
     def clean_amount(self):
         amount = self.cleaned_data.get('amount')
@@ -1903,7 +2529,7 @@ class CapitalEventForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.Mo
         # A capital event is a payment that has happened: it moves the account balance right away.
         # One day of slack so users ahead of the server's timezone can still log "today".
         if value and value > timezone.localdate() + timedelta(days=1):
-            raise forms.ValidationError(_('Capital event date cannot be in the future.'))
+            raise forms.ValidationError(_('Big purchase date cannot be in the future.'))
         return value
 
 
@@ -1915,7 +2541,7 @@ class HoldingForm(forms.ModelForm):
             'instrument_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. HDFC Top 100 Fund'}),
             'instrument_type': forms.Select(attrs={'class': 'form-select'}),
             'units': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.000001', 'placeholder': '0.00'}),
-            'avg_cost': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'placeholder': '0.00'}),
+            'avg_cost': PrimaryMoneyInput(attrs={'class': 'form-control', 'step': '0.01', 'placeholder': '0.00'}),
             'currency': forms.Select(attrs={'class': 'form-select'}),
             'scheme_code': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. 101234'}),
             'isin': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Optional ISIN'}),
@@ -1954,7 +2580,7 @@ class AccountReconcileForm(forms.Form):
         label=_('Balance on the statement'),
         max_digits=15,
         decimal_places=2,
-        widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+        widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}),
         help_text=_('Enter it the way this app shows the account: money you owe on a credit card is negative.'),
     )
     note = forms.CharField(

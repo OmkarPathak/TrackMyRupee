@@ -1,3 +1,7 @@
+---
+description: "Set up a new job's salary, your rent and an insurance policy in TrackMyRupee, with the recurring entries behind each, using guided setups."
+---
+
 # Income and Bills Flows
 
 Three Flows cover the money that comes in and the bills that go out on a schedule: **I started a new job**, **I pay rent**, and **I bought insurance**.
@@ -110,7 +114,7 @@ Use it when you have a bill with a regular amount and a regular date. It takes a
 
 | Field | What to enter |
 |---|---|
-| **Frequency** | Daily, Weekly, Bi-Weekly, Monthly, Quarterly, Semi-Annually, or Yearly. |
+| **Frequency** | Daily, Weekly, Bi-Weekly, Monthly, Bi-Monthly (every 2 months), Quarterly, Semi-Annually, or Yearly. |
 | **Start date** | The date of the first (or next) payment. |
 | **Create historical entries** | Turn on if the start date is in the past and you want earlier payments added. |
 
@@ -207,7 +211,7 @@ The Review screen leads with your premium in the frequency you chose, for exampl
 ---
 
 ## Related Links
-- [TMR Flows overview](index.md)
+- [Guided Setup overview](index.md)
 - [Getting Started](../01-getting-started/index.md)
 - [Recurring and Subscriptions](../05-transactions-recurring/index.md)
 - [Budgets](../07-budgets/index.md)

@@ -6,18 +6,19 @@ reading and no external AI, and the page must not suggest otherwise.
 from django.utils.translation import gettext as _
 
 
-# Decorative emoji per category and per card, in card order. Not translated: they are symbols, not text.
+# Decorative icon per category and per card, in card order: names of the symbols in templates/partials/features_icons.html.
 ICONS = {
-    'tracking': ('💬', ['💬', '🧠', '🔁', '📅', '🔎', '📤']),
-    'accounts': ('🏦', ['🇮🇳', '💰', '📈', '💳', '✅', '🛡️']),
-    'investments': ('📊', ['🗂️', '🔄', '🔗', '⏰', '🧩', '💸']),
-    'planning': ('🗓️', ['🔁', '🎚️', '🏁', '🏠', '🎉']),
-    'flows': ('🧭', ['🪄', '🗺️', '🛟']),
-    'noticing': ('✨', ['👀', '🔢', '🌿', '🗓️', '🎛️', '🧭', '🔒']),
-    'insights': ('💡', ['📊', '✅', '📉', '🎁']),
-    'alerts': ('🔔', ['⏰', '🌙']),
-    'trust': ('🔒', ['🙈', '⚖️', '🗑️', '🔓']),
-    'everywhere': ('🌏', ['🗣️', '📲', '💱', '🌗', '🎬']),
+    'tracking': ('chat', ['chat', 'sparkle', 'repeat', 'calendar', 'search', 'upload']),
+    'accounts': ('bank', ['rupee', 'wallet', 'trend-up', 'card', 'check', 'shield']),
+    'investments': ('bars', ['layers', 'swap', 'link', 'clock', 'blocks', 'coins']),
+    'planning': ('calendar', ['repeat', 'sliders', 'flag', 'home', 'gift']),
+    'flows': ('compass', ['wand', 'map', 'lifebuoy']),
+    'family': ('people', ['people', 'layers', 'key', 'eye', 'lifebuoy', 'leaf', 'receipt']),
+    'noticing': ('sparkle', ['eye', 'hash', 'leaf', 'calendar', 'sliders', 'compass', 'lock']),
+    'insights': ('bulb', ['bars', 'check', 'trend-down', 'gift']),
+    'alerts': ('bell', ['clock', 'moon']),
+    'trust': ('lock', ['eye-off', 'scales', 'trash', 'unlock']),
+    'everywhere': ('globe', ['language', 'phone', 'currency', 'theme', 'play']),
 }
 
 
@@ -150,13 +151,13 @@ def _feature_categories():
                 },
                 {
                     'title': _('Big one-off costs, kept separate'),
-                    'desc': _('Record a wedding, a car down payment or a medical bill as a capital event, and choose whether it counts towards your averages, so one big month does not distort your picture.'),
+                    'desc': _('Record a wedding, a car down payment or a medical bill as a big purchase, and choose whether it counts towards your averages, so one big month does not distort your picture.'),
                 },
             ],
         },
         {
             'id': 'flows',
-            'title': _('Guided setup with TMR Flows'),
+            'title': _('Guided Setup'),
             'description': _('Say what happened. The app sets up everything that goes with it.'),
             'items': [
                 {
@@ -170,6 +171,41 @@ def _feature_categories():
                 {
                     'title': _('Safe to get wrong'),
                     'desc': _('You review before anything is saved, a flow saves everything or nothing, and a double-click cannot create things twice. You can switch on historical entries to fill in the months already gone.'),
+                },
+            ],
+        },
+        {
+            'id': 'family',
+            'title': _('Family sharing'),
+            'description': _('One household picture, with each person choosing what to share.'),
+            'items': [
+                {
+                    'title': _('One family net worth'),
+                    'desc': _("The family sees one combined net worth: what you own, what you owe, and how it splits across cash, investments, property and more. The numbers come from the same valuation as each person's own net worth, so they never disagree."),
+                },
+                {
+                    'title': _('Who holds what'),
+                    'desc': _('See every credit card, insurance policy, loan and deposit the family has, and whose it is. A card shows its limit and next bill date, a policy its cover, premium and due date, a loan its EMI.'),
+                },
+                {
+                    'title': _('Nothing is shared until you share it'),
+                    'desc': _('Joining a family shares nothing. You pick each account and choose Show amounts or List only. Transactions, categories, notes and the holdings inside an account are never shared.'),
+                },
+                {
+                    'title': _('See exactly what they see'),
+                    'desc': _("A preview shows your family's view of your shared accounts. Give an account a nickname if its real name is private. Stop sharing at any time and it disappears for them at once."),
+                },
+                {
+                    'title': _('Emergency access'),
+                    'desc': _('Write a short sheet of what exists and where to look, never account numbers or passwords. Choose who may ask. They request it, you can approve or deny, and if you do not answer within 7 days they get a read-only copy. A checklist shows what is still missing, such as a policy with no nominee.'),
+                },
+                {
+                    'title': _('Gentle notes, never comparisons'),
+                    'desc': _('A few calm, optional observations, such as a premium falling due or a card bill coming up, built only from what is shared. They never compare people or judge an amount, and each person can switch them off.'),
+                },
+                {
+                    'title': _('Your own account, your own data'),
+                    'desc': _('Each person keeps their own TrackMyRupee account. Family view needs everyone on Pro, with up to 5 people. If a plan lapses, family view pauses and nothing is deleted. Leaving ends all sharing straight away. The owner can remove a member, hand the family to another member, or delete it, and everyone affected is told.'),
                 },
             ],
         },
@@ -192,7 +228,7 @@ def _feature_categories():
                 },
                 {
                     'title': _('It follows your real month'),
-                    'desc': _('Insights use your salary cycle, your Capital Events choices and your currency, the same way your budgets and totals do, so they never disagree with the rest of the app.'),
+                    'desc': _('Insights use your salary cycle, your choices about big purchases and your currency, the same way your budgets and totals do, so they never disagree with the rest of the app.'),
                 },
                 {
                     'title': _('You choose how loud it is'),

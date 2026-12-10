@@ -1,5 +1,10 @@
 {% extends 'base.html' %}
-{% load i18n humanize currency_filters digit_filters expense_extras %}
+{% load i18n static humanize currency_filters digit_filters expense_extras %}
+
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=2.8">
+    <script src="{% static 'js/tmr_filter.js' %}?v=2.1" defer></script>
+{% endblock %}
 
 {% block content %}
 <style>
@@ -9,269 +14,81 @@
     .table-responsive .dropdown-menu {
         z-index: 1065 !important;
     }
+    .iv-c0 { background: #1d4e63; } .iv-c1 { background: #3f8a8d; } .iv-c2 { background: #8fc1b5; }
+    .iv-c3 { background: #c9dcd3; } .iv-c4 { background: #e1b869; } .iv-c5 { background: #c68b3c; }
+    .iv-bar { display: flex; gap: 2px; height: 12px; border-radius: 99px; overflow: hidden; }
+    .iv-bar span { display: block; height: 100%; min-width: 4px; }
+    .iv-br-row { display: flex; align-items: center; gap: .75rem; padding: .45rem 0; border-bottom: 1px solid var(--bs-border-color); font-size: .9rem; }
+    .iv-br-row:last-child { border-bottom: 0; padding-bottom: 0; }
+    .iv-br-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .iv-br-amt { flex: 0 0 auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .iv-br-pct { flex: 0 0 3.2rem; text-align: right; color: var(--bs-secondary-color); font-variant-numeric: tabular-nums; }
+    .iv-bar { margin-bottom: .6rem; }
+    .iv-legend { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; }
+    .iv-up-row { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; padding: .65rem 0; border-bottom: 1px solid var(--bs-border-color); }
+    .iv-up-row:last-child { border-bottom: 0; padding-bottom: 0; }
+    .iv-up-main { flex: 1 1 auto; min-width: 0; }
+    .iv-up-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-size: .92rem; font-weight: 600; line-height: 1.3; color: var(--bs-body-color); text-decoration: none; }
+    .iv-up-sub { margin-top: .15rem; font-size: .78rem; color: var(--bs-secondary-color); display: flex; align-items: center; gap: .35rem; }
+    .iv-up-amt { flex: 0 0 auto; text-align: right; font-size: .95rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .iv-row { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; padding: .6rem 0; border-bottom: 1px solid var(--bs-border-color); }
+    .iv-row:last-child { border-bottom: 0; }
+    .iv-pill { font-size: .72rem; padding: .15rem .5rem; border-radius: 99px; background: var(--bs-secondary-bg); color: var(--bs-secondary-color); white-space: nowrap; }
+    .iv-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: .4rem; }
+    /* The summary at the top of a tab: three figures in the table's own card, divided by hairlines, with the gain as a chip */
+    .iv-totals { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; padding: 1.1rem 1.5rem; border-bottom: 1px solid var(--bs-border-color); }
+    .iv-totals-two { grid-template-columns: repeat(2, auto); }
+    .iv-total { padding: 0 2rem; border-left: 1px solid var(--bs-border-color); min-width: 0; }
+    .iv-total:first-child { padding-left: 0; border-left: 0; }
+    .iv-total-label { margin-bottom: .2rem; font-size: .72rem; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--bs-secondary-color); }
+    .iv-total-num { display: flex; align-items: baseline; flex-wrap: wrap; gap: .1rem .5rem; font-size: 1.3rem; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--bs-body-color); }
+    .iv-amt-short { display: none; }
+    .iv-total-pct { padding: .1rem .5rem; border-radius: 99px; font-size: .75rem; font-weight: 600; }
+    .iv-pct-up { background: rgba(var(--bs-success-rgb), .14); } .iv-pct-down { background: rgba(var(--bs-danger-rgb), .14); }
+    /* the card's frame follows the theme (it was a fixed 7% black, which cannot be seen on a dark page) */
+    .hld-outer { --hld-outer-border: rgba(0, 0, 0, .07); }
+    [data-bs-theme="dark"] .hld-outer { --hld-outer-border: rgba(255, 255, 255, .1); }
+    @media (max-width: 767.98px) { [data-bs-theme="dark"] .hld-outer { --hld-outer-border: transparent; } }
+    /* inside this card the table has no frame of its own (the card is the frame): its header sits flush under the summary, without a curve */
+    .hld-outer { overflow: hidden; }
+    .hld-outer .tab-pane .table-responsive { border: 0 !important; border-radius: 0; background-color: transparent !important; }
+    .iv-total-note { grid-column: 1 / -1; margin-top: .65rem; font-size: .75rem; color: var(--bs-secondary-color); }
+    @media (max-width: 575.98px) {
+        /* on a phone the holdings are separate cards, so the summary is a card of its own */
+        .iv-totals { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr); margin: 0 0 .75rem; padding: .85rem .5rem; border: 1px solid var(--bs-border-color); border-radius: 1rem; background-color: var(--color-surface, var(--bs-card-bg, var(--bs-body-bg))); }
+        .iv-totals-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .iv-total { padding: 0 .6rem; }
+        .iv-total:first-child { padding-left: .6rem; }
+        .iv-total-label { font-size: .75rem; font-weight: 600; letter-spacing: 0; text-transform: none; white-space: nowrap; }
+        /* an amount is never split over two lines: it is shown rounded (₹4.79L, ₹19.2K) with the exact figure one tap away, and the
+           gain's percentage stays beside it */
+        .iv-total-num { font-size: clamp(.92rem, 4.2vw, 1.1rem); flex-wrap: nowrap; gap: .35rem; }
+        .iv-amt-full { display: none; }
+        .iv-amt-short { display: inline; white-space: nowrap; }
+        .iv-total-pct { padding: .05rem .35rem; font-size: .68rem; }
+    }
 </style>
 <div>
     <!-- Header Row -->
     <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3 mb-4">
         <div>
-            <h1 class="h3 fw-bold mb-1">{% trans "Investment & Holdings Portfolio" %}</h1>
-            <p class="text-muted small mb-0">{% trans "Track your mutual funds, stocks, and asset valuations across all accounts in real-time." %}</p>
+            <h1 class="h3 fw-bold mb-1">{% trans "Investments" %}</h1>
+            <p class="text-muted small mb-0">{% trans "Everything you have invested, in one place: market holdings, deposits, schemes and SIPs." %}</p>
         </div>
-        {% if user_accounts %}
-        <button type="button" class="btn btn-primary rounded-pill px-3.5 py-2 fw-semibold d-flex align-items-center gap-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#addHoldingModal" aria-label="{% trans 'Add Holding' %}">
-            <i class="bi bi-plus-lg" aria-hidden="true"></i>
-            <span>{% trans "Add Holding" %}</span>
-        </button>
-        {% endif %}
-    </div>
-
-    <!-- Summary Hero Cards -->
-    <div class="row g-3 mb-4">
-        <div class="col-12 col-md-4">
-            <div class="card border-0 rounded-4 p-3 shadow-sm h-100" style="background-color: rgba(var(--bs-primary-rgb), 0.08); border: 1px solid rgba(29, 158, 117, 0.15) !important;">
-                <div class="text-uppercase small fw-bold text-muted mb-1" style="font-size: 0.72rem; letter-spacing: 0.8px;">{% trans "Total Portfolio Value" %}</div>
-                <div class="fs-3 fw-bold text-success mb-1">{{ user_currency }}{{ total_valuation|ind_comma:user_currency|translate_digits }}</div>
-                <div class="small text-muted">{{ holdings.count|translate_digits }} {% trans "active holdings" %}</div>
-            </div>
-        </div>
-        <div class="col-6 col-md-4">
-            <div class="card border-0 rounded-4 p-3 shadow-sm h-100 bg-body-tertiary">
-                <div class="text-uppercase small fw-bold text-muted mb-1" style="font-size: 0.72rem; letter-spacing: 0.8px;">{% trans "Total Invested (Cost)" %}</div>
-                <div class="fs-4 fw-bold text-body-emphasis mb-1">{{ user_currency }}{{ total_cost|ind_comma:user_currency|translate_digits }}</div>
-                <div class="small text-muted">{% trans "Baseline purchase cost" %}</div>
-            </div>
-        </div>
-        <div class="col-6 col-md-4">
-            <div class="card border-0 rounded-4 p-3 shadow-sm h-100 bg-body-tertiary">
-                <div class="text-uppercase small fw-bold text-muted mb-1" style="font-size: 0.72rem; letter-spacing: 0.8px;">{% trans "Unrealized Gain / Loss" %}</div>
-                <div class="fs-4 fw-bold {% if unrealized_gain >= 0 %}text-success{% else %}text-danger{% endif %} mb-1">
-                    {% if unrealized_gain >= 0 %}+{% endif %}{{ user_currency }}{{ unrealized_gain|ind_comma:user_currency|translate_digits }}
-                    <span class="fs-6 fw-semibold ms-1">({{ gain_pct|translate_digits }}%)</span>
-                </div>
-                <div class="small text-muted">{% trans "Net portfolio growth" %}</div>
-            </div>
-        </div>
-    </div>
-
-    {% if cash_rows %}
-    <div class="card border-0 rounded-4 shadow-sm p-3 p-md-4 mb-4" id="uninvestedCash">
-        <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-2">
-            <h2 class="h6 fw-bold mb-0">{% trans "Cash in your investment accounts" %}</h2>
-            {% if total_cash %}<div class="fw-bold">{{ user_currency }}{{ total_cash|ind_comma:user_currency|translate_digits }}</div>{% endif %}
-        </div>
-        <ul class="list-unstyled small mb-2">
-            {% for row in cash_rows %}
-            <li class="d-flex justify-content-between align-items-start gap-3 py-1 {% if not forloop.last %}border-bottom{% endif %}">
-                <a href="{% url 'account-detail' row.account.uuid %}" class="text-decoration-none">{{ row.account.name }}</a>
-                {% if row.shortfall %}
-                    <span class="text-warning-emphasis text-end"><i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>{% blocktrans with amount=row.shortfall|ind_comma:row.account.currency cur=row.account.currency %}Holdings cost {{ cur }}{{ amount }} more than the money recorded in this account. A transfer into it may be missing.{% endblocktrans %}</span>
-                {% else %}
-                    <span class="fw-semibold text-nowrap">{{ row.account.currency }}{{ row.uninvested|ind_comma:row.account.currency|translate_digits }}</span>
-                {% endif %}
-            </li>
-            {% endfor %}
-        </ul>
-        <div class="small text-muted">{% blocktrans with total=total_with_cash|ind_comma:user_currency cur=user_currency %}Together with your holdings that is {{ cur }}{{ total }}, the figure these accounts add to your net worth.{% endblocktrans %}</div>
-    </div>
-    {% endif %}
-
-    <!-- Insights about holdings: one compact line each -->
-    {% if INSIGHTS_ON %}<div hx-get="{% url 'insights-panel' %}?surface=module&modules=holdings&strip=1" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}
-
-    <!-- Main Holdings Card Container -->
-    <div class="card rounded-4 border-0 shadow-sm" style="border: 1px solid rgba(0,0,0,0.07) !important;">
-        <div class="card-header bg-transparent border-0 p-3 p-md-4 d-flex align-items-center justify-content-between">
-            <h2 class="h5 mb-0 fw-bold">{% trans "All Holdings" %}</h2>
-        </div>
-        <div class="card-body p-0">
-            {% if holdings %}
-                <!-- Desktop Table View -->
-                <div class="table-responsive d-none d-md-block">
-                    <table class="table table-hover table-striped align-middle mb-0 tmr-table" style="min-width: 820px;">
-                        <colgroup><col><col style="width: 200px"><col style="width: 130px"><col style="width: 150px"><col style="width: 200px"><col style="width: 92px"></colgroup>
-                        <thead>
-                            <tr>
-                                <th class="ps-4">{% trans "Holding / Fund" %}</th>
-                                <th>{% trans "Account" %}</th>
-                                <th>{% trans "Units" %}</th>
-                                <th>{% trans "Avg Cost" %}</th>
-                                <th>{% trans "Current Val / NAV" %}</th>
-                                <th class="text-end pe-4">{% trans "Actions" %}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for h in holdings %}
-                                <tr>
-                                    <td class="ps-4">
-                                        <a href="{% url 'holding-detail' h.pk %}" class="fw-bold text-body-emphasis text-decoration-none tmr-truncate d-block" title="{{ h.instrument_name }}">{{ h.instrument_name }}</a>
-                                        {% if h.scheme_code %}
-                                            <span class="badge bg-secondary-subtle text-secondary border small mt-1" style="font-size: 0.7rem;">{% trans "AMFI Code:" %} {{ h.scheme_code }}</span>
-                                        {% endif %}
-                                    </td>
-                                    <td>
-                                        <a href="{% url 'account-detail' h.account.uuid %}" class="text-decoration-none fw-semibold text-body tmr-truncate" title="{{ h.account.name }}">
-                                            {{ h.account.name }}
-                                        </a>
-                                    </td>
-                                    <td class="tmr-amount">{{ h.units|ind_comma|translate_digits }}</td>
-                                    <td class="tmr-amount">{{ h.currency }}{{ h.avg_cost|ind_comma:h.currency|translate_digits }}</td>
-                                    <td class="tmr-amount">
-                                        {% with val=h.valuations.all.0 %}
-                                            {% if val %}
-                                                <span class="fw-bold text-success">{{ h.currency }}{{ val.value|ind_comma:h.currency|translate_digits }}</span>
-                                                {% if val.unit_nav %}
-                                                    <div class="small text-muted" style="font-size: 0.75rem;">{% trans "NAV:" %} {{ h.currency }}{{ val.unit_nav|translate_digits }}</div>
-                                                {% endif %}
-                                            {% else %}
-                                                <span class="fw-bold text-body-emphasis">{{ h.currency }}{{ h.cost_basis|ind_comma:h.currency|translate_digits }}</span>
-                                                <div class="small text-muted" style="font-size: 0.75rem;">({% trans "Cost Basis" %})</div>
-                                            {% endif %}
-                                        {% endwith %}
-                                    </td>
-                                    <td class="text-end pe-4">
-                                        <div class="dropdown">
-                                            <button class="btn btn-link btn-sm text-decoration-none p-0 no-caret"
-                                                    type="button"
-                                                    data-bs-toggle="dropdown"
-                                                    aria-expanded="false"
-                                                    aria-label="{% trans 'Holding actions' %}"
-                                                    data-bs-popper-config='{"strategy":"fixed"}'
-                                                    data-bs-boundary="viewport">
-                                                <i class="bi bi-three-dots-vertical text-muted" aria-hidden="true"></i>
-                                                <span class="visually-hidden">{% trans "Holding actions" %}</span>
-                                            </button>
-                                            <ul class="dropdown-menu dropdown-menu-end shadow border-0">
-                                                <li><a class="dropdown-item py-2" href="{% url 'holding-detail' h.pk %}"><i class="bi bi-list-ul me-2" aria-hidden="true"></i>{% trans "Purchases" %}</a></li>
-                                                {% if h.scheme_code %}
-                                                <li>
-                                                    <form method="post" action="{% url 'refresh-holding-nav' h.pk %}">
-                                                        {% csrf_token %}
-                                                        <button type="submit" class="dropdown-item py-2">
-                                                            <i class="bi bi-arrow-repeat me-2" aria-hidden="true"></i>{% trans "Refresh NAV" %}
-                                                        </button>
-                                                    </form>
-                                                </li>
-                                                {% else %}
-                                                <li>
-                                                    <button type="button" class="dropdown-item py-2 border-0 bg-transparent w-100 text-start"
-                                                            data-bs-toggle="modal" data-bs-target="#holdingValueModal"
-                                                            data-url="{% url 'holding-valuation' h.pk %}"
-                                                            data-name="{{ h.instrument_name }}">
-                                                        <i class="bi bi-pencil-square me-2" aria-hidden="true"></i>{% trans "Update value" %}
-                                                    </button>
-                                                </li>
-                                                {% endif %}
-                                                <li>
-                                                    <button type="button" class="dropdown-item py-2 text-danger border-0 bg-transparent w-100 text-start"
-                                                            data-bs-toggle="modal" data-bs-target="#deleteModal"
-                                                            data-url="{% url 'holding-delete' h.pk %}"
-                                                            data-message="{% blocktrans with name=h.instrument_name %}Are you sure you want to remove holding '{{ name }}'?{% endblocktrans %}">
-                                                        <i class="bi bi-trash me-2" aria-hidden="true"></i>{% trans "Delete" %}
-                                                    </button>
-                                                </li>
-                                            </ul>
-                                        </div>
-                                    </td>
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-
-                <!-- Mobile List View (Clean Single Card Container) -->
-                <div class="d-md-none">
-                    {% for h in holdings %}
-                        <div class="p-3 {% if not forloop.last %}border-bottom{% endif %} bg-body">
-                            <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-                                <div class="d-flex align-items-start gap-2.5 min-w-0 flex-grow-1">
-                                    <div class="min-w-0 flex-grow-1">
-                                        <a href="{% url 'holding-detail' h.pk %}" class="fw-bold text-body-emphasis text-wrap text-decoration-none d-block" style="font-size: 0.92rem; line-height: 1.3;">{{ h.instrument_name }}</a>
-                                        <div class="small text-muted mt-0.5" style="font-size: 0.78rem;">{{ h.account.name }}</div>
-                                        {% if h.scheme_code %}
-                                            <span class="badge bg-secondary-subtle text-secondary border small mt-1" style="font-size: 0.68rem;">AMFI: {{ h.scheme_code }}</span>
-                                        {% endif %}
-                                    </div>
-                                </div>
-
-                                <!-- 3-Dot Actions Menu -->
-                                <div class="dropdown flex-shrink-0">
-                                    <button class="btn btn-link text-body-secondary p-0 border-0 d-flex align-items-center justify-content-center" style="width: 30px; height: 30px;" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{% trans 'Holding actions' %}" title="{% trans 'Holding actions' %}" data-bs-popper-config='{"strategy":"fixed"}' data-bs-boundary="viewport">
-                                        <i class="bi bi-three-dots-vertical fs-6" aria-hidden="true"></i>
-                                        <span class="visually-hidden">{% trans "Holding actions" %}</span>
-                                    </button>
-                                    <ul class="dropdown-menu dropdown-menu-end shadow border-0 py-1">
-                                        <li><a class="dropdown-item py-2 px-3 small" href="{% url 'holding-detail' h.pk %}"><i class="bi bi-list-ul me-2"></i>{% trans "Purchases" %}</a></li>
-                                        {% if h.scheme_code %}
-                                            <li>
-                                                <form method="post" action="{% url 'refresh-holding-nav' h.pk %}">
-                                                    {% csrf_token %}
-                                                    <button type="submit" class="dropdown-item py-2 px-3 small">
-                                                        <i class="bi bi-arrow-repeat me-2"></i>{% trans "Refresh NAV" %}
-                                                    </button>
-                                                </form>
-                                            </li>
-                                        {% else %}
-                                            <li>
-                                                <button type="button" class="dropdown-item py-2 px-3 small border-0 bg-transparent w-100 text-start"
-                                                        data-bs-toggle="modal" data-bs-target="#holdingValueModal"
-                                                        data-url="{% url 'holding-valuation' h.pk %}"
-                                                        data-name="{{ h.instrument_name }}">
-                                                    <i class="bi bi-pencil-square me-2"></i>{% trans "Update value" %}
-                                                </button>
-                                            </li>
-                                        {% endif %}
-                                        <li>
-                                            <button type="button" class="dropdown-item py-2 px-3 small text-danger border-0 bg-transparent w-100 text-start"
-                                                    data-bs-toggle="modal" data-bs-target="#deleteModal"
-                                                    data-url="{% url 'holding-delete' h.pk %}"
-                                                    data-message="{% blocktrans with name=h.instrument_name %}Are you sure you want to remove holding '{{ name }}'?{% endblocktrans %}">
-                                                <i class="bi bi-trash me-2"></i>{% trans "Delete" %}
-                                            </button>
-                                        </li>
-                                    </ul>
-                                </div>
-                            </div>
-
-                            <div class="d-flex align-items-end justify-content-between pt-2 border-top mt-1" style="font-size: 0.82rem;">
-                                <div class="text-body-secondary">
-                                    <div><span class="fw-semibold text-body-emphasis">{{ h.units|ind_comma|translate_digits }}</span> {% trans "units" %}</div>
-                                    <div class="small opacity-75">{% trans "Avg:" %} {{ h.currency }}{{ h.avg_cost|ind_comma:h.currency|translate_digits }}</div>
-                                </div>
-                                <div class="text-end">
-                                    {% with val=h.valuations.all.0 %}
-                                        {% if val %}
-                                            <div class="fw-bold text-success fs-6">{{ h.currency }}{{ val.value|ind_comma:h.currency|translate_digits }}</div>
-                                            {% if val.unit_nav %}
-                                                <div class="small text-muted" style="font-size: 0.72rem;">{% trans "NAV:" %} {{ h.currency }}{{ val.unit_nav|translate_digits }}</div>
-                                            {% endif %}
-                                        {% else %}
-                                            <div class="fw-bold text-body-emphasis fs-6">{{ h.currency }}{{ h.cost_basis|ind_comma:h.currency|translate_digits }}</div>
-                                            <div class="small text-muted" style="font-size: 0.72rem;">({% trans "Cost Basis" %})</div>
-                                        {% endif %}
-                                    {% endwith %}
-                                </div>
-                            </div>
-                        </div>
-                    {% endfor %}
-                </div>
-            {% else %}
-                <div class="p-5 text-center text-muted">
-                    <i class="bi bi-pie-chart fs-1 opacity-50 mb-3 d-block"></i>
-                    <div class="h5">{% trans "No Holdings Found" %}</div>
-                    <p class="mb-3 text-muted small">{% trans "You haven't added any mutual funds or stock holdings yet." %}</p>
-                    {% if user_accounts %}
-                    <button type="button" class="btn btn-sm btn-primary rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#addHoldingModal">
-                        {% trans "Add First Holding" %}
-                    </button>
-                    {% else %}
-                    <a href="{% url 'account-create' %}" class="btn btn-sm btn-primary rounded-pill px-4">
-                        {% trans "Create Investment Account" %}
-                    </a>
-                    {% endif %}
-                </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'portfolio-summary' %}" class="btn-action-outline text-decoration-none" id="investments-print-report">
+                <i class="bi bi-printer me-1" aria-hidden="true"></i>{% trans "Print report" %}
+            </a>
+            {% if user_accounts %}
+            <button type="button" class="btn btn-primary rounded-pill px-3.5 py-2 fw-semibold d-flex align-items-center gap-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#addHoldingModal" aria-label="{% trans 'Add investment' %}">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                <span>{% trans "Add investment" %}</span>
+            </button>
             {% endif %}
         </div>
     </div>
+
+    {% include 'expenses/partials/_investments_content.html' %}
 </div>
 {% endblock %}
 
@@ -292,7 +109,7 @@
                         <label class="form-label fw-semibold">{% trans "Investment Account" %}</label>
                         <select name="account_id" class="form-select rounded-3" required>
                             {% for acc in user_accounts %}
-                                <option value="{{ acc.pk }}">{{ acc.name }} ({{ acc.currency }}{{ acc.balance|ind_comma:acc.currency|translate_digits }})</option>
+                                <option value="{{ acc.pk }}">{{ acc.name }} ({{ acc.currency }}{{ acc.balance|ind_comma_plain:acc.currency|translate_digits }})</option>
                             {% endfor %}
                         </select>
                     </div>
@@ -321,7 +138,7 @@
                         </div>
                         <div class="col-6">
                             <label class="form-label fw-semibold">{% trans "Avg Purchase Price" %}</label>
-                            <input type="number" step="0.01" name="avg_cost" class="form-control rounded-3" placeholder="150.00" required>
+                            <input type="number" data-money step="0.01" name="avg_cost" class="form-control rounded-3" placeholder="150.00" required>
                         </div>
                     </div>
                 </div>
@@ -422,4 +239,42 @@
 </script>
 {% endif %}
 {% include 'expenses/partials/_holding_value_modal.html' %}
+<script>
+    // The open tab is kept in the address (#deposits), so a refresh or a shared link comes back to it; a filter reloads the page's
+    // content, and the tab that was open stays open
+    (function () {
+        var openTab = (window.location.hash || '').replace('#', '');
+        // Counts which tab is opened and how often the report is printed (only after analytics was accepted, nothing about the person)
+        function track(name, props) {
+            try {
+                if (localStorage.getItem('cookieConsent') === 'accepted' && window.posthog && typeof window.posthog.capture === 'function') {
+                    window.posthog.capture(name, props);
+                }
+            } catch (e) { /* never worth an error */ }
+        }
+        function init() {
+            var bar = document.getElementById('investmentTabs');
+            if (!bar || !window.bootstrap || bar.getAttribute('data-iv-bound')) return;
+            bar.setAttribute('data-iv-bound', '1');
+            var button = openTab ? document.getElementById('iv-tab-' + openTab) : null;
+            if (button) {
+                window.bootstrap.Tab.getOrCreateInstance(button).show();
+                // (a filter rewrites the address without the tab; put it back)
+                try { history.replaceState(null, '', window.location.pathname + window.location.search + '#' + openTab); } catch (e) {}
+            }
+            bar.addEventListener('shown.bs.tab', function (event) {
+                var tab = event.target.id.replace('iv-tab-', '');
+                openTab = tab;
+                try { history.replaceState(null, '', window.location.pathname + window.location.search + '#' + tab); } catch (e) {}
+                track('investments_tab_viewed', {tab: tab});
+            });
+        }
+        document.addEventListener('DOMContentLoaded', function () {
+            init();
+            var report = document.getElementById('investments-print-report');
+            if (report) report.addEventListener('click', function () { track('investments_report_opened', {}); });
+        });
+        document.body.addEventListener('htmx:afterSettle', init);
+    })();
+</script>
 {% endblock %}

@@ -51,7 +51,7 @@
 
   // ── Elements ──────────────────────────────────────────────────────────────
   var el = {
-    quick: $('tmr-quick-input'), go: $('tmr-go'), mic: $('tmr-mic'),
+    quick: $('tmr-quick-input'), go: $('tmr-go'), mic: $('tmr-mic'), paste: $('tmr-paste'),
     dateNote: $('tmr-datenote'), dateNoteText: $('tmr-datenote-text'), dateNoteReset: $('tmr-datenote-reset'),
     voiceMsg: $('tmr-voice-msg'),
     stateA: $('tmr-state-a'), stateB: $('tmr-state-b'), usual: $('tmr-usual'), manual: $('tmr-manual'),
@@ -67,8 +67,7 @@
     account: $('tmr-account'), accountMsg: $('tmr-account-msg'),
     payGroup: $('tmr-pay-group'), payMsg: $('tmr-pay-msg'),
     foot: $('tmr-foot'), cancel: $('tmr-cancel'), addAnother: $('tmr-add-another'), add: $('tmr-add'),
-    cLarge: $('tmr-confirm-large'), largeText: $('tmr-large-text'), largeYes: $('tmr-large-yes'),
-    largeEdit: $('tmr-large-edit'), largeCapital: $('tmr-large-capital'),
+    capHint: $('tmr-capital-hint'), capHintText: $('tmr-capital-hint-text'), capLink: $('tmr-capital-link'),
     live: $('tmr-live')
   };
   var fieldEl = {};
@@ -82,7 +81,7 @@
     v: { amount: '', currency: '₹', date: '', description: '', category: '', accountId: '', payment: 'Cash' },
     origin: {}, tag: {}, check: {}, edited: {}, usedParse: false,
     key: '', openedAt: 0, entry: 'other', stickyDate: null, saving: false,
-    opener: null, parseSeq: 0, largeOk: false, pushed: false, lastAnother: false,
+    opener: null, parseSeq: 0, pushed: false, lastAnother: false,
     deepLink: false, nextUrl: '', prevCategory: ''
   };
 
@@ -154,6 +153,27 @@
     return cur + formatAmount(String(Math.round(n * 100) / 100), cur);
   }
 
+  // Big purchases can be logged as a Capital Event instead (kept out of monthly spending and budgets). The link
+  // carries what has been entered so nothing has to be typed again.
+  function capitalUrl() {
+    var q = ['amount=' + encodeURIComponent(S.v.amount), 'currency=' + encodeURIComponent(S.v.currency)];
+    if (S.v.date) q.push('date=' + encodeURIComponent(S.v.date));
+    if (S.v.description) q.push('note=' + encodeURIComponent(S.v.description));
+    if (S.v.accountId) q.push('account=' + encodeURIComponent(S.v.accountId));
+    if (S.v.category) q.push('category=' + encodeURIComponent(S.v.category));
+    return URLS.capital + '?' + q.join('&');
+  }
+  function updateCapitalHint() {
+    var limit = S.data && S.data.capital_hint_thresholds ? (S.data.capital_hint_thresholds[S.v.currency] || 5000) : 5000;
+    var on = amountNumber() >= limit;
+    show(el.capHint, on);
+    if (on) {
+      el.capHintText.textContent = t('capitalHint');
+      el.capLink.textContent = t('capitalLink');
+      el.capLink.href = capitalUrl();
+    }
+  }
+
   // ── Fields: painting state onto the DOM ───────────────────────────────────
   var TAG_TEXT = { auto: 'tagAuto', lastused: 'tagLastUsed', today: 'tagToday', check: 'tagCheck' };
 
@@ -208,6 +228,7 @@
     paintDate();
     FIELDS.forEach(paintTag);
     updateDateNote();
+    updateCapitalHint();
   }
   // The app's searchable-select component hides the real <select> and shows its own button; it must
   // be told when options or the value change from script, and focus goes to its button.
@@ -277,6 +298,10 @@
   }
 
   // ── Defaults & reset ──────────────────────────────────────────────────────
+  // With only one category to pick from, it is the category (nothing to decide)
+  function onlyCategory() {
+    return S.data && S.data.categories.length === 1 ? S.data.categories[0] : '';
+  }
   function applyDefaults(onlyDefaults) {
     var d = S.data;
     function maybe(f, fn) { if (!onlyDefaults || !S.origin[f] || S.origin[f] === 'default') fn(); }
@@ -292,6 +317,11 @@
       S.origin.account = 'default';
       S.tag.account = d.default_account_source === 'last_used' ? 'lastused' : null;
     });
+    maybe('category', function () {
+      var only = onlyCategory();
+      if (!only) return;
+      S.v.category = only; S.origin.category = 'default'; S.tag.category = null;
+    });
     maybe('payment', function () {
       if (!d) return;
       S.v.payment = d.default_payment_method || 'Cash';
@@ -303,7 +333,7 @@
   function resetCard(keepDate) {
     S.v = { amount: '', currency: S.data ? S.data.default_currency : '₹', date: '', description: '', category: '', accountId: '', payment: 'Cash' };
     S.origin = {}; S.tag = {}; S.edited = {}; S.usedParse = false;
-    S.key = uuid(); S.largeOk = false; S.saving = false; S.parseSeq++;
+    S.key = uuid(); S.saving = false; S.parseSeq++;
     if (!keepDate) S.stickyDate = null;
     applyDefaults(false);
     el.quick.value = '';
@@ -316,7 +346,7 @@
   }
 
   function hideMessages() {
-    show(el.bNotice, false); show(el.bError, false); show(el.cLarge, false);
+    show(el.bNotice, false); show(el.bError, false);
     show(el.voiceMsg, false); show(el.catInline, false);
     [el.amountMsg, el.categoryMsg, el.accountMsg, el.payMsg].forEach(function (n) { if (n) { n.hidden = true; n.textContent = ''; } });
     Object.keys(fieldEl).forEach(function (f) { fieldEl[f].classList.remove('is-invalid'); });
@@ -413,7 +443,7 @@
       S.v.amount = String(parseFloat(u.amount));
       S.v.currency = u.currency || S.v.currency;
       S.v.description = u.description;
-      S.v.category = S.data && S.data.categories.indexOf(u.category) >= 0 ? u.category : '';
+      S.v.category = S.data && S.data.categories.indexOf(u.category) >= 0 ? u.category : onlyCategory();
       if (u.account_id && S.data && S.data.accounts.some(function (a) { return a.id === u.account_id; })) S.v.accountId = u.account_id;
       S.v.payment = u.payment_method || S.v.payment;
       S.v.date = S.stickyDate || todayISO();
@@ -503,7 +533,8 @@
       if (r.category) {
         S.v.category = r.category; S.origin.category = 'parser';
         S.tag.category = checks.indexOf('category') >= 0 || conf.category === 'low' ? 'check' : 'auto';
-      } else { S.v.category = ''; S.origin.category = 'parser'; S.tag.category = 'check'; }
+      } else if (onlyCategory()) { S.v.category = onlyCategory(); S.origin.category = 'default'; S.tag.category = null; }
+      else { S.v.category = ''; S.origin.category = 'parser'; S.tag.category = 'check'; }
     }
     if (editable('account')) {
       if (r.account_id) {
@@ -546,7 +577,6 @@
   function userEdit(f) {
     S.origin[f] = 'user';
     S.tag[f] = null;
-    S.largeOk = false;
     var wrap = fieldEl[f];
     if (wrap) { wrap.classList.remove('is-invalid'); }
     paintTag(f);
@@ -566,14 +596,17 @@
     try { el.amount.setSelectionRange(pos, pos); } catch (e) { /* not supported */ }
     userEdit('amount');
     el.amountMsg.hidden = true;
+    updateCapitalHint();
   });
+  el.capLink.addEventListener('click', function () { el.capLink.href = capitalUrl(); });   // whatever changed since the hint was drawn
   el.currency.addEventListener('change', function () {
     S.v.currency = el.currency.value;
     el.amount.value = formatAmount(S.v.amount, S.v.currency);
     userEdit('currency');
+    updateCapitalHint();
   });
-  el.description.addEventListener('input', function () { S.v.description = el.description.value; userEdit('description'); });
-  el.account.addEventListener('change', function () { S.v.accountId = el.account.value ? +el.account.value : ''; userEdit('account'); el.accountMsg.hidden = true; fieldEl.account.classList.remove('is-invalid'); });
+  el.description.addEventListener('input', function () { S.v.description = el.description.value; userEdit('description'); if (!el.capHint.hidden) el.capLink.href = capitalUrl(); });
+  el.account.addEventListener('change', function () { S.v.accountId = el.account.value ? +el.account.value : ''; userEdit('account'); if (!el.capHint.hidden) el.capLink.href = capitalUrl(); el.accountMsg.hidden = true; fieldEl.account.classList.remove('is-invalid'); });
   el.payGroup.addEventListener('change', function (e) {
     if (e.target.name !== 'tmr-pay') return;
     S.v.payment = e.target.value; userEdit('payment'); el.payMsg.hidden = true; syncActive();
@@ -681,19 +714,7 @@
     }
     var bad = validate();
     if (bad) { bad.focus(); return; }
-    var limit = S.data ? (S.data.large_amount_thresholds[S.v.currency] || 5000) : 100000;
-    if (!S.largeOk && amountNumber() >= limit) { askLarge(another); return; }
     save(another);
-  }
-
-  function askLarge(another) {
-    el.largeText.textContent = t('largeAmount', { amount: symbolFmt(amountNumber(), S.v.currency) });
-    el.largeYes.textContent = t('yesAdd'); el.largeEdit.textContent = t('editAmount');
-    el.largeCapital.textContent = t('asCapital');
-    el.largeCapital.href = URLS.capital + '?amount=' + encodeURIComponent(S.v.amount);
-    el.largeYes.onclick = function () { S.largeOk = true; show(el.cLarge, false); save(another); };
-    el.largeEdit.onclick = function () { show(el.cLarge, false); el.amount.focus(); el.amount.select(); };
-    show(el.cLarge, true); el.largeYes.focus();
   }
 
   function showError(text, actions) {
@@ -828,9 +849,6 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); attemptAdd(false); return; }
-    if (e.key === 'Escape') {
-      if (!el.cLarge.hidden) { show(el.cLarge, false); return; }
-    }
   });
 
   // ── Voice ─────────────────────────────────────────────────────────────────
@@ -876,6 +894,28 @@
     } catch (e) { stopListening(); }
   });
 
+  // ── Paste ─────────────────────────────────────────────────────────────────
+  // Reads the clipboard only when the button is tapped (the browser asks first where it must). Shown only where the
+  // browser can read it: Firefox cannot, and an app view may not.
+  if (el.paste && window.isSecureContext && navigator.clipboard && navigator.clipboard.readText) {
+    el.paste.hidden = false;
+    el.paste.addEventListener('click', function () {
+      show(el.voiceMsg, false);
+      navigator.clipboard.readText().then(function (raw) {
+        var text = cleanLine(raw);
+        if (!text) { el.voiceMsg.textContent = t('pasteEmpty'); show(el.voiceMsg, true); el.quick.focus(); return; }
+        el.quick.value = text;
+        sendEvent('paste_used', {});
+        parse();
+      }).catch(function () {
+        el.voiceMsg.textContent = t('pasteBlocked'); show(el.voiceMsg, true); el.quick.focus();
+      });
+    });
+  }
+
+  // One short line, as the box takes: a copied message can run to several lines.
+  function cleanLine(raw) { return String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 300); }
+
   // ── Analytics (allow-listed on the server; never amounts, text or names) ─
   function sendEvent(name, props) {
     try {
@@ -896,10 +936,22 @@
       populateSelects(); paint();
     }
   };
-  S.entry = { pwa: 'pwa_shortcut' }[root.dataset.entry] || 'deep_link';
+  var prefill = cleanLine(root.dataset.prefill);
+  S.entry = { pwa: 'pwa_shortcut', share: 'share_target' }[root.dataset.entry] || (prefill ? 'prefill_link' : 'deep_link');
   S.openedAt = Date.now();
   resetCard(false);
   el.quick.focus();
   ensureData().catch(function () { showLoadError(); });
   sendEvent('expense_form_opened', { entry: S.entry });
+  if (prefill) {
+    // Typed and read for them, never saved: they check the details and tap Add. The text is taken out of the
+    // address so a refresh, or the back button, does not bring it back (and it stays out of the history).
+    el.quick.value = prefill;
+    try {
+      var url = new URL(window.location.href);
+      ['text', 'title', 'url'].forEach(function (k) { url.searchParams.delete(k); });
+      window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+    } catch (e) { /* noop */ }
+    parse();
+  }
 })();

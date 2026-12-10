@@ -60,6 +60,25 @@ class RulesTests(SimpleTestCase):
         self.assertEqual(f(WED, before_cutoff=False, category=nav_rules.LIQUID), WED)
         self.assertEqual(f(SAT, before_cutoff=True, category=nav_rules.LIQUID), FRI)
 
+    def test_the_lookup_for_a_standard_fund_is_the_first_nav_on_or_after_the_rule_date(self):
+        self.assertEqual(nav_rules.nav_target(WED, before_cutoff=True), (nav_rules.ON_OR_AFTER, WED))
+        self.assertEqual(nav_rules.nav_target(WED, before_cutoff=False), (nav_rules.ON_OR_AFTER, THU))
+        self.assertEqual(nav_rules.nav_target(SAT), (nav_rules.ON_OR_AFTER, MON))
+
+    def test_a_liquid_fund_bought_before_its_cutoff_looks_back_from_the_business_day(self):
+        self.assertEqual(nav_rules.nav_target(WED, category=nav_rules.LIQUID), (nav_rules.BEFORE, WED))
+        self.assertEqual(nav_rules.nav_target(SAT, category=nav_rules.LIQUID), (nav_rules.BEFORE, MON))     # picked up on Monday
+
+    def test_a_liquid_fund_bought_after_its_cutoff_looks_forward(self):
+        self.assertEqual(nav_rules.nav_target(WED, before_cutoff=False, category=nav_rules.LIQUID), (nav_rules.ON_OR_AFTER, WED))
+
+    def test_the_rule_date_for_the_forward_lookup_is_what_it_always_was(self):
+        for category in (nav_rules.STANDARD, nav_rules.LIQUID):
+            for before in (True, False):
+                how, target = nav_rules.nav_target(THU, before_cutoff=before, category=category)
+                if how == nav_rules.ON_OR_AFTER:
+                    self.assertEqual(target, nav_rules.applicable_nav_date(THU, before_cutoff=before, category=category))
+
     def test_fund_category_from_the_name(self):
         for name, expected in (('HDFC Liquid Fund - Direct - Growth', 'LIQUID'), ('Axis Overnight Fund', 'LIQUID'),
                                ('Parag Parikh Flexi Cap', 'STANDARD'), ('Liquidity Plus Equity', 'STANDARD'),
@@ -116,6 +135,65 @@ class HistoryLookupTests(TestCase):
     def test_no_fetch_when_told_not_to(self, fetch):
         self.assertIsNone(nav_provider.nav_on_or_after('111', WED, fetch=False))
         fetch.assert_not_called()
+
+
+@patch('expenses.nav_provider.fetch_scheme_history', return_value=HISTORY)
+class LastNavBeforeTests(TestCase):
+    def weekend(self, day):
+        return day.weekday() >= 5
+
+    def test_finds_the_last_nav_before_the_date(self, fetch):
+        self.assertEqual(nav_provider.nav_before('111', THU), (WED, D('50.00')))
+        self.assertEqual(nav_provider.nav_before('111', WED), (date(2026, 10, 13), D('49.00')))
+
+    def test_the_day_itself_is_not_before_it(self, fetch):
+        self.assertEqual(nav_provider.nav_before('111', FRI)[0], THU)
+
+    def test_a_weekend_is_stepped_over_whatever_the_feed_says(self, fetch):
+        fetch.return_value = HISTORY + [(SAT, D('52.50'))]
+        self.assertEqual(nav_provider.nav_before('111', MON)[0], SAT)                          # as published
+        self.assertEqual(nav_provider.nav_before('111', MON, skip=self.weekend)[0], FRI)      # a business day is wanted
+
+    def test_a_holiday_that_nobody_listed_is_simply_a_day_with_no_nav(self, fetch):
+        # Tuesday 13 Oct was shut and is in no table: the last NAV before Wednesday is Monday's
+        fetch.return_value = [row for row in HISTORY if row[0] != date(2026, 10, 13)]
+        self.assertEqual(nav_provider.nav_before('111', WED, skip=self.weekend), (date(2026, 10, 12), D('48.50')))
+
+    def test_history_is_fetched_once_and_then_read_from_the_database(self, fetch):
+        nav_provider.nav_before('111', THU)
+        nav_provider.nav_before('111', FRI)
+        nav_provider.nav_before('111', WED)
+        self.assertEqual(fetch.call_count, 1)
+
+    def test_a_row_far_before_the_date_means_days_are_missing_not_that_nothing_was_published(self, fetch):
+        fetch.return_value = [(date(2026, 10, 1), D('45.00'))]
+        self.assertIsNone(nav_provider.nav_before('111', WED))
+
+    def test_history_fetched_before_the_day_is_not_trusted_and_is_fetched_again(self, fetch):
+        FundNAVCache.objects.create(scheme_code='111', history_from=date(2026, 9, 1),
+                                    history_synced_at=timezone.make_aware(datetime(2026, 10, 15, 10, 0)))      # Thursday morning
+        FundNAVHistory.objects.create(scheme_code='111', nav_date=WED, nav=D('50.00'))
+        fetch.return_value = [(THU, D('51.00')), (WED, D('50.00'))]
+        # a NAV published since (Thursday's) was missing from what we held: it must be the one found
+        self.assertEqual(nav_provider.nav_before('111', FRI), (THU, D('51.00')))
+        self.assertEqual(fetch.call_count, 1)
+
+    def test_with_no_fetching_the_history_we_hold_is_used_as_it_is(self, fetch):
+        FundNAVCache.objects.create(scheme_code='111', history_from=date(2026, 9, 1),
+                                    history_synced_at=timezone.now() - timedelta(days=2))
+        FundNAVHistory.objects.create(scheme_code='111', nav_date=WED, nav=D('50.00'))
+        self.assertEqual(nav_provider.nav_before('111', FRI, fetch=False), (WED, D('50.00')))
+        fetch.assert_not_called()
+
+    def test_a_failed_fetch_returns_none(self, fetch):
+        fetch.return_value = None
+        self.assertIsNone(nav_provider.nav_before('111', WED))
+
+    def test_a_missing_answer_is_not_looked_for_again_within_the_hour(self, fetch):
+        fetch.return_value = [(date(2026, 10, 1), D('45.00'))]
+        nav_provider.nav_before('111', WED)
+        nav_provider.nav_before('111', WED)
+        self.assertEqual(fetch.call_count, 1)
 
 
 class FakeProvider(nav_provider.BaseNAVProvider):
@@ -217,6 +295,37 @@ class EstimatePurchaseTests(Base):
         liquid = hs.create_holding(self.funds, name='Alpha Liquid Fund', units='1', price='10', scheme_code='222')
         tx = hs.add_purchase(liquid, date=WED, amount='10000')
         self.assertEqual(tx.nav_date, date(2026, 10, 13))
+
+    def liquid(self):
+        return hs.create_holding(self.funds, name='Alpha Liquid Fund', units='1', price='10', scheme_code='222')
+
+    def test_a_liquid_fund_after_a_holiday_nobody_listed_is_priced_at_the_last_nav_published(self):
+        # Tuesday 13 Oct was shut and is in no table. A liquid fund bought on Wednesday before 1:30 PM is priced at the
+        # NAV of the business day before, Monday's, not at Wednesday's (what counting back over a calendar gave).
+        without_tuesday = [row for row in HISTORY if row[0] != date(2026, 10, 13)]
+        with patch('expenses.nav_provider.fetch_scheme_history', return_value=without_tuesday):
+            tx = hs.add_purchase(self.liquid(), date=WED, amount='10000')
+        self.assertEqual((tx.status, tx.nav_date, tx.price), ('ESTIMATED', date(2026, 10, 12), D('48.500000')))
+
+    def test_the_same_holiday_in_the_table_gives_the_same_answer(self):
+        MarketHoliday.objects.create(date=date(2026, 10, 13), name='Test holiday')
+        without_tuesday = [row for row in HISTORY if row[0] != date(2026, 10, 13)]
+        with patch('expenses.nav_provider.fetch_scheme_history', return_value=without_tuesday):
+            tx = hs.add_purchase(self.liquid(), date=WED, amount='10000')
+        self.assertEqual((tx.nav_date, tx.price), (date(2026, 10, 12), D('48.500000')))
+
+    def test_a_liquid_fund_bought_after_its_cutoff_still_gets_that_days_nav(self):
+        tx = hs.add_purchase(self.liquid(), date=WED, amount='10000', before_cutoff=False)
+        self.assertEqual((tx.nav_date, tx.price), (WED, D('50.000000')))
+
+    def test_a_liquid_fund_ordered_on_a_saturday_gets_fridays_nav(self):
+        tx = hs.add_purchase(self.liquid(), date=SAT, amount='10000')
+        self.assertEqual((tx.status, tx.nav_date, tx.price), ('ESTIMATED', FRI, D('52.000000')))
+
+    def test_a_liquid_fund_whose_history_cannot_be_had_stays_pending_on_the_calendar_date(self):
+        with patch('expenses.nav_provider.fetch_scheme_history', return_value=None):
+            tx = hs.add_purchase(self.liquid(), date=WED, amount='10000')
+        self.assertEqual((tx.status, tx.units, tx.nav_date), ('PENDING', None, date(2026, 10, 13)))
 
     def test_a_market_holiday_in_the_table_moves_the_nav(self):
         MarketHoliday.objects.create(date=WED, name='Test holiday')

@@ -1,3 +1,7 @@
+---
+description: "Move money between your own accounts in TrackMyRupee without double-counting it as income or an expense."
+---
+
 # Transfers
 
 Move money between your own accounts without double-counting it as income or an expense.
@@ -6,7 +10,7 @@ Move money between your own accounts without double-counting it as income or an 
 
 ## 1. Overview
 
-An **Internal Transfer** moves money from one account you own to another. It does not change your net worth because the money stays within your own financial ecosystem. It is excluded from your income and expense totals in Analytics and the Dashboard.
+A **transfer** (the **Move Money** option in the Add menu) moves money from one account you own to another. It does not change your net worth because the money stays within your own financial ecosystem. It is excluded from your income and expense totals in Analytics and the Dashboard.
 
 Common uses include:
 
@@ -19,11 +23,13 @@ Common uses include:
 ## 2. Opening the Transfer Form
 
 
-![The Internal Transfer form](img/add-transfer-desktop.webp){ loading=lazy }
+![The Move Money form](img/add-transfer-desktop.webp){ loading=lazy }
+
+Choose **From** and **To** (each shows its balance), then the amount and the date. Both balances update, and the move is not counted as spending. The button shows what it will do, for example **Move ₹10,000**. Open **Add a note** if you want to describe it. You need at least two accounts; with only one, the form says so and offers **Add Account**.
 
 
-- **Desktop**: Click **Add** in the top navbar, then select **Internal Transfer**.
-- **Mobile**: Tap the **+** button in the bottom tab bar, then tap **Internal Transfer**.
+- **Desktop**: Click **Add** in the top navbar, then select **Move Money**.
+- **Mobile**: Tap the **+** button in the bottom tab bar, then tap **Move Money**.
 
 ---
 
@@ -44,11 +50,14 @@ Click **Execute Transfer** to save.
 When the **To Account** is a Mutual Fund, Demat, ETF, SGB, ULIP or Gold account, an **Allocate to funds** section appears. Click **Add fund** for each fund the money went into, pick the fund (or **New fund…** and type its name), and enter the **Amount** and the **Units** you were allotted. The price per unit is worked out for you. For a mutual fund you can leave the **Units** empty: they are then worked out from the NAV, as described in [Which NAV a Purchase Gets](../02-accounts/holdings.md#which-nav-a-purchase-gets). A line under the rows shows how much is allocated and how much stays as cash.
 
 - The funds can add up to the transfer or to less; what you leave out stays as uninvested cash in the account.
-- Each row becomes a purchase on that fund's page (**Holdings → the fund → Purchases**), tied to this transfer, so you can always see how much of it went where. The transfer list shows the funds under the description.
+- Each row becomes a purchase on that fund's page (**Investments → Market → the fund → Purchases**), tied to this transfer, so you can always see how much of it went where. The transfer list shows the funds under the description.
 - It works for transfers between accounts in the same currency. You can add more rows later by editing the transfer. Deleting the transfer removes its purchases.
 - A transfer that has been allocated cannot be moved to another account, or reduced below the amount allocated, until you remove those purchases.
 
 ---
+
+!!! tip "Shortcuts on the form"
+    The **Date** is three chips (**Today**, **Yesterday**, **Pick date**), as on the New Expense form. Above **From Account**, **Recent** lists the pairs of accounts you move money between most often: tap one to fill both accounts. Under **To Account**, **Often to** offers the accounts you send money to most; under **Amount**, **Amounts used before** offers the amounts you have moved between the two accounts you picked. Each shortcut only fills in the same fields you would, so you can still change anything before you save. In **Allocate to funds**, the cut-off question is two chips: **Before the cut-off** and **After the cut-off**.
 
 ## 4. What Happens After a Transfer
 
@@ -76,7 +85,7 @@ The transfer also appears in the **Transactions** list at `/transactions/` with 
 - **Editing** a transfer moves only the difference. **Deleting** it returns the money to the From Account and takes it back from the To Account.
 
 !!! warning "Do not log a transfer as Expense and Income"
-    A common mistake is logging the outflow as an expense from one account and the inflow as income to another. This double-counts the money in your Analytics, inflating both your total expense and total income figures by the transferred amount. Always use Add → Internal Transfer instead.
+    A common mistake is logging the outflow as an expense from one account and the inflow as income to another. This double-counts the money in your Analytics, inflating both your total expense and total income figures by the transferred amount. Always use Add → Move Money instead.
 
 ---
 
@@ -97,7 +106,39 @@ For automated monthly investments such as a Systematic Investment Plan (SIP), se
 Every month, money automatically moves from your bank account balance into your Mutual Fund account's cash pool. Record which fund each instalment bought under [Holdings and Portfolio](../02-accounts/holdings.md): open the fund, choose **Buy more**, and pick the instalment in **Paid by transfer**.
 
 !!! example "Real-world use case"
-    After checking the Trends page and finding that Rs. 80,000 has been sitting idle in his SBI Savings Account for three cycles, Arjun decides to sweep Rs. 25,000 into his Mutual Funds account each month. He sets up the transfer via Add → Internal Transfer, From Account: SBI Savings, To Account: Mutual Funds, Amount: 25,000, and clicks Execute Transfer. His Accounts page immediately shows SBI balance down by Rs. 25,000 and Mutual Funds up by Rs. 25,000. His net worth is unchanged but his asset allocation is now working harder.
+    After checking the Trends page and finding that Rs. 80,000 has been sitting idle in his SBI Savings Account for three cycles, Arjun decides to sweep Rs. 25,000 into his Mutual Funds account each month. He sets up the transfer via Add → Move Money, From Account: SBI Savings, To Account: Mutual Funds, Amount: 25,000, and clicks Execute Transfer. His Accounts page immediately shows SBI balance down by Rs. 25,000 and Mutual Funds up by Rs. 25,000. His net worth is unchanged but his asset allocation is now working harder.
+
+---
+
+## 6. Investing, Maturity and Renewals
+
+Money moved into an investment or deposit account (an FD, RD, PPF, mutual funds and so on) counts as **invested**. Money moved back out to a bank, cash or card account counts against it. A move between two investment accounts is neither. So **Invested = money moved in, minus money taken out**, and it shows on the Dashboard's **Invested** tile and in Analytics.
+
+An FD that matures and is renewed is the common case. Here is what happens to the numbers:
+
+| Step | What you do | Effect on Invested |
+|---|---|---|
+| 1 | **Move Money** from ICICI Savings to FD 1: Rs. 1,00,000 | +1,00,000 |
+| 2 | The FD matures. **Add the interest** as income (Rs. 10,000) on the FD account | none (it is income, not investing) |
+| 3 | **Move Money** from FD 1 back to ICICI Savings: Rs. 1,10,000 | -1,10,000 |
+| 4 | **Move Money** from ICICI Savings to FD 2: Rs. 1,10,000 | +1,10,000 |
+| | **Invested for the period** | **Rs. 1,00,000** |
+
+Only the Rs. 1,00,000 you actually put in counts. The renewal does not count as new money, and the Rs. 10,000 interest shows as income.
+
+### When an FD matures
+
+Open the deposit's account page. When the maturity date is within a week, or has passed, a **When it matures** card lists the two steps, with a button for each:
+
+1. **Add interest** opens a new income entry for that account, with the source set to Investment Returns. Skip this step if the interest was paid straight into your bank account.
+2. **Move Money** opens the transfer form with the deposit as the From Account.
+
+If you renew into a new FD, move the money to the new deposit. It does not count as new investing.
+
+!!! tip "Move Money tells you what it will do"
+    Under the **To** account, a short note appears when an investment account is involved: whether the move counts as money invested, lowers Invested, or is not counted at all.
+
+If more was taken out of investments than put in during a period, **Invested** shows a negative amount, with the words "More taken out than put in".
 
 ---
 

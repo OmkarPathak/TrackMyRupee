@@ -2,7 +2,7 @@
 {% load static i18n digit_filters expense_extras %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=2.5">
+    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=2.8">
     <script src="{% static 'js/tmr_filter.js' %}?v=2.1" defer></script>
 {% endblock %}
 
@@ -337,7 +337,7 @@
                             #modalIconPickerBtn:focus, #modalIconPickerBtn:active, #modalIconPickerBtn.show {
                                 box-shadow: none !important;
                                 outline: none !important;
-                                border-color: #1D9E75 !important;
+                                border-color: #0F7657 !important;
                             }
                             [data-bs-theme="dark"] #modalIconPickerBtn {
                                 background-color: var(--bs-tertiary-bg) !important;
@@ -362,7 +362,7 @@
                             <label for="edit_limit" class="form-label text-muted small text-uppercase">{% trans "Monthly Limit (Optional)" %}</label>
                             <div class="input-group">
                                 <span class="input-group-text bg-transparent border-end-0 text-muted">{{ currency_symbol }}</span>
-                                <input type="number" class="form-control border-start-0 ps-0" id="edit_limit" name="limit" step="0.01" placeholder="0.00">
+                                <input type="number" data-money class="form-control border-start-0 ps-0" id="edit_limit" name="limit" step="0.01" placeholder="0.00">
                             </div>
                         </div>
 

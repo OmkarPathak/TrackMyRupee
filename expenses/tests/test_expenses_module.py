@@ -13,6 +13,7 @@ from datetime import timedelta
 from decimal import Decimal
 from unittest.mock import patch
 
+from dateutil.relativedelta import relativedelta
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.db import IntegrityError, transaction
@@ -20,9 +21,8 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from expenses.tests.clock import pin_today
 from expenses.composer import (
-    LARGE_AMOUNT_DEFAULT,
-    LARGE_AMOUNT_THRESHOLDS,
     UNDO_WINDOW,
     display_amount,
     usual_expenses,
@@ -454,6 +454,7 @@ class TestExpenseListView(ExpenseTestBase):
         self.assertEqual(self.ids(self.client.get(self.url, {'q': 'swiggy'})), [a.id])
         self.assertEqual(self.ids(self.client.get(self.url, {'search': 'nomatch'})), [])
 
+    @pin_today()      # dates two days back must stay in the month the list opens on, whatever day this runs
     def test_sorting(self):
         old_big = self.expense('900', date=today() - timedelta(days=2))
         mid = self.expense('500', date=today() - timedelta(days=1))
@@ -813,12 +814,6 @@ class TestComposerBootstrap(ComposerBase):
         data = self.data()
         self.assertEqual((data['default_account_id'], data['default_account_source']), (self.bank.id, 'last_used'))
         self.assertEqual(data['default_payment_method'], 'UPI')
-
-    def test_large_amount_thresholds_per_currency(self):
-        thresholds = self.data()['large_amount_thresholds']
-        self.assertEqual(thresholds['₹'], LARGE_AMOUNT_THRESHOLDS['₹'])
-        self.assertEqual(thresholds['$'], LARGE_AMOUNT_DEFAULT)
-        self.assertEqual(thresholds['¥'], LARGE_AMOUNT_THRESHOLDS['¥'])
 
     def test_free_tier_sees_only_unlocked_accounts(self):
         free = self.make_user('free-composer', tier='FREE')
@@ -1268,7 +1263,7 @@ class TestExpenseExport(ExpenseTestBase):
 
     def test_legacy_year_and_month_parameters_still_work(self):
         self.expense('10', description='this-year')
-        self.expense('10', description='older', date=today().replace(year=today().year - 2))
+        self.expense('10', description='older', date=today() - relativedelta(years=2))      # not .replace(year=): 29 Feb has no year-2
         self.assertEqual(self.descriptions(time_period='all', year=str(today().year)), {'this-year'})
         self.assertEqual(self.descriptions(time_period='all', month=str(today().month), year=str(today().year)), {'this-year'})
 
@@ -1326,7 +1321,6 @@ class TestDocumentedNumbers(ExpenseTestBase):
         from expenses.composer import USUAL_WINDOW_DAYS
         from expenses.views.expenses import ExpenseListView
         self.assertEqual(UNDO_WINDOW, timedelta(minutes=10))            # "Undo for ten minutes"
-        self.assertEqual(LARGE_AMOUNT_THRESHOLDS['₹'], 100000)           # "₹1,00,000 or more"
         self.assertEqual(USUAL_WINDOW_DAYS, 60)                          # "last two months"
         self.assertEqual(ExpenseListView.paginate_by, 20)                # "20 to a page"
         from expenses.models import Expense as E

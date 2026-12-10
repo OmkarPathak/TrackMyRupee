@@ -22,6 +22,7 @@ from .models import (
     SavingsGoal,
     UserProfile,
 )
+from .ledger_alignment import align_ledger_to_balance, set_stored_balance_to_ledger
 from .posthog_utils import ph_capture
 
 logger = logging.getLogger(__name__)
@@ -250,8 +251,17 @@ def handle_step2(
         # CRITICAL Balance Correctness requirement:
         # After creating/updating Income, account.balance had `salary_dec` added to it by Income.save().
         # Set account.balance exactly equal to typed balance_dec so displayed balance matches user input.
-        if created_or_updated_account and (account_is_new or balance_typed):
+        if created_or_updated_account and balance_typed:
             Account.objects.filter(pk=created_or_updated_account.pk).update(balance=balance_dec)
+            created_or_updated_account.refresh_from_db()
+            # That set the stored balance directly, which the ledger (what the pages show) knows nothing about: post the
+            # difference, or the account would show a balance without the one the person typed.
+            align_ledger_to_balance(created_or_updated_account, kind='ONBOARDING_BALANCE')
+        elif created_or_updated_account and account_is_new:
+            # No balance was typed: the account holds what the salary entered made it hold (the ledger knows it), so a
+            # salary is not wiped by a balance nobody typed. The stored balance was reset to zero above on a second
+            # submission, so bring it back to the ledger's.
+            set_stored_balance_to_ledger(created_or_updated_account)
             created_or_updated_account.refresh_from_db()
 
         if auto_log_salary and salary_dec and created_or_updated_account:
@@ -411,7 +421,12 @@ def mark_onboarding_finished(user) -> Dict[str, Any]:
 
     profile.has_seen_tutorial = True
     profile.onboarding_completed_at = now
-    profile.save(update_fields=['has_seen_tutorial', 'onboarding_completed_at'])
+    # The first dashboard visit after onboarding offers the app tour (once)
+    profile.app_tour_pending = True
+    # The last screen offers the Simple or the Detailed dashboard with Simple chosen. Setting it here means someone who
+    # just carries on gets what the screen showed; picking Detailed there changes it (see dashboard_view_update).
+    profile.dashboard_view = profile.SIMPLE_DASHBOARD
+    profile.save(update_fields=['has_seen_tutorial', 'onboarding_completed_at', 'app_tour_pending', 'dashboard_view'])
 
     state.completed_at = now
     state.current_step = 4

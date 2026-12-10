@@ -46,36 +46,59 @@ const CLEAN = `(() => {
         try { localStorage.setItem('theme', 'light'); localStorage.setItem('cookieConsent', 'accepted'); } catch (e) {}
         document.documentElement.setAttribute('data-bs-theme', 'light');
         document.body.classList.remove('demo-mode');
-        document.querySelectorAll('.sidebar *, nav *').forEach((e) => { if (!e.children.length && e.textContent.trim() === 'DE') e.textContent = 'RI'; });
+        document.querySelectorAll('body *').forEach((e) => { if (!e.children.length && e.textContent.trim() === 'DE') e.textContent = 'RI'; });
         const style = document.createElement('style');
         style.textContent = '.demo-banner{display:none!important} #cookie-banner,.cookie-banner,#cookieConsent{display:none!important}';
         document.head.appendChild(style); return true;
       })()`;
 const shots = [
   { file: '01-getting-started/img/dashboard-desktop.webp', url: '/dashboard/' },
+  // Family sharing needs a household on the demo account (seed one first: an owner with two members, shares and an emergency sheet)
+  { file: '24-family-sharing/img/family-home-desktop.webp', url: '/family/' },
+  { file: '24-family-sharing/img/family-share-desktop.webp', url: '/family/share/' },
+  { file: '24-family-sharing/img/family-preview-desktop.webp', url: '/family/preview/' },
+  { file: '24-family-sharing/img/family-networth-desktop.webp', url: '/family/net-worth/' },
+  { file: '24-family-sharing/img/family-inventory-desktop.webp', url: '/family/accounts/' },
+  { file: '24-family-sharing/img/family-emergency-desktop.webp', url: '/family/emergency/' },
   { file: '01-getting-started/img/salary-cycle-desktop.webp', url: '/settings/profile/' },
   { file: '01-getting-started/img/categories-desktop.webp', url: '/category/list/' },
   { file: '02-accounts/img/accounts-list-desktop.webp', url: '/accounts/list/?sort=attention' },
+  { file: '02-accounts/img/summary-report-desktop.webp', url: '/accounts/summary/', fullPage: true, wait: 2200 },
+  // The Investments page: the summary and allocation, then the Deposits and SIPs tabs
+  { file: '02-accounts/img/investments-desktop.webp', url: '/holdings/', wait: 1800 },
+  { file: '02-accounts/img/investments-deposits-desktop.webp', url: '/holdings/', wait: 1500, before: `
+      document.getElementById('iv-tab-deposits').click();
+      await new Promise(r => setTimeout(r, 500));
+      document.getElementById('investmentTabs').scrollIntoView({ block: 'start' }); window.scrollBy(0, -90);` },
+  { file: '02-accounts/img/investments-sips-desktop.webp', url: '/holdings/', wait: 1500, before: `
+      document.getElementById('iv-tab-sips').click();
+      await new Promise(r => setTimeout(r, 500));
+      document.getElementById('investmentTabs').scrollIntoView({ block: 'start' }); window.scrollBy(0, -90);` },
+  { file: '01-getting-started/img/top-bar-desktop.webp', url: '/dashboard/', clipTo: 'nav.navbar' },
   { file: '02-accounts/img/add-account-desktop.webp', url: '/accounts/add/' },
+  // The second part of "What kind of account is it?": the types inside one kind
+  { file: '02-accounts/img/add-account-type-desktop.webp', url: '/accounts/add/', before: `
+      document.querySelector('[data-category="deposit"]').click();`, wait: 800 },
+  // ...or type what you have: the search shows matching types from every kind
+  { file: '02-accounts/img/add-account-search-desktop.webp', url: '/accounts/add/', before: `
+      const box = document.getElementById('typeSearch');
+      box.value = 'gold'; box.dispatchEvent(new Event('input', { bubbles: true }));`, wait: 800 },
   { file: '02-accounts/img/account-detail-desktop.webp', url: '/accounts/list/', before: `
       const a=[...document.querySelectorAll('.acx-name')].find(x=>x.textContent.includes('HDFC Bank')); location.href=a.href; ` , wait: 1800 },
   { file: '03-transactions-expenses/img/expenses-list-desktop.webp', url: '/expenses/' },
   { file: '03-transactions-expenses/img/add-menu-desktop.webp', url: '/dashboard/', before: `
       const toggle = [...document.querySelectorAll('.navbar .dropdown-toggle, nav .dropdown-toggle')].find(a => a.textContent.trim() === 'Add');
       const menu = toggle.parentElement.querySelector('.dropdown-menu');
-      // The demo account hides Add Transfer; every real account has it, so show it as users see it
-      if (![...menu.querySelectorAll('a')].some(a => a.textContent.includes('Transfer'))) {
+      // The demo account hides Move Money; every real account has it, so show it as users see it
+      if (![...menu.querySelectorAll('a')].some(a => a.textContent.includes('Move Money'))) {
         const item = menu.querySelector('li').cloneNode(true);
         const link = item.querySelector('a');
         link.href = '/transfers/add/';
-        link.innerHTML = '<span class="add-menu-ico text-info"><i class="bi bi-arrow-left-right"></i></span> Add Transfer';
+        link.innerHTML = '<span class="add-menu-ico text-info"><i class="bi bi-arrow-left-right"></i></span> Move Money';
         menu.insertBefore(item, menu.querySelectorAll('li')[2]);
       }
       toggle.click();` },
   { file: '03-transactions-expenses/img/composer-parsed-desktop.webp', url: '/expenses/add/', before: `${TYPE_INTO_COMPOSER('zomato 450 yesterday upi')}`, wait: 1800 },
-  { file: '03-transactions-expenses/img/large-amount-desktop.webp', url: '/expenses/add/', before: `${TYPE_INTO_COMPOSER('sofa 150000')}
-      await new Promise(r => setTimeout(r, 1200));
-      document.getElementById('tmr-add').click();`, wait: 1800 },
   { file: '07-budgets/img/set-limit-desktop.webp', url: '/budget/', before: `
       document.querySelector('[data-bdx-adjust]').click();`, wait: 1400 },
   { file: '05-transactions-recurring/img/subscription-step1-desktop.webp', url: '/recurring/create/', before: SUBSCRIPTION_STEP(1), clipTo: '#subscriptionForm', clipClosest: '.card-body' },
@@ -98,6 +121,7 @@ const shots = [
   { file: '06-transfers/img/transfers-list-desktop.webp', url: '/transfers/' },
   { file: '07-budgets/img/budgets-desktop.webp', url: '/budget/' },
   { file: '08-loans/img/loans-list-desktop.webp', url: '/loans/' },
+  { file: '08-loans/img/pay-emi-desktop.webp', url: '/loans/pay-emi/' },
   { file: '08-loans/img/add-loan-desktop.webp', url: '/loans/add/', fullPage: true },
   { file: '09-capital-events/img/capital-events-all-desktop.webp', url: '/capital-events/' },
   { file: '09-capital-events/img/add-capital-event-desktop.webp', url: '/capital-events/add/', fullPage: true },
@@ -112,7 +136,7 @@ const shots = [
 
 
 // ---------------------------------------------------------------------------------------------------
-// TMR Flows: each flow is filled in with the guide's sample values, one step at a time. `steps` lists, per
+// Guided Setup flows: each flow is filled in with the guide's sample values, one step at a time. `steps` lists, per
 // wizard step, the image to save and the field values to enter first (select options match by label prefix).
 // The last image is the review screen.
 // ---------------------------------------------------------------------------------------------------
@@ -132,11 +156,16 @@ const flows = [
   ], review: 'insurance-review' },
   { key: 'sip', steps: [
     { file: 'sip-step1', values: { instrument_type: 'SIP', name: 'Nifty 50 Index Fund', amount: '5000', frequency: 'Monthly', deposit_start_date: '2026-11-05', from_account: HDFC } },
+    { file: 'sip-step2', values: {} },       // the Funds step
   ], review: 'sip-review' },
   { key: 'fd', steps: [
     { file: 'fd-step1', values: { name: 'HDFC 1-year FD', principal: '500000', annual_rate: '7.1', from_account: HDFC } },
     { file: 'fd-step2', values: { deposit_start_date: '2026-10-10', maturity_date: '2027-10-10', deposit_compounding: 'Quarterly' } },
-    { file: 'fd-step3', values: {} },
+    // The payout and recurring-deposit steps are shown with a monthly payout; the rest of the guide's FD example pays at maturity,
+    // so the choice is put back (`after`) before the Reporting step and the review.
+    { file: 'fd-step3', values: { interest_payout: 'Every month' } },
+    { file: 'fd-step4', values: { payout_to_rd: true, rd_rate: '6.5', rd_tenure_months: '12' }, after: { interest_payout: 'At maturity', payout_to_rd: false } },
+    { file: 'fd-step5', values: {} },
   ], review: 'fd-review' },
   { key: 'ppfepfnps', steps: [
     { file: 'ppfepfnps-step1', values: { scheme_type: 'PPF', name: 'PPF', annual_amount: '150000', from_account: HDFC } },
@@ -309,6 +338,7 @@ async function main() {
         if (missing.length) console.warn('  not found:', flow.key, missing.join(', '));
         await sleep(500);
         await save(step.file);
+        if (step.after) { await evaluate(FILL(step.after)); await sleep(500); }
         await evaluate(NEXT);
         await sleep(700);
       }

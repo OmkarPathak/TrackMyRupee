@@ -3,19 +3,21 @@ from __future__ import annotations
 from decimal import Decimal
 
 from django import forms
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from django.urls import reverse
 
 from ..models import Account, AssetValuation, CapitalEvent, Holding, Loan, PhysicalAsset, RecurringTransaction
-from .base import CreateStep, Flow, FlowSnapshot, FlowWizardStep
+from ..forms import MoneyInput
+from .base import CreateStep, Flow, FlowSnapshot, FlowWizardStep, UniqueAccountNameMixin, default_funding_account
 from .loan import NewLoanFlow
 from .registry import register_flow
 
 
-class CarFlowForm(forms.Form):
+class CarFlowForm(UniqueAccountNameMixin, forms.Form):
     name = forms.CharField(widget=forms.TextInput(attrs={'class': 'form-control'}))
-    purchase_price = forms.DecimalField(min_value=Decimal('0.01'), max_digits=15, decimal_places=2, widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}))
+    purchase_price = forms.DecimalField(min_value=Decimal('0.01'), max_digits=15, decimal_places=2, widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}))
     acquisition_date = forms.DateField(widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}))
     from_account = forms.ModelChoiceField(queryset=Account.objects.none(), widget=forms.Select(attrs={'class': 'form-select'}))
     is_pinned = forms.BooleanField(required=False, initial=False, widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}), help_text=_('Pin vehicle account.'))
@@ -29,10 +31,12 @@ class CarFlowForm(forms.Form):
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.user = user
         if user:
             accounts = Account.objects.filter(user=user, is_active=True).order_by('name')
             self.fields['from_account'].queryset = accounts
-            self.fields['from_account'].initial = accounts.filter(name='Cash').first() or accounts.first()
+            if not self.is_bound:           # (a POST does not need the starting value)
+                self.fields['from_account'].initial = default_funding_account(accounts)
             if not accounts.exists():
                 self.fields['from_account'].help_text = _('No active accounts found. <a href="/accounts/add/" target="_blank" class="fw-semibold text-decoration-underline">Add an account</a>.')
 
@@ -46,21 +50,23 @@ class CarFlowForm(forms.Form):
         return cleaned
 
 
-class GoldFlowForm(forms.Form):
+class GoldFlowForm(UniqueAccountNameMixin, forms.Form):
     route = forms.ChoiceField(choices=[('physical', _('Physical')), ('digital', _('Digital SGB'))], widget=forms.Select(attrs={'class': 'form-select'}))
     name = forms.CharField(widget=forms.TextInput(attrs={'class': 'form-control'}))
-    amount = forms.DecimalField(min_value=Decimal('0.01'), max_digits=15, decimal_places=2, widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}))
+    amount = forms.DecimalField(min_value=Decimal('0.01'), max_digits=15, decimal_places=2, widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}))
     acquisition_date = forms.DateField(widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}))
     from_account = forms.ModelChoiceField(queryset=Account.objects.none(), required=False, widget=forms.Select(attrs={'class': 'form-select'}))
     is_pinned = forms.BooleanField(required=False, initial=False, widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}), help_text=_('Pin gold account.'))
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.user = user
         self.fields['from_account'].required = False
         if user:
             accounts = Account.objects.filter(user=user, is_active=True).order_by('name')
             self.fields['from_account'].queryset = accounts
-            self.fields['from_account'].initial = accounts.filter(name='Cash').first() or accounts.first()
+            if not self.is_bound:           # (a POST does not need the starting value)
+                self.fields['from_account'].initial = default_funding_account(accounts)
             if not accounts.exists():
                 self.fields['from_account'].help_text = _('No active accounts found. <a href="/accounts/add/" target="_blank" class="fw-semibold text-decoration-underline">Add an account</a> or leave blank.')
 
@@ -198,11 +204,10 @@ class CarFlow(Flow):
         return steps
 
     def derive(self, cleaned_data) -> dict:
-        from datetime import date
         data = dict(cleaned_data)
         data['purchase_price'] = Decimal(str(data.get('purchase_price') or 0))
         data['name'] = data.get('name') or str(_('Car'))
-        data['acquisition_date'] = data.get('acquisition_date') or date.today()
+        data['acquisition_date'] = data.get('acquisition_date') or timezone.localdate()
         user = data.get('user')
         data['currency'] = (
             data['from_account'].currency
@@ -347,12 +352,11 @@ class GoldFlow(Flow):
         return steps
 
     def derive(self, cleaned_data) -> dict:
-        from datetime import date
         data = dict(cleaned_data)
         data['amount'] = Decimal(str(data.get('amount') or 0))
         data['route'] = data.get('route') or 'physical'
         data['name'] = data.get('name') or str(_('Gold'))
-        data['acquisition_date'] = data.get('acquisition_date') or date.today()
+        data['acquisition_date'] = data.get('acquisition_date') or timezone.localdate()
         user = data.get('user')
         data['currency'] = (
             data['from_account'].currency

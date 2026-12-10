@@ -32,7 +32,7 @@ def classify_header(text):
     w = set(h.split())
     if w & {'balance', 'bal'}:
         return 'balance'
-    if ('dr' in w and 'cr' in w) or ('debit' in w and 'credit' in w) or h in (
+    if ('dr' in w and 'cr' in w) or ('debit' in w and 'credit' in w) or {'income', 'expense'} <= w or h in (
             'transaction type', 'txn type', 'trans type', 'tran type', 'indicator', 'cr dr', 'dr cr'):
         return 'type'
     if w & {'ref', 'reference', 'utr', 'rrn', 'cheque', 'chq'} or h in (
@@ -42,7 +42,7 @@ def classify_header(text):
         return 'credit'
     if w & {'withdrawal', 'withdrawals', 'withdraw', 'debit', 'debits', 'dr', 'spent'} or 'paid out' in h or 'money out' in h:
         return 'debit'
-    if w & {'date', 'dt', 'time', 'dated', 'posted', 'posting'} or h == 'day':
+    if w & {'date', 'dt', 'time', 'dated', 'posted', 'posting', 'period'} or h == 'day':
         return 'value_date' if 'value' in w else 'date'
     if w & {'description', 'details', 'narration', 'narrative', 'particulars', 'remarks', 'memo', 'payee',
             'merchant', 'note', 'notes'}:

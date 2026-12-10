@@ -53,6 +53,7 @@ from .models import (
     LedgerAccount,
     Loan,
     LoanScheduleInstallment,
+    LoanDisbursement,
     LoanRepayment,
     PhysicalAsset,
     SavingsGoal,
@@ -65,14 +66,14 @@ from .utils import get_exchange_rate
 logger = logging.getLogger(__name__)
 
 
-def _compute_deposit_value(account, ledger_balance: Decimal, as_of=None) -> Decimal:
+def _compute_deposit_value(account, ledger_balance: Decimal, as_of=None, movements=None) -> Decimal:
     """
     Compute accrued DEPOSIT value for an account.
     Delegates to expenses.account_valuation.get_current_deposit(account)
     for unified FD and RD accrual math (including maturity/closed date caps).
     """
     from .account_valuation import get_current_deposit
-    return get_current_deposit(account, ledger_balance=ledger_balance, today=as_of)
+    return get_current_deposit(account, ledger_balance=ledger_balance, today=as_of, movements=movements)
 
 
 class LedgerReadService:
@@ -438,6 +439,7 @@ class LedgerReadService:
             (Income, 'INCOME', 'account_id', 'currency', 'account__currency', 1, {}),
             (GoalContribution, 'GOAL_CONTRIBUTION', 'account_id', 'goal__currency', 'account__currency', -1, {}),
             (LoanRepayment, 'LOAN_REPAYMENT', 'from_account_id', 'loan__currency', 'from_account__currency', -1, {}),
+            (LoanDisbursement, 'LOAN_DISBURSEMENT', 'account_id', 'loan__currency', 'account__currency', 1, {}),
             (CapitalEvent, 'CAPITAL_EVENT', 'account_id', 'currency', 'account__currency', -1,
              {'include_in_net_worth': True}),
             (Transfer, 'TRANSFER', 'to_account_id', 'from_account__currency', 'to_account__currency', 1, {}),
@@ -543,6 +545,7 @@ class LedgerReadService:
         include_categories: list[str] | None = None,
         exclude_categories: list[str] | None = None,
         detail: dict | None = None,
+        only_account_ids: list[int] | None = None,
     ):
         """
         Compute net worth for a user with optional category filtering.
@@ -561,6 +564,11 @@ class LedgerReadService:
 
             detail: Optional dict that is filled with 'assets' and 'liabilities' (both positive,
                     base currency) so that assets - liabilities == the returned net worth.
+            only_account_ids: Optional list of account ids: value only these accounts (the user's own, active ones;
+                    any other id is ignored). Like a category filter it adds no goal reserves and no loans that
+                    no account stands for, so the result is exactly the sum of those accounts. Family sharing
+                    uses this to value just what a member has shared, with the same valuation rules as the
+                    member's own net worth.
 
         Returns:
             (total_net_worth: Decimal, account_base_balances: dict)
@@ -576,7 +584,10 @@ class LedgerReadService:
             _exclude_codes = resolve_category_selector(exclude_categories)
 
         # Q1: accounts
-        accounts = list(user.accounts.filter(is_active=True).select_related('linked_loan', 'linked_physical_asset'))
+        account_qs = user.accounts.filter(is_active=True).select_related('linked_loan', 'linked_physical_asset')
+        if only_account_ids is not None:
+            account_qs = account_qs.filter(id__in=list(only_account_ids))
+        accounts = list(account_qs)
         extended = getattr(settings, "NET_WORTH_EXTENDED_MODELS_ENABLED", False)
 
         today = timezone.localdate()
@@ -586,6 +597,11 @@ class LedgerReadService:
         else:
             as_of_cut = as_of
 
+        if not accounts and only_account_ids is not None:
+            # An empty selection is worth nothing: no goals or loans are added to it
+            if detail is not None:
+                detail['assets'] = detail['liabilities'] = Decimal("0.00")
+            return Decimal("0.00"), {}
         if not accounts:
             return cls._net_worth_no_accounts(user, as_of=as_of_cut, extended=extended, detail=detail)
 
@@ -715,6 +731,10 @@ class LedgerReadService:
         total_liabilities = Decimal("0.00")
         account_base_balances: dict = {}
 
+        # What moved in and out of the deposits, for all of them in a few queries rather than a few for each
+        from .account_valuation import DepositMovements
+        deposit_movements = DepositMovements.load([a for a in accounts if classify(a.account_type)[1] == STRATEGY.DEPOSIT])
+
         for account in accounts:
             kind, strategy = classify(account.account_type)
             ledger_bal = ledger_balances[account.id]
@@ -790,7 +810,7 @@ class LedgerReadService:
             elif strategy == STRATEGY.DEPOSIT:
                 # Accrual if deposit fields set and show_accrued_balance is True, else baseline deposit
                 if is_accrued:
-                    native_val = _compute_deposit_value(account, ledger_bal, as_of_cut)
+                    native_val = _compute_deposit_value(account, ledger_bal, as_of_cut, movements=deposit_movements)
                 else:
                     from .account_valuation import get_baseline_deposit
                     native_val = get_baseline_deposit(account, ledger_balance=ledger_bal, today=as_of_cut) or ledger_bal
@@ -913,12 +933,15 @@ class LedgerReadService:
                     # Loans: the value is the outstanding principal, positive when owed.
                     total_liabilities += abs(account_value)
 
-        # If category filtering was requested, return filtered subset net worth directly
-        if _include_codes is not None or _exclude_codes is not None:
+        # If category (or account) filtering was requested, return the filtered subset net worth directly
+        if _include_codes is not None or _exclude_codes is not None or only_account_ids is not None:
             if not extended:
                 return total_assets.quantize(Decimal("0.01")), account_base_balances
             else:
                 total_net_worth = (total_assets - total_liabilities).quantize(Decimal("0.01"))
+                if detail is not None:
+                    detail['assets'] = total_assets.quantize(Decimal("0.01"))
+                    detail['liabilities'] = total_liabilities.quantize(Decimal("0.01"))
                 return total_net_worth, account_base_balances
 
         # ── Goals (internal earmarking) ─────────────────────────────────────

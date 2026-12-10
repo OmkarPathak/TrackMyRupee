@@ -1,0 +1,8 @@
+{% load i18n digit_filters currency_filters expense_extras %}
+<nav class="sdx-links-wrap" aria-label="{% trans 'Everything else' %}">
+    <p class="sdx-label">{% trans "Everything else, one tap away" %}</p>
+    <div class="sdx-links">
+        {% for s in shortcuts %}{% if s.needs == 'family' and not FAMILY_ON %}{% elif s.needs == 'loans' and not user.profile.can_track_loans %}{% else %}
+        <a class="sdx-chip-link"{% if s.key == 'detailed' %} id="simple-detailed-link"{% endif %} href="{{ s.url }}"><i class="bi bi-{{ s.icon }}" aria-hidden="true"></i>{{ s.label }}</a>{% endif %}{% endfor %}
+    </div>
+</nav>

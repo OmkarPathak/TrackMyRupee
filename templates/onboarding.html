@@ -1,9 +1,10 @@
 {% extends 'base.html' %}
-{% load i18n %}
+{% load i18n static %}
 
 {% block title %}{% trans "Get Started" %} - TrackMyRupee{% endblock %}
 
 {% block content %}
+<link rel="stylesheet" href="{% static 'css/dashboard_view.css' %}">
 <div class="onboarding-page-wrapper">
     <style>
         :root {
@@ -193,6 +194,15 @@
             line-height: 1.35;
         }
 
+        /* The last screen: the Simple or the Detailed dashboard (shared cards from static/css/dashboard_view.css, in this page's colours) */
+        .onboarding-card-container .dv-options { --dv-accent: var(--tmr-primary); display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
+        @media (max-width: 480px) { .onboarding-card-container .dv-options { grid-template-columns: 1fr; } }
+        .onboarding-card-container .dv-option { background: transparent; border-color: var(--tmr-border); color: var(--tmr-text-main); }
+        .onboarding-card-container .dv-option:hover { background: var(--tmr-primary-light); }
+        .onboarding-card-container .btn-check:checked + .dv-option { background: var(--tmr-primary-light); }
+        .onboarding-card-container .dv-option-desc { color: var(--tmr-text-muted); }
+        .onboarding-card-container .dv-thumb { color: var(--tmr-text-main); }
+
         .privacy-banner {
             display: flex;
             align-items: center;
@@ -283,7 +293,7 @@
         }
         .input-group-currency:focus-within {
             border-color: var(--tmr-primary);
-            box-shadow: 0 0 0 3px rgba(29, 158, 117, 0.15);
+            box-shadow: 0 0 0 3px rgba(15, 118, 87, 0.15);
         }
 
         .currency-symbol {
@@ -378,7 +388,7 @@
         }
         .quick-add-input:focus {
             border-color: var(--tmr-primary);
-            box-shadow: 0 0 0 3px rgba(29, 158, 117, 0.15);
+            box-shadow: 0 0 0 3px rgba(15, 118, 87, 0.15);
         }
 
         .btn-go {
@@ -503,30 +513,28 @@
 
         /* Final Screen: Dark Card & Checklist */
         .final-dark-card {
-            background: #18191a;
-            color: #ffffff;
+            background: var(--tmr-bg-card);
+            border: 1px solid var(--tmr-border);
+            color: var(--tmr-text-main);
             border-radius: 16px;
             padding: 20px;
             margin-bottom: 24px;
         }
-        [data-bs-theme="light"] .final-dark-card {
-            background: #181c1b;
-        }
         .final-dark-label {
             font-size: 0.8rem;
-            color: #9ba3af;
+            color: var(--tmr-text-muted);
             margin-bottom: 4px;
         }
         .final-dark-amount {
             font-size: 2.2rem;
             font-weight: 800;
             letter-spacing: -0.02em;
-            color: #ffffff;
+            color: var(--tmr-text-main);
             margin-bottom: 4px;
         }
         .final-dark-sub {
             font-size: 0.85rem;
-            color: #9ba3af;
+            color: var(--tmr-text-muted);
         }
 
         .checklist-section-title {
@@ -982,6 +990,29 @@
                     <div class="final-dark-sub" id="finalPaydayDays">18 days to payday</div>
                 </div>
 
+                <div id="dashboardChoice">
+                    <div class="checklist-section-title">{% trans "Choose your dashboard" %}</div>
+                    <p class="step-subtitle" style="margin-bottom: 12px;">{% trans "Start simple. You can switch any time in Settings." %}</p>
+                    <div class="dv-options" role="radiogroup" aria-label="{% trans 'Dashboard' %}">
+                        <div>
+                            <input type="radio" class="btn-check" name="dashboard_view" id="onboarding-view-simple" value="SIMPLE" autocomplete="off" checked>
+                            <label class="dv-option" for="onboarding-view-simple">
+                                {% include 'components/dashboard_view_preview.html' with kind='simple' %}
+                                <span class="dv-option-title">{% trans "Simple" %}</span>
+                                <span class="dv-option-desc">{% trans "What you can spend today, what is coming up, and a link to everything else." %}</span>
+                            </label>
+                        </div>
+                        <div>
+                            <input type="radio" class="btn-check" name="dashboard_view" id="onboarding-view-detailed" value="DETAILED" autocomplete="off">
+                            <label class="dv-option" for="onboarding-view-detailed">
+                                {% include 'components/dashboard_view_preview.html' with kind='detailed' %}
+                                <span class="dv-option-title">{% trans "Detailed" %}</span>
+                                <span class="dv-option-desc">{% trans "Every chart, breakdown and forecast." %}</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
                 {% include 'components/reminder_optin.html' with variant='onboarding' %}
 
                 <div class="checklist-section-title" id="checklistHeader">{% trans "NEXT STEPS · 1 OF 6 DONE" %}</div>
@@ -1370,9 +1401,29 @@ document.addEventListener('DOMContentLoaded', function() {
         } else if (currentStep === 3) {
             await submitStep3(false);
         } else if (currentStep === 4) {
+            await saveDashboardChoice();
             window.location.href = "{% url 'home' %}";
         }
     });
+
+    // The Simple or the Detailed dashboard, as picked on the last screen. Going on to the dashboard never waits on this
+    // failing: the choice made when onboarding finished (Simple) stays in that case.
+    async function saveDashboardChoice() {
+        const picked = document.querySelector('input[name="dashboard_view"]:checked');
+        try {
+            await fetch("{% url 'dashboard-view' %}", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/x-www-form-urlencoded",
+                    "X-CSRFToken": getCsrfToken(),
+                    "X-Requested-With": "XMLHttpRequest"
+                },
+                body: new URLSearchParams({ dashboard_view: picked ? picked.value : 'SIMPLE', source: 'onboarding' })
+            });
+        } catch (e) {
+            console.error("Saving the dashboard choice failed", e);
+        }
+    }
 
     async function submitStep1(isSkip) {
         try {

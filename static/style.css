@@ -34,9 +34,11 @@ body {
 [data-bs-theme="dark"] .form-control, 
 [data-bs-theme="dark"] .form-select, 
 [data-bs-theme="dark"] .input-group-text {
-  background-color: rgba(255, 255, 255, 0.03);
-  border-color: rgba(255, 255, 255, 0.1);
+  background-color: var(--color-background);
+  border-color: var(--color-control-border);
 }
+[data-bs-theme="dark"] .form-check-input:not(:checked) { border-color: var(--color-control-border); }
+
 
 [data-bs-theme="dark"] .bg-light {
   background-color: rgba(255, 255, 255, 0.05) !important;
@@ -49,7 +51,7 @@ body {
 
 .form-control:focus {
   border-color: var(--color-success);
-  box-shadow: 0 0 0 0.25rem rgba(29, 158, 117, 0.15);
+  box-shadow: 0 0 0 0.25rem rgba(15, 118, 87, 0.15);
 }
 
 /* Search bar specific integration */
@@ -66,13 +68,13 @@ body {
 
 .search-input-group:focus-within {
   border-color: var(--color-success) !important;
-  box-shadow: 0 0 0 0.25rem rgba(29, 158, 117, 0.15) !important;
+  box-shadow: 0 0 0 0.25rem rgba(15, 118, 87, 0.15) !important;
 }
 
 /* Global Card Refinements */
 .card {
   box-shadow: none !important;
-  /* box-shadow: 0 0 0 0.03rem rgba(29, 158, 117, 0.15) !important; */
+  /* box-shadow: 0 0 0 0.03rem rgba(15, 118, 87, 0.15) !important; */
   border: 0.1px solid var(--bs-border-color-translucent) !important;
   border-radius: 18px !important;
   --bs-card-border-radius: 18px;
@@ -102,8 +104,8 @@ body {
 /* --- Premium Table Refinements --- */
 .table {
   --bs-table-bg: transparent;
-  --bs-table-striped-bg: rgba(29, 158, 117, 0.02);
-  --bs-table-hover-bg: rgba(29, 158, 117, 0.05);
+  --bs-table-striped-bg: rgba(15, 118, 87, 0.02);
+  --bs-table-hover-bg: rgba(15, 118, 87, 0.05);
   border-color: var(--bs-border-color-translucent);
 }
 
@@ -124,7 +126,7 @@ body.has-sidebar .table-responsive .table,
 body.has-sidebar table.table {
   --bs-table-bg: #fcfbfa;
   --bs-table-striped-bg: rgba(0, 0, 0, 0.012);
-  --bs-table-hover-bg: rgba(29, 158, 117, 0.04);
+  --bs-table-hover-bg: rgba(15, 118, 87, 0.04);
   --bs-table-border-color: rgba(0, 0, 0, 0.04);
   background-color: #fcfbfa !important;
 }
@@ -267,15 +269,15 @@ body.has-sidebar table.table td {
 @keyframes fab-pulse {
   0% {
     transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(29, 158, 117, 0.4);
+    box-shadow: 0 0 0 0 rgba(15, 118, 87, 0.4);
   }
   70% {
     transform: scale(1.04);
-    box-shadow: 0 0 0 12px rgba(29, 158, 117, 0);
+    box-shadow: 0 0 0 12px rgba(15, 118, 87, 0);
   }
   100% {
     transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(29, 158, 117, 0);
+    box-shadow: 0 0 0 0 rgba(15, 118, 87, 0);
   }
 }
 
@@ -328,7 +330,7 @@ body.has-sidebar table.table td {
 :root {
   --color-primary: #1a1a18; /* Warm Ink Black */
   --color-secondary: #0F7657; /* Forest Green (Accessible Text Contrast >= 4.5:1) */
-  --color-success: #1D9E75; /* Forest Green (Buttons/Fill UI >= 3.0:1) */
+  --color-success: #0F7657; /* Forest Green (Buttons/Fill UI >= 3.0:1) */
   --color-success-text: #0F7657; /* Deep Forest Green (Text Contrast >= 4.5:1 on Light BGs & Option C) */
   --color-danger: #E05C45; /* Warm Danger Red (Buttons/UI) */
   --color-danger-text: #B93822; /* Accessible Warm Red (Text Contrast >= 4.5:1 on Light BGs & Option C) */
@@ -342,7 +344,7 @@ body.has-sidebar table.table td {
 
   --surface-color: #ffffff;
   --text-main: #1a1a18; /* Warm Ink Black */
-  --color-accent: #1D9E75;
+  --color-accent: #0F7657;
   --color-accent2: #D4831A;
   --border-color: rgba(26,26,24,0.1);
   --paper: #faf8f5;
@@ -368,8 +370,8 @@ body.has-sidebar table.table td {
   --bs-danger-rgb: 192, 57, 43;
 
   /* Override Bootstrap success */
-  --bs-success: #1D9E75;
-  --bs-success-rgb: 29, 158, 117;
+  --bs-success: #0F7657;
+  --bs-success-rgb: 15, 118, 87;
 
   /* Toast Notification Standardized Colors */
   /* Success toasts use the primary green (same as the primary buttons) in light and dark themes. */
@@ -415,7 +417,7 @@ body.demo-mode .sidebar {
 }
 
 [data-bs-theme="dark"] .sidebar {
-  background: #0b0f17 !important;
+  background: var(--color-background, #151513) !important;
   box-shadow: none !important;
 }
 
@@ -436,8 +438,8 @@ body.demo-mode .sidebar {
 }
 
 .sidebar-greeting-box {
-  background: rgba(29, 158, 117, 0.05);
-  border: 1px solid rgba(29, 158, 117, 0.1);
+  background: rgba(15, 118, 87, 0.05);
+  border: 1px solid rgba(15, 118, 87, 0.1);
   border-radius: 12px;
   padding: 1rem;
   transition: all 0.3s ease;
@@ -523,7 +525,7 @@ body.demo-mode .sidebar {
 }
 
 .type-bank .account-dot, 
-.type-cash .account-dot { background-color: #1D9E75; }
+.type-cash .account-dot { background-color: #0F7657; }
 .type-investment .account-dot, 
 .type-fixed_deposit .account-dot { background-color: #6610f2; }
 .type-credit_card .account-dot { background-color: #fd7e14; }
@@ -606,13 +608,13 @@ body.demo-mode .sidebar {
 }
 
 .btn-search-trigger:hover {
-  background-color: rgba(29, 158, 117, 0.04) !important;
-  border-color: rgba(29, 158, 117, 0.3) !important;
+  background-color: rgba(15, 118, 87, 0.04) !important;
+  border-color: rgba(15, 118, 87, 0.3) !important;
   color: var(--bs-body-color) !important;
 }
 
 .btn-search-trigger:focus {
-  box-shadow: 0 0 0 0.2rem rgba(29, 158, 117, 0.15) !important;
+  box-shadow: 0 0 0 0.2rem rgba(15, 118, 87, 0.15) !important;
 }
 
 /* Collapsed sidebar trigger behavior */
@@ -671,7 +673,7 @@ body.demo-mode .sidebar {
 
 /* Active Item State with Soft Green Wash */
 .sidebar .nav-link.active {
-  background-color: rgba(29, 158, 117, 0.1) !important;
+  background-color: rgba(15, 118, 87, 0.1) !important;
   color: var(--color-success-text, #0F7657) !important;
   font-weight: 600;
   border: none !important;
@@ -891,9 +893,9 @@ body.has-sidebar {
   background-color: #faf8f5 !important;
 }
 
-[data-bs-theme="dark"] html,
+html[data-bs-theme="dark"],
 [data-bs-theme="dark"] body.has-sidebar {
-  background-color: #0b0f17 !important;
+  background-color: var(--color-background, #151513) !important;
 }
 
 /* Layout Adjustments for Desktop */
@@ -908,7 +910,7 @@ body.has-sidebar {
   }
 
   [data-bs-theme="dark"] body.has-sidebar {
-    background-color: #0b0f17 !important;
+    background-color: var(--color-background, #151513) !important;
   }
 
   body.has-sidebar.demo-mode {
@@ -986,30 +988,12 @@ body.has-sidebar {
   }
 
   [data-bs-theme="dark"] body.has-sidebar .navbar.sticky-top {
-    background: #0b0f17 !important;
+    background: var(--color-background, #151513) !important;
     border-bottom: none !important;
   }
 
   body.has-sidebar.sidebar-collapsed .navbar.sticky-top {
     left: var(--sidebar-collapsed-width);
-  }
-
-  /* Settings Navigation */
-  .settings-horizontal-nav .nav-link {
-    transition: all 0.2s ease;
-    white-space: nowrap;
-    border: none !important;
-    color: var(--bs-secondary-color, #6c757d);
-  }
-
-  .settings-horizontal-nav .nav-link:hover:not(.active) {
-    background: rgba(var(--bs-primary-rgb), 0.05);
-    color: var(--bs-body-color);
-  }
-
-  .settings-horizontal-nav .nav-link.active {
-    background: rgba(var(--bs-primary-rgb), 0.1) !important;
-    color: var(--bs-primary) !important;
   }
 
   .settings-card-hover {
@@ -1097,6 +1081,16 @@ body.has-sidebar {
 [data-bs-theme="dark"] .pay-upi { background-color: rgba(var(--bs-warning-rgb), 0.15); color: var(--color-warning-text); }
 [data-bs-theme="dark"] .pay-netbanking { background-color: rgba(var(--bs-success-rgb), 0.15); color: var(--color-success-text); }
 
+/* The plan badge (Free / Plus / Pro) beside the user's name: readable on both themes, one colour per plan */
+.tmr-tier { display: inline-flex; align-items: center; justify-content: center; padding: .28rem .7rem; border-radius: 50rem;
+  font-size: .68rem; font-weight: 800; letter-spacing: .06em; line-height: 1; border: 1px solid transparent; }
+.tmr-tier--pro { background: rgba(15, 118, 87, .10); color: #0B5E46; border-color: rgba(15, 118, 87, .35); }
+.tmr-tier--plus { background: rgba(22, 90, 158, .10); color: #165A9E; border-color: rgba(22, 90, 158, .35); }
+.tmr-tier--free { background: rgba(89, 88, 85, .08); color: #595855; border-color: rgba(89, 88, 85, .30); }
+[data-bs-theme="dark"] .tmr-tier--pro { background: rgba(93, 202, 165, .14); color: #5DCAA5; border-color: rgba(93, 202, 165, .45); }
+[data-bs-theme="dark"] .tmr-tier--plus { background: rgba(133, 183, 235, .14); color: #85B7EB; border-color: rgba(133, 183, 235, .45); }
+[data-bs-theme="dark"] .tmr-tier--free { background: rgba(168, 165, 155, .12); color: #C9C6BC; border-color: rgba(168, 165, 155, .40); }
+
 /* Dashboard Soft Badges */
 .badge-soft {
   display: inline-flex;
@@ -1110,15 +1104,21 @@ body.has-sidebar {
 }
 
 .badge-soft-primary {
-  background-color: rgba(29, 158, 117, 0.08);
+  background-color: rgba(15, 118, 87, 0.08);
   color: var(--color-success-text, #0F7657);
-  border: 1px solid rgba(29, 158, 117, 0.18);
+  border: 1px solid rgba(15, 118, 87, 0.18);
 }
 
+/* A rounded amount: a tap or click shows the exact one (static/js/exact_amounts.js) */
+.tmr-amt { cursor: pointer; }
+.tmr-amt:hover { text-decoration: underline dotted; text-underline-offset: 3px; }
+.tmr-amt:focus-visible { outline: 2px solid var(--color-success-text, #0F7657); outline-offset: 2px; border-radius: 3px; }
+.tmr-amt-tip .tooltip-inner { font-size: 0.8rem; font-weight: 600; padding: 0.35rem 0.6rem; }
+
 [data-bs-theme="dark"] .badge-soft-primary {
-  background-color: rgba(29, 158, 117, 0.15);
+  background-color: rgba(15, 118, 87, 0.15);
   color: #9FE1CB;
-  border: 1px solid rgba(29, 158, 117, 0.25);
+  border: 1px solid rgba(15, 118, 87, 0.25);
 }
 
 .badge-soft-secondary {
@@ -1244,11 +1244,29 @@ body.has-sidebar {
 
 [data-bs-theme="dark"] {
   --color-primary: #5DCAA5; /* Accessible Light Forest Green for Dark Mode (Contrast >= 7.5:1) */
-  --color-background: #111315; /* Landing Page BG */
-  --color-surface: #1a1d21; /* Landing Page Surface */
-  --color-text: #faf9f6;
-  --bg-color: #111315;
-  --surface-color: #1a1d21;
+  /* Warm charcoal: the dark twin of the light theme's cream and ink. Three steps, page < card < sub-card, so depth
+     reads from lightness and a soft warm hairline rather than from cool greys or glowing white borders. */
+  --color-background: #151513;   /* page, sidebar, top bar */
+  --color-surface: #1E1E1B;      /* cards, panels, dialogs */
+  --color-surface-2: #272723;    /* rows and sub-cards inside a card */
+  --color-surface-3: #302F2B;    /* hover and raised states */
+  --color-border: #34342F;       /* hairlines and card edges (decorative) */
+  --color-control-border: #77746B; /* the edge of an input or checkbox: 3.6:1 on a card, 3.9:1 on the page (WCAG 1.4.11) */
+  --color-text: #ECEAE3;
+  --bg-color: #151513;
+  --surface-color: #1E1E1B;
+
+  /* Bootstrap's own dark variables, warmed to match */
+  --bs-body-bg: #151513; --bs-body-bg-rgb: 21, 21, 19;
+  --bs-body-color: #ECEAE3; --bs-body-color-rgb: 236, 234, 227;
+  --bs-emphasis-color: #F7F5EF; --bs-emphasis-color-rgb: 247, 245, 239;
+  --bs-secondary-color: rgba(236, 234, 227, 0.72); --bs-secondary-color-rgb: 236, 234, 227;
+  --bs-tertiary-color: rgba(236, 234, 227, 0.66); --bs-tertiary-color-rgb: 236, 234, 227;
+  --bs-secondary-bg: #302F2B; --bs-secondary-bg-rgb: 48, 47, 43;
+  --bs-tertiary-bg: #272723; --bs-tertiary-bg-rgb: 39, 39, 35;
+  --bs-border-color: #34342F;
+  --bs-border-color-translucent: rgba(236, 234, 227, 0.12);
+  --bs-card-bg: #1E1E1B;
   
   /* Semantic Colors for Dark Mode Contrast */
   --color-success: #5DCAA5;
@@ -1258,8 +1276,8 @@ body.has-sidebar {
   --color-warning: #F4B44E;
   --color-warning-text: #F4B44E;
   --color-info-text: #85B7EB;
-  --color-muted-text: #B0B5BD;
-  --color-secondary-text: #B0B5BD;
+  --color-muted-text: #A8A59B;
+  --color-secondary-text: #A8A59B;
   --bs-success-rgb: 93, 202, 165;
   --bs-danger-rgb: 244, 156, 140;
   --bs-warning-rgb: 244, 180, 78;
@@ -1400,7 +1418,45 @@ footer {
 
 [data-bs-theme="dark"] .card {
   background-color: var(--color-surface);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--color-border);
+}
+
+/* Cards written with the body-background utility would sit hollow on the page in dark mode (same tone as the page):
+   they take the card tone like every other card. */
+[data-bs-theme="dark"] .card.bg-body { background-color: var(--color-surface) !important; border: 1px solid var(--color-border) !important; }
+
+/* Faded text (Bootstrap's opacity utilities on words) must still read: WCAG wants 4.5:1 for small text. Half-opacity text
+   sat at about 3:1, so words with a fade now keep at least 4.5:1; icons and other decoration keep the full fade. */
+:is(small, .small, .text-muted, span, div, p, a, label, li, td, h1, h2, h3, h4, h5, h6).opacity-50 { opacity: .8 !important; }
+:is(small, .small, .text-muted).opacity-50.text-muted, .text-muted.opacity-50 { opacity: .9 !important; }
+[data-bs-theme="dark"] :is(small, .small, .text-muted, span, div, p, a, label, li, td, h1, h2, h3, h4, h5, h6).opacity-50 { opacity: .82 !important; }
+.text-muted.opacity-75 { opacity: .9 !important; }
+
+/* A card edge written as a very light black hairline (invisible on a dark page): the same edge, in the dark theme's own colour */
+/* (doubled so it also beats a page's own .expense-card border, as the inline style it replaces did) */
+.tmr-edge.tmr-edge { border: 1px solid rgba(0, 0, 0, 0.07) !important; }
+[data-bs-theme="dark"] .tmr-edge, [data-bs-theme="dark"] .card.tmr-edge, [data-bs-theme="dark"] .expense-card.tmr-edge {
+  border: 1px solid var(--color-border) !important;
+}
+
+/* Floating and list surfaces take the card tone, not the (darker) page tone */
+[data-bs-theme="dark"] .modal,
+[data-bs-theme="dark"] .dropdown-menu,
+[data-bs-theme="dark"] .offcanvas,
+[data-bs-theme="dark"] .popover,
+[data-bs-theme="dark"] .toast,
+[data-bs-theme="dark"] .list-group {
+  --bs-modal-bg: var(--color-surface);
+  --bs-dropdown-bg: var(--color-surface);
+  --bs-offcanvas-bg: var(--color-surface);
+  --bs-popover-bg: var(--color-surface);
+  --bs-toast-bg: var(--color-surface);
+  --bs-list-group-bg: var(--color-surface);
+  --bs-modal-border-color: var(--color-border);
+  --bs-dropdown-border-color: var(--color-border);
+  --bs-list-group-border-color: var(--color-border);
+  --bs-dropdown-link-hover-bg: var(--color-surface-3);
+  --bs-dropdown-link-color: var(--bs-body-color);
 }
 
 /* PWA Install Banner Dark Mode */
@@ -1610,11 +1666,17 @@ a.btn-danger:active {
   color: var(--color-info-text, #165A9E) !important;
 }
  
-/* Override Bootstrap Dropdown Active State */
-.dropdown-item.active, 
-.dropdown-item:active {
+/* Override Bootstrap Dropdown Active State.
+   .active is a chosen item in a list of choices: solid brand fill. :active is only the moment of the press (a click
+   or tap on a menu link such as the Add menu): it must not flash a solid fill with coloured icons and text on it, so it
+   stays the same quiet tint as hover, a little deeper. */
+.dropdown-item.active {
     background-color: var(--bs-primary) !important;
     color: #fff !important;
+}
+.dropdown-item:active:not(.active) {
+    background-color: color-mix(in srgb, var(--bs-primary-bg-subtle) 82%, var(--bs-primary) 18%) !important;
+    color: var(--bs-body-color) !important;
 }
 
 .dropdown-item:focus {
@@ -1631,11 +1693,14 @@ a.btn-danger:active {
 [data-bs-theme="dark"] .dropdown-item:focus {
     color: #fff !important;
 }
+[data-bs-theme="dark"] .dropdown-item:active:not(.active) {
+    color: #fff !important;
+}
 
 /* Accent Text Utility */
 .text-gradient-primary {
-  color: #1D9E75 !important;
-  -webkit-text-fill-color: #1D9E75 !important;
+  color: #0F7657 !important;
+  -webkit-text-fill-color: #0F7657 !important;
   display: inline-block;
 }
 
@@ -1957,7 +2022,7 @@ a.btn-danger:active {
 
 /* Progress Bars */
 .progress-bar {
-  --bs-progress-bar-bg: #1D9E75;
+  --bs-progress-bar-bg: #0F7657;
 }
 .progress-thin {
   height: 6px;
@@ -1970,7 +2035,7 @@ a.btn-danger:active {
 
 /* Category Colors (cycling) - Flat solid colors */
 .cat-color-0 {
-  background-color: #1D9E75;
+  background-color: #0F7657;
 } /* Forest Green */
 .cat-color-1 {
   background-color: #D4831A;
@@ -2005,7 +2070,7 @@ a.btn-danger:active {
 
 /* Semantic Progress Bar Colors - Premium Palette */
 .progress-gradient-success {
-  background-color: #1D9E75;
+  background-color: #0F7657;
 }
 .progress-gradient-warning {
   background-color: #D4831A;
@@ -2014,7 +2079,7 @@ a.btn-danger:active {
   background-color: #E05C45;
 }
 .progress-gradient-teal {
-  background-color: #1D9E75;
+  background-color: #0F7657;
 }
 
 /* Fix for Multiselect Dropdown Visibility */
@@ -2360,7 +2425,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 
 .form-card:hover {
   box-shadow: 0 8px 30px rgba(0,0,0,0.08);
-  border-color: rgba(29, 158, 117, 0.2);
+  border-color: rgba(15, 118, 87, 0.2);
 }
 
 .form-card .form-label {
@@ -2381,9 +2446,9 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 
 .form-card .form-control:focus,
 .form-card .form-select:focus {
-  border-color: #1D9E75;
+  border-color: #0F7657;
   background-color: #fff;
-  box-shadow: 0 0 0 4px rgba(29, 158, 117, 0.1);
+  box-shadow: 0 0 0 4px rgba(15, 118, 87, 0.1);
 }
 
 .remove-item-container {
@@ -2700,11 +2765,34 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 }
 
 .mobile-nav-item > i:not(.position-absolute) {
-  font-size: 1.45rem;
+  font-size: 1.3rem;
   display: flex;
   align-items: center;
   justify-content: center;
   transition: transform 0.2s ease, color 0.2s ease;
+}
+
+/* Each bar item names its page under the icon, so nobody has to guess what an icon means */
+.mobile-nav-label {
+  font-size: 0.625rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  margin-top: 4px;
+  max-width: 100%;
+  padding: 0 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mobile-nav-item.active .mobile-nav-label {
+  font-weight: 700;
+}
+
+/* Very narrow phones (320px): four names plus the + button need a little less room each */
+@media (max-width: 340px) {
+  .mobile-nav-label { font-size: 0.58rem; letter-spacing: -0.02em; padding: 0; }
 }
 
 /* The sheet hands focus back to this button when it closes, which drew the global focus ring as a green
@@ -2728,7 +2816,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 }
 
 .mobile-nav-item.active > i:not(.position-absolute) {
-  transform: scale(1.15);
+  transform: scale(1.1);
   color: inherit;
 }
 
@@ -2767,7 +2855,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 .mobile-fab-btn:hover {
   background-color: #157F5D;
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22), 0 3px 8px rgba(29, 158, 117, 0.18);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22), 0 3px 8px rgba(15, 118, 87, 0.18);
 }
 
 .mobile-fab-btn:active {
@@ -2802,8 +2890,9 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 }
 
 [data-bs-theme="dark"] .mobile-bottom-sheet {
-  background: rgba(30, 35, 40, 0.96) !important;
-  border-color: rgba(255, 255, 255, 0.1) !important;
+  /* the same surface and edge as the filter tray (.tmr-popover-menu), so the two sheets match */
+  background: var(--bs-body-bg) !important;
+  border-color: var(--bs-border-color) !important;
   box-shadow: 0 16px 45px rgba(0, 0, 0, 0.5), 0 4px 15px rgba(0, 0, 0, 0.3) !important;
 }
 .offcanvas-bottom.mobile-bottom-sheet:not(.show),
@@ -2886,12 +2975,12 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 }
 
 .profile-avatar {
-  background-color: rgba(29, 158, 117, 0.08);
+  background-color: rgba(15, 118, 87, 0.08);
   transition: all 0.3s ease;
 }
 
 [data-bs-theme="dark"] .profile-avatar {
-  background-color: rgba(29, 158, 117, 0.15);
+  background-color: rgba(15, 118, 87, 0.15);
   border-color: rgba(255, 255, 255, 0.1) !important;
 }
 
@@ -2931,7 +3020,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 }
 
 [data-bs-theme="dark"] .mobile-bottom-sheet {
-  background: rgba(30, 34, 38, 0.98) !important;
+  background: var(--bs-body-bg) !important;
   box-shadow: 0 -20px 60px rgba(0,0,0,0.5);
 }
 
@@ -3172,11 +3261,11 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   transition: background 0.2s, transform 0.15s;
 }
 [data-bs-theme="dark"] .nav-cta {
-  background: var(--tmr-teal-400, #1d9e75);
+  background: var(--tmr-teal-400, #0f7657);
   color: #ffffff !important;
 }
 .nav-cta:hover {
-  background: var(--tmr-teal-400, #1d9e75) !important;
+  background: var(--tmr-teal-400, #0f7657) !important;
   transform: translateY(-1px);
 }
 .mobile-nav-actions {
@@ -3574,8 +3663,34 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
 .tmr-pill.active,
 .tmr-chip.active {
   border-color: var(--color-success) !important;
-  background: rgba(29, 158, 117, 0.08);
+  background: rgba(15, 118, 87, 0.08);
   color: var(--color-success-text);
+}
+.tmr-chip-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+/* date fields: the same chips as the New Expense form; the date input sits invisibly over "Pick date" */
+.tmr-date-chips .tmr-flow-cat { position: relative; font-family: inherit; }
+.tmr-date-chips .tmr-date-overlay { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; z-index: 2; }
+.tmr-date-chips .tmr-flow-cat:focus-within, .tmr-date-chips button.tmr-flow-cat:focus-visible { outline: 2px solid var(--color-success, #0F7657); outline-offset: 2px; }
+/* every chip in a form looks like the New Expense form's (.tmr-flow-cat): gray pill, solid green when chosen */
+.tmr-chip-select .tmr-chip { padding: 0.35rem 1.1rem; font-size: 0.85rem; font-weight: 600; font-family: inherit; line-height: 1.3; border: 1px solid rgba(0, 0, 0, 0.06); background: var(--bs-tertiary-bg); color: var(--bs-secondary-color); transition: all 0.2s ease; }
+/* a long label (an account pair, a name) wraps inside the chip instead of running past the form */
+.tmr-chip-select .tmr-chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; }
+.tmr-chip-select .tmr-chip:hover { background: var(--bs-secondary-bg); color: var(--bs-body-color); }
+.tmr-chip-select .tmr-chip.active { background: var(--color-secondary, #0F7657); border-color: var(--color-secondary, #0F7657) !important; color: #fff; box-shadow: 0 2px 6px rgba(15, 118, 87, 0.25); }
+[data-bs-theme="dark"] .tmr-chip-select .tmr-chip { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.08); }
+[data-bs-theme="dark"] .tmr-chip-select .tmr-chip:hover { background: rgba(255, 255, 255, 0.08); }
+[data-bs-theme="dark"] .tmr-chip-select .tmr-chip.active { background: var(--color-secondary, #0F7657); border-color: var(--color-secondary, #0F7657) !important; color: #fff; }
+.tmr-chip-select .tmr-chip:focus-visible { outline: 2px solid var(--color-secondary, #0F7657); outline-offset: 2px; }
+.tmr-chip-select--tiles .tmr-chip-row { flex-wrap: nowrap; overflow-x: auto; gap: 0.6rem; padding: 0.15rem 0.15rem 0.4rem; margin: -0.15rem; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+.tmr-chip-select--tiles .tmr-chip-row::-webkit-scrollbar { display: none; }
+.tmr-chip--tile { flex: 0 0 auto; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 0.5rem; width: 7.8rem; min-height: 5.4rem; padding: 0.7rem 0.75rem; border-radius: 0.9rem; white-space: normal; overflow-wrap: anywhere; text-align: left; font-size: 0.8rem; scroll-snap-align: start; }
+.tmr-chip--tile > i { font-size: 1.4rem; line-height: 1; color: var(--bs-secondary-color); }
+.tmr-chip--tile.active > i { color: inherit; }
+.tmr-chip-select .tmr-chip-more { border-style: dashed; }
+/* on a wide screen every choice fits, so there is no "More": all the chips show (on a phone the rest wait under it) */
+@media (min-width: 768px) {
+  .tmr-chip-select .tmr-chip[data-chip-extra].d-none { display: inline-flex !important; }
+  .tmr-chip-select .tmr-chip-more { display: none !important; }
 }
 .tmr-stage { border-radius: 18px !important; }
 .tmr-addon-fields {
@@ -3901,6 +4016,153 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
   margin: 0 0 14px;
   line-height: 1.5;
 }
+/* Guided Setup on a phone: one tappable row per setup, progress as a strip, the rest folded away */
+.tmr-flow-progress {
+  margin: -6px 0 16px;
+}
+.tmr-flow-progress-text {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--bs-secondary-color, #595855);
+  margin-bottom: 6px;
+}
+.tmr-flow-progress .progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--bs-tertiary-bg, #faf8f5);
+}
+.tmr-flow-progress .progress-bar {
+  background-color: var(--color-secondary, #0F7657);
+  border-radius: 999px;
+}
+.tmr-flow-done-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 20px;
+  padding: 0 4px;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--bs-border-color, rgba(0, 0, 0, 0.1));
+  color: var(--bs-secondary-color, #595855);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+.gstart {
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(15, 118, 87, 0.12);
+  color: var(--color-secondary, #0F7657);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+[data-bs-theme="dark"] .gstart {
+  background: rgba(95, 212, 168, 0.14);
+  color: #5fd4a8;
+}
+@media (max-width: 767.98px) {
+  .tmr-flow-cats {
+    margin-bottom: 16px;
+  }
+  .tmr-flow-grid {
+    gap: 10px;
+  }
+  /* a to-do setup: icon, title and two lines of text, a chevron; the whole row is the link */
+  .gcard:not(.gcard--done) {
+    display: grid;
+    grid-template-columns: 44px 1fr 18px;
+    grid-template-rows: auto auto auto;
+    column-gap: 12px;
+    align-items: center;
+    padding: 14px 14px 12px;
+    min-height: 76px;
+  }
+  .gcard:not(.gcard--done) .gicon {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    margin: 0;
+    width: 44px;
+    height: 44px;
+  }
+  /* three levels: the title (strong, full colour), the line under it (regular, softer), the time (small, quietest) */
+  .gcard:not(.gcard--done) h3 {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0 0 3px;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+    color: var(--bs-emphasis-color, var(--bs-body-color));
+  }
+  .gcard:not(.gcard--done) p {
+    grid-column: 2;
+    grid-row: 2;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.45;
+    color: var(--bs-secondary-color, #595855);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .gcard:not(.gcard--done) .gchev {
+    grid-column: 3;
+    grid-row: 1 / span 3;
+    color: var(--bs-secondary-color, #595855);
+    opacity: .6;
+  }
+  .gcard:not(.gcard--done) .tags,
+  .gcard:not(.gcard--done) .gbtn {
+    display: none;
+  }
+  .gcard:not(.gcard--done) .gfoot {
+    grid-column: 2;
+    grid-row: 3;
+    margin-top: 2px;
+  }
+  .gcard:not(.gcard--done) .time {
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: .01em;
+    color: var(--bs-tertiary-color, #8a8782);
+    display: inline-flex;
+    align-items: center;                  /* the clock and the words share one centre line */
+    line-height: 1;
+  }
+  .gcard:not(.gcard--done) .time .bi {
+    font-size: 12px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+  }
+  .gcard:not(.gcard--done) .gfoot {
+    margin-top: 5px;
+  }
+  .gcard:hover {
+    transform: none;
+  }
+  /* a setup that is done: smaller, its two links stay */
+  .gcard--done {
+    padding: 14px;
+  }
+  .gcard--done .tags {
+    display: none;
+  }
+  .gcard--done .gicon {
+    margin-bottom: 8px;
+  }
+}
 .side > * + * {
   margin-top: 16px;
 }
@@ -4021,25 +4283,54 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
 
 
 /* ==========================================================================
-   Data tables (every list in the app): column widths + typography only.
-   Opt in with <table class="table tmr-table"> and a <colgroup>. Fixed layout means long text is
-   trimmed with an ellipsis (full text in the title attribute, shown on hover) instead of widening
-   the table and pushing the Actions column off-screen. No colours, badges or behaviour change here.
+   Data tables (every list in the app). Opt in with <table class="table tmr-table">.
+   Columns size themselves from their content and the table always fits the space it is given, so there is no
+   sideways scrolling: dates, amounts, badges and the actions menu stay on one line, and text (descriptions, notes,
+   account names) wraps (two lines at most, the full text is in the title attribute and shows on hover) instead of
+   being cut off or widening the table. A <colgroup> in the markup is only a hint of what each column holds: its
+   widths are ignored here. No colours, badges or behaviour change here.
    ========================================================================== */
 .tmr-table {
-  table-layout: fixed;
+  table-layout: auto;
   width: 100%;
-  min-width: 680px;
+  min-width: 0 !important;
+}
+
+.tmr-table > colgroup > col {
+  width: auto !important;
 }
 
 .tmr-table td,
 .tmr-table th {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+/* Amounts, dates and the actions menu keep their text whole; the browser sizes those columns to it. Headers may wrap
+   when the table needs the room. */
+.tmr-table td.text-nowrap,
+.tmr-table td.tmr-amount,
+.tmr-table td:last-child {
   white-space: nowrap;
 }
 
-/* Cells that hold rich, multi-line content (or a whole empty-state block) may wrap instead of truncating */
+@media (max-width: 1199.98px) {
+  /* the small lines under an amount (refunded, net) may wrap; the amount itself stays whole */
+  .tmr-table td.tmr-amount .small,
+  .tmr-table td.tmr-amount small { white-space: normal !important; }
+  /* tighter cells when the table is short of room (the first and last columns carry extra padding) */
+  .tmr-table th,
+  .tmr-table td {
+    padding-left: 0.5rem !important;
+    padding-right: 0.5rem !important;
+  }
+  .tmr-table th:first-child,
+  .tmr-table td:first-child { padding-left: 0.75rem !important; }
+  .tmr-table th:last-child,
+  .tmr-table td:last-child { padding-right: 0.75rem !important; }
+}
+
+/* Cells that hold rich, multi-line content (or a whole empty-state block) may wrap */
 .tmr-table td.tmr-wrap,
 .tmr-table td[colspan] {
   white-space: normal;
@@ -4090,15 +4381,33 @@ html body.has-sidebar .table-responsive .tmr-table.table > tbody > tr > td.tmr-a
   white-space: nowrap;
 }
 
+/* Inside a data table it wraps (two lines, then an ellipsis) so the column can share the width with the others */
+.tmr-table .tmr-truncate,
+.tmr-table td .text-truncate:not(.badge-soft) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
 /* Chips/badges inside table cells never exceed their column: they end with an ellipsis (full text is in
    the title attribute) rather than being clipped abruptly by the cell. */
 .tmr-table td .badge-soft {
   display: inline-block;
-  max-width: 100%;
+  /* A long label ends in an ellipsis (full text in the title) instead of widening the column. A fixed length, not a
+     percentage: a table ignores percentage max-widths when it works out how narrow a column can get. */
+  max-width: 12rem !important;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: nowrap !important;   /* a badge is always one line: a wrapped pill turns into a blob */
   vertical-align: middle;
+}
+
+@media (max-width: 1199.98px) {
+  /* (!important: some badges carry an inline max-width of their own) */
+  .tmr-table td .badge-soft { max-width: 7rem !important; }
 }
 
 .tmr-table td .badge-soft > i:not([class*="me-"]) {
@@ -4128,6 +4437,7 @@ html body.has-sidebar .table-responsive .tmr-table.table > tbody > tr > td.tmr-a
 .type-income { background-color: #E6F4EF; color: var(--color-success-text, #0F7657); }
 .type-transfer { background-color: #EBF3FC; color: var(--color-info-text, #1E65B5); }
 .type-loan { background-color: #FDF4E7; color: var(--color-warning-text, #9C5400); }
+.type-loan_received { background-color: #E6F4EF; color: var(--color-success-text, #0F7657); }
 .type-savings { background-color: #FDF4E7; color: var(--color-warning-text, #9C5400); }
 .type-capital_event { background-color: #FDE8ED; color: var(--color-danger-text, #B93822); }
 
@@ -4135,6 +4445,7 @@ html body.has-sidebar .table-responsive .tmr-table.table > tbody > tr > td.tmr-a
 [data-bs-theme="dark"] .type-income { background-color: rgba(93, 202, 165, 0.18); color: #5DCAA5; }
 [data-bs-theme="dark"] .type-transfer { background-color: rgba(133, 183, 235, 0.18); color: #85B7EB; }
 [data-bs-theme="dark"] .type-loan { background-color: rgba(244, 180, 78, 0.18); color: #F4B44E; }
+[data-bs-theme="dark"] .type-loan_received { background-color: rgba(93, 202, 165, 0.18); color: #5DCAA5; }
 [data-bs-theme="dark"] .type-savings { background-color: rgba(244, 180, 78, 0.18); color: #F4B44E; }
 [data-bs-theme="dark"] .type-capital_event { background-color: rgba(248, 113, 113, 0.18); color: #F49C8C; }
 
@@ -4142,6 +4453,7 @@ html body.has-sidebar .table-responsive .tmr-table.table > tbody > tr > td.tmr-a
 .amount-income { color: var(--color-success-text, #0F7657) !important; }
 .amount-transfer { color: var(--color-info-text, #1E65B5) !important; }
 .amount-loan { color: var(--color-warning-text, #9C5400) !important; }
+.amount-loan_received { color: var(--color-success-text, #0F7657) !important; }
 .amount-savings { color: var(--color-warning-text, #9C5400) !important; }
 .amount-capital_event { color: var(--color-danger-text, #B93822) !important; }
 .amount-neutral { color: var(--color-muted-text, var(--bs-secondary-color)) !important; }
@@ -4190,8 +4502,8 @@ html body.has-sidebar .table-responsive .tmr-table.table > tbody > tr > td.tmr-a
    The card variant uses the same Bootstrap classes as the install banner on the dashboard
    (card, shadow-sm, rounded-4, icon circle); this only adds that banner's green wash. */
 .tmr-reminder--card {
-  background: linear-gradient(135deg, rgba(29, 158, 117, 0.1), rgba(29, 158, 117, 0.05));
-  border: 1px solid rgba(29, 158, 117, 0.2) !important;
+  background: linear-gradient(135deg, rgba(15, 118, 87, 0.1), rgba(15, 118, 87, 0.05));
+  border: 1px solid rgba(15, 118, 87, 0.2) !important;
   margin-top: 1rem;   /* only takes space while the card is shown ([hidden] removes it) */
 }
 .tmr-reminder--plain { margin-top: 0.75rem; }
@@ -4333,3 +4645,355 @@ html body.has-sidebar .table-responsive .tmr-table.table > tbody > tr > td.tmr-a
 [data-bs-theme="dark"] .btn-sidebar-add {
   color: var(--color-success-text, #5DCAA5) !important;
 }
+
+/* ── Currency-aware amount input: [₹|  1,00,000 ] (static/js/money_input.js) ──
+   One joined control: the currency is a filled square segment (as wide as the input is tall) with its symbol
+   centred, flush against the input, so the two read as a single field. Light and dark themes share the brand fill. */
+.tmr-money-group { --tmr-money-box: calc(1.5rem + .75rem + 2px); --tmr-money-fill: var(--bs-primary, #0F7657); --tmr-money-ink: #fff; flex-wrap: nowrap; }
+.tmr-money-group.input-group-lg { --tmr-money-box: calc(1.875rem + 1rem + 2px); }
+.tmr-money-group.input-group-sm { --tmr-money-box: calc(1.5rem + .5rem + 2px); }
+.tmr-money-cur { position: relative; flex: 0 0 var(--tmr-money-box); width: var(--tmr-money-box); height: var(--tmr-money-box); display: flex; background: var(--tmr-money-fill); border: 1px solid var(--tmr-money-fill); border-radius: var(--bs-border-radius, .375rem) 0 0 var(--bs-border-radius, .375rem); transition: box-shadow .15s ease; }
+.input-group-lg > .tmr-money-cur { border-radius: var(--bs-border-radius-lg, .5rem) 0 0 var(--bs-border-radius-lg, .5rem); }
+/* hover feedback belongs to the segment's own button, never the whole control: the dropdown panel opens inside it */
+.tmr-money-group .tmr-money-cur:not(.is-static):not(.is-disabled) .searchable-select-btn:hover:not(:disabled), .tmr-money-group .tmr-money-cur:not(.is-static):not(.is-disabled) > select:hover { background: rgba(0, 0, 0, .1) !important; }
+.tmr-money-cur.is-static { cursor: default; }
+.tmr-money-cur:focus-within { z-index: 3; box-shadow: 0 0 0 .2rem rgba(var(--bs-primary-rgb, 15, 118, 87), .25); }
+.tmr-money-group .tmr-money-cur > select.form-select, .tmr-money-group .tmr-money-cur > select { width: 100%; min-width: 0; height: 100%; padding: 0 !important; margin: 0; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; outline: 0; color: transparent !important; background: transparent !important; text-align: center; text-align-last: center; -webkit-appearance: none; appearance: none; background-image: none !important; cursor: pointer; }
+.tmr-money-cur > select option { color: var(--bs-body-color); background: var(--bs-body-bg); }
+.tmr-money-cur .tmr-money-sym { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 700; line-height: 1; pointer-events: none; color: var(--tmr-money-ink); }
+.tmr-money-cur.is-disabled { background: var(--bs-secondary-bg, #e9ecef); border-color: var(--bs-border-color, #dee2e6); filter: none; }
+.tmr-money-cur.is-disabled > select { cursor: not-allowed; }
+.tmr-money-cur.is-disabled .tmr-money-sym { color: var(--bs-secondary-color, #6c757d); }
+.tmr-money-group > .form-control, .form-card .tmr-money-group > .form-control { height: var(--tmr-money-box); border-top-left-radius: 0; border-bottom-left-radius: 0; border-left-width: 0; min-width: 0; font-variant-numeric: tabular-nums; }
+input[data-money-ready] { font-variant-numeric: tabular-nums; }
+/* The currency list is the app's searchable dropdown (search box and rows): its button is dressed as the segment and
+   its panel opens under it, wider than the segment. */
+.tmr-money-cur > .searchable-select-wrapper { width: 100%; height: 100%; }
+.tmr-money-group .tmr-money-cur .searchable-select-btn { width: 100%; height: 100%; padding: 0 !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; background-image: none !important; box-shadow: none !important; color: transparent !important; font-size: 0; cursor: pointer; }
+.tmr-money-group .tmr-money-cur .searchable-select-btn:disabled { cursor: not-allowed; }
+.tmr-money-cur .searchable-select-dropdown { min-width: 13rem; text-align: left; font-size: 1rem; font-weight: 400; color: var(--bs-body-color); }
+
+/* ── Refund picker (static/js/refund_picker.js): search for the expense a refund pays back ── */
+.tmr-picker { position: relative; }
+.tmr-picker-results { position: absolute; left: 0; right: 0; top: 100%; z-index: 1055; margin-top: 4px; padding: 0.35rem; max-height: 21rem; overflow-y: auto; background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: 0.5rem; box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.12); }
+.tmr-picker-head { padding: 0.25rem 0.55rem 0.35rem; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--bs-secondary-color); }
+.tmr-picker-empty { padding: 0.75rem 0.55rem; color: var(--bs-secondary-color); font-size: 0.9rem; }
+.tmr-picker-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; width: 100%; padding: 0.45rem 0.55rem; text-align: left; color: var(--bs-body-color); background: transparent; border: 0; border-radius: 0.4rem; }
+.tmr-picker-row:hover, .tmr-picker-row.is-active { background: rgba(var(--bs-primary-rgb), 0.09); }
+.tmr-picker-main, .tmr-picker-side { display: flex; flex-direction: column; min-width: 0; }
+.tmr-picker-side { align-items: flex-end; flex: 0 0 auto; }
+.tmr-picker-desc { font-size: 0.93rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tmr-picker-meta { font-size: 0.78rem; color: var(--bs-secondary-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tmr-picker-amount { font-size: 0.93rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tmr-picker-refunded { font-size: 0.72rem; color: var(--bs-success); white-space: nowrap; }
+.tmr-picker-chosen { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0.75rem; background: rgba(var(--bs-primary-rgb), 0.07); border: 1px solid rgba(var(--bs-primary-rgb), 0.35); border-radius: 0.5rem; }
+.tmr-picker-chosen-text { display: flex; flex-direction: column; min-width: 0; }
+.tmr-picker-chosen-main { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tmr-picker-chosen-meta { font-size: 0.8rem; color: var(--bs-secondary-color); }
+@media (max-width: 575.98px) { .tmr-picker-results { max-height: 15rem; } }
+
+/* the rows of the unified refund list: a kind tag, and the "Not linked" row that comes first */
+.tmr-picker-kind { display: inline-block; margin-right: 0.35rem; padding: 0 0.45rem; border-radius: 999px; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.02em; line-height: 1.5; background: var(--bs-tertiary-bg); color: var(--bs-secondary-color); border: 1px solid var(--bs-border-color); vertical-align: 1px; }
+.tmr-picker-kind--event { background: rgba(var(--bs-primary-rgb), 0.1); color: var(--bs-primary); border-color: rgba(var(--bs-primary-rgb), 0.3); }
+.tmr-picker-row--none { border-bottom: 1px solid var(--bs-border-color); border-radius: 0.4rem 0.4rem 0 0; margin-bottom: 0.25rem; }
+.tmr-picker-row--none .tmr-picker-side { justify-content: center; color: var(--bs-primary); }
+
+/* Inside a .form-card the inputs are the page's own size (0.9rem text, 0.5rem padding, 16px text on phones), so the joined
+   amount + currency control takes that height instead of Bootstrap's default: it lines up with the fields around it. */
+.form-card .tmr-money-group, .form-card .tmr-money-group.input-group-lg { --tmr-money-box: calc(1.35rem + 1rem + 2px); }
+@media (max-width: 767.98px) { .form-card .tmr-money-group, .form-card .tmr-money-group.input-group-lg { --tmr-money-box: calc(1.5rem + 1rem + 2px); } }
+/* Edit/Add forms (.form-card): the segment takes the same 10px corners and 1.5px edge as the inputs beside it, and sits
+   flush against the amount box, so the pair reads as one control with no seam. */
+.form-card .tmr-money-group > .tmr-money-cur { border-width: 1.5px !important; border-radius: 10px 0 0 10px; }
+.form-card .tmr-money-group > .form-control, .form-card .tmr-money-group > .form-control:not(:first-child) { margin-left: 0 !important; border-radius: 0 10px 10px 0 !important; border-left: 0 !important; }
+.form-card .tmr-money-group > .form-control:focus { box-shadow: none; border-color: var(--tmr-money-fill); }
+.form-card .tmr-money-group:focus-within { border-radius: 10px; box-shadow: 0 0 0 .2rem rgba(var(--bs-primary-rgb, 15, 118, 87), .2); }
+.form-card .tmr-money-cur:focus-within { box-shadow: none; }
+
+/* Subtle focus for text fields, everywhere: a tinted border and a faint glow instead of a solid outline + dark border.
+   Buttons and links keep their keyboard-focus outline. */
+:root { --tmr-focus-border: #0F7657; --tmr-focus-glow: rgba(15, 118, 87, .22); }   /* a solid brand edge: 5.6:1 on white, so keyboard focus is clearly visible (WCAG 2.4.7, 1.4.11) */
+[data-bs-theme="dark"] { --tmr-focus-border: #5DCAA5; --tmr-focus-glow: rgba(93, 202, 165, .25); }
+input:not(.border-0):focus-visible, select:not(.border-0):focus-visible, textarea:not(.border-0):focus-visible,
+.form-control:not(.border-0):focus-visible, .form-select:not(.border-0):focus-visible,
+[data-bs-theme="dark"] input:not(.border-0):focus-visible, [data-bs-theme="dark"] select:not(.border-0):focus-visible,
+[data-bs-theme="dark"] textarea:not(.border-0):focus-visible, [data-bs-theme="dark"] .form-control:not(.border-0):focus-visible,
+[data-bs-theme="dark"] .form-select:not(.border-0):focus-visible { outline: none !important; }
+.form-control:focus, .form-select:focus, .form-card .form-control:focus, .form-card .form-select:focus {
+  border-color: var(--tmr-focus-border); box-shadow: 0 0 0 .2rem var(--tmr-focus-glow);
+}
+.search-input-group:focus-within { border-color: var(--tmr-focus-border) !important; box-shadow: 0 0 0 .2rem var(--tmr-focus-glow) !important; }
+.form-card .tmr-money-group > .form-control:focus { box-shadow: none; border-color: var(--tmr-focus-border); }
+.form-card .tmr-money-group:focus-within > .tmr-money-cur { border-color: var(--tmr-focus-border); }
+.form-card .tmr-money-group:focus-within, .tmr-money-cur:focus-within { box-shadow: 0 0 0 .2rem var(--tmr-focus-glow); }
+.form-card .tmr-money-cur:focus-within { box-shadow: none; }
+
+/* An icon beside its text, centred on the text's line: the container lines both up (flex), with a small gap. */
+.tmr-ic { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; }
+div.tmr-ic, h2.tmr-ic { display: flex; justify-content: flex-start; }
+.tmr-ic > .bi { line-height: 1; flex: 0 0 auto; }
+p.tmr-ic { display: flex; justify-content: flex-start; }
+.tmr-ic > .text-truncate { min-width: 0; }
+.tmr-ic[hidden] { display: none !important; }
+/* Inside a right-aligned amount cell the icon line hugs the right edge, like the amount and Net lines around it. */
+.tmr-table td.tmr-amount .tmr-ic, .tmr-table td.text-end .tmr-ic { justify-content: flex-end; }
+
+/* ── Tabs: one style for every tab bar in the app (Analytics, Family, Settings, Loan, Import) ──
+   An underline marks where you are. Many tabs scroll sideways instead of wrapping. Put .tmr-tabs on the bar and
+   .tmr-tab on each tab (a link or a button); .active or .is-active marks the open one. The 1px of bottom padding keeps the
+   open tab's 2px underline inside the bar: the bar scrolls sideways, so it clips whatever hangs below its padding edge. */
+.tmr-tabs { display: flex; flex-wrap: nowrap; gap: .25rem; margin: 0 0 1.25rem; padding: 0 0 1px; list-style: none; border-bottom: 1px solid var(--bs-border-color); overflow-x: auto; scrollbar-width: none; }
+.tmr-tabs::-webkit-scrollbar { display: none; }
+.tmr-tabs .nav-item { display: flex; }
+.tmr-tabs .tmr-tab { display: inline-flex; align-items: center; gap: .45rem; padding: .7rem .95rem; margin-bottom: -1px; font-size: .92rem; font-weight: 600; line-height: 1.3; white-space: nowrap; text-decoration: none; color: var(--color-muted-text, var(--bs-secondary-color)); background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; cursor: pointer; }
+.tmr-tabs .tmr-tab .bi { font-size: 1.05rem; }
+.tmr-tabs .tmr-tab:hover { color: var(--bs-body-color); }
+.tmr-tabs .tmr-tab.active, .tmr-tabs .tmr-tab.is-active { color: var(--bs-body-color); border-bottom-color: var(--color-secondary, #0F7657); background: none; }
+.tmr-tabs .tmr-tab.active .bi, .tmr-tabs .tmr-tab.is-active .bi { color: var(--color-secondary, #0F7657); }
+.tmr-tabs .tmr-tab:focus-visible { outline: 2px solid var(--color-secondary, #0F7657); outline-offset: -2px; border-radius: 6px; }
+@media (max-width: 991.98px) { .tmr-tabs .tmr-tab { padding-left: .7rem; padding-right: .7rem; font-size: .88rem; } }
+/* A bar of five or more with long names (Family) shares the phone's width, icon over a short name */
+.tmr-tabs .tmr-tab-short { display: none; }
+@media (max-width: 575.98px) {
+    .tmr-tabs--stack { gap: 0; }
+    .tmr-tabs--stack .tmr-tab { flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: flex-start; gap: .2rem; padding: .55rem .1rem .5rem; font-size: .68rem; line-height: 1.15; white-space: normal; text-align: center; }
+    .tmr-tabs--stack .tmr-tab .bi { font-size: 1.2rem; }
+    .tmr-tabs--stack .tmr-tab-long { display: none; }
+    .tmr-tabs--stack .tmr-tab-short { display: inline; }
+}
+@media print { .tmr-tabs { display: none !important; } }
+
+/* ── Investing notes: what a move does to "Invested" (Move Money, the maturity card, adding a deposit) ── */
+.tmr-invest-note { display: flex; gap: .55rem; align-items: flex-start; margin-top: .6rem; padding: .55rem .75rem; border-radius: .7rem; font-size: .84rem; line-height: 1.4; color: var(--bs-body-color); background: color-mix(in srgb, var(--color-secondary, #0F7657) 12%, var(--bs-body-bg)); }
+.tmr-invest-note__icon { flex: none; font-weight: 700; color: var(--color-secondary, #0F7657); }
+.tmr-invest-note--out { background: color-mix(in srgb, var(--color-warning, #D4831A) 16%, var(--bs-body-bg)); }
+.tmr-invest-note--out .tmr-invest-note__icon { color: var(--color-warning-text, #8a5200); }
+.tmr-invest-note--between { background: var(--bs-tertiary-bg); }
+.tmr-invest-note--between .tmr-invest-note__icon { color: var(--color-muted-text, var(--bs-secondary-color)); }
+.tmr-invest-note.d-none { display: none !important; }
+
+/* The "When it matures" card on a deposit's page */
+.tmr-maturity { border: 1px solid var(--bs-border-color); border-radius: 1rem; background: var(--bs-body-bg); padding: 0 1rem; }
+.tmr-maturity[open] { border-color: color-mix(in srgb, var(--color-warning, #D4831A) 45%, var(--bs-border-color)); }
+.tmr-maturity > summary { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .8rem 0; cursor: pointer; list-style: none; font-weight: 600; font-size: .92rem; }
+.tmr-maturity > summary::-webkit-details-marker { display: none; }
+.tmr-maturity__title .bi { color: var(--color-secondary, #0F7657); margin-right: .35rem; }
+.tmr-maturity__pill { font-size: .75rem; font-weight: 700; padding: .15rem .6rem; border-radius: 99px; color: var(--color-warning-text, #8a5200); background: color-mix(in srgb, var(--color-warning, #D4831A) 16%, var(--bs-body-bg)); white-space: nowrap; }
+.tmr-maturity__body { padding: 0 0 1rem; display: flex; flex-direction: column; gap: .65rem; }
+.tmr-maturity__step { display: flex; align-items: center; gap: .75rem; }
+.tmr-maturity__n { flex: none; width: 1.55rem; height: 1.55rem; border-radius: 50%; display: grid; place-items: center; font-size: .8rem; font-weight: 700; color: #fff; background: var(--color-secondary, #0F7657); }
+.tmr-maturity__what { flex: 1; min-width: 0; font-size: .9rem; }
+.tmr-maturity__what small { display: block; color: var(--color-muted-text, var(--bs-secondary-color)); font-size: .76rem; }
+.tmr-maturity__body .tmr-invest-note { margin-top: 0; }
+
+/* The funds of a recurring transfer (modal on a computer, bottom sheet on a phone): see _recurring_fund_link.html */
+.tmr-fund-name { font-size: 0.9rem; }
+.tmr-fund-amount { font-size: 0.9rem; }
+.tmr-fund-cash { font-size: 0.85rem; }
+.tmr-fund-total-label { font-size: 0.9rem; }
+.tmr-fund-total { font-size: 0.95rem; }
+.tmr-fund-meta { font-size: 0.8rem; }
+@media (max-width: 767.98px) {
+  #fundSplitsSheet .offcanvas-title { font-size: 1rem; }
+  #fundSplitsSheet .offcanvas-header .small { font-size: 0.72rem; }
+  #fundSplitsSheet .tmr-fund-name,
+  #fundSplitsSheet .tmr-fund-amount,
+  #fundSplitsSheet .tmr-fund-total-label { font-size: 0.8rem; }
+  #fundSplitsSheet .tmr-fund-cash { font-size: 0.75rem; }
+  #fundSplitsSheet .tmr-fund-total { font-size: 0.85rem; }
+  #fundSplitsSheet .tmr-fund-meta { font-size: 0.72rem; }
+  #fundSplitsSheet .btn-action-outline.btn-sm { font-size: 0.78rem; }
+}
+
+/* An account name in a list that leads to that account's page */
+.tmr-account-link { color: var(--color-success-text, #0F7657); text-decoration: none; }
+.tmr-account-link:hover, .tmr-account-link:focus-visible { color: #0A5A43; text-decoration: underline; }
+[data-bs-theme="dark"] .tmr-account-link { color: #9FE1CB; }
+[data-bs-theme="dark"] .tmr-account-link:hover, [data-bs-theme="dark"] .tmr-account-link:focus-visible { color: #C7F0E0; }
+
+/* On a phone card an account link is a chip, so it reads as something to tap (the desktop table keeps a plain link) */
+.tmr-tx-accounts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.4rem; }
+.tmr-tx-accounts .tmr-account-link {
+  display: inline-flex; align-items: center; gap: 0.3rem; max-width: 100%;
+  padding: 0.2rem 0.55rem; border-radius: 50rem;
+  background-color: rgba(15, 118, 87, 0.08); border: 1px solid rgba(15, 118, 87, 0.18);
+  color: var(--color-success-text, #0F7657);
+  font-size: 0.64rem; font-weight: 500; line-height: 1.2; text-decoration: none;
+}
+.tmr-tx-accounts .tmr-account-link:hover, .tmr-tx-accounts .tmr-account-link:focus-visible { color: var(--color-success-text, #0F7657); text-decoration: none; }
+.tmr-tx-accounts .tmr-account-link:active { background-color: rgba(15, 118, 87, 0.18); }
+.tmr-tx-accounts .tmr-account-to { display: inline-flex; align-items: center; gap: 0.4rem; max-width: 100%; }
+.tmr-tx-accounts .tmr-account-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-bs-theme="dark"] .tmr-tx-accounts .tmr-account-link {
+  background-color: rgba(15, 118, 87, 0.15); border-color: rgba(15, 118, 87, 0.25); color: #9FE1CB;
+}
+
+
+/* the guide links: quiet, like the other icon controls; the text form is a plain link action */
+.tmr-help-btn { color: var(--bs-secondary-color); }
+.tmr-help-btn:hover, .tmr-help-btn:focus-visible { color: var(--bs-primary); }
+.tmr-help-link { color: var(--bs-primary); text-decoration: none; font-size: .85rem; white-space: nowrap; }
+.tmr-help-link > i { line-height: 1; }
+.tmr-help-link:hover { text-decoration: underline; }
+
+/* The desktop top bar's actions (Add, Help): an outlined green icon and a bold label of one size, with a light chevron
+   where there is a menu; the bell beside them carries no caret. */
+.navbar .tmr-topbar-action { font-size: 1.1rem; font-weight: 700; }
+.navbar .tmr-topbar-action > i { font-size: 1rem; line-height: 1; }      /* the same size as the notification bell */
+.navbar .tmr-topbar-action.dropdown-toggle::after {
+  border: 0; margin-left: .15rem; vertical-align: 0; line-height: 1;
+  font-family: "bootstrap-icons"; content: "\f282"; font-size: .7rem; font-weight: 400; color: var(--bs-secondary-color);
+}
+.navbar .no-arrow::after { display: none; }
+
+/* ── The figures at the top of All Transactions on a phone: two to a row, a quiet label over a figure and a one-line
+      note. Together they stay under 40% of the screen's height (templates/expenses/partials/_transaction_list.html) ── */
+.tmr-stat-card { padding: .6rem .9rem; gap: .1rem; justify-content: space-between; box-shadow: none; }
+.tmr-stat-label { font-size: .78rem; color: var(--bs-secondary-color); line-height: 1.2; }
+.tmr-stat-dot { display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; background: currentColor; margin-right: .4rem; vertical-align: .05em; }
+/* the figures are written the way the Accounts page writes its amounts (.acx-tile-amount): heavy, tightly spaced, tabular digits */
+.tmr-stat-value { font-size: clamp(1.15rem, 3vw, 1.45rem); font-weight: 800; line-height: 1.15; letter-spacing: -.03em; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--bs-body-color); }
+.tmr-stat-rate { flex: 0 0 auto; font-size: .7rem; font-weight: 700; line-height: 1; padding: .22rem .5rem; border-radius: 999px; background: rgba(var(--bs-success-rgb), .14); color: var(--color-success-text, var(--bs-success)); }
+.tmr-stat-rate.is-negative { background: rgba(var(--bs-danger-rgb), .14); color: var(--color-danger-text, var(--bs-danger)); }
+.tmr-stat-note { font-size: .74rem; color: var(--bs-secondary-color); line-height: 1.2; }
+
+/* ── A Recurring Deposit's installments (the account page): paid, still to come, and the maturity value ── */
+.tmr-installments { border: 1px solid var(--bs-border-color); border-radius: 1rem; background: var(--bs-body-bg); padding: 1rem 1.1rem; }
+.tmr-installments__head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.tmr-installments__title { margin: 0; font-size: .95rem; font-weight: 700; }
+.tmr-installments__title .bi { color: var(--color-secondary, #0F7657); margin-right: .35rem; }
+.tmr-installments__count { font-size: .8rem; font-weight: 700; color: var(--color-secondary, #0F7657); background: color-mix(in srgb, var(--color-secondary, #0F7657) 12%, var(--bs-body-bg)); padding: .15rem .65rem; border-radius: 99px; white-space: nowrap; }
+.tmr-installments__bar { height: 6px; border-radius: 99px; margin: .75rem 0; background: var(--bs-tertiary-bg); overflow: hidden; }
+.tmr-installments__bar i { display: block; height: 100%; background: var(--color-secondary, #0F7657); border-radius: 99px; }
+.tmr-installments__sums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin: 0 0 .75rem; }
+.tmr-installments__sums dt { font-size: .72rem; font-weight: 600; letter-spacing: .03em; color: var(--color-muted-text, var(--bs-secondary-color)); }
+.tmr-installments__sums dd { margin: .1rem 0 0; font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tmr-installments__maturity { margin: 0 0 .75rem; font-size: .88rem; }
+.tmr-installments__maturity strong { color: var(--color-success-text, var(--color-secondary, #0F7657)); }
+.tmr-installments__sub { margin: .25rem 0 .35rem; font-size: .72rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--color-muted-text, var(--bs-secondary-color)); }
+.tmr-installments__list { list-style: none; margin: 0; padding: 0; }
+.tmr-installments__list li { display: flex; align-items: center; gap: .75rem; padding: .45rem 0; border-top: 1px solid var(--bs-border-color); font-size: .9rem; }
+.tmr-installments__list li:first-child { border-top: 0; }
+.tmr-installments__date { flex: 1; color: var(--bs-body-color); }
+.tmr-installments__amount { font-weight: 600; font-variant-numeric: tabular-nums; }
+.tmr-installments__tag { min-width: 4.8rem; text-align: center; font-size: .7rem; font-weight: 700; padding: .1rem .55rem; border-radius: 99px; color: var(--color-muted-text, var(--bs-secondary-color)); background: var(--bs-tertiary-bg); }
+.tmr-installments__tag.is-expected { color: var(--color-warning-text, #8a5200); background: color-mix(in srgb, var(--color-warning, #D4831A) 16%, var(--bs-body-bg)); }
+.tmr-installments__note { margin: .5rem 0 0; font-size: .76rem; color: var(--color-muted-text, var(--bs-secondary-color)); }
+@media (max-width: 575.98px) { .tmr-installments__sums dd { font-size: .95rem; } }
+
+/* === Loan detail page ======================================================
+   Section cards: a header with the title on the left and the section's action beside it (never a full-width button),
+   rows on the sub-card step, status pills, and amount colours that come from the theme tokens (so they flip in dark). */
+.ld-sec-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .6rem; flex-wrap: wrap; }
+.ld-sec-title { display: flex; align-items: center; gap: .55rem; margin: 0; font-size: 1rem; font-weight: 700; min-width: 0; }
+.ld-sec-ic { width: 1.6rem; height: 1.6rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; font-size: .85rem; color: var(--color-success-text); background: color-mix(in srgb, var(--color-success-text) 14%, transparent); }
+.ld-sec-ic--warn { color: var(--color-warning-text); background: color-mix(in srgb, var(--color-warning-text) 16%, transparent); }
+.ld-sec-ic--info { color: var(--color-info-text); background: color-mix(in srgb, var(--color-info-text) 14%, transparent); }
+.ld-sec-actions { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.ld-help { color: var(--color-muted-text, var(--bs-secondary-color)); font-size: .85rem; margin: 0 0 .75rem; }
+.ld-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .55rem .8rem; margin-bottom: .45rem; border-radius: 10px; background: var(--color-surface-2, var(--bs-tertiary-bg)); }
+.ld-row:last-child { margin-bottom: 0; }
+.ld-row-main { min-width: 0; }
+.ld-row-title { font-size: .88rem; font-weight: 600; }
+.ld-row-sub { display: block; font-size: .75rem; color: var(--color-muted-text, var(--bs-secondary-color)); }
+.ld-row-end { display: flex; align-items: center; gap: .6rem; flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+.ld-mini-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin-bottom: .75rem; }
+.ld-mini { padding: .5rem .8rem; border-radius: 10px; background: var(--color-surface-2, var(--bs-tertiary-bg)); }
+.ld-mini small { display: block; font-size: .75rem; color: var(--color-muted-text, var(--bs-secondary-color)); }
+.ld-mini b { font-weight: 700; }
+.ld-pill { display: inline-flex; align-items: center; padding: .15rem .65rem; border-radius: 999px; font-size: .72rem; font-weight: 600; line-height: 1.4; white-space: nowrap; color: var(--color-muted-text, var(--bs-secondary-color)); background: color-mix(in srgb, currentColor 13%, transparent); }
+.ld-pill--ok { color: var(--color-success-text); }
+.ld-pill--warn { color: var(--color-warning-text); }
+.ld-pill--info { color: var(--color-info-text); }
+.ld-callout { padding: .7rem .9rem; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--color-success-text) 28%, transparent); background: color-mix(in srgb, var(--color-success-text) 9%, transparent); }
+.ld-callout--info { border-color: color-mix(in srgb, var(--color-info-text) 28%, transparent); background: color-mix(in srgb, var(--color-info-text) 9%, transparent); }
+.ld-callout p:last-child { margin-bottom: 0; }
+.ld-out { color: var(--color-danger-text); }
+.ld-in { color: var(--color-success-text); }
+.ld-warn { color: var(--color-warning-text); }
+.ld-info { color: var(--color-info-text); }
+.ld-muted { color: var(--color-muted-text, var(--bs-secondary-color)); }
+.ld-stat { padding: .8rem 1rem; border-radius: 16px; height: 100%; background: var(--color-surface, var(--bs-card-bg)); border: 1px solid var(--color-border, var(--bs-border-color)); }
+.ld-stat small { display: block; font-size: .78rem; color: var(--color-muted-text, var(--bs-secondary-color)); margin-bottom: .15rem; }
+.ld-stat b { font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ld-progress { height: 6px; border-radius: 999px; background: var(--color-surface-2, var(--bs-tertiary-bg)); overflow: hidden; margin-bottom: .75rem; }
+.ld-progress > i { display: block; height: 100%; background: var(--color-success-text); }
+.ld-summary { background: color-mix(in srgb, var(--color-success-text) 8%, var(--color-surface, var(--bs-card-bg))); }
+.ld-icon-btn { background: none; border: 0; padding: .15rem; line-height: 1; color: var(--color-success-text); }
+.ld-icon-btn--danger { color: var(--color-danger-text); }
+.ld-icon-btn:hover { opacity: .75; }
+@media (max-width: 575.98px) { .ld-stat b { font-size: 1.1rem; } }
+
+.ld-grid { display: flex; flex-direction: column; gap: 1.5rem; }
+/* Loan page: hero, folded sections (a phone gets one-line rows that open in place; a wider screen shows them open as cards), sticky actions */
+.ld-stat--bare { background: none; border: 0; padding: 0; height: auto; }
+.ld-hero-amt { font-size: 1.9rem !important; letter-spacing: -.02em; }
+.ld-next { padding: .65rem .85rem; border-radius: 12px; background: color-mix(in srgb, var(--color-success-text) 10%, var(--color-surface, var(--bs-card-bg))); }
+.ld-kpis .ld-stat { padding: .6rem .7rem; }
+.ld-kpis .ld-stat small { font-size: .72rem; }
+.ld-kpis .ld-stat b { font-size: 1rem; }
+.ld-fold-head { display: none; }
+.ld-attn { display: flex; align-items: center; gap: .6rem; width: 100%; text-align: left; padding: .65rem .85rem; border-radius: 12px; font-size: .85rem; color: var(--bs-body-color); background: color-mix(in srgb, var(--color-warning-text) 12%, var(--color-surface, var(--bs-card-bg))); border: 1px solid color-mix(in srgb, var(--color-warning-text) 30%, transparent); }
+@media (max-width: 767.98px) {
+  .ld-grid { gap: .6rem; }
+  .ld-fold { overflow: hidden; }
+  .ld-fold-head { display: flex; align-items: center; gap: .65rem; width: 100%; padding: .8rem .9rem; background: none; border: 0; color: var(--bs-body-color); text-align: left; }
+  .ld-fold-title { flex: 1; font-weight: 600; font-size: .92rem; min-width: 0; }
+  .ld-fold-val { font-size: .8rem; color: var(--color-muted-text, var(--bs-secondary-color)); text-align: right; font-variant-numeric: tabular-nums; }
+  .ld-fold-chev { transition: transform .2s; color: var(--color-muted-text, var(--bs-secondary-color)); }
+  .ld-fold-head[aria-expanded="true"] .ld-fold-chev { transform: rotate(180deg); }
+  .ld-fold .ld-sec-title, .ld-fold .ld-fold-hide-m { display: none; }
+  .ld-fold .ld-sec-head { justify-content: flex-end; }
+  .ld-fold .card-body { padding: .25rem .9rem .9rem !important; border-top: 1px solid var(--bs-border-color); padding-top: .8rem !important; }
+}
+@media (min-width: 768px) { .ld-fold-body.collapse:not(.show) { display: block; } }
+@media (min-width: 1200px) { .ld-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; } .ld-grid > .card { height: 100%; } }
+
+/* Loan page: the same card, type and figure styling as the Accounts page */
+.ld-page { --ld-line: rgba(26,26,24,.10); }
+[data-bs-theme="dark"] .ld-page { --ld-line: rgba(255,255,255,.10); }
+.ld-page h1 { font-size: clamp(1.5rem, 4.5vw, 2rem); font-weight: 800; letter-spacing: -.03em; }
+.ld-page .card, .ld-page .ld-stat { background: var(--bs-card-bg, var(--bs-body-bg)); border: 1px solid var(--ld-line) !important; border-radius: 20px !important; box-shadow: none !important; }
+.ld-page .ld-stat--bare { border: 0 !important; border-radius: 0 !important; background: none; }
+.ld-page .ld-stat small { font-size: .85rem; font-weight: 500; }
+.ld-page .ld-kpis .ld-stat small { font-size: .78rem; }
+.ld-page .ld-stat b { font-weight: 700; letter-spacing: -.02em; }
+.ld-page .ld-hero-amt { font-size: clamp(2rem, 6.5vw, 3rem) !important; font-weight: 800; letter-spacing: -.04em; line-height: 1.05; color: var(--bs-body-color); }
+.ld-page .ld-next { border-radius: 14px; }
+.ld-page .ld-hero-actions .btn { flex: 1 1 0; }
+@media (min-width: 768px) { .ld-page .ld-hero-actions .btn { flex: 0 0 auto; } }
+.ld-page .ld-row, .ld-page .ld-mini { border-radius: 12px; }
+/* Loan page: quiet buttons (smaller, flat, no glow) */
+.ld-page .btn-action-outline, .ld-page .btn-action-primary { box-shadow: none !important; border-radius: 10px; font-size: .84rem; font-weight: 600; padding: .38rem .8rem; min-height: 0; }
+.ld-page .btn-action-primary:hover, .ld-page .btn-action-outline:hover { box-shadow: none !important; transform: none; }
+.ld-page .ld-fold .ld-sec-head { justify-content: flex-start; }
+.ld-page .ld-fold .ld-sec-actions { width: 100%; }
+@media (min-width: 768px) { .ld-page .ld-fold .ld-sec-head { justify-content: space-between; } .ld-page .ld-fold .ld-sec-actions { width: auto; } }
+.tmr-flow-links .bi-book { display: none; }
+
+/* Loan page on a phone: the sections in the order that matters most (what posts, the trend, the terms, rates, savings, then the rest) */
+@media (max-width: 767.98px) {
+  .ld-grid { display: contents; }
+  #tab-overview-pane > .d-flex { gap: .6rem !important; }
+  .ld-page .ld-attn { order: 0; }
+  .ld-o1 { order: 1; } .ld-o2 { order: 2; } .ld-o3 { order: 3; } .ld-o4 { order: 4; } .ld-o5 { order: 5; }
+  .ld-o6 { order: 6; } .ld-o7 { order: 7; } .ld-o8 { order: 8; } .ld-o9 { order: 9; }
+}
+
+/* Loan hero, wider screens: balance with a segmented bar and legend on the left, the next EMI on the right (as on the Accounts page) */
+.ld-hero-grid { display: grid; gap: .75rem; grid-template-columns: minmax(0, 1fr); }
+.ld-segbar { height: 12px; gap: 2px; margin: .8rem 0 .7rem; border-radius: 99px; overflow: hidden; }
+.ld-seg { display: block; height: 100%; border-radius: 99px; flex-shrink: 0; }
+.ld-seg--paid { background: var(--color-success-text); }
+.ld-seg--interest { background: var(--color-warning); }
+.ld-seg--owed { flex: 1 1 auto; background: var(--color-danger); opacity: .85; }
+.ld-legend { flex-wrap: wrap; gap: .3rem 1.4rem; font-size: .85rem; }
+.ld-page .ld-legend .ld-leg { display: inline-flex; align-items: center; gap: .35rem; padding: 0; height: auto; }
+.ld-page .ld-legend .ld-leg small { display: inline; margin: 0; font-size: .85rem; }
+.ld-page .ld-legend .ld-leg b { font-size: .85rem; font-weight: 700; }
+.ld-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.ld-dot--paid { background: var(--color-success-text); } .ld-dot--interest { background: var(--color-warning); }
+.ld-next-wide { display: flex; flex-direction: column; gap: .25rem; align-self: center; min-width: 13rem; }
+.ld-fig-label { font-size: .85rem; font-weight: 500; color: var(--color-muted-text, var(--bs-secondary-color)); }
+.ld-fig-amt { font-size: 2rem; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+@media (min-width: 768px) { .ld-hero-grid { grid-template-columns: minmax(0, 1fr) auto; gap: 3.5rem; align-items: center; } }

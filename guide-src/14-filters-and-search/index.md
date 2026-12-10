@@ -1,3 +1,7 @@
+---
+description: "Find the exact transactions you need in TrackMyRupee with search, filters and sorting, and see the totals for just those transactions."
+---
+
 # Searching, Filtering and Sorting
 
 Find the exact transactions you are looking for, and see the totals for just those.
@@ -21,7 +25,7 @@ Almost every list in TrackMyRupee has the same bar across the top, so once you l
 | **+ Filter** | Adds extra conditions such as category, account, or amount. |
 | **Sort** (on the right) | Chooses the order, for example *Date, newest* or *Amount, highest*. |
 
-The bar appears on the Dashboard, Expenses, Income, Transactions, Accounts, Subscriptions, Capital Events, Categories, and on the detail pages for an account and a savings goal.
+The bar appears on the Dashboard, Expenses, Income, Transactions, Accounts, Subscriptions, big purchases, Categories, and on the detail pages for an account and a savings goal.
 
 ---
 
@@ -33,6 +37,7 @@ Click the time period button (it starts out showing **This month**). A small men
 ![The time period menu](img/time-period-menu-desktop.webp){ loading=lazy }
 
 
+- **Today**
 - **This month**
 - **Last month**
 - **Last 3 months**
@@ -69,7 +74,7 @@ Filters combine. Pick two, and you see only what matches **both**.
 
 The **Amount** filter offers ranges such as *Under 500*, *500 to 2,000*, *2,000 to 10,000* and *Over 10,000*. They are in your own currency, using the amount converted to it. Each range includes its lower edge, so exactly 2,000 is in *2,000 to 10,000* and not in *500 to 2,000*, and every amount is in exactly one range.
 
-On the Expenses, Income and Capital Events pages the **Account** filter also has a **No account** choice. It lists older entries that were saved before every transaction needed an account. Open one and choose an account so it counts towards that account's balance.
+On the Expenses, Income and big purchases pages the **Account** filter also has a **No account** choice. It lists older entries that were saved before every transaction needed an account. Open one and choose an account so it counts towards that account's balance.
 
 ### What you can filter by, page by page
 
@@ -80,7 +85,7 @@ On the Expenses, Income and Capital Events pages the **Account** filter also has
 | **Income** | Source Type, Income Group, Account, Amount |
 | **Transactions** | Transaction Type, Account, Amount |
 | **Subscriptions** | Category, Billing Cycle, Status, Account, Type |
-| **Capital Events** | Event Type, Account, Amount |
+| **Big purchases** | Event Type, Account, Amount |
 | **Accounts** | Account Type, Status, Pinned |
 | **Categories** | Budget |
 | **A single account** | Transaction Type, Category, Amount |
@@ -123,6 +128,9 @@ A small window opens. Start typing, such as "export" or "categories", and the li
 It is like asking the station announcer which platform your train is on, instead of walking along every platform to read the boards.
 
 ---
+
+!!! tip "Open an account from the list"
+    On All Transactions the account name on each row is a link: click it (on a phone it is a small chip under the title) to open that account.
 
 ## Related Links
 - [Adding Expenses](../03-transactions-expenses/index.md)

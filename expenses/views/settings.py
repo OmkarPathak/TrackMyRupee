@@ -8,14 +8,20 @@ from django.conf import settings as django_settings
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.db import IntegrityError, transaction
+from django.http import JsonResponse
 from django.shortcuts import redirect
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.utils import timezone, translation
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
+from django.views.decorators.http import require_POST
 from django.views.generic import DeleteView, TemplateView, UpdateView
 
+from ..family.households import household_for
+from ..family.households import leave as leave_household
 from ..forms import LanguageUpdateForm, ProfileUpdateForm
 from ..models import (
     Account,
@@ -148,6 +154,11 @@ def delete_user_account(user_id):
             # of every email we sent this user in the live database. Remove them explicitly.
             _delete_email_logs(user, email)
             _delete_ledger(user)
+            # Leave the family first: Household.owner cascades, so deleting an owner would otherwise take the
+            # whole family (and everyone else's shares) with it. leave() hands ownership to the longest-standing
+            # member, or ends the family if nobody else is in it.
+            if household_for(user) is not None:
+                leave_household(user)
             user.delete()
         log_and_notify_deletion(username=username, email=email)
         # The deletion confirmation above creates a new EmailLog row; remove it too.
@@ -208,6 +219,11 @@ class SettingsHomeView(LoginRequiredMixin, TemplateView):
 
         context['num_accounts'] = cached_data['num_accounts']
         context['num_transactions'] = cached_data['num_transactions']
+        # What the next plan adds, so a locked feature can be found in a place people look (Settings)
+        from finance_tracker.plans import NEXT_TIER, PLAN_DETAILS, plan_unlocks
+        tier = user.profile.active_tier
+        context['plan_unlocks'] = plan_unlocks(tier)
+        context['next_plan_name'] = PLAN_DETAILS[NEXT_TIER[tier]]['name'] if tier in NEXT_TIER else ''
         return context
 
 
@@ -288,6 +304,14 @@ def _renormalize_base_amounts(user, new_currency):
                 batch = []
         if batch:
             model.objects.bulk_update(batch, [rate_field, base_field])
+
+    # An expense keeps how much came back against it in the user's currency (Expense.refunded_base): rebuild it from
+    # the refund entries just converted, otherwise it stays in the old currency and the net cost goes wrong.
+    from ..refunds import recompute_expense_refunds
+    stale = set(Expense.objects.filter(user=user).exclude(refunded_base=0).values_list('pk', flat=True))
+    stale |= set(Income.objects.filter(user=user, refund_for_expense__isnull=False)
+                 .values_list('refund_for_expense_id', flat=True))
+    recompute_expense_refunds(stale)
 
 
 def _convert_net_worth_snapshots(user, old_currency, new_currency):
@@ -510,7 +534,14 @@ class ProfileUpdateView(LoginRequiredMixin, UpdateView):
         context['is_social_user'] = flags['is_social_user']
         context['show_year_in_review'] = flags['show_year_in_review']
         context['year_in_review_year'] = flags['year_in_review_year']
-        
+
+        profile = user.profile
+        if profile.dashboard_view == profile.SIMPLE_DASHBOARD:
+            from .. import simple_layout
+            layout = simple_layout.resolve(profile.simple_layout)
+            context.update(show_home_tab=True, home_cards=simple_layout.describe(layout),
+                           home_hero=simple_layout.describe_hero(layout), home_hide_empty=layout.hide_empty)
+
         return context
 
     def form_valid(self, form):
@@ -527,3 +558,49 @@ class ProfileUpdateView(LoginRequiredMixin, UpdateView):
         invalidate_dashboard_cache(user_id=self.request.user.id)
         ph_capture(self.request.user, 'profile_updated', {})
         return response
+
+
+@login_required
+@require_POST
+def dashboard_view_update(request):
+    """Switch the person between the Simple and the Detailed dashboard. Used by the nudges and the first-time setup (the
+    Profile settings form saves the same field with the rest of the profile). Answers JSON to a script, otherwise sends
+    the person on to `next` (a path on this site) or the dashboard."""
+    from ..models import UserProfile
+
+    choice = (request.POST.get('dashboard_view') or '').strip().upper()
+    wants_json = request.headers.get('x-requested-with') == 'XMLHttpRequest' or 'application/json' in request.headers.get('accept', '')
+    if choice not in dict(UserProfile.DASHBOARD_VIEW_CHOICES):
+        if wants_json:
+            return JsonResponse({'success': False, 'error': 'unknown dashboard view'}, status=400)
+        messages.error(request, _('Choose Simple or Detailed.'))
+        return redirect('profile-settings')
+
+    if request.user.username == 'demo':               # the shared demo account is read-only
+        if wants_json:
+            return JsonResponse({'success': True, 'demo': True})
+        return redirect(reverse('home'))
+    profile, _created = UserProfile.objects.get_or_create(user=request.user)
+    previous = profile.dashboard_view
+    from .. import prompts
+
+    source = (request.POST.get('source') or 'settings')[:30]
+    fields = ['dashboard_view']
+    # Picking Detailed is their own choice (a switch to it, or the pick on the first-time setup's last screen): do not offer Simple again
+    if choice == UserProfile.DETAILED_DASHBOARD and (previous != choice or source == 'onboarding') \
+            and prompts.dismiss_simple_nudge(profile):
+        fields.append('prompt_state')
+    if previous != choice or 'prompt_state' in fields:
+        profile.dashboard_view = choice
+        profile.save(update_fields=fields)
+        invalidate_dashboard_cache(user_id=request.user.id)
+    ph_capture(request.user, 'dashboard_view_changed', {'from': previous, 'to': choice, 'source': source})
+    if source == 'onboarding':               # the first-time setup's last screen: what they picked, even if it is the preselected one
+        from ..onboarding_v2 import record_onboarding_event
+        record_onboarding_event(request.user, 'dashboard_view_chosen', {'view': choice})
+    if wants_json:
+        return JsonResponse({'success': True, 'dashboard_view': choice})
+    target = request.POST.get('next') or ''
+    if not target or not url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        target = reverse('home')
+    return redirect(target)

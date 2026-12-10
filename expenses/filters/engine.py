@@ -28,6 +28,10 @@ def apply_filter_config(
         'sort': request.GET.get('sort', config.default_sort),
         'filters': {},
     }
+    # A page with a short list of periods (the Budget page has two months and a custom range) shows none other as chosen:
+    # a period from the address that it does not offer is the page's own default.
+    if config.time_periods and applied_state['time_period'] not in config.time_periods:
+        applied_state['time_period'] = config.default_time_range
 
     from ..periods import get_cycle_context, resolve_period
     from ..views.utils import apply_date_filters
@@ -53,6 +57,7 @@ def apply_filter_config(
         applied_state['calendar_month_range'] = cycle_ctx['calendar_month_range']
         applied_state['last_month_range'] = cycle_ctx['last_month_range']
         applied_state['last_3_months_range'] = cycle_ctx['last_3_months_range']
+        applied_state['today_range'] = cycle_ctx['today_range']
         applied_state['this_year_range'] = cycle_ctx['this_year_range']
         applied_state['cycle_day'] = cycle_ctx['cycle_day']
         applied_state['cycle_total_days'] = cycle_ctx['cycle_total_days']
@@ -66,6 +71,7 @@ def apply_filter_config(
         applied_state['calendar_month_range'] = ''
         applied_state['last_month_range'] = ''
         applied_state['last_3_months_range'] = ''
+        applied_state['today_range'] = ''
         applied_state['this_year_range'] = ''
         applied_state['cycle_day'] = 0
         applied_state['cycle_total_days'] = 0

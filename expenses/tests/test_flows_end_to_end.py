@@ -16,7 +16,7 @@ from dateutil.relativedelta import relativedelta
 from django.contrib.auth.models import User
 from django.contrib.messages import get_messages
 from django.core.exceptions import ValidationError
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -47,6 +47,7 @@ def today():
     return timezone.localdate()
 
 
+@override_settings(FAMILY_ENABLED=True)      # the Family flow only exists while family sharing is on
 class FlowTestBase(TestCase):
     """PRO-tier user (no plan limits) with a cash wallet and a bank account."""
 
@@ -80,9 +81,11 @@ class FlowTestBase(TestCase):
         return form
 
     def run_flow(self, key, data, idem=None):
-        """Validate through the real form, then commit. Returns FlowResult."""
-        form = self.valid_form(key, data)
-        return FlowRegistry.get(key).commit(self.user, form.cleaned_data, idem or uuid.uuid4())
+        """Validate through the real form, then commit. Returns FlowResult. (The browser posts the submission key
+        with the form, so the form is given it too.)"""
+        idem = idem or uuid.uuid4()
+        form = self.valid_form(key, {**data, 'idempotency_key': str(idem)})
+        return FlowRegistry.get(key).commit(self.user, form.cleaned_data, idem)
 
     def created(self, result, model):
         return [obj for obj in result.created if isinstance(obj, model)]
@@ -141,6 +144,7 @@ def valid_payloads(test):
         'car': dict(name='Honda City', purchase_price='1200000', acquisition_date='2026-10-01', from_account=cash),
         'gold': dict(route='physical', name='Gold Chain', amount='200000', acquisition_date='2026-10-01',
                      from_account=cash),
+        'family': dict(name='The Test Family'),
     }
 
 
@@ -266,10 +270,12 @@ class TestFlowEngine(FlowTestBase):
 
     def test_model_validation_failure_rolls_back_earlier_steps(self):
         """Car creates asset -> valuation -> vehicle account; a name clash on the account must undo the asset."""
+        form = self.valid_form('car', valid_payloads(self)['car'])
+        # (the form refuses a name that is already taken, so the clash comes in between the check and the commit)
         Account.objects.create(user=self.user, name='Honda City', account_type='VEHICLE', balance=Decimal('1'), currency='₹')
         before = PhysicalAsset.objects.count()
         with self.assertRaises(ValidationError):
-            self.run_flow('car', valid_payloads(self)['car'])
+            FlowRegistry.get('car').commit(self.user, form.cleaned_data, uuid.uuid4())
         self.assertEqual(PhysicalAsset.objects.count(), before)
         self.assertEqual(AssetValuation.objects.count(), 0)
         self.assertEqual(FinancialFlow.objects.count(), 0)
@@ -452,11 +458,13 @@ class TestLoanFlowEndToEnd(FlowTestBase):
         rt = self.one(self.run_flow('loan', self.payload(name='L3')), RecurringTransaction)
         self.assertEqual(rt.start_date, date(2026, 10, 1))
 
-    def test_every_repayment_frequency_is_accepted(self):
-        for index, (freq, _label) in enumerate(RecurringTransaction.FREQUENCY_CHOICES):
+    def test_an_emi_is_only_ever_posted_monthly(self):
+        """The schedule posts the monthly EMI, so no other frequency is offered (a weekly one would post it every week)."""
+        emi = self.one(self.run_flow('loan', self.payload(name='L0', repayment_frequency='MONTHLY')), RecurringTransaction)
+        self.assertEqual(emi.frequency, 'MONTHLY')
+        for freq in ('WEEKLY', 'QUARTERLY', 'YEARLY'):
             with self.subTest(frequency=freq):
-                emi = self.one(self.run_flow('loan', self.payload(name=f'L{index}', repayment_frequency=freq)), RecurringTransaction)
-                self.assertEqual(emi.frequency, freq)
+                self.assertErrorOn('loan', self.payload(name='L1', repayment_frequency=freq), 'repayment_frequency')
 
     def test_inactive_schedule_flag_is_respected(self):
         data = self.payload()
@@ -828,9 +836,10 @@ class TestInsuranceFlowEndToEnd(FlowTestBase):
         self.assertEqual(self.one(result, PhysicalAsset).currency, '₹')
 
     def test_insurance_account_name_clash_rolls_back_the_policy(self):
+        form = self.valid_form('insurance', self.payload())
         Account.objects.create(user=self.user, name='Term Plan', account_type='LIFE_INSURANCE', balance=0, currency='₹')
         with self.assertRaises(ValidationError):
-            self.run_flow('insurance', self.payload())
+            FlowRegistry.get('insurance').commit(self.user, form.cleaned_data, uuid.uuid4())
         self.assertFalse(PhysicalAsset.objects.filter(user=self.user, asset_class='INSURANCE').exists())
         self.assertFalse(RecurringTransaction.objects.filter(user=self.user).exists())
 
@@ -1338,8 +1347,14 @@ class TestFlowHttpLayer(FlowTestBase):
                 self.assertEqual(self.client.post(reverse('flow-preview', kwargs={'key': key}), junk).status_code, 200)
         self.assertEqual(FinancialFlow.objects.count(), 0)
 
+    # Flows whose form has no required field, so an empty submit is a valid one (the Family name defaults)
+    NO_REQUIRED_FIELDS = {'family'}
+
     def test_commit_with_invalid_form_shows_errors_and_creates_nothing(self):
         for key in FlowRegistry.all():
+            if key in self.NO_REQUIRED_FIELDS:
+                self.assertTrue(self.form(key, {}).is_valid(), key)
+                continue
             with self.subTest(flow=key):
                 response = self.post_commit(key, {}, hx=False)
                 self.assertEqual(response.status_code, 200)
@@ -1442,7 +1457,7 @@ class TestFlowHttpLayer(FlowTestBase):
     def test_landing_lists_every_flow_and_reflects_setup_progress(self):
         response = self.client.get(reverse('tmr-flows'))
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.context['total_count'], 11)
+        self.assertEqual(response.context['total_count'], 12)
         self.assertEqual(response.context['configured_count'], 0)
         for key, payload in valid_payloads(self).items():
             self.post_commit(key, payload)
@@ -1477,10 +1492,11 @@ class TestFlowEdgeCases(FlowTestBase):
         self.assertErrorOn('salary', data, 'account')
 
     def test_picker_defaults_to_cash_then_first_account(self):
-        form = self.form('salary', {})
-        self.assertEqual(form.fields['account'].initial, self.cash)
+        # (the form as it is drawn: a form that is being posted needs no starting value)
+        form_class = FlowRegistry.get('salary').form_class
+        self.assertEqual(form_class(user=self.user).fields['account'].initial, self.cash)
         self.cash.delete()
-        self.assertEqual(self.form('salary', {}).fields['account'].initial, self.bank)
+        self.assertEqual(form_class(user=self.user).fields['account'].initial, self.bank)
 
     def test_unknown_registry_key_raises(self):
         with self.assertRaises(KeyError):
@@ -1512,7 +1528,7 @@ class TestFlowEdgeCases(FlowTestBase):
                     self.assertTrue(str(getattr(flow, attr)), attr)
                 self.assertTrue(flow.tags)
                 self.assertTrue(flow.creates)
-                self.assertIn(flow.category, ('debt', 'income', 'bills', 'savings', 'assets'))
+                self.assertIn(flow.category, ('debt', 'income', 'bills', 'savings', 'assets', 'family'))
 
     def test_review_screen_summarises_each_flow_with_cards_and_headline(self):
         for key, payload in valid_payloads(self).items():
@@ -1522,8 +1538,11 @@ class TestFlowEdgeCases(FlowTestBase):
                 review = flow.review_context(self.user, form, form.cleaned_data)
                 self.assertTrue(review['what_we_create'], 'no "what we will create" cards')
                 self.assertTrue(review['sections'], 'no answers listed')
-                self.assertTrue(review['headline_suffix'])
                 self.assertTrue(review['summary'])
                 preview = flow.preview(self.user, form.cleaned_data)
-                self.assertIn('headline', preview)
+                if 'headline_text' in preview:      # a flow whose headline is a name, not an amount (Family)
+                    self.assertTrue(preview['headline_text'])
+                else:
+                    self.assertTrue(review['headline_suffix'])
+                    self.assertIn('headline', preview)
                 self.assertEqual(preview.get('warnings', []), [])

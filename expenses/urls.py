@@ -5,6 +5,9 @@ from django.views.generic import RedirectView, TemplateView
 
 from . import views, views_payment
 from .insights import views as insight_views
+from .views.dashboard_networth import dashboard_networth
+from .views.dashboard_simple import simple_cash, simple_layout_save, simple_networth
+from .views.portfolio_summary import portfolio_summary
 from .converters import UUIDOrIntConverter
 
 register_converter(UUIDOrIntConverter, 'uuid_or_int')
@@ -16,6 +19,10 @@ urlpatterns = [
     path('features/', views.FeaturesPageView.as_view(), name='features'),
     path('loan-emi-calculator/', views.LoanEMICalculatorPageView.as_view(), name='loan-emi-calculator'),
     path('dashboard/', views.home_view, name='home'),
+    path('dashboard/networth/', dashboard_networth, name='dashboard-networth'),
+    path('dashboard/simple-cash/', simple_cash, name='dashboard-simple-cash'),
+    path('dashboard/simple-networth/', simple_networth, name='dashboard-simple-networth'),
+    path('accounts/summary/', portfolio_summary, name='portfolio-summary'),
     path('budget/', views.BudgetDashboardView.as_view(), name='budget'),
     path('api/budgets/', views.budgets_page, name='budgets-api'),
     path('api/budgets/limit/', views.budgets_set_limit, name='budgets-api-limit'),
@@ -43,7 +50,9 @@ urlpatterns = [
     path('export/', views.export_expenses, name='export-expenses'),
     path('transactions/', views.AllTransactionsListView.as_view(), name='all-transactions'),
     path('expenses/', views.ExpenseListView.as_view(), name='expense-list'),
+    path('api/refunds/search/', views.refund_target_search, name='refund-target-search'),
     path('expenses/add/', views.ExpenseCreateView.as_view(), name='expense-create'),
+    path('expenses/share/', views.ExpenseShareTargetView.as_view(), name='expense-share'),
     path('expenses/<uuid_or_int:pk>/edit/', views.ExpenseUpdateView.as_view(), name='expense-edit'),
     path('expenses/bulk-delete/', views.ExpenseBulkDeleteView.as_view(), name='expense-bulk-delete'),
     path('expenses/bulk-edit/', views.ExpenseBulkUpdateView.as_view(), name='expense-bulk-edit'),
@@ -75,6 +84,36 @@ urlpatterns = [
     path('accounts/<uuid_or_int:pk>/', views.AccountDetailView.as_view(), name='account-detail'),
     path('accounts/<uuid_or_int:pk>/record-maturity-income/', views.RecordMaturityIncomeView.as_view(), name='account-record-maturity-income'),
     path('accounts/quick-add/', views.AccountQuickCreateView.as_view(), name='account-quick-create'),
+    path('family/', views.family_home_view, name='family-home'),
+    path('family/create/', views.family_create_view, name='family-create'),
+    path('family/invite/', views.family_invite_view, name='family-invite'),
+    path('family/invite/<uuid:pk>/cancel/', views.family_invite_cancel_view, name='family-invite-cancel'),
+    path('family/invite/<uuid:pk>/renew/', views.family_invite_renew_view, name='family-invite-renew'),
+    path('family/join/<str:token>/', views.family_join_view, name='family-join'),
+    path('family/leave/', views.family_leave_view, name='family-leave'),
+    path('family/delete/', views.family_delete_view, name='family-delete'),
+    path('family/net-worth/', views.family_networth_view, name='family-networth'),
+    path('family/accounts/', views.family_inventory_view, name='family-inventory'),
+    path('family/emergency/', views.family_emergency_view, name='family-emergency'),
+    path('family/emergency/save/', views.family_emergency_save_view, name='family-emergency-save'),
+    path('family/emergency/sheet/<int:pk>/', views.family_emergency_sheet_view, name='family-emergency-sheet'),
+    path('family/emergency/sheet/<int:pk>/ask/', views.family_emergency_ask_view, name='family-emergency-ask'),
+    path('family/emergency/request/<uuid:pk>/cancel/', views.family_emergency_cancel_view, name='family-emergency-cancel'),
+    path('family/emergency/request/<uuid:pk>/extend/', views.family_emergency_extend_view, name='family-emergency-extend'),
+    path('family/emergency/request/<uuid:pk>/approve/', views.family_emergency_decide_view, {'decision': 'approve'}, name='family-emergency-approve'),
+    path('family/emergency/request/<uuid:pk>/deny/', views.family_emergency_decide_view, {'decision': 'deny'}, name='family-emergency-deny'),
+    path('family/notes/dismiss/', views.family_note_dismiss_view, name='family-note-dismiss'),
+    path('family/notes/toggle/', views.family_notes_toggle_view, name='family-notes-toggle'),
+    path('family/share/', views.family_share_view, name='family-share'),
+    path('family/share/notify/', views.family_share_notify_view, name='family-share-notify'),
+    path('family/share/group/<slug:key>/', views.family_share_group_view, name='family-share-group'),
+    path('family/share/<uuid:pk>/', views.family_share_edit_view, name='family-share-edit'),
+    path('family/share/<uuid:pk>/toggle/', views.family_share_toggle_view, name='family-share-toggle'),
+    path('family/share/<uuid:pk>/stop/', views.family_share_stop_view, name='family-share-stop'),
+    path('family/preview/', views.family_preview_view, name='family-preview'),
+    path('family/preview/<int:pk>/', views.family_preview_view, name='family-preview-member'),
+    path('family/members/<int:pk>/make-owner/', views.family_member_make_owner_view, name='family-member-make-owner'),
+    path('family/members/<int:pk>/remove/', views.family_member_remove_view, name='family-member-remove'),
     path('api/amfi-schemes/search/', views.search_amfi_schemes, name='search-amfi-schemes'),
     path('api/filters/options/', views.FilterOptionsView.as_view(), name='filter-options-api'),
     path('holdings/', views.HoldingsListView.as_view(), name='holding-list'),
@@ -111,6 +150,8 @@ urlpatterns = [
     path('settings/currency/', views.CurrencyUpdateView.as_view(), name='currency-settings'),
     path('settings/language/', views.LanguageUpdateView.as_view(), name='language-settings'),
     path('settings/profile/', views.ProfileUpdateView.as_view(), name='profile-settings'),
+    path('settings/dashboard-view/', views.dashboard_view_update, name='dashboard-view'),
+    path('settings/home-page/', simple_layout_save, name='simple-layout'),
     path('settings/export/', views.DataExportView.as_view(), name='export-data'),
     path('settings/', views.SettingsHomeView.as_view(), name='settings-home'), # Settings Home
     path('account/delete/', views.UserDeleteView.as_view(), name='user-delete'),
@@ -150,6 +191,10 @@ urlpatterns = [
     path('alternatives/axio-alternative/', views.AlternativePageView.as_view(competitor='axio'), name='axio-alternative'),
     path('alternatives/walnut-alternative-no-sms/', views.AlternativePageView.as_view(competitor='walnut'), name='walnut-alternative-no-sms'),
     path('alternatives/indmoney-alternative-privacy/', views.AlternativePageView.as_view(competitor='indmoney'), name='indmoney-alternative-privacy'),
+    path('alternatives/is-axio-safe/', views.GuidePageView.as_view(page='is-axio-safe'), name='is-axio-safe'),
+    path('alternatives/axio-vs-walnut/', views.GuidePageView.as_view(page='axio-vs-walnut'), name='axio-vs-walnut'),
+    path('net-worth-tracker-india/', views.GuidePageView.as_view(page='net-worth-tracker-india'), name='net-worth-tracker-india'),
+    path('family-net-worth-tracker/', views.GuidePageView.as_view(page='family-net-worth-tracker'), name='family-net-worth-tracker'),
 
 
     # to keep alive on render
@@ -170,6 +215,7 @@ urlpatterns = [
     path('expenses/<uuid:pk>/undo/', views.expense_composer_undo, name='expense-composer-undo'),
     path('api/start-trial/', views_payment.start_trial, name='start-trial'),
     path('api/update-pwa-login/', views.UpdatePWALoginView.as_view(), name='update-pwa-login'),
+    path('api/prompts/', views.PromptStateView.as_view(), name='prompt-state'),
     
     # Notification URLs
     path('notifications/', views.NotificationListView.as_view(), name='notification-list'),
@@ -198,10 +244,12 @@ urlpatterns = [
     path('api/cron/ledger/maintenance/', views.trigger_ledger_maintenance_view, name='cron-ledger-maintenance'),
     path('api/cron/sync-nav/', views.trigger_sync_nav_cron_view, name='cron-sync-nav'),
     path('api/cron/sync-funds/', views.trigger_sync_funds_cron_view, name='cron-sync-funds'),
+    path('api/cron/sync-market-holidays/', views.trigger_sync_market_holidays_cron_view, name='cron-sync-market-holidays'),
 
     # Loans
     path('loans/', views.LoanListView.as_view(), name='loan-list'),
     path('loans/add/', views.LoanCreateView.as_view(), name='loan-create'),
+    path('loans/pay-emi/', views.PayEmiView.as_view(), name='pay-emi'),
     path('loans/<uuid_or_int:pk>/edit/', views.LoanUpdateView.as_view(), name='loan-edit'),
     path('loans/<uuid_or_int:pk>/delete/', views.LoanDeleteView.as_view(), name='loan-delete'),
     path('loans/<uuid_or_int:pk>/', views.LoanDetailView.as_view(), name='loan-detail'),
@@ -209,6 +257,14 @@ urlpatterns = [
     path('loans/<uuid_or_int:pk>/tab/history/', views.LoanHistoryTabView.as_view(), name='loan-tab-history'),
     path('loans/<uuid_or_int:pk>/repayment/', views.LoanRepaymentCreateView.as_view(), name='loan-repayment-create'),
     path('loans/repayment/<uuid_or_int:pk>/delete/', views.LoanRepaymentDeleteView.as_view(), name='loan-repayment-delete'),
+    path('loans/<uuid_or_int:pk>/received/', views.LoanDisbursementCreateView.as_view(), name='loan-disbursement-create'),
+    path('loans/<uuid_or_int:pk>/pre-emi/', views.LoanPreEmiSetupView.as_view(), name='loan-pre-emi-setup'),
+    path('loans/<uuid_or_int:pk>/pre-emi/record/', views.LoanPreEmiRecordView.as_view(), name='loan-pre-emi-record'),
+    path('loans/received/<uuid_or_int:pk>/delete/', views.LoanDisbursementDeleteView.as_view(), name='loan-disbursement-delete'),
+    path('loans/<uuid_or_int:pk>/topup/', views.LoanTopUpCreateView.as_view(), name='loan-topup-create'),
+    path('loans/topup/<uuid_or_int:pk>/delete/', views.LoanTopUpDeleteView.as_view(), name='loan-topup-delete'),
+    path('loans/<uuid_or_int:pk>/emi-update/', views.LoanEmiUpdateView.as_view(), name='loan-emi-update'),
+    path('loans/<uuid_or_int:pk>/rate-preview/', views.LoanInterestRatePreviewView.as_view(), name='loan-rate-preview'),
     path('loans/<uuid_or_int:pk>/rate-update/', views.LoanInterestRateCreateView.as_view(), name='loan-rate-update'),
 
     # DNS-over-HTTPS (DoH) resolver endpoints for DNS-AID
@@ -217,8 +273,6 @@ urlpatterns = [
     path('.well-known/dns-query', views.doh_handler_view, name='dns-query-wellknown'),
     path('.well-known/dns-query/', views.doh_handler_view, name='dns-query-wellknown-slash'),
 
-    # Sentry Debug
-    path('sentry-debug/', lambda request: 1 / 0),
     # Capital Events
     path('capital-events/', views.CapitalEventListView.as_view(), name='capital-event-list'),
     path('capital-events/add/', views.CapitalEventCreateView.as_view(), name='capital-event-create'),

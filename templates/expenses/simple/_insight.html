@@ -1,0 +1,4 @@
+{% load i18n digit_filters currency_filters expense_extras %}
+{% if INSIGHTS_ON %}
+<div class="sdx-insight" id="simple-insight"><div hx-get="{% url 'insights-panel' %}?surface=dashboard&strip=1&limit=1" hx-trigger="load" hx-swap="outerHTML"></div></div>
+{% endif %}

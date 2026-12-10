@@ -15,6 +15,14 @@ from .models import AMFIScheme, FundNAVCache, Holding, Valuation
 logger = logging.getLogger(__name__)
 
 
+def is_scheme_code(value) -> bool:
+    """AMFI scheme codes are plain numbers. A code goes straight into a request path to the NAV service, so anything
+    else (slashes, dots, a query string) is never sent; holdings refuse such a code when they are created, and this
+    is the second lock on the one place the URL is built."""
+    code = str(value or '').strip()
+    return code.isascii() and code.isdigit() and len(code) <= 12
+
+
 class BaseNAVProvider:
     """Abstract base class for NAV providers (SPEC §3a)."""
     name = 'BASE'
@@ -33,6 +41,9 @@ class MFAPIProvider(BaseNAVProvider):
 
     def fetch_latest(self, scheme_code: str) -> tuple[Decimal, date, str | None, str | None] | None:
         scheme_code = str(scheme_code).strip()
+        if not is_scheme_code(scheme_code):
+            logger.warning("Refusing to look up a NAV for a scheme code that is not a number")
+            return None
         url = f"https://api.mfapi.in/mf/{scheme_code}/latest"
         
         try:
@@ -82,6 +93,8 @@ class MFAPIProvider(BaseNAVProvider):
 
 def fetch_scheme_history(scheme_code: str) -> list[tuple[date, Decimal]] | None:
     """Every published NAV of a scheme from MFapi.in, newest first: [(date, nav)]. None if it cannot be had."""
+    if not is_scheme_code(scheme_code):
+        return None
     url = f"https://api.mfapi.in/mf/{str(scheme_code).strip()}"
     try:
         import requests
@@ -137,6 +150,53 @@ def nav_on_or_after(scheme_code: str, target: date, *, fetch: bool = True) -> tu
     cache.history_synced_at = now
     cache.save(update_fields=['history_from', 'history_synced_at'])
     return lookup()
+
+
+def nav_before(scheme_code: str, target: date, *, fetch: bool = True, skip=None) -> tuple[date, Decimal] | None:
+    """The last NAV published strictly before ``target`` as (nav_date, nav); None when it cannot be found.
+
+    ``skip(day)`` says a day is known not to be a business day (a weekend or a fixed holiday): a NAV dated on one is
+    not the one meant. A holiday that is not known has no NAV, so the last one before it is found without any list.
+
+    Our history is trusted only if it was fetched on the day (a NAV published since would otherwise be missing, and
+    the one before it would be taken for the last) and reaches back to the NAV found; a row more than ten days before
+    the target means days are missing, not that nothing was published. History is fetched from MFapi.in when it is
+    not good enough, at most once an hour."""
+    from .models import FundNAVHistory
+
+    scheme_code = str(scheme_code).strip()
+    cache, _ = FundNAVCache.objects.get_or_create(scheme_code=scheme_code)
+    now = timezone.now()
+    day_start = timezone.make_aware(datetime.combine(min(target, timezone.localdate()), datetime.min.time()))
+
+    def lookup(require_fresh):
+        if require_fresh and not (cache.history_synced_at and cache.history_synced_at >= day_start):
+            return None
+        for row in FundNAVHistory.objects.filter(scheme_code=scheme_code, nav_date__lt=target).order_by('-nav_date')[:15]:
+            if skip and skip(row.nav_date):
+                continue
+            if (target - row.nav_date).days <= 10 and cache.history_from and cache.history_from <= row.nav_date:
+                return row.nav_date, row.nav
+            return None
+        return None
+
+    found = lookup(require_fresh=fetch)
+    if found or not fetch:
+        return found
+    if cache.history_synced_at and (now - cache.history_synced_at).total_seconds() < 3600:
+        return lookup(require_fresh=False)          # looked a moment ago: the answer will not have changed
+    history = fetch_scheme_history(scheme_code)
+    if not history:
+        return None
+    keep_from = min(target, timezone.localdate()) - timedelta(days=31)
+    FundNAVHistory.objects.bulk_create(
+        [FundNAVHistory(scheme_code=scheme_code, nav_date=d, nav=n) for d, n in history if d >= keep_from],
+        ignore_conflicts=True,
+    )
+    cache.history_from = min(keep_from, cache.history_from) if cache.history_from else keep_from
+    cache.history_synced_at = now
+    cache.save(update_fields=['history_from', 'history_synced_at'])
+    return lookup(require_fresh=False)
 
 
 class AMFIProvider(BaseNAVProvider):

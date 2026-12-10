@@ -11,7 +11,7 @@ def humanize_currency(value, currency_symbol='₹'):
     Formats a number to a human-readable format based on currency.
     ₹ (Rupee): 
         >= 1Cr -> 1.25Cr
-        >= 1L  -> 3.5L
+        >= 1L  -> 3.5L, 1.76L
         >= 1k  -> 35k
     Others: 
         >= 1B  -> 1.5B
@@ -32,21 +32,19 @@ def humanize_currency(value, currency_symbol='₹'):
     abs_value = abs(value)
     
     def format_num(num, divisor, suffix):
-        result = round(num / divisor, 1)
-        if result % 1 == 0:
-            return f"{result:.0f}{suffix}"
-        return f"{result:.1f}{suffix}"
+        # Two decimals (1.76L, not 1.8L), without a zero at the end, like compact_amount
+        return f"{num / divisor:.2f}".rstrip('0').rstrip('.') + suffix
 
     # Promote when rounding would print 1000k / 100L: 999,999 reads as 1M, not 1000k
     if currency_symbol == '₹':
-        if abs_value >= 10000000 or round(abs_value / 100000, 1) >= 100: # 1 Crore
+        if abs_value >= 10000000 or round(abs_value / 100000, 2) >= 100: # 1 Crore
             return format_num(value, 10000000, 'Cr')
         elif abs_value >= 100000: # 1 Lakh
             return format_num(value, 100000, 'L')
     else:
-        if abs_value >= 1000000000 or round(abs_value / 1000000, 1) >= 1000: # 1 Billion
+        if abs_value >= 1000000000 or round(abs_value / 1000000, 2) >= 1000: # 1 Billion
             return format_num(value, 1000000000, 'B')
-        elif abs_value >= 1000000 or round(abs_value / 1000, 1) >= 1000: # 1 Million
+        elif abs_value >= 1000000 or round(abs_value / 1000, 2) >= 1000: # 1 Million
             return format_num(value, 1000000, 'M')
         elif abs_value >= 1000:    # 1 Thousand
             return format_num(value, 1000, 'k')

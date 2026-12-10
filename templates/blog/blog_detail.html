@@ -2,40 +2,40 @@
 {% load blog_extras %}
 {% load i18n %}
 
-{% block title %}{{ post.title }} | TrackMyRupee{% endblock %}
+{% block title %}{{ post.meta_title }} | TrackMyRupee{% endblock %}
 
 {% block meta_tags %}
-<meta name="description" content="{{ post.summary }}">
+<meta name="description" content="{{ post.meta_description|plain_text }}">
 <meta name="keywords" content="{% if post.keywords %}{{ post.keywords }}, {% endif %}finance, budget, expense tracker, {{ post.title }}, TrackMyRupee">
 <meta name="author" content="{% if post.author %}{{ post.author.get_full_name|default:post.author.username }}{% else %}Admin{% endif %}">
 
 <!-- Open Graph / Facebook -->
 <meta property="og:type" content="article">
 <meta property="og:url" content="{{ request.build_absolute_uri }}">
-<meta property="og:title" content="{{ post.title }}">
-<meta property="og:description" content="{{ post.summary }}">
+<meta property="og:title" content="{{ post.meta_title }}">
+<meta property="og:description" content="{{ post.meta_description|plain_text }}">
 {% if post.image %}
 <meta property="og:image" content="{{ post.image.url }}">
 {% else %}
-<meta property="og:image" content="https://trackmyrupee.com/static/img/og-preview-v2.png?v=2.0">
+<meta property="og:image" content="https://trackmyrupee.com/static/img/og-preview-v3.png?v=3.0">
 {% endif %}
 
 <!-- Twitter -->
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="{{ post.title }}">
-<meta name="twitter:description" content="{{ post.summary }}">
+<meta name="twitter:title" content="{{ post.meta_title }}">
+<meta name="twitter:description" content="{{ post.meta_description|plain_text }}">
 <meta name="twitter:url" content="{{ request.build_absolute_uri }}">
 {% if post.image %}
 <meta name="twitter:image" content="{{ post.image.url }}">
 {% else %}
-<meta name="twitter:image" content="https://trackmyrupee.com/static/img/og-preview-v2.png?v=2.0">
+<meta name="twitter:image" content="https://trackmyrupee.com/static/img/og-preview-v3.png?v=3.0">
 {% endif %}
 
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "BlogPosting",
-  "headline": "{{ post.title }}",
+  "headline": "{{ post.title|escapejs }}",
   "datePublished": "{{ post.published_date|date:'Y-m-d' }}",
   "dateModified": "{{ post.updated_date|date:'Y-m-d' }}",
   "author": {
@@ -50,7 +50,7 @@
         "url": "https://trackmyrupee.com/static/img/icon.png"
     }
   },
-  "description": "{{ post.summary }}",
+  "description": "{{ post.meta_description|plain_text|escapejs }}",
   "mainEntityOfPage": {
     "@type": "WebPage",
     "@id": "{{ request.build_absolute_uri }}"

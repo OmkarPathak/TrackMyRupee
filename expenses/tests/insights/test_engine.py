@@ -1,6 +1,6 @@
 """The engine: storing, ranking, caps, cooldowns, dismissal, snooze, plan gating, failure isolation, query counts."""
 import logging
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
@@ -8,11 +8,9 @@ from django.utils import timezone
 
 from expenses.insights import engine, prefs, sampling
 from expenses.insights.types import Insight, Kind, Module, Plan, Surface, Tone
-from expenses.models import Account, InsightFeedback, InsightState, UserProfile
+from expenses.models import Account, Income, InsightFeedback, InsightState, UserProfile
 
-from .base import ENGINE_ON, TODAY, D, InsightBase, month_start, temp_rule
-
-NOW = timezone.make_aware(datetime(2026, 10, 22, 9, 0))
+from .base import ENGINE_ON, NOW, TODAY, D, InsightBase, month_start, temp_rule
 
 
 def insight(rule_id='cashflow.test', module=Module.CASHFLOW, priority=50, key='2026-10', surfaces=None, sensitive=False,
@@ -222,7 +220,8 @@ class ReadPathTests(StoredBase):
     def test_snoozed_means_gone_until_the_date(self):
         temp_rule(self, id='cashflow.snz', module=Module.CASHFLOW, surfaces={Surface.DASHBOARD},
                   sample=sampling.default_sample)(lambda ctx: [])
-        row = self.store('cashflow.snz', insight(rule_id='cashflow.snz'))
+        # snooze() counts from the real clock, so the insight must outlive it whatever day the suite runs on
+        row = self.store('cashflow.snz', insight(rule_id='cashflow.snz'), valid_until=TODAY + timedelta(days=400))
         self.assertTrue(engine.snooze(self.user, row.uuid, days=7))
         stored = InsightState.objects.get(pk=row.pk).snoozed_until
         self.assertEqual(self.generate(now=stored - timedelta(minutes=1)), [])
@@ -243,6 +242,8 @@ class ReadPathTests(StoredBase):
         engine.dismiss(self.user, earlier.uuid)
         self.assertEqual([p.insight.dedupe_key for p in self.generate(now=timezone.now())], ['b'])
         self.store('cashflow.cool', insight(rule_id='cashflow.cool', key='c'))   # created after the dismissal
+        # the clock is pinned, so say "after" explicitly: a row made in the same instant is not after
+        InsightState.objects.filter(rule_id='cashflow.cool', dedupe_key='c').update(created_at=NOW + timedelta(minutes=5))
         self.assertEqual([p.insight.dedupe_key for p in self.generate(now=timezone.now())], ['b'])
         InsightState.objects.filter(pk=earlier.pk).update(dismissed_at=timezone.now() - timedelta(days=11))
         self.assertEqual(sorted(p.insight.dedupe_key for p in self.generate(now=timezone.now())), ['b', 'c'])
@@ -352,4 +353,31 @@ class QueryCountTests(StoredBase):
                                    balance=D('1000'), deposit_maturity_date=TODAY + timedelta(days=5 + n))
         with CaptureQueriesContext(connection) as big:
             engine.refresh(self.user, today=TODAY)
-        self.assertLessEqual(len(big), 37)
+        self.assertLessEqual(len(big), 48)      # measured: 47 (a person with deposits: the nightly investments rule reads the Investments page's figures, a constant ten more)
+
+
+class SalaryLateRetiredOnSaveTests(StoredBase):
+    """Saving the salary retires "Salary has not arrived yet" at once, not at the next refresh."""
+
+    @ENGINE_ON
+    def test_saving_a_salary_entry_retires_the_note(self):
+        row = self.store('income.salary_late', insight(rule_id='income.salary_late', module=Module.INCOME, key='2026-10'))
+        self.assertGreaterEqual(row.valid_until, TODAY)
+        self.income(60000, TODAY)
+        row.refresh_from_db()
+        self.assertLess(row.valid_until, TODAY)
+
+    @ENGINE_ON
+    def test_pay_named_salary_on_another_type_retires_it_too(self):
+        row = self.store('income.salary_late', insight(rule_id='income.salary_late', module=Module.INCOME, key='2026-10'))
+        Income.objects.create(user=self.user, date=TODAY, amount=D('60000'), source='ClearWater Salary',
+                              source_type='Other', currency='₹', account=self.cash)
+        row.refresh_from_db()
+        self.assertLess(row.valid_until, TODAY)
+
+    @ENGINE_ON
+    def test_other_income_leaves_the_note_alone(self):
+        row = self.store('income.salary_late', insight(rule_id='income.salary_late', module=Module.INCOME, key='2026-10'))
+        self.income(5000, TODAY, 'Freelance / Consulting')
+        row.refresh_from_db()
+        self.assertGreaterEqual(row.valid_until, TODAY)

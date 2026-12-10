@@ -1,21 +1,21 @@
 from __future__ import annotations
 
-from datetime import date
 from decimal import Decimal
 
-
 from django import forms
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from ..models import Account, CURRENCY_CHOICES, RecurringTransaction
+from ..forms import MoneyInput
 from ..services_recurring import RecurringService
-from .base import CreateStep, Flow, FlowSnapshot, FlowWizardStep
+from .base import CreateStep, Flow, FlowSnapshot, FlowWizardStep, default_funding_account
 from .registry import register_flow
 
 
 class RentBillFlowForm(forms.Form):
     description = forms.CharField(widget=forms.TextInput(attrs={'class': 'form-control'}), help_text=_('Short description that appears on the recurring transaction.'))
-    amount = forms.DecimalField(min_value=Decimal('0.01'), max_digits=15, decimal_places=2, widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}), help_text=_('The amount that repeats on each occurrence.'))
+    amount = forms.DecimalField(min_value=Decimal('0.01'), max_digits=15, decimal_places=2, widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}), help_text=_('The amount that repeats on each occurrence.'))
     category = forms.CharField(max_length=255, required=False, initial='Rent', widget=forms.TextInput(attrs={'class': 'form-control'}), help_text=_('Category for this bill (e.g. Rent, Utilities).'))
     currency = forms.ChoiceField(choices=CURRENCY_CHOICES, required=False, widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('Currency used for the recurring entry.'))
     frequency = forms.ChoiceField(choices=RecurringTransaction.FREQUENCY_CHOICES, initial='MONTHLY', widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('How often the bill or rent should repeat.'))
@@ -29,7 +29,8 @@ class RentBillFlowForm(forms.Form):
         if user:
             accounts = Account.objects.filter(user=user, is_active=True).order_by('name')
             self.fields['account'].queryset = accounts
-            self.fields['account'].initial = accounts.filter(name='Cash').first() or accounts.first()
+            if not self.is_bound:           # (a POST does not need the starting value)
+                self.fields['account'].initial = default_funding_account(accounts)
             if not accounts.exists():
                 self.fields['account'].help_text = _('No active accounts found. <a href="/accounts/add/" target="_blank" class="fw-semibold text-decoration-underline">Add an account</a>.')
             self.fields['currency'].initial = user.profile.currency
@@ -87,7 +88,7 @@ class RentBillFlow(Flow):
         data['category'] = data.get('category') or 'Rent'
         data['frequency'] = data.get('frequency') or 'MONTHLY'
         data['description'] = data.get('description') or str(_('Rent bill'))
-        data['start_date'] = data.get('start_date') or date.today()
+        data['start_date'] = data.get('start_date') or timezone.localdate()
         user = data.get('user')
         data['currency'] = data.get('currency') or (data['account'].currency if data.get('account') else (user.profile.currency if user and hasattr(user, 'profile') else '₹'))
         return data
@@ -122,7 +123,7 @@ class RentBillFlow(Flow):
         warnings = self.check_limits(user, steps)
         amount = Decimal(str(data.get('amount') or 0))
         frequency = data.get('frequency') or 'MONTHLY'
-        multipliers = {'DAILY': 365, 'WEEKLY': 52, 'BIWEEKLY': 26, 'MONTHLY': 12, 'QUARTERLY': 4, 'SEMIANNUALLY': 2, 'YEARLY': 1}
+        multipliers = {'DAILY': 365, 'WEEKLY': 52, 'BIWEEKLY': 26, 'MONTHLY': 12, 'BIMONTHLY': 6, 'QUARTERLY': 4, 'SEMIANNUALLY': 2, 'YEARLY': 1}
         annual = float(amount) * multipliers.get(frequency, 12)
         return {
             'headline': float(amount),

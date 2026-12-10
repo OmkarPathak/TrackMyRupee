@@ -22,12 +22,15 @@ from ..models import (
     GoalContribution,
     Income,
     Loan,
+    LoanDisbursement,
     LoanRepayment,
+    LoanTopUp,
     RecurringTransaction,
     SavingsGoal,
     Transfer,
 )
 from ..posthog_utils import ph_capture
+from ..transfer_kinds import INVESTMENT, kind_of
 
 # A spreadsheet runs any cell that starts with one of these as a formula.
 _FORMULA_STARTS = ('=', '+', '-', '@', '\t', '\r')
@@ -76,7 +79,8 @@ def _transfer_rows(user):
     qs = Transfer.objects.select_related('from_account', 'to_account').filter(user=user, is_deleted=False)
     for t in qs.order_by('-date'):
         yield [t.date, t.from_account.name, t.from_account.currency, t.to_account.name, t.to_account.currency,
-               t.amount, t.exchange_rate, t.converted_amount, t.description]
+               t.amount, t.exchange_rate, t.converted_amount, t.description,
+               'Investment' if kind_of(t) == INVESTMENT else 'Account transfer']
 
 
 def _loan_repayment_rows(user):
@@ -124,6 +128,16 @@ def _loan_rows(user):
                loan.duration_months, loan.is_active]
 
 
+def _loan_topup_rows(user):
+    for t in LoanTopUp.objects.filter(loan__user=user).select_related('loan').order_by('date', 'id'):
+        yield [t.date, t.loan.name, t.amount, t.loan.currency, t.extra_months, t.note]
+
+
+def _loan_disbursement_rows(user):
+    for d in LoanDisbursement.objects.filter(loan__user=user, is_deleted=False).select_related('loan', 'account').order_by('date', 'id'):
+        yield [d.date, d.loan.name, d.amount, d.loan.currency, d.account.name if d.account else '', d.note]
+
+
 def _category_rows(user):
     from ..budget_cycle import current_budget_month
     from ..budget_resolver import effective_limits_by_name
@@ -168,7 +182,7 @@ EXPORTS = {
                                 'Account', 'Account Currency', 'Source Type'], _income_rows),
     'transfers': ('transfers.csv', ['Date', 'From Account', 'From Account Currency', 'To Account',
                                     'To Account Currency', 'Amount', 'Exchange Rate', 'Converted Amount',
-                                    'Description'], _transfer_rows),
+                                    'Description', 'Kind'], _transfer_rows),
     'loan_repayments': ('loan_repayments.csv', ['Date', 'Loan', 'Total Amount', 'Loan Currency', 'Exchange Rate',
                                                 'Base Amount', 'Principal Portion', 'Interest Portion',
                                                 'Paid From Account', 'Account Currency'], _loan_repayment_rows),
@@ -184,6 +198,9 @@ EXPORTS = {
                                               'Base Amount', 'Category', 'Account', 'In Net Worth'],
                        _capital_event_rows),
     'loans': ('loans.csv', ['Name', 'Type', 'Principal', 'Currency', 'Start Date', 'Months', 'Active'], _loan_rows),
+    'loan_topups': ('loan_topups.csv', ['Date', 'Loan', 'Amount Added', 'Loan Currency', 'Months Added', 'Note'], _loan_topup_rows),
+    'loan_disbursements': ('loan_amounts_received.csv', ['Date', 'Loan', 'Amount', 'Loan Currency', 'Received In Account', 'Note'],
+                           _loan_disbursement_rows),
     'categories': ('categories.csv', ['Category', 'Monthly Budget'], _category_rows),
     'budget_limits': ('budget_limits.csv', ['Month', 'Category', 'Limit', 'Source'], _budget_limit_rows),
 }

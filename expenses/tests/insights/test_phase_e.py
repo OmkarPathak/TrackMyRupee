@@ -213,9 +213,9 @@ class RealPageTests(AnalyticsBase):
     @ENGINE_ON
     def test_with_the_engine_on_creeping_up_follows_salary_cycles(self):
         UserProfile.objects.filter(user=self.user).update(salary_date=15)
-        key = date(today().year, today().month, 1)
         from expenses import budget_cycle
-        cycle = key
+        # the cycle we are in now: before the 15th that is the one that began last month, not this month's
+        cycle = budget_cycle.budget_month_of(15, today())
         spans = []
         for _ in range(3):
             cycle = budget_cycle.previous_month(cycle)
@@ -278,7 +278,7 @@ class DigestPrefsAndSettingsTests(InsightBase):
         self.assertIn('id="set-tab-profile"', html)
         self.assertIn('id="set-tab-insights"', html)
         self.assertIn('id="set-pane-insights"', html)
-        self.assertIn('btn-action-primary', html[html.index('Save Changes') - 200:html.index('Save Changes')])
+        self.assertRegex(html, r'class="btn-action-primary" form="profile-form">Save changes')
 
     @ENGINE_ON
     def test_the_settings_form_saves_it_for_pro_and_shows_it_disabled_below_pro(self):

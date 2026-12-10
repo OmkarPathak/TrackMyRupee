@@ -3,9 +3,9 @@
 
 {% block extra_head %}
     {{ block.super }}
-    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=2.5">
+    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=2.8">
     <script src="{% static 'js/tmr_filter.js' %}?v=2.1" defer></script>
-    <link rel="stylesheet" href="{% static 'css/budget.css' %}?v=1.5">
+    <link rel="stylesheet" href="{% static 'css/budget.css' %}?v=1.7">
 {% endblock %}
 
 {% block content %}
@@ -32,7 +32,7 @@
                     <label for="bdx-amount" class="form-label">{% trans "Monthly limit" %}</label>
                     <div class="input-group">
                         <span class="input-group-text" id="bdx-symbol" aria-hidden="true">{{ currency_symbol }}</span>
-                        <input id="bdx-amount" type="text" class="form-control" inputmode="decimal" autocomplete="off" aria-describedby="bdx-preview-box bdx-error">
+                        <input id="bdx-amount" data-money type="text" class="form-control" inputmode="decimal" autocomplete="off" aria-describedby="bdx-preview-box bdx-error">
                     </div>
                     <p class="bdx-msg bdx-msg--error" id="bdx-error" role="alert" hidden></p>
 
@@ -85,7 +85,7 @@
                     <label for="bdx-new-amount" class="form-label">{% trans "Monthly limit" %}</label>
                     <div class="input-group">
                         <span class="input-group-text" aria-hidden="true">{{ currency_symbol }}</span>
-                        <input id="bdx-new-amount" type="text" class="form-control" inputmode="decimal" autocomplete="off" aria-describedby="bdx-new-error">
+                        <input id="bdx-new-amount" data-money type="text" class="form-control" inputmode="decimal" autocomplete="off" aria-describedby="bdx-new-error">
                     </div>
 
                     <fieldset class="bdx-scope">
@@ -129,10 +129,11 @@
     </div>
 
     <!-- Toast (errors with retry, confirmations) -->
-    <div class="bdx-toast" id="bdx-toast" role="status" aria-live="polite" hidden>
-        <span id="bdx-toast-msg"></span>
-        <button type="button" class="bdx-link" id="bdx-toast-action" hidden></button>
-        <button type="button" class="bdx-toast-x" id="bdx-toast-close" aria-label="{% trans 'Dismiss' %}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    <div class="tmr-toast tmr-toast--fixed" id="bdx-toast" role="status" aria-live="polite" hidden>
+        <span class="tmr-toast__icon" aria-hidden="true"><i class="bi bi-check-circle-fill" id="bdx-toast-icon"></i></span>
+        <span class="tmr-toast__msg" id="bdx-toast-msg"></span>
+        <button type="button" class="tmr-toast__btn" id="bdx-toast-action" hidden></button>
+        <button type="button" class="tmr-toast__x" id="bdx-toast-close" aria-label="{% trans 'Dismiss' %}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
     </div>
 
     <!-- Strings for the script (translated here so there is no second catalog) -->

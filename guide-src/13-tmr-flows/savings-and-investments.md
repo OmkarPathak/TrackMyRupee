@@ -1,3 +1,7 @@
+---
+description: "Set up a SIP, a fixed deposit, PPF, EPF or NPS contributions and savings goals in TrackMyRupee with guided setups, including FD interest payouts."
+---
+
 # Savings and Investments Flows
 
 Four Flows help you set aside and grow money: **I started a SIP**, **I booked an FD**, **I contribute to PPF / EPF / NPS**, and **I'm saving for something**.
@@ -41,6 +45,23 @@ Use it any time you start a regular monthly investment. It takes about a minute.
 | **Create historical entries** | Turn on if the start date is in the past and you want earlier contributions added now. |
 | **Is pinned** | Optional. Pins the account to the top of your list. |
 
+**Step 2: Funds** (appears only when you choose **SIP**; optional)
+
+![The Funds step](img/sip-step2-desktop.webp){ loading=lazy width="560" }
+
+
+Choose which funds each instalment buys. Skip it if you only want the account and the schedule for now; you can add funds later by editing the schedule.
+
+| Field | What to enter |
+|---|---|
+| **Fund** | Type a name and pick the fund from the search results, for example "ICICI Prudential Large and midcap fund direct growth". The search understands "and" for "&" and "midcap" for "Mid Cap". |
+| **Amount** | How much of each instalment buys this fund. |
+
+Press **Add fund** for each extra fund. The line under the rows shows how much of the instalment goes to funds and how much stays as cash. The amounts can add up to less than the instalment, never more, and a fund can appear only once.
+
+!!! tip "A name that fits several funds"
+    If what you type fits more than one fund, for example "UTI Nifty 50" is both a direct and a regular plan, nothing is chosen for you. Pick the one you mean from the search results.
+
 **Step 2: Recurring Deposit Details** (appears only when you choose **RD**)
 
 | Field | What to enter |
@@ -64,6 +85,7 @@ The last tab summarises what will be created, with the headline figure at the to
 
 - An **investment account**: a Mutual Funds account for a SIP, or an RD account for a recurring deposit
 - A **recurring monthly transfer** from your bank account into it
+- If you chose funds: the schedule is set to buy them. Each fund is added to the new account with no units yet, and the first instalment buys its first units, priced from its NAV
 
 On the Review screen the headline is the monthly amount, followed by a plain-English line such as *"SIP into Nifty 50 Index Fund from HDFC Salary, starting 15 Oct 2026."*
 
@@ -75,7 +97,7 @@ On the Review screen the headline is the monthly amount, followed by a plain-Eng
 ### Watch out for
 
 !!! tip "The fund's actual value"
-    The Flow records the money you put in. To track the actual number of fund units and their current value, add your holdings afterwards, and tie each instalment to the fund it bought with **Buy more → Paid by transfer**. See [Holdings and Mutual Funds](../02-accounts/holdings.md) and [Accrued vs Invested View](../02-accounts/accrued-vs-invested.md).
+    The Flow records the money you put in. If you chose funds in step 2, each instalment also buys those funds, so their units and value are tracked from the first instalment. If you skipped that step, add your holdings afterwards, and tie each instalment to the fund it bought with **Buy more → Paid by transfer**. See [Holdings and Mutual Funds](../02-accounts/holdings.md) and [Accrued vs Invested View](../02-accounts/accrued-vs-invested.md).
 
 !!! warning "SIP and RD are not the same thing"
     A SIP's value moves with the market. An RD's value grows at a fixed rate. If you pick RD, fill in the second step, or the interest will not be tracked.
@@ -123,10 +145,39 @@ Use it when you book a new fixed deposit. It takes about a minute.
 | **Deposit compounding** | Simple, Quarterly, Monthly, or Annual. Quarterly is the most common for bank FDs. |
 | **Deposit closed date** | Optional. Only needed if you broke the FD early. |
 
-**Step 3: Reporting**
+**Step 3: Interest payout**
+
+![Interest payout step](img/fd-step3-desktop.webp){ loading=lazy width="560" }
 
 
-![Reporting step](img/fd-step3-desktop.webp){ loading=lazy width="560" }
+Does your bank pay the interest out to you, for example every month, instead of adding it to the deposit? Say so here.
+
+| Field | What to enter |
+|---|---|
+| **Interest paid** | *At maturity* (the default) adds the interest to the deposit. *Every month*, *Every 3 months* or *Every year* means the bank pays it out to you. |
+| **Payout goes to** | Optional. The account that receives the interest. Leave it empty to use the funding account. |
+| **Amount each time** | Optional. Left empty, it is worked out from the rate. Enter your bank's figure if it differs. |
+| **Record the payouts already received** | Off by default. If the FD started in the past, turn on to also record the payouts that have fallen due since. They are added to the account that receives the interest, so leave it off if that account's balance already includes them. |
+
+**Step 4: Recurring deposit**
+
+![Recurring deposit step](img/fd-step4-desktop.webp){ loading=lazy width="560" }
+
+
+Shown only when the interest is paid out **every month**. You can move each payout, on the day it arrives, into a new recurring deposit (RD), so the interest earns interest too.
+
+| Field | What to enter |
+|---|---|
+| **Put each payout into a recurring deposit (RD)** | Off by default. Turn on to create the RD and the monthly transfer that feeds it. |
+| **RD name** | Optional. Left empty, it is named after the deposit, for example "SBI FD interest RD". |
+| **RD interest rate (% a year)** | The rate your bank gives on the RD. |
+| **RD tenure (months)** | How many months the RD runs. Each payout is one instalment. |
+| **RD compounding** | Quarterly by default, which is how banks compound RD interest. |
+
+**Step 5: Reporting**
+
+
+![Reporting step](img/fd-step5-desktop.webp){ loading=lazy width="560" }
 
 
 | Field | What to enter |
@@ -145,10 +196,18 @@ The last tab summarises what will be created, with the headline figure at the to
 ### What gets created
 
 - A **fixed deposit account** with the rate, dates, and compounding you entered
-- A **one-time funding entry**, recorded as a Capital Event of type *Investment Lump Sum*, taking the principal out of the funding account on the start date
+- A **one-time funding entry**, recorded as a big purchase of type *Investment Lump Sum*, taking the principal out of the funding account on the start date
 - **Maturity tracking**, so you can see what it will be worth, and when
+- A **recurring interest income**, if the bank pays interest out. It records each payout in the account you chose, until maturity, and the FD stays at its principal so the same interest is never counted twice
+- A **recurring deposit** and a **monthly transfer** into it, if you chose to put the payouts into an RD. The transfer moves each payout from the account that receives it, on the day it arrives, and stops before the RD matures
+
+!!! note "The payout schedule follows the FD"
+    If you close the FD early (set its closed date), the interest and the RD transfer stop on that day. If you renew it for longer (change its maturity date), they run to the new date, and the RD transfer still stops before the RD matures. If you switch the FD to "At maturity", or delete it, they stop too. If you change the principal or the rate, a payout amount that was worked out from the rate is recalculated. An amount you typed yourself is left as it is.
 
 The Review screen shows a quick estimate of the amount you will receive at maturity, such as *₹5,35,000 at maturity*.
+
+!!! note "A deposit booked on the 29th, 30th or 31st"
+    Its payouts, and the RD transfer, keep to that day of the month: the 30th or the 28th in a short month, then back to the 31st. They do not settle on the 28th after the first short month.
 
 !!! example "Real-world use case"
     Sunita books a ₹5,00,000 FD at 7% for one year on 10 October, funded from her savings account, with quarterly compounding.
@@ -160,11 +219,17 @@ The Review screen shows a quick estimate of the amount you will receive at matur
 !!! note "Dates are checked for you"
     The form will not accept a maturity date that is on or before the start date, or a closed date that is earlier than the start date. The same checks apply to RDs and to PPF / EPF / NPS, including their end dates.
 
+!!! warning "A name you already use"
+    Each account needs its own name. If you already have an active account called "SBI FD", the form says so on the **Name** field and nothing is created. Closed accounts do not count.
+
+!!! note "Payout checks"
+    The account that receives the interest must be in the same currency as the deposit. A payout period longer than the deposit, such as a yearly payout on a six-month FD, is refused, and the message gives the date of the first payout.
+
 !!! warning "Why did my bank balance drop?"
     That is the funding entry doing its job. The principal really did leave your savings account on the day you booked the FD. It reappears as an FD balance, so your net worth stays the same.
 
-!!! tip "Why the principal is a Capital Event"
-    Putting ₹5,00,000 into an FD is not an expense. Recording it as a Capital Event keeps it out of your monthly spending and your budget, so your Dashboard does not suddenly look like you overspent. See [Capital Events](../09-capital-events/index.md).
+!!! tip "Why the principal is a big purchase"
+    Putting ₹5,00,000 into an FD is not an expense. Recording it as a big purchase keeps it out of your monthly spending and your budget, so your Dashboard does not suddenly look like you overspent. See [big purchases](../09-capital-events/index.md).
 
 ---
 
@@ -307,9 +372,9 @@ A quick way to sanity-check your plan: take the target, subtract what you have a
 ---
 
 ## Related Links
-- [TMR Flows overview](index.md)
+- [Guided Setup overview](index.md)
 - [Holdings and Mutual Funds](../02-accounts/holdings.md)
 - [Accrued vs Invested View](../02-accounts/accrued-vs-invested.md)
 - [Transfers](../06-transfers/index.md)
-- [Capital Events](../09-capital-events/index.md)
+- [big purchases](../09-capital-events/index.md)
 - [Savings Goals](../12-goals/index.md)

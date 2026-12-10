@@ -21,7 +21,7 @@
             const getPreferredTheme = () => {
                 const storedTheme = getStoredTheme();
                 if (storedTheme) return storedTheme;
-                return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                return 'light';       // light unless the person chose otherwise (the device's own setting is not followed)
             };
             const theme = getPreferredTheme();
             if (theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches) {
@@ -40,6 +40,7 @@
     <link rel="stylesheet" href="{% static 'style.css' %}?v=1.9">
 
     <title>{% block title %}TrackMyRupee | Pricing{% endblock %}</title>
+    <link rel="canonical" href="{{ canonical_url }}">
 
     {% block extra_head %}{% endblock %}
 </head>
@@ -67,6 +68,7 @@
     <!-- Razorpay Checkout -->
     <script defer src="https://checkout.razorpay.com/v1/checkout.js"></script>
 
+    <script defer src="{% static 'js/guide_links.js' %}?v=1.0"></script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

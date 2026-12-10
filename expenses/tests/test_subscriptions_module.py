@@ -591,12 +591,12 @@ class TestPostingEngine(SubBase):
         self.assertGreaterEqual(len(months), 12)
 
     def test_month_end_schedule_does_not_post_both_the_start_date_and_month_end(self):
-        start = date(today().year - 1, 1, 30)           # a Thursday; Jan 2025's last working day is Fri 31st
-        rt = self.rt(start=start, is_last_working_day=True, description='Rent')
-        self.assertEqual(rt.first_due_date(), date(start.year, 1, 31))
-        self.assertEqual(rt.next_due_date, date(start.year, 1, 31))
+        start = date(2025, 1, 30)           # a Thursday; Jan 2025's last working day is Fri 31st (a fixed year: 30 Jan is
+        rt = self.rt(start=start, is_last_working_day=True, description='Rent')      # a Friday in some years)
+        self.assertEqual(rt.first_due_date(), date(2025, 1, 31))
+        self.assertEqual(rt.next_due_date, date(2025, 1, 31))
         self.run_engine()
-        self.assertEqual(Expense.objects.order_by('date').first().date, date(start.year, 1, 31))
+        self.assertEqual(Expense.objects.order_by('date').first().date, date(2025, 1, 31))
 
     def test_a_manual_entry_for_the_same_day_is_not_duplicated(self):
         Expense.objects.create(user=self.user, date=today(), amount=D('100'), description='Netflix (Recurring)',
@@ -831,6 +831,16 @@ class TestSubscriptionList(SubBase):
         self.assertEqual(ctx['total_yearly_cost'], D('2400'))          # 1200 + 1200
         self.assertEqual(ctx['total_daily_cost'], D('2400') / 365)
 
+    def test_a_recurring_capital_event_is_not_a_running_cost_and_the_totals_match_the_fixed_costs_insight(self):
+        from expenses.insights.rules.recurring import FIXED_TYPES
+        from expenses.recurring_utils import FIXED_COST_TYPES
+        self.assertEqual(FIXED_TYPES, FIXED_COST_TYPES)               # one definition for the page and the insight
+        self.rt(amount='8444', frequency='MONTHLY', description='bills')
+        self.rt('CAPITAL', amount='25000', frequency='MONTHLY', description='big monthly capital', account=self.cash)
+        ctx = self.ctx()
+        self.assertEqual(ctx['total_monthly_cost'], D('8444'))         # the capital event is not counted
+        self.assertEqual(ctx['total_yearly_cost'], D('101328'))
+
     def test_loan_and_insurance_costs_are_included_in_the_totals(self):
         loan = Loan.objects.create(user=self.user, name='L', loan_type='PERSONAL', initial_principal=100000,
                                    duration_months=12, start_date=today(), is_active=True)
@@ -881,7 +891,7 @@ class TestSubscriptionList(SubBase):
 
     def test_type_filter_offers_every_type(self):
         offered = {o['value'] for f in self.ctx()['filter_config'].filters if f.key == 'transaction_type' for o in f.options}
-        self.assertEqual(offered, {'EXPENSE', 'TRANSFER', 'INCOME', 'LOAN', 'CAPITAL', 'INSURANCE_PREMIUM'})
+        self.assertEqual(offered, {'EXPENSE', 'INVESTMENT', 'ACCOUNT_TRANSFER', 'TRANSFER', 'INCOME', 'LOAN', 'CAPITAL', 'INSURANCE_PREMIUM'})
 
     def test_locked_flags_and_nudge_on_the_free_plan(self):
         free = self.make_user('free-list', tier='FREE')
@@ -1135,7 +1145,7 @@ class TestSubscriptionCrud(SubBase):
 
 class TestSubscriptionDocs(SubBase):
     def test_frequencies_and_types_match_the_guide(self):
-        self.assertEqual(FREQUENCIES, ['DAILY', 'WEEKLY', 'BIWEEKLY', 'MONTHLY', 'QUARTERLY', 'SEMIANNUALLY', 'YEARLY'])
+        self.assertEqual(FREQUENCIES, ['DAILY', 'WEEKLY', 'BIWEEKLY', 'MONTHLY', 'BIMONTHLY', 'QUARTERLY', 'SEMIANNUALLY', 'YEARLY'])
         types = [t for t, _label in RecurringTransactionForm(user=self.user).fields['transaction_type'].choices]
         self.assertEqual(types, ['EXPENSE', 'INCOME', 'TRANSFER', 'LOAN', 'CAPITAL', 'INSURANCE_PREMIUM'])
 

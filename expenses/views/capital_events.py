@@ -1,9 +1,12 @@
 
+from decimal import Decimal
+
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Count, Sum
+from django.db.models import Count, DecimalField, F, OuterRef, Subquery, Sum, Value
+from django.db.models.functions import Coalesce
 from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
@@ -16,7 +19,9 @@ from expenses.views.utils import get_safe_redirect_url
 from ..filters.definitions import CAPITAL_EVENT_FILTERS
 from ..filters.engine import apply_filter_config
 from ..forms import CapitalEventForm
-from ..models import CapitalEvent, Expense, Loan
+from ..models import Account, CapitalEvent, Category, Expense, Income, Loan
+from ..services import LoanService
+from ..templatetags.digit_filters import ind_comma
 from ..posthog_utils import ph_capture
 from .mixins import HtmxPartialTemplateMixin, UUIDOrIntLookupMixin
 from .utils import (
@@ -39,6 +44,15 @@ def _find_source_expense(user, raw_id):
         return None
 
 
+def refunded_total_subquery():
+    """What has been paid back against each capital event (base currency): the income entries linked to it. A
+    subquery, not a join, so the list's own totals are never multiplied by the number of refunds."""
+    refunds = (Income.objects.filter(refund_for_capital_event=OuterRef('pk'), is_deleted=False)
+               .order_by().values('refund_for_capital_event').annotate(total=Sum('base_amount')).values('total'))
+    return Coalesce(Subquery(refunds, output_field=DecimalField(max_digits=15, decimal_places=2)),
+                    Value(0), output_field=DecimalField(max_digits=15, decimal_places=2))
+
+
 class CapitalEventListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
     model = CapitalEvent
     template_name = 'expenses/capital_event_list.html'
@@ -47,7 +61,9 @@ class CapitalEventListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListVie
     paginate_by = 20
 
     def get_queryset(self):
-        base_qs = CapitalEvent.objects.filter(user=self.request.user).select_related('account', 'linked_loan')
+        base_qs = (CapitalEvent.objects.filter(user=self.request.user).select_related('account', 'linked_loan')
+                   .annotate(refunded_total=refunded_total_subquery())
+                   .annotate(net_total=F('base_amount') - F('refunded_total')))
         queryset, self.applied_state = apply_filter_config(base_qs, self.request, CAPITAL_EVENT_FILTERS)
         return queryset
 
@@ -95,6 +111,32 @@ class CapitalEventListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListVie
         return ctx
 
 
+def _prefill_from_query(request):
+    """What the New Expense form carries over when someone logs a big purchase as a Capital Event instead: the
+    date, currency, account, note and category they had entered. Anything that does not check out is left out."""
+    from datetime import date as _date
+
+    out = {}
+    raw_date = request.GET.get('date')
+    if raw_date:
+        try:
+            out['date'] = _date.fromisoformat(raw_date)
+        except ValueError:
+            pass
+    if request.GET.get('currency') in dict(CapitalEvent._meta.get_field('currency').choices):
+        out['currency'] = request.GET['currency']
+    account = request.GET.get('account', '')
+    if account.isdigit() and Account.objects.filter(pk=int(account), user=request.user).exists():
+        out['account'] = int(account)
+    note = (request.GET.get('note') or '').strip()
+    if note:
+        out['note'] = note[:500]
+    category = (request.GET.get('category') or '').strip()
+    if category and Category.objects.filter(user=request.user, name=category).exists():
+        out['category'] = category
+    return out
+
+
 class CapitalEventCreateView(LoginRequiredMixin, View):
     template_name = 'expenses/capital_event_form.html'
 
@@ -120,6 +162,15 @@ class CapitalEventCreateView(LoginRequiredMixin, View):
             initial['amount'] = request.GET.get('amount')
         if 'subtype' in request.GET:
             initial['subtype'] = request.GET.get('subtype')
+        wanted_loan = request.GET.get('loan', '')
+        if wanted_loan:
+            try:
+                loan = get_object_by_uuid_or_pk(Loan, wanted_loan, user=request.user)
+            except Http404:
+                loan = None
+            if loan and loan.is_active:
+                initial['linked_loan'] = loan.pk
+        initial.update(_prefill_from_query(request))
 
         form = CapitalEventForm(initial=initial, user=request.user)
         return render(request, self.template_name, {
@@ -137,6 +188,7 @@ class CapitalEventCreateView(LoginRequiredMixin, View):
                     event = form.save(commit=False)
                     event.user = request.user
                     event.save()
+                    _apply_prepayment(request, event)
 
                     # Optionally delete the original expense after conversion
                     if from_expense_id and request.POST.get('delete_source_expense') == '1':
@@ -145,11 +197,11 @@ class CapitalEventCreateView(LoginRequiredMixin, View):
                             source_expense.delete()
                             messages.info(request, _("Original expense deleted after conversion."))
 
-                messages.success(request, _("Capital event recorded successfully."))
+                messages.success(request, _("Big purchase recorded successfully."))
                 ph_capture(request.user, 'capital_event_created', {'subtype': getattr(event, 'subtype', '')})
                 return redirect('capital-event-list')
             except (RuntimeError, ValidationError):
-                messages.error(request, _("Unable to save capital event because currency conversion failed or data is invalid."))
+                messages.error(request, _("Unable to save big purchase because currency conversion failed or data is invalid."))
                 return render(request, self.template_name, {
                     'form': form,
                     'from_expense_id': from_expense_id,
@@ -161,6 +213,34 @@ class CapitalEventCreateView(LoginRequiredMixin, View):
             'from_expense_id': from_expense_id,
             'user_loans': Loan.objects.filter(user=request.user, is_active=True),
         })
+
+
+def _apply_prepayment(request, event, was=None):
+    """Carry out the choice made on a loan prepayment (the loan's end, or its EMI) and say what changed. ``was`` is the event
+    as it stood before an edit: what it had done is put back first."""
+    if was is not None:
+        LoanService.revert_prepayment_effect(was)
+    plan = LoanService.apply_prepayment_effect(event)
+    event.save(update_fields=['prepay_months_cut', 'prepay_emi_before', 'prepay_emi_after'])
+    if not plan:
+        return
+    cur = event.linked_loan.currency
+    if event.prepay_effect == 'term':
+        messages.info(request, _("Your EMI stays %(currency)s%(emi)s and the loan now ends %(months)s months sooner.") % {
+            'currency': cur, 'emi': ind_comma(plan['new_emi'], cur), 'months': plan['cut']} if plan['cut'] else
+            _("Your EMI stays %(currency)s%(emi)s. This payment is too small to bring the end date forward by a month.") % {
+                'currency': cur, 'emi': ind_comma(plan['new_emi'], cur)})
+    else:
+        messages.info(request, _("Your EMI is now %(currency)s%(emi)s (it was %(currency)s%(before)s) and the loan ends when it did.") % {
+            'currency': cur, 'emi': ind_comma(plan['new_emi'], cur), 'before': ind_comma(plan['emi_before'], cur)})
+
+
+def _event_refund_context(event):
+    """The refunds linked to one capital event (newest first) with what they add up to, for its edit page."""
+    refunds = list(Income.objects.filter(refund_for_capital_event=event, is_deleted=False)
+                   .select_related('account').order_by('-date', '-id'))
+    refunded = sum((r.base_amount for r in refunds), Decimal('0'))
+    return {'refunds': refunds, 'refunded_total': refunded, 'net_total': event.base_amount - refunded}
 
 
 class CapitalEventUpdateView(LoginRequiredMixin, View):
@@ -179,6 +259,7 @@ class CapitalEventUpdateView(LoginRequiredMixin, View):
         return render(request, self.template_name, {
             'form': form,
             'event': event,
+            **_event_refund_context(event),
             'user_loans': Loan.objects.filter(user=request.user, is_active=True),
             'next_url': next_url,
         })
@@ -189,17 +270,23 @@ class CapitalEventUpdateView(LoginRequiredMixin, View):
         if form.is_valid():
             try:
                 with transaction.atomic():
+                    was = None
+                    if {'amount', 'linked_loan', 'prepay_effect', 'subtype'} & set(form.changed_data):
+                        was = CapitalEvent.objects.get(pk=event.pk)                 # (as it stands now: what it did is put back before it is saved again)
                     form.save()
-                messages.success(request, _("Capital event updated."))
+                    if was is not None and (event.prepay_effect or was.prepay_months_cut or was.prepay_emi_after is not None):
+                        _apply_prepayment(request, event, was=was)
+                messages.success(request, _("Big purchase updated."))
                 ph_capture(request.user, 'capital_event_updated', {})
                 next_url = request.POST.get('next') or request.GET.get('next')
                 return redirect(get_safe_redirect_url(request, next_url, reverse_lazy('capital-event-list')))
             except (RuntimeError, ValidationError):
-                messages.error(request, _("Unable to update capital event because currency conversion failed or data is invalid."))
+                messages.error(request, _("Unable to update big purchase because currency conversion failed or data is invalid."))
                 next_url = request.POST.get('next') or request.GET.get('next') or ''
                 return render(request, self.template_name, {
                     'form': form,
                     'event': event,
+                    **_event_refund_context(event),
                     'user_loans': Loan.objects.filter(user=request.user, is_active=True),
                     'next_url': next_url,
                 })
@@ -208,6 +295,7 @@ class CapitalEventUpdateView(LoginRequiredMixin, View):
         return render(request, self.template_name, {
             'form': form,
             'event': event,
+            **_event_refund_context(event),
             'user_loans': Loan.objects.filter(user=request.user, is_active=True),
             'next_url': next_url,
         })
@@ -223,9 +311,11 @@ class CapitalEventDeleteView(LoginRequiredMixin, UUIDOrIntLookupMixin, DeleteVie
 
     def form_valid(self, form):
         # Django 4+ deletes through form_valid on POST; a custom delete() is never called.
-        messages.success(self.request, _("Capital event deleted."))
+        messages.success(self.request, _("Big purchase deleted."))
         ph_capture(self.request.user, 'capital_event_deleted', {})
-        return super().form_valid(form)
+        with transaction.atomic():
+            LoanService.revert_prepayment_effect(self.object)        # (a prepayment that moved the loan's end or EMI puts them back)
+            return super().form_valid(form)
 
     def get_success_url(self):
         next_url = self.request.GET.get('next') or self.request.POST.get('next')
@@ -241,11 +331,11 @@ class CapitalEventConvertToExpenseView(LoginRequiredMixin, View):
         event = get_object_by_uuid_or_pk(CapitalEvent, pk, user=request.user)
         if not (event.account_id and event.include_in_net_worth):
             # An expense must always be charged to an account; this event never moved one.
-            messages.error(request, _("Choose an account and turn on 'Include in Cash Flow / Net Worth' for this event first, so the expense is charged to an account."))
+            messages.error(request, _("Choose an account and turn on 'Include in Cash Flow / Net Worth' for this purchase first, so the expense is charged to an account."))
             return redirect('capital-event-list')
         now = timezone.localdate()
         if (event.date.year, event.date.month) == (now.year, now.month) and not request.user.profile.can_add_expense():
-            messages.error(request, _("You have reached the monthly expense limit for your plan, so this event cannot be converted to an expense. Upgrade to add more."))
+            messages.error(request, _("You have reached the monthly expense limit for your plan, so this purchase cannot be converted to an expense. Upgrade to add more."))
             return redirect('capital-event-list')
         try:
             with transaction.atomic():
@@ -259,12 +349,13 @@ class CapitalEventConvertToExpenseView(LoginRequiredMixin, View):
                     account=event.account,
                 )
                 expense.save()
+                LoanService.revert_prepayment_effect(event)
                 event.delete()
-            messages.success(request, _("Capital event converted to a regular expense."))
+            messages.success(request, _("Big purchase converted to a regular expense."))
             ph_capture(request.user, 'capital_event_converted_to_expense', {})
             return redirect('expense-list')
         except (RuntimeError, ValidationError):
-            messages.error(request, _("Unable to convert capital event because currency conversion failed or data is invalid."))
+            messages.error(request, _("Unable to convert big purchase because currency conversion failed or data is invalid."))
             next_url = request.POST.get('next') or request.GET.get('next') or request.META.get('HTTP_REFERER')
             if next_url:
                 return redirect(get_safe_redirect_url(request, next_url, reverse_lazy('capital-event-list')))

@@ -1,0 +1,12 @@
+{% load i18n digit_filters currency_filters expense_extras %}
+<div class="sdx-stats" style="--sdx-tiles: {{ stats_tiles|length }}">
+    {% for tile in stats_tiles %}
+    {% if tile == 'income' %}
+    <a class="sdx-stat" href="{% url 'income-list' %}"><span class="sdx-label">{% trans "Income" %}</span><span class="sdx-stat-number">{{ totals.income|compact_money:currency_symbol|translate_digits }}</span><span class="sdx-sub">{% trans "this cycle" %}</span></a>
+    {% elif tile == 'spent' %}
+    <a class="sdx-stat" href="{% url 'expense-list' %}"><span class="sdx-label">{% trans "Spent" %}</span><span class="sdx-stat-number">{{ totals.spent|compact_money:currency_symbol|translate_digits }}</span><span class="sdx-sub">{% if hero.budget and hero.status != 'no_budget' %}{% blocktrans with budget=hero.budget|compact_money:currency_symbol|translate_digits %}of {{ budget }} budget{% endblocktrans %}{% else %}{% trans "no budget set" %}{% endif %}</span></a>
+    {% elif tile == 'saved' %}
+    <a class="sdx-stat" href="{% url 'analytics' %}"><span class="sdx-label">{% trans "Saved" %}</span><span class="sdx-stat-number">{{ totals.saved|compact_money:currency_symbol|translate_digits }}{% if totals.rate is not None %} <span class="sdx-rate">{{ totals.rate|translate_digits }}%</span>{% endif %}</span><span class="sdx-sub sdx-sub-good">{% if totals.rate is not None %}{% blocktrans with rate=totals.rate|translate_digits %}{{ rate }}% of income{% endblocktrans %}{% else %}{% trans "this cycle" %}{% endif %}</span></a>
+    {% endif %}
+    {% endfor %}
+</div>

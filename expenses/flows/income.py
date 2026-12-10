@@ -6,19 +6,21 @@ from decimal import Decimal
 
 
 from django import forms
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from django.db.models import Q
 from django.urls import reverse
 
 from ..models import Account, CURRENCY_CHOICES, FinancialFlow, Income, RecurringTransaction, UserProfile
+from ..forms import MoneyInput
 from ..services_recurring import RecurringService
-from .base import CreateStep, Flow, FlowSnapshot, FlowWizardStep
+from .base import CreateStep, Flow, FlowSnapshot, FlowWizardStep, default_funding_account
 from .registry import register_flow
 
 
 class SalaryFlowForm(forms.Form):
-    amount = forms.DecimalField(min_value=Decimal('0.01'), max_digits=15, decimal_places=2, widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}), help_text=_('Monthly salary amount.'))
+    amount = forms.DecimalField(min_value=Decimal('0.01'), max_digits=15, decimal_places=2, widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}), help_text=_('Monthly salary amount.'))
     currency = forms.ChoiceField(choices=CURRENCY_CHOICES, required=False, widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('Currency used for salary tracking.'))
     account = forms.ModelChoiceField(queryset=Account.objects.none(), widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('Account where salary is received.'))
     salary_date = forms.IntegerField(min_value=1, max_value=31, widget=forms.NumberInput(attrs={'class': 'form-control'}), help_text=_('Day of the month salary is usually received.'))
@@ -31,7 +33,8 @@ class SalaryFlowForm(forms.Form):
         if user:
             accounts = Account.objects.filter(user=user, is_active=True).order_by('name')
             self.fields['account'].queryset = accounts
-            self.fields['account'].initial = accounts.filter(name='Cash').first() or accounts.first()
+            if not self.is_bound:           # (a POST does not need the starting value)
+                self.fields['account'].initial = default_funding_account(accounts)
             if not accounts.exists():
                 self.fields['account'].help_text = _('No active accounts found. <a href="/accounts/add/" target="_blank" class="fw-semibold text-decoration-underline">Add an account</a>.')
             self.fields['currency'].initial = user.profile.currency
@@ -90,7 +93,7 @@ class SalaryFlow(Flow):
     def derive(self, cleaned_data) -> dict:
         data = dict(cleaned_data)
         data['amount'] = Decimal(str(data.get('amount') or 0))
-        data['start_date'] = first_pay_date(data.get('start_date') or date.today(), data.get('salary_date'))
+        data['start_date'] = first_pay_date(data.get('start_date') or timezone.localdate(), data.get('salary_date'))
         user = data.get('user')
         data['currency'] = data.get('currency') or (data['account'].currency if data.get('account') else (user.profile.currency if user and hasattr(user, 'profile') else '₹'))
         data['frequency'] = 'MONTHLY'

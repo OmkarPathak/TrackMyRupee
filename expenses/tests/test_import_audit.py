@@ -8,6 +8,7 @@ from decimal import Decimal
 from unittest.mock import patch
 
 import openpyxl
+from dateutil.relativedelta import relativedelta
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -15,6 +16,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from expenses.tests.clock import pin_today
 from expenses.ledger_read_service import LedgerReadService
 from expenses.ledger_service import LedgerPostingService
 from expenses.models import Account, Expense, FXRate, ImportLock, JournalEntry, UserProfile
@@ -244,6 +246,7 @@ class OneBadRowDoesNotSpoilTheRestTests(Base):
 
 
 class DatesTests(Base):
+    @pin_today()      # 60 days ahead must stay inside this year: from November it lands in January, which has no "future" this year
     def test_a_date_without_a_year_that_would_be_in_the_future_means_last_year(self):
         future = today() + timedelta(days=60)
         res = self.results(csv_file([['Date', 'Description', 'Amount'], [future.strftime('%d %b'), 'Late bill', 10]]))
@@ -316,7 +319,7 @@ class PlanLimitTests(Base):
         for i in range(cap):
             Expense.objects.create(user=self.user, account=self.bank, amount=D('1'), date=today(), category='Food',
                                    currency='₹', description=f'old{i}')
-        last_year = today().replace(year=today().year - 1)
+        last_year = today() - relativedelta(years=1)      # not .replace(year=): 29 Feb has no last year
         rows = [['Date', 'Description', 'Amount']] + [[last_year.isoformat(), f'past{i}', 5 + i] for i in range(10)]
         res = self.results(csv_file(rows))
         self.assertEqual((res['created_count'], res['limit_skipped']), (10, 0))

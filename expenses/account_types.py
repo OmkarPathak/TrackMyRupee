@@ -17,6 +17,8 @@ from __future__ import annotations
 
 from enum import Enum
 
+from django.utils.translation import gettext_lazy as _
+
 
 class KIND(str, Enum):
     """Whether an account contributes positively (ASSET) or negatively (LIABILITY) to net worth."""
@@ -188,6 +190,16 @@ def liability_codes() -> frozenset[str]:
     )
 
 
+# Older accounts made before the Cash & Bank types existed: still a cash or bank account to the person who made them
+LEGACY_CASH_CODES = frozenset({'CASH', 'BANK'})
+
+
+def available_cash_codes() -> frozenset[str]:
+    """The account types whose money can be spent: the Cash & Bank group (cash, savings, salary, current accounts and wallets),
+    and the older "Cash" and "Bank Account" types. Deposits, investments, cards and loans never count as available cash."""
+    return LEGACY_CASH_CODES | frozenset(code for group, choices in ACCOUNT_TYPES if group == 'Cash & Bank' for code, _label in choices)
+
+
 def asset_codes() -> frozenset[str]:
     """Return all account_type codes classified as assets."""
     return frozenset(
@@ -278,7 +290,7 @@ FIELD_GROUPS_BY_STRATEGY: dict[STRATEGY, list[str]] = {
         'show_accrued_balance',
     ],
     STRATEGY.HOLDINGS: [],
-    STRATEGY.REVOLVING_CREDIT: ['credit_limit', 'credit_card_billing_day'],
+    STRATEGY.REVOLVING_CREDIT: ['credit_limit', 'credit_card_billing_day', 'credit_card_due_day'],
     STRATEGY.LOAN_OUTSTANDING: ['linked_loan'],
     STRATEGY.PHYSICAL_VALUATION: [
         'linked_physical_asset',
@@ -304,6 +316,8 @@ FIELD_GROUPS_BY_STRATEGY: dict[STRATEGY, list[str]] = {
 
 ACCOUNT_TYPE_EXTRA_FIELDS: dict[str, list[str]] = {
     'RD': ['rd_installment_amount', 'rd_installment_day'],
+    'FD': ['deposit_payout'],
+    'FIXED_DEPOSIT': ['deposit_payout'],
 }
 
 
@@ -354,4 +368,47 @@ def resolve_category_selector(names: list[str]) -> set[str]:
             )
     return result
 
+
+# ---------------------------------------------------------------------------
+# The "What kind of account is it?" step of the Add account form.
+# ---------------------------------------------------------------------------
+# A new person picks one of six plain categories first, then the exact type inside it, instead of scanning all
+# of the types at once. Every current (non-legacy) type belongs to exactly one category; a test keeps it so.
+TYPE_CATEGORIES = [
+    {'key': 'bank', 'icon': 'bank', 'groups': ('Cash & Bank',),
+     'title': _('Bank or cash'),
+     'hint': _('Savings, salary and current accounts, wallets, cash')},
+    {'key': 'card', 'icon': 'credit-card-2-front', 'groups': ('Short-Term Credit',),
+     'title': _('Credit card or pay later'),
+     'hint': _('Credit cards, BNPL and overdrafts')},
+    {'key': 'invest', 'icon': 'graph-up-arrow', 'groups': ('Investments',),
+     'title': _('Investments'),
+     'hint': _('Mutual funds, shares, ETFs, gold and bonds')},
+    {'key': 'deposit', 'icon': 'piggy-bank', 'groups': ('Fixed-Income',),
+     'common': ('FD', 'RD', 'PPF', 'EPF', 'NPS'),
+     'title': _('Deposits & savings schemes'),
+     'hint': _('FD, RD, PPF, EPF, NPS and post office')},
+    {'key': 'loan', 'icon': 'cash-stack', 'groups': ('Long-Term Loans',),
+     'common': ('HOME_LOAN', 'VEHICLE_LOAN', 'PERSONAL_LOAN', 'EDUCATION_LOAN'),
+     'title': _('Loan'),
+     'hint': _('Home, car, personal, education and other loans')},
+    {'key': 'assets', 'icon': 'house-door', 'groups': ('Physical Assets', 'Insurance'),
+     'title': _('Property, vehicle or insurance'),
+     'hint': _('Things you own, and insurance policies')},
+]
+
+
+def type_categories() -> list[dict]:
+    """The categories for the chooser, each with its account_type codes in the order the form lists them.
+    Titles and hints are translated now, so the result can go straight into JSON.
+
+    `common` is the short list shown first when a kind has many types; the rest sit behind "More types". It is
+    empty for a kind small enough to show whole. Search always looks at every type."""
+    codes_by_group = {group: [code for code, _label in items] for group, items in ACCOUNT_TYPES}
+    return [
+        {'key': c['key'], 'icon': c['icon'], 'title': str(c['title']), 'hint': str(c['hint']),
+         'codes': [code for group in c['groups'] for code in codes_by_group.get(group, [])],
+         'common': list(c.get('common', ()))}
+        for c in TYPE_CATEGORIES
+    ]
 

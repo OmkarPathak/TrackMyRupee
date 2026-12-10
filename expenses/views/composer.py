@@ -23,6 +23,7 @@ from ..composer import (
     visible_accounts,
     visible_categories,
 )
+from ..dashboard_warm import schedule_dashboard_warm
 from ..models import Account, Expense
 from ..parser import parse_expense_nl
 from ..posthog_utils import ph_capture
@@ -34,6 +35,7 @@ COMPOSER_FIELDS = {'amount', 'currency', 'date', 'description', 'category', 'acc
 COMPOSER_ENTRIES = {
     'fab', 'shortcut_key', 'sidebar', 'navbar', 'mobile_sheet',
     'deep_link', 'pwa_shortcut', 'empty_state', 'other',
+    'share_target', 'prefill_link',
 }
 COMPOSER_LANGS = {'en', 'hi', 'mr'}
 
@@ -152,6 +154,7 @@ def expense_composer_save(request):
         }, status=exc.status)
 
     if created:
+        schedule_dashboard_warm(request.user.pk)      # the page they land on next is served from a rebuilt Dashboard
         meta = body.get('meta') if isinstance(body.get('meta'), dict) else {}
         edited = [f for f in (meta.get('edited') or []) if f in COMPOSER_FIELDS]
         duration = meta.get('duration_ms')
@@ -205,6 +208,7 @@ def expense_composer_undo(request, pk):
         }, status=409)
     account_id = expense.account_id
     expense.delete()
+    schedule_dashboard_warm(request.user.pk)
     cache.delete(usual_cache_key(request.user.id))
     ph_capture(request.user, 'expense_undone', {})
     return JsonResponse({
@@ -239,6 +243,8 @@ def expense_composer_event(request):
     elif name == 'voice_used':
         props['lang'] = raw.get('lang') if raw.get('lang') in COMPOSER_LANGS else 'en'
     elif name == 'your_usual_chip_used':
+        pass
+    elif name == 'paste_used':
         pass
     else:
         return JsonResponse({'success': False}, status=400)

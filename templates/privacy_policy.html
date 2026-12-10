@@ -12,7 +12,7 @@
     <div class="row justify-content-center">
         <div class="col-lg-10 col-xl-8">
             <h1 class="display-4 fw-bold mb-4 text-center">{% trans "Privacy Policy" %}</h1>
-            <p class="text-muted text-center mb-5">{% trans "Last updated: October 2026" %}</p>
+            <p class="text-muted text-center mb-5">{% trans "Last updated: November 2026" %}</p>
 
                     <p class="lead mb-4">
                         {% blocktrans %}
@@ -67,6 +67,12 @@
                                 <strong>{% trans "Usage Data" %}:</strong>
                                 {% blocktrans %}
                                 Device & Browser Info, IP address &rarr; Verification of authentic sessions and bot prevention &rarr; Consent &rarr; Until account deletion.
+                                {% endblocktrans %}
+                            </li>
+                            <li class="mb-2">
+                                <strong>{% trans "Family Sharing (optional)" %}:</strong>
+                                {% blocktrans trimmed %}
+                                Your family membership, the accounts you choose to share and at what level (amounts or list only), an optional nickname for each, and an emergency sheet if you write one (what exists and where to look, never account numbers or passwords) &rarr; Showing a combined family view to the other members of your family &rarr; Consent, given when you join &rarr; Until you stop sharing, leave the family, are removed from it, the owner deletes it, or you delete your account.
                                 {% endblocktrans %}
                             </li>
                             <li class="mb-2">
@@ -170,6 +176,12 @@
                             </li>
 
                             <li class="mb-2">
+                                <strong>{% trans "Other Members of Your Family" %}:</strong>
+                                {% blocktrans trimmed %}
+                                If you join a family, the other members can see the accounts you choose to share, at the level you choose, and your emergency sheet if you allow them to ask for it. They never see transactions, categories, notes, receipts, the holdings inside an account or account numbers, and they cannot tell that an account you did not share exists. Nothing is shared until you choose it, and you can stop at any time.
+                                {% endblocktrans %}
+                            </li>
+                            <li class="mb-2">
                                 <strong>{% trans "Legal Compliance" %}:</strong>
                                 {% blocktrans %}
                                 If required by law, regulation, or legal process to protect the rights, property, or safety of TrackMyRupee or others.
@@ -183,7 +195,7 @@
                             </li>
                         </ul>
                         <h5 class="h6 fw-bold mt-4" id="service-providers">{% trans "Service Providers" %}</h5>
-                        {# Provider regions confirmed by the owner on 2026-10-13: Supabase Mumbai (ap-south-1), DigitalOcean Mumbai, Brevo US, PostHog US, Sentry US (data storage region shown in the Sentry organization settings). Re-check if the setup changes. #}
+                        {# Provider regions confirmed by the owner on 2026-10-13: Supabase Mumbai (ap-south-1), DigitalOcean Bangalore (corrected by the owner on 2026-10-29; DigitalOcean's India region is Bangalore), Brevo US, PostHog US, Sentry US (data storage region shown in the Sentry organization settings). Re-check if the setup changes. #}
                         <div class="table-responsive">
                             <table class="table table-sm align-middle text-muted">
                                 <thead>
@@ -202,7 +214,7 @@
                                     <tr>
                                         <td>DigitalOcean</td>
                                         <td>{% trans "Runs the application servers" %}</td>
-                                        <td>{% trans "Data passing through the application while it is processed, including requests, IP addresses and the content you submit. Region: Mumbai, India." %}</td>
+                                        <td>{% trans "Data passing through the application while it is processed, including requests, IP addresses and the content you submit. Region: Bangalore, India." %}</td>
                                     </tr>
                                     <tr>
                                         <td>Razorpay</td>
@@ -247,6 +259,7 @@
                                 </tbody>
                             </table>
                         </div>
+                        <p class="text-muted small">{% trans "Where your data lives: the application runs in Bangalore and the database in Mumbai, both in India, so what you store in TrackMyRupee is kept and processed in India. Some supporting services run outside India, such as Brevo for email delivery, PostHog for analytics and Sentry for error monitoring (all in the United States), and each receives only what is listed in the table above." %}</p>
                     </div>
 
                     {# Supabase states hosted projects are encrypted at rest by default (Supabase assistant answer for Free-plan projects, confirmed by the owner on 2026-10-13). This is storage-level only; the app does no application-level encryption. #}
@@ -281,8 +294,8 @@
                         </ul>
                         <p class="text-muted">
                             <strong>{% trans "Note" %}:</strong>
-                            {% blocktrans %}
-                            Our database is hosted on Supabase in Mumbai, India, which encrypts stored data at the storage level. Your transaction data is not additionally encrypted at the application level, so please avoid entering highly sensitive information, such as bank account or card numbers, in descriptions.
+                            {% blocktrans trimmed %}
+                            Our database is hosted on Supabase in Mumbai, India. Supabase encrypts stored data at rest (storage-level encryption), and data is encrypted in transit over HTTPS. TrackMyRupee does not add a second layer of encryption inside the app, so the app itself, and authorised administrators of the database, can read your transaction data. Please avoid entering highly sensitive information, such as bank account or card numbers, in descriptions.
                             {% endblocktrans %}
                         </p>
                     </div>
@@ -364,6 +377,12 @@
                                 Our own copy of your payment history is deleted with your account. Payment records held by Razorpay are kept under Razorpay's own retention obligations and are not deleted by us.
                                 {% endblocktrans %}
                                 {# Payment history is removed with the account (delete_user_account cascades); Razorpay keeps its own records. The text states exactly that and makes no claim about a legal retention period. #}
+                            </li>
+                            <li class="mb-2">
+                                <strong>{% trans "Family sharing" %}:</strong>
+                                {% blocktrans trimmed %}
+                                Stopping sharing or leaving a family ends the other members' view straight away and removes your shares and emergency-sheet links. Deleting your account does the same. If you owned the family, ownership passes to the longest-standing member, and if you were the last member the family ends. The owner can also remove a member, hand the family to another member, or delete the family after typing its name to confirm. Removal and deletion end sharing in the same way, and the people affected are told by a notification and an email. An invitation link is single-use and expires after 7 days; we store only a hash of it.
+                                {% endblocktrans %}
                             </li>
                             <li class="mb-2">
                                 <strong>{% trans "Third-party providers" %}:</strong>

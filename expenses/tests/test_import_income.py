@@ -89,19 +89,25 @@ class OffByDefaultTests(Base):
         preview = self.preview(STATEMENT, income=False)
         self.assertEqual(preview.context['counts']['credit'], 4)
         self.assertEqual(preview.context['counts']['income'], 0)
-        self.assertTrue(preview.context['has_money_in'])                   # so the switch is offered
-        self.assertIn('id="import_income"', preview.content.decode())
-        self.assertNotIn('id="import_income" name="import_income" value="1"\n                   checked', preview.content.decode())
+        self.assertTrue(preview.context['has_money_in'])
+        self.assertIn('id="import-money-in-hint"', preview.content.decode())    # says how to bring them in
+        self.assertNotIn('id="import_income"', preview.content.decode())         # the switch lives on the main screen
 
     def test_an_import_without_the_switch_creates_no_income(self):
         res = self.direct(STATEMENT, income=False)
         self.assertEqual((res['created_count'], res['credit_skipped'], res['income_count']), (1, 4, 0))
         self.assertEqual(Income.objects.count(), 0)
 
-    def test_no_switch_is_offered_when_nothing_came_in(self):
+    def test_no_hint_is_shown_when_nothing_came_in(self):
         preview = self.preview([HEADER, ['2026-09-01', 'Zomato', 350]], income=False)
         self.assertFalse(preview.context['has_money_in'])
-        self.assertNotIn('id="import_income"', preview.content.decode())
+        self.assertNotIn('id="import-money-in-hint"', preview.content.decode())
+
+    def test_the_switch_is_on_the_main_upload_screen_not_in_the_preview(self):
+        page = self.client.get(reverse('upload')).content.decode()
+        self.assertEqual(page.count('id="import_income"'), 1)
+        self.assertIn('Also import money coming in as income', page)
+        self.assertNotIn('checked', page.split('id="import_income"')[1].split('>')[0])
 
 
 class ImportingIncomeTests(Base):
@@ -116,7 +122,34 @@ class ImportingIncomeTests(Base):
         })
         self.assertEqual(preview.context['counts']['income'], 4)
         self.assertEqual((Income.objects.count(), ImportBatch.objects.count()), (0, 0))        # nothing saved yet
-        self.assertIn('checked', preview.content.decode().split('id="import_income"')[1].split('>')[0])
+        self.assertNotIn('id="import-money-in-hint"', preview.content.decode())      # income is on, nothing to point out
+
+    def test_the_summary_counts_income_apart_from_expenses_so_the_tiles_add_up(self):
+        res_page = self.client.post(reverse('upload'), self.data(STATEMENT, import_income='1'))
+        html = res_page.content.decode()
+        res = res_page.context['results']
+        self.assertEqual((res['total_rows'], res['created_count'], res['income_count']), (5, 1, 4))
+        self.assertIn('Expenses created', html)
+        self.assertIn('id="import-income-tile"', html)
+        self.assertIn('Income created', html)
+        self.assertIn('Total spending imported', html)
+
+    def test_leaving_income_out_says_how_to_bring_it_in(self):
+        html = self.client.post(reverse('upload'), self.data(STATEMENT)).content.decode()
+        self.assertIn('were left out because they are money coming in', html)
+        self.assertIn('upload the file again with', html)
+        self.assertIn('Also import money coming in as income', html)
+
+    def test_no_hint_when_income_was_imported(self):
+        html = self.client.post(reverse('upload'), self.data(STATEMENT, import_income='1')).content.decode()
+        self.assertNotIn('upload the file again with', html)
+
+    def test_an_expenses_only_import_keeps_the_plain_labels(self):
+        html = self.client.post(reverse('upload'), self.data(STATEMENT)).content.decode()
+        self.assertIn('>Created<', html)
+        self.assertNotIn('import-income-tile', html)
+        self.assertNotIn('Income created', html)
+        self.assertIn('Total Amount Imported', html)
 
     def test_confirming_saves_them_like_income_typed_in(self):
         _preview, res = self.confirm(STATEMENT)

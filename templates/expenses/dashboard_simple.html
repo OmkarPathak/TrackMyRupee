@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+{% load static i18n digit_filters currency_filters expense_extras humanize %}
+
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'css/dashboard_simple.css' %}?v=1.5">
+    {% if show_tutorial %}
+    {# Product tour assets only ship when the tour will actually start (new users / ?tour=true). #}
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.js.iife.js"></script>
+    <script defer src="{% static 'js/tutorial.js' %}?v=2.0"></script>
+    {% endif %}
+    <script>
+        window.tutorialCompleteUrl = "{% url 'complete-tutorial' %}";
+        window.homeUrl = "{% url 'home' %}";
+        {% if show_tutorial %}
+        document.addEventListener('DOMContentLoaded', function () {
+            setTimeout(() => {
+                const mode = window.isOnboarding ? 'onboarding' : 'standard';
+                startTour(mode);
+            }, 1000);
+        });
+        {% endif %}
+    </script>
+{% endblock %}
+
+{% block content %}
+<div class="sdx fade-in" id="simple-dashboard">
+    <h1 class="visually-hidden">{% trans "Dashboard" %}</h1>
+    <p class="sdx-date">{{ today|date:"l j F" }} <span aria-hidden="true">·</span> {% blocktrans with start=cycle_start|date:"j M" end=cycle_end|date:"j M" %}salary cycle {{ start }} to {{ end }}{% endblocktrans %}</p>
+
+    {% if show_reminder_card %}{% include 'components/reminder_optin.html' with variant='card' %}{% endif %}
+
+    {% if show_onboarding_checklist %}
+    <section class="sdx-card sdx-setup" id="simple-setup" aria-label="{% trans 'Finish setting up' %}">
+        <div class="d-flex justify-content-between align-items-baseline gap-2">
+            <h2 class="sdx-card-title">{% trans "Finish setting up" %}</h2>
+            <span class="sdx-muted">{% blocktrans with done=checklist_done total=checklist_total %}{{ done }} of {{ total }} done{% endblocktrans %}</span>
+        </div>
+        <div class="sdx-bar sdx-bar-sm mt-2" role="progressbar" aria-valuemin="0" aria-valuemax="{{ checklist_total }}" aria-valuenow="{{ checklist_done }}"><div class="sdx-bar-fill" style="width: {% widthratio checklist_done checklist_total 100 %}%;"></div></div>
+        <ul class="sdx-list mt-2">
+            {% for item in checklist_next %}
+            <li class="sdx-row"><span>{{ item.title }}</span>{% if item.flow_url %}<a class="sdx-link" href="{{ item.flow_url }}">{% trans "Start" %} →</a>{% endif %}</li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+
+    {% if show_year_in_review and user.username != 'demo' %}
+    <section class="sdx-card" id="simple-yir"><div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+        <span><strong>{% blocktrans with year=year_in_review_year %}Your {{ year }} in review is ready{% endblocktrans %}</strong></span>
+        <a class="sdx-link" href="{% url 'year_in_review' year_in_review_year %}">{% trans "View it" %} →</a>
+    </div></section>
+    {% endif %}
+
+    <section class="sdx-card sdx-hero" id="tour-hero-card" aria-labelledby="sdx-hero-label">
+        <a class="sdx-hero-detail" id="simple-hero-detailed-link" href="{% url 'home' %}?view=detailed" title="{% trans 'Open the Detailed dashboard' %}" aria-label="{% trans 'Open the Detailed dashboard' %}"><i class="bi bi-speedometer2" aria-hidden="true"></i></a>
+        {% if is_new_user %}
+            <p class="sdx-label" id="sdx-hero-label">{% trans "Safe to spend today" %}</p>
+            <p class="sdx-hero-text">{% trans "Add your first expense and this page starts working for you." %}</p>
+            <div class="d-flex flex-wrap gap-2 mt-2">
+                <a id="hero-expense-btn" class="btn btn-sm btn-action-add" href="{% url 'expense-create' %}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{% trans "Add expense" %}</a>
+                <a id="hero-income-btn" class="btn btn-sm btn-action-cancel" href="{% url 'income-create' %}">{% trans "Add income" %}</a>
+            </div>
+        {% elif hero.status == 'no_budget' %}
+            <p class="sdx-label" id="sdx-hero-label">{% trans "Spent this month" %}</p>
+            <p class="sdx-hero-number">{{ totals.spent|money_exact:currency_symbol|translate_digits }}</p>
+            <p class="sdx-hero-text">{% trans "Set a budget and this shows how much is safe to spend each day." %}</p>
+            <a class="sdx-link" href="{% url 'budget' %}">{% trans "Set a budget" %} →</a>
+        {% else %}
+            <div class="d-flex align-items-start justify-content-between gap-2 sdx-hero-top">
+                <div>
+                    <p class="sdx-label" id="sdx-hero-label">{% trans "Safe to spend today" %}</p>
+                    <p class="sdx-hero-number">{{ hero.safe_today|money_exact:currency_symbol|translate_digits }}</p>
+                </div>
+                {% if hero_opts.chip %}
+                {% if hero.status == 'on_track' %}<span class="sdx-chip sdx-chip-good"><i class="bi bi-check-lg" aria-hidden="true"></i> {% trans "On track" %}</span>
+                {% elif hero.status == 'ahead' %}<span class="sdx-chip sdx-chip-warn">{% trans "A little ahead of pace" %}</span>
+                {% else %}<span class="sdx-chip sdx-chip-warn">{% blocktrans with amount=hero.over_by|money_exact:currency_symbol %}{{ amount }} over budget{% endblocktrans %}</span>{% endif %}
+                {% endif %}
+            </div>
+            <p class="sdx-hero-text">
+                {% if hero.status == 'over' %}{% blocktrans with budget=hero.budget|money_exact:currency_symbol count days=hero.days_left %}You have used all of your {{ budget }} budget, with {{ days }} day to go.{% plural %}You have used all of your {{ budget }} budget, with {{ days }} days to go.{% endblocktrans %}
+                {% else %}{% blocktrans with left=hero.left|money_exact:currency_symbol budget=hero.budget|money_exact:currency_symbol count days=hero.days_left %}{{ left }} left of your {{ budget }} budget, {{ days }} day to go{% plural %}{{ left }} left of your {{ budget }} budget, {{ days }} days to go{% endblocktrans %}{% endif %}
+            </p>
+            {% if hero_opts.bar %}
+            <div class="sdx-bar" role="progressbar" aria-label="{% trans 'Budget used' %}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ hero.used_percent|floatformat:0 }}">
+                <div class="sdx-bar-fill{% if hero.status != 'on_track' %} sdx-bar-warn{% endif %}" style="width: {{ hero.used_percent|stringformat:'s' }}%;"></div>
+                {% if hero_opts.pace %}<div class="sdx-bar-pace" style="left: {{ hero.pace_percent|stringformat:'s' }}%;" title="{% trans 'Where you would be at an even pace' %}"></div>{% endif %}
+            </div>
+            {% endif %}
+            <div class="d-flex justify-content-between mt-1"><span class="sdx-muted">{% trans "Spent" %} {{ hero.spent|money_exact:currency_symbol|translate_digits }}</span>{% if hero_opts.link %}<a class="sdx-link" href="{% url 'budget' %}">{% trans "See the budget" %} →</a>{% endif %}</div>
+        {% endif %}
+    </section>
+
+    {% for row in rows %}
+        {% if row.kind == 'full' %}
+            {% for block in row.blocks %}{% include block.template %}{% endfor %}
+        {% else %}
+    <div class="sdx-cols{% if row.kind == 'single' %} sdx-cols-one{% endif %}">
+        {% for block in row.blocks %}{% include block.template %}{% endfor %}
+    </div>
+        {% endif %}
+    {% endfor %}
+
+    <p class="sdx-foot sdx-foot-first"><a class="sdx-link" id="simple-customise-link" href="{% url 'profile-settings' %}#home"><i class="bi bi-sliders" aria-hidden="true"></i> {% trans "Customise this page" %} →</a></p>
+
+    <p class="sdx-foot" id="simple-switch-nudge">
+        <i class="bi bi-graph-up" aria-hidden="true"></i>
+        {% trans "Want more charts?" %} <a class="sdx-link" href="{% url 'home' %}?view=detailed">{% trans "Open the Detailed dashboard" %} →</a>
+        <span class="sdx-muted">{% trans "To make it your default," %} <a class="sdx-link" href="{% url 'profile-settings' %}#dashboard-view-setting">{% trans "change it in Settings" %}</a>.</span>
+    </p>
+</div>
+{% endblock %}

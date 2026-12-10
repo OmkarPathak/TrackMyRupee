@@ -7,10 +7,12 @@
         <div class="card shadow-lg border-0">
             <div class="card-header bg-transparent py-3">
                 <div class="d-flex align-items-center justify-content-between">
-                    <h1 class="h4 mb-0 fw-bold">{% if form.instance.pk %}{% trans "Edit Transfer" %}{% else %}{% trans "Internal Transfer" %}{% endif %}</h1>
-                    <button type="button" class="btn btn-action-outline" data-bs-toggle="modal" data-bs-target="#quickAddAccountModal">
-                        <i class="bi bi-plus-lg me-1"></i>{% trans "Add Account" %}
+                    <h1 class="h4 mb-0 fw-bold">{% if form.instance.pk %}{% trans "Edit Transfer" %}{% else %}{% trans "Move Money" %}{% endif %}</h1>
+                    {% if form.has_two_accounts %}
+                    <button type="button" class="btn btn-link btn-sm text-decoration-none p-0 tmr-ic" data-bs-toggle="modal" data-bs-target="#quickAddAccountModal">
+                        <i class="bi bi-plus-lg"></i>{% trans "Add Account" %}
                     </button>
+                    {% endif %}
                 </div>
             </div>
             <div class="card-body p-4">
@@ -26,16 +28,75 @@
                         </div>
                     {% endif %}
 
+                    {% if not form.has_two_accounts %}
+                        <div class="alert alert-info mb-3 d-flex align-items-center justify-content-between gap-3 flex-wrap">
+                            <span>{% trans "Moving money needs two accounts. Add another account to get started." %}</span>
+                            <button type="button" class="btn btn-action-outline btn-sm tmr-ic" data-bs-toggle="modal" data-bs-target="#quickAddAccountModal"><i class="bi bi-plus-lg"></i>{% trans "Add Account" %}</button>
+                        </div>
+                    {% endif %}
+
                     <div class="row g-3">
-                        <!-- Row 1: Amount and Date -->
-                        <div class="col-6 mb-3">
+                        {% if transfer_shortcuts.pairs %}
+                        <!-- Recent: the pairs of accounts moved between lately; one tap fills From and To -->
+                        <div class="col-12 tmr-chip-select" id="recentPairs" role="group" aria-label="{% trans 'Recent transfers' %}">
+                            <div class="form-label small text-muted fw-bold mb-2">{% trans "Recent" %}</div>
+                            <div class="tmr-chip-row">
+                                {% for pair in transfer_shortcuts.pairs %}
+                                <button type="button" class="tmr-chip tmr-chip--sm" data-pair-from="{{ pair.from }}" data-pair-to="{{ pair.to }}">{{ pair.label }}</button>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
+                        <!-- From, then To, stacked so the account names and balances are never cut off -->
+                        <div class="col-12">
+                            <label for="{{ form.from_account.id_for_label }}" class="form-label small text-muted fw-bold">{% trans "From" %}</label>
+                            {{ form.from_account }}
+                            {% if form.from_account.errors %}
+                                <div class="text-danger small mt-1">{{ form.from_account.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-12">
+                            <div class="d-flex align-items-end justify-content-between">
+                                <label for="{{ form.to_account.id_for_label }}" class="form-label small text-muted fw-bold mb-2">{% trans "To" %}</label>
+                                {% if form.has_two_accounts %}
+                                <button type="button" id="swapAccounts" class="btn btn-link btn-sm text-decoration-none p-0 mb-2 tmr-ic" aria-label="{% trans 'Swap the From and To accounts' %}">
+                                    <i class="bi bi-arrow-down-up"></i>{% trans "Swap" %}
+                                </button>
+                                {% endif %}
+                            </div>
+                            {{ form.to_account }}
+                            {% if form.to_account.errors %}
+                                <div class="text-danger small mt-1">{{ form.to_account.errors.0 }}</div>
+                            {% endif %}
+                            {% if transfer_shortcuts.often %}
+                            <div class="tmr-chip-select mt-2" id="oftenTo" role="group" aria-label="{% trans 'Often to' %}">
+                                <div class="tmr-chip-row">
+                                    {% for dest in transfer_shortcuts.often %}
+                                    <button type="button" class="tmr-chip tmr-chip--sm" data-often-to="{{ dest.id }}">{{ dest.name }}</button>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% endif %}
+                            {# What this move does to "Invested": one line, only when an investment or deposit account is involved #}
+                            <div id="transferInvestNote" class="tmr-invest-note d-none" role="note"
+                                 data-into="{% trans 'This counts as <b>money invested</b>.' %}"
+                                 data-out="{% trans 'Money coming back from an investment, for example at maturity. This <b>lowers Invested</b>. Add any interest you earned as income.' %}"
+                                 data-between="{% trans 'Moving between investments is <b>not counted as new investing</b>.' %}">
+                                <span class="tmr-invest-note__icon" aria-hidden="true"></span><span class="tmr-invest-note__text"></span>
+                            </div>
+                        </div>
+
+                        <!-- Amount and date -->
+                        <div class="col-12 col-md-6">
                             <label for="{{ form.amount.id_for_label }}" class="form-label small text-muted fw-bold">{{ form.amount.label }}</label>
                             {{ form.amount }}
                             {% if form.amount.errors %}
                                 <div class="text-danger small mt-1">{{ form.amount.errors.0 }}</div>
                             {% endif %}
+                            {# Amounts used before for the chosen From and To, filled in by the script below #}
+                            <div class="tmr-chip-select d-none mt-2" id="pastAmounts" role="group" aria-label="{% trans 'Amounts used before' %}"><div class="tmr-chip-row"></div></div>
                         </div>
-                        <div class="col-6 mb-3">
+                        <div class="col-12 col-md-6">
                             <label for="{{ form.date.id_for_label }}" class="form-label small text-muted fw-bold">{{ form.date.label }}</label>
                             {{ form.date }}
                             {% if form.date.errors %}
@@ -43,29 +104,22 @@
                             {% endif %}
                         </div>
 
-                        <!-- Row 2: From Account and To Account -->
-                        <div class="col-6 mb-3">
-                            <label for="{{ form.from_account.id_for_label }}" class="form-label small text-muted fw-bold">{{ form.from_account.label }}</label>
-                            {{ form.from_account }}
-                            {% if form.from_account.errors %}
-                                <div class="text-danger small mt-1">{{ form.from_account.errors.0 }}</div>
-                            {% endif %}
-                        </div>
-                        <div class="col-6 mb-3">
-                            <label for="{{ form.to_account.id_for_label }}" class="form-label small text-muted fw-bold">{{ form.to_account.label }}</label>
-                            {{ form.to_account }}
-                            {% if form.to_account.errors %}
-                                <div class="text-danger small mt-1">{{ form.to_account.errors.0 }}</div>
-                            {% endif %}
-                        </div>
+                        {% if not form.instance.pk %}
+                        <div class="col-12"><div class="small text-muted">{% trans "Both balances update. This is not counted as spending." %}</div></div>
+                        {% endif %}
 
-                        <!-- Row 3: Description -->
-                        <div class="col-12 mb-3">
-                            <label for="{{ form.description.id_for_label }}" class="form-label small text-muted fw-bold">{{ form.description.label }}</label>
-                            {{ form.description }}
-                            {% if form.description.errors %}
-                                <div class="text-danger small mt-1">{{ form.description.errors.0 }}</div>
-                            {% endif %}
+                        <!-- Note: folded away unless there is one already -->
+                        <div class="col-12">
+                            <details{% if form.description.value or form.description.errors %} open{% endif %}>
+                                <summary class="small fw-semibold text-primary" style="cursor: pointer;">{% trans "Add a note" %}</summary>
+                                <div class="mt-2">
+                                    <label for="{{ form.description.id_for_label }}" class="visually-hidden">{{ form.description.label }}</label>
+                                    {{ form.description }}
+                                    {% if form.description.errors %}
+                                        <div class="text-danger small mt-1">{{ form.description.errors.0 }}</div>
+                                    {% endif %}
+                                </div>
+                            </details>
                         </div>
 
                         <!-- Allocate to funds (only for a transfer into a Mutual Fund / Demat / ETF / SGB / ULIP / Gold account) -->
@@ -90,11 +144,17 @@
                                 {% endif %}
                                 <div id="allocRows"></div>
                                 <div class="mt-2 d-none" id="allocCutoffBox">
-                                    <label class="form-label small text-muted fw-bold mb-1" for="allocCutoff">{% trans "If you leave the units empty (mutual funds): money reached the fund" %}</label>
-                                    <select id="allocCutoff" class="form-select form-select-sm">
-                                        <option value="before">{% trans "Before the cut-off (3 PM, 1:30 PM for liquid funds)" %}</option>
-                                        <option value="after">{% trans "After the cut-off" %}</option>
-                                    </select>
+                                    <label class="form-label small text-muted fw-bold mb-1" id="allocCutoffLabel">{% trans "If you leave the units empty (mutual funds): money reached the fund" %}</label>
+                                    <div class="tmr-chip-select" data-chip-select>
+                                        <select id="allocCutoff" class="d-none" hidden data-chip-input>
+                                            <option value="before" selected>{% trans "Before the cut-off (3 PM, 1:30 PM for liquid funds)" %}</option>
+                                            <option value="after">{% trans "After the cut-off" %}</option>
+                                        </select>
+                                        <div class="tmr-chip-row" role="radiogroup" aria-labelledby="allocCutoffLabel">
+                                            <button type="button" class="tmr-chip tmr-chip--sm active" role="radio" aria-checked="true" tabindex="0" data-chip-value="before">{% trans "Before the cut-off" %}</button>
+                                            <button type="button" class="tmr-chip tmr-chip--sm" role="radio" aria-checked="false" tabindex="-1" data-chip-value="after">{% trans "After the cut-off" %}</button>
+                                        </div>
+                                    </div>
                                     <div class="form-text small">{% trans "Units are then worked out from the NAV the AMFI rules give, minus 0.005% stamp duty. They are marked Estimated until you confirm them from your statement." %}</div>
                                 </div>
                                 <div class="small text-muted mt-2 d-none" id="allocSummary"></div>
@@ -104,9 +164,11 @@
 
                     <div class="d-flex justify-content-end gap-2 mt-4">
                         <a href="{% if request.GET.next %}{{ request.GET.next }}{% else %}{% url 'transfer-list' %}{% endif %}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
-                        <button type="submit" class="btn btn-action-primary">
-                            {% if form.instance.pk %}{% trans "Edit" %}{% else %}{% trans "Add" %}{% endif %}
-                        </button>
+                        {% if form.instance.pk %}
+                        <button type="submit" class="btn btn-action-primary flex-grow-1 flex-sm-grow-0">{% trans "Edit" %}</button>
+                        {% else %}
+                        <button type="submit" class="btn btn-action-primary flex-grow-1 flex-sm-grow-0" id="moveMoneySubmit" data-with-amount="{% trans 'Move {amount}' %}">{% trans "Move Money" %}</button>
+                        {% endif %}
                     </div>
                 </form>
             </div>
@@ -164,7 +226,7 @@
                             <label class="form-label text-muted small text-uppercase fw-bold" for="quick_initial_balance">{% trans "Initial Balance" %}</label>
                             <div class="input-group">
                                 <span class="input-group-text bg-transparent"><i class="bi bi-wallet2"></i></span>
-                                <input type="number" name="balance" id="quick_initial_balance" class="form-control" step="0.01" value="0.00">
+                                <input type="number" data-money name="balance" id="quick_initial_balance" class="form-control" step="0.01" value="0.00">
                             </div>
                         </div>
                     </form>
@@ -253,6 +315,130 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 
+{{ transfer_shortcuts|json_script:"transfer-shortcuts" }}
+<script>
+(function() {
+    // Swap: the From and To accounts trade places. The change events keep everything that listens to either
+    // account (the styled dropdowns, the amount's currency, any fund allocation) in step.
+    const swap = document.getElementById('swapAccounts');
+    const fromSel = document.getElementById('{{ form.from_account.id_for_label }}');
+    const toSel = document.getElementById('{{ form.to_account.id_for_label }}');
+    if (swap && fromSel && toSel) {
+        swap.addEventListener('click', function() {
+            const first = fromSel.value, second = toSel.value;
+            fromSel.value = second;
+            toSel.value = first;
+            fromSel.dispatchEvent(new Event('change', { bubbles: true }));
+            toSel.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+    }
+})();
+(function() {
+    // Shortcuts from earlier transfers: a recent pair fills From and To, "often to" fills To, and the amounts used before
+    // for the chosen pair fill the amount. Each only sets the same fields a person would, and fires their change events.
+    const fromSel = document.getElementById('{{ form.from_account.id_for_label }}');
+    const toSel = document.getElementById('{{ form.to_account.id_for_label }}');
+    const amount = document.getElementById('{{ form.amount.id_for_label }}');
+    const box = document.getElementById('pastAmounts');
+    const dataEl = document.getElementById('transfer-shortcuts');
+    if (!fromSel || !toSel || !dataEl) return;
+    const data = JSON.parse(dataEl.textContent || '{}');
+    function pick(select, value) {
+        select.value = String(value);
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    function mark() {
+        document.querySelectorAll('[data-pair-from]').forEach(b => {
+            const on = b.dataset.pairFrom === fromSel.value && b.dataset.pairTo === toSel.value;
+            b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        document.querySelectorAll('[data-often-to]').forEach(b => {
+            const on = b.dataset.oftenTo === toSel.value;
+            b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+    }
+    function amounts() {
+        if (!box || !amount) return;
+        const list = (data.amounts || {})[fromSel.value + '|' + toSel.value] || [];
+        const row = box.querySelector('.tmr-chip-row');
+        row.innerHTML = '';
+        list.forEach(value => {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'tmr-chip tmr-chip--sm'; b.dataset.pastAmount = value;
+            b.textContent = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(Number(value));
+            row.appendChild(b);
+        });
+        box.classList.toggle('d-none', !list.length);
+        markAmount();
+    }
+    function markAmount() {
+        if (!box || !amount) return;
+        const typed = parseFloat((amount.value || '').replace(/[^0-9.]/g, ''));
+        box.querySelectorAll('[data-past-amount]').forEach(b => {
+            const on = typed === Number(b.dataset.pastAmount);
+            b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+    }
+    document.addEventListener('click', function(e) {
+        const pair = e.target.closest('[data-pair-from]');
+        if (pair) { pick(fromSel, pair.dataset.pairFrom); pick(toSel, pair.dataset.pairTo); return; }
+        const often = e.target.closest('[data-often-to]');
+        if (often) { pick(toSel, often.dataset.oftenTo); return; }
+        const past = e.target.closest('[data-past-amount]');
+        if (past && amount) {
+            amount.value = past.dataset.pastAmount;
+            amount.dispatchEvent(new Event('input', { bubbles: true }));
+            amount.dispatchEvent(new Event('change', { bubbles: true }));
+            amount.dispatchEvent(new Event('blur'));
+        }
+    });
+    [fromSel, toSel].forEach(el => el.addEventListener('change', () => { mark(); amounts(); }));
+    if (amount) ['input', 'change', 'blur'].forEach(ev => amount.addEventListener(ev, markAmount));
+    mark(); amounts();
+})();
+(function() {
+    // The note under "To": into an investment, out of one (a maturity), or between two
+    const note = document.getElementById('transferInvestNote');
+    const fromSel = document.getElementById('{{ form.from_account.id_for_label }}');
+    const toSel = document.getElementById('{{ form.to_account.id_for_label }}');
+    if (!note || !fromSel || !toSel) return;
+    let investment = [];
+    try { investment = JSON.parse(fromSel.dataset.investmentIds || '[]').map(String); } catch (e) {}
+    const icon = note.querySelector('.tmr-invest-note__icon'), text = note.querySelector('.tmr-invest-note__text');
+    const ICONS = { into: '＋', out: '↩', between: '⇄' };
+    function refresh() {
+        const from = fromSel.value, to = toSel.value;
+        const fromInv = investment.indexOf(from) !== -1, toInv = investment.indexOf(to) !== -1;
+        const kind = !from || !to ? '' : (fromInv && toInv) ? 'between' : toInv ? 'into' : fromInv ? 'out' : '';
+        note.className = 'tmr-invest-note' + (kind ? ' tmr-invest-note--' + kind : ' d-none');
+        if (!kind) return;
+        text.innerHTML = note.dataset[kind];
+        icon.textContent = ICONS[kind];
+    }
+    [fromSel, toSel].forEach(el => el.addEventListener('change', refresh));
+    refresh();
+})();
+(function() {
+    const btn = document.getElementById('moveMoneySubmit');
+    const amount = document.getElementById('{{ form.amount.id_for_label }}');
+    const from = document.getElementById('{{ form.from_account.id_for_label }}');
+    if (!btn || !amount) return;
+    const plain = btn.textContent.trim();
+    function refresh() {
+        const value = parseFloat((amount.value || '').replace(/[^0-9.]/g, ''));
+        if (!(value > 0)) { btn.textContent = plain; return; }
+        let symbol = '';
+        try { symbol = JSON.parse(from.dataset.currencies || '{}')[from.value] || ''; } catch (e) {}
+        // grouped the way the amount field groups it: lakhs for rupees, thousands for the rest
+        const shown = new Intl.NumberFormat(symbol === '₹' || !symbol ? 'en-IN' : 'en-US', { maximumFractionDigits: 2 }).format(value);
+        btn.textContent = btn.dataset.withAmount.replace('{amount}', symbol + shown);
+    }
+    ['input', 'change', 'blur'].forEach(ev => amount.addEventListener(ev, refresh));
+    if (from) from.addEventListener('change', refresh);
+    refresh();
+})();
+</script>
+
 {{ allocation_data|json_script:"allocation-data" }}
 <script>
 (function() {
@@ -282,7 +468,7 @@ document.addEventListener('DOMContentLoaded', function() {
             '<select class="form-select form-select-sm" data-f="holding">' + opts + '<option value="' + NEW + '">{% trans "New fund…" %}</option></select>' +
             '<input type="text" class="form-control form-control-sm mt-1 d-none" data-f="name" placeholder="{% trans "Fund or stock name" %}" maxlength="255"></div>' +
             '<div class="col-5 col-md-3"><label class="form-label small text-muted fw-bold mb-1">{% trans "Amount" %}</label>' +
-            '<input type="number" class="form-control form-control-sm" data-f="amount" step="0.01" min="0"></div>' +
+            '<input type="number" data-money class="form-control form-control-sm" data-f="amount" step="0.01" min="0"></div>' +
             '<div class="col-5 col-md-3"><label class="form-label small text-muted fw-bold mb-1">{% trans "Units" %}</label>' +
             '<input type="number" class="form-control form-control-sm" data-f="units" step="0.000001" min="0" placeholder="{% trans "from NAV" %}"></div>' +
             '<div class="col-2 col-md-1 text-end"><button type="button" class="btn btn-link text-danger p-0" data-f="remove" aria-label="{% trans "Remove" %}"><i class="bi bi-x-lg"></i></button></div>';
@@ -293,6 +479,8 @@ document.addEventListener('DOMContentLoaded', function() {
         if (prefill.holding_id && prefill.holding_id !== NEW) sel.value = String(prefill.holding_id);
         else if (prefill.name || !acct.holdings.length) sel.value = NEW;
         if (!acct.holdings.length) sel.value = NEW;
+        // rows are made after the page's one-time set-up, so give this row's fund list the app's searchable select
+        if (window.initSearchableSelects) window.initSearchableSelects(row);
         name.value = prefill.name || '';
         row.querySelector('[data-f=amount]').value = prefill.amount || '';
         row.querySelector('[data-f=units]').value = prefill.units || '';
@@ -352,7 +540,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if (hidden && hidden.value) {
         try {
             const saved = JSON.parse(hidden.value);
-            if (saved.length && saved[0].cutoff) document.getElementById('allocCutoff').value = saved[0].cutoff;
+            if (saved.length && saved[0].cutoff) { const cut = document.getElementById('allocCutoff'); cut.value = saved[0].cutoff; cut.dispatchEvent(new Event('change', { bubbles: true })); }
             saved.forEach(addRow);
         } catch (e) { hidden.value = ''; }
     }

@@ -1,0 +1,7 @@
+{% load i18n %}{% comment %}What an empty tab says while a type filter is on: nothing matches, not that nothing was added. include with icon="bi-..." and id.{% endcomment %}
+<div class="p-5 text-center text-muted"{% if id %} id="{{ id }}"{% endif %}>
+    <i class="bi {{ icon }} fs-1 opacity-50 mb-3 d-block" aria-hidden="true"></i>
+    <div class="h5">{% trans "Nothing matches this filter" %}</div>
+    <p class="mb-3 small">{% trans "None of the investments you chose are listed here." %}</p>
+    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-4" onclick="var b=document.querySelector('#tmr-toolbar-investments .tmr-clear-all-btn'); if (b) b.click();">{% trans "Clear the filter" %}</button>
+</div>

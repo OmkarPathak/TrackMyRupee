@@ -13,6 +13,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from expenses.tests.clock import pin_today
 from expenses.forms import CapitalEventForm
 from expenses.models import (
     CAPITAL_SUBTYPE_CHOICES,
@@ -347,6 +348,7 @@ class TestCapitalEventList(CapBase):
         self.event(note='Other', account=None)
         self.assertEqual(self.ids(search='RENOVATION'), [a.id])
 
+    @pin_today()      # dates two days back must stay in the month the list opens on, whatever day this runs
     def test_sorting(self):
         old_big = self.event('900', date=today() - timedelta(days=2), account=None)
         new_small = self.event('100', account=None)
@@ -397,6 +399,29 @@ class TestCapitalEventCreate(CapBase):
         self.client.logout()
         self.assertEqual(self.client.get(self.url).status_code, 302)
 
+    def test_get_prefills_from_the_new_expense_form(self):
+        from expenses.models import Category
+        Category.objects.create(user=self.user, name='Electronics')
+        response = self.client.get(self.url, {
+            'amount': '45000', 'currency': '₹', 'date': '2026-03-14', 'account': str(self.bank.id),
+            'note': 'Laptop', 'category': 'Electronics'})
+        initial = response.context['form'].initial
+        self.assertEqual(initial['amount'], '45000')
+        self.assertEqual(initial['currency'], '₹')
+        self.assertEqual(str(initial['date']), '2026-03-14')
+        self.assertEqual(initial['account'], self.bank.id)
+        self.assertEqual(initial['note'], 'Laptop')
+        self.assertEqual(initial['category'], 'Electronics')
+
+    def test_prefill_ignores_what_does_not_check_out(self):
+        other = self.make_user('someone-else')
+        theirs = Account.objects.create(user=other, name='Theirs', account_type='SAVINGS_ACCOUNT', balance=D('1'), currency='₹')
+        response = self.client.get(self.url, {
+            'amount': '6000', 'currency': 'XYZ', 'date': 'not-a-date', 'account': str(theirs.id),
+            'category': 'No such category', 'note': ' '})
+        initial = response.context['form'].initial
+        self.assertEqual(initial, {'amount': '6000'})
+
     def test_create_saves_debits_and_redirects(self):
         response = self.client.post(self.url, self.payload())
         self.assertRedirects(response, reverse('capital-event-list'))
@@ -404,7 +429,7 @@ class TestCapitalEventCreate(CapBase):
         self.assertEqual((e.user, e.amount, e.subtype, e.note, e.account, e.currency),
                          (self.user, D('400000.00'), 'large_purchase', 'Renovation advance', self.bank, '₹'))
         self.assertEqual(self.bal(self.bank), D('-300000.00'))
-        self.assertIn('Capital event recorded successfully.', self.messages(response))
+        self.assertIn('Big purchase recorded successfully.', self.messages(response))
 
     def test_flags_are_stored_as_ticked(self):
         self.client.post(self.url, self.payload(exclude_from_averages='', exclude_from_budget='', include_in_net_worth=''))
@@ -522,7 +547,7 @@ class TestCapitalEventEditDelete(CapBase):
         e.refresh_from_db()
         self.assertEqual((e.amount, e.account, e.subtype, e.note), (D('1750.25'), self.bank, 'gift_given', 'Wedding'))
         self.assertEqual((self.bal(self.cash), self.bal(self.bank)), (D('100000.00'), D('98249.75')))
-        self.assertIn('Capital event updated.', self.messages(response))
+        self.assertIn('Big purchase updated.', self.messages(response))
 
     def test_unticking_net_worth_on_edit_refunds_the_account(self):
         e = self.event('1000')
@@ -570,7 +595,7 @@ class TestCapitalEventEditDelete(CapBase):
         self.assertRedirects(response, reverse('capital-event-list'))
         self.assertFalse(CapitalEvent.objects.filter(pk=e.pk).exists())
         self.assertEqual(self.bal(self.cash), D('100000.00'))
-        self.assertIn('Capital event deleted.', self.messages(response))
+        self.assertIn('Big purchase deleted.', self.messages(response))
 
     def test_delete_by_uuid(self):
         e = self.event(account=None)
@@ -608,7 +633,7 @@ class TestConversions(CapBase):
         self.assertEqual((x.amount, x.currency, x.description, x.category, x.account, x.date),
                          (D('5000.00'), '₹', 'Surgery', 'Medical Lump Sum', self.bank, today() - timedelta(days=3)))
         self.assertEqual(self.bal(self.bank), D('95000.00'), 'one debit before, one after')
-        self.assertIn('Capital event converted to a regular expense.', self.messages(response))
+        self.assertIn('Big purchase converted to a regular expense.', self.messages(response))
 
     def test_a_blank_note_falls_back_to_the_subtype_name(self):
         self.to_expense(self.event('5', note='', subtype='gift_given'))
@@ -770,5 +795,5 @@ class TestFlagsSteerTheDashboard(CapBase):
 class TestCapitalEventDocs(CapBase):
     def test_form_offers_every_documented_field(self):
         self.assertEqual(list(CapitalEventForm(user=self.user).fields),
-                         ['date', 'amount', 'currency', 'account', 'subtype', 'category', 'linked_loan', 'note',
+                         ['date', 'amount', 'currency', 'account', 'subtype', 'category', 'linked_loan', 'prepay_effect', 'note',
                           'exclude_from_averages', 'exclude_from_budget', 'include_in_net_worth'])

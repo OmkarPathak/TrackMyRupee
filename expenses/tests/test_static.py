@@ -281,3 +281,103 @@ class StaticPageTest(TestCase):
 
 
  
+
+
+class AlternativeSnippetTests(TestCase):
+    """The titles of the comparison pages use the words people type, and fit a search result."""
+
+    def title(self, name):
+        import re
+        html = self.client.get(reverse(name)).content.decode()
+        return re.search(r'<title>(.*?)</title>', html, re.S).group(1).strip()
+
+    def test_titles_use_the_searched_phrase_and_fit(self):
+        for name, phrase in (('axio-alternative', 'Axio Alternative'), ('walnut-alternative-no-sms', 'Walnut App Alternative'),
+                             ('indmoney-alternative-privacy', 'INDmoney Alternatives')):
+            with self.subTest(page=name):
+                title = self.title(name)
+                self.assertTrue(title.startswith(phrase), title)
+                self.assertLessEqual(len(title), 62, title)
+
+
+class GuidePageTests(TestCase):
+    NAMES = ('is-axio-safe', 'axio-vs-walnut', 'net-worth-tracker-india', 'family-net-worth-tracker')
+
+    def get(self, name):
+        return self.client.get(reverse(name))
+
+    def test_each_page_renders_with_its_own_title_description_and_one_heading(self):
+        import re
+        seen = set()
+        for name in self.NAMES:
+            with self.subTest(page=name):
+                response = self.get(name)
+                self.assertEqual(response.status_code, 200)
+                html = response.content.decode()
+                title = re.search(r'<title>(.*?)</title>', html, re.S).group(1).strip()
+                self.assertLessEqual(len(title), 66, title)
+                self.assertNotIn(title, seen)
+                seen.add(title)
+                description = re.search(r'<meta name="description" content="([^"]*)"', html).group(1)
+                self.assertTrue(70 <= len(description) <= 170, len(description))
+                self.assertEqual(html.count('<h1'), 1)
+
+    def test_the_questions_are_marked_up_for_search(self):
+        import re
+        for name in self.NAMES:
+            with self.subTest(page=name):
+                block = re.search(r'<script type="application/ld\+json">(\{.*?"FAQPage".*?\})</script>', self.get(name).content.decode(), re.S).group(1)
+                data = json.loads(block)
+                self.assertGreaterEqual(len(data['mainEntity']), 2)
+
+    def test_the_pages_are_in_the_sitemap_and_the_hub_and_llms_txt(self):
+        from finance_tracker.sitemaps import StaticViewSitemap
+        items = StaticViewSitemap().items()
+        llms = self.client.get('/llms.txt').content.decode()
+        for name in self.NAMES:
+            with self.subTest(page=name):
+                self.assertIn(name, items)
+                self.assertIn(reverse(name), llms)
+        hub = self.client.get(reverse('alternatives')).content.decode()
+        self.assertIn(reverse('is-axio-safe'), hub)
+        self.assertIn(reverse('axio-vs-walnut'), hub)
+
+    def test_every_internal_link_on_the_pages_resolves(self):
+        import re
+        for name in self.NAMES:
+            html = self.get(name).content.decode()
+            for href in set(re.findall(r'href="(/[^"#?]*)', html)):
+                if href.startswith(('/static/', '/media/', '//')):
+                    continue
+                self.assertNotEqual(self.client.get(href).status_code, 404, (name, href))
+
+    def test_a_signed_in_person_is_sent_home(self):
+        from django.contrib.auth.models import User
+        self.client.force_login(User.objects.create_user('someone', password='x'))
+        self.assertEqual(self.get('net-worth-tracker-india').status_code, 302)
+
+    def test_the_net_worth_pages_point_to_the_guide_post_when_it_exists(self):
+        from blog.models import BlogPost
+        post = BlogPost.objects.create(title='How to Track Net Worth', slug='how-to-track-your-net-worth-in-india-test', summary='s', content='c')
+        self.assertIn(reverse('blog_detail', args=[post.slug]), self.get('net-worth-tracker-india').content.decode())
+
+
+class CanonicalAddressTests(TestCase):
+    def canonical(self, path, **extra):
+        import re
+        html = self.client.get(path, **extra).content.decode()
+        found = re.findall(r'<link rel="canonical" href="([^"]*)"', html)
+        self.assertEqual(len(found), 1, (path, found))
+        return found[0]
+
+    def test_a_page_has_one_canonical_on_the_site_host_over_https(self):
+        for path in ('/alternatives/', '/alternatives/axio-alternative/', '/blog/', '/pricing/', '/net-worth-tracker-india/'):
+            with self.subTest(path=path):
+                self.assertEqual(self.canonical(path), f'https://trackmyrupee.com{path}')
+
+    def test_another_way_in_does_not_change_it(self):
+        self.assertEqual(self.canonical('/alternatives/?utm_source=x', HTTP_HOST='testserver'),
+                         'https://trackmyrupee.com/alternatives/')
+
+    def test_robots_points_to_the_one_sitemap(self):
+        self.assertIn('Sitemap: https://trackmyrupee.com/sitemap.xml', self.client.get('/robots.txt').content.decode())

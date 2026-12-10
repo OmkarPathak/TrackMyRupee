@@ -4,7 +4,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from django.conf import settings
 from django.core.cache import cache
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.utils import timezone
 from django.utils.cache import patch_vary_headers
 
@@ -12,8 +12,11 @@ from ..models import (
     CapitalEvent,
     Expense,
     Income,
+    Loan,
+    LoanDisbursement,
     LoanInterestRate,
     LoanRepayment,
+    LoanTopUp,
     RecurringTransaction,
     Transfer,
     UserProfile,
@@ -55,6 +58,10 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None):
         return
     today = timezone.localdate()
 
+    # Pre-EMI interest of loans paid out in stages: every bill whose day has come (one cheap query for everyone else)
+    from ..pre_emi import PreEmiService
+    PreEmiService.post_due_for_user(user, today)
+
     # Skip if already processed today for this user (prevents redundant writes on every page load)
     # Bypass cooldown when running unit tests ('test' in sys.argv), when force=True, or when user has due items (next_due_date <= today)
     import sys
@@ -72,7 +79,7 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None):
     profile = user.profile
     recurring_txs = (
         RecurringTransaction.objects.filter(user=user, is_active=True)
-        .select_related('account', 'from_account', 'to_account', 'loan')
+        .select_related('account', 'from_account', 'to_account', 'loan', 'payout_for')
         .prefetch_related('fund_splits__holding')
         .order_by('created_at', 'id')
     )
@@ -84,7 +91,9 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None):
         recurring_txs = recurring_txs[:limit]
 
     loan_principal_paid_map = {}
+    loan_balance_changes = {}       # {loan id: [(date, change to the principal)]}: prepayments (-) and top-ups (+)
     latest_rate_map = {}
+    staged_payouts = {}             # {loan id: [(date, amount)]} of a loan paid out in stages: interest is only on what has been paid out
     
     try:
         base_currency = user.profile.currency
@@ -102,24 +111,37 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None):
             row['loan_id']: Decimal(str(row['total_principal'] or 0))
             for row in repayment_totals
         }
-        # Add capital event prepayments so recurring EMI scheduling sees the correct balance
-        capital_prepayment_totals = (
-            CapitalEvent.objects
-            .filter(linked_loan_id__in=loan_ids, subtype__in=['loan_down_payment', 'loan_prepayment'])
-            .values('linked_loan_id')
-            .annotate(total_prepaid=Sum('amount'))
-        )
-        for row in capital_prepayment_totals:
-            lid = row['linked_loan_id']
-            loan_principal_paid_map[lid] = (
-                loan_principal_paid_map.get(lid, Decimal('0.00'))
-                + Decimal(str(row['total_prepaid'] or 0))
-            )
+        # Prepayments (and down payments) lower the balance and top-ups raise it, each from its own date: an
+        # instalment being caught up for an earlier month must not see a later prepayment or top-up.
+        for row in (CapitalEvent.objects
+                    .filter(linked_loan_id__in=loan_ids, subtype__in=['loan_down_payment', 'loan_prepayment'])
+                    .values('linked_loan_id', 'date', 'amount')):
+            loan_balance_changes.setdefault(row['linked_loan_id'], []).append((row['date'], -Decimal(str(row['amount'] or 0))))
+        for row in LoanTopUp.objects.filter(loan_id__in=loan_ids).values('loan_id', 'date', 'amount'):
+            loan_balance_changes.setdefault(row['loan_id'], []).append((row['date'], Decimal(str(row['amount'] or 0))))
+
+        # A loan paid out in stages owes interest only on the money paid out by each posting date (not the sanctioned amount)
+        for row in (LoanDisbursement.objects
+                    .filter(loan_id__in=loan_ids, loan__pre_emi_enabled=True, is_deleted=False, topup__isnull=True)
+                    .values('loan_id', 'date', 'amount')):
+            staged_payouts.setdefault(row['loan_id'], []).append((row['date'], Decimal(str(row['amount'] or 0))))
 
         # Every rate of each loan: the one in force on each posting date is picked below
         rates = LoanInterestRate.objects.filter(loan_id__in=loan_ids).order_by('loan_id', 'effective_date', 'id')
+        pending_loans = set()
         for r in rates:
             latest_rate_map.setdefault(r.loan_id, []).append((r.effective_date, r.interest_rate))
+            if not r.applied and r.effective_date <= today:
+                pending_loans.add(r.loan_id)
+        if pending_loans:
+            # Rate changes dated ahead whose day has come: they move the loan's end or its EMI, as chosen
+            for loan in Loan.objects.filter(pk__in=pending_loans):
+                LoanService.apply_pending_rate_changes(loan, today)
+            fresh = dict(RecurringTransaction.objects.filter(pk__in=[rt.pk for rt in recurring_txs if rt.loan_id in pending_loans])
+                         .values_list('pk', 'amount'))
+            for rt in recurring_txs:
+                if rt.pk in fresh:
+                    rt.amount = fresh[rt.pk]
 
     MAX_CATCHUP_PER_RUN = max_catchup if max_catchup is not None else 100
     backlog_remaining = False
@@ -131,7 +153,8 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None):
                 (rt.account and not rt.account.is_active) or
                 (rt.from_account and not rt.from_account.is_active) or
                 (rt.to_account and not rt.to_account.is_active) or
-                (rt.physical_asset and not rt.physical_asset.is_active)
+                (rt.physical_asset and not rt.physical_asset.is_active) or
+                (rt.payout_for and not rt.payout_for.is_active)
             ):
                 rt.is_active = False
                 rt.save(update_fields=['is_active'])
@@ -152,6 +175,18 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None):
 
             if current_date > today:
                 continue
+
+            # Something is due. Two page loads can run this at once: take the row, and go on from what the other left
+            locked = RecurringTransaction.objects.select_for_update().filter(pk=rt.pk).values('last_processed_date', 'is_active').first()
+            if not locked or not locked['is_active']:
+                continue
+            if locked['last_processed_date'] != rt.last_processed_date:
+                rt.last_processed_date = locked['last_processed_date']
+                current_date = (rt.get_next_date(rt.last_processed_date, rt.frequency, rt.start_date,
+                                                 rt.is_last_day_of_month, rt.is_last_working_day)
+                                if rt.last_processed_date else rt.first_due_date())
+                if current_date > today:
+                    continue
 
             exchange_rate = Decimal('1.0')
             if rt.currency != base_currency:
@@ -230,8 +265,11 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None):
                         break
 
                     principal_paid = loan_principal_paid_map.get(rt.loan_id, Decimal('0.00'))
+                    changes_by_now = sum((change for when, change in loan_balance_changes.get(rt.loan_id, ()) if when <= current_date),
+                                         Decimal('0.00'))
                     remaining_principal = (
                         Decimal(str(rt.loan.initial_principal))
+                        + changes_by_now
                         - principal_paid
                         - Decimal(str(getattr(rt.loan, 'opening_paid_principal', 0) or 0))
                     ).quantize(Decimal('0.01'))
@@ -244,7 +282,12 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None):
                     # not apply today's rate to old months, nor a future rate to today).
                     annual_rate = LoanService.rate_on(latest_rate_map.get(rt.loan_id, []), current_date)
 
-                    interest_payment = LoanService.period_interest(remaining_principal, annual_rate, rt.frequency)
+                    interest_base = remaining_principal
+                    payouts = staged_payouts.get(rt.loan_id)
+                    if payouts:
+                        paid_out = sum((amount for when, amount in payouts if when <= current_date), Decimal('0.00'))
+                        interest_base = max(Decimal('0.00'), remaining_principal - max(Decimal('0.00'), Decimal(str(rt.loan.initial_principal)) - paid_out))
+                    interest_payment = LoanService.period_interest(interest_base, annual_rate, rt.frequency)
 
                     repayment_amount = Decimal(str(rt.amount)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
                     principal_payment = (repayment_amount - interest_payment).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
@@ -258,10 +301,12 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None):
                         principal_payment = remaining_principal.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
                         repayment_amount = (principal_payment + interest_payment).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
 
+                    # (a pre-EMI interest entry on the same day, from the same account, is not this EMI)
                     exists = LoanRepayment.objects.filter(
                         loan=rt.loan,
                         date=current_date,
                         from_account=rt.account,
+                        pre_emi_period_end__isnull=True,
                     ).exists()
                     if not exists:
                         try:
@@ -275,6 +320,8 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None):
                             )
                             loan_principal_paid_map[rt.loan_id] = principal_paid + principal_payment
                             posted_successfully = True
+                            if remaining_principal - principal_payment <= 0:
+                                rt.is_active = False      # (that was the last of it: the schedule stops with the loan)
                         except Exception as exc:
                             logger.error("Recurring loan repayment posting failed for rt %s on %s", rt.id, current_date, exc_info=exc)
                             break
@@ -284,7 +331,8 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None):
                 elif rt.transaction_type == 'CAPITAL':
                     subtype = rt.capital_subtype or 'other'
                     exists = CapitalEvent.objects.filter(
-                        user=user, date=current_date, amount=rt.amount, currency=rt.currency, subtype=subtype
+                        Q(note=description, account=rt.account) | ~Q(note__endswith='(Recurring)'),
+                        user=user, date=current_date, amount=rt.amount, currency=rt.currency, subtype=subtype,
                     ).exists()
                     if not exists:
                         try:
@@ -310,7 +358,15 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None):
                     # The source is free text on a schedule; keep the matching type, else "Other"
                     # (it used to fall back to the model default, "Salary", for everything).
                     source_type = source if source in dict(Income.SOURCE_TYPE_CHOICES) else 'Other'
-                    exists = Income.objects.filter(user=user, date=current_date, amount=rt.amount, currency=rt.currency, source=source).exists()
+                    # The same entry again (a run that was cut short, or typed in by hand): the account and the description are
+                    # part of it, so two deposits paying the same interest on the same day are two entries.
+                    # An entry the person made by hand (or a setup did) for the same payment counts as the one this schedule would
+                    # post; the entries a run itself posted end in "(Recurring)", and only this schedule's own, into this account,
+                    # count: two schedules paying the same amount on the same day are two entries.
+                    exists = Income.objects.filter(
+                        Q(description=description, account=rt.account) | ~Q(description__endswith='(Recurring)'),
+                        user=user, date=current_date, amount=rt.amount, currency=rt.currency, source=source,
+                    ).exists()
                     if not exists:
                         try:
                             Income(

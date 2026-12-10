@@ -1,6 +1,7 @@
 import uuid
 
 from django.shortcuts import get_object_or_404, redirect
+from django.utils import timezone
 from django.urls import reverse
 
 
@@ -82,7 +83,7 @@ def apply_date_filters(queryset, request, date_field='date'):
     """
     Applies time_period, start_date, or end_date filtering to a queryset.
     Delegates to the unified resolve_period resolver.
-    time_period can be: 'this_month', 'last_month', 'last_3_months', 'this_year', 'all', 'custom'
+    time_period can be: 'today', 'this_month', 'last_month', 'last_3_months', 'this_year', 'all', 'custom'
     """
     from ..periods import resolve_period
 
@@ -112,9 +113,8 @@ def parse_month_year(request, today=None):
     Clamps month to 1..12 and year to sensible bounds (2000..today.year + 5).
     Falls back to current month and year if values are missing or invalid.
     """
-    from datetime import date
     if today is None:
-        today = date.today()
+        today = timezone.localdate()
 
     month_val = request.GET.get('month')
     year_val = request.GET.get('year')

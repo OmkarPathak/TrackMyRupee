@@ -8,6 +8,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Case, Count, DecimalField, F, Sum, Value, When
 from django.db.models.functions import TruncMonth
+from django.http import Http404
 from django.urls import reverse_lazy
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -18,6 +19,7 @@ from expenses.views.utils import get_safe_redirect_url
 from ..forms import IncomeForm
 from ..models import INCOME_GROUP_TYPES, Income, RecurringTransaction
 from ..posthog_utils import ph_capture
+from ..savings import LINKED_REFUND
 from ..services_recurring import RecurringService
 from .mixins import (
     HtmxPartialTemplateMixin,
@@ -36,7 +38,7 @@ class IncomeListView(HtmxPartialTemplateMixin, LoginRequiredMixin, RecurringTran
     paginate_by = 20
 
     def get_queryset(self):
-        base_qs = Income.objects.filter(user=self.request.user).select_related('account')
+        base_qs = Income.objects.filter(user=self.request.user).select_related('account', 'refund_for_capital_event', 'refund_for_expense')
         queryset, self.applied_state = apply_filter_config(base_qs, self.request, INCOME_FILTERS)
         return queryset
 
@@ -66,12 +68,14 @@ class IncomeListView(HtmxPartialTemplateMixin, LoginRequiredMixin, RecurringTran
         passive_types = INCOME_GROUP_TYPES['PASSIVE']
         one_off_types = INCOME_GROUP_TYPES['ONE_OFF']
 
+        # (money that pays back an expense or a capital event is not income: it is left out of these totals, as on the
+        # dashboard and the all-transactions page)
         stats = filtered_queryset.aggregate(
             count=Count('id'),
-            total=Sum('base_amount'),
-            earned=Sum(Case(When(source_type__in=earned_types, then=F('base_amount')), default=Value(Decimal('0.00')), output_field=DecimalField())),
-            passive=Sum(Case(When(source_type__in=passive_types, then=F('base_amount')), default=Value(Decimal('0.00')), output_field=DecimalField())),
-            one_off=Sum(Case(When(source_type__in=one_off_types, then=F('base_amount')), default=Value(Decimal('0.00')), output_field=DecimalField())),
+            total=Sum('base_amount', filter=~LINKED_REFUND),
+            earned=Sum(Case(When(source_type__in=earned_types, then=F('base_amount')), default=Value(Decimal('0.00')), output_field=DecimalField()), filter=~LINKED_REFUND),
+            passive=Sum(Case(When(source_type__in=passive_types, then=F('base_amount')), default=Value(Decimal('0.00')), output_field=DecimalField()), filter=~LINKED_REFUND),
+            one_off=Sum(Case(When(source_type__in=one_off_types, then=F('base_amount')), default=Value(Decimal('0.00')), output_field=DecimalField()), filter=~LINKED_REFUND),
         )
         context['filtered_count'] = stats['count']
         context['filtered_amount'] = stats['total'] or Decimal('0.00')
@@ -256,6 +260,55 @@ class IncomeCreateView(LoginRequiredMixin, CreateView):
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs(); kwargs['user'] = self.request.user
         return kwargs
+
+    def get_initial(self):
+        """The "Add refund" action on a capital event links here with ?refund_for=<event>: open the form as a refund
+        for that event, in its currency and account. Anything that is not the user's own event is ignored."""
+        initial = super().get_initial()
+        raw = self.request.GET.get('refund_for')
+        if raw:
+            from ..models import CapitalEvent
+            from .utils import get_object_by_uuid_or_pk
+            try:
+                event = get_object_by_uuid_or_pk(CapitalEvent, raw, user=self.request.user)
+            except (Http404, ValueError, ValidationError):
+                event = None
+            if event is not None and not event.is_deleted:
+                initial.update({'source_type': 'Refund / Reimbursement', 'refund_for_capital_event': event.pk,
+                                'currency': event.currency, 'account': event.account_id})
+                if event.note:
+                    initial['description'] = event.note[:200]
+        # "Add the interest you earned" on a deposit that has matured links with ?account=<account>&source_type=...
+        raw_account = self.request.GET.get('account')
+        if raw_account and 'refund_for_capital_event' not in initial:
+            from ..models import Account, Income
+            from .utils import get_object_by_uuid_or_pk
+            try:
+                account = get_object_by_uuid_or_pk(Account, raw_account, user=self.request.user)
+            except (Http404, ValueError, ValidationError):
+                account = None
+            if account is not None:
+                initial.update({'account': account.pk, 'currency': account.currency})
+            wanted = self.request.GET.get('source_type')
+            if wanted in dict(Income.SOURCE_TYPE_CHOICES):
+                initial['source_type'] = wanted
+            if account is not None and wanted == 'Investment Returns':
+                initial['description'] = str(_('Interest earned on %(account)s') % {'account': account.name})[:200]
+        # ...and "Add refund" on an expense links with ?refund_for_expense=<expense>
+        raw_expense = self.request.GET.get('refund_for_expense')
+        if raw_expense and 'refund_for_capital_event' not in initial:
+            from ..models import Expense
+            from .utils import get_object_by_uuid_or_pk
+            try:
+                expense = get_object_by_uuid_or_pk(Expense, raw_expense, user=self.request.user)
+            except (Http404, ValueError, ValidationError):
+                expense = None
+            if expense is not None and not expense.is_deleted:
+                initial.update({'source_type': 'Refund / Reimbursement', 'refund_for_expense': expense.pk,
+                                'currency': expense.currency, 'account': expense.account_id})
+                if expense.description:
+                    initial['description'] = expense.description[:200]
+        return initial
 
     def form_valid(self, form):
         form.instance.user = self.request.user

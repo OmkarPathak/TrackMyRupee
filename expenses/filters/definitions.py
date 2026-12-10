@@ -153,6 +153,22 @@ def get_user_account_types(user=None, q: Optional[str] = None) -> List[Dict[str,
     return [{'value': code, 'label': label} for code, label in types]
 
 
+def get_user_investment_types(user=None, q: Optional[str] = None) -> List[Dict[str, str]]:
+    """The kinds of investment the person holds (mutual funds, FDs, RDs, PPF...): the account types the Investments page lists."""
+    from ..account_types import ACCOUNT_TYPES, investment_codes
+    if not user or not user.is_authenticated:
+        return []
+    from ..models import Account
+    labels = {code: str(label) for _group, choices in ACCOUNT_TYPES for code, label in choices}
+    held = set(Account.objects.filter(user=user, is_active=True, account_type__in=investment_codes())
+               .values_list('account_type', flat=True).distinct())
+    types = sorted(((code, labels.get(code, code)) for code in held), key=lambda t: t[1].lower())
+    if q and q.strip():
+        query = q.strip().lower()
+        types = [t for t in types if query in t[1].lower()]
+    return [{'value': code, 'label': label} for code, label in types]
+
+
 def get_user_recurring_categories(user=None, q: Optional[str] = None) -> List[Dict[str, str]]:
     if not user or not user.is_authenticated:
         return []
@@ -255,6 +271,23 @@ def filter_recurring_status(queryset: QuerySet, values: List[str]) -> QuerySet:
     elif val == 'cancelled':
         return queryset.filter(is_active=False)
     return queryset
+
+
+def filter_recurring_types(queryset: QuerySet, values: List[str]) -> QuerySet:
+    """The type filter of the schedules: transfers are told apart by the accounts they move money between."""
+    from ..transfer_kinds import investing
+    if not values:
+        return queryset
+    kinds = set(values)
+    plain = [v for v in values if v not in ('INVESTMENT', 'ACCOUNT_TRANSFER')]
+    match = Q(transaction_type__in=plain)
+    if 'TRANSFER' not in kinds:
+        transfers = Q(transaction_type='TRANSFER')
+        if 'INVESTMENT' in kinds:
+            match |= transfers & investing()
+        if 'ACCOUNT_TRANSFER' in kinds:
+            match |= transfers & ~investing()
+    return queryset.filter(match)
 
 
 def filter_recurring_accounts(queryset: QuerySet, values: List[str]) -> QuerySet:
@@ -406,9 +439,12 @@ ALL_TRANSACTIONS_FILTERS = FilterSetConfig(
             options=[
                 {"value": "EXPENSE", "label": "Expenses"},
                 {"value": "INCOME", "label": "Income"},
-                {"value": "TRANSFER", "label": "Transfers"},
+                {"value": "INVESTMENT", "label": "Investments"},
+                {"value": "ACCOUNT_TRANSFER", "label": "Account transfers"},
+                {"value": "TRANSFER", "label": "All transfers"},
                 {"value": "LOAN", "label": "Loan Repayments"},
-                {"value": "CAPITAL_EVENT", "label": "Capital Events"},
+                {"value": "LOAN_RECEIVED", "label": "Loan received"},
+                {"value": "CAPITAL_EVENT", "label": "Big purchases"},
             ],
         ),
         FilterDef(
@@ -504,6 +540,28 @@ ACCOUNT_LIST_FILTERS = FilterSetConfig(
 )
 
 
+INVESTMENT_FILTERS = FilterSetConfig(
+    page_key="investments",
+    filters=[
+        FilterDef(
+            key="type",
+            label="Investment type",
+            type="multi_select",
+            source="dynamic",
+            options_fn=get_user_investment_types,
+            field_name="account_type",
+            lookup_expr="in",
+            searchable=False,
+        ),
+    ],
+    sort_options=[],
+    default_sort="",
+    supports_time_period=False,
+    supports_search=False,
+    supports_sort=False,
+)
+
+
 ACCOUNT_DETAIL_FILTERS = FilterSetConfig(
     page_key="account_detail",
     filters=[
@@ -515,10 +573,12 @@ ACCOUNT_DETAIL_FILTERS = FilterSetConfig(
             options=[
                 {"value": "EXPENSE", "label": "Expenses"},
                 {"value": "INCOME", "label": "Income"},
-                {"value": "TRANSFER", "label": "Transfers"},
+                {"value": "INVESTMENT", "label": "Investments"},
+                {"value": "ACCOUNT_TRANSFER", "label": "Account transfers"},
+                {"value": "TRANSFER", "label": "All transfers"},
                 {"value": "SAVINGS", "label": "Savings"},
                 {"value": "LOAN", "label": "Loan Repayments"},
-                {"value": "CAPITAL", "label": "Capital Events"},
+                {"value": "CAPITAL", "label": "Big purchases"},
             ],
         ),
         FilterDef(
@@ -574,6 +634,7 @@ RECURRING_FILTERS = FilterSetConfig(
                 {"value": "WEEKLY", "label": "Weekly"},
                 {"value": "BIWEEKLY", "label": "Bi-weekly"},
                 {"value": "MONTHLY", "label": "Monthly"},
+                {"value": "BIMONTHLY", "label": "Bi-monthly"},
                 {"value": "QUARTERLY", "label": "Quarterly"},
                 {"value": "SEMIANNUALLY", "label": "Semi-annually"},
                 {"value": "YEARLY", "label": "Yearly"},
@@ -607,14 +668,15 @@ RECURRING_FILTERS = FilterSetConfig(
             source="static",
             options=[
                 {"value": "EXPENSE", "label": "Expense"},
-                {"value": "TRANSFER", "label": "Transfer"},
+                {"value": "INVESTMENT", "label": "Investment"},
+                {"value": "ACCOUNT_TRANSFER", "label": "Account transfer"},
+                {"value": "TRANSFER", "label": "All transfers"},
                 {"value": "INCOME", "label": "Income"},
                 {"value": "LOAN", "label": "Loan"},
-                {"value": "CAPITAL", "label": "Capital Event"},
+                {"value": "CAPITAL", "label": "Big purchase"},
                 {"value": "INSURANCE_PREMIUM", "label": "Insurance Premium"},
             ],
-            field_name="transaction_type",
-            lookup_expr="in",
+            custom_filter_fn=filter_recurring_types,
         ),
     ],
     sort_options=[
@@ -689,7 +751,7 @@ CAPITAL_EVENT_FILTERS = FilterSetConfig(
     default_time_range="this_month",
     supports_time_period=True,
     supports_search=True,
-    search_placeholder="Search capital events...",
+    search_placeholder="Search big purchases...",
     search_field="note",
 )
 
@@ -810,7 +872,7 @@ ANALYTICS_FILTERS = FilterSetConfig(
         ),
         FilterDef(
             key="capital_events",
-            label="Capital events",
+            label="Big purchases",
             type="single_select",
             source="static",
             options=[{"value": "include", "label": "Include in spending"}],

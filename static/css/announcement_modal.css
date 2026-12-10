@@ -1,0 +1,106 @@
+/* The "what's new" announcement pop-up. A picture on a soft green wash, a small "New" pill, a headline in the app's own heading
+   style (DM Sans, bold, like the page titles), short readable text and one clear button. On a phone it slides up as a sheet. Colours are
+   theme variables or the app's own green, so both themes match the rest of the app. */
+.announce-modal .modal-dialog { max-width: 540px; }
+.announce-modal.fade .modal-dialog { transform: translateY(18px) scale(0.98); transition: transform 0.38s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.announce-modal.show .modal-dialog { transform: none; }
+body:has(.announce-modal.show) .modal-backdrop { backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+
+.announce-card {
+    position: relative; display: flex; flex-direction: column; overflow: hidden;
+    max-height: calc(100vh - 2rem);
+    background-color: var(--color-surface, var(--bs-card-bg, var(--bs-body-bg)));
+    color: var(--bs-body-color);
+    border: 1px solid var(--bs-border-color) !important; border-radius: 1.5rem;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18);
+}
+[data-bs-theme="dark"] .announce-card { border-color: rgba(255, 255, 255, 0.08) !important; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6); }
+
+.announce-close {
+    position: absolute; top: 0.9rem; right: 0.9rem; z-index: 3; width: 36px; height: 36px;
+    display: grid; place-items: center; border: 0; border-radius: 50%; cursor: pointer;
+    background: rgba(var(--bs-body-color-rgb), 0.08); color: var(--bs-body-color);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    transition: background-color 0.15s ease;
+}
+.announce-close:hover { background: rgba(var(--bs-body-color-rgb), 0.15); }
+.announce-close:focus-visible { outline: 2px solid var(--color-secondary, #0F7657); outline-offset: 2px; }
+
+.announce-scroll { flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; }
+.announce-hero { background: rgba(var(--bs-primary-rgb), 0.08); padding: 3rem 1.5rem 1.5rem; }
+.announce-hero img {
+    display: block; width: 100%; height: auto; max-height: 270px; object-fit: contain;
+    border-radius: 1rem; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.10);
+}
+[data-bs-theme="dark"] .announce-hero img { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); filter: brightness(0.9); }   /* a bright picture is a little softer on a dark card */
+.announce-hero-plain { display: grid; place-items: center; padding: 3.25rem 1.5rem 1.75rem; font-size: 3rem; color: var(--color-secondary, #0F7657); }
+[data-bs-theme="dark"] .announce-hero-plain { color: #4cc9a0; }
+
+.announce-body { padding: 1.4rem 1.75rem 0.5rem; }
+.announce-pill {
+    display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.28rem 0.7rem; border-radius: 999px;
+    font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+    background: rgba(var(--bs-primary-rgb), 0.12); color: var(--color-secondary, #0F7657);
+}
+[data-bs-theme="dark"] .announce-pill { color: #4cc9a0; }
+.announce-title {
+    font-family: inherit; font-weight: 700; font-size: clamp(1.55rem, 5.2vw, 1.9rem);
+    line-height: 1.18; letter-spacing: -0.02em; margin: 0.65rem 0 0.85rem; color: var(--bs-body-color);
+}
+
+.announce-text { font-size: 0.97rem; line-height: 1.6; color: var(--bs-body-color); }
+.announce-text > :last-child { margin-bottom: 0; }
+.announce-text p { margin: 0 0 0.85rem; }
+.announce-text > p:first-child { font-size: 1.04rem; color: var(--bs-secondary-color); }
+.announce-text strong { font-weight: 650; }
+.announce-text a { color: var(--color-secondary, #0F7657); font-weight: 600; text-decoration: none; }
+[data-bs-theme="dark"] .announce-text a { color: #4cc9a0; }
+.announce-text a:hover { text-decoration: underline; }
+.announce-text h1, .announce-text h2, .announce-text h3, .announce-text h4 { font-size: 1.02rem; font-weight: 650; margin: 1.1rem 0 0.35rem; }
+.announce-text ul, .announce-text ol { list-style: none; padding: 0; margin: 0 0 0.85rem; }
+.announce-text li { position: relative; padding-left: 1.25rem; margin-bottom: 0.4rem; }
+.announce-text ul li::before { content: ''; position: absolute; left: 0.15rem; top: 0.62em; width: 0.42rem; height: 0.42rem; border-radius: 50%; background: var(--color-secondary, #0F7657); }
+[data-bs-theme="dark"] .announce-text ul li::before { background: #4cc9a0; }
+.announce-text ol { counter-reset: announce; }
+.announce-text ol li { counter-increment: announce; }
+.announce-text ol li::before { content: counter(announce) '.'; position: absolute; left: 0; font-weight: 650; color: var(--color-secondary, #0F7657); }
+.announce-text code { font-size: 0.88em; padding: 0.1em 0.4em; border-radius: 0.4rem; background: var(--bs-tertiary-bg); }
+.announce-text img { max-width: 100%; border-radius: 0.75rem; }
+
+.announce-actions { flex: 0 0 auto; display: flex; flex-direction: column; gap: 0.35rem; padding: 1rem 1.75rem 1.25rem; }
+.announce-cta {
+    display: flex; align-items: center; justify-content: center; gap: 0.5rem; height: 3rem; border-radius: 0.9rem;
+    background: var(--color-secondary, #0F7657); color: #ffffff !important; font-weight: 600; text-decoration: none;
+    transition: background-color 0.15s ease, transform 0.15s ease;
+}
+.announce-cta:hover { background: var(--color-secondary-dark, #0A5C42); transform: translateY(-1px); }
+.announce-cta:focus-visible { outline: 2px solid var(--color-secondary, #0F7657); outline-offset: 3px; }
+.announce-cta i { transition: transform 0.2s ease; }
+.announce-cta:hover i { transform: translateX(4px); }
+.announce-later { border: 0; background: transparent; padding: 0.55rem; border-radius: 0.6rem; font-size: 0.9rem; color: var(--bs-secondary-color); }
+.announce-later:hover { color: var(--bs-body-color); }
+.announce-later:focus-visible { outline: 2px solid var(--color-secondary, #0F7657); outline-offset: 2px; }
+.announce-actions > .announce-later:only-child { padding: 0.8rem; font-weight: 600; color: var(--bs-body-color); }
+
+/* A small flourish when it opens: the picture rises and the sparkle twinkles. */
+@keyframes announce-rise { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes announce-twinkle { 0%, 100% { transform: scale(1) rotate(0); } 40% { transform: scale(1.35) rotate(12deg); } 70% { transform: scale(0.9) rotate(-8deg); } }
+.announce-modal.show .announce-hero img { animation: announce-rise 0.6s 0.12s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.announce-modal.show .announce-pill i { display: inline-block; animation: announce-twinkle 1.6s 0.5s ease-in-out 2; }
+@media (prefers-reduced-motion: reduce) {
+    .announce-modal.fade .modal-dialog { transition: none; transform: none; }
+    .announce-modal.show .announce-hero img, .announce-modal.show .announce-pill i { animation: none; }
+    .announce-cta, .announce-cta i { transition: none; }
+}
+
+/* On a phone it is a sheet that slides up from the bottom, with a grab handle, and the button stays in view. */
+@media (max-width: 575.98px) {
+    .announce-modal .modal-dialog { margin: 0; max-width: none; min-height: 100%; align-items: flex-end; }
+    .announce-modal.fade .modal-dialog { transform: translateY(100%); transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
+    .announce-modal.show .modal-dialog { transform: none; }
+    .announce-card { width: 100%; max-height: 92vh; border-radius: 1.5rem 1.5rem 0 0; border-bottom: 0 !important; }
+    .announce-card::before { content: ''; position: absolute; top: 8px; left: 50%; z-index: 3; width: 40px; height: 4px; border-radius: 2px; background: var(--bs-border-color); transform: translateX(-50%); }
+    .announce-hero { padding: 2.5rem 1.1rem 1.1rem; }
+    .announce-body { padding: 1.25rem 1.25rem 0.25rem; }
+    .announce-actions { padding: 0.9rem 1.25rem calc(1rem + env(safe-area-inset-bottom)); }
+}

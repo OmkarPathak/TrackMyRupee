@@ -92,6 +92,13 @@
                     </div>
                 </div>
 
+                {% if prefill_note %}
+                <div class="alert alert-info d-flex gap-2 small" id="prefill-note" role="note">
+                    <i class="bi bi-arrow-repeat mt-1" aria-hidden="true"></i>
+                    <span>{% blocktrans with kind=prefill_note.kind currency=prefill_note.currency amount=prefill_note.amount|floatformat:2 date=prefill_note.date|date:"j M Y" label=prefill_note.label first=prefill_note.first_repeat|date:"j M Y" %}Based on your {{ kind }} of {{ currency }}{{ amount }} on {{ date }} ({{ label }}). The first repeat is set to {{ first }}, so this one isn't counted twice.{% endblocktrans %}</span>
+                </div>
+                {% endif %}
+
                 <form method="post" class="needs-validation" id="subscriptionForm" action="{% if next_url %}?next={{ next_url|urlencode }}{% endif %}" novalidate>
                     {% csrf_token %}
                     
@@ -109,7 +116,7 @@
                             <div class="col-12 col-md-6">
                                 <label class="form-label fw-bold" for="{{ form.transaction_type.id_for_label }}">{% trans "Transaction Type" %}</label>
                                 {{ form.transaction_type }}
-                                <div class="form-text">{% trans "Choose expense, income, transfer, loan repayment, or capital event." %}</div>
+                                <div class="form-text">{% trans "Choose expense, income, transfer, loan repayment, or big purchase." %}</div>
                                 {% if form.transaction_type.errors %}
                                     <div class="text-danger small">{{ form.transaction_type.errors|first }}</div>
                                 {% endif %}
@@ -142,31 +149,7 @@
 
                             <div class="col-12" id="paymentMethodGroup">
                                 <label class="form-label fw-bold" for="{{ form.payment_method.id_for_label }}">{% trans "Payment Source Method" %}</label>
-                                <div class="d-none">
-                                    {{ form.payment_method }}
-                                </div>
-                                <div class="payment-method-selector horizontal" data-target-id="{{ form.payment_method.id_for_label }}">
-                                    <div class="payment-method-item" data-value="Cash">
-                                        <div class="icon-wrapper"><i class="bi bi-cash-stack"></i></div>
-                                        <div class="label">{% trans "Cash" %}</div>
-                                    </div>
-                                    <div class="payment-method-item" data-value="Credit Card">
-                                        <div class="icon-wrapper"><i class="bi bi-credit-card"></i></div>
-                                        <div class="label">{% trans "Credit Card" %}</div>
-                                    </div>
-                                    <div class="payment-method-item" data-value="Debit Card">
-                                        <div class="icon-wrapper"><i class="bi bi-card-checklist"></i></div>
-                                        <div class="label">{% trans "Debit Card" %}</div>
-                                    </div>
-                                    <div class="payment-method-item" data-value="UPI">
-                                        <div class="icon-wrapper"><i class="bi bi-qr-code-scan"></i></div>
-                                        <div class="label">{% trans "UPI" %}</div>
-                                    </div>
-                                    <div class="payment-method-item" data-value="NetBanking">
-                                        <div class="icon-wrapper"><i class="bi bi-bank"></i></div>
-                                        <div class="label">{% trans "NetBanking" %}</div>
-                                    </div>
-                                </div>
+                                {{ form.payment_method }}
                                 <div class="form-text mt-1">{% trans "Select the default payment method for auto-posted entries." %}</div>
                                 {% if form.payment_method.errors %}
                                     <div class="text-danger small mt-1">{{ form.payment_method.errors|first }}</div>
@@ -219,16 +202,16 @@
                                     <div class="row g-3">
                                         <div class="col-12 col-md-6">
                                             <div class="p-3 rounded border monthly-rule-card h-100">
-                                                <div class="form-check form-switch m-0 d-flex align-items-start gap-2 ps-0">
-                                                    <div class="flex-grow-1 ms-1">
-                                                        <label class="form-check-label fw-semibold small cursor-pointer d-block" for="{{ form.is_last_day_of_month.id_for_label }}">
+                                                <div class="form-check form-switch m-0 d-flex align-items-start gap-3 ps-0">
+                                                    <div class="flex-grow-1">
+                                                        <label class="form-check-label fw-semibold cursor-pointer mb-1 d-block" for="{{ form.is_last_day_of_month.id_for_label }}">
                                                             {% trans "Last Calendar Day of Month" %}
                                                         </label>
-                                                        <div class="form-text small mt-1">
+                                                        <div class="form-text mt-0">
                                                             {% trans "e.g. Apr 30 → May 31 → Jun 30 → Feb 28/29" %}
                                                         </div>
                                                     </div>
-                                                    <div>
+                                                    <div class="pt-1">
                                                         {{ form.is_last_day_of_month }}
                                                     </div>
                                                 </div>
@@ -236,16 +219,16 @@
                                         </div>
                                         <div class="col-12 col-md-6">
                                             <div class="p-3 rounded border monthly-rule-card h-100">
-                                                <div class="form-check form-switch m-0 d-flex align-items-start gap-2 ps-0">
-                                                    <div class="flex-grow-1 ms-1">
-                                                        <label class="form-check-label fw-semibold small cursor-pointer d-block" for="{{ form.is_last_working_day.id_for_label }}">
+                                                <div class="form-check form-switch m-0 d-flex align-items-start gap-3 ps-0">
+                                                    <div class="flex-grow-1">
+                                                        <label class="form-check-label fw-semibold cursor-pointer mb-1 d-block" for="{{ form.is_last_working_day.id_for_label }}">
                                                             {% trans "Last Working Day of Month" %}
                                                         </label>
-                                                        <div class="form-text small mt-1">
+                                                        <div class="form-text mt-0">
                                                             {% trans "Last weekday (Mon–Fri). Steps back if weekend." %}
                                                         </div>
                                                     </div>
-                                                    <div>
+                                                    <div class="pt-1">
                                                         {{ form.is_last_working_day }}
                                                     </div>
                                                 </div>
@@ -255,8 +238,8 @@
                                 </div>
                             </div>
 
-                            <div class="col-12 mt-3">
-                                <div class="p-3 border rounded card-switch-wrapper mb-2">
+                            <div class="col-12">
+                                <div class="p-3 border rounded card-switch-wrapper mb-3">
                                     <div class="form-check form-switch m-0 d-flex align-items-start gap-3 ps-0">
                                         <div class="flex-grow-1">
                                             <label class="form-check-label fw-semibold cursor-pointer mb-1 d-block" for="{{ form.create_historical_entries.id_for_label }}">
@@ -377,7 +360,7 @@
                                 <div class="card border-warning border-opacity-25 shadow-sm mb-3">
                                     <div class="card-header bg-warning bg-opacity-10 border-warning border-opacity-25 py-3">
                                         <h6 class="fw-bold mb-0 text-warning-emphasis d-flex align-items-center gap-2">
-                                            <i class="bi bi-wallet2 fs-5"></i> {% trans "Capital Event Details" %}
+                                            <i class="bi bi-wallet2 fs-5"></i> {% trans "Big purchase details" %}
                                         </h6>
                                     </div>
                                     <div class="card-body py-3">
@@ -642,41 +625,6 @@
     });
 </script>
 
-<script>
-    // Payment Method Visual Selector Logic
-    document.addEventListener('DOMContentLoaded', function() {
-        const selectors = document.querySelectorAll('.payment-method-selector');
-        
-        selectors.forEach(selector => {
-            const targetId = selector.dataset.targetId;
-            const targetSelect = document.getElementById(targetId);
-            const items = selector.querySelectorAll('.payment-method-item');
-            
-            if (targetSelect) {
-                const currentValue = targetSelect.value;
-                items.forEach(item => {
-                    if (item.dataset.value === currentValue) {
-                        item.classList.add('active');
-                    }
-                });
-            }
-            
-            items.forEach(item => {
-                item.addEventListener('click', function() {
-                    const value = this.dataset.value;
-                    items.forEach(i => i.classList.remove('active'));
-                    this.classList.add('active');
-                    
-                    if (targetSelect) {
-                        targetSelect.value = value;
-                        targetSelect.dispatchEvent(new Event('change'));
-                    }
-                });
-            });
-        });
-    });
-</script>
-
 {{ form.fund_data|json_script:"fund-data" }}
 <script>
     // Buy funds each time: a split of a recurring transfer into an investment account
@@ -709,7 +657,7 @@
                 '<input type="hidden" data-f="code">' +
                 '<div class="dropdown-menu shadow w-100 mt-1 overflow-auto" data-f="suggest" style="max-height: 220px; display: none; z-index: 1070;"></div></div>' +
                 '<div class="col-8 col-md-4"><label class="form-label small text-muted fw-bold mb-1">{% trans "Amount" %}</label>' +
-                '<input type="number" class="form-control form-control-sm" data-f="amount" step="0.01" min="0"></div>' +
+                '<input type="number" data-money class="form-control form-control-sm" data-f="amount" step="0.01" min="0"></div>' +
                 '<div class="col-4 col-md-1 text-end"><button type="button" class="btn btn-link text-danger p-0" data-f="remove" aria-label="{% trans "Remove" %}"><i class="bi bi-x-lg"></i></button></div>';
             rowsBox.appendChild(row);
             const q = (k) => row.querySelector('[data-f=' + k + ']');
@@ -717,6 +665,8 @@
             if (prefill.holding_id && list.some((f) => String(f.id) === String(prefill.holding_id))) sel.value = String(prefill.holding_id);
             else if (prefill.name || !list.length || prefill.holding_id === null) sel.value = NEW;
             if (!list.length) sel.value = NEW;
+            // rows are made after the page's one-time set-up, so give this row's fund list the app's searchable select
+            if (window.initSearchableSelects) window.initSearchableSelects(row);
             name.value = prefill.name || ''; code.value = prefill.scheme_code || '';
             q('amount').value = prefill.amount || '';
             const syncName = () => name.classList.toggle('d-none', sel.value !== NEW);

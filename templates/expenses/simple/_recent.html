@@ -1,0 +1,12 @@
+{% load i18n digit_filters currency_filters expense_extras %}
+<section class="sdx-card" id="simple-recent" aria-labelledby="sdx-recent-title">
+    <div class="d-flex justify-content-between align-items-baseline"><h2 class="sdx-card-title" id="sdx-recent-title">{% trans "Recent" %}</h2><a class="sdx-link" href="{% url 'all-transactions' %}">{% trans "All transactions" %} →</a></div>
+    <ul class="sdx-list">
+        {% for row in recent %}
+        <li class="sdx-row"><span class="text-truncate">{{ row.description }}{% if row.label %} <span class="sdx-muted">· {{ row.label }}</span>{% endif %}</span>
+            <span class="text-nowrap{% if row.kind == 'income' %} sdx-good{% endif %}">{% if row.kind == 'income' %}+{% elif row.kind == 'expense' %}&minus;{% endif %}{{ row.amount|money_exact:currency_symbol|translate_digits }}</span></li>
+        {% empty %}
+        <li class="sdx-empty">{% trans "Your latest transactions will show here." %}</li>
+        {% endfor %}
+    </ul>
+</section>

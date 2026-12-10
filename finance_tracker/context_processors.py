@@ -3,6 +3,12 @@ from django.conf import settings
 from .plans import PLAN_DETAILS
 
 
+def canonical_url(request):
+    """The one address a page is known by in search: the site's own host over https, whatever way it was reached
+    (http, www, another host name), without the query string."""
+    return {'canonical_url': f"{settings.SITE_URL}{request.path}"}
+
+
 def google_analytics(request):
     """
     Adds GOOGLE_ANALYTICS_ID to the context if it exists in settings.

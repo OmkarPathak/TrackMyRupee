@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load i18n %}
+{% load i18n static %}
 
 {% block content %}
 <style>
@@ -130,6 +130,32 @@
         color: #34d399;
         box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
     }
+
+    /* "What kind of account is it?": six plain kinds first, then the exact type */
+    /* One column on a phone, two from the sm breakpoint, and every row as tall as the tallest card, so they all match */
+    .type-grid { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; gap: .5rem; }
+    @media (min-width: 576px) { .type-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .type-card {
+        display: flex; align-items: center; gap: .85rem; width: 100%; min-height: 72px; padding: .75rem 1rem;
+        text-align: left; background: var(--bs-body-bg); color: var(--bs-body-color);
+        border: 1.5px solid var(--bs-border-color); border-radius: 14px; cursor: pointer;
+        transition: border-color .15s, background-color .15s;
+    }
+    .type-card:hover, .type-card:focus-visible { border-color: #0F7657; background: rgba(15, 118, 87, .06); outline: none; }
+    .type-card-icon { flex: none; width: 42px; height: 42px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
+        font-size: 1.3rem; color: #0F7657; background: rgba(15, 118, 87, .1); }
+    .type-card-text { display: flex; flex-direction: column; min-width: 0; }
+    .type-card-title { font-weight: 700; line-height: 1.25; }
+    .type-card-hint { font-size: .8rem; color: var(--bs-secondary-color); line-height: 1.3; }
+    /* The exact types: a compact grid (two across from the sm breakpoint), with a calm hover instead of a black fill */
+    .type-option { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: .1rem;
+        width: 100%; min-height: 46px; padding: .45rem .8rem; text-align: left; font-size: .92rem; line-height: 1.25;
+        color: var(--bs-body-color); background: var(--bs-body-bg); border: 1.5px solid var(--bs-border-color); border-radius: 12px; }
+    .type-option:hover, .type-option:focus-visible { color: var(--bs-body-color); border-color: #0F7657; background: rgba(15, 118, 87, .06); outline: none; }
+    .type-option-kind { font-size: .72rem; color: var(--bs-secondary-color); }
+    [data-bs-theme="dark"] .type-option:hover, [data-bs-theme="dark"] .type-option:focus-visible { border-color: #5DCAA5; background: rgba(93, 202, 165, .08); }
+    [data-bs-theme="dark"] .type-card-icon { color: #5DCAA5; background: rgba(93, 202, 165, .12); }
+    [data-bs-theme="dark"] .type-card:hover, [data-bs-theme="dark"] .type-card:focus-visible { border-color: #5DCAA5; background: rgba(93, 202, 165, .08); }
 </style>
 
 <script>
@@ -138,11 +164,13 @@
             accountType: '',
             createNewAsset: '{{ form.create_new_asset.value|default:"CREATE_NEW" }}',
             fieldsMap: {{ form.fields_by_type_json|safe }},
+            cashTypes: {{ form.available_cash_types_json|safe }},
             depositPrincipal: '{{ form.deposit_principal.value|default_if_none:"" }}',
             depositRate: '{{ form.deposit_rate.value|default_if_none:"" }}',
             depositStartDate: '{{ form.deposit_start_date.value|date:"Y-m-d"|default:"" }}',
             depositMaturityDate: '{{ form.deposit_maturity_date.value|date:"Y-m-d"|default:"" }}',
             depositCompounding: '{{ form.deposit_compounding.value|default:"QUARTERLY" }}',
+            depositPayout: '{{ form.deposit_payout.value|default:"" }}',
 
             step2Title() {
                 if (!this.accountType || !this.fieldsMap[this.accountType]) return '{% trans "Additional Details" %}';
@@ -154,13 +182,37 @@
                 return '{% trans "Additional Details" %}';
             },
 
+            // a length (6 months, 1 year, 181 days) counted from the start date becomes the maturity date; the date field stays the one that is saved
+            tenureMonths: null,   // the length chip that is lit, until the dates are changed by hand
+            applyTenure(count, unit) {
+                const s = document.getElementById('id_deposit_start_date');
+                const m = document.getElementById('id_deposit_maturity_date');
+                if (!m || !s || !s.value || !count || count < 1) { this.tenureMonths = null; return; }
+                const [y, mo, d] = s.value.split('-').map(Number);
+                let end;
+                if (unit === 'months') {
+                    end = new Date(Date.UTC(y, mo - 1 + count, d));
+                    if (end.getUTCDate() !== d) end = new Date(Date.UTC(y, mo - 1 + count + 1, 0));   // 31 Aug + 6 months is 28/29 Feb
+                } else {
+                    end = new Date(Date.UTC(y, mo - 1, d + count));
+                }
+                this._applying = true;
+                m.value = end.toISOString().slice(0, 10);
+                this.depositMaturityDate = m.value;
+                m.dispatchEvent(new Event('input', { bubbles: true }));
+                this._applying = false;
+                this.tenureMonths = unit === 'months' ? count : null;
+            },
+
             updateDepositInputs() {
                 const p = document.getElementById('id_deposit_principal');
                 const r = document.getElementById('id_deposit_rate');
                 const s = document.getElementById('id_deposit_start_date');
                 const m = document.getElementById('id_deposit_maturity_date');
                 const c = document.getElementById('id_deposit_compounding');
+                const o = document.getElementById('id_deposit_payout');
 
+                if (o && o.value !== undefined) this.depositPayout = o.value;
                 if (p && p.value !== undefined) this.depositPrincipal = p.value;
                 if (r && r.value !== undefined) this.depositRate = r.value;
                 if (s && s.value !== undefined) this.depositStartDate = s.value;
@@ -191,12 +243,26 @@
                 const diffDays = Math.round((maturity.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
                 if (diffDays <= 0) return null;
 
-                const years = diffDays / 365.25;
+                // Time the way the account page counts it: whole calendar years, then the odd days over 365.
+                const addYears = (d, n) => {
+                    const r = new Date(Date.UTC(d.getUTCFullYear() + n, d.getUTCMonth(), d.getUTCDate()));
+                    if (r.getUTCMonth() !== d.getUTCMonth()) r.setUTCDate(0);      // 29 February in a year without one
+                    return r;
+                };
+                let wholeYears = maturity.getUTCFullYear() - start.getUTCFullYear();
+                if (addYears(start, wholeYears) > maturity) wholeYears -= 1;
+                const leftoverDays = Math.round((maturity.getTime() - addYears(start, wholeYears).getTime()) / (1000 * 60 * 60 * 24));
+                const years = wholeYears + leftoverDays / 365;
                 const rate = ratePct / 100;
                 const comp = this.depositCompounding || 'QUARTERLY';
 
+                const paysOut = !!this.depositPayout && this.fieldsMap[this.accountType] && this.fieldsMap[this.accountType].includes('deposit_payout');
+
                 let maturityAmount = 0;
-                if (comp === 'SIMPLE') {
+                if (paysOut) {
+                    // The interest is paid out as it falls due: the deposit itself is worth its principal at maturity.
+                    maturityAmount = principal;
+                } else if (comp === 'SIMPLE') {
                     maturityAmount = principal * (1 + rate * years);
                 } else if (comp === 'QUARTERLY') {
                     const n = 4;
@@ -208,7 +274,7 @@
                     maturityAmount = principal * Math.pow(1 + rate, years);
                 }
 
-                const interestEarned = maturityAmount - principal;
+                const interestEarned = paysOut ? principal * rate * years : maturityAmount - principal;
                 const yieldPct = ((interestEarned / principal) * 100).toFixed(2);
 
                 const formattedMaturity = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2, minimumFractionDigits: 2 }).format(maturityAmount);
@@ -224,6 +290,11 @@
             },
 
             init() {
+                // changing either date by hand puts the length chips back to unlit
+                ['id_deposit_start_date', 'id_deposit_maturity_date'].forEach((id) => {
+                    const el = document.getElementById(id);
+                    if (el) el.addEventListener('input', () => { if (!this._applying) this.tenureMonths = null; });
+                });
                 const updateVal = () => {
                     const sel = document.getElementById('id_account_type') || document.querySelector('select[name="account_type"]');
                     if (sel && sel.value) {
@@ -311,8 +382,72 @@
 
                     <!-- STEP 1: ACCOUNT BASICS -->
                     <div class="wizard-step-content" id="step1Content">
-                        <div class="row g-3">
-                            <div class="col-12">
+                        {% if type_chooser %}
+                        <!-- A new account starts with its kind, or with a search for it. The script reveals this and
+                             hides the fields below until a type is chosen; without the script the type dropdown below
+                             works as before. -->
+                        <div id="typeChooser" class="d-none mb-3"
+                             data-label-which="{% trans 'Which one?' %}"
+                             data-label-more="{% trans 'More types' %}">
+                            <div id="typeIntro">
+                                <h2 class="h6 fw-bold mb-1">{% trans "What kind of account is it?" %}</h2>
+                                <p class="text-muted small mb-2">{% trans "Pick the closest match. You can add more details on the next step." %}</p>
+                            </div>
+                            <div id="typeSearchWrap" class="position-relative mb-3">
+                                <i class="bi bi-search position-absolute top-50 translate-middle-y ms-3 text-muted" aria-hidden="true"></i>
+                                <input type="search" id="typeSearch" class="form-control ps-5" autocomplete="off"
+                                       placeholder="{% trans 'Search, e.g. PPF, credit card' %}"
+                                       aria-label="{% trans 'Search account types' %}"
+                                       data-label-none="{% trans 'Nothing matches. Try another word, or pick a kind.' %}">
+                            </div>
+                            <div id="typeKinds">
+                                <div class="type-grid">
+                                    {% for c in type_categories %}
+                                    <button type="button" class="type-card" data-category="{{ c.key }}">
+                                        <span class="type-card-icon"><i class="bi bi-{{ c.icon }}" aria-hidden="true"></i></span>
+                                        <span class="type-card-text">
+                                            <span class="type-card-title">{{ c.title }}</span>
+                                            <span class="type-card-hint">{{ c.hint }}</span>
+                                        </span>
+                                    </button>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <div id="typeChoices" class="d-none">
+                                <button type="button" id="typeChoicesBack" class="btn btn-link btn-sm p-0 text-decoration-none mb-2"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>{% trans "Choose a different kind" %}</button>
+                                <h3 class="h6 fw-normal mb-2" id="typeChoicesTitle" tabindex="-1"></h3>
+                                <div class="type-grid" id="typeChoicesList"></div>
+                            </div>
+                            <div id="typeResults" class="d-none" role="status" aria-live="polite">
+                                <div class="type-grid" id="typeResultsList"></div>
+                                <p class="text-muted small mb-0 d-none" id="typeNoMatch"></p>
+                            </div>
+                            <div id="typeChosen" class="d-none">
+                                <div class="d-flex align-items-center justify-content-between gap-2 rounded-3 bg-body-tertiary px-3 py-2">
+                                    <div>
+                                        <span class="text-muted small d-block">{% trans "Account Type" %}</span>
+                                        <strong id="typeChosenLabel"></strong>
+                                    </div>
+                                    <button type="button" id="typeChosenChange" class="btn btn-link btn-sm text-decoration-none">{% trans "Change" %}</button>
+                                </div>
+                            </div>
+                        </div>
+                        {{ type_categories|json_script:"type-categories" }}
+                        {% endif %}
+                        {% if investment_types %}{{ investment_types|json_script:"investment-types" }}{% endif %}
+                        <div class="row g-3" id="accountBasicsFields">
+                            {% if investment_types %}
+                            <div class="col-12 d-none" id="investmentHintWrap">
+                                {# how money gets into and out of an investment or deposit, and what it does to "Invested" #}
+                                <div class="tmr-invest-note mt-0" id="investmentHint" role="note"
+                                     data-deposit="{% trans 'To put money in, use <b>Move Money</b> from your bank account. When it matures, move it back and add the interest as income.' %}"
+                                     data-market="{% trans 'To put money in, use <b>Move Money</b> from your bank account. To take money out, move it back to your bank account.' %}"
+                                     data-opening="{% trans 'An opening balance is not counted as invested.' %}">
+                                    <span class="tmr-invest-note__icon" aria-hidden="true">ⓘ</span><span class="tmr-invest-note__text"></span>
+                                </div>
+                            </div>
+                            {% endif %}
+                            <div class="col-12 col-md-6">
                                 <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.name.id_for_label }}">{% trans "Account Name" %}</label>
                                 {{ form.name }}
                                 <div class="form-text">{% trans "Give this account a clear name (e.g. HDFC Savings, Emergency Fund)." %}</div>
@@ -321,7 +456,7 @@
                                 {% endif %}
                             </div>
 
-                            <div class="col-12 col-sm-6">
+                            <div class="col-12 col-md-6">
                                 <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.account_type.id_for_label }}">{% trans "Account Type" %}</label>
                                 {{ form.account_type }}
                                 <div class="form-text">{% trans "Category of bank or asset account." %}</div>
@@ -339,7 +474,7 @@
                                 {% endif %}
                             </div>
 
-                            <div class="col-12">
+                            <div class="col-12 col-md-6">
                                 <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.balance.id_for_label }}">{% trans "Initial Balance" %}</label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-transparent border-end-0"><i class="bi bi-wallet2"></i></span>
@@ -349,6 +484,22 @@
                                 {% if form.balance.errors %}
                                     <div class="text-danger small mt-1">{{ form.balance.errors|first }}</div>
                                 {% endif %}
+                            </div>
+
+                            <div class="col-12" x-show="cashTypes.includes(accountType)" x-cloak id="available-cash-switch">
+                                <div class="form-check form-switch m-0 d-flex justify-content-between align-items-start gap-3 ps-0">
+                                    <div>
+                                        <label class="form-check-label fw-semibold cursor-pointer d-block mb-1" for="{{ form.include_in_available_cash.id_for_label }}">
+                                            {% trans "Count in available cash" %}
+                                        </label>
+                                        <div class="form-text mt-0">
+                                            {% trans "Turn off for an account you keep apart from everyday spending, such as an investment pot or an emergency fund. It still counts in your net worth." %}
+                                        </div>
+                                    </div>
+                                    <div>
+                                        {{ form.include_in_available_cash }}
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -365,7 +516,8 @@
                                 <span>{% trans "Configure principal, interest rates, compounding schedule, and yield options." %}</span>
                             </div>
                             <div class="row g-3">
-                                <div class="col-12 col-sm-6">
+                                {# A recurring deposit has no single starting amount: its installments are what it is made of #}
+                                <div class="col-12 col-sm-6" x-show="accountType !== 'RD'" x-cloak>
                                     <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.deposit_principal.id_for_label }}">{% trans "Deposit Principal" %}</label>
                                     {{ form.deposit_principal }}
                                     <div class="form-text">{% trans "Original amount invested." %}</div>
@@ -397,6 +549,23 @@
                                         <div class="text-danger small mt-1">{{ form.deposit_maturity_date.errors|first }}</div>
                                     {% endif %}
                                 </div>
+                                <div class="col-12">
+                                    <div id="deposit-tenure">
+                                        <div class="form-text mb-1">{% trans "Or set it by length: how long does it run?" %}</div>
+                                        <div class="d-flex flex-wrap align-items-center gap-2" role="group">
+                                            <button type="button" class="tmr-flow-cat" data-tenure-months="6" :class="{ active: tenureMonths === 6 }" :aria-pressed="tenureMonths === 6" @click="applyTenure(6, 'months')">{% trans "6 months" %}</button>
+                                            <button type="button" class="tmr-flow-cat" data-tenure-months="12" :class="{ active: tenureMonths === 12 }" :aria-pressed="tenureMonths === 12" @click="applyTenure(12, 'months')">{% trans "1 year" %}</button>
+                                            <button type="button" class="tmr-flow-cat" data-tenure-months="24" :class="{ active: tenureMonths === 24 }" :aria-pressed="tenureMonths === 24" @click="applyTenure(24, 'months')">{% trans "2 years" %}</button>
+                                            <button type="button" class="tmr-flow-cat" data-tenure-months="60" :class="{ active: tenureMonths === 60 }" :aria-pressed="tenureMonths === 60" @click="applyTenure(60, 'months')">{% trans "5 years" %}</button>
+                                            <span class="form-text m-0 ms-1">{% trans "or exactly" %}</span>
+                                            <div class="input-group input-group-sm w-auto flex-nowrap">
+                                                <input type="number" min="1" step="1" inputmode="numeric" class="form-control" id="deposit-tenure-days" aria-label="{% trans 'Number of days' %}" placeholder="181" style="max-width: 5.5rem" @input="applyTenure(parseInt($event.target.value, 10), 'days')">
+                                                <span class="input-group-text">{% trans "days" %}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% if form.instance.pk %}
                                 <div class="col-12 col-sm-6">
                                     <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.deposit_closed_date.id_for_label }}">{% trans "Deposit Closed Date" %}</label>
                                     {{ form.deposit_closed_date }}
@@ -405,12 +574,22 @@
                                         <div class="text-danger small mt-1">{{ form.deposit_closed_date.errors|first }}</div>
                                     {% endif %}
                                 </div>
+                                {% endif %}
                                 <div class="col-12 col-sm-6">
                                     <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.deposit_compounding.id_for_label }}">{% trans "Compounding Frequency" %}</label>
                                     {{ form.deposit_compounding }}
                                     <div class="form-text">{% trans "Interest compounding schedule." %}</div>
                                     {% if form.deposit_compounding.errors %}
                                         <div class="text-danger small mt-1">{{ form.deposit_compounding.errors|first }}</div>
+                                    {% endif %}
+                                </div>
+
+                                <div class="col-12 col-sm-6" x-show="fieldsMap[accountType] && fieldsMap[accountType].includes('deposit_payout')" x-cloak>
+                                    <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.deposit_payout.id_for_label }}">{% trans "Interest paid" %}</label>
+                                    {{ form.deposit_payout }}
+                                    <div class="form-text">{% trans "If the bank pays the interest out to you, the deposit stays at its principal. Record each payout as income in the account that receives it." %}</div>
+                                    {% if form.deposit_payout.errors %}
+                                        <div class="text-danger small mt-1">{{ form.deposit_payout.errors|first }}</div>
                                     {% endif %}
                                 </div>
 
@@ -520,6 +699,14 @@
                                     <div class="form-text">{% trans "Day of month bill is generated (optional)." %}</div>
                                     {% if form.credit_card_billing_day.errors %}
                                         <div class="text-danger small mt-1">{{ form.credit_card_billing_day.errors|first }}</div>
+                                    {% endif %}
+                                </div>
+                                <div class="col-12 col-md-6">
+                                    <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.credit_card_due_day.id_for_label }}">{% trans "Payment Due Day of Month (1-31)" %}</label>
+                                    {{ form.credit_card_due_day }}
+                                    <div class="form-text">{% trans "Day of month the bill must be paid by (optional)." %}</div>
+                                    {% if form.credit_card_due_day.errors %}
+                                        <div class="text-danger small mt-1">{{ form.credit_card_due_day.errors|first }}</div>
                                     {% endif %}
                                 </div>
                             </div>
@@ -716,14 +903,14 @@
 
                     <!-- WIZARD NAVIGATION FOOTER -->
                     <div class="mt-4 pt-3 border-top d-flex justify-content-between align-items-center gap-2">
-                        <button type="button" id="prevBtn" class="btn btn-outline-secondary px-3 text-nowrap d-none" onclick="changeStep(-1)">
+                        <button type="button" id="prevBtn" class="btn btn-action-cancel text-nowrap d-none" onclick="changeStep(-1)">
                             <i class="bi bi-arrow-left me-1"></i> {% trans "Back" %}
                         </button>
                         <div class="ms-auto d-flex align-items-center gap-2">
                             <a href="{% url 'account-list' %}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
                             
-                            <button type="button" id="nextBtn" class="btn btn-action-primary" onclick="changeStep(1)">
-                                {% trans "Next" %} <i class="bi bi-arrow-right ms-1"></i>
+                            <button type="button" id="nextBtn" class="btn btn-action-primary tmr-ic" onclick="changeStep(1)">
+                                {% trans "Next" %}<i class="bi bi-arrow-right"></i>
                             </button>
 
                             <button type="submit" id="submitBtn" class="btn btn-action-primary d-none">
@@ -825,7 +1012,23 @@
     }
 
     document.addEventListener('DOMContentLoaded', function() {
+        // A save the server refused comes back on step 1. When the mistake is in the details on step 2, open that
+        // step, so the message is in view instead of hidden behind it.
+        if (document.querySelector('#step2Content .text-danger') && !document.querySelector('#step1Content .text-danger')) {
+            currentStep = 2;
+        }
         updateWizardUI();
+        // "Close deposit" on a deposit's page comes here with #id_deposit_closed_date: open the step that has the field
+        if (window.location.hash === '#id_deposit_closed_date' && validateCurrentStep()) {
+            currentStep = 2;
+            updateWizardUI();
+            setTimeout(function () {
+                const field = document.getElementById('id_deposit_closed_date');
+                if (field) { field.focus(); field.scrollIntoView({ block: 'center' }); }
+            }, 150);
+        }
     });
 </script>
+{% if type_chooser %}<script src="{% static 'js/account_type_chooser.js' %}?v=2"></script>{% endif %}
+{% if investment_types %}<script src="{% static 'js/investment_hint.js' %}?v=1"></script>{% endif %}
 {% endblock %}

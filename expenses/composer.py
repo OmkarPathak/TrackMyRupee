@@ -15,7 +15,9 @@ from django.utils import timezone
 
 from finance_tracker.plans import get_limit
 
-from .forms import ExpenseForm
+from .background import run_after_response
+from .form_defaults import most_used_account
+from .forms import ExpenseForm, form_category_names
 from .models import (
     CURRENCY_CHOICES,
     Account,
@@ -31,9 +33,10 @@ CURRENCY_CODES = {
     'A$': 'AUD', 'C$': 'CAD', 'CHF': 'CHF', '元': 'CNY', '₩': 'KRW',
 }
 
-# Amounts at or above this (per currency symbol) ask "is that right?" before saving.
-LARGE_AMOUNT_THRESHOLDS = {'₹': 100000, '¥': 1000000, '₩': 10000000, '元': 50000}
-LARGE_AMOUNT_DEFAULT = 5000
+# From this amount the form offers to log the purchase as a Capital Event (a big one-off that is kept out of
+# monthly spending and budgets) instead of an everyday expense.
+CAPITAL_HINT_THRESHOLDS = {'₹': 5000, '¥': 50000, '₩': 500000, '元': 2500}
+CAPITAL_HINT_DEFAULT = 5000
 
 UNDO_WINDOW = timedelta(minutes=10)
 USUAL_WINDOW_DAYS = 60
@@ -63,11 +66,8 @@ def visible_accounts(user):
 
 
 def visible_categories(user):
-    categories = Category.objects.filter(user=user).order_by('id')
-    limit = get_limit(user.profile.active_tier, 'budget_categories')
-    if limit is not None and limit != -1:
-        categories = categories[:limit]
-    return list(categories.values_list('name', flat=True))
+    # the same list the Expense form offers, loaded once per request
+    return form_category_names(user)
 
 
 def account_info(accounts):
@@ -164,7 +164,8 @@ def build_payload(user):
     if last and last['account_id'] in account_ids:
         default_account_id, account_source = last['account_id'], 'last_used'
     elif accounts:
-        default_account_id, account_source = accounts[0].id, 'first'
+        busiest = most_used_account(Account.objects.filter(pk__in=account_ids))
+        default_account_id, account_source = (busiest.id, 'most_used') if busiest else (accounts[0].id, 'first')
 
     return {
         'categories': categories,
@@ -187,8 +188,8 @@ def build_payload(user):
             {'symbol': sym, 'code': CURRENCY_CODES.get(sym, sym), 'label': str(label)}
             for sym, label in CURRENCY_CHOICES
         ],
-        'large_amount_thresholds': {
-            sym: LARGE_AMOUNT_THRESHOLDS.get(sym, LARGE_AMOUNT_DEFAULT) for sym, _label in CURRENCY_CHOICES
+        'capital_hint_thresholds': {
+            sym: CAPITAL_HINT_THRESHOLDS.get(sym, CAPITAL_HINT_DEFAULT) for sym, _label in CURRENCY_CHOICES
         },
         'usuals': usual_expenses(user),
         'category_icons': dict(Category.objects.filter(user=user).values_list('name', 'icon')),
@@ -216,29 +217,33 @@ def fetch_hints(user, text):
 
 
 def learn_from_expense(user, description, category, account, payment_method):
-    """Remember the final choices for this expense's keyword (latest choice wins)."""
+    """Remember the final choices for this expense's keyword (latest choice wins).
+
+    ``user`` and ``account`` may be objects or ids, so it can run after the response (see save_expense)."""
     keyword = keyword_for_description(description)[:60]
     if not keyword:
         return
+    user_id = getattr(user, 'pk', user)
+    account_id = getattr(account, 'pk', account)
     now = timezone.now()
     hint, created = ExpenseKeywordHint.objects.get_or_create(
-        user=user, keyword=keyword,
+        user_id=user_id, keyword=keyword,
         defaults={
             'category': category or '',
-            'account': account,
+            'account_id': account_id,
             'payment_method': payment_method or '',
             'last_used': now,
         },
     )
     if not created:
         hint.category = category or ''
-        hint.account = account
+        hint.account_id = account_id
         hint.payment_method = payment_method or ''
         hint.use_count += 1
         hint.last_used = now
         hint.save(update_fields=['category', 'account', 'payment_method', 'use_count', 'last_used'])
     else:
-        _prune_hints(user)
+        _prune_hints(user_id)
 
 
 def _prune_hints(user):
@@ -341,7 +346,9 @@ def save_expense(user, payload):
     except (RuntimeError, ValidationError):
         raise ComposerError('currency', code='currency')
 
-    learn_from_expense(user, expense.description, expense.category, expense.account, expense.payment_method)
+    # Remembering the keyword is housekeeping nobody is waiting for: do it once the response has gone
+    run_after_response(learn_from_expense, user.pk, expense.description, expense.category, expense.account_id,
+                       expense.payment_method, name='expense-keyword-hint')
     cache.delete(usual_cache_key(user.id))
     return expense, True
 

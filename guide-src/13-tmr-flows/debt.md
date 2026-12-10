@@ -1,3 +1,7 @@
+---
+description: "Set up a loan or a credit card in TrackMyRupee with its linked accounts and repayment schedule in one go, using the Debt guided setups."
+---
+
 # Debt Flows
 
 Two Flows live in the **Debt** category: **I took a loan** and **I got a credit card**.
@@ -34,6 +38,9 @@ The form has three steps.
 | **Annual rate** | The yearly interest rate, for example 8.5. |
 | **Tenure months** | How long the loan runs, in months. A 20-year loan is 240. |
 | **Start date** | The date the loan begins. |
+| **How is the money paid out?** | **All at once** (the usual) or **In stages**. In stages adds a step, **Payout and pre-EMI**: the amount paid out so far, the date the full EMI starts, the day of the month the bank takes the interest, and the account it is paid from. Until that date you pay interest only, and it is added each month for you. See [pre-EMI interest](../08-loans/index.md#loans-the-lender-pays-out-in-stages-pre-emi-interest). |
+| **Add the loan amount to an account** | On by default for a new loan. Turn it on if the lender has paid the money into one of your accounts: the amount is added to that account's balance, so the balance matches your bank. It is recorded as money received, not as income. Switch it off if you have already recorded the money yourself. |
+| **Received in account** | The account the loan amount was paid into. It starts on the account you use most. |
 
 **Step 2: Repayment Schedule**
 
@@ -47,7 +54,7 @@ The form has three steps.
 | **Repayment amount** | Leave this blank and TrackMyRupee uses the EMI it calculates. Fill it in only if your bank's figure is slightly different. |
 | **Repayment frequency** | Monthly by default. |
 | **Repayment start date** | Optional. Defaults to the first EMI date, or the loan start date. |
-| **Create historical entries** | Turn on if the loan started in the past and you want the earlier EMIs posted now. See [the backfill switch](index.md#4-create-historical-entries-the-backfill-switch). |
+| **Create historical entries** | Turn on if the loan started in the past and you want the earlier EMIs posted now. The review shows a **Past EMIs** card that says how many are added, or that they are not. See [the backfill switch](index.md#4-create-historical-entries-the-backfill-switch). |
 | **Repayment is active** | Keep this on so the schedule keeps posting. |
 
 **Step 3: Adjustments** (both parts are optional)
@@ -55,7 +62,7 @@ The form has three steps.
 
 ![Adjustments step](img/loan-step3-adjustments-desktop.webp){ loading=lazy width="560" }
 
-- **Mid tenure**: for a loan you took some time ago. Enter how much principal you have already repaid and the date of your first EMI. TrackMyRupee then starts from where you actually are, not from day one.
+- **Mid tenure**: for a loan you took some time ago (the loan amount is then not added to an account, because it reached your account long ago and is already in its balance). Enter how much principal you have already repaid and the date of your first EMI. TrackMyRupee then starts from where you actually are, not from day one.
 - **Include down payment**: for loans on a purchase. Enter the down payment amount, the account it came from (required), and an optional note.
 
 **Review and confirm**
@@ -68,16 +75,17 @@ The last tab shows everything before anything is saved. The big number at the to
 
 - A **loan account** with your balance and interest rate
 - A **repayment schedule**, set up as a recurring EMI
-- If you included a down payment, a **Capital Event** of type *Loan Down Payment*, linked to the loan
+- If you left **Add the loan amount to an account** on, the **money received**: the loan amount, added to the account you chose on the loan's start date (it is not counted as income)
+- If you included a down payment, a **big purchase** of type *Loan Down Payment*, linked to the loan
 
 On the Review screen the big number you see is your calculated monthly EMI, so you can compare it with what your bank told you before you confirm.
 
 !!! example "Real-world use case"
     Rohan has just closed on a flat. He borrowed ₹40,00,000 at 8.5% for 20 years from HDFC, with a ₹6,00,000 down payment from his savings account.
 
-    He opens **TMR Flows**, picks **I took a loan**, chooses **Home** and **EMI Amortizing**, names it "HDFC Home Loan", and enters 4000000, 8.5 and 240, with 5 November as the start date. On the schedule step he picks his salary account as the payment account. On the adjustments step he switches on the down payment and enters 600000.
+    He opens **Guided Setup**, picks **I took a loan**, chooses **Home** and **EMI Amortizing**, names it "HDFC Home Loan", and enters 4000000, 8.5 and 240, with 5 November as the start date. On the schedule step he picks his salary account as the payment account. On the adjustments step he switches on the down payment and enters 600000.
 
-    The Review screen shows a monthly EMI of ₹34,713. That matches his bank's sanction letter, so he confirms. His Loans page now shows the loan, his EMI is scheduled for the 5th of every month, and the down payment sits in Capital Events, so it never distorts his monthly spending.
+    The Review screen shows a monthly EMI of ₹34,713. That matches his bank's sanction letter, so he confirms. His Loans page now shows the loan, his EMI is scheduled for the 5th of every month, and the down payment sits in big purchases, so it never distorts his monthly spending.
 
 ### Watch out for
 
@@ -160,7 +168,7 @@ The last tab summarises what will be created, with the headline figure at the to
 ---
 
 ## Related Links
-- [TMR Flows overview](index.md)
+- [Guided Setup overview](index.md)
 - [Loans](../08-loans/index.md)
-- [Capital Events](../09-capital-events/index.md)
+- [big purchases](../09-capital-events/index.md)
 - [Accounts and Net Worth](../02-accounts/index.md)

@@ -9,11 +9,11 @@ Unlike traditional finance apps, TrackMyRupee **does not** read your SMS, **does
 
 <div align="center">
 
-![Stars](https://img.shields.io/github/stars/omkarpathak/trackmyrupee?labelColor=F0F0E8&style=for-the-badge&color=1D9E75)
-![Forks](https://img.shields.io/github/forks/omkarpathak/trackmyrupee?labelColor=F0F0E8&style=for-the-badge&color=1D9E75)
-![Django](https://img.shields.io/badge/Django-4.2-green?labelColor=F0F0E8&style=for-the-badge&color=1D9E75)
-![License](https://img.shields.io/badge/license-AGPL--3.0-blue?labelColor=F0F0E8&style=for-the-badge&color=1D9E75)
-![Privacy First](https://img.shields.io/badge/Privacy-First-brightgreen?labelColor=F0F0E8&style=for-the-badge&color=1D9E75)
+![Stars](https://img.shields.io/github/stars/omkarpathak/trackmyrupee?labelColor=F0F0E8&style=for-the-badge&color=0F7657)
+![Forks](https://img.shields.io/github/forks/omkarpathak/trackmyrupee?labelColor=F0F0E8&style=for-the-badge&color=0F7657)
+![Django](https://img.shields.io/badge/Django-4.2-green?labelColor=F0F0E8&style=for-the-badge&color=0F7657)
+![License](https://img.shields.io/badge/license-AGPL--3.0-blue?labelColor=F0F0E8&style=for-the-badge&color=0F7657)
+![Privacy First](https://img.shields.io/badge/Privacy-First-brightgreen?labelColor=F0F0E8&style=for-the-badge&color=0F7657)
 
 </div>
 
@@ -25,8 +25,9 @@ Stop being the product. Most "free" finance apps profit by selling your spending
 
 - **🔒 Minimal Data**: No SMS reading and no bank scraping. We collect only what you enter plus basic account details. Optional analytics run only if you accept cookies, as described in the [Privacy Policy](https://trackmyrupee.com/privacy-policy/).
 - **⚡ Fast Manual Entry**: Type "zomato 450 yesterday upi" and the app fills in the amount, date, category and payment method for you.
-- **🧭 Set Up Life Events in One Form**: TMR Flows turn "I took a loan" or "I started a new job" into every linked record you need.
+- **🧭 Set Up Life Events in One Form**: Guided Setup turns "I took a loan" or "I started a new job" into every linked record you need.
 - **📈 Comprehensive Net Worth**: Cash, bank accounts, investments, deposits, physical assets and loans in one unified view.
+- **👨‍👩‍👧 Family Sharing**: One true family net worth, and who holds which card, policy or loan, with every person choosing exactly what to share.
 - **🎯 Goal-Slaying Engine**: Visual savings goals with progress tracking and celebratory confetti.
 - **🌍 Global Ready**: Multi-currency support with live exchange rates and interfaces in English, Hindi and Marathi.
 - **🛡️ Your Data, Your Control**: Export your entire history anytime, or self-host. Deleting your account removes your data from the live database; see the Privacy Policy for backups and payment records.
@@ -40,11 +41,11 @@ Stop being the product. Most "free" finance apps profit by selling your spending
 ### ⚡ Fast Entry
 *   **One-Line Composer**: Type an expense the way you would text a friend. Amounts, dates and payment methods are understood, and a voice option is available.
 *   **Learns Your Habits**: It remembers the category, account and payment method you pick for each merchant, and offers your usual expenses as one-tap chips.
-*   **Safety Nets**: A second look at unusually large amounts, a 10-minute undo, and double-tap protection so one expense is never saved twice.
+*   **Safety Nets**: A 10-minute undo, and double-tap protection so one expense is never saved twice.
 *   **Bulk Import**: Import months of data from Excel.
 *   **Smart Category Prediction**: Personalised learning and rule-based matching. Category prediction runs inside the app; descriptions are not sent to third-party AI services.
 
-### 🧭 TMR Flows
+### 🧭 Guided Setup
 *   **11 Guided Flows**: Loan, credit card, salary, rent or bill, insurance, SIP or RD, fixed deposit, PPF/EPF/NPS, savings goal, car and gold.
 *   **Review Before Anything Is Saved**: Every Flow shows exactly what it will create, then commits it all at once or not at all.
 *   **Backfill the Past**: Optionally create the entries you missed since a start date in the past.
@@ -55,7 +56,7 @@ Stop being the product. Most "free" finance apps profit by selling your spending
 *   **Internal Transfers**: Move money between accounts with balanced reconciliations.
 *   **Net Worth Tracking**: Watch your total wealth grow with automated balance aggregation and a history chart.
 *   **Holdings**: Track mutual fund and other investment holdings alongside your accounts.
-*   **Capital Events**: Record one-off big payments (a down payment, a medical bill) so they do not distort your monthly averages and budgets, while still counting in your net worth.
+*   **Big purchases**: Record one-off big payments (a down payment, a medical bill) so they do not distort your monthly averages and budgets, while still counting in your net worth.
 
 ### 🔎 Filters and Search
 *   **One Filter Bar Everywhere**: The same time period menu, filter chips and sorting on every list page.
@@ -72,6 +73,13 @@ Stop being the product. Most "free" finance apps profit by selling your spending
 *   **Visual Progress**: Progress bars, a per-cycle target, and a savings trend chart.
 *   **Gamified Success**: Confetti celebrations when you reach your targets.
 *   **Auto-Refunding**: Delete a goal and its contributions go back to their source accounts.
+
+### 👨‍👩‍👧 Family Sharing
+*   **One Family Net Worth**: Up to five people each keep their own account and share only what they choose. The family sees a combined, read-only net worth, built from the same valuation as everyone's own.
+*   **Who Holds What**: Every credit card, insurance policy, loan and deposit in the household, and whose it is, with limits, cover, premiums and due dates.
+*   **Default Deny**: Joining shares nothing. You pick each account and choose to show amounts or only list it. Transactions, notes and holdings inside an account are never shared, and a preview shows exactly what your family sees.
+*   **Emergency Access**: A short "if something happens to me" sheet that says where to look, never account numbers or passwords, opened on request with a delay and your right to deny.
+*   **Gentle Notes**: A few calm, optional observations (a premium falling due, a card bill coming up) that never compare people. Family view needs every member on Pro.
 
 ### 📊 Insights and Analytics
 *   **Insights Engine**: Calm, specific observations from your own entries (a budget about to run out early, a category creeping up, a deposit about to mature, a bill that changed price), each with the numbers behind it. Rule-based and private: no outside AI service, no peer comparison.

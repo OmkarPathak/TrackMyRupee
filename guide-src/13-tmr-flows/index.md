@@ -1,4 +1,8 @@
-# TMR Flows
+---
+description: "Tell TrackMyRupee what happened in your life and it sets up everything connected in one go: loans, salary, SIPs, FDs and more, with Guided Setup."
+---
+
+# Guided Setup
 
 Tell TrackMyRupee what happened in your life, and it sets up everything connected to it in one go.
 
@@ -8,12 +12,12 @@ Tell TrackMyRupee what happened in your life, and it sets up everything connecte
 
 Think about what happens when you move to a new flat. You do not call the electricity board, then the gas agency, then the Wi-Fi company, then the bank, one by one, each with a different form. You tell a friendly agent "I have moved", and all of that gets updated together.
 
-A **TMR Flow** works the same way. Without Flows, if you take a car loan, you would:
+A **Guided Setup flow** works the same way. Without Guided Setup, if you take a car loan, you would:
 
 1. Create a loan record.
 2. Add the interest rate.
 3. Set up a recurring EMI.
-4. Record the down payment as a capital event.
+4. Record the down payment as a big purchase.
 5. Add the car as an asset.
 
 With the **I bought a car** Flow, you answer one short form and all five things are created for you, properly linked to each other.
@@ -27,14 +31,16 @@ There are 11 Flows today, grouped into five categories:
 | [Savings and investments](savings-and-investments.md) | I started a SIP, I booked an FD, I contribute to PPF / EPF / NPS, I'm saving for something |
 | [Assets](assets.md) | I bought a car, I bought gold |
 
+A twelfth Flow, **I want to share the big picture with my family**, appears under its own **Family** category when family sharing is switched on for you. It starts a family and nothing else: it needs a Pro plan, shares nothing and invites nobody. You invite people afterwards from the Family page. See [Family sharing](../24-family-sharing/index.md).
+
 ---
 
-## 2. Opening TMR Flows
+## 2. Opening Guided Setup
 
-Click **TMR Flows** in the sidebar on desktop. It carries a small **New** badge for now.
+Click **Guided Setup** in the sidebar on desktop. It carries a small **New** badge for now.
 
 
-![The TMR Flows page](img/flows-landing-desktop.webp){ loading=lazy }
+![The Guided Setup page](img/flows-landing-desktop.webp){ loading=lazy }
 
 
 The page opens with the line *"Tell us what happened in your life. We'll set up everything linked behind it, in one form."* Below it you will find:
@@ -57,7 +63,7 @@ Every Flow follows the same three moves.
 
 ### Step 1: Fill in the details
 
-The form is split into short steps with a progress label such as **Step 1 of 2**. Each field has a line of help text underneath it in plain language. Fields marked optional can be skipped.
+The form is split into short steps with a progress label such as **Step 1 of 2**. Each field has a line of help text underneath it in plain language. Fields marked optional can be skipped. On a phone the steps are shown as numbered circles with the current step's name written out. The account fields start on the cash or bank account you use most.
 
 ### Step 2: Review
 
@@ -71,6 +77,8 @@ Before anything is saved, you land on a **Review** screen. It shows:
 ### Step 3: Confirm
 
 Press **Confirm and create**. You are taken to the Dashboard with a success message, and everything is in place. Nothing is created until you press this button, so you can always press **Back** or **Cancel** safely.
+
+If Confirm finds a problem, you are taken back to the first step that has one, and the message is shown under the field. A name you already use for another account is refused on the name field.
 
 !!! example "Think of it like a restaurant bill"
     The Review screen is the itemised bill that comes to the table before you pay. You can see every item, question anything that looks off, and only then hand over the card.

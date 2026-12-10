@@ -21,8 +21,10 @@ from decimal import Decimal
 
 from django.db.models import Count, Q, Sum
 
-from .account_types import investment_codes
+from .transfer_kinds import investing, is_investment_move
 from .models import CapitalEvent, Expense, Income, LoanRepayment, RecurringTransaction, Transfer
+from .refunds import net_sum
+from .savings import LINKED_REFUND, LINKED_TO_EVENT
 
 MIN_YEAR = 2000
 MAX_YEARS_AHEAD = 50
@@ -96,7 +98,6 @@ def _matches(search: str, *values) -> bool:
 
 def pending_by_day(user, start: date, end: date, search: str = '') -> dict[date, list[dict]]:
     """{date: [pending item, ...]} for scheduled entries due in [start, end]."""
-    invest = set(investment_codes())
     result: dict[date, list[dict]] = defaultdict(list)
     schedules = (RecurringTransaction.objects
                  .filter(user=user, is_active=True)
@@ -110,7 +111,8 @@ def pending_by_day(user, start: date, end: date, search: str = '') -> dict[date,
         if rt.transaction_type == 'INCOME':
             kind = 'in'
         elif rt.transaction_type == 'TRANSFER':
-            kind = 'invest' if rt.to_account and rt.to_account.account_type in invest else 'transfer'
+            kind = 'invest' if rt.to_account and is_investment_move(rt.from_account.account_type if rt.from_account else None,
+                                                                    rt.to_account.account_type) else 'transfer'
         else:
             kind = 'out'
         text = (rt.description or '').lower()
@@ -127,7 +129,8 @@ def pending_by_day(user, start: date, end: date, search: str = '') -> dict[date,
 # ── Month grid ───────────────────────────────────────────────────────────────────────────────
 
 def _by_day(rows) -> dict[int, dict]:
-    return {r['date'].day: {'total': _dec(r['total']), 'count': r['count']} for r in rows}
+    # (`linked`, when a row has it, is income that pays back an expense or a capital event: not income)
+    return {r['date'].day: {'total': _dec(r['total']) - _dec(r.get('linked')), 'count': r['count']} for r in rows}
 
 
 def _merge(*maps) -> dict[int, dict]:
@@ -147,7 +150,8 @@ def _month_filters(user, year, month, search):
     incomes = Income.objects.filter(user=user, **window)
     loans = LoanRepayment.objects.filter(loan__user=user, **window)
     capital = CapitalEvent.objects.filter(user=user, **window)
-    invest = Transfer.objects.filter(user=user, to_account__account_type__in=list(investment_codes()), **window)
+    # (a move between two investments is not new investing: see expenses/investing.py)
+    invest = Transfer.objects.filter(user=user, **window).filter(investing())
     if search:
         expenses = expenses.filter(Q(description__icontains=search) | Q(category__icontains=search))
         incomes = incomes.filter(Q(source__icontains=search) | Q(description__icontains=search)
@@ -163,12 +167,17 @@ def build_month(user, year: int, month: int, today: date, search: str = '') -> l
     expenses, incomes, loans, capital, invest = _month_filters(user, year, month, search)
     agg = {'total': Sum('base_amount'), 'count': Count('id')}
 
-    expense_map = _by_day(expenses.values('date').annotate(**agg))
+    # (an expense counts for what it really cost: net of anything refunded against it)
+    expense_map = _by_day(expenses.values('date').annotate(total=net_sum(), count=Count('id')))
     loan_map = _by_day(loans.values('date').annotate(**agg))
     capital_map = _by_day(capital.values('date').annotate(**agg))
-    out_map = _merge(expense_map, loan_map, capital_map)
+    # (a refund that pays back a capital event comes off the day it arrived, like the analytics do)
+    income_rows = list(incomes.values('date').annotate(
+        linked=Sum('base_amount', filter=LINKED_REFUND), event_linked=Sum('base_amount', filter=LINKED_TO_EVENT), **agg))
+    income_map = _by_day(income_rows)
+    capital_refund_map = {r['date'].day: {'total': -_dec(r['event_linked']), 'count': 0} for r in income_rows if r['event_linked']}
+    out_map = _merge(expense_map, loan_map, capital_map, capital_refund_map)
 
-    income_map = _by_day(incomes.values('date').annotate(**agg))
     invest_map = _by_day(invest.values('date').annotate(total=Sum('converted_amount'), count=Count('id')))
 
     salary_days = {
@@ -240,7 +249,6 @@ def day_detail(user, day: date, today: date, search: str = '') -> dict:
         transfers = transfers.filter(Q(description__icontains=search) | Q(to_account__name__icontains=search)
                                      | Q(from_account__name__icontains=search))
 
-    invest = set(investment_codes())
     items = []
     for e in expenses:
         items.append({'kind': 'expense', 'title': e.description or e.category, 'detail': e.category,
@@ -260,7 +268,7 @@ def day_detail(user, day: date, today: date, search: str = '') -> dict:
                       'amount': _dec(c.base_amount), 'flow': 'out', 'created': c.created_at,
                       'url_name': 'capital-event-edit', 'key': c.uuid})
     for t in transfers:
-        into_investment = t.to_account.account_type in invest
+        into_investment = is_investment_move(t.from_account.account_type, t.to_account.account_type)
         items.append({'kind': 'invest' if into_investment else 'transfer',
                       'title': t.description or f'{t.from_account.name} → {t.to_account.name}',
                       'detail': '', 'account': f'{t.from_account.name} → {t.to_account.name}',

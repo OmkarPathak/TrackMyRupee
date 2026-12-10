@@ -10,7 +10,7 @@ from django.test import Client, SimpleTestCase, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from expenses.composer import LARGE_AMOUNT_THRESHOLDS, UNDO_WINDOW
+from expenses.composer import UNDO_WINDOW
 from expenses.models import Account, Category, Expense, ExpenseKeywordHint
 from expenses.parser import keyword_candidates, parse_expense_nl
 from finance_tracker.plans import PLAN_DETAILS
@@ -268,6 +268,11 @@ class DataEndpointTests(ComposerBase):
         self.assertEqual(len(data['currencies']), 10)
         self.assertEqual(data['default_account_source'], 'first')
         self.assertEqual(data['today'], timezone.localdate().isoformat())
+
+    def test_payload_says_from_what_amount_to_offer_a_capital_event(self):
+        data = self.client.get(reverse('expense-composer-data')).json()['data']
+        self.assertEqual(data['capital_hint_thresholds']['₹'], 5000)
+        self.assertEqual(set(data['capital_hint_thresholds']), {c['symbol'] for c in data['currencies']})
 
     def test_inactive_accounts_are_hidden(self):
         Account.objects.create(user=self.user, name='Old Bank', balance=0, is_active=False)
@@ -589,16 +594,17 @@ class DeepLinkAndEntryPointTests(ComposerBase):
     def test_form_only_on_add_page_toasts_everywhere_for_signed_in_users(self):
         other = self.client.get(reverse('expense-list'))
         self.assertNotContains(other, 'id="tmr-composer"')
-        self.assertContains(other, 'id="tmr-toasts"')
+        self.assertContains(other, 'id="tmr-c-i18n"')
         self.assertContains(other, 'js/expense_toast.js')
         # the form's script and styles are only sent with the add page
         self.assertNotContains(other, 'js/expense_composer.js')
         self.assertNotContains(other, 'css/expense_composer.css')
         add = self.client.get(reverse('expense-create'))
         self.assertContains(add, 'js/expense_composer.js')
+        self.assertContains(add, 'id="tmr-capital-hint"')
         self.assertContains(add, 'css/expense_composer.css')
         self.client.logout()
-        self.assertNotContains(self.client.get(reverse('about')), 'id="tmr-toasts"')
+        self.assertNotContains(self.client.get(reverse('about')), 'id="tmr-c-i18n"')
 
     def test_manifest_has_add_expense_shortcut(self):
         manifest = json.loads(self.client.get(reverse('manifest')).content)
@@ -618,6 +624,3 @@ class DeepLinkAndEntryPointTests(ComposerBase):
         self.assertNotContains(response, 'New Category')
 
 
-class ThresholdTests(SimpleTestCase):
-    def test_rupee_threshold_is_one_lakh(self):
-        self.assertEqual(LARGE_AMOUNT_THRESHOLDS['₹'], 100000)

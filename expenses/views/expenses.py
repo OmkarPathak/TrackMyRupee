@@ -1,4 +1,4 @@
-from datetime import datetime
+from django.utils import timezone
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -13,14 +13,15 @@ from django.views.generic import DeleteView, ListView, UpdateView, View
 from expenses.views.utils import get_safe_redirect_url
 
 from ..forms import ExpenseForm
-from ..models import Account, CapitalEvent, Category, Expense
+from ..models import Account, CapitalEvent, Category, Expense, Income
 from ..posthog_utils import ph_capture
+from ..refunds import net_sum
 from .mixins import (
     HtmxPartialTemplateMixin,
     RecurringTransactionMixin,
     UUIDOrIntLookupMixin,
-    process_user_recurring_transactions,
 )
+from ..dashboard_warm import schedule_dashboard_warm
 from ..filters import EXPENSE_FILTERS, apply_filter_config
 from ..filters.definitions import get_user_categories
 from .utils import apply_date_filters, get_object_by_uuid_or_pk
@@ -33,10 +34,6 @@ class ExpenseListView(HtmxPartialTemplateMixin, LoginRequiredMixin, RecurringTra
     context_object_name = 'expenses'
     paginate_by = 20
 
-    def dispatch(self, request, *args, **kwargs):
-        process_user_recurring_transactions(request.user, max_catchup=2)
-        return super().dispatch(request, *args, **kwargs)
-
     def get_queryset(self):
         base_qs = Expense.objects.filter(user=self.request.user).select_related('account', 'category_fk')
         queryset, self.applied_state = apply_filter_config(base_qs, self.request, EXPENSE_FILTERS)
@@ -47,7 +44,7 @@ class ExpenseListView(HtmxPartialTemplateMixin, LoginRequiredMixin, RecurringTra
         
         # Calculate stats for the filtered queryset in a single DB query
         filtered_queryset = self.object_list
-        stats = filtered_queryset.aggregate(count=Count('id'), total=Sum('base_amount'))
+        stats = filtered_queryset.aggregate(count=Count('id'), total=net_sum())
         context['filtered_count'] = stats['count']
         context['filtered_amount'] = stats['total'] or 0
 
@@ -98,7 +95,7 @@ class ExpenseListView(HtmxPartialTemplateMixin, LoginRequiredMixin, RecurringTra
 
 
         # Calculate days left in cycle
-        now = datetime.now()
+        now = timezone.localtime()
         is_current_month = False
         days_left = None
         
@@ -114,17 +111,45 @@ class ExpenseListView(HtmxPartialTemplateMixin, LoginRequiredMixin, RecurringTra
 
         return context
 
+PREFILL_MAX_LENGTH = 300       # the quick-add box takes no more than this
+
+
+def _prefill_text(request):
+    """What to put in the quick-add box from a link or a share: ``text``, else ``title``, as one short line.
+
+    A shared message can run to several lines and carry a link; only the words are wanted. Nothing is added from
+    this alone: the person still checks the details and taps Add."""
+    raw = request.GET.get('text') or request.GET.get('title') or ''
+    return ' '.join(raw.split())[:PREFILL_MAX_LENGTH]
+
+
 class ExpenseCreateView(LoginRequiredMixin, View):
     """Deep link (/expenses/add/, PWA shortcut, old bookmarks) to the New Expense composer.
 
     The composer itself lives in ``components/expense_composer.html`` and is mounted on every
     page; this page just asks it to open and to send the user back to ``next`` when closed.
+    ``?text=swiggy 320`` opens it with that line already typed and read.
     """
     template_name = 'expenses/expense_add.html'
 
+    def entry(self, request):
+        return request.GET.get('source', '')
+
     def get(self, request, *args, **kwargs):
         next_url = get_safe_redirect_url(request, request.GET.get('next', ''), reverse('expense-list'))
-        return render(request, self.template_name, {'next_url': next_url})
+        return render(request, self.template_name, {
+            'next_url': next_url, 'prefill_text': _prefill_text(request), 'entry': self.entry(request)})
+
+
+class ExpenseShareTargetView(ExpenseCreateView):
+    """Where "Share" from another app lands (the manifest's share target, Android). Same page, own entry name.
+
+    A separate address because a share target's own query string is replaced by what is shared, so it cannot carry
+    ``source=share``."""
+
+    def entry(self, request):
+        return 'share'
+
 
 class ExpenseUpdateView(LoginRequiredMixin, UUIDOrIntLookupMixin, UpdateView):
     model = Expense
@@ -145,13 +170,14 @@ class ExpenseUpdateView(LoginRequiredMixin, UUIDOrIntLookupMixin, UpdateView):
                 'category': self.object.category or '',
             })
             messages.success(self.request, _("Expense updated successfully!"))
+            schedule_dashboard_warm(self.request.user.pk)       # the Dashboard is ready when the next page asks for it
             return response
         except (RuntimeError, ValidationError):
             messages.error(self.request, _("Unable to update expense because currency conversion failed or data is invalid."))
             return self.form_invalid(form)
 
     def get_queryset(self):
-        return Expense.objects.filter(user=self.request.user).select_related('account', 'category_fk')
+        return Expense.objects.filter(user=self.request.user).select_related('account', 'category_fk', 'user__profile')
 
     def get_success_url(self):
         next_url = self.request.POST.get('next') or self.request.GET.get('next')
@@ -162,6 +188,12 @@ class ExpenseUpdateView(LoginRequiredMixin, UUIDOrIntLookupMixin, UpdateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['next_url'] = self.request.POST.get('next') or self.request.GET.get('next') or ''
+        # The refunds paid back against this expense, with what they add up to
+        from ..models import Income
+        context['refunds'] = list(Income.objects.filter(refund_for_expense=self.object, is_deleted=False)
+                                  .select_related('account').order_by('-date', '-id'))
+        context['refunded_total'] = self.object.refunded_base
+        context['net_total'] = self.object.net_base_amount
         return context
 
 class ExpenseDeleteView(LoginRequiredMixin, UUIDOrIntLookupMixin, DeleteView):
@@ -175,7 +207,9 @@ class ExpenseDeleteView(LoginRequiredMixin, UUIDOrIntLookupMixin, DeleteView):
     def form_valid(self, form):
         messages.success(self.request, _("Expense deleted successfully."))
         ph_capture(self.request.user, 'expense_deleted', {})
-        return super().form_valid(form)
+        response = super().form_valid(form)
+        schedule_dashboard_warm(self.request.user.pk)
+        return response
 
     def get_success_url(self):
         url = reverse('expense-list')
@@ -278,7 +312,7 @@ class ExpenseConvertToCapitalEventView(LoginRequiredMixin, View):
     def post(self, request, pk):
         expense = get_object_by_uuid_or_pk(Expense, pk, user=request.user)
         if not expense.account_id:
-            messages.error(request, _("Edit this expense and choose an account first, so the capital event is charged to an account."))
+            messages.error(request, _("Edit this expense and choose an account first, so the big purchase is charged to an account."))
             return redirect('expense-list')
         with transaction.atomic():
             # Match the category to a CapitalEvent subtype if possible, otherwise use 'other'
@@ -300,10 +334,27 @@ class ExpenseConvertToCapitalEventView(LoginRequiredMixin, View):
                 account=expense.account,
             )
             event.save()
+            # Money already paid back against the expense now pays back the event, instead of counting as income again
+            Income.objects.filter(user=request.user, refund_for_expense=expense, is_deleted=False).update(
+                refund_for_expense=None, refund_for_capital_event=event)
             expense.delete()
         ph_capture(request.user, 'expense_converted_to_capital_event', {})
-        messages.success(request, _("Expense converted to a capital event."))
+        messages.success(request, _("Expense converted to a big purchase."))
         
         next_url = request.GET.get('next') or request.POST.get('next')
         return redirect(get_safe_redirect_url(request, next_url, reverse('capital-event-list')))
 
+
+# ── Picking what a refund pays back ───────────────────────────────────────────────────────────────────────────────────
+
+def refund_target_search(request):
+    """JSON for the income form's refund search box: GET ?q=<words>. Expenses and capital events together, newest
+    first: the latest few without a query, the matches (in both kinds) with one."""
+    from django.http import JsonResponse
+
+    from ..refund_targets import search_refund_targets
+
+    if not request.user.is_authenticated:
+        return JsonResponse({'results': []}, status=401)
+    query = (request.GET.get('q') or '').strip()[:80]
+    return JsonResponse({'query': query, 'recent': not query, 'results': search_refund_targets(request.user, query)})

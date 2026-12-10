@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
-{% load i18n static %}
+{% load i18n static digit_filters %}
 
-{% block title %}{% if event %}{% trans "Edit Capital Event" %}{% else %}{% trans "Add Capital Event" %}{% endif %}{% endblock %}
+{% block title %}{% if event %}{% trans "Edit big purchase" %}{% else %}{% trans "Add big purchase" %}{% endif %}{% endblock %}
 
 {% block content %}
 <div class="fade-in">
@@ -10,7 +10,7 @@
             <div class="d-flex align-items-center gap-3">
                 <div>
                     <h1 class="h4 fw-bold mb-0">
-                        {% if event %}{% trans "Edit Capital Event" %}{% else %}{% trans "Add Capital Event" %}{% endif %}
+                        {% if event %}{% trans "Edit big purchase" %}{% else %}{% trans "Add big purchase" %}{% endif %}
                     </h1>
                     <p class="text-muted small mb-0">{% trans "Large one-off payments excluded from monthly averages & budget tracking." %}</p>
                 </div>
@@ -25,9 +25,9 @@
             <div class="alert alert-info border-0 rounded-4 mb-4 d-flex gap-3 align-items-start" role="alert">
                 <i class="bi bi-info-circle-fill fs-5 mt-1 flex-shrink-0"></i>
                 <div>
-                    <strong>{% trans "What is a Capital Event?" %}</strong>
+                    <strong>{% trans "What is a big purchase?" %}</strong>
                     {% blocktrans %}
-                    A Capital Event is a large, one-off payment (like a home loan down payment, a lump-sum medical bill, or a big purchase)
+                    A big purchase is a large, one-off payment (like a home loan down payment, a lump-sum medical bill, or a big purchase)
                     that you don't want distorting your regular monthly spending charts and averages.
                     It will still appear in your cash flow and net worth calculations.
                     {% endblocktrans %}
@@ -40,7 +40,7 @@
     {% if from_expense_id %}
     <div class="alert alert-warning border-0 rounded-4 mb-4">
         <i class="bi bi-arrow-left-right me-2"></i>
-        {% trans "You're converting a regular expense into a Capital Event. You can optionally delete the original expense after saving." %}
+        {% trans "You're converting a regular expense into a big purchase. You can optionally delete the original expense after saving." %}
     </div>
     {% endif %}
 
@@ -49,7 +49,7 @@
             <div class="card border-0 shadow-lg">
                 <div class="card-header bg-transparent py-3">
                     <div class="d-flex align-items-center justify-content-between">
-                        <h1 class="h4 mb-0 fw-bold">{% if event %}{% trans "Edit Capital Event" %}{% else %}{% trans "Add Capital Event" %}{% endif %}</h1>
+                        <h1 class="h4 mb-0 fw-bold">{% if event %}{% trans "Edit big purchase" %}{% else %}{% trans "Add big purchase" %}{% endif %}</h1>
                     </div>
                 </div>
                 <div class="card-body p-4">
@@ -64,35 +64,39 @@
 
                         <!-- Row 1: Amount + Currency + Date -->
                         <div class="row g-3 mb-3">
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <label class="form-label fw-semibold" for="{{ form.amount.id_for_label }}">{{ form.amount.label }} <span class="text-danger">*</span></label>
                                 {{ form.amount }}
                                 {% if form.amount.errors %}<div class="text-danger small mt-1">{{ form.amount.errors.0 }}</div>{% endif %}
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <label class="form-label fw-semibold" for="{{ form.currency.id_for_label }}">{{ form.currency.label }}</label>
                                 {{ form.currency }}
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-6">
                                 <label class="form-label fw-semibold" for="{{ form.date.id_for_label }}">{{ form.date.label }} <span class="text-danger">*</span></label>
                                 {{ form.date }}
                                 {% if form.date.errors %}<div class="text-danger small mt-1">{{ form.date.errors.0 }}</div>{% endif %}
                             </div>
                         </div>
 
-                        <!-- Row 2: Subtype + Category + Account -->
+                        <!-- Row 2: Subtype (a row of chips, so it gets the full width) -->
                         <div class="row g-3 mb-3">
-                            <div class="col-md-4">
+                            <div class="col-12">
                                 <label class="form-label fw-semibold" for="{{ form.subtype.id_for_label }}">{{ form.subtype.label }} <span class="text-danger">*</span></label>
                                 {{ form.subtype }}
                                 {% if form.subtype.errors %}<div class="text-danger small mt-1">{{ form.subtype.errors.0 }}</div>{% endif %}
                             </div>
-                            <div class="col-md-4">
+                        </div>
+
+                        <!-- Row 3: Category + Account -->
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
                                 <label class="form-label fw-semibold" for="{{ form.category.id_for_label }}">{{ form.category.label }} <span class="text-muted fw-normal small">({% trans "optional" %})</span></label>
                                 {{ form.category }}
                                 {% if form.category.errors %}<div class="text-danger small mt-1">{{ form.category.errors.0 }}</div>{% else %}<div class="form-text">{{ form.category.help_text }}</div>{% endif %}
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-6">
                                 <label class="form-label fw-semibold" for="{{ form.account.id_for_label }}">{{ form.account.label }} <span class="text-danger">*</span></label>
                                 {{ form.account }}
                                 {% if form.account.errors %}<div class="text-danger small mt-1">{{ form.account.errors.0 }}</div>{% else %}<div class="form-text">{% trans "The account this money was paid from. Its balance is updated." %}</div>{% endif %}
@@ -108,6 +112,20 @@
                                 <a href="{% url 'loan-create' %}" target="_blank" class="ms-1">{% trans "+ Create loan" %}</a>
                             </div>
                             {% if form.linked_loan.errors %}<div class="text-danger small mt-1">{{ form.linked_loan.errors.0 }}</div>{% endif %}
+                        </div>
+
+                        <!-- What a loan prepayment changes (shown for a prepayment of a loan) -->
+                        <div class="mb-3" id="prepay-effect-row">
+                            <label class="form-label fw-semibold">{% trans "What should the prepayment change?" %}</label>
+                            {% for radio in form.prepay_effect %}
+                            <div class="form-check">
+                                {{ radio.tag }}
+                                <label class="form-check-label" for="{{ radio.id_for_label }}">{{ radio.choice_label }}
+                                    <span class="text-muted small">— {% if radio.data.value == 'term' %}{% trans "the loan ends sooner, what banks usually do and saves the most interest" %}{% else %}{% trans "pay less every month and keep the end date" %}{% endif %}</span>
+                                </label>
+                            </div>
+                            {% endfor %}
+                            <div class="form-text">{% trans "Your loan page shows the new end date or EMI. Deleting the prepayment puts them back." %}</div>
                         </div>
 
                         <!-- Note -->
@@ -158,6 +176,34 @@
                             </button>
                         </div>
                     </form>
+
+                    {% if event %}
+                    <!-- Money that has come back against this event (income entries linked to it) -->
+                    <div class="border-top mt-4 pt-3" id="event-refunds">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h2 class="h6 fw-bold mb-0 tmr-ic"><i class="bi bi-arrow-return-left text-success" aria-hidden="true"></i>{% trans "Refunds" %}</h2>
+                            <a class="btn btn-sm btn-outline-success rounded-pill tmr-ic" href="{% url 'income-create' %}?refund_for={{ event.uuid }}&next={{ request.get_full_path|urlencode }}">
+                                <i class="bi bi-plus-lg" aria-hidden="true"></i>{% trans "Add refund" %}
+                            </a>
+                        </div>
+                        {% if refunds %}
+                            <ul class="list-unstyled small mb-2">
+                                {% for r in refunds %}
+                                <li class="d-flex justify-content-between py-1 border-bottom">
+                                    <span class="text-muted">{{ r.date|date:"d M Y" }}{% if r.account %} &middot; {{ r.account.name }}{% endif %}</span>
+                                    <a href="{% url 'income-edit' r.uuid %}" class="text-decoration-none fw-semibold">{{ r.currency }}{{ r.amount|ind_comma:r.currency }}</a>
+                                </li>
+                                {% endfor %}
+                            </ul>
+                            <div class="d-flex justify-content-between small">
+                                <span class="text-muted">{% trans "Refunded so far" %}: <strong>{{ user.profile.currency }}{{ refunded_total|ind_comma:user.profile.currency }}</strong></span>
+                                <span class="text-success fw-semibold">{% trans "Net cost" %}: {{ user.profile.currency }}{{ net_total|ind_comma:user.profile.currency }}</span>
+                            </div>
+                        {% else %}
+                            <p class="small text-muted mb-0">{% trans "Nothing has been paid back against this purchase yet. If someone repays you for part of it, add it as a refund and only your own share stays counted." %}</p>
+                        {% endif %}
+                    </div>
+                    {% endif %}
                 </div>
             </div>
         </div>
@@ -170,14 +216,18 @@
     const subtypeEl = document.getElementById('id_subtype');
     const loanRow = document.getElementById('loan-link-row');
     const LOAN_SUBTYPES = ['loan_down_payment', 'loan_prepayment'];
+    const prepayRow = document.getElementById('prepay-effect-row');
+    const loanEl = document.getElementById('id_linked_loan');
 
     function toggleLoanRow() {
         if (!subtypeEl || !loanRow) return;
         const show = LOAN_SUBTYPES.includes(subtypeEl.value);
         loanRow.style.display = show ? '' : 'none';
+        if (prepayRow) prepayRow.style.display = (subtypeEl.value === 'loan_prepayment' && loanEl && loanEl.value) ? '' : 'none';
     }
 
     if (subtypeEl) {
+        if (loanEl) loanEl.addEventListener('change', toggleLoanRow);
         subtypeEl.addEventListener('change', toggleLoanRow);
         toggleLoanRow(); // run on page load
     }

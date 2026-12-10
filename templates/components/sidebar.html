@@ -37,25 +37,16 @@
                 <span class="nav-text">{% trans "Dashboard" %}</span>
             </a>
 
-            <a href="{% url 'tmr-flows' %}" class="nav-link d-flex align-items-center gap-3 rounded-3 {% if 'flow-' in request.resolver_match.url_name or request.resolver_match.url_name == 'tmr-flows' %}active{% endif %}" title="{% trans 'TMR Flows' %}">
+            <a href="{% url 'tmr-flows' %}" id="tour-nav-guided-setup" class="nav-link d-flex align-items-center gap-3 rounded-3 {% if 'flow-' in request.resolver_match.url_name or request.resolver_match.url_name == 'tmr-flows' %}active{% endif %}" title="{% trans 'Guided Setup' %}">
                 <i class="bi bi-diagram-3 fs-5"></i>
-                <span class="nav-text">{% trans "TMR Flows" %}</span>
-                <span class="badge badge-soft-success ms-auto nav-text" style="font-size: 0.65rem;">
-                    {% trans "New" %}
-                </span>
-            </a>
-
-            <!-- Analytics (Spending & cashflow, and Net worth & trends, are tabs inside it) -->
-            <a href="{% url 'analytics' %}" class="nav-link d-flex align-items-center gap-3 rounded-3 {% if 'analytics' in request.resolver_match.url_name %}active{% endif %}" title="{% trans 'Analytics' %}">
-                <i class="bi bi-pie-chart fs-5"></i>
-                <span class="nav-text">{% trans "Analytics" %}</span>
+                <span class="nav-text">{% trans "Guided Setup" %}</span>
             </a>
 
             <!-- Cash Flow Section -->
             <div class="sidebar-section sidebar-section-title px-3 mt-3 mb-2">{% trans "Cash Flow" %}</div>
 
             <!-- Transactions -->
-            <a href="{% url 'all-transactions' %}" class="nav-link d-flex align-items-center gap-3 rounded-3 {% if request.resolver_match.url_name == 'all-transactions' %}active{% endif %}" title="{% trans 'All Transactions' %}">
+            <a href="{% url 'all-transactions' %}" id="tour-nav-transactions" class="nav-link d-flex align-items-center gap-3 rounded-3 {% if request.resolver_match.url_name == 'all-transactions' %}active{% endif %}" title="{% trans 'All Transactions' %}">
                 <i class="bi bi-list-columns-reverse fs-5"></i>
                 <span class="nav-text">{% trans "Transactions" %}</span>
             </a>
@@ -117,7 +108,7 @@
 
             <!-- Accounts -->
             <div class="d-flex align-items-center position-relative px-0">
-                <a href="{% url 'account-list' %}" class="nav-link d-flex align-items-center gap-3 rounded-3 flex-grow-1 {% if 'account' in request.resolver_match.url_name %}active{% endif %}" title="{% trans 'Accounts' %}">
+                <a href="{% url 'account-list' %}" id="tour-nav-accounts" class="nav-link d-flex align-items-center gap-3 rounded-3 flex-grow-1 {% if 'account' in request.resolver_match.url_name %}active{% endif %}" title="{% trans 'Accounts' %}">
                     <i class="bi bi-bank fs-5"></i>
                     <span class="nav-text">{% trans "Accounts" %}</span>
                 </a>
@@ -129,11 +120,19 @@
 
             <!-- Holdings -->
             <div class="d-flex align-items-center position-relative px-0">
-                <a href="{% url 'holding-list' %}" class="nav-link d-flex align-items-center gap-3 rounded-3 flex-grow-1 {% if 'holding' in request.resolver_match.url_name %}active{% endif %}" title="{% trans 'Holdings Portfolio' %}">
+                <a href="{% url 'holding-list' %}" class="nav-link d-flex align-items-center gap-3 rounded-3 flex-grow-1 {% if 'holding' in request.resolver_match.url_name %}active{% endif %}" title="{% trans 'Investments' %}">
                     <i class="bi bi-pie-chart fs-5"></i>
-                    <span class="nav-text">{% trans "Holdings" %}</span>
+                    <span class="nav-text">{% trans "Investments" %}</span>
                 </a>
             </div>
+
+            <!-- Family -->
+            {% if FAMILY_ON %}
+            <a href="{% url 'family-home' %}" class="nav-link d-flex align-items-center gap-3 rounded-3 {% if 'family' in request.resolver_match.url_name %}active{% endif %}" title="{% trans 'Family' %}">
+                <i class="bi bi-people fs-5"></i>
+                <span class="nav-text">{% trans "Family" %}</span>
+            </a>
+            {% endif %}
 
             <!-- Loans -->
             {% if user.profile.can_track_loans %}
@@ -152,21 +151,15 @@
                     <span>{% trans "Add" %}</span>
                 </a>
             </div>
-            {% else %}
-            <a href="{% url 'pricing' %}" class="nav-link d-flex align-items-center gap-3 rounded-3" title="{% trans 'Loans (Plus/Pro)' %}">
-                <i class="bi bi-shield-lock fs-5"></i>
-                <span class="nav-text">{% trans "Loans" %}</span>
-                <span class="badge bg-warning-subtle text-warning-emphasis ms-auto nav-text">{% trans "Plus" %}</span>
-            </a>
             {% endif %}
 
             <!-- Capital Events -->
             <div class="d-flex align-items-center position-relative px-0">
-                <a href="{% url 'capital-event-list' %}" class="nav-link d-flex align-items-center gap-3 rounded-3 flex-grow-1 {% if 'capital-event' in request.resolver_match.url_name %}active{% endif %}" title="{% trans 'Capital Events' %}">
+                <a href="{% url 'capital-event-list' %}" class="nav-link d-flex align-items-center gap-3 rounded-3 flex-grow-1 {% if 'capital-event' in request.resolver_match.url_name %}active{% endif %}" title="{% trans 'Big purchases' %}">
                     <i class="bi bi-gem fs-5"></i>
-                    <span class="nav-text">{% trans "Capital Events" %}</span>
+                    <span class="nav-text">{% trans "Big purchases" %}</span>
                 </a>
-                <a href="{% url 'capital-event-create' %}" class="btn-sidebar-add nav-text me-2" title="{% trans 'Add Capital Event' %}">
+                <a href="{% url 'capital-event-create' %}" class="btn-sidebar-add nav-text me-2" title="{% trans 'Add big purchase' %}">
                     <i class="bi bi-plus-lg"></i>
                     <span>{% trans "Add" %}</span>
                 </a>
@@ -184,11 +177,20 @@
             </a>
 
             <!-- Divider -->
+            <!-- Insights Section -->
+            <div class="sidebar-section sidebar-section-title px-3 mt-3 mb-2">{% trans "Insights" %}</div>
+
+            <!-- Analytics (Spending & cashflow, and Net worth & trends, are tabs inside it) -->
+            <a href="{% url 'analytics' %}" id="tour-nav-analytics" class="nav-link d-flex align-items-center gap-3 rounded-3 {% if 'analytics' in request.resolver_match.url_name %}active{% endif %}" title="{% trans 'Analytics' %}">
+                <i class="bi bi-pie-chart fs-5"></i>
+                <span class="nav-text">{% trans "Analytics" %}</span>
+            </a>
+
             <!-- <hr class="my-2"> -->
             <div class="sidebar-section sidebar-section-title px-3 mt-3 mb-2">{% trans "Settings" %}</div>
 
             <!-- Settings -->
-            <a href="{% url 'settings-home' %}" class="nav-link d-flex align-items-center gap-3 rounded-3 {% if 'settings' in request.resolver_match.url_name %}active{% endif %}" title="{% trans 'Settings' %}">
+            <a href="{% url 'settings-home' %}" id="tour-nav-settings" class="nav-link d-flex align-items-center gap-3 rounded-3 {% if 'settings' in request.resolver_match.url_name %}active{% endif %}" title="{% trans 'Settings' %}">
                 <i class="bi bi-gear fs-5"></i>
                 <span class="nav-text">{% trans "Settings" %}</span>
             </a>
@@ -303,7 +305,7 @@
                     <a href="{% url 'tmr-flows' %}" class="list-group-item list-group-item-action d-flex align-items-center gap-3 border-0 rounded-3 py-2 px-3 search-page-item">
                         <i class="bi bi-diagram-3 fs-5 text-success"></i>
                         <div>
-                            <div class="fw-semibold text-body">{% trans "TMR Flows" %}</div>
+                            <div class="fw-semibold text-body">{% trans "Guided Setup" %}</div>
                             <small class="text-muted" style="font-size: 0.75rem;">{% trans "Set up finances in one step" %}</small>
                         </div>
                         <i class="bi bi-arrow-return-left ms-auto text-muted small opacity-50"></i>
@@ -391,7 +393,7 @@
                     <a href="{% url 'holding-list' %}" class="list-group-item list-group-item-action d-flex align-items-center gap-3 border-0 rounded-3 py-2 px-3 search-page-item">
                         <i class="bi bi-pie-chart fs-5 text-success"></i>
                         <div>
-                            <div class="fw-semibold text-body">{% trans "Holdings" %}</div>
+                            <div class="fw-semibold text-body">{% trans "Investments" %}</div>
                             <small class="text-muted" style="font-size: 0.75rem;">{% trans "Investments and assets portfolio" %}</small>
                         </div>
                         <i class="bi bi-arrow-return-left ms-auto text-muted small opacity-50"></i>
@@ -399,8 +401,8 @@
                     <a href="{% url 'capital-event-list' %}" class="list-group-item list-group-item-action d-flex align-items-center gap-3 border-0 rounded-3 py-2 px-3 search-page-item">
                         <i class="bi bi-gem fs-5 text-success"></i>
                         <div>
-                            <div class="fw-semibold text-body">{% trans "Capital Events" %}</div>
-                            <small class="text-muted" style="font-size: 0.75rem;">{% trans "Major purchases and capital activities" %}</small>
+                            <div class="fw-semibold text-body">{% trans "Big purchases" %}</div>
+                            <small class="text-muted" style="font-size: 0.75rem;">{% trans "Large one-off payments, kept out of monthly averages" %}</small>
                         </div>
                         <i class="bi bi-arrow-return-left ms-auto text-muted small opacity-50"></i>
                     </a>

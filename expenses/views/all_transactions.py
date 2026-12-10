@@ -18,8 +18,10 @@ from django.db.models.functions import Cast, Concat
 from django.views.generic import ListView
 
 from ..ledger_read_service import LedgerReadService
-from ..models import Account, CapitalEvent, Expense, Income, LoanRepayment, Transfer
-from ..savings import savings_from_querysets
+from ..models import Account, CapitalEvent, Expense, Income, LoanDisbursement, LoanRepayment, Transfer
+from ..refunds import net_sum
+from ..savings import LINKED_REFUND, savings_from_querysets, user_counts_loan_payments
+from ..transfer_kinds import investing, kind_annotation
 from ..utils import get_exchange_rate
 from ..filters.definitions import ALL_TRANSACTIONS_FILTERS
 from ..periods import get_cycle_context, resolve_period
@@ -47,6 +49,7 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
             loan_pk=Cast(Value(None), output_field=CharField()),
             source_account_id=Cast(F('account_id'), output_field=BigIntegerField()),
             target_account_id=Cast(Value(None), output_field=BigIntegerField()),
+            transfer_kind=Cast(Value(''), output_field=CharField()),
         )
 
         # 2. Normalize Incomes
@@ -60,6 +63,7 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
             loan_pk=Cast(Value(None), output_field=CharField()),
             source_account_id=Cast(F('account_id'), output_field=BigIntegerField()),
             target_account_id=Cast(Value(None), output_field=BigIntegerField()),
+            transfer_kind=Cast(Value(''), output_field=CharField()),
         )
 
         # 3. Normalize Transfers
@@ -73,6 +77,7 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
             loan_pk=Cast(Value(None), output_field=CharField()),
             source_account_id=Cast(F('from_account_id'), output_field=BigIntegerField()),
             target_account_id=Cast(F('to_account_id'), output_field=BigIntegerField()),
+            transfer_kind=kind_annotation(),
         )
 
         # 4. Normalize Loan Repayments
@@ -86,6 +91,21 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
             loan_pk=Cast(F('loan__uuid'), output_field=CharField()),
             source_account_id=Cast(F('from_account_id'), output_field=BigIntegerField()),
             target_account_id=Cast(Value(None), output_field=BigIntegerField()),
+            transfer_kind=Cast(Value(''), output_field=CharField()),
+        )
+
+        # 4b. Loan amounts received: money in for an account that is neither income nor spending (never in the totals)
+        loan_received = LoanDisbursement.active.filter(loan__user=user).annotate(
+            uuid_str=Cast(F('uuid'), output_field=CharField()),
+            type=Cast(Value('LOAN_RECEIVED'), output_field=CharField()),
+            cat=Cast(F('loan__name'), output_field=CharField()),
+            acc=Cast(F('account__name'), output_field=CharField()),
+            unified_amount=Cast(F('base_amount'), output_field=DecimalField(max_digits=15, decimal_places=2)),
+            tx_description=Cast(Concat(Value('Loan received - '), F('loan__name'), output_field=CharField()), output_field=CharField()),
+            loan_pk=Cast(F('loan__uuid'), output_field=CharField()),
+            source_account_id=Cast(F('account_id'), output_field=BigIntegerField()),
+            target_account_id=Cast(Value(None), output_field=BigIntegerField()),
+            transfer_kind=Cast(Value(''), output_field=CharField()),
         )
 
         # 5. Normalize Capital Events
@@ -106,6 +126,7 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
             loan_pk=Cast(F('linked_loan__uuid'), output_field=CharField()),
             source_account_id=Cast(F('account_id'), output_field=BigIntegerField()),
             target_account_id=Cast(Value(None), output_field=BigIntegerField()),
+            transfer_kind=Cast(Value(''), output_field=CharField()),
         )
 
         # Handle filtering
@@ -122,6 +143,7 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
         incomes = apply_date_filters(incomes, self.request)
         transfers = apply_date_filters(transfers, self.request)
         loan_repayments = apply_date_filters(loan_repayments, self.request)
+        loan_received = apply_date_filters(loan_received, self.request)
         capital_events = apply_date_filters(capital_events, self.request)
 
         # Filter querysets individually before union if possible, or filter the union
@@ -131,6 +153,7 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
             incomes = incomes.filter(Q(description__icontains=search_query) | Q(source__icontains=search_query) | Q(source_type__icontains=search_query))
             transfers = transfers.filter(description__icontains=search_query)
             loan_repayments = loan_repayments.filter(loan__name__icontains=search_query)
+            loan_received = loan_received.filter(Q(loan__name__icontains=search_query) | Q(note__icontains=search_query))
             capital_events = capital_events.filter(Q(note__icontains=search_query) | Q(subtype__icontains=search_query))
 
         if selected_accounts:
@@ -138,6 +161,7 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
             incomes = incomes.filter(account_id__in=selected_accounts)
             transfers = transfers.filter(Q(from_account_id__in=selected_accounts) | Q(to_account_id__in=selected_accounts))
             loan_repayments = loan_repayments.filter(from_account_id__in=selected_accounts)
+            loan_received = loan_received.filter(account_id__in=selected_accounts)
             capital_events = capital_events.filter(account_id__in=selected_accounts)
 
         # Only expenses and capital events have a category, so a category filter leaves just those two
@@ -148,6 +172,7 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
             incomes = incomes.none()
             transfers = transfers.none()
             loan_repayments = loan_repayments.none()
+            loan_received = loan_received.none()
 
         if selected_amounts:
             from ..filters.definitions import filter_amount_range
@@ -155,6 +180,7 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
             incomes = filter_amount_range(incomes, selected_amounts)
             transfers = filter_amount_range(transfers, selected_amounts)
             loan_repayments = filter_amount_range(loan_repayments, selected_amounts)
+            loan_received = filter_amount_range(loan_received, selected_amounts)
             capital_events = filter_amount_range(capital_events, selected_amounts)
 
         return {
@@ -162,6 +188,7 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
             'incomes': incomes,
             'transfers': transfers,
             'loan_repayments': loan_repayments,
+            'loan_received': loan_received,
             'capital_events': capital_events,
         }
 
@@ -180,6 +207,7 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
         incomes = filtered_qs['incomes']
         transfers = filtered_qs['transfers']
         loan_repayments = filtered_qs['loan_repayments']
+        loan_received = filtered_qs['loan_received']
         capital_events = filtered_qs['capital_events']
 
         selected_types = [t for t in self.request.GET.getlist('type') if t]
@@ -187,12 +215,19 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
         # Filter by Transaction Type
         active_qs = []
         if not selected_types:
-            active_qs = [expenses, incomes, transfers, loan_repayments, capital_events]
+            active_qs = [expenses, incomes, transfers, loan_repayments, loan_received, capital_events]
         else:
             if 'EXPENSE' in selected_types: active_qs.append(expenses)
             if 'INCOME' in selected_types: active_qs.append(incomes)
-            if 'TRANSFER' in selected_types: active_qs.append(transfers)
+            # "Transfers" is both kinds; the two kinds can be asked for on their own
+            if 'TRANSFER' in selected_types or {'INVESTMENT', 'ACCOUNT_TRANSFER'} <= set(selected_types):
+                active_qs.append(transfers)
+            elif 'INVESTMENT' in selected_types:
+                active_qs.append(transfers.filter(investing()))
+            elif 'ACCOUNT_TRANSFER' in selected_types:
+                active_qs.append(transfers.exclude(investing()))
             if 'LOAN' in selected_types: active_qs.append(loan_repayments)
+            if 'LOAN_RECEIVED' in selected_types: active_qs.append(loan_received)
             if 'CAPITAL_EVENT' in selected_types: active_qs.append(capital_events)
 
         if not active_qs:
@@ -204,7 +239,7 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
         normalized_qs = [
             qs.values(
                 'date', 'created_at', 'tx_description', 'type', 'cat', 'acc', 
-                'unified_amount', 'loan_pk', 'source_account_id', 'target_account_id', 
+                'unified_amount', 'loan_pk', 'source_account_id', 'target_account_id', 'transfer_kind', 
                 pk=F('uuid_str')
             ).order_by() 
             for qs in active_qs
@@ -276,6 +311,7 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
             'calendar_month_range': cycle_ctx['calendar_month_range'],
             'last_month_range': cycle_ctx['last_month_range'],
             'last_3_months_range': cycle_ctx['last_3_months_range'],
+            'today_range': cycle_ctx['today_range'],
             'this_year_range': cycle_ctx['this_year_range'],
             'cycle_day': cycle_ctx['cycle_day'],
             'cycle_total_days': cycle_ctx['cycle_total_days'],
@@ -295,9 +331,17 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
         capital_events = filtered_qs['capital_events']
         from django.db.models import Count
 
-        exp_stats = expenses.aggregate(cnt=Count('uuid'), total=Sum('base_amount'))
-        inc_stats = incomes.aggregate(cnt=Count('uuid'), total=Sum('base_amount'))
+        # (spent is net of refunds; income leaves out the entries that pay back an expense or a capital event: the
+        # same definition the savings figure below uses)
+        exp_stats = expenses.aggregate(cnt=Count('uuid'), total=net_sum())
+        inc_stats = incomes.aggregate(cnt=Count('uuid'), total=Sum('base_amount'),
+                                      linked=Sum('base_amount', filter=LINKED_REFUND))
+        inc_stats['total'] = (inc_stats['total'] or 0) - (inc_stats['linked'] or 0)
         trf_stats = transfers.aggregate(cnt=Count('uuid'), total=Sum('converted_amount'))
+        # the two kinds of transfer apart: money put into investments, and money moved between a person's own accounts
+        kinds = transfers.order_by().aggregate(
+            invest_cnt=Count('uuid', filter=investing()), invest_total=Sum('converted_amount', filter=investing()),
+            account_cnt=Count('uuid', filter=~investing()), account_total=Sum('converted_amount', filter=~investing()))
         loan_stats = loan_repayments.aggregate(cnt=Count('uuid'), total=Sum('base_amount'))
         cap_stats = capital_events.aggregate(cnt=Count('uuid'), total=Sum('base_amount'))
 
@@ -311,12 +355,17 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
         context['expense_amount'] = exp_stats['total'] or 0
         context['income_amount'] = inc_stats['total'] or 0
         context['transfer_amount'] = trf_stats['total'] or 0
+        context['investment_count'] = kinds['invest_cnt'] or 0
+        context['investment_amount'] = kinds['invest_total'] or 0
+        context['account_transfer_count'] = kinds['account_cnt'] or 0
+        context['account_transfer_amount'] = kinds['account_total'] or 0
         context['loan_amount'] = loan_stats['total'] or 0
         context['capital_event_amount'] = cap_stats['total'] or 0
 
         # Net remaining and its rate come from the single savings definition (expenses/savings.py),
         # applied to whatever the active filters left on the page.
-        savings_result = savings_from_querysets(incomes, expenses, loan_repayments, capital_events)
+        savings_result = savings_from_querysets(incomes, expenses, loan_repayments, capital_events,
+                                                count_loan_payments=user_counts_loan_payments(user))
         net_remaining = savings_result.savings
         context['net_remaining'] = net_remaining
         context['net_saved'] = net_remaining
@@ -324,6 +373,15 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
 
         # Convert transactions to list and calculate CC running balance
         tx_list = list(context.get('transactions', []))
+
+        # The accounts the rows name, so the list can link each one to its page (one query for the whole page)
+        account_ids = {tx.get(key) for tx in tx_list for key in ('source_account_id', 'target_account_id') if tx.get(key)}
+        accounts_by_id = {
+            row['id']: row for row in Account.objects.filter(user=user, id__in=account_ids).values('id', 'uuid', 'name')
+        }
+        for tx in tx_list:
+            tx['source_account'] = accounts_by_id.get(tx.get('source_account_id'))
+            tx['target_account'] = accounts_by_id.get(tx.get('target_account_id'))
         
         # 1. Identify CREDIT_CARD accounts of this user
         cc_accounts = Account.objects.filter(user=user, account_type='CREDIT_CARD')

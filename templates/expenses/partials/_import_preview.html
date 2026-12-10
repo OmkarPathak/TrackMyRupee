@@ -1,6 +1,7 @@
-{% load i18n digit_filters %}
+{% load i18n digit_filters help_tags %}
 {% if error %}
 <div class="alert alert-danger border-0 small mb-0" role="alert"><i class="bi bi-exclamation-triangle me-2"></i>{{ error }}</div>
+<p class="small mt-2 mb-0">{% trans "Which statements can be imported" as how_label %}{% docs_help '03-transactions-expenses/importing/' how_label 'import-error' %}</p>
 {% else %}
 <div class="card border-0 shadow-sm fade-in">
     <div class="card-body">
@@ -17,14 +18,18 @@
         <div class="alert alert-warning border-0 small"><i class="bi bi-info-circle me-2"></i>{{ note }}</div>
         {% endfor %}
 
-        {% if has_money_in %}
-        <div class="form-check form-switch mb-3">
-            <input class="form-check-input" type="checkbox" role="switch" id="import_income" name="import_income" value="1"
-                   {% if options.import_income %}checked{% endif %}
-                   hx-post="{% url 'upload-preview' %}" hx-encoding="multipart/form-data" hx-trigger="change"
-                   hx-target="#import-preview" hx-swap="innerHTML">
-            <label class="form-check-label fw-semibold" for="import_income">{% trans "Also import money coming in as income" %}</label>
-            <div class="form-text">{% trans "Salary, interest, refunds and the like. Each row gets a source you can change. Money moved from your own accounts is recorded as a transfer instead." %}</div>
+        {% if has_money_in and not options.import_income %}
+        <div class="alert alert-info border-0 small" id="import-money-in-hint"><i class="bi bi-info-circle me-2"></i>{% trans "Rows marked Money in will be left out. To bring them in as income, turn on “Also import money coming in as income” above." %}</div>
+        {% endif %}
+
+        {% if new_categories %}
+        <div class="alert alert-info border-0 small" id="import-new-categories">
+            <i class="bi bi-tags me-2"></i>{% blocktrans count n=new_categories|length %}{{ n }} category from the file is not in your list yet and will be added: {% plural %}{{ n }} categories from the file are not in your list yet and will be added: {% endblocktrans %}<strong>{% for item in new_categories|slice:":12" %}{{ item.0 }}{% if not forloop.last %}, {% endif %}{% endfor %}</strong>{% if new_categories|length > 12 %} {% blocktrans with more=new_categories|length|add:"-12" %}and {{ more }} more{% endblocktrans %}{% endif %}.
+        </div>
+        {% endif %}
+        {% if categories_locked %}
+        <div class="alert alert-warning border-0 small" id="import-locked-categories">
+            <i class="bi bi-lock me-2"></i>{% blocktrans with cap=category_cap count n=categories_locked|length %}Your plan lets you pick from {{ cap }} categories, so this one will be added but locked until you upgrade or remove another category: {% plural %}Your plan lets you pick from {{ cap }} categories, so these {{ n }} will be added but locked until you upgrade or remove other categories: {% endblocktrans %}<strong>{{ categories_locked|join:", " }}</strong>. {% trans "Expenses in a locked category are still imported and counted; you just cannot choose it on a new expense or set a budget on it." %}
         </div>
         {% endif %}
 

@@ -1,3 +1,7 @@
+---
+description: "Set up your accounts, configure your salary cycle and establish your financial baseline in TrackMyRupee. Log your first transaction in under five minutes."
+---
+
 # Getting Started
 
 Set up your accounts, configure your salary cycle, and establish your financial baseline in TrackMyRupee.
@@ -26,7 +30,30 @@ A new account opens a short three-step setup. Every step can be skipped, and you
 
 At the end you get a **Next steps** checklist, tailored to what you picked: anything you skipped (payday, salary, account, first expense) comes first, then suggestions such as adding a credit card, a loan, a savings goal or SIPs. Dismiss it any time; it is only a list of suggestions.
 
+The last screen also asks which dashboard you want: **Simple**, one calm page with what you need each day (chosen to begin with), or **Detailed**, with every chart and breakdown. You can change it any time in **Settings → Profile → Your dashboard**; see [Dashboard](../15-dashboard/index.md).
+
 If something is wrong with an answer (say, an amount of zero), the step shows a message and nothing is saved.
+
+### The first-visit tour
+
+The first time you open the Dashboard after the wizard, a short tour points out where things are. On a computer it has eight stops: the **Add** menu, Transactions, Accounts, Analytics, Guided Setup, page search and Settings. On a phone it has four: the **+** button, the bottom bar, and **More**. Close it at any point and it does not come back by itself. To see it again, open **Settings → Tutorial**.
+
+### Getting around on a phone
+
+The bottom bar names each page under its icon: **Dashboard**, **Transactions**, **Accounts** and **More**, with the **+** button beside it for adding things. **More** holds everything else, in two groups: **Everyday** (Expenses, Income, Budgets, Subscriptions, Calendar, Analytics) and **Money & plans** (Holdings, Loans, Goals, Big purchases, Family, Guided Setup). Alerts, Settings, Legal, Theme and Logout sit underneath.
+
+
+### Help, one tap away
+
+**Help** in the top bar (on a computer) or in **More** (on a phone) opens the guide page for the page you are on, in your language, in a new tab.
+
+![The top bar, with Help beside Add and the alerts bell](img/top-bar-desktop.webp){ loading=lazy }
+
+Empty pages, a failed import and the Contact page link to the guide too.
+
+### Rounded amounts
+
+Large amounts are shown rounded, such as **₹2.3L**. Tap or click one to see the exact figure, such as ₹2,31,233, in a small tip.
 
 ---
 
@@ -38,7 +65,7 @@ Find the pencil icon next to "Salary cycle: 01 Aug - 31 Aug" on the Dashboard. C
 ![The Salary Date setting in Profile Settings](img/salary-cycle-desktop.webp){ loading=lazy }
 
 
-Do this before logging any transactions. Every budget period calculation depends on this date matching how money actually flows into your account.
+You can also set it in **Settings → Profile → Your money month → Payday**. Do this before logging any transactions. Every budget period calculation depends on this date matching how money actually flows into your account.
 
 ---
 
@@ -89,10 +116,10 @@ When you sign up, three default expense categories are created automatically: Fo
 
 ## 7. A Faster Way to Set Everything Up
 
-Once your first account exists, the quickest way to cover the rest of your money is **TMR Flows**, found in the sidebar. Instead of filling separate forms for your salary, rent, loans, cards, and investments, you answer one short form per life event, such as "I started a new job" or "I took a loan", and everything connected to it is created for you.
+Once your first account exists, the quickest way to cover the rest of your money is **Guided Setup**, found in the sidebar. Instead of filling separate forms for your salary, rent, loans, cards, and investments, you answer one short form per life event, such as "I started a new job" or "I took a loan", and everything connected to it is created for you.
 
 
-![The TMR Flows page](../13-tmr-flows/img/flows-landing-desktop.webp){ loading=lazy }
+![The Guided Setup page](../13-tmr-flows/img/flows-landing-desktop.webp){ loading=lazy }
 
 
 A good first four are, in this order:
@@ -102,7 +129,7 @@ A good first four are, in this order:
 3. [I took a loan](../13-tmr-flows/debt.md#i-took-a-loan), if you have one
 4. [I got a credit card](../13-tmr-flows/debt.md#i-got-a-credit-card), if you have one
 
-See [TMR Flows](../13-tmr-flows/index.md) for the full tour.
+See [Guided Setup](../13-tmr-flows/index.md) for the full tour.
 
 ---
 

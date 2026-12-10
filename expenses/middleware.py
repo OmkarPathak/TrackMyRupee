@@ -140,6 +140,10 @@ class DPDPAConsentMiddleware:
                 'axio-alternative',
                 'walnut-alternative-no-sms',
                 'indmoney-alternative-privacy',
+                'is-axio-safe',
+                'axio-vs-walnut',
+                'net-worth-tracker-india',
+                'family-net-worth-tracker',
             ]
 
             is_static_or_media = request.path_info.startswith(CONSENT_EXEMPT_PATH_PREFIXES)
