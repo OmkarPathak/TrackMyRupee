@@ -411,6 +411,9 @@ MARKET_HOLIDAYS_URL = os.environ.get('MARKET_HOLIDAYS_URL', '').strip()
 # The user guide the help links open (a mkdocs site; a page in another language sits under /hi/, /mr/).
 DOCS_BASE_URL = os.environ.get('DOCS_BASE_URL', 'https://docs.trackmyrupee.com').rstrip('/')
 
+# Optional exchange rate source, tried before Frankfurter when set
+ALLRATESTODAY_API_KEY = os.environ.get('ALLRATESTODAY_API_KEY', '').strip()
+
 # Sign up with email + username; log in with either (allauth >= 65.4 settings).
 ACCOUNT_SIGNUP_FIELDS = ['email*', 'username*', 'password1*', 'password2*']
 ACCOUNT_LOGIN_METHODS = {'username', 'email'}
