@@ -182,3 +182,24 @@ class KindsOfLoanTests(Base):
         page = self.open_loan(loan)
         text = page.inner_text('body')
         self.assertIn('$50,000', text.replace(' ', ''))
+
+
+class FromTheEditPageTests(Base):
+    """The edit page points at the changes made from the loan's own page, and each link opens its window straight away."""
+
+    def test_each_link_opens_its_window_on_the_loan_page(self):
+        loan = make_loan(self.user, 'Home Loan', 1200000, 120, '9', days_ago=100)
+        for link, modal in (('rate', '#rateModal'), ('pre-emi', '#preEmiSetupModal'), ('topup', '#topupModal'), ('repayment', '#repaymentModal'), ('received', '#disbursementModal')):
+            page = self.new_page(self.user)
+            self.open(page, reverse('loan-edit', kwargs={'pk': loan.uuid}))
+            page.click(f'[data-other-change="{link}"]')
+            page.wait_for_selector(f'{modal}.show')
+            self.assertNotIn('open=', page.url)           # (so a reload does not open it again)
+
+    def test_prepay_goes_to_the_prepayment_form_for_this_loan(self):
+        loan = make_loan(self.user, 'Home Loan', 1200000, 120, '9', days_ago=100)
+        page = self.new_page(self.user)
+        self.open(page, reverse('loan-edit', kwargs={'pk': loan.uuid}))
+        page.click('[data-other-change="prepay"]')
+        page.wait_for_selector('#prepay-effect-row')
+        self.assertEqual(page.locator('#id_linked_loan').input_value(), str(loan.pk))

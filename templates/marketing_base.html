@@ -21,7 +21,7 @@
             const getPreferredTheme = () => {
                 const storedTheme = getStoredTheme();
                 if (storedTheme) return storedTheme;
-                return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                return 'light';       // light unless the person chose otherwise (the device's own setting is not followed)
             };
             const theme = getPreferredTheme();
             if (theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches) {

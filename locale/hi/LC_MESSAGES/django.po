@@ -25999,3 +25999,15 @@ msgstr "आपकी EMI %(currency)s%(emi)s ही रहेगी। यह �
 
 msgid "Your EMI is now %(currency)s%(emi)s (it was %(currency)s%(before)s) and the loan ends when it did."
 msgstr "आपकी EMI अब %(currency)s%(emi)s है (पहले %(currency)s%(before)s थी) और लोन उसी तारीख को खत्म होगा।"
+
+msgid "Looking to change something else?"
+msgstr "कुछ और बदलना है?"
+
+msgid "These changes are made from the loan page, so that what you have already recorded stays right."
+msgstr "ये बदलाव लोन पेज से किए जाते हैं, ताकि जो आप पहले दर्ज कर चुके हैं वह सही बना रहे।"
+
+msgid "Update interest rate"
+msgstr "ब्याज दर बदलें"
+
+msgid "Record repayment"
+msgstr "भुगतान दर्ज करें"

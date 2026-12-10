@@ -1493,3 +1493,52 @@ class TestPrepaymentChangesTheLoan(LoanBase):
         detail = self.client.get(reverse('loan-detail', kwargs={'pk': self.loan_obj.uuid}))
         self.assertContains(detail, 'data-loan-prepay')
         self.assertContains(detail, 'subtype=loan_prepayment&loan=%s' % self.loan_obj.uuid)
+
+
+class TestEditPagePointsToTheLoanPage(LoanBase):
+    def test_the_edit_page_lists_the_changes_made_from_the_loan_page(self):
+        loan = self.loan('100000', '10', 12)
+        page = self.client.get(reverse('loan-edit', kwargs={'pk': loan.uuid}))
+        for key in ('rate', 'pre-emi', 'topup', 'prepay', 'repayment'):
+            self.assertContains(page, f'data-other-change="{key}"')
+        self.assertContains(page, '?open=rateModal')
+        self.assertContains(page, 'Set up pre-EMI interest')
+
+    def test_a_staged_loan_offers_to_change_its_pre_emi_settings(self):
+        loan = self.loan('100000', '10', 12, pre_emi_enabled=True, emi_start_date=today() + timedelta(days=60), pre_emi_day=5)
+        self.assertContains(self.client.get(reverse('loan-edit', kwargs={'pk': loan.uuid})), 'Change pre-EMI settings')
+
+    def test_a_loan_that_does_not_amortise_has_no_prepay_link(self):
+        loan = self.loan('100000', '10', 12, repayment_type='INTEREST_ONLY')
+        self.assertNotContains(self.client.get(reverse('loan-edit', kwargs={'pk': loan.uuid})), 'data-other-change="prepay"')
+
+    def test_the_add_page_does_not_show_it(self):
+        self.assertNotContains(self.client.get(reverse('loan-create'), {'quick': 1}), 'id="other-changes"')
+
+    def test_a_locked_rate_points_at_update_interest_rate(self):
+        loan = self.loan('100000', '10', 12)
+        LoanInterestRate.objects.create(loan=loan, interest_rate=D('11'), effective_date=today())
+        self.assertContains(self.client.get(reverse('loan-edit', kwargs={'pk': loan.uuid})), '?open=rateModal">')
+
+    def test_the_loan_page_knows_which_windows_it_may_open(self):
+        loan = self.loan('100000', '10', 12)
+        page = self.client.get(reverse('loan-detail', kwargs={'pk': loan.uuid}))
+        for modal in ('rateModal', 'preEmiSetupModal', 'topupModal', 'repaymentModal'):
+            self.assertContains(page, f'id="{modal}"')
+
+
+    def test_it_also_points_at_what_was_made_with_the_loan(self):
+        loan = self.loan('100000', '10', 12)
+        url = reverse('loan-edit', kwargs={'pk': loan.uuid})
+        page = self.client.get(url)
+        self.assertContains(page, 'data-other-change="received"')
+        self.assertContains(page, '?open=disbursementModal')
+        self.assertNotContains(page, 'data-other-change="schedule"')       # (no EMI schedule, no loan account: nothing to link to)
+        self.assertNotContains(page, 'data-other-change="account"')
+        rt = RecurringTransaction.objects.create(
+            user=self.user, transaction_type='LOAN', amount=D('9000'), currency='₹', account=self.cash, loan=loan,
+            frequency='MONTHLY', start_date=today() + timedelta(days=5), description='EMI')
+        owed = Account.objects.create(user=self.user, name='Home Loan', account_type='LOAN', balance=D('0'), currency='₹', linked_loan=loan)
+        page = self.client.get(url)
+        self.assertContains(page, reverse('recurring-edit', kwargs={'pk': rt.uuid}))
+        self.assertContains(page, reverse('account-detail', kwargs={'pk': owed.uuid}))

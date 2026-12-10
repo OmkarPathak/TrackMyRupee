@@ -862,6 +862,19 @@
     {% endif %}
 
     <script>
+    // Coming from the loan's edit page ("?open=rateModal"): open that window straight away
+    document.addEventListener('DOMContentLoaded', function () {
+        const wanted = new URLSearchParams(window.location.search).get('open');
+        const allowed = ['rateModal', 'preEmiSetupModal', 'topupModal', 'repaymentModal', 'disbursementModal'];
+        const target = wanted && allowed.indexOf(wanted) !== -1 ? document.getElementById(wanted) : null;
+        if (target && window.bootstrap) {
+            bootstrap.Modal.getOrCreateInstance(target).show();
+            if (window.history && history.replaceState) history.replaceState(null, '', window.location.pathname);
+        }
+    });
+    </script>
+
+    <script>
     document.addEventListener('DOMContentLoaded', function () {
         const fold = document.getElementById('fold-charts');
         if (fold) fold.addEventListener('shown.bs.collapse', function () {

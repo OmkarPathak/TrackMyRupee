@@ -60,7 +60,7 @@
                         <div class="col-md-6 mb-3">
                             <label class="form-label fw-bold small text-uppercase" for="{{ form.interest_rate.id_for_label }}">{% trans "Interest Rate (%)" %}</label>
                             {{ form.interest_rate }}
-                            {% if form.interest_rate.help_text and form.interest_rate.field.disabled %}<div class="form-text">{{ form.interest_rate.help_text }}</div>{% endif %}
+                            {% if form.interest_rate.help_text and form.interest_rate.field.disabled %}<div class="form-text">{{ form.interest_rate.help_text }} <a href="{% url 'loan-detail' form.instance.uuid %}?open=rateModal">{% trans "Update interest rate" %}</a></div>{% endif %}
                             {% if form.interest_rate.errors %}<div class="text-danger small">{{ form.interest_rate.errors }}</div>{% endif %}
                         </div>
                     </div>
@@ -142,6 +142,45 @@
                             <p class="small text-muted mb-0" id="emi-preview-hint">{% trans "Enter principal, interest rate, and duration to preview EMI." %}</p>
                         </div>
                     </div>
+
+                    {% if form.instance.pk %}
+                    <div class="rounded-3 border p-3 mt-4 bg-body-tertiary" id="other-changes">
+                        <p class="fw-bold small text-uppercase text-muted mb-1">{% trans "Looking to change something else?" %}</p>
+                        <p class="small text-muted mb-3">{% trans "These changes are made from the loan page, so that what you have already recorded stays right." %}</p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="{% url 'loan-detail' form.instance.uuid %}?open=rateModal" class="btn btn-action-outline btn-sm d-inline-flex align-items-center gap-2 text-nowrap tmr-ic" data-other-change="rate">
+                                <i class="bi bi-percent" aria-hidden="true"></i> {% trans "Update interest rate" %}
+                            </a>
+                            <a href="{% url 'loan-detail' form.instance.uuid %}?open=preEmiSetupModal" class="btn btn-action-outline btn-sm d-inline-flex align-items-center gap-2 text-nowrap tmr-ic" data-other-change="pre-emi">
+                                <i class="bi bi-hourglass-split" aria-hidden="true"></i> {% if form.instance.pre_emi_enabled %}{% trans "Change pre-EMI settings" %}{% else %}{% trans "Set up pre-EMI interest" %}{% endif %}
+                            </a>
+                            {% if loan_schedule %}
+                            <a href="{% url 'recurring-edit' loan_schedule.uuid %}" class="btn btn-action-outline btn-sm d-inline-flex align-items-center gap-2 text-nowrap tmr-ic" data-other-change="schedule">
+                                <i class="bi bi-arrow-repeat" aria-hidden="true"></i> {% trans "EMI schedule" %}
+                            </a>
+                            {% endif %}
+                            <a href="{% url 'loan-detail' form.instance.uuid %}?open=disbursementModal" class="btn btn-action-outline btn-sm d-inline-flex align-items-center gap-2 text-nowrap tmr-ic" data-other-change="received">
+                                <i class="bi bi-box-arrow-in-down" aria-hidden="true"></i> {% trans "Money received" %}
+                            </a>
+                            {% if loan_account %}
+                            <a href="{% url 'account-detail' loan_account.uuid %}" class="btn btn-action-outline btn-sm d-inline-flex align-items-center gap-2 text-nowrap tmr-ic" data-other-change="account">
+                                <i class="bi bi-bank" aria-hidden="true"></i> {% trans "Loan account" %}
+                            </a>
+                            {% endif %}
+                            <a href="{% url 'loan-detail' form.instance.uuid %}?open=topupModal" class="btn btn-action-outline btn-sm d-inline-flex align-items-center gap-2 text-nowrap tmr-ic" data-other-change="topup">
+                                <i class="bi bi-arrow-up-circle" aria-hidden="true"></i> {% trans "Top up" %}
+                            </a>
+                            {% if form.instance.repayment_type == 'EMI' %}
+                            <a href="{% url 'capital-event-create' %}?subtype=loan_prepayment&loan={{ form.instance.uuid }}" class="btn btn-action-outline btn-sm d-inline-flex align-items-center gap-2 text-nowrap tmr-ic" data-other-change="prepay">
+                                <i class="bi bi-cash-coin" aria-hidden="true"></i> {% trans "Prepay" %}
+                            </a>
+                            {% endif %}
+                            <a href="{% url 'loan-detail' form.instance.uuid %}?open=repaymentModal" class="btn btn-action-outline btn-sm d-inline-flex align-items-center gap-2 text-nowrap tmr-ic" data-other-change="repayment">
+                                <i class="bi bi-plus-lg" aria-hidden="true"></i> {% trans "Record repayment" %}
+                            </a>
+                        </div>
+                    </div>
+                    {% endif %}
 
                     <div class="d-flex justify-content-end gap-2 mt-4">
                         <a href="{% url 'loan-list' %}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
