@@ -138,6 +138,20 @@ class MenuTests(Base):
             self.assertIn('Make recurring', html, url)
             self.assertIn(f'{param}={row.uuid}', html, url)
 
+    def test_an_entry_a_schedule_posted_is_not_offered_it_again(self):
+        posted = self.expense(description='Gym (Recurring)')
+        plain = self.expense(description='Cab')
+        income = self.income(description='Pay (Recurring)')
+        transfer = self.transfer()
+        Transfer.objects.filter(pk=transfer.pk).update(description='SIP (Recurring)')
+        for url in (reverse('expense-list'), reverse('income-list'), reverse('transfer-list'), reverse('all-transactions')):
+            html = self.client.get(url).content.decode()
+            for param, row in (('from_expense', posted), ('from_income', income), ('from_transfer', transfer)):
+                self.assertNotIn(f'{param}={row.uuid}', html, url)
+                self.assertNotIn(f'{param}={row.uuid.hex}', html, url)   # (the all-transactions page writes the id without dashes)
+        self.assertIn(f'from_expense={plain.uuid}', self.client.get(reverse('expense-list')).content.decode())
+        self.assertIn(f'from_expense={plain.uuid.hex}', self.client.get(reverse('all-transactions')).content.decode())
+
     def test_all_transactions_offers_it_for_expenses_incomes_and_transfers_only(self):
         self.expense(), self.income(), self.transfer()
         html = self.client.get(reverse('all-transactions')).content.decode()

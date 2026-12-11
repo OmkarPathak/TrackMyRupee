@@ -26075,3 +26075,32 @@ msgstr "व्याजदर बदला"
 
 msgid "Record repayment"
 msgstr "परतफेड नोंदवा"
+
+msgid "Run now"
+msgstr "आता चालवा"
+
+msgid "This schedule is paused. Resume it to run it."
+msgstr "हे वेळापत्रक थांबवलेले आहे. चालवण्यासाठी ते पुन्हा सुरू करा."
+
+#, python-format
+msgid "Nothing is due yet: this schedule starts on %(date)s."
+msgstr "अजून काहीही देय नाही: हे वेळापत्रक %(date)s पासून सुरू होते."
+
+#, python-format
+msgid "Done: the entry for %(date)s was added."
+msgstr "झाले: %(date)s ची नोंद जोडली गेली."
+
+#, python-format
+msgid "Nothing to add: the entry for %(date)s already exists."
+msgstr "जोडण्यासारखे काही नाही: %(date)s ची नोंद आधीच आहे."
+
+#, python-format
+msgid "Run %(day)s now"
+msgstr "%(day)s आता चालवा"
+
+#, python-format
+msgid "Done: the entry due on %(date)s was added today. The schedule goes on from %(next)s."
+msgstr "झाले: %(date)s ची देय नोंद आज जोडली गेली. वेळापत्रक %(next)s पासून पुढे चालेल."
+
+msgid "Nothing to add: an entry like it already exists today."
+msgstr "जोडण्यासारखे काही नाही: अशीच नोंद आज आधीच आहे."
