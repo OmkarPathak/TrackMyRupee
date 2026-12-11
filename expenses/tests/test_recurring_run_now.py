@@ -180,5 +180,54 @@ class RunNextEarlyTests(Base):
         due_one = RecurringTransaction.objects.get(description='Netflix')
         RecurringTransaction.objects.filter(pk=due_one.pk).update(next_due_date=today() - timedelta(days=1))
         html = self.client.get(reverse('recurring-list')).content.decode()
-        self.assertIn(f'Run {due.day} {due.strftime("%b")} now', html)
+        self.assertIn(f'Run {due.day} {due.strftime("%b")} {due.year} now', html)
         self.assertIn('Run now', html)
+
+
+class TheStateTheOldBugLeftTests(Base):
+    """A yearly schedule that counted today as done with nothing posted: next due a year away, last processed today."""
+
+    def broken(self):
+        return self.schedule(start_date=today().replace(year=today().year - 3), last_processed_date=today())
+
+    def menu_for(self, rt):
+        html = self.client.get(reverse('recurring-list')).content.decode()
+        form = html[html.index(reverse('recurring-run-now', args=[rt.uuid])):]
+        return form[:form.index('</form>')]
+
+    def test_the_menu_says_run_now_and_not_a_date_a_year_away(self):
+        rt = self.broken()
+        item = self.menu_for(rt)
+        self.assertIn('Run now', item)
+        self.assertNotIn('name="mode" value="early"', item)
+
+    def test_run_now_posts_todays_entry_and_the_next_date_is_a_year_away_not_two(self):
+        rt = self.broken()
+        self.client.post(reverse('recurring-run-now', args=[rt.uuid]), follow=True)
+        self.assertEqual(self.entries().count(), 1)
+        rt.refresh_from_db()
+        self.assertEqual(rt.next_due_date, today().replace(year=today().year + 1))
+
+    def test_pressing_the_early_run_on_it_never_skips_a_cycle(self):
+        rt = self.broken()
+        self.client.post(reverse('recurring-run-now', args=[rt.uuid]), {'mode': 'early'}, follow=True)
+        rt.refresh_from_db()
+        self.assertEqual(self.entries().count(), 1)
+        self.assertEqual(rt.next_due_date, today().replace(year=today().year + 1))
+
+    def test_after_todays_entry_exists_the_same_press_adds_nothing_and_changes_nothing(self):
+        rt = self.broken()
+        self.client.post(reverse('recurring-run-now', args=[rt.uuid]))
+        response = self.client.post(reverse('recurring-run-now', args=[rt.uuid]), {'mode': 'early'}, follow=True)
+        rt.refresh_from_db()
+        self.assertEqual(self.entries().count(), 1)
+        self.assertEqual(rt.next_due_date, today().replace(year=today().year + 1))
+        self.assertContains(response, 'already exists')
+
+    def test_an_early_label_names_the_year_when_it_is_not_this_one(self):
+        due = today() + timedelta(days=400)
+        rt = self.schedule(start_date=due.replace(year=due.year - 3), last_processed_date=due.replace(year=due.year - 1))
+        RecurringTransaction.objects.filter(pk=rt.pk).update(last_processed_date=due.replace(year=due.year - 1))
+        item = self.menu_for(rt)
+        self.assertIn(f'Run {due.day} {due.strftime("%b")} {due.year} now', item)
+        self.assertIn('name="mode" value="early"', item)

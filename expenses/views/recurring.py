@@ -353,7 +353,9 @@ def recurring_run_now(request, pk):
         messages.warning(request, _("This schedule is paused. Resume it to run it."))
         return redirect(back)
     today = timezone.localdate()
-    if request.POST.get('mode') == 'early' and rt.next_due_date and rt.next_due_date > today:
+    # (a schedule last processed today may have today's entry missing: that is what "Run now" checks, never the next cycle)
+    if (request.POST.get('mode') == 'early' and rt.next_due_date and rt.next_due_date > today
+            and rt.last_processed_date != today):
         return _run_next_early(request, rt, back)
     latest = RecurringService.last_due_on_or_before(
         today, rt.start_date, rt.frequency, rt.is_last_day_of_month, rt.is_last_working_day)
