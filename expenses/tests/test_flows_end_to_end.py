@@ -112,11 +112,11 @@ class FlowTestBase(TestCase):
         return re.search(r'name="idempotency_key" value="([^"]+)"', html).group(1)
 
     def assertSchedulePending(self, rt):
-        """With historical entries off, nothing may be due in the past."""
+        """With historical entries off, nothing may be due before today (today's own entry is still to be posted)."""
         rt.refresh_from_db()
-        self.assertIsNotNone(rt.last_processed_date)
-        self.assertLessEqual(rt.last_processed_date, today())
-        self.assertGreater(rt.next_due_date, today(), 'schedule would back-post an occurrence the user opted out of')
+        if rt.last_processed_date is not None:
+            self.assertLess(rt.last_processed_date, today())
+        self.assertGreaterEqual(rt.next_due_date, today(), 'schedule would back-post an occurrence the user opted out of')
 
 
 # Minimal valid payload for every flow (string values, as posted by a browser).
@@ -319,8 +319,12 @@ class TestLastDueBeforeToday(TestCase):
     def test_future_start_has_no_previous_occurrence(self):
         self.assertIsNone(self.at(date(2026, 10, 10), date(2026, 10, 11), 'MONTHLY'))
 
-    def test_start_today_is_the_last_occurrence(self):
-        self.assertEqual(self.at(date(2026, 10, 10), date(2026, 10, 10), 'MONTHLY'), date(2026, 10, 10))
+    def test_start_today_is_still_to_be_posted(self):
+        self.assertIsNone(self.at(date(2026, 10, 10), date(2026, 10, 10), 'MONTHLY'))
+
+    def test_an_occurrence_falling_today_is_not_counted_as_done(self):
+        self.assertEqual(self.at(date(2026, 12, 11), date(2017, 12, 11), 'YEARLY'), date(2025, 12, 11))
+        self.assertEqual(self.at(date(2026, 12, 11), date(2026, 11, 11), 'MONTHLY'), date(2026, 11, 11))
 
     def test_monthly_keeps_the_day_of_month(self):
         self.assertEqual(self.at(date(2026, 10, 10), date(2026, 1, 1), 'MONTHLY'), date(2026, 10, 1))
@@ -328,7 +332,7 @@ class TestLastDueBeforeToday(TestCase):
 
     def test_monthly_clamps_to_short_months(self):
         self.assertEqual(self.at(date(2026, 3, 15), date(2026, 1, 31), 'MONTHLY'), date(2026, 2, 28))
-        self.assertEqual(self.at(date(2026, 3, 31), date(2026, 1, 31), 'MONTHLY'), date(2026, 3, 31))
+        self.assertEqual(self.at(date(2026, 3, 31), date(2026, 1, 31), 'MONTHLY'), date(2026, 2, 28))
 
     def test_quarterly_semiannual_yearly_use_calendar_months(self):
         self.assertEqual(self.at(date(2026, 10, 10), date(2026, 1, 1), 'QUARTERLY'), date(2026, 10, 1))
@@ -338,12 +342,12 @@ class TestLastDueBeforeToday(TestCase):
         self.assertEqual(self.at(date(2026, 3, 1), date(2024, 4, 1), 'YEARLY'), date(2025, 4, 1))
 
     def test_day_based_frequencies_step_exact_days(self):
-        self.assertEqual(self.at(date(2026, 10, 10), date(2026, 10, 1), 'DAILY'), date(2026, 10, 10))
+        self.assertEqual(self.at(date(2026, 10, 10), date(2026, 10, 1), 'DAILY'), date(2026, 10, 9))
         self.assertEqual(self.at(date(2026, 10, 10), date(2026, 9, 1), 'WEEKLY'), date(2026, 10, 6))
         self.assertEqual(self.at(date(2026, 10, 10), date(2026, 9, 1), 'BIWEEKLY'), date(2026, 9, 29))
 
     def test_next_due_after_the_result_is_always_in_the_future(self):
-        """The invariant the flows rely on: historical off must never leave a past due date."""
+        """The invariant the flows rely on: historical off must never leave a due date before today."""
         starts = [date(2025, 1, 31), date(2025, 2, 28), date(2026, 1, 1), date(2026, 1, 25), date(2024, 2, 29),
                   date(2026, 9, 30), date(2026, 10, 9)]
         todays = [date(2026, 2, 28), date(2026, 3, 1), date(2026, 10, 10), date(2026, 12, 31)]
@@ -355,9 +359,9 @@ class TestLastDueBeforeToday(TestCase):
                         continue
                     nxt = RecurringTransaction.get_next_date(last, frequency, start)
                     with self.subTest(frequency=frequency, start=start, today=fake_today):
-                        self.assertLessEqual(last, fake_today)
+                        self.assertLess(last, fake_today)
                         self.assertGreaterEqual(last, start)
-                        self.assertGreater(nxt, fake_today)
+                        self.assertGreaterEqual(nxt, fake_today)
 
 
 # ---------------------------------------------------------------------------

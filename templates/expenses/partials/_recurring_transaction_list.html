@@ -234,6 +234,11 @@
                                                                 <span>{% trans "Edit" %}</span>
                                                             </a>
                                                         </li>
+                                                        {% if sub.is_active %}<li>
+                                                            <form method="post" action="{% url 'recurring-run-now' sub.uuid %}" class="m-0">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                                                {% if sub.next_due_date and sub.next_due_date > today %}<input type="hidden" name="mode" value="early"><button type="submit" class="dropdown-item d-flex align-items-center gap-2 py-2"><i class="bi bi-fast-forward-circle text-success"></i><span>{% blocktrans with day=sub.next_due_date|date:"j M" %}Run {{ day }} now{% endblocktrans %}</span></button>{% else %}<button type="submit" class="dropdown-item d-flex align-items-center gap-2 py-2"><i class="bi bi-play-circle text-success"></i><span>{% trans "Run now" %}</span></button>{% endif %}
+                                                            </form>
+                                                        </li>{% endif %}
                                                         <li>
                                                             <button type="button" class="dropdown-item d-flex align-items-center gap-2 py-2 text-danger delete-btn"
                                                                     data-bs-toggle="modal" data-bs-target="#deleteModal"
@@ -306,6 +311,11 @@
                                                         <i class="bi bi-pencil-square me-2 text-primary"></i>{% trans "Edit" %}
                                                     </a>
                                                 </li>
+                                                {% if sub.is_active %}<li>
+                                                    <form method="post" action="{% url 'recurring-run-now' sub.uuid %}" class="m-0">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                                        {% if sub.next_due_date and sub.next_due_date > today %}<input type="hidden" name="mode" value="early"><button type="submit" class="dropdown-item py-2"><i class="bi bi-fast-forward-circle me-2 text-success"></i>{% blocktrans with day=sub.next_due_date|date:"j M" %}Run {{ day }} now{% endblocktrans %}</button>{% else %}<button type="submit" class="dropdown-item py-2"><i class="bi bi-play-circle me-2 text-success"></i>{% trans "Run now" %}</button>{% endif %}
+                                                    </form>
+                                                </li>{% endif %}
                                                 <li>
                                                     <button type="button" class="dropdown-item py-2 text-danger delete-btn"
                                                             data-bs-toggle="modal" data-bs-target="#deleteModal"
@@ -444,6 +454,11 @@
                                                                 <span>{% trans "Edit" %}</span>
                                                             </a>
                                                         </li>
+                                                        {% if sub.is_active %}<li>
+                                                            <form method="post" action="{% url 'recurring-run-now' sub.uuid %}" class="m-0">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                                                {% if sub.next_due_date and sub.next_due_date > today %}<input type="hidden" name="mode" value="early"><button type="submit" class="dropdown-item d-flex align-items-center gap-2 py-2"><i class="bi bi-fast-forward-circle text-success"></i><span>{% blocktrans with day=sub.next_due_date|date:"j M" %}Run {{ day }} now{% endblocktrans %}</span></button>{% else %}<button type="submit" class="dropdown-item d-flex align-items-center gap-2 py-2"><i class="bi bi-play-circle text-success"></i><span>{% trans "Run now" %}</span></button>{% endif %}
+                                                            </form>
+                                                        </li>{% endif %}
                                                         <li>
                                                             <button type="button" class="dropdown-item d-flex align-items-center gap-2 py-2 text-danger delete-btn"
                                                                     data-bs-toggle="modal" data-bs-target="#deleteModal"
@@ -516,6 +531,11 @@
                                                         <i class="bi bi-pencil-square me-2 text-primary"></i>{% trans "Edit" %}
                                                     </a>
                                                 </li>
+                                                {% if sub.is_active %}<li>
+                                                    <form method="post" action="{% url 'recurring-run-now' sub.uuid %}" class="m-0">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                                        {% if sub.next_due_date and sub.next_due_date > today %}<input type="hidden" name="mode" value="early"><button type="submit" class="dropdown-item py-2"><i class="bi bi-fast-forward-circle me-2 text-success"></i>{% blocktrans with day=sub.next_due_date|date:"j M" %}Run {{ day }} now{% endblocktrans %}</button>{% else %}<button type="submit" class="dropdown-item py-2"><i class="bi bi-play-circle me-2 text-success"></i>{% trans "Run now" %}</button>{% endif %}
+                                                    </form>
+                                                </li>{% endif %}
                                                 <li>
                                                     <button type="button" class="dropdown-item py-2 text-danger delete-btn"
                                                             data-bs-toggle="modal" data-bs-target="#deleteModal"
@@ -660,6 +680,11 @@
                                                         <i class="bi bi-pencil-square me-2 text-primary"></i>{% trans "Reactivate" %}
                                                     </a>
                                                 </li>
+                                                {% if sub.is_active %}<li>
+                                                    <form method="post" action="{% url 'recurring-run-now' sub.uuid %}" class="m-0">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                                        {% if sub.next_due_date and sub.next_due_date > today %}<input type="hidden" name="mode" value="early"><button type="submit" class="dropdown-item py-2"><i class="bi bi-fast-forward-circle me-2 text-success"></i>{% blocktrans with day=sub.next_due_date|date:"j M" %}Run {{ day }} now{% endblocktrans %}</button>{% else %}<button type="submit" class="dropdown-item py-2"><i class="bi bi-play-circle me-2 text-success"></i>{% trans "Run now" %}</button>{% endif %}
+                                                    </form>
+                                                </li>{% endif %}
                                             {% endif %}
                                         </ul>
                                     </div>

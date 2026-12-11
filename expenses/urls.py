@@ -146,6 +146,7 @@ urlpatterns = [
     path('onboarding/', views.OnboardingView.as_view(), name='onboarding'),
     path('recurring/create/', views.RecurringTransactionCreateView.as_view(), name='recurring-create'),
     path('recurring/<uuid_or_int:pk>/edit/', views.RecurringTransactionUpdateView.as_view(), name='recurring-edit'),
+    path('recurring/<uuid_or_int:pk>/run/', views.recurring_run_now, name='recurring-run-now'),
     path('recurring/<uuid_or_int:pk>/delete/', views.RecurringTransactionDeleteView.as_view(), name='recurring-delete'),
     path('settings/currency/', views.CurrencyUpdateView.as_view(), name='currency-settings'),
     path('settings/language/', views.LanguageUpdateView.as_view(), name='language-settings'),

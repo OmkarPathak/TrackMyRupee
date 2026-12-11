@@ -108,7 +108,7 @@
                                     </button>
                                     <ul class="dropdown-menu dropdown-menu-end shadow border-0">
                                         <li><a class="dropdown-item py-2" href="{% url 'transfer-edit' transfer.uuid %}?next={{ request.get_full_path|urlencode }}"><i class="bi bi-pencil-square me-2 text-primary"></i>{% trans "Edit" %}</a></li>
-                                        {% include 'components/make_recurring_item.html' with kind='transfer' pk=transfer.uuid %}
+                                        {% include 'components/make_recurring_item.html' with kind='transfer' pk=transfer.uuid desc=transfer.description %}
                                         <li><button type="button" class="dropdown-item py-2 text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'transfer-delete' transfer.uuid %}?next={{ request.get_full_path|urlencode }}" data-message="{% blocktrans with from=transfer.from_account.name to=transfer.to_account.name %}Are you sure you want to delete the transfer from {{ from }} to {{ to }}?{% endblocktrans %}"><i class="bi bi-trash me-2"></i>{% trans "Delete" %}</button></li>
                                     </ul>
                                 </div>
@@ -153,7 +153,7 @@
                                 </button>
                                 <ul class="dropdown-menu dropdown-menu-end shadow border-0">
                                     <li><a class="dropdown-item py-2" href="{% url 'transfer-edit' transfer.uuid %}?next={{ request.get_full_path|urlencode }}"><i class="bi bi-pencil-square me-2 text-primary"></i>{% trans "Edit" %}</a></li>
-                                    {% include 'components/make_recurring_item.html' with kind='transfer' pk=transfer.uuid %}
+                                    {% include 'components/make_recurring_item.html' with kind='transfer' pk=transfer.uuid desc=transfer.description %}
                                     <li><button type="button" class="dropdown-item py-2 text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'transfer-delete' transfer.uuid %}?next={{ request.get_full_path|urlencode }}" data-message="{% blocktrans with from=transfer.from_account.name to=transfer.to_account.name %}Are you sure you want to delete the transfer from {{ from }} to {{ to }}?{% endblocktrans %}"><i class="bi bi-trash me-2"></i>{% trans "Delete" %}</button></li>
                                 </ul>
                             </div>

@@ -1,14 +1,16 @@
-from datetime import date
+from datetime import date, timedelta
 
 from django.utils import timezone
 
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.shortcuts import redirect
 from django.urls import reverse_lazy
 from django.utils.translation import gettext as _
+from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
 from expenses.views.utils import get_safe_redirect_url
@@ -61,6 +63,7 @@ class RecurringTransactionListView(HtmxPartialTemplateMixin, LoginRequiredMixin,
         context = super().get_context_data(**kwargs)
         all_transactions = self.object_list
         today = timezone.localdate()
+        context['today'] = today
         
         # Split into Active and Cancelled
         # We sort active subs by creation date to determine which ones are locked
@@ -325,3 +328,71 @@ class RecurringTransactionDeleteView(LoginRequiredMixin, UUIDOrIntLookupMixin, D
             messages.success(self.request, _("You just saved %(currency)s%(amount)s/year 🎉") % {'currency': currency, 'amount': f"{yearly_saving:,.0f}"})
         ph_capture(self.request.user, 'recurring_deleted', {})
         return super().form_valid(form)
+
+
+def _entries_of(user):
+    """How many ledger entries a run could have added (for telling "posted" from "was already there")."""
+    from ..models import CapitalEvent, Expense, Income, LoanRepayment, Transfer
+    return (Expense.objects.filter(user=user).count() + Income.objects.filter(user=user).count()
+            + Transfer.objects.filter(user=user).count() + CapitalEvent.objects.filter(user=user).count()
+            + LoanRepayment.objects.filter(loan__user=user).count())
+
+
+@login_required
+@require_POST
+def recurring_run_now(request, pk):
+    """Post this schedule's latest due entry on request: today's, or the most recent date that has come.
+
+    Nothing is posted twice: the same posting rules that guard the automatic run skip an entry that already exists
+    (same date, amount, account and description), so pressing this again, or after a hand-made entry, adds nothing."""
+    from .utils import get_object_by_uuid_or_pk
+    from ..services_recurring import RecurringService
+    rt = get_object_by_uuid_or_pk(RecurringTransaction.objects.filter(user=request.user), pk)
+    back = get_safe_redirect_url(request, request.POST.get('next'), reverse_lazy('recurring-list'))
+    if not rt.is_active:
+        messages.warning(request, _("This schedule is paused. Resume it to run it."))
+        return redirect(back)
+    today = timezone.localdate()
+    if request.POST.get('mode') == 'early' and rt.next_due_date and rt.next_due_date > today:
+        return _run_next_early(request, rt, back)
+    latest = RecurringService.last_due_on_or_before(
+        today, rt.start_date, rt.frequency, rt.is_last_day_of_month, rt.is_last_working_day)
+    if latest is None or (rt.end_date and latest > rt.end_date):
+        messages.info(request, _("Nothing is due yet: this schedule starts on %(date)s.") % {'date': rt.start_date.strftime('%b %d, %Y')})
+        return redirect(back)
+    # The schedule thinks that date is done (or nothing is recorded): go back one step so it is checked again
+    if rt.last_processed_date and rt.last_processed_date >= latest:
+        rt.last_processed_date = RecurringService.last_due_on_or_before(
+            latest - timedelta(days=1), rt.start_date, rt.frequency, rt.is_last_day_of_month, rt.is_last_working_day)
+        rt.save(update_fields=['last_processed_date'])
+    before = _entries_of(request.user)
+    process_user_recurring_transactions(request.user, force=True, only=rt.pk)
+    if _entries_of(request.user) > before:
+        messages.success(request, _("Done: the entry for %(date)s was added.") % {'date': latest.strftime('%b %d, %Y')})
+        ph_capture(request.user, 'recurring_run_now', {'posted': True})
+    else:
+        messages.info(request, _("Nothing to add: the entry for %(date)s already exists.") % {'date': latest.strftime('%b %d, %Y')})
+        ph_capture(request.user, 'recurring_run_now', {'posted': False})
+    return redirect(back)
+
+
+def _run_next_early(request, rt, back):
+    """Post the next entry now, dated today, and count that cycle as paid: the schedule keeps its own dates (the cycle
+    after it is next). Where an entry like it already exists today, nothing is posted and nothing is skipped."""
+    due = rt.next_due_date
+    previous = rt.last_processed_date
+    before = _entries_of(request.user)
+    process_user_recurring_transactions(request.user, force=True, only=rt.pk, early=True)
+    if _entries_of(request.user) > before:
+        rt.refresh_from_db()
+        messages.success(request, _("Done: the entry due on %(date)s was added today. The schedule goes on from %(next)s.") % {
+            'date': due.strftime('%b %d, %Y'), 'next': rt.next_due_date.strftime('%b %d, %Y') if rt.next_due_date else '-'})
+        ph_capture(request.user, 'recurring_run_now', {'posted': True, 'early': True})
+    else:
+        # The same entry was already there: put the schedule back, or the cycle would be skipped with nothing posted
+        RecurringTransaction.objects.filter(pk=rt.pk).update(last_processed_date=previous)
+        rt.refresh_from_db()
+        rt.save(update_fields=['last_processed_date'])
+        messages.info(request, _("Nothing to add: an entry like it already exists today."))
+        ph_capture(request.user, 'recurring_run_now', {'posted': False, 'early': True})
+    return redirect(back)

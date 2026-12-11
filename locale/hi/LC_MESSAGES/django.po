@@ -26011,3 +26011,32 @@ msgstr "ब्याज दर बदलें"
 
 msgid "Record repayment"
 msgstr "भुगतान दर्ज करें"
+
+msgid "Run now"
+msgstr "अभी चलाएँ"
+
+msgid "This schedule is paused. Resume it to run it."
+msgstr "यह शेड्यूल रुका हुआ है। चलाने के लिए इसे फिर से शुरू करें।"
+
+#, python-format
+msgid "Nothing is due yet: this schedule starts on %(date)s."
+msgstr "अभी कुछ देय नहीं है: यह शेड्यूल %(date)s से शुरू होता है।"
+
+#, python-format
+msgid "Done: the entry for %(date)s was added."
+msgstr "हो गया: %(date)s की प्रविष्टि जोड़ दी गई।"
+
+#, python-format
+msgid "Nothing to add: the entry for %(date)s already exists."
+msgstr "जोड़ने के लिए कुछ नहीं: %(date)s की प्रविष्टि पहले से मौजूद है।"
+
+#, python-format
+msgid "Run %(day)s now"
+msgstr "%(day)s अभी चलाएँ"
+
+#, python-format
+msgid "Done: the entry due on %(date)s was added today. The schedule goes on from %(next)s."
+msgstr "हो गया: %(date)s की देय प्रविष्टि आज जोड़ दी गई। शेड्यूल %(next)s से आगे चलेगा।"
+
+msgid "Nothing to add: an entry like it already exists today."
+msgstr "जोड़ने के लिए कुछ नहीं: इसी तरह की प्रविष्टि आज पहले से मौजूद है।"

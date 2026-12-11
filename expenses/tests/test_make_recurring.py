@@ -138,6 +138,17 @@ class MenuTests(Base):
             self.assertIn('Make recurring', html, url)
             self.assertIn(f'{param}={row.uuid}', html, url)
 
+    def test_an_entry_a_schedule_posted_is_not_offered_it_again(self):
+        posted = self.expense(description='Gym (Recurring)')
+        plain = self.expense(description='Cab')
+        transfer = self.transfer()
+        Transfer.objects.filter(pk=transfer.pk).update(description='SIP (Recurring)')
+        for url in (reverse('expense-list'), reverse('all-transactions'), reverse('transfer-list')):
+            html = self.client.get(url).content.decode()
+            self.assertNotIn(f'from_expense={posted.uuid}', html, url)
+            self.assertNotIn(f'from_transfer={transfer.uuid}', html, url)
+        self.assertIn(f'from_expense={plain.uuid}', self.client.get(reverse('expense-list')).content.decode())
+
     def test_all_transactions_offers_it_for_expenses_incomes_and_transfers_only(self):
         self.expense(), self.income(), self.transfer()
         html = self.client.get(reverse('all-transactions')).content.decode()
