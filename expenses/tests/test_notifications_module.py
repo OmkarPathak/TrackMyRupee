@@ -316,8 +316,8 @@ class TestBudgetAlerts(NotifBase):
     def test_the_alert_names_the_spend_and_the_limit(self):
         self.spend(1200)
         self.run_command()
-        self.assertIn('₹1200', self.analytics_notes()[0].message)
-        self.assertIn('₹1000', self.analytics_notes()[0].message)
+        self.assertIn('₹1,200', self.analytics_notes()[0].message)
+        self.assertIn('₹1,000', self.analytics_notes()[0].message)
 
 
 class TestSubscriptionReminder(NotifBase):

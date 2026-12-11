@@ -119,7 +119,7 @@ class NotificationTests(Scenario):
     def test_alert_message_shows_the_limit(self):
         call_command('send_notifications')
         n = Notification.objects.get(user=self.user, title='Budget Exceeded: Fuel')
-        self.assertIn('Limit: ₹2000', n.message)
+        self.assertIn('Limit: ₹2,000', n.message)
 
 
 class PlanLockTests(Scenario):

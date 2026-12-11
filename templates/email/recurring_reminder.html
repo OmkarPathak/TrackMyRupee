@@ -11,7 +11,7 @@
 {% block content %}
 <div style="text-align: left;">
     <div style="margin-bottom: 32px; border-bottom: 1px solid #edf2f7; padding-bottom: 24px;">
-        <h2 style="font-family: 'Instrument Serif', serif; font-size: 32px; margin-bottom: 8px; color: #1a1a18;">
+        <h2 style="font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; letter-spacing: -0.02em; font-size: 30px; margin-bottom: 8px; color: #1a1a18;">
             Hello, {{ user.first_name|default:user.username }}
         </h2>
         <p style="font-size: 16px; color: #718096; margin: 0;">
@@ -40,7 +40,7 @@
             </span>
         </div>
         
-        <h3 style="font-family: 'DM Sans', sans-serif; font-size: 18px; font-weight: 600; margin: 0 0 8px 0; color: #2d3748;">
+        <h3 style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 18px; font-weight: 600; margin: 0 0 8px 0; color: #2d3748;">
             {{ n.title }}
         </h3>
         
@@ -57,7 +57,7 @@
 
     <div style="margin-top: 48px; border-top: 1px solid #edf2f7; padding-top: 32px; text-align: center;">
         <p style="font-size: 14px; color: #718096; margin-bottom: 24px;">Want a deeper look at your finances?</p>
-        <a href="{{ base_url }}" class="btn btn-primary" style="color: white !important; font-weight: 600;">Go to Dashboard</a>
+        <a href="{{ base_url }}" class="btn btn-primary" style="display:inline-block;background-color:#0F7657;color:#ffffff !important;text-decoration:none;font-weight:600;padding:14px 36px;border-radius:50px;font-size:16px;color: white !important; font-weight: 600;"><span style="color:#ffffff !important;text-decoration:none;">Go to Dashboard</span></a>
     </div>
 </div>
 {% endblock %}
