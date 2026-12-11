@@ -119,41 +119,36 @@
                                 {% endif %}
                             </div>
                             
-                            <!-- Actions -->
-                            <div class="d-flex gap-2 flex-shrink-0">
-                                {% if user.username != 'demo' %}
+                            <!-- Actions: one three-dot menu, so nothing runs off the card on a phone -->
+                            <div class="dropdown flex-shrink-0">
+                                <button class="btn btn-sm hero-action-btn no-caret" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="{% trans 'Account actions' %}" title="{% trans 'Account actions' %}">
+                                    <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow border-0">
                                     {% if account.is_active %}
-                                    <a href="{% url 'transfer-create' %}?from_account={{ account.uuid }}" class="btn btn-sm hero-action-btn" data-bs-toggle="tooltip" title="{% trans 'Transfer' %}" aria-label="{% trans 'Transfer' %}">
-                                        <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
-                                    </a>
+                                    <li><a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'account-edit' account.uuid %}"><i class="bi bi-pencil-square text-primary" aria-hidden="true"></i><span>{% trans "Edit" %}</span></a></li>
                                     {% else %}
-                                    <button class="btn btn-sm hero-action-btn disabled" disabled data-bs-toggle="tooltip" title="{% trans 'Restore account to transfer' %}" aria-label="{% trans 'Restore account to transfer' %}">
-                                        <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
-                                    </button>
+                                    <li><span class="dropdown-item disabled d-flex align-items-center gap-2 py-2" title="{% trans 'Restore account to edit' %}"><i class="bi bi-pencil-square" aria-hidden="true"></i><span>{% trans "Edit" %}</span></span></li>
                                     {% endif %}
-                                {% endif %}
-                                {% if can_reconcile %}
-                                    <a href="{% url 'account-reconcile' account.uuid %}" class="btn btn-sm hero-action-btn" data-bs-toggle="tooltip" title="{% trans 'Reconcile' %}" aria-label="{% trans 'Reconcile' %}">
-                                        <i class="bi bi-check2-square" aria-hidden="true"></i>
-                                    </a>
-                                {% endif %}
-                                {% if account.is_active %}
-                                    <a href="{% url 'account-edit' account.uuid %}" class="btn btn-sm hero-action-btn" data-bs-toggle="tooltip" title="{% trans 'Edit' %}" aria-label="{% trans 'Edit' %}">
-                                        <i class="bi bi-pencil" aria-hidden="true"></i>
-                                    </a>
-                                {% else %}
-                                    <button class="btn btn-sm hero-action-btn disabled" disabled data-bs-toggle="tooltip" title="{% trans 'Restore account to edit' %}" aria-label="{% trans 'Restore account to edit' %}">
-                                        <i class="bi bi-pencil" aria-hidden="true"></i>
-                                    </button>
-                                {% endif %}
-                                {% if has_nav_funds %}
-                                    <form method="post" action="{% url 'refresh-account-navs' account.uuid %}" class="d-inline">
-                                        {% csrf_token %}
-                                        <button type="submit" class="btn btn-sm hero-action-btn" data-bs-toggle="tooltip" title="{% trans 'Refresh NAV of all funds' %}" aria-label="{% trans 'Refresh NAV of all funds' %}">
-                                            <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
-                                        </button>
-                                    </form>
-                                {% endif %}
+                                    {% if user.username != 'demo' %}
+                                        {% if account.is_active %}
+                                        <li><a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'transfer-create' %}?from_account={{ account.uuid }}"><i class="bi bi-arrow-left-right text-primary" aria-hidden="true"></i><span>{% trans "Transfer" %}</span></a></li>
+                                        {% else %}
+                                        <li><span class="dropdown-item disabled d-flex align-items-center gap-2 py-2" title="{% trans 'Restore account to transfer' %}"><i class="bi bi-arrow-left-right" aria-hidden="true"></i><span>{% trans "Transfer" %}</span></span></li>
+                                        {% endif %}
+                                    {% endif %}
+                                    {% if can_reconcile %}
+                                    <li><a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'account-reconcile' account.uuid %}"><i class="bi bi-check2-square text-primary" aria-hidden="true"></i><span>{% trans "Reconcile" %}</span></a></li>
+                                    {% endif %}
+                                    {% if has_nav_funds %}
+                                    <li>
+                                        <form method="post" action="{% url 'refresh-account-navs' account.uuid %}" class="m-0">
+                                            {% csrf_token %}
+                                            <button type="submit" class="dropdown-item d-flex align-items-center gap-2 py-2"><i class="bi bi-arrow-repeat text-primary" aria-hidden="true"></i><span>{% trans "Refresh NAV of all funds" %}</span></button>
+                                        </form>
+                                    </li>
+                                    {% endif %}
+                                </ul>
                             </div>
                         </div>
                     </div>
