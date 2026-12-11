@@ -14,6 +14,14 @@ def today():
     return timezone.localdate()
 
 
+def shift(day, years):
+    """The same day some years on: 29 February becomes 28 February in a year that has no 29th, as the schedule itself does."""
+    try:
+        return day.replace(year=day.year + years)
+    except ValueError:
+        return day.replace(year=day.year + years, day=28)
+
+
 class Base(TestCase):
     def setUp(self):
         self.user = User.objects.create_user('runner', 'runner@example.com', 'pw')
@@ -23,7 +31,7 @@ class Base(TestCase):
     def schedule(self, **kw):
         values = dict(user=self.user, transaction_type='EXPENSE', amount=Decimal('100'), currency=self.user.profile.currency,
                       description='Gym', category='Health', frequency='YEARLY', account=self.account,
-                      start_date=today().replace(year=today().year - 3))
+                      start_date=shift(today(), -4))
         values.update(kw)
         return RecurringTransaction.objects.create(**values)
 
@@ -42,20 +50,20 @@ class MovedOntoTodayTests(Base):
 
     def test_moving_a_schedule_onto_today_keeps_todays_entry_due(self):
         later = today() + timedelta(days=17)
-        rt = self.schedule(start_date=later.replace(year=later.year - 3), last_processed_date=later.replace(year=later.year - 1))
-        saved = self.edit(rt, today().replace(year=today().year - 3))
+        rt = self.schedule(start_date=shift(later, -4), last_processed_date=shift(later, -1))
+        saved = self.edit(rt, shift(today(), -4))
         self.assertEqual(saved.next_due_date, today())
         self.assertLess(saved.last_processed_date, today())
 
     def test_the_next_run_posts_todays_entry(self):
         from expenses.views.mixins import process_user_recurring_transactions
         later = today() + timedelta(days=17)
-        rt = self.schedule(start_date=later.replace(year=later.year - 3), last_processed_date=later.replace(year=later.year - 1))
-        saved = self.edit(rt, today().replace(year=today().year - 3))
+        rt = self.schedule(start_date=shift(later, -4), last_processed_date=shift(later, -1))
+        saved = self.edit(rt, shift(today(), -4))
         process_user_recurring_transactions(self.user, force=True)
         self.assertEqual(self.entries().count(), 1)
         saved.refresh_from_db()
-        self.assertEqual(saved.next_due_date, today().replace(year=today().year + 1))
+        self.assertEqual(saved.next_due_date, shift(today(), +1))
 
 
 class RunNowTests(Base):
@@ -64,7 +72,7 @@ class RunNowTests(Base):
 
     def stale(self):
         """The state the old behaviour left: today counted as done, nothing posted."""
-        return self.schedule(start_date=today().replace(year=today().year - 3), last_processed_date=today())
+        return self.schedule(start_date=shift(today(), -4), last_processed_date=today())
 
     def test_posts_the_entry_that_is_missing(self):
         rt = self.stale()
@@ -72,7 +80,7 @@ class RunNowTests(Base):
         self.assertEqual(self.entries().count(), 1)
         self.assertContains(response, 'was added')
         rt.refresh_from_db()
-        self.assertEqual(rt.next_due_date, today().replace(year=today().year + 1))
+        self.assertEqual(rt.next_due_date, shift(today(), +1))
 
     def test_pressing_it_again_adds_nothing(self):
         rt = self.stale()
@@ -131,8 +139,8 @@ class RunNowTests(Base):
 class RunNextEarlyTests(Base):
     def upcoming(self, **kw):
         due = today() + timedelta(days=17)
-        start = due.replace(year=due.year - 3)
-        return self.schedule(start_date=start, last_processed_date=due.replace(year=due.year - 1), **kw), due
+        start = shift(due, -4)
+        return self.schedule(start_date=start, last_processed_date=shift(due, -1), **kw), due
 
     def early(self, rt):
         return self.client.post(reverse('recurring-run-now', args=[rt.uuid]), {'mode': 'early'}, follow=True)
@@ -146,7 +154,7 @@ class RunNextEarlyTests(Base):
         rt.refresh_from_db()
         self.assertEqual(rt.start_date, start)                              # the schedule's own date is untouched
         self.assertEqual(rt.last_processed_date, due)
-        self.assertEqual(rt.next_due_date, due.replace(year=due.year + 1))  # the cycle after is next
+        self.assertEqual(rt.next_due_date, shift(due, +1))  # the cycle after is next
 
     def test_when_the_due_day_comes_it_is_not_posted_again(self):
         from expenses.views.mixins import process_user_recurring_transactions
@@ -163,7 +171,7 @@ class RunNextEarlyTests(Base):
         self.assertEqual(self.entries().count(), 1)
         self.assertContains(response, 'already exists today')
         rt.refresh_from_db()
-        self.assertEqual(rt.next_due_date, due.replace(year=due.year + 1))
+        self.assertEqual(rt.next_due_date, shift(due, +1))
 
     def test_an_entry_like_it_made_by_hand_today_is_not_doubled_and_nothing_is_skipped(self):
         rt, due = self.upcoming()
@@ -176,7 +184,7 @@ class RunNextEarlyTests(Base):
 
     def test_the_menu_shows_the_date_for_an_upcoming_one_and_run_now_for_a_due_one(self):
         rt, due = self.upcoming()
-        self.schedule(description='Netflix', frequency='MONTHLY', start_date=today().replace(year=today().year - 1) - timedelta(days=40))
+        self.schedule(description='Netflix', frequency='MONTHLY', start_date=shift(today(), -1) - timedelta(days=40))
         due_one = RecurringTransaction.objects.get(description='Netflix')
         RecurringTransaction.objects.filter(pk=due_one.pk).update(next_due_date=today() - timedelta(days=1))
         html = self.client.get(reverse('recurring-list')).content.decode()
@@ -188,7 +196,7 @@ class TheStateTheOldBugLeftTests(Base):
     """A yearly schedule that counted today as done with nothing posted: next due a year away, last processed today."""
 
     def broken(self):
-        return self.schedule(start_date=today().replace(year=today().year - 3), last_processed_date=today())
+        return self.schedule(start_date=shift(today(), -4), last_processed_date=today())
 
     def menu_for(self, rt):
         html = self.client.get(reverse('recurring-list')).content.decode()
@@ -206,14 +214,14 @@ class TheStateTheOldBugLeftTests(Base):
         self.client.post(reverse('recurring-run-now', args=[rt.uuid]), follow=True)
         self.assertEqual(self.entries().count(), 1)
         rt.refresh_from_db()
-        self.assertEqual(rt.next_due_date, today().replace(year=today().year + 1))
+        self.assertEqual(rt.next_due_date, shift(today(), +1))
 
     def test_pressing_the_early_run_on_it_never_skips_a_cycle(self):
         rt = self.broken()
         self.client.post(reverse('recurring-run-now', args=[rt.uuid]), {'mode': 'early'}, follow=True)
         rt.refresh_from_db()
         self.assertEqual(self.entries().count(), 1)
-        self.assertEqual(rt.next_due_date, today().replace(year=today().year + 1))
+        self.assertEqual(rt.next_due_date, shift(today(), +1))
 
     def test_after_todays_entry_exists_the_same_press_adds_nothing_and_changes_nothing(self):
         rt = self.broken()
@@ -221,13 +229,13 @@ class TheStateTheOldBugLeftTests(Base):
         response = self.client.post(reverse('recurring-run-now', args=[rt.uuid]), {'mode': 'early'}, follow=True)
         rt.refresh_from_db()
         self.assertEqual(self.entries().count(), 1)
-        self.assertEqual(rt.next_due_date, today().replace(year=today().year + 1))
+        self.assertEqual(rt.next_due_date, shift(today(), +1))
         self.assertContains(response, 'already exists')
 
     def test_an_early_label_names_the_year_when_it_is_not_this_one(self):
         due = today() + timedelta(days=400)
-        rt = self.schedule(start_date=due.replace(year=due.year - 3), last_processed_date=due.replace(year=due.year - 1))
-        RecurringTransaction.objects.filter(pk=rt.pk).update(last_processed_date=due.replace(year=due.year - 1))
+        rt = self.schedule(start_date=shift(due, -4), last_processed_date=shift(due, -1))
+        RecurringTransaction.objects.filter(pk=rt.pk).update(last_processed_date=shift(due, -1))
         item = self.menu_for(rt)
         self.assertIn(f'Run {due.day} {due.strftime("%b")} {due.year} now', item)
         self.assertIn('name="mode" value="early"', item)
