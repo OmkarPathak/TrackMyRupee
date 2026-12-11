@@ -102,12 +102,10 @@
         {% endif %}
     {% endfor %}
 
-    <p class="sdx-foot sdx-foot-first"><a class="sdx-link" id="simple-customise-link" href="{% url 'profile-settings' %}#home"><i class="bi bi-sliders" aria-hidden="true"></i> {% trans "Customise this page" %} →</a></p>
-
-    <p class="sdx-foot" id="simple-switch-nudge">
-        <i class="bi bi-graph-up" aria-hidden="true"></i>
-        {% trans "Want more charts?" %} <a class="sdx-link" href="{% url 'home' %}?view=detailed">{% trans "Open the Detailed dashboard" %} →</a>
-        <span class="sdx-muted">{% trans "To make it your default," %} <a class="sdx-link" href="{% url 'profile-settings' %}#dashboard-view-setting">{% trans "change it in Settings" %}</a>.</span>
-    </p>
+    <div class="sdx-foot-actions">
+        <a class="btn btn-action-outline btn-sm" id="simple-customise-link" href="{% url 'profile-settings' %}#home"><i class="bi bi-sliders" aria-hidden="true"></i> {% trans "Customise this page" %}</a>
+        <a class="btn btn-action-outline btn-sm" href="{% url 'home' %}?view=detailed"><i class="bi bi-graph-up" aria-hidden="true"></i> {% trans "Open the Detailed dashboard" %} →</a>
+    </div>
+    <p class="sdx-foot sdx-foot-hint" id="simple-switch-nudge">{% trans "To make it your default," %} <a href="{% url 'profile-settings' %}#dashboard-view-setting">{% trans "change it in Settings" %}</a>.</p>
 </div>
 {% endblock %}

@@ -87,7 +87,14 @@
 .sdx-chip-link i { color: var(--bs-secondary-color) !important; font-size: 1rem; }
 .sdx-chip-link:hover { border-color: var(--color-secondary, #0F7657); }
 .sdx-foot { text-align: center; font-size: 0.84rem; color: var(--bs-secondary-color); margin: 1.5rem 0 0; }
-.sdx-foot-first + .sdx-foot { margin-top: 0.4rem; }
+.sdx-foot-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 1.6rem; }
+.sdx-foot-actions .btn { display: inline-flex; align-items: center; gap: 0.4rem; text-decoration: none; font-weight: 500; font-size: 0.8rem;
+    color: var(--bs-secondary-color); background: transparent; border: 1px solid var(--bs-border-color); box-shadow: none; }
+.sdx-foot-actions .btn:hover, .sdx-foot-actions .btn:focus-visible { color: var(--bs-body-color); background: var(--bs-tertiary-bg); border-color: var(--bs-border-color); }
+.sdx-foot-actions .btn i { color: inherit; }
+.sdx-foot-hint { margin-top: 0.7rem; font-size: 0.78rem; }
+.sdx-foot-hint a { color: var(--bs-secondary-color); text-decoration: underline; text-underline-offset: 2px; }
+.sdx-foot-hint a:hover { color: var(--sdx-green); }
 
 @media (max-width: 767.98px) {
     .sdx-cols { grid-template-columns: minmax(0, 1fr); gap: 0; }
