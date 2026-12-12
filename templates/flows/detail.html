@@ -9,6 +9,12 @@
 
 {% block content %}
 <style>
+    /* Back, Cancel and Next/Confirm stay on one line even where the page font is wider (a phone, or a fallback font) */
+    @media (max-width: 480px) {
+        .wizard-footer-nav .btn { padding-left: .85rem; padding-right: .85rem; }
+        .wizard-footer-nav .d-flex { gap: .4rem !important; }
+        .wizard-footer-nav .btn i.me-1 { margin-right: .25rem !important; }
+    }
     .wizard-steps-header {
         position: relative;
         padding-bottom: 0.25rem;
