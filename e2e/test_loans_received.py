@@ -172,8 +172,9 @@ class DeleteTests(Base):
     def test_deleting_it_from_the_accounts_activity_does_the_same(self):
         page = self.new_page(self.user)
         self.open(page, reverse('account-detail', kwargs={'pk': self.bank.uuid}))
-        page.click('button.dropdown-toggle.no-caret:visible >> nth=0') if page.locator('button.no-caret:visible').count() == 0 else \
-            page.click('button.no-caret:visible >> nth=0')
+        # the three-dot menu of this entry's own row (the page has other menus, such as the one in the account's header)
+        row_url = reverse("loan-disbursement-delete", kwargs={"pk": self.received.uuid})
+        page.locator(f'.dropdown:has(button[data-url*="{row_url}"]) > button[data-bs-toggle="dropdown"]:visible').first.click()
         page.click(f'button[data-url*="{reverse("loan-disbursement-delete", kwargs={"pk": self.received.uuid})}"]:visible')
         page.wait_for_selector('#deleteModal.show')
         page.click('#deleteModalConfirmBtn')
