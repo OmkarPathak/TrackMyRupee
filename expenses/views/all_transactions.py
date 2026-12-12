@@ -15,8 +15,10 @@ from django.db.models import (
     When,
 )
 from django.db.models.functions import Cast, Concat
+from django.utils import timezone
 from django.views.generic import ListView
 
+from ..cache_utils import user_cached
 from ..ledger_read_service import LedgerReadService
 from ..models import Account, CapitalEvent, Expense, Income, LoanDisbursement, LoanRepayment, Transfer
 from ..refunds import net_sum
@@ -323,53 +325,61 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
         context['salary_date'] = cycle_ctx['salary_date']
 
 
-        filtered_qs = self._get_filtered_querysets()
-        expenses = filtered_qs['expenses']
-        incomes = filtered_qs['incomes']
-        transfers = filtered_qs['transfers']
-        loan_repayments = filtered_qs['loan_repayments']
-        capital_events = filtered_qs['capital_events']
-        from django.db.models import Count
+        def build_figures():
+            figures = {}
+            filtered_qs = self._get_filtered_querysets()
+            expenses = filtered_qs['expenses']
+            incomes = filtered_qs['incomes']
+            transfers = filtered_qs['transfers']
+            loan_repayments = filtered_qs['loan_repayments']
+            capital_events = filtered_qs['capital_events']
+            from django.db.models import Count
 
-        # (spent is net of refunds; income leaves out the entries that pay back an expense or a capital event: the
-        # same definition the savings figure below uses)
-        exp_stats = expenses.aggregate(cnt=Count('uuid'), total=net_sum())
-        inc_stats = incomes.aggregate(cnt=Count('uuid'), total=Sum('base_amount'),
-                                      linked=Sum('base_amount', filter=LINKED_REFUND))
-        inc_stats['total'] = (inc_stats['total'] or 0) - (inc_stats['linked'] or 0)
-        trf_stats = transfers.aggregate(cnt=Count('uuid'), total=Sum('converted_amount'))
-        # the two kinds of transfer apart: money put into investments, and money moved between a person's own accounts
-        kinds = transfers.order_by().aggregate(
-            invest_cnt=Count('uuid', filter=investing()), invest_total=Sum('converted_amount', filter=investing()),
-            account_cnt=Count('uuid', filter=~investing()), account_total=Sum('converted_amount', filter=~investing()))
-        loan_stats = loan_repayments.aggregate(cnt=Count('uuid'), total=Sum('base_amount'))
-        cap_stats = capital_events.aggregate(cnt=Count('uuid'), total=Sum('base_amount'))
+            # (spent is net of refunds; income leaves out the entries that pay back an expense or a capital event: the
+            # same definition the savings figure below uses)
+            exp_stats = expenses.aggregate(cnt=Count('uuid'), total=net_sum())
+            inc_stats = incomes.aggregate(cnt=Count('uuid'), total=Sum('base_amount'),
+                                          linked=Sum('base_amount', filter=LINKED_REFUND))
+            inc_stats['total'] = (inc_stats['total'] or 0) - (inc_stats['linked'] or 0)
+            trf_stats = transfers.aggregate(cnt=Count('uuid'), total=Sum('converted_amount'))
+            # the two kinds of transfer apart: money put into investments, and money moved between a person's own accounts
+            kinds = transfers.order_by().aggregate(
+                invest_cnt=Count('uuid', filter=investing()), invest_total=Sum('converted_amount', filter=investing()),
+                account_cnt=Count('uuid', filter=~investing()), account_total=Sum('converted_amount', filter=~investing()))
+            loan_stats = loan_repayments.aggregate(cnt=Count('uuid'), total=Sum('base_amount'))
+            cap_stats = capital_events.aggregate(cnt=Count('uuid'), total=Sum('base_amount'))
 
-        context['expense_count'] = exp_stats['cnt'] or 0
-        context['income_count'] = inc_stats['cnt'] or 0
-        context['transfer_count'] = trf_stats['cnt'] or 0
-        context['loan_count'] = loan_stats['cnt'] or 0
-        context['capital_event_count'] = cap_stats['cnt'] or 0
-        context['filtered_count'] = context['expense_count'] + context['income_count'] + context['transfer_count'] + context['loan_count'] + context['capital_event_count']
+            figures['expense_count'] = exp_stats['cnt'] or 0
+            figures['income_count'] = inc_stats['cnt'] or 0
+            figures['transfer_count'] = trf_stats['cnt'] or 0
+            figures['loan_count'] = loan_stats['cnt'] or 0
+            figures['capital_event_count'] = cap_stats['cnt'] or 0
+            figures['filtered_count'] = figures['expense_count'] + figures['income_count'] + figures['transfer_count'] + figures['loan_count'] + figures['capital_event_count']
 
-        context['expense_amount'] = exp_stats['total'] or 0
-        context['income_amount'] = inc_stats['total'] or 0
-        context['transfer_amount'] = trf_stats['total'] or 0
-        context['investment_count'] = kinds['invest_cnt'] or 0
-        context['investment_amount'] = kinds['invest_total'] or 0
-        context['account_transfer_count'] = kinds['account_cnt'] or 0
-        context['account_transfer_amount'] = kinds['account_total'] or 0
-        context['loan_amount'] = loan_stats['total'] or 0
-        context['capital_event_amount'] = cap_stats['total'] or 0
+            figures['expense_amount'] = exp_stats['total'] or 0
+            figures['income_amount'] = inc_stats['total'] or 0
+            figures['transfer_amount'] = trf_stats['total'] or 0
+            figures['investment_count'] = kinds['invest_cnt'] or 0
+            figures['investment_amount'] = kinds['invest_total'] or 0
+            figures['account_transfer_count'] = kinds['account_cnt'] or 0
+            figures['account_transfer_amount'] = kinds['account_total'] or 0
+            figures['loan_amount'] = loan_stats['total'] or 0
+            figures['capital_event_amount'] = cap_stats['total'] or 0
 
-        # Net remaining and its rate come from the single savings definition (expenses/savings.py),
-        # applied to whatever the active filters left on the page.
-        savings_result = savings_from_querysets(incomes, expenses, loan_repayments, capital_events,
-                                                count_loan_payments=user_counts_loan_payments(user))
-        net_remaining = savings_result.savings
-        context['net_remaining'] = net_remaining
-        context['net_saved'] = net_remaining
-        context['savings_rate'] = float(savings_result.rate_rounded(1))
+            # Net remaining and its rate come from the single savings definition (expenses/savings.py),
+            # applied to whatever the active filters left on the page.
+            savings_result = savings_from_querysets(incomes, expenses, loan_repayments, capital_events,
+                                                    count_loan_payments=user_counts_loan_payments(user))
+            net_remaining = savings_result.savings
+            figures['net_remaining'] = net_remaining
+            figures['net_saved'] = net_remaining
+            figures['savings_rate'] = float(savings_result.rate_rounded(1))
+            return figures
+
+        # The counts, totals and savings of everything the filters let through take a handful of queries; they only change
+        # when the person saves something, so they are kept until then (and for at most ten minutes).
+        context.update(user_cached(user.id, 'alltx_figures',
+                                   (sorted(self.request.GET.lists()), str(timezone.localdate())), 600, build_figures))
 
         # Convert transactions to list and calculate CC running balance
         tx_list = list(context.get('transactions', []))

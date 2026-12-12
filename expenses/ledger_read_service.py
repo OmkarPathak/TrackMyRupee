@@ -35,7 +35,7 @@ from datetime import date as date_type
 from decimal import Decimal
 
 from django.conf import settings
-from django.db.models import F, Sum
+from django.db.models import Count, F, Q, Sum
 from django.utils import timezone
 
 from .account_types import KIND, STRATEGY, classify, strategy_for, resolve_category_selector
@@ -449,9 +449,16 @@ class LedgerReadService:
                 **{f'{account_field}__in': ids, 'date__gt': as_of, 'is_deleted': False}, **extra
             )
             same_currency = {own_currency: F(account_currency)}
-            for row in (later.filter(**same_currency).values(account_field)
-                        .annotate(total=Sum('amount')).order_by()):
+            # One query: the total of the entries in the account's own currency, and how many are in another one
+            # (most people have none, so the second query below is usually not needed at all).
+            foreign_seen = 0
+            for row in (later.values(account_field)
+                        .annotate(total=Sum('amount', filter=Q(**same_currency)),
+                                  foreign=Count('pk', filter=~Q(**same_currency))).order_by()):
                 net_after[row[account_field]] += sign * (row['total'] or Decimal("0.00"))
+                foreign_seen += row['foreign']
+            if not foreign_seen:
+                continue
 
             foreign = list(later.exclude(**same_currency).values('id', account_field, 'amount', own_currency))
             if not foreign:

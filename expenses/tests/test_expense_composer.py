@@ -250,7 +250,7 @@ class ParseEndpointTests(ComposerBase):
 
     def test_query_budget(self):
         self.post_json('parse-expense', {'text': 'swiggy 100'})  # warm profile/tier caches
-        with self.assertNumQueries(6):
+        with self.assertNumQueries(5):          # (the profile arrives with the person: no query of its own)
             self.post_json('parse-expense', {'text': 'swiggy dinner 450 upi'})
 
     def test_requires_login(self):

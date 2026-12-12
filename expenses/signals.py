@@ -22,6 +22,7 @@ from .models import (
     HoldingTransaction,
     Income,
     Loan,
+    LoanDisbursement,
     LoanInterestRate,
     LoanRepayment,
     LoanTopUp,
@@ -218,7 +219,7 @@ def handle_capital_event_loan_active_status(sender, instance, **kwargs):
 
 def _dashboard_cache_user_id(instance):
     """Resolve the owning user id for cache-invalidation, regardless of model shape."""
-    if isinstance(instance, (LoanRepayment, LoanInterestRate, LoanTopUp)):
+    if isinstance(instance, (LoanRepayment, LoanInterestRate, LoanTopUp, LoanDisbursement)):
         try:
             return instance.loan.user_id
         except Exception:
@@ -337,6 +338,7 @@ _DASHBOARD_CACHE_MODELS = (
     Transfer,
     LoanRepayment,
     LoanTopUp,
+    LoanDisbursement,
     CapitalEvent,
     Account,
     RecurringTransaction,

@@ -1,7 +1,11 @@
 import functools
+import hashlib
 import logging
+import sys
 from contextlib import contextmanager
 from contextvars import ContextVar
+from django.conf import settings
+from django.core.cache import cache
 from django.views.decorators.cache import cache_page
 
 logger = logging.getLogger(__name__)
@@ -52,3 +56,40 @@ def anonymous_cache_page(timeout):
         return _wrapped_view
 
     return decorator
+
+
+def page_cache_enabled():
+    """Pieces of pages are cached in production only: the tests see every figure freshly worked out (a test opts in with
+    ``override_settings(PAGE_CACHE_IN_TESTS=True)`` to check the caching itself)."""
+    if getattr(settings, 'PAGE_CACHE_IN_TESTS', False):
+        return True
+    return not (getattr(settings, 'TESTING', False) or 'test' in sys.argv)
+
+
+def user_cached(user_id, name, parts, ttl, build):
+    """``build()``'s result, kept for ``ttl`` seconds for this person and these ``parts`` (what the answer depends on,
+    such as the filters in the address).
+
+    Every save that changes what a person's pages show bumps a version of theirs (see dashboard_warm), and the version is
+    part of the key, so a save retires everything kept here at once, with nothing to delete. A result built while a save
+    happened is not kept."""
+    if not page_cache_enabled() or not user_id:
+        return build()
+    from .dashboard_warm import dashboard_version
+
+    version = dashboard_version(user_id)
+    digest = hashlib.md5(repr(parts).encode()).hexdigest()[:16]
+    key = f'pc_{name}_{user_id}_{version}_{digest}'
+    try:
+        hit = cache.get(key)
+    except Exception:
+        hit = None
+    if hit is not None:
+        return hit
+    value = build()
+    try:
+        if dashboard_version(user_id) == version:
+            cache.set(key, value, ttl)
+    except Exception:
+        logger.warning("Could not keep %s for user %s", name, user_id, exc_info=True)
+    return value

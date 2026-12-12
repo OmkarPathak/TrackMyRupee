@@ -41,6 +41,7 @@ from ..account_valuation import (
 )
 from ..forms import AccountForm, TransferForm
 from ..investments_overview import build_investments_overview
+from ..cache_utils import user_cached
 from ..ledger_read_service import LedgerReadService, _compute_deposit_value
 from ..models import (
     Account,
@@ -1494,6 +1495,12 @@ class AccountDetailView(LoginRequiredMixin, View):
             res = qs.aggregate(total=Sum(field))['total']
             return res if res is not None else Decimal('0.00')
 
+        def _total_and_foreign(qs, foreign_q):
+            """The plain total of ``qs`` and whether any row is in another currency (so the total must be converted
+            row by row): one query, where asking the two separately cost two for every kind of entry."""
+            res = qs.order_by().aggregate(total=Sum('amount'), foreign=Count('pk', filter=foreign_q))
+            return (res['total'] if res['total'] is not None else Decimal('0.00')), bool(res['foreign'])
+
         # Memoized FX lookup dictionary to eliminate N+1 queries in loops below
         _account_fx_cache = {}
         def _get_account_fx(from_curr, to_curr):
@@ -1505,7 +1512,8 @@ class AccountDetailView(LoginRequiredMixin, View):
                     _account_fx_cache[pair] = Decimal('1.0')
             return _account_fx_cache[pair]
 
-        if expenses.filter(~Q(currency=account.currency)).exists():
+        exp_total, has_foreign = _total_and_foreign(expenses, ~Q(currency=account.currency))
+        if has_foreign:
             exp_total = Decimal('0.00')
             for e in expenses:
                 if e.currency != account.currency:
@@ -1513,10 +1521,9 @@ class AccountDetailView(LoginRequiredMixin, View):
                     exp_total += (e.amount * rate).quantize(Decimal('0.01'))
                 else:
                     exp_total += e.amount
-        else:
-            exp_total = _get_total(expenses)
 
-        if incomes.filter(~Q(currency=account.currency)).exists():
+        inc_total, has_foreign = _total_and_foreign(incomes, ~Q(currency=account.currency))
+        if has_foreign:
             inc_total = Decimal('0.00')
             for i in incomes:
                 if i.currency != account.currency:
@@ -1524,12 +1531,11 @@ class AccountDetailView(LoginRequiredMixin, View):
                     inc_total += (i.amount * rate).quantize(Decimal('0.01'))
                 else:
                     inc_total += i.amount
-        else:
-            inc_total = _get_total(incomes)
         
         out_total = _get_total(transfers_from)
                 
-        if transfers_to.filter(~Q(from_account__currency=account.currency)).exists():
+        in_total, has_foreign = _total_and_foreign(transfers_to, ~Q(from_account__currency=account.currency))
+        if has_foreign:
             in_total = Decimal('0.00')
             for t in transfers_to.select_related('from_account'):
                 if t.from_account.currency != account.currency:
@@ -1537,10 +1543,9 @@ class AccountDetailView(LoginRequiredMixin, View):
                     in_total += (t.amount * rate).quantize(Decimal('0.01'))
                 else:
                     in_total += t.amount
-        else:
-            in_total = _get_total(transfers_to)
         
-        if contributions.filter(~Q(goal__currency=account.currency)).exists():
+        sav_total, has_foreign = _total_and_foreign(contributions, ~Q(goal__currency=account.currency))
+        if has_foreign:
             sav_total = Decimal('0.00')
             for c in contributions.select_related('goal'):
                 if c.goal.currency != account.currency:
@@ -1548,10 +1553,9 @@ class AccountDetailView(LoginRequiredMixin, View):
                     sav_total += (c.amount * rate).quantize(Decimal('0.01'))
                 else:
                     sav_total += c.amount
-        else:
-            sav_total = _get_total(contributions)
         
-        if loan_repayments.filter(~Q(loan__currency=account.currency)).exists():
+        loan_total, has_foreign = _total_and_foreign(loan_repayments, ~Q(loan__currency=account.currency))
+        if has_foreign:
             loan_total = Decimal('0.00')
             for lr in loan_repayments.select_related('loan'):
                 if lr.loan.currency != account.currency:
@@ -1559,8 +1563,6 @@ class AccountDetailView(LoginRequiredMixin, View):
                     loan_total += (lr.amount * rate).quantize(Decimal('0.01'))
                 else:
                     loan_total += lr.amount
-        else:
-            loan_total = _get_total(loan_repayments)
 
         received_total = Decimal('0.00')           # loan amounts received: money in
         for ld in loan_disbursements:
@@ -1799,6 +1801,12 @@ class AccountDetailView(LoginRequiredMixin, View):
         item.row_badge_variant = variant
 
     def get_trend_data(self, account, user):
+        """The balance line of the account's chart. Kept until the person saves something (and for at most ten minutes):
+        it reads every entry of the last year."""
+        return user_cached(user.id, 'account_trend', (str(account.pk), str(timezone.localdate()), str(self._ledger_balance(account))), 600,
+                           lambda: self._build_trend_data(account, user))
+
+    def _build_trend_data(self, account, user):
         
         today = timezone.localdate()
         
