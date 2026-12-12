@@ -391,6 +391,10 @@ LOGIN_URL = 'account_login'
 
 # Allauth Settings
 AUTHENTICATION_BACKENDS = [
+    # These load the profile with the person (one query fewer on every page); the stock two stay for the sessions
+    # that were signed in through them (see expenses/auth_backends.py)
+    'expenses.auth_backends.ProfileModelBackend',
+    'expenses.auth_backends.ProfileAllauthBackend',
     'django.contrib.auth.backends.ModelBackend',
     'allauth.account.auth_backends.AuthenticationBackend',
 ]
