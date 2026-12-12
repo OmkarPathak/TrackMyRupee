@@ -348,41 +348,16 @@ except ValueError:
 ANALYTICS_CACHE_SECONDS = 0 if IS_TESTING else 300
 
 # ---------------------------------------------------------------------------
-# Cache — single definition that handles all environments.
-# Priority: test → Redis (if REDIS_URL set) → LocMemCache
-#
-# Production (no Redis): LocMemCache — in-process, no disk I/O.
-# Capped at 500 entries (~10–20 MB) to stay safe on the 512 MB server.
-# Per-process (not shared across gunicorn workers), but all cache TTLs
-# are intentionally short (60–300 s) so stale data is bounded.
+# Cache — see finance_tracker/cache_config.py. Tests: in-memory. REDIS_URL set: Redis (kept across restarts and
+# deploys, sessions read through it). Neither: the process's own memory, as before.
 # ---------------------------------------------------------------------------
-_redis_url = os.environ.get('REDIS_URL')
+from .cache_config import build_cache_settings  # noqa: E402
 
-if 'test' in sys.argv:
-    CACHES = {
-        'default': {
-            'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
-            'LOCATION': 'test-cache',
-        }
-    }
-elif _redis_url:
-    CACHES = {
-        'default': {
-            'BACKEND': 'django.core.cache.backends.redis.RedisCache',
-            'LOCATION': _redis_url,
-        }
-    }
-    SESSION_ENGINE = 'django.contrib.sessions.backends.cache'
-    SESSION_CACHE_ALIAS = 'default'
-else:
-    CACHES = {
-        'default': {
-            'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
-            'OPTIONS': {
-                'MAX_ENTRIES': 500,  # ~10-20 MB; safe for 512 MB RAM
-            }
-        }
-    }
+_cache_settings = build_cache_settings(os.environ.get('REDIS_URL'), 'test' in sys.argv)
+CACHES = _cache_settings['CACHES']
+if 'SESSION_ENGINE' in _cache_settings:
+    SESSION_ENGINE = _cache_settings['SESSION_ENGINE']
+    SESSION_CACHE_ALIAS = _cache_settings['SESSION_CACHE_ALIAS']
 
 
 LOGIN_REDIRECT_URL = 'home'

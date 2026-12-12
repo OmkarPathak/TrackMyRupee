@@ -1,6 +1,32 @@
 version: '3.8'
 
 services:
+  # The cache the pages keep their dashboards, totals and charts in. It outlives a deploy or a restart of the web container,
+  # which the web process's own memory cannot. Capped well inside the small server's memory; when it is full it drops the
+  # least recently used entries. Nothing is written to disk: a restart only means the next visits are worked out afresh.
+  # It sits on a private network with the web container alone, so nothing else on the server can reach it.
+  redis:
+    image: redis:7-alpine
+    container_name: django-finance-tracker_redis_1
+    command: ["redis-server", "--maxmemory", "48mb", "--maxmemory-policy", "allkeys-lru", "--save", "", "--appendonly", "no"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 96M
+    networks:
+      - cache-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "2"
+
   web:
     image: omkarpathak27/trackmyrupee:latest
     container_name: django-finance-tracker_web_1
@@ -24,8 +50,14 @@ services:
       - "127.0.0.1:8000:8000"
     env_file:
       - .env
+    environment:
+      # Leave this out (or the redis service) and the site keeps its cache in its own memory, as before
+      REDIS_URL: redis://redis:6379/1
+    depends_on:
+      - redis
     networks:
       - proxy-network
+      - cache-network
     logging:
       driver: "json-file"
       options:
@@ -35,3 +67,5 @@ services:
 networks:
   proxy-network:
     external: true
+  cache-network:
+    internal: true
