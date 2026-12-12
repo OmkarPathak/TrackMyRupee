@@ -41,6 +41,7 @@ from ..account_valuation import (
 )
 from ..forms import AccountForm, TransferForm
 from ..investments_overview import build_investments_overview
+from ..cache_utils import user_cached
 from ..ledger_read_service import LedgerReadService, _compute_deposit_value
 from ..models import (
     Account,
@@ -1800,6 +1801,12 @@ class AccountDetailView(LoginRequiredMixin, View):
         item.row_badge_variant = variant
 
     def get_trend_data(self, account, user):
+        """The balance line of the account's chart. Kept until the person saves something (and for at most ten minutes):
+        it reads every entry of the last year."""
+        return user_cached(user.id, 'account_trend', (str(account.pk), str(timezone.localdate()), str(self._ledger_balance(account))), 600,
+                           lambda: self._build_trend_data(account, user))
+
+    def _build_trend_data(self, account, user):
         
         today = timezone.localdate()
         
