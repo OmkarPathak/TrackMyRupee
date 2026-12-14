@@ -1485,7 +1485,7 @@ footer {
 .btn-primary:active,
 .btn-primary:focus {
   background-color: #085041;
-  box-shadow: 0 4px 12px rgba(15, 118, 87, 0.25);
+  box-shadow: none;
 }
 
 /* Success Button (Forest Green) */
@@ -1503,7 +1503,7 @@ footer {
 .btn-success:active,
 .btn-success:focus {
   background-color: #085041;
-  box-shadow: 0 4px 12px rgba(15, 118, 87, 0.25);
+  box-shadow: none;
 }
 
 /* Danger Button (Warm Red) */
@@ -2845,14 +2845,14 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   justify-content: center;
   color: #ffffff !important;
   text-decoration: none;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(15, 118, 87, 0.18);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
   border: none;
   transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 [data-bs-theme="dark"] .mobile-fab-btn {
   /* Same deep green and white plus as the light theme; only the shadow is deeper */
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(15, 118, 87, 0.25);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
 }
 
 .mobile-fab-btn i {
@@ -2863,7 +2863,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 .mobile-fab-btn:hover {
   background-color: #157F5D;
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22), 0 3px 8px rgba(15, 118, 87, 0.18);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
 }
 
 .mobile-fab-btn:active {
@@ -3809,7 +3809,7 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
   background-color: var(--color-secondary, #0F7657) !important;
   border-color: var(--color-secondary, #0F7657) !important;
   color: #ffffff !important;
-  box-shadow: 0 2px 6px rgba(15, 118, 87, 0.25);
+  box-shadow: none;
 }
 [data-bs-theme="dark"] .tmr-flow-cat,
 [data-bs-theme="dark"] .cat {
@@ -5009,7 +5009,7 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 
 /* Wording that depends on the pointer: "Click" with a mouse, "Tap" on a touch screen */
 .hint-tap { display: none; }
-@media (hover: none) { .hint-click { display: none; } .hint-tap { display: inline; } }
+@media (hover: none) { .hint-click, .modal-footer.hint-click { display: none; } .hint-tap { display: inline; } }
 
 /* A card's "more actions" button: a quiet outlined square that keeps its look on hover and while its menu is open */
 .tmr-more-btn { border: 1px solid var(--bs-border-color); color: var(--bs-body-color); background: transparent; }
@@ -5073,3 +5073,10 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
         font-size: 1.6rem !important;
     }
 }
+
+/* closed explainer banners stay closed (d-flex would otherwise win over [hidden]) */
+[data-tmr-hint][hidden] { display: none !important; }
+
+/* An icon beside text sits on the text's middle line: tabs and buttons centre the icon's own box and drop Bootstrap Icons' baseline nudge */
+.tmr-tabs .tmr-tab .bi, .btn .bi, .btn-action-primary .bi, .btn-action-cancel .bi, .btn-action-outline .bi, .btn-action-danger .bi { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+.tmr-tabs .tmr-tab .bi::before, .btn .bi::before, .btn-action-primary .bi::before, .btn-action-cancel .bi::before, .btn-action-outline .bi::before, .btn-action-danger .bi::before { vertical-align: 0; line-height: 1; }

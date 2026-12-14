@@ -324,7 +324,8 @@ def load_facts(user, first: date, last: date, *, categories: Iterable[str] = (),
             facts.interest[facts.index(row['date'])] += row['total'] or ZERO
             facts.principal[facts.index(row['date'])] += row['principal'] or ZERO
 
-    events = CapitalEvent.objects.filter(user=user, is_deleted=False, **window)
+    # A gift you received brings something in; it is not spending, so it stays out of every spending figure here.
+    events = CapitalEvent.objects.filter(user=user, is_deleted=False, **window).exclude(subtype='gift_received')
     if categories:
         events = events.filter(category__in=categories)
     if account_ids:

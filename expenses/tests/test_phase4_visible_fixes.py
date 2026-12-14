@@ -148,3 +148,61 @@ class Phase5RiskyActionsTests(TestCase):
         Category.objects.get_or_create(user=self.user, name='Travel')
         html = self.client.get(reverse('category-list')).content.decode()
         self.assertRegex(html, r'id="mobileSelectToggle" class="tmr-chip')
+
+
+class Phase6SecondaryPageTests(TestCase):
+    """Phase 6: the add-expense form, account page and explainer banners do not repeat themselves."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(username='p6', password='pw12345!')
+        self.user.profile.has_seen_tutorial = True
+        self.user.profile.tier = 'PLUS'
+        self.user.profile.save()
+        self.client = Client()
+        self.client.login(username='p6', password='pw12345!')
+        self.account = Account.objects.create(user=self.user, name='HDFC Bank', account_type='BANK', balance=Decimal('5000'), currency='₹')
+
+    def test_add_expense_payment_chip_is_not_one_long_word(self):
+        html = self.client.get(reverse('expense-create')).content.decode()
+        self.assertIn('Net banking', html)
+        self.assertNotIn('class="label">NetBanking<', html)
+
+    def test_add_expense_quick_box_can_be_hidden_for_the_manual_form(self):
+        html = self.client.get(reverse('expense-create')).content.decode()
+        self.assertIn('id="tmr-quick-block"', html)
+
+    def test_account_page_says_the_transaction_count_once(self):
+        for n in range(2):
+            Expense.objects.create(user=self.user, account=self.account, amount=Decimal('100'), description=f'tea {n}',
+                                   category='Food', date=datetime.date.today(), payment_method='Cash', currency='₹')
+        html = self.client.get(reverse('account-detail', args=[self.account.pk])).content.decode()
+        import re
+        self.assertEqual(len(re.findall(r'>2</span>\s*transactions', html)), 1)
+
+    def test_account_page_phone_rows_use_plain_text_not_a_badge(self):
+        Expense.objects.create(user=self.user, account=self.account, amount=Decimal('100'), description='tea',
+                               category='Food', date=datetime.date.today(), payment_method='Cash', currency='₹')
+        html = self.client.get(reverse('account-detail', args=[self.account.pk])).content.decode()
+        self.assertIn('Expense &middot; Food', html)
+        self.assertNotIn('font-size: 0.6rem;">Expense', html)
+
+    def test_explainer_banners_can_be_closed(self):
+        for name in ('upload', 'goal-list'):
+            html = self.client.get(reverse(name)).content.decode()
+            self.assertIn('data-tmr-hint=', html, name)
+            self.assertIn('data-tmr-hint-close', html, name)
+
+    def test_a_received_gift_is_not_counted_as_spending(self):
+        from expenses.analytics.facts import load_facts
+        today = datetime.date.today()
+        CapitalEvent.objects.create(user=self.user, amount=Decimal('75000'), date=today, subtype='gift_received',
+                                    account=self.account, exclude_from_averages=False, currency='₹')
+        CapitalEvent.objects.create(user=self.user, amount=Decimal('2000'), date=today, subtype='gift_given',
+                                    account=self.account, exclude_from_averages=False, currency='₹')
+        facts = load_facts(self.user, today, today)
+        total = sum(facts.summarize(today, today).categories.values(), Decimal('0'))
+        self.assertEqual(total, Decimal('2000'))
+
+    def test_mobile_settings_has_the_find_a_page_search(self):
+        html = self.client.get(reverse('settings-home')).content.decode()
+        self.assertIn('data-bs-target="#pageSearchModal"', html.split('d-none d-md-block')[0])

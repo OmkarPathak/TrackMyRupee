@@ -271,8 +271,10 @@
             <h2 class="h5 mb-1 fw-bold">{% trans "Transaction History" %}</h2>
             <div class="text-muted fw-medium" style="font-size: 0.875rem;">
                 <div class="d-flex align-items-center flex-wrap gap-2">
+                    {% if row_count != total_transactions %}
                     <span class="text-nowrap"><span class="fw-bold text-primary">{{ row_count|translate_digits }}</span> {% blocktrans count counter=row_count %}transaction{% plural %}transactions{% endblocktrans %}</span>
                     <span class="opacity-50 d-none d-sm-inline">•</span>
+                    {% endif %}
                     <span class="text-nowrap">{% trans "in" %} <span class="fw-bold amount-income">{{ currency_symbol }}{{ money_in|ind_comma:currency_symbol|translate_digits }}</span></span>
                     <span class="opacity-50 d-none d-sm-inline">•</span>
                     <span class="text-nowrap">{% trans "out" %} <span class="fw-bold amount-expense">{{ currency_symbol }}{{ money_out|ind_comma:currency_symbol|translate_digits }}</span></span>
@@ -367,11 +369,8 @@
                                 {% else %}<i class="bi bi-flag"></i>{% endif %}
                             </div>
                             <div class="flex-grow-1 min-width-0">
-                                <div class="fw-semibold mb-1 text-truncate" style="font-size: 0.93rem;">{{ item.description|default:item.row_label }}</div>
-                                <div class="d-flex align-items-center gap-2 min-width-0">
-                                    <span class="type-badge type-{{ item.row_kind }}" style="font-size: 0.6rem;">{{ item.row_label }}</span>
-                                    {% if item.row_badge %}<span class="text-muted text-truncate" style="font-size: 0.7rem;">{{ item.row_badge }}</span>{% endif %}
-                                </div>
+                                <div class="fw-semibold mb-1" style="font-size: 0.93rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">{{ item.description|default:item.row_label }}</div>
+                                <div class="text-muted" style="font-size: 0.78rem;">{{ item.row_label }}{% if item.row_badge %} &middot; {{ item.row_badge }}{% endif %}</div>
                             </div>
                             <div class="text-end d-flex align-items-center gap-2">
                                 <div class="fw-bold signed-amount {% if item.row_is_neutral %}amount-neutral{% elif item.row_is_inflow %}amount-income{% else %}amount-expense{% endif %}">

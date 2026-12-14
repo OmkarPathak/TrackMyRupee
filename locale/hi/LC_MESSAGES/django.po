@@ -26315,3 +26315,9 @@ msgstr "गति से %(cur)s%(amount)s पीछे"
 
 msgid "That is %(cur)s%(amount)s more a month than you save now."
 msgstr "यह आपकी अभी की मासिक बचत से %(cur)s%(amount)s अधिक है।"
+
+msgid "You're <strong class=\"bdx-warn\">%(cs)s%(amount)s ahead</strong> of plan for day %(day)s, so today's safe amount is lower than your usual daily budget. %(cs)s%(free)s of your %(cs)s%(total)s budget is still free."
+msgstr "आप दिन %(day)s की योजना से <strong class=\"bdx-warn\">%(cs)s%(amount)s आगे</strong> हैं, इसलिए आज की सुरक्षित राशि आपके सामान्य दैनिक बजट से कम है। आपके %(cs)s%(total)s बजट में से %(cs)s%(free)s अभी बाकी है।"
+
+msgid "How we track savings"
+msgstr "हम बचत को कैसे ट्रैक करते हैं"

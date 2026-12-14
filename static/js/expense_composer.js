@@ -54,7 +54,7 @@
     quick: $('tmr-quick-input'), go: $('tmr-go'), mic: $('tmr-mic'), paste: $('tmr-paste'),
     dateNote: $('tmr-datenote'), dateNoteText: $('tmr-datenote-text'), dateNoteReset: $('tmr-datenote-reset'),
     voiceMsg: $('tmr-voice-msg'),
-    stateA: $('tmr-state-a'), stateB: $('tmr-state-b'), usual: $('tmr-usual'), manual: $('tmr-manual'),
+    stateA: $('tmr-state-a'), stateB: $('tmr-state-b'), usual: $('tmr-usual'), manual: $('tmr-manual'), quickBlock: $('tmr-quick-block'),
     bHelp: $('tmr-b-help'), bNotice: $('tmr-b-notice'), bError: $('tmr-b-error'),
     bErrorText: $('tmr-b-error-text'), bErrorActions: $('tmr-b-error-actions'),
     amount: $('tmr-amount'), currency: $('tmr-currency'), amountMsg: $('tmr-amount-msg'),
@@ -466,6 +466,15 @@
     if (!S.data) fillCategories();
   }
   function enterManual() {
+    // The form's own Description replaces the quick box, so the same question is not asked twice.
+    var typed = el.quick.value.trim();
+    if (typed && !S.v.description) {
+      // "swiggy dinner 450": the words become the description and the trailing number the amount
+      var m = typed.match(/^(.*?)\s*[\u20B9$]?\s*(\d[\d,]*(?:\.\d+)?)\s*$/);
+      if (m && m[1]) { S.v.description = m[1]; if (!S.v.amount) S.v.amount = m[2].replace(/,/g, ''); }
+      else S.v.description = typed;
+    }
+    show(el.quickBlock, false);
     ensureData().then(function () {
       showB(); paint(); el.amount.focus();
     }).catch(function () {

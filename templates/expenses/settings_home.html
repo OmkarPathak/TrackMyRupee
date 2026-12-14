@@ -4,7 +4,13 @@
 {% block settings_content %}
 <!-- Mobile Settings Home (List View) -->
 <div class="d-md-none fade-in">
-    <h2 class="h4 fw-bold mb-4">{% trans "Settings" %}</h2>
+    <h2 class="h4 fw-bold mb-3">{% trans "Settings" %}</h2>
+
+    <!-- The same "Find a page" search as the desktop sidebar -->
+    <button class="btn btn-search-trigger d-flex align-items-center gap-2 w-100 py-2 px-3 border rounded-3 text-secondary bg-body-tertiary shadow-none mb-4" type="button" data-bs-toggle="modal" data-bs-target="#pageSearchModal" onclick="window.togglePageSearchModal()" aria-label="{% trans 'Find a page' %}">
+        <i class="bi bi-search flex-shrink-0" aria-hidden="true"></i>
+        <span class="small">{% trans "Find a page" %}</span>
+    </button>
 
     <!-- SUBSCRIPTION -->
     <small class="text-muted text-uppercase fw-bold px-1 mb-2 d-block" style="font-size: 0.75rem;">{% trans "Subscription" %}</small>

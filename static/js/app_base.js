@@ -1211,4 +1211,22 @@
             }
         }
     });
-    
+
+// Explainer banners that can be closed for good: <div data-tmr-hint="key"> with a [data-tmr-hint-close] button.
+(function () {
+    function key(el) { return 'tmr_hint_' + el.getAttribute('data-tmr-hint'); }
+    function init() {
+        document.querySelectorAll('[data-tmr-hint]').forEach(function (el) {
+            try { if (localStorage.getItem(key(el))) el.hidden = true; } catch (e) { /* private mode */ }
+        });
+    }
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-tmr-hint-close]');
+        if (!btn) return;
+        var el = btn.closest('[data-tmr-hint]');
+        if (!el) return;
+        el.hidden = true;
+        try { localStorage.setItem(key(el), '1'); } catch (err) { /* private mode */ }
+    });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
