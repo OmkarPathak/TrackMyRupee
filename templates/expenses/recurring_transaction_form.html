@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load i18n %}
+{% load i18n digit_filters %}
 
 {% block content %}
 <style>
@@ -95,7 +95,7 @@
                 {% if prefill_note %}
                 <div class="alert alert-info d-flex gap-2 small" id="prefill-note" role="note">
                     <i class="bi bi-arrow-repeat mt-1" aria-hidden="true"></i>
-                    <span>{% blocktrans with kind=prefill_note.kind currency=prefill_note.currency amount=prefill_note.amount|floatformat:2 date=prefill_note.date|date:"j M Y" label=prefill_note.label first=prefill_note.first_repeat|date:"j M Y" %}Based on your {{ kind }} of {{ currency }}{{ amount }} on {{ date }} ({{ label }}). The first repeat is set to {{ first }}, so this one isn't counted twice.{% endblocktrans %}</span>
+                    <span>{% blocktrans with kind=prefill_note.kind amount=prefill_note.amount|money_exact:prefill_note.currency date=prefill_note.date|date:"j M Y" label=prefill_note.label first=prefill_note.first_repeat|date:"j M Y" %}Based on your {{ kind }} of {{ amount }} on {{ date }} ({{ label }}). The first repeat is set to {{ first }}, so this one isn't counted twice.{% endblocktrans %}</span>
                 </div>
                 {% endif %}
 
@@ -169,29 +169,37 @@
                                     <div class="text-danger small">{{ form.frequency.errors|first }}</div>
                                 {% endif %}
                             </div>
-                            <div class="col-12 col-sm-6">
-                                <label class="form-label fw-bold" for="{{ form.start_date.id_for_label }}">{% trans "Start Date" %}</label>
-                                <input type="date" name="{{ form.start_date.name }}" class="form-control" 
-                                    value="{{ form.start_date.value|date:'Y-m-d'|default:'' }}{% if not form.start_date.value %}{% now 'Y-m-d' %}{% endif %}" required id="{{ form.start_date.id_for_label }}">
-                                <div class="form-text">{% trans "First occurrence date." %}</div>
-                                {% if form.start_date.errors %}
-                                    <div class="text-danger small">{{ form.start_date.errors|first }}</div>
-                                {% endif %}
-                            </div>
-                            <div class="col-12 col-sm-6">
-                                <label class="form-label fw-bold" for="{{ form.end_date.id_for_label }}">{% trans "End Date (Optional)" %}</label>
-                                <div class="input-group">
-                                    <input type="date" name="{{ form.end_date.name }}" class="form-control" 
-                                        value="{{ form.end_date.value|date:'Y-m-d'|default:'' }}" id="{{ form.end_date.id_for_label }}">
-                                    <button type="button" class="btn btn-outline-secondary px-2" onclick="document.getElementById('{{ form.end_date.id_for_label }}').value='';" title="{% trans 'Clear End Date' %}">
-                                        <i class="bi bi-x-lg"></i>
-                                    </button>
+                            <!-- Start and End date: side by side on a tablet, stacked in the column beside Frequency on a desktop -->
+                            <div class="col-12 col-md-6">
+                                <div class="row g-3">
+                                    <div class="col-12 col-sm-6 col-md-12">
+                                        <label class="form-label fw-bold" for="{{ form.start_date.id_for_label }}">{% trans "Start Date" %}</label>
+                                        <input type="date" name="{{ form.start_date.name }}" class="form-control" 
+                                            value="{{ form.start_date.value|date:'Y-m-d'|default:'' }}{% if not form.start_date.value %}{% now 'Y-m-d' %}{% endif %}" required id="{{ form.start_date.id_for_label }}">
+                                        <div class="form-text">{% trans "First occurrence date." %}</div>
+                                        {% if form.start_date.errors %}
+                                            <div class="text-danger small">{{ form.start_date.errors|first }}</div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-12 col-sm-6 col-md-12">
+                                        <label class="form-label fw-bold" for="{{ form.end_date.id_for_label }}">{% trans "End Date (Optional)" %}</label>
+                                        <div class="input-group">
+                                            <input type="date" name="{{ form.end_date.name }}" class="form-control" 
+                                                value="{{ form.end_date.value|date:'Y-m-d'|default:'' }}" id="{{ form.end_date.id_for_label }}">
+                                            <button type="button" class="btn btn-outline-secondary px-2" onclick="document.getElementById('{{ form.end_date.id_for_label }}').value='';" title="{% trans 'Clear End Date' %}">
+                                                <i class="bi bi-x-lg"></i>
+                                            </button>
+                                        </div>
+                                        <div class="form-text">{% trans "Leave blank for endless." %}</div>
+                                        {% if form.end_date.errors %}
+                                            <div class="text-danger small">{{ form.end_date.errors|first }}</div>
+                                        {% endif %}
+                                    </div>
                                 </div>
-                                <div class="form-text">{% trans "Leave blank for endless." %}</div>
-                                {% if form.end_date.errors %}
-                                    <div class="text-danger small">{{ form.end_date.errors|first }}</div>
-                                {% endif %}
                             </div>
+
+                            <!-- A quiet line between "when" (frequency and dates) and the options below it -->
+                            <div class="col-12"><hr class="my-1 opacity-25" aria-hidden="true"></div>
 
                             <!-- Monthly Schedule Nuances (Responsive Layout) -->
                             <div class="col-12" id="monthlyOptionsGroup" style="display: none;">

@@ -360,6 +360,9 @@ if 'SESSION_ENGINE' in _cache_settings:
     SESSION_CACHE_ALIAS = _cache_settings['SESSION_CACHE_ALIAS']
 
 
+# Forms draw optional fields with a small x that clears them (see expenses/form_rendering.py)
+FORM_RENDERER = 'expenses.form_rendering.AppFormRenderer'
+
 LOGIN_REDIRECT_URL = 'home'
 LOGOUT_REDIRECT_URL = 'landing'
 LOGIN_URL = 'account_login'
