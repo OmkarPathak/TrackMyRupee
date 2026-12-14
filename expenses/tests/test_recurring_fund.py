@@ -124,8 +124,12 @@ class ProcessingTests(Base):
                 raise RuntimeError('boom')
             return real(scheme_code, *args, **kwargs)
 
-        with patch('expenses.holdings_service.estimate_purchase_terms', side_effect=flaky):
+        # The failure is logged, as the app means it to be; capturing it keeps the CI log free of a traceback that looks like a failed test.
+        with patch('expenses.holdings_service.estimate_purchase_terms', side_effect=flaky), \
+                self.assertLogs('expenses.holdings_service', level='WARNING') as logs:
             process_user_recurring_transactions(self.user, force=True)
+        self.assertEqual(len(logs.records), 3)                         # one per transfer, for the fund that failed
+        self.assertTrue(all('not recorded: boom' in r.getMessage() for r in logs.records))
         self.assertEqual(Transfer.objects.count(), 3)
         funds_bought = set(HoldingTransaction.objects.filter(transfer__isnull=False).values_list('holding_id', flat=True))
         self.assertEqual(funds_bought, {self.a.pk, self.c.pk})
