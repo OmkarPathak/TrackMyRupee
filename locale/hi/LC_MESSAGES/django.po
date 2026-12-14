@@ -26044,3 +26044,7 @@ msgstr "जोड़ने के लिए कुछ नहीं: इसी �
 #: expenses/recurring_prefill.py
 msgid "big purchase"
 msgstr "बड़ी एकमुश्त खरीद"
+
+#: expenses/form_rendering.py
+msgid "Select..."
+msgstr "चुनें..."
