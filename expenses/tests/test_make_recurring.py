@@ -121,9 +121,17 @@ class NoteTests(Base):
         expense = self.expense(when=self.today + timedelta(days=3))
         html = self.form(from_expense=expense.uuid).content.decode()
         self.assertIn('id="prefill-note"', html)
-        self.assertIn('Based on your expense of ₹666.00', html)
+        self.assertIn('Based on your expense of ₹666', html)
         self.assertIn('counted twice', html)
         self.assertIn((expense.date + relativedelta(months=1)).strftime('%-d %b %Y'), html)
+
+    def test_the_amount_in_the_note_is_grouped_the_way_its_currency_is_and_keeps_its_paise(self):
+        rupees = self.expense(amount=D('250000.00'))
+        self.assertIn('Based on your expense of ₹2,50,000 on', self.form(from_expense=rupees.uuid).content.decode())
+        paise = self.expense(amount=D('1234567.50'))
+        self.assertIn('of ₹12,34,567.50 on', self.form(from_expense=paise.uuid).content.decode())
+        dollars = self.expense(amount=D('1234567.89'), currency='$')
+        self.assertIn('of $1,234,567.89 on', self.form(from_expense=dollars.uuid).content.decode())
 
     def test_a_plain_new_form_has_no_note(self):
         self.assertNotIn('prefill-note', self.form().content.decode())
@@ -220,7 +228,7 @@ class BigPurchaseTests(Base):
 
     def test_the_page_names_it_a_big_purchase(self):
         event = self.big()
-        self.assertIn('Based on your big purchase of ₹90000.00', self.form(from_capital_event=event.uuid).content.decode())
+        self.assertIn('Based on your big purchase of ₹90,000', self.form(from_capital_event=event.uuid).content.decode())
 
     def test_a_loan_prepayment_or_down_payment_opens_the_empty_form(self):
         for subtype in ('loan_prepayment', 'loan_down_payment'):

@@ -25308,8 +25308,8 @@ msgstr "खर्च"
 
 #: make recurring
 #, python-format
-msgid "Based on your %(kind)s of %(currency)s%(amount)s on %(date)s (%(label)s). The first repeat is set to %(first)s, so this one isn't counted twice."
-msgstr "आपके %(date)s के %(kind)s (%(currency)s%(amount)s, %(label)s) पर आधारित। पहला दोहराव %(first)s को रखा गया है, ताकि यह दोबारा न गिना जाए।"
+msgid "Based on your %(kind)s of %(amount)s on %(date)s (%(label)s). The first repeat is set to %(first)s, so this one isn't counted twice."
+msgstr "आपके %(date)s के %(kind)s (%(amount)s, %(label)s) पर आधारित। पहला दोहराव %(first)s को रखा गया है, ताकि यह दोबारा न गिना जाए।"
 
 #: simple dashboard metrics
 msgid "this cycle"
