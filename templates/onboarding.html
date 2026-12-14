@@ -196,8 +196,7 @@
 
         /* The last screen: the Simple or the Detailed dashboard (shared cards from static/css/dashboard_view.css, in this page's colours) */
         .onboarding-card-container .dv-options { --dv-accent: var(--tmr-primary); display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
-        @media (max-width: 480px) { .onboarding-card-container .dv-options { grid-template-columns: 1fr; } }
-        .onboarding-card-container .dv-option { background: transparent; border-color: var(--tmr-border); color: var(--tmr-text-main); }
+                .onboarding-card-container .dv-option { background: transparent; border-color: var(--tmr-border); color: var(--tmr-text-main); }
         .onboarding-card-container .dv-option:hover { background: var(--tmr-primary-light); }
         .onboarding-card-container .btn-check:checked + .dv-option { background: var(--tmr-primary-light); }
         .onboarding-card-container .dv-option-desc { color: var(--tmr-text-muted); }
@@ -430,11 +429,9 @@
         }
 
         .checklist-section-title {
-            font-size: 0.82rem;
+            font-size: 1rem;
             font-weight: 700;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
-            color: var(--tmr-text-muted);
+            color: var(--tmr-text-main);
             margin-bottom: 8px;
         }
 
@@ -788,12 +785,12 @@
                     </div>
                 </div>
 
-                <!-- Field 4: Balance now (optional) -->
+                <!-- Field 4: Balance today (optional) -->
                 <div class="form-group">
-                    <label class="form-label-caps" for="balanceInput">{% trans "Balance now" %} <span class="opt-tag">{% trans "(optional)" %}</span></label>
+                    <label class="form-label-caps" for="balanceInput">{% trans "Balance today" %} <span class="opt-tag">{% trans "(optional)" %}</span></label>
                     <div class="input-group tmr-money-group"><div class="tmr-money-cur is-static"><span class="tmr-money-sym" aria-hidden="true">{{ currency_symbol }}</span></div><input type="text" inputmode="decimal" class="form-control" id="balanceInput" placeholder="e.g. 35,000" autocomplete="off"></div>
                     <div class="field-error" id="balanceError" role="alert"></div>
-                    <div class="chip-helper-text">{% trans "Approximate is fine." %}</div>
+                    <div class="chip-helper-text">{% trans "What the account holds today, before the expense you log next. Approximate is fine." %}</div>
                 </div>
 
                 <!-- Checkbox: Auto-log salary -->
@@ -870,7 +867,7 @@
             <!-- FINAL SCREEN: You are set up. -->
             <div class="step-panel" id="finalPanel">
                 <h1 class="step-title">{% trans "You are set up." %}</h1>
-                <p class="step-subtitle">{% trans "Your dashboard is live. Here is what else TrackMyRupee can do for you." %}</p>
+                <p class="step-subtitle">{% trans "Your dashboard is live." %}</p>
 
                 <div class="final-dark-card" id="finalLeftCard" style="display: none;">
                     <div class="final-dark-label">{% trans "Left this month" %}</div>
@@ -885,32 +882,21 @@
                         <div>
                             <input type="radio" class="btn-check" name="dashboard_view" id="onboarding-view-simple" value="SIMPLE" autocomplete="off" checked>
                             <label class="dv-option" for="onboarding-view-simple">
-                                {% include 'components/dashboard_view_preview.html' with kind='simple' %}
                                 <span class="dv-option-title">{% trans "Simple" %}</span>
-                                <span class="dv-option-desc">{% trans "What you can spend today, what is coming up, and a link to everything else." %}</span>
+                                <span class="dv-option-desc">{% trans "Today's spend and what is coming up" %}</span>
                             </label>
                         </div>
                         <div>
                             <input type="radio" class="btn-check" name="dashboard_view" id="onboarding-view-detailed" value="DETAILED" autocomplete="off">
                             <label class="dv-option" for="onboarding-view-detailed">
-                                {% include 'components/dashboard_view_preview.html' with kind='detailed' %}
                                 <span class="dv-option-title">{% trans "Detailed" %}</span>
-                                <span class="dv-option-desc">{% trans "Every chart, breakdown and forecast." %}</span>
+                                <span class="dv-option-desc">{% trans "Every chart and forecast" %}</span>
                             </label>
                         </div>
                     </div>
                 </div>
 
                 {% include 'components/reminder_optin.html' with variant='onboarding' %}
-
-                <div class="checklist-section-title" id="checklistHeader">{% trans "NEXT STEPS · 1 OF 6 DONE" %}</div>
-                <div class="checklist-progress-bar">
-                    <div class="checklist-progress-fill" id="checklistProgressFill" style="width: 16%;"></div>
-                </div>
-
-                <div class="checklist-items-list" id="checklistRowsContainer">
-                    <!-- Populated dynamically via JS -->
-                </div>
             </div>
         </div>
 
@@ -938,12 +924,10 @@
 </div>
 
 {{ state_json|json_script:"initial-state-data" }}
-{{ checklist_json|json_script:"initial-checklist-data" }}
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const initialState = JSON.parse(document.getElementById('initial-state-data').textContent || '{}');
-    const initialChecklist = JSON.parse(document.getElementById('initial-checklist-data').textContent || '{}');
 
     // State machine
     let currentStep = Number.isInteger(initialState.current_step) ? initialState.current_step : 1;
@@ -1600,7 +1584,6 @@ document.addEventListener('DOMContentLoaded', function() {
                     headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
                     body: JSON.stringify({ action: "finish" })
                 });
-                await loadChecklist();
                 currentStep = 4;
                 renderStepUI();
             } else {
@@ -1610,77 +1593,6 @@ document.addEventListener('DOMContentLoaded', function() {
             console.error("Step 3 failed", e);
             showOnboardingError();
         }
-    }
-
-    async function loadChecklist() {
-        try {
-            const res = await fetch("{% url 'onboarding' %}", {
-                method: "POST",
-                headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
-                body: JSON.stringify({ action: "checklist" })
-            });
-            const data = await res.json();
-            if (data.success) {
-                renderChecklist(data.items, data.done_count, data.total_count);
-            }
-        } catch (e) {
-            console.error("Failed to load checklist", e);
-        }
-    }
-
-    function renderChecklist(items, done, total) {
-        const header = document.getElementById('checklistHeader');
-        header.textContent = `NEXT STEPS · ${done} OF ${total} DONE`;
-        const pct = Math.round((done / Math.max(1, total)) * 100);
-        document.getElementById('checklistProgressFill').style.width = pct + '%';
-
-        const listContainer = document.getElementById('checklistRowsContainer');
-        listContainer.innerHTML = '';
-
-        items.forEach(item => {
-            const a = document.createElement(item.flow_url ? 'a' : 'div');
-            if (item.flow_url) a.href = item.flow_url;
-            a.className = 'checklist-row' + (item.done ? ' completed' : '');
-
-            const leftDiv = document.createElement('div');
-            leftDiv.className = 'checklist-row-left';
-
-            const circle = document.createElement('div');
-            circle.className = 'checklist-circle';
-            if (item.done) {
-                circle.innerHTML = '<i class="bi bi-check-lg"></i>';
-            }
-            leftDiv.appendChild(circle);
-
-            const texts = document.createElement('div');
-            texts.className = 'checklist-row-texts';
-            const title = document.createElement('div');
-            title.className = 'checklist-item-title';
-            title.textContent = item.title;
-            const desc = document.createElement('div');
-            desc.className = 'checklist-item-desc';
-            desc.textContent = item.description;
-            texts.appendChild(title);
-            texts.appendChild(desc);
-            leftDiv.appendChild(texts);
-
-            a.appendChild(leftDiv);
-
-            if (item.time) {
-                const time = document.createElement('div');
-                time.className = 'checklist-item-time';
-                time.textContent = item.time;
-                a.appendChild(time);
-            }
-
-            if (item.flow_url) {
-                a.addEventListener('click', function() {
-                    postEvent('checklist_item_opened', { item_id: item.id });
-                });
-            }
-
-            listContainer.appendChild(a);
-        });
     }
 
     function renderStepUI() {
@@ -1778,9 +1690,6 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // Initial load
-    if (initialChecklist && initialChecklist.items) {
-        renderChecklist(initialChecklist.items, initialChecklist.done_count, initialChecklist.total_count);
-    }
     updateCycleHelper(selectedPayday);
     if (parsedExpense) {
         displayParsedCard(parsedExpense);

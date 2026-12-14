@@ -26160,3 +26160,18 @@ msgstr "ही रक्कम खूप मोठी आहे. ती तप�
 #: templates/onboarding.html
 msgid "This is how we read it"
 msgstr "आम्ही हे असे समजलो"
+
+msgid "Balance today"
+msgstr "आजची शिल्लक"
+
+msgid "What the account holds today, before the expense you log next. Approximate is fine."
+msgstr "खात्यात आज किती आहे, पुढचा खर्च नोंदवण्यापूर्वी. अंदाजे चालेल."
+
+msgid "Your dashboard is live."
+msgstr "तुमचा डॅशबोर्ड तयार आहे."
+
+msgid "Today's spend and what is coming up"
+msgstr "आजचा खर्च आणि पुढे काय येणार"
+
+msgid "Every chart and forecast"
+msgstr "प्रत्येक चार्ट आणि अंदाज"

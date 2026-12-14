@@ -145,7 +145,7 @@ class OnboardingLanguageCurrencyTests(TestCase):
         import re
         self.post(action='step0', language='en', currency='₹', proceed=True)
         html = self.client.get(self.url).content.decode()
-        for ident in ('initial-state-data', 'initial-checklist-data'):
+        for ident in ('initial-state-data',):
             raw = re.search(r'<script id="%s" type="application/json">(.*?)</script>' % ident, html, re.S).group(1)
             self.assertIsInstance(json.loads(raw), dict)
         state = json.loads(re.search(r'<script id="initial-state-data" type="application/json">(.*?)</script>', html, re.S).group(1))
@@ -187,3 +187,33 @@ class OnboardingFirstExpenseCategoryTests(TestCase):
         self.assertEqual(closest_category('shopping', cats), 'Shopping')
         self.assertIsNone(closest_category('Transport', cats))
         self.assertIsNone(closest_category('', cats))
+
+
+class OnboardingPhase2Tests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username='ob3', password='pw12345!')
+        self.client = Client()
+        self.client.login(username='ob3', password='pw12345!')
+
+    def test_no_bottom_nav_or_plus_button_during_setup(self):
+        html = self.client.get(reverse('onboarding')).content.decode()
+        self.assertNotIn('mobile-bottom-nav', html)
+        self.assertNotIn('id="global-fab"', html)
+
+    def test_balance_label_and_hint(self):
+        html = self.client.get(reverse('onboarding')).content.decode()
+        self.assertIn('Balance today', html)
+        self.assertNotIn('Balance now', html)
+        self.assertIn('before the expense you log next', html)
+
+    def test_final_screen_has_no_checklist(self):
+        html = self.client.get(reverse('onboarding')).content.decode()
+        self.assertNotIn('checklistRowsContainer', html)
+        self.assertNotIn('NEXT STEPS', html)
+        self.assertIn('Choose your dashboard', html)
+
+    def test_started_event_is_recorded_once(self):
+        from expenses.models import OnboardingEvent
+        for _i in range(3):
+            self.client.get(reverse('onboarding'))
+        self.assertEqual(OnboardingEvent.objects.filter(user=self.user, event='onboarding_started').count(), 1)

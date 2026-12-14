@@ -246,7 +246,8 @@
     .offcanvas-backdrop { --bs-backdrop-opacity: 0.22; }
     .offcanvas-backdrop.show { opacity: 0.22; }
 </style>
-<!-- Mobile Bottom Navigation -->
+<!-- Mobile Bottom Navigation (not during the setup wizard: it would be a way out half-way, and + opens add-expense mid-flow) -->
+{% if request.resolver_match.url_name != 'onboarding' %}
 <nav class="mobile-bottom-nav d-lg-none" aria-label="{% trans 'Mobile Navigation' %}">
     <div class="mobile-nav-capsule">
         {% if request.resolver_match.url_name == 'home' %}
@@ -296,6 +297,7 @@
         <i class="bi bi-plus-lg"></i>
     </a>
 </nav>
+{% endif %}
 
 
 <!-- Mobile Add Actions Bottom Sheet -->

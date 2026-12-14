@@ -51,6 +51,7 @@ from ..models import (
     Category,
     Expense,
     Income,
+    OnboardingEvent,
     SubscriptionPlan,
     UserProfile,
 )
@@ -133,7 +134,9 @@ class OnboardingView(LoginRequiredMixin, TemplateView):
         context['accounts'] = list(Account.objects.filter(user=user, is_active=True).values('id', 'name'))
 
         # Track event when onboarding opens
-        record_onboarding_event(user, 'onboarding_started', {'current_step': state.current_step})
+        # once per person, not on every page load
+        if not OnboardingEvent.objects.filter(user=user, event='onboarding_started').exists():
+            record_onboarding_event(user, 'onboarding_started', {'current_step': state.current_step})
         record_onboarding_event(user, 'onboarding_step_viewed', {'step': state.current_step})
 
         return context

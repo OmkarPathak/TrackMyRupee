@@ -26096,3 +26096,18 @@ msgstr "यह राशि बहुत बड़ी है। इसे जा
 #: templates/onboarding.html
 msgid "This is how we read it"
 msgstr "हमने इसे ऐसे समझा"
+
+msgid "Balance today"
+msgstr "आज का बैलेंस"
+
+msgid "What the account holds today, before the expense you log next. Approximate is fine."
+msgstr "खाते में आज कितना है, अगला खर्च जोड़ने से पहले। अंदाज़ा भी चलेगा।"
+
+msgid "Your dashboard is live."
+msgstr "आपका डैशबोर्ड तैयार है।"
+
+msgid "Today's spend and what is coming up"
+msgstr "आज का खर्च और आगे क्या आने वाला है"
+
+msgid "Every chart and forecast"
+msgstr "हर चार्ट और पूर्वानुमान"
