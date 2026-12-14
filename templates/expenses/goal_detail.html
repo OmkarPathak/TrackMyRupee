@@ -8,91 +8,81 @@
 
 {% block content %}
 <div class="fade-in">
-    <!-- Header: the same layout as a loan's page (back arrow, name, a status badge, one line of detail, the actions) -->
-    <div class="row align-items-center mb-4">
-        <div class="col-lg-7">
-            <div class="d-flex align-items-center mb-2">
-                <a href="{% url 'goal-list' %}" class="btn me-3 icon-btn" aria-label="{% trans 'Back to goals' %}" title="{% trans 'Back to goals' %}">
-                    <i class="bi bi-arrow-left" aria-hidden="true"></i>
-                </a>
-                <h1 class="h3 fw-bold mb-0">{{ goal.name }}</h1>
-                {% if goal.is_completed %}
-                    <span class="badge bg-success ms-3 rounded-pill px-3">{% trans "Completed" %}</span>
-                {% else %}
-                    <span class="badge bg-primary ms-3 rounded-pill px-3">{% trans "Savings goal" %}</span>
-                {% endif %}
-            </div>
-            <p class="text-muted ms-5 mb-0">
-                {% trans "Target" %}: {{ goal.currency }}{{ goal.target_amount|ind_comma:goal.currency|translate_digits }}
-                {% if goal.target_date %}
-                    • {% trans "By" %} {{ goal.target_date|date:"d M Y" }}
-                {% elif estimated_completion_date %}
-                    • {% trans "Estimated" %}: {{ estimated_completion_date|date:"d M Y" }}
-                {% endif %}
-            </p>
-        </div>
-        <div class="col-lg-5 mt-3 mt-lg-0">
-            <div class="d-flex gap-2 flex-wrap justify-content-lg-end">
-                {% if not goal.is_completed and not is_locked %}
-                    <button type="button" class="btn btn-action-primary d-inline-flex align-items-center justify-content-center gap-2 text-nowrap tmr-ic" data-bs-toggle="modal" data-bs-target="#addContributionModal">
-                        <i class="bi bi-plus-lg" aria-hidden="true"></i> {% trans "Add Contribution" %}
+    <!-- Top card: the same as an account's page (name and type badge, one round menu, the figure, a line of details) -->
+    <div class="tmr-edge card border-0 full-width-hero-card mb-3 mb-md-4 overflow-hidden">
+        <div class="card-body p-4 d-flex flex-column gap-3">
+            <div class="d-flex align-items-start justify-content-between gap-3">
+                <div class="d-flex align-items-center gap-2 min-w-0 flex-wrap">
+                    <h1 class="fw-bold text-body mb-0 account-title-text text-break">{{ goal.name }}</h1>
+                    {% if goal.is_completed %}
+                        <span class="badge badge-soft-success rounded-pill px-2.5 py-1 small fw-medium">{% trans "Completed" %}</span>
+                    {% else %}
+                        <span class="badge badge-soft-primary rounded-pill px-2.5 py-1 small fw-medium">{% trans "Savings goal" %}</span>
+                    {% endif %}
+                </div>
+                <div class="dropdown flex-shrink-0">
+                    <button class="btn btn-sm hero-action-btn no-caret" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="{% trans 'More actions' %}">
+                        <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
                     </button>
-                {% elif is_locked %}
-                    <a href="{% url 'pricing' %}" class="btn btn-action-primary d-inline-flex align-items-center justify-content-center gap-2 text-nowrap tmr-ic">
-                        <i class="bi bi-unlock" aria-hidden="true"></i> {% trans "Upgrade to Unlock" %}
-                    </a>
-                {% endif %}
-                <a href="{% url 'goal-edit' goal.uuid %}" class="btn btn-action-cancel d-inline-flex align-items-center justify-content-center gap-2 text-nowrap tmr-ic">
-                    <i class="bi bi-pencil" aria-hidden="true"></i> {% trans "Edit Goal" %}
-                </a>
-                <a href="{% url 'goal-delete' goal.uuid %}" class="btn btn-action-danger d-inline-flex align-items-center justify-content-center gap-2 text-nowrap tmr-ic">
-                    <i class="bi bi-trash" aria-hidden="true"></i> {% trans "Delete Goal" %}
+                    <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                        <li><a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'goal-edit' goal.uuid %}"><i class="bi bi-pencil-square text-primary" aria-hidden="true"></i><span>{% trans "Edit" %}</span></a></li>
+                        <li><a class="dropdown-item d-flex align-items-center gap-2 py-2 text-danger" href="{% url 'goal-delete' goal.uuid %}"><i class="bi bi-trash" aria-hidden="true"></i><span>{% trans "Delete goal" %}</span></a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="d-lg-flex align-items-lg-end justify-content-lg-between gap-lg-4">
+            <div class="flex-grow-1">
+                <div class="d-flex align-items-center justify-content-between justify-content-lg-start gap-lg-3 mb-1">
+                    <div class="fw-semibold text-body-secondary" style="font-size: 0.8rem;">{% trans "Saved so far" %}</div>
+                    <span class="badge bg-body-tertiary text-body-secondary border rounded-pill px-2.5 py-1 small fw-normal"><span class="fw-semibold text-body-emphasis">{{ goal.progress_percentage|translate_digits }}%</span> {% trans "of target" %}</span>
+                </div>
+                <div class="text-body-emphasis" style="font-size: clamp(2rem, 6vw, 2.75rem); letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; font-weight: 800;">
+                    {{ goal.currency }}{{ goal.current_amount|ind_comma:goal.currency|translate_digits }}
+                </div>
+            </div>
+
+            {% if not goal.is_completed and not is_locked %}
+            <div class="mt-3 mt-lg-0 flex-shrink-0">
+                <button type="button" class="btn btn-action-primary d-inline-flex align-items-center justify-content-center gap-2 text-nowrap tmr-ic" data-bs-toggle="modal" data-bs-target="#addContributionModal">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i> {% trans "Add contribution" %}
+                </button>
+            </div>
+            {% elif is_locked %}
+            <div class="mt-3 mt-lg-0 flex-shrink-0">
+                <a href="{% url 'pricing' %}" class="btn btn-action-primary d-inline-flex align-items-center justify-content-center gap-2 text-nowrap tmr-ic">
+                    <i class="bi bi-unlock" aria-hidden="true"></i> {% trans "Upgrade to unlock" %}
                 </a>
             </div>
-        </div>
-    </div>
+            {% endif %}
+            </div>
 
-    <!-- Top stats: one small card per figure, like the loan page -->
-    <div class="row g-3 mb-3 mb-md-4">
-        <div class="col-6 col-lg-3">
-            <div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body p-3">
-                <p class="text-muted small mb-1">{% trans "Saved" %}</p>
-                <h4 class="fw-bold mb-0 text-success">{{ goal.currency }}{{ goal.current_amount|ind_comma:goal.currency|translate_digits }}</h4>
-            </div></div>
-        </div>
-        <div class="col-6 col-lg-3">
-            <div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body p-3">
-                <p class="text-muted small mb-1">{% trans "Remaining" %}</p>
-                <h4 class="fw-bold mb-0 text-warning">{{ goal.currency }}{{ remaining_amount|ind_comma:goal.currency|translate_digits }}</h4>
-            </div></div>
-        </div>
-        <div class="col-6 col-lg-3">
-            <div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body p-3">
-                <p class="text-muted small mb-1">{% trans "Progress" %}</p>
-                <h4 class="fw-bold mb-0">{{ goal.progress_percentage|translate_digits }}%</h4>
-            </div></div>
-        </div>
-        <div class="col-6 col-lg-3">
-            <div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body p-3">
-                <p class="text-muted small mb-1">{% trans "Avg Daily" %}</p>
-                <h4 class="fw-bold mb-0">{% if avg_daily_contribution and avg_daily_contribution > 0 %}{{ goal.currency }}{{ avg_daily_contribution|ind_comma:goal.currency|translate_digits }}{% else %}-{% endif %}</h4>
-            </div></div>
+            <div class="pt-2" style="border-top: 1px solid rgba(128, 128, 128, 0.12) !important;">
+                <div class="acd-specs text-body-secondary">
+                    <div><span>{% trans "Target:" %}</span><span class="fw-semibold text-body-emphasis ms-1">{{ goal.currency }}{{ goal.target_amount|ind_comma:goal.currency|translate_digits }}</span></div>
+                    <div><span>{% trans "Remaining:" %}</span><span class="fw-semibold text-body-emphasis ms-1">{{ goal.currency }}{{ remaining_amount|ind_comma:goal.currency|translate_digits }}</span></div>
+                    {% if goal.target_date %}
+                    <div><span>{% trans "By:" %}</span><span class="fw-semibold text-body-emphasis ms-1">{{ goal.target_date|date:"d M Y" }}</span></div>
+                    {% elif estimated_completion_date %}
+                    <div><span>{% trans "Estimated:" %}</span><span class="fw-semibold text-body-emphasis ms-1">{{ estimated_completion_date|date:"d M Y" }}</span></div>
+                    {% endif %}
+                    <div><span>{% trans "Average a day:" %}</span><span class="fw-semibold text-body-emphasis ms-1">{% if avg_daily_contribution and avg_daily_contribution > 0 %}{{ goal.currency }}{{ avg_daily_contribution|ind_comma:goal.currency|translate_digits }}{% else %}-{% endif %}</span></div>
+                </div>
+            </div>
         </div>
     </div>
 
     <div class="row g-3 mb-3 mb-md-4">
         <div class="col-12 col-lg-4">
             <div class="card shadow-sm border-0 rounded-4 p-4 h-100">
-                <div class="text-muted small text-uppercase fw-bold mb-3" style="letter-spacing: 1px;">{% trans "Pace" %}</div>
+                <div class="fw-bold mb-3">{% trans "Pace" %}</div>
                 {% if needed_per_month is not None %}
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <span class="text-muted">{% trans "Needed/month to hit target" %}</span>
-                    <span class="fw-bold summary-amount-smaller {% if is_on_track %}text-success{% else %}text-amber{% endif %}">
-                        {{ goal.currency }}{{ needed_per_month|ind_comma:goal.currency|translate_digits }}
-                        {% if not is_on_track and needed_gap %}
-                            <span class="small" style="font-size: 0.75rem;">(gap: +{{ goal.currency }}{{ needed_gap|ind_comma:goal.currency|translate_digits }})</span>
-                        {% endif %}
-                    </span>
+                <div class="mb-3">
+                    <div class="text-muted">{% trans "Needed a month to hit the target" %}</div>
+                    <div class="fw-bold fs-4 {% if is_on_track %}text-success{% else %}text-amber{% endif %}">{{ goal.currency }}{{ needed_per_month|ind_comma:goal.currency|translate_digits }}<span class="fs-6 fw-semibold ms-1">{% trans "a month" %}</span></div>
+                    {% if not is_on_track and needed_gap %}
+                        <div class="small text-muted mt-1">{% blocktrans trimmed with amount=needed_gap|ind_comma:goal.currency|translate_digits cur=goal.currency %}That is {{ cur }}{{ amount }} more a month than you save now.{% endblocktrans %}</div>
+                    {% endif %}
                 </div>
                 {% endif %}
                 <div class="progress mb-2" style="height: 12px; border-radius: 6px;">
@@ -117,10 +107,10 @@
             </div>
         </div>
 
-        <div class="col-12 col-lg-8">
+        <div class="col-12 col-lg-8 d-none d-lg-block">
             <div class="card shadow-sm border-0 rounded-4 p-3 h-100">
                 <div class="d-flex justify-content-between align-items-center mb-2 px-2">
-                    <div class="text-muted small text-uppercase fw-bold mb-0" style="letter-spacing: 1px;">
+                    <div class="fw-bold mb-0">
                         {% if trend_data.type == 'monthly' %}{% trans "Savings Trend (Last 12 Months)" %}{% else %}{% trans "Savings Trend (Last 30 Days)" %}{% endif %}
                     </div>
                     {% if estimated_days_left %}
@@ -166,7 +156,7 @@
         {% if search_query or applied_state.filters or applied_state.time_period != 'all' %}
         <div class="alert bg-primary-subtle border-0 rounded-0 mb-0 py-2 px-4 shadow-none">
             <div class="d-flex justify-content-between align-items-center">
-                <span class="small fw-bold text-primary-emphasis text-uppercase" style="letter-spacing: 0.5px; font-size: 0.7rem;">
+                <span class="small fw-bold text-primary-emphasis" style="font-size: 0.8rem;">
                     <i class="bi bi-filter-left me-1"></i> {% trans "Filtered Results" %}{% if search_query %}: "{{ search_query }}"{% endif %}
                 </span>
                 <span class="small fw-bold text-success" style="font-size: 0.85rem;">
@@ -272,7 +262,7 @@
             <div class="mb-3">
                 <!-- Day Header -->
                 <div class="d-flex justify-content-between align-items-center px-1 mb-2">
-                    <div class="text-body-secondary fw-semibold" style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em;">
+                    <div class="text-body-secondary fw-semibold" style="font-size: 0.85rem;">
                         {{ group.grouper|date:"d M Y"|translate_digits }}
                     </div>
                 </div>
@@ -310,7 +300,7 @@
                                         +{{ goal.currency }}{{ contrib.amount|ind_comma:goal.currency|translate_digits }}
                                     </span>
                                 </div>
-                                <span class="badge bg-warning bg-opacity-10 text-warning rounded-pill px-2 py-1" style="font-size: 0.65rem;">{% trans "Savings" %}</span>
+                                <span class="type-badge type-savings">{% trans "Savings" %}</span>
                             </div>
 
                             <!-- Far Right: Menu -->
@@ -411,6 +401,8 @@
 </div>
 
 <style>
+/* the type pills here read in normal case, like the rest of the page */
+.transaction-ledger-card .type-badge { text-transform: none; letter-spacing: 0; font-size: 0.75rem; }
 .icon-btn { width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .empty-state-container svg {
     max-width: 160px;
@@ -604,7 +596,8 @@
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    const shouldConfetti = JSON.parse(document.getElementById('goal-confetti-flag').textContent);
+    // (the flag is written as the text "true" or "false"; the text "false" is truthy, so compare it)
+    const shouldConfetti = JSON.parse(document.getElementById('goal-confetti-flag').textContent) === 'true';
     const goalCompleted = JSON.parse(document.getElementById('goal-completed-flag').textContent);
     const formErrorsCount = JSON.parse(document.getElementById('goal-form-errors-count').textContent);
     const hasFormErrors = formErrorsCount > 0;

@@ -109,3 +109,42 @@ class SmallWordingTests(TestCase):
         self.assertIn('Initial balance', html)
         self.assertIn('What is in this account today', html)
         self.assertNotIn('Current amount of money in this account.', html)
+
+
+class Phase5RiskyActionsTests(TestCase):
+    """Phase 5: delete and remove actions sit in a menu, behind the app's own confirmation."""
+
+    def setUp(self):
+        from expenses.models import SavingsGoal
+        self.user = User.objects.create_user(username='p5', password='pw12345!')
+        self.user.profile.has_seen_tutorial = True
+        self.user.profile.tier = 'PLUS'
+        self.user.profile.save()
+        self.client = Client()
+        self.client.login(username='p5', password='pw12345!')
+        self.goal = SavingsGoal.objects.create(user=self.user, name='Emergency fund', target_amount=Decimal('100000'))
+
+    def test_goal_card_has_menu_not_a_bare_trash_button(self):
+        html = self.client.get(reverse('goal-list')).content.decode()
+        self.assertIn('Delete goal', html)
+        self.assertIn('data-bs-toggle="dropdown"', html)
+        self.assertNotIn('aria-label="Delete Goal"', html)
+
+    def test_goal_page_delete_is_in_a_menu(self):
+        html = self.client.get(reverse('goal-detail', args=[self.goal.uuid])).content.decode()
+        self.assertIn('Delete goal', html)
+        self.assertNotIn('btn-action-danger d-inline-flex', html)
+
+    def test_loan_card_menu(self):
+        from expenses.models import Loan
+        Loan.objects.create(user=self.user, name='Home loan', loan_type='HOME', initial_principal=Decimal('100000'), duration_months=12,
+                            start_date=datetime.date.today(), currency='₹')
+        html = self.client.get(reverse('loan-list')).content.decode()
+        self.assertIn('Delete loan', html)
+        self.assertIn('data-bs-toggle="dropdown"', html)
+
+    def test_category_select_is_a_chip(self):
+        from expenses.models import Category
+        Category.objects.get_or_create(user=self.user, name='Travel')
+        html = self.client.get(reverse('category-list')).content.decode()
+        self.assertRegex(html, r'id="mobileSelectToggle" class="tmr-chip')

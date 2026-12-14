@@ -273,8 +273,9 @@ class TransferOwnershipTests(FamilyTestCase):
         self.partner.first_name = "O'Neil"
         self.partner.save()
         page = self.client.get(reverse('family-home')).content.decode()
+        # the question sits in a data attribute now (the in-app confirmation reads it), so the quote must be escaped there
         self.assertNotIn("Make O'Neil", page)
-        self.assertIn('Make O\\u0027Neil', page)
+        self.assertIn('Make O&#x27;Neil', page)
 
 
 class ChecklistTests(FamilyTestCase):

@@ -997,13 +997,12 @@ class ContactForm(forms.Form):
 class SavingsGoalForm(SearchableSelectFormMixin, forms.ModelForm):
     class Meta:
         model = SavingsGoal
-        fields = ['name', 'target_amount', 'currency', 'target_date', 'icon', 'color']
+        fields = ['name', 'target_amount', 'currency', 'target_date', 'color']
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('e.g. Dream Vacation')}),
             'target_amount': PrimaryMoneyInput(attrs={'class': 'form-control', 'step': '0.01'}),
             'currency': forms.Select(attrs={'class': 'form-select'}),
             'target_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
-            'icon': forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('e.g. ✈️')}),
             'color': forms.Select(attrs={'class': 'form-select'}, choices=[
                 ('primary', _('Blue')),
                 ('success', _('Green')),

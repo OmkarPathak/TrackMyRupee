@@ -2440,7 +2440,6 @@ class SavingsGoal(models.Model):
     target_amount = models.DecimalField(max_digits=15, decimal_places=2, verbose_name=_('Target Amount'))
     current_amount = models.DecimalField(max_digits=15, decimal_places=2, default=Decimal('0.00'), verbose_name=_('Current Amount'))
     target_date = models.DateField(blank=True, null=True, verbose_name=_('Target Date'))
-    icon = models.CharField(max_length=10, default='🎯', verbose_name=_('Icon'))
     color = models.CharField(max_length=20, default='primary', verbose_name=_('Color Theme'))
     is_completed = models.BooleanField(default=False)
     

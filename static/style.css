@@ -5010,3 +5010,66 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 /* Wording that depends on the pointer: "Click" with a mouse, "Tap" on a touch screen */
 .hint-tap { display: none; }
 @media (hover: none) { .hint-click { display: none; } .hint-tap { display: inline; } }
+
+/* A card's "more actions" button: a quiet outlined square that keeps its look on hover and while its menu is open */
+.tmr-more-btn { border: 1px solid var(--bs-border-color); color: var(--bs-body-color); background: transparent; }
+.tmr-more-btn:hover, .tmr-more-btn:active, .tmr-more-btn.show, .tmr-more-btn:focus-visible { background: var(--bs-secondary-bg) !important; color: var(--bs-body-color) !important; border-color: var(--bs-border-color) !important; box-shadow: none; }
+/* in the dark theme a menu is told apart from the card behind it by a hairline and a slightly lifted fill */
+[data-bs-theme="dark"] .dropdown-menu.border-0 { border: 1px solid var(--bs-border-color-translucent) !important; background-color: var(--bs-tertiary-bg); }
+
+/* The top card of an account's page and of a goal's page (shared) */
+/* Policy / cash details under the balance: label over value in two columns on phones, one wrapping row from tablet up */
+.acd-specs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem 1rem; font-size: .82rem; }
+.acd-specs > div { min-width: 0; }
+.acd-specs > div > span:first-child { display: block; font-size: .72rem; color: var(--bs-secondary-color); margin-bottom: .1rem; }
+.acd-specs > div > span + span { margin-left: 0 !important; display: block; overflow-wrap: anywhere; line-height: 1.25; }
+@media (min-width: 768px) {
+    .acd-specs { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; }
+    .acd-specs > div > span:first-child { display: inline; font-size: inherit; letter-spacing: 0; text-transform: none; margin-bottom: 0; }
+    .acd-specs > div > span + span { display: inline; margin-left: .25rem !important; }
+}
+.hero-action-btn {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: 50rem;
+    background-color: rgba(0, 0, 0, 0.04);
+    color: var(--bs-body-color);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.88rem;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.hero-action-btn:hover:not(:disabled) {
+    background-color: var(--color-success, #0F7657) !important;
+    color: #ffffff !important;
+    border-color: var(--color-success, #0F7657) !important;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(15, 118, 87, 0.25);
+}
+.hero-action-btn:disabled, .hero-action-btn.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    background-color: rgba(0, 0, 0, 0.02);
+    border-color: rgba(0, 0, 0, 0.05);
+}
+[data-bs-theme="dark"] .hero-action-btn {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #f8fafc;
+    border-color: rgba(255, 255, 255, 0.12);
+}
+[data-bs-theme="dark"] .hero-action-btn:disabled, [data-bs-theme="dark"] .hero-action-btn.disabled {
+    background-color: rgba(255, 255, 255, 0.03);
+    border-color: rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.4);
+}
+.account-title-text {
+    font-size: 1.25rem;
+}
+@media (min-width: 992px) {
+    .account-title-text {
+        font-size: 1.6rem !important;
+    }
+}

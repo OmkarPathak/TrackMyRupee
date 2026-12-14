@@ -58,11 +58,8 @@
                     </span>
                     {% endif %}
 
-                    <!-- Header: Icon & Title -->
+                    <!-- Header: Title -->
                     <div class="d-flex align-items-center mb-4">
-                        <div class="me-3 bg-body-tertiary rounded-circle shadow-sm d-flex align-items-center justify-content-center border" style="width: 50px; height: 50px; font-size: 1.5rem;">
-                            {{ goal.icon }}
-                        </div>
                         <div>
                             <h3 class="h5 fw-bold mb-0 text-truncate" style="max-width: 200px;">{{ goal.name }}</h3>
                             <p class="text-secondary small mb-0 mt-1 d-flex align-items-center gap-1">
@@ -90,7 +87,7 @@
 
                     <!-- Slim Progress Bar -->
                     <div class="progress mb-2 bg-body-secondary" style="height: 8px; border-radius: 8px;">
-                        <div class="progress-bar progress-bar-striped {% if not goal.is_completed %}progress-bar-animated{% endif %} bg-{{ goal.color }}" role="progressbar" 
+                        <div class="progress-bar bg-{{ goal.color }}" role="progressbar" 
                              aria-label="{{ goal.name }}"
                              style="width: {{ goal.progress_percentage }}%; border-radius: 8px;" aria-valuenow="{{ goal.progress_percentage|stringformat:'f'|translate_digits }}" aria-valuemin="0" aria-valuemax="100">
                         </div>
@@ -131,17 +128,19 @@
                             <i class="bi bi-eye me-1"></i>{% trans "View Goal" %}
                         </a>
                         {% endif %}
-                        <div class="d-flex gap-2">
-                            <a href="{% url 'goal-edit' goal.uuid %}" class="btn btn-outline-secondary btn-sm rounded-3 icon-btn" title="{% trans 'Edit' %}" aria-label="{% trans 'Edit Goal' %}">
-                                <i class="bi bi-pencil" aria-hidden="true"></i>
-                            </a>
-                            <button type="button" class="btn btn-outline-danger btn-sm rounded-3 icon-btn" 
-                                    data-bs-toggle="modal" data-bs-target="#deleteModal"
-                                    data-url="{% url 'goal-delete' goal.uuid %}"
-                                    data-message="{% blocktrans with name=goal.name %}Are you sure you want to delete the goal '{{ name }}'? The funds will not be affected, but the goal tracking will be removed.{% endblocktrans %}"
-                                    title="{% trans 'Delete' %}" aria-label="{% trans 'Delete Goal' %}">
-                                <i class="bi bi-trash" aria-hidden="true"></i>
+                        <div class="dropdown">
+                            <button class="btn btn-sm rounded-3 icon-btn tmr-more-btn no-caret" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{% trans 'More actions' %}" data-bs-popper-config='{"strategy":"fixed"}' data-bs-boundary="viewport">
+                                <i class="bi bi-three-dots" aria-hidden="true"></i>
                             </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                                <li><a class="dropdown-item py-2" href="{% url 'goal-edit' goal.uuid %}"><i class="bi bi-pencil me-2" aria-hidden="true"></i>{% trans "Edit" %}</a></li>
+                                <li><button type="button" class="dropdown-item py-2 text-danger border-0 bg-transparent w-100 text-start"
+                                            data-bs-toggle="modal" data-bs-target="#deleteModal"
+                                            data-url="{% url 'goal-delete' goal.uuid %}"
+                                            data-message="{% blocktrans with name=goal.name %}Are you sure you want to delete the goal '{{ name }}'? The funds will not be affected, but the goal tracking will be removed.{% endblocktrans %}">
+                                    <i class="bi bi-trash me-2" aria-hidden="true"></i>{% trans "Delete goal" %}
+                                </button></li>
+                            </ul>
                         </div>
                     </div>
 
@@ -171,13 +170,6 @@
     max-width: 160px;
     max-height: 140px;
     height: auto;
-}
-.hover-elevate {
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-.hover-elevate:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 .5rem 1rem rgba(0,0,0,.1)!important;
 }
 
 /* Make action buttons square-ish like the mockup */

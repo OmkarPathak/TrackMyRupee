@@ -26334,3 +26334,48 @@ msgstr "वार्षिक दर (%)"
 
 msgid "Tenure (months)"
 msgstr "कालावधी (महिने)"
+
+msgid "More actions"
+msgstr "आणखी पर्याय"
+
+msgid "More actions for %(name)s"
+msgstr "%(name)s साठी आणखी पर्याय"
+
+msgid "Delete loan"
+msgstr "कर्ज हटवा"
+
+msgid "Delete goal"
+msgstr "ध्येय हटवा"
+
+msgid "Remove from family"
+msgstr "कुटुंबातून काढा"
+
+msgid "of target"
+msgstr "ध्येयाचे"
+
+msgid "Add contribution"
+msgstr "योगदान जोडा"
+
+msgid "Upgrade to unlock"
+msgstr "अनलॉक करण्यासाठी अपग्रेड करा"
+
+msgid "Remaining:"
+msgstr "उरलेले:"
+
+msgid "By:"
+msgstr "पर्यंत:"
+
+msgid "Estimated:"
+msgstr "अंदाजित:"
+
+msgid "Average a day:"
+msgstr "दिवसाची सरासरी:"
+
+msgid "Needed a month to hit the target"
+msgstr "ध्येय गाठण्यासाठी दरमहा आवश्यक"
+
+msgid "%(cur)s%(amount)s short of the pace"
+msgstr "गतीपेक्षा %(cur)s%(amount)s कमी"
+
+msgid "That is %(cur)s%(amount)s more a month than you save now."
+msgstr "हे तुमच्या सध्याच्या मासिक बचतीपेक्षा %(cur)s%(amount)s जास्त आहे."

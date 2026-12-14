@@ -227,7 +227,7 @@
 
                     <!-- Slim Progress Bar -->
                     <div class="progress mb-4 bg-body-secondary" style="height: 8px; border-radius: 8px;">
-                        <div class="progress-bar progress-bar-striped {% if summary.loan.is_active %}bg-primary{% else %}bg-success{% endif %}" role="progressbar" 
+                        <div class="progress-bar {% if summary.loan.is_active %}bg-primary{% else %}bg-success{% endif %}" role="progressbar" 
                              aria-label="{{ summary.loan.name }}"
                              style="width: {{ summary.progress }}%; border-radius: 8px;" aria-valuenow="{{ summary.progress|stringformat:'f' }}" aria-valuemin="0" aria-valuemax="100">
                         </div>
@@ -240,17 +240,19 @@
                         <a href="{% url 'loan-detail' summary.loan.uuid %}" class="btn btn-primary btn-sm px-3 fw-bold rounded-3 shadow-sm" onclick="window.showLoader()">
                             <i class="bi bi-eye me-1"></i>{% trans "View Details" %}
                         </a>
-                        <div class="d-flex gap-2">
-                            <a href="{% url 'loan-edit' summary.loan.uuid %}" class="btn btn-outline-secondary btn-sm rounded-3 icon-btn" title="{% trans 'Edit' %}">
-                                <i class="bi bi-pencil"></i>
-                            </a>
-                            <button type="button" class="btn btn-outline-danger btn-sm rounded-3 icon-btn" 
-                                     data-bs-toggle="modal" data-bs-target="#deleteModal"
-                                     data-url="{% url 'loan-delete' summary.loan.uuid %}"
-                                     data-message="{% blocktrans with name=summary.loan.name %}Are you sure you want to delete the loan '{{ name }}'? This will remove all associated records.{% endblocktrans %}"
-                                     title="{% trans 'Delete' %}">
-                                <i class="bi bi-trash"></i>
+                        <div class="dropdown">
+                            <button class="btn btn-sm rounded-3 icon-btn tmr-more-btn no-caret" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{% trans 'More actions' %}" data-bs-popper-config='{"strategy":"fixed"}' data-bs-boundary="viewport">
+                                <i class="bi bi-three-dots" aria-hidden="true"></i>
                             </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                                <li><a class="dropdown-item py-2" href="{% url 'loan-edit' summary.loan.uuid %}"><i class="bi bi-pencil me-2" aria-hidden="true"></i>{% trans "Edit" %}</a></li>
+                                <li><button type="button" class="dropdown-item py-2 text-danger border-0 bg-transparent w-100 text-start"
+                                            data-bs-toggle="modal" data-bs-target="#deleteModal"
+                                            data-url="{% url 'loan-delete' summary.loan.uuid %}"
+                                            data-message="{% blocktrans with name=summary.loan.name %}Are you sure you want to delete the loan '{{ name }}'? This will remove all associated records.{% endblocktrans %}">
+                                    <i class="bi bi-trash me-2" aria-hidden="true"></i>{% trans "Delete loan" %}
+                                </button></li>
+                            </ul>
                         </div>
                     </div>
 
@@ -286,13 +288,6 @@ if (typeof renderLoanListCharts === 'function') {
 </script>
 
 <style>
-.hover-elevate {
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-.hover-elevate:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 .5rem 1rem rgba(0,0,0,.1)!important;
-}
 .icon-btn {
     width: 32px;
     height: 32px;

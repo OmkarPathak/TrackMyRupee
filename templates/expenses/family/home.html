@@ -82,14 +82,27 @@
                             <span class="badge badge-soft-danger">{% trans "Plan ended" %}</span>
                         {% endif %}
                         {% if is_owner and not row.is_owner %}
-                        <form method="post" action="{% url 'family-member-make-owner' row.membership.pk %}" onsubmit="return confirm('{% blocktrans trimmed with name=row.name|escapejs %}Make {{ name }} the owner? You will stay in the family as a member, but only the owner can invite people, remove members or delete the family.{% endblocktrans %}')">
-                            {% csrf_token %}
-                            <button type="submit" class="btn btn-action-cancel btn-sm">{% trans "Make owner" %}</button>
-                        </form>
-                        <form method="post" action="{% url 'family-member-remove' row.membership.pk %}" onsubmit="return confirm('{% trans 'Remove this person from the family? Everything they shared stops being visible straight away.' %}')">
-                            {% csrf_token %}
-                            <button type="submit" class="btn btn-action-danger btn-sm">{% trans "Remove" %}</button>
-                        </form>
+                        <div class="dropdown">
+                            <button class="btn btn-action-cancel btn-sm no-caret" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{% blocktrans with name=row.name %}More actions for {{ name }}{% endblocktrans %}" data-bs-popper-config='{"strategy":"fixed"}' data-bs-boundary="viewport">
+                                <i class="bi bi-three-dots" aria-hidden="true"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                                <li><button type="button" class="dropdown-item py-2 border-0 bg-transparent w-100 text-start"
+                                            data-bs-toggle="modal" data-bs-target="#deleteModal" data-reload-page="true" data-confirm-tone="primary"
+                                            data-url="{% url 'family-member-make-owner' row.membership.pk %}"
+                                            data-title="{% trans 'Make owner' %}" data-confirm-label="{% trans 'Make owner' %}"
+                                            data-message="{% blocktrans trimmed with name=row.name %}Make {{ name }} the owner? You will stay in the family as a member, but only the owner can invite people, remove members or delete the family.{% endblocktrans %}">
+                                    <i class="bi bi-person-check me-2" aria-hidden="true"></i>{% trans "Make owner" %}
+                                </button></li>
+                                <li><button type="button" class="dropdown-item py-2 text-danger border-0 bg-transparent w-100 text-start"
+                                            data-bs-toggle="modal" data-bs-target="#deleteModal" data-reload-page="true"
+                                            data-url="{% url 'family-member-remove' row.membership.pk %}"
+                                            data-title="{% trans 'Remove from family' %}" data-confirm-label="{% trans 'Remove' %}"
+                                            data-message="{% trans 'Remove this person from the family? Everything they shared stops being visible straight away.' %}">
+                                    <i class="bi bi-person-dash me-2" aria-hidden="true"></i>{% trans "Remove from family" %}
+                                </button></li>
+                            </ul>
+                        </div>
                         {% endif %}
                     </div>
                 </div>

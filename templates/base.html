@@ -532,8 +532,8 @@
 
     {% load static %}
     <!-- Preload critical local stylesheet so the browser fetches it in parallel -->
-    <link rel="preload" href="{% static 'style.css' %}?v=10.3" as="style">
-    <link rel="stylesheet" href="{% static 'style.css' %}?v=10.3">
+    <link rel="preload" href="{% static 'style.css' %}?v=10.4" as="style">
+    <link rel="stylesheet" href="{% static 'style.css' %}?v=10.4">
     <link rel="stylesheet" href="{% static 'skeleton-loader.css' %}?v=1.6">
     <style>
         /* Bootstrap Multiselect Premium Customization */
@@ -928,6 +928,10 @@
                     var confirmButton = deleteModal.querySelector('#deleteModalConfirmBtn');
                     if (confirmButton) {
                         confirmButton.textContent = button.getAttribute('data-confirm-label') || "{% trans 'Delete' %}";
+                        // A neutral action (making someone the owner) is not drawn as a red one
+                        var calm = button.getAttribute('data-confirm-tone') === 'primary';
+                        confirmButton.classList.toggle('btn-action-danger', !calm);
+                        confirmButton.classList.toggle('btn-action-primary', calm);
                     }
 
                     var modalBody = deleteModal.querySelector('#deleteModalBody');

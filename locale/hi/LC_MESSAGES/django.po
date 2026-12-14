@@ -26270,3 +26270,48 @@ msgstr "वार्षिक दर (%)"
 
 msgid "Tenure (months)"
 msgstr "अवधि (महीने)"
+
+msgid "More actions"
+msgstr "और विकल्प"
+
+msgid "More actions for %(name)s"
+msgstr "%(name)s के लिए और विकल्प"
+
+msgid "Delete loan"
+msgstr "लोन हटाएँ"
+
+msgid "Delete goal"
+msgstr "लक्ष्य हटाएँ"
+
+msgid "Remove from family"
+msgstr "परिवार से हटाएँ"
+
+msgid "of target"
+msgstr "लक्ष्य का"
+
+msgid "Add contribution"
+msgstr "योगदान जोड़ें"
+
+msgid "Upgrade to unlock"
+msgstr "अनलॉक करने के लिए अपग्रेड करें"
+
+msgid "Remaining:"
+msgstr "शेष:"
+
+msgid "By:"
+msgstr "तक:"
+
+msgid "Estimated:"
+msgstr "अनुमानित:"
+
+msgid "Average a day:"
+msgstr "रोज़ का औसत:"
+
+msgid "Needed a month to hit the target"
+msgstr "लक्ष्य तक पहुँचने के लिए हर महीने ज़रूरी"
+
+msgid "%(cur)s%(amount)s short of the pace"
+msgstr "गति से %(cur)s%(amount)s पीछे"
+
+msgid "That is %(cur)s%(amount)s more a month than you save now."
+msgstr "यह आपकी अभी की मासिक बचत से %(cur)s%(amount)s अधिक है।"
