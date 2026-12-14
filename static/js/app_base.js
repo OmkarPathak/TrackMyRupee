@@ -334,15 +334,15 @@
                     const current = sel.options[sel.selectedIndex];
                     if (placeholder) {
                         const has = !!(current && current.value !== '');
-                        btn.textContent = has ? current.text : placeholder;
+                        btn.textContent = has ? (current.dataset.short || current.text) : placeholder;
                         btn.classList.toggle('searchable-select-placeholder', !has);
                         clearBtn.hidden = !has || sel.disabled;
                     } else if (current) {
-                        btn.textContent = current.text;
+                        btn.textContent = current.dataset.short || current.text;   // an account shows its name only; its balance is written under the field
                     }
                     if (typeof nameBtn === 'function') nameBtn();
                 }
-                btn.textContent = sel.options[sel.selectedIndex]?.text || gettext('Select...');
+                { const first = sel.options[sel.selectedIndex]; btn.textContent = (first && (first.dataset.short || first.text)) || gettext('Select...'); }
                 btn.setAttribute('aria-haspopup', 'listbox');
                 btn.setAttribute('aria-expanded', 'false');
                 // The button's own text is only the chosen value: name it after the field too ("Currency: ₹ INR")
@@ -549,14 +549,35 @@
             });
         }
 
+        // Under a dropdown whose options carry a balance (an account), the chosen option's balance is written as a quiet hint
+        function initBalanceHints(root) {
+            (root || document).querySelectorAll('select[data-searchable-init]').forEach(function (sel) {
+                if (sel.dataset.balanceHint || !sel.querySelector('option[data-balance]')) return;
+                sel.dataset.balanceHint = '1';
+                const hint = document.createElement('div');
+                hint.className = 'form-text';
+                const anchor = sel.closest('.searchable-select-wrapper') || sel;
+                anchor.insertAdjacentElement('afterend', hint);
+                const update = function () {
+                    const opt = sel.options[sel.selectedIndex];
+                    const balance = opt && opt.dataset.balance;
+                    hint.textContent = balance ? gettext('Balance') + ' ' + balance : '';
+                };
+                sel.addEventListener('change', update);
+                update();
+            });
+        }
+
         // Run on DOM ready and expose for dynamic forms
         if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', function() { initSearchableSelects(); });
+            document.addEventListener('DOMContentLoaded', function() { initSearchableSelects(); initBalanceHints(); });
         } else {
             initSearchableSelects();
+            initBalanceHints();
         }
         document.addEventListener('htmx:afterSwap', function(e) {
             initSearchableSelects(e.target);
+            initBalanceHints(e.target);
         });
         // When a swap replaces an element that kept its id, htmx copies the server's attributes onto it once the
         // swap has settled. That wipes the display:none the widget put on the original <select>, so both the

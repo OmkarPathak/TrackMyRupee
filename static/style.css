@@ -2301,6 +2301,14 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   font-weight: 600;
   color: var(--text-color);
   text-align: center;
+  overflow-wrap: normal;        /* wrap between words, never inside one ("NetBankin-g") */
+  word-break: normal;
+  hyphens: none;
+}
+@media (max-width: 575.98px) {
+  .payment-method-selector { gap: 4px; }
+  .payment-method-item { min-width: 0; flex: 1 1 0; padding: 12px 2px; }
+  .payment-method-item .label { font-size: 0.72rem; }
 }
 
 /* Selected State */
@@ -4456,6 +4464,7 @@ html body.has-sidebar .table-responsive .tmr-table.table > tbody > tr > td.tmr-a
 .amount-loan_received { color: var(--color-success-text, #0F7657) !important; }
 .amount-savings { color: var(--color-warning-text, #9C5400) !important; }
 .amount-capital_event { color: var(--color-danger-text, #B93822) !important; }
+.amount-capital_event.text-success { color: var(--bs-success) !important; }
 .amount-neutral { color: var(--color-muted-text, var(--bs-secondary-color)) !important; }
 
 [data-bs-theme="dark"] .amount-expense { color: var(--color-danger-text, #F49C8C) !important; }
@@ -4997,3 +5006,7 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 .ld-fig-label { font-size: .85rem; font-weight: 500; color: var(--color-muted-text, var(--bs-secondary-color)); }
 .ld-fig-amt { font-size: 2rem; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
 @media (min-width: 768px) { .ld-hero-grid { grid-template-columns: minmax(0, 1fr) auto; gap: 3.5rem; align-items: center; } }
+
+/* Wording that depends on the pointer: "Click" with a mouse, "Tap" on a touch screen */
+.hint-tap { display: none; }
+@media (hover: none) { .hint-click { display: none; } .hint-tap { display: inline; } }

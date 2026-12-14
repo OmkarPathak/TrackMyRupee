@@ -209,7 +209,7 @@
                                             {% endif %}
                                         </td>
                                         <td class="text-end fw-bold tmr-amount {% if sub.is_locked %}text-muted{% elif sub.transaction_type == 'INCOME' %}text-success{% else %}text-danger{% endif %}">
-                                            {% if sub.transaction_type == 'INCOME' %}+{% else %}&minus;{% endif %}{{ currency_symbol }}{{ sub.base_amount|compact_amount:currency_symbol|translate_digits }}
+                                            <span class="text-nowrap">{% if sub.transaction_type == 'INCOME' %}+{% else %}&minus;{% endif %}{{ currency_symbol }}{{ sub.base_amount|compact_amount:currency_symbol|translate_digits }}</span>
                                             {% if sub.currency != user.profile.currency %}
                                                 <div class="text-muted small fw-normal" style="font-size: 0.72rem;">
                                                     ({{ sub.currency }}{{ sub.amount|compact_amount:sub.currency|translate_digits }})
@@ -291,7 +291,7 @@
                                 </div>
                                 <div class="text-end d-flex align-items-center gap-2">
                                     <div class="fw-bold {% if sub.is_locked %}text-muted{% elif sub.transaction_type == 'INCOME' %}text-success{% else %}text-danger{% endif %}">
-                                        {% if sub.transaction_type == 'INCOME' %}+{% else %}&minus;{% endif %}{{ currency_symbol }}{{ sub.base_amount|compact_amount:currency_symbol|translate_digits }}
+                                        <span class="text-nowrap">{% if sub.transaction_type == 'INCOME' %}+{% else %}&minus;{% endif %}{{ currency_symbol }}{{ sub.base_amount|compact_amount:currency_symbol|translate_digits }}</span>
                                     </div>
                                     <div class="dropdown">
                                         <button class="btn btn-link btn-sm text-decoration-none p-0 no-caret" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-label="{% trans 'Subscription actions' %}" title="{% trans 'Subscription actions' %}">
@@ -429,7 +429,7 @@
                                             {% endif %}
                                         </td>
                                         <td class="text-end fw-bold tmr-amount {% if sub.is_locked %}text-muted{% elif sub.transaction_type == 'INCOME' %}text-success{% else %}text-danger{% endif %}">
-                                            {% if sub.transaction_type == 'INCOME' %}+{% else %}&minus;{% endif %}{{ currency_symbol }}{{ sub.base_amount|compact_amount:currency_symbol|translate_digits }}
+                                            <span class="text-nowrap">{% if sub.transaction_type == 'INCOME' %}+{% else %}&minus;{% endif %}{{ currency_symbol }}{{ sub.base_amount|compact_amount:currency_symbol|translate_digits }}</span>
                                             {% if sub.currency != user.profile.currency %}
                                                 <div class="text-muted small fw-normal" style="font-size: 0.72rem;">
                                                     ({{ sub.currency }}{{ sub.amount|compact_amount:sub.currency|translate_digits }})
@@ -511,7 +511,7 @@
                                 </div>
                                 <div class="text-end d-flex align-items-center gap-2">
                                     <div class="fw-bold {% if sub.is_locked %}text-muted{% elif sub.transaction_type == 'INCOME' %}text-success{% else %}text-danger{% endif %}">
-                                        {% if sub.transaction_type == 'INCOME' %}+{% else %}&minus;{% endif %}{{ currency_symbol }}{{ sub.base_amount|compact_amount:currency_symbol|translate_digits }}
+                                        <span class="text-nowrap">{% if sub.transaction_type == 'INCOME' %}+{% else %}&minus;{% endif %}{{ currency_symbol }}{{ sub.base_amount|compact_amount:currency_symbol|translate_digits }}</span>
                                     </div>
                                     <div class="dropdown">
                                         <button class="btn btn-link btn-sm text-decoration-none p-0 no-caret" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-label="{% trans 'Subscription actions' %}" title="{% trans 'Subscription actions' %}">

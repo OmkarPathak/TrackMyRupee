@@ -139,6 +139,11 @@ def strategy_for(code: str) -> STRATEGY:
     return strategy
 
 
+def physical_asset_codes() -> frozenset[str]:
+    """Account types that stand for a thing owned (a house, a vehicle), valued by hand: no money moves through them."""
+    return frozenset(code for code, (kind, strategy) in ACCOUNT_TYPE_META.items() if strategy == STRATEGY.PHYSICAL_VALUATION)
+
+
 def market_linked_codes() -> frozenset[str]:
     """
     Return the set of account_type codes that use the HOLDINGS strategy

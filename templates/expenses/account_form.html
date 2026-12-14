@@ -475,12 +475,12 @@
                             </div>
 
                             <div class="col-12 col-md-6">
-                                <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.balance.id_for_label }}">{% trans "Initial Balance" %}</label>
+                                <label class="form-label fw-bold" for="{{ form.balance.id_for_label }}">{% if form.instance.pk %}{% trans "Balance" %}{% else %}{% trans "Initial balance" %}{% endif %}</label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-transparent border-end-0"><i class="bi bi-wallet2"></i></span>
                                     {{ form.balance }}
                                 </div>
-                                <div class="form-text">{% trans "Current amount of money in this account." %}</div>
+                                <div class="form-text">{% if form.instance.pk %}{% trans "What is in this account right now. Changing it records an adjustment." %}{% else %}{% trans "What is in this account today. You can change it later." %}{% endif %}</div>
                                 {% if form.balance.errors %}
                                     <div class="text-danger small mt-1">{{ form.balance.errors|first }}</div>
                                 {% endif %}

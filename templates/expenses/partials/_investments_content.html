@@ -57,7 +57,7 @@
             <div class="tmr-stat-label">{% trans "Gain" %}</div>
             {% if overview.returns is not None %}
             <div class="tmr-stat-value text-truncate {% if overview.returns >= 0 %}text-success{% else %}text-danger{% endif %}" data-ivm="gain">{% if overview.returns >= 0 %}+{% endif %}{{ user_currency }}{{ overview.returns|compact_amount:user_currency|translate_digits }}</div>
-            <div class="tmr-stat-note {% if overview.returns >= 0 %}text-success{% else %}text-danger{% endif %}">{{ overview.returns_pct|translate_digits }}% {% trans "return" %}</div>
+            <div class="tmr-stat-note {% if overview.returns >= 0 %}text-success{% else %}text-danger{% endif %}">{{ overview.returns_pct|translate_digits }}% {% trans "return across all investments" %}</div>
             {% else %}
             <div class="tmr-stat-value" data-ivm="gain">&ndash;</div>
             <div class="tmr-stat-note">{% trans "Shown once a value is recorded" %}</div>
@@ -152,7 +152,7 @@
         <div class="card-body p-0">
           <div class="tab-content">
            <div class="tab-pane fade show active" id="iv-pane-market" role="tabpanel" aria-labelledby="iv-tab-market" tabindex="0">
-            {% if holdings %}{% include 'components/investments_tab_totals.html' with t=overview.market_totals id='iv-totals-market' %}{% endif %}
+            {% if holdings %}{% include 'components/investments_tab_totals.html' with t=overview.market_totals id='iv-totals-market' scope=_('market holdings') %}{% endif %}
             {% if holdings %}
                 <!-- Desktop Table View -->
                 <div class="table-responsive d-none d-md-block">
@@ -383,7 +383,7 @@
            </div>
 
            <div class="tab-pane fade" id="iv-pane-deposits" role="tabpanel" aria-labelledby="iv-tab-deposits" tabindex="0">
-            {% if overview.deposits %}{% include 'components/investments_tab_totals.html' with t=overview.deposit_totals id='iv-totals-deposits' %}{% endif %}
+            {% if overview.deposits %}{% include 'components/investments_tab_totals.html' with t=overview.deposit_totals id='iv-totals-deposits' scope=_('deposits') %}{% endif %}
             {% if overview.deposits %}
             <div class="table-responsive d-none d-md-block">
                 <table class="table table-hover align-middle mb-0 tmr-table" id="iv-deposits-table">
@@ -435,7 +435,7 @@
            </div>
 
            <div class="tab-pane fade" id="iv-pane-schemes" role="tabpanel" aria-labelledby="iv-tab-schemes" tabindex="0">
-            {% if overview.schemes %}{% include 'components/investments_tab_totals.html' with t=overview.scheme_totals id='iv-totals-schemes' %}{% endif %}
+            {% if overview.schemes %}{% include 'components/investments_tab_totals.html' with t=overview.scheme_totals id='iv-totals-schemes' scope=_('schemes') %}{% endif %}
             {% if overview.schemes %}
             <div class="table-responsive d-none d-md-block">
                 <table class="table table-hover align-middle mb-0 tmr-table" id="iv-schemes-table">

@@ -21,7 +21,7 @@
                 </div>
             <div class="card-body">
                 <p class="text-muted small mb-2">
-                    {% trans "Click a bar to see every transaction in it." %}
+                    <span class="hint-click">{% trans "Click a bar to see every transaction in it." %}</span><span class="hint-tap">{% trans "Tap a bar to see every transaction in it." %}</span>
                     {% if not in_out.income %}{% trans "Income arrives in lumps, so it shows by month on longer periods." %}{% endif %}
                 </p>
                 <ul class="anx-legend list-unstyled d-flex flex-wrap gap-3 small text-muted mb-2">

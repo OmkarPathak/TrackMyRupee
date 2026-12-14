@@ -18,6 +18,9 @@
             </div>
             <p class="ld-muted ms-5 mb-0 d-none d-md-block">{% trans "Track repayments and monitor your amortization schedule." %}</p>
         </div>
+        {% if is_paid_off %}
+        <div class="col-lg-auto mt-3 mt-lg-0 d-none d-md-flex align-items-center gap-2 justify-content-lg-end"><span class="ld-pill ld-pill--ok">{% if paid_off_on %}{% blocktrans with date=paid_off_on|date:"j M Y" %}Paid off on {{ date }}{% endblocktrans %}{% else %}{% trans "Paid off" %}{% endif %}</span></div>
+        {% else %}
         <div class="col-lg-auto mt-3 mt-lg-0 d-none d-md-flex flex-nowrap gap-2 justify-content-lg-end">
             <button type="button" class="btn btn-sm btn-action-outline d-inline-flex align-items-center justify-content-center gap-2 text-nowrap tmr-ic" data-bs-toggle="modal" data-bs-target="#topupModal">
                 <i class="bi bi-arrow-up-circle" aria-hidden="true"></i> {% trans "Top up" %}
@@ -29,6 +32,7 @@
                 <i class="bi bi-plus-lg" aria-hidden="true"></i> {% trans "Record Repayment" %}
             </button>
         </div>
+        {% endif %}
     </div>
 
     <!-- Hero (always visible across all tabs): what is left, how far along, and what is next -->
@@ -73,6 +77,12 @@
                 </div>
                 {% endif %}
             </div>
+            {% if is_paid_off %}
+            <div class="mt-3 d-md-none" id="paid-off-note">
+                <span class="ld-pill ld-pill--ok">{% if paid_off_on %}{% blocktrans with date=paid_off_on|date:"j M Y" %}Paid off on {{ date }}{% endblocktrans %}{% else %}{% trans "Paid off" %}{% endif %}</span>
+                <div class="ld-muted small mt-2">{% trans "Total paid" %} {{ loan.currency }}{{ grand_total_paid|ind_comma:loan.currency|translate_digits }} &middot; <a href="#tab-history-pane" onclick="document.getElementById('tab-history-btn').click(); return false;">{% trans "View history" %}</a></div>
+            </div>
+            {% else %}
             <div class="d-flex flex-wrap gap-2 mt-3 ld-hero-actions d-md-none">
                 <button type="button" class="btn btn-sm flex-fill btn-action-outline d-inline-flex align-items-center justify-content-center gap-2 text-nowrap tmr-ic" data-bs-toggle="modal" data-bs-target="#topupModal">
                     <i class="bi bi-arrow-up-circle" aria-hidden="true"></i> {% trans "Top up" %}
@@ -84,6 +94,7 @@
                     <i class="bi bi-plus-lg" aria-hidden="true"></i> {% trans "Record Repayment" %}
                 </button>
             </div>
+            {% endif %}
         </div>
     </div>
     <div class="row g-2 g-md-3 mb-3 mb-md-4 ld-kpis d-md-none">

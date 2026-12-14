@@ -31,19 +31,19 @@
                     {% csrf_token %}
                     
                     <div class="mb-3">
-                        <label class="form-label fw-bold small text-uppercase" for="{{ form.name.id_for_label }}">{% trans "Loan Name" %}</label>
+                        <label class="form-label fw-bold" for="{{ form.name.id_for_label }}">{% trans "Loan Name" %}</label>
                         {{ form.name }}
                         {% if form.name.errors %}<div class="text-danger small">{{ form.name.errors }}</div>{% endif %}
                     </div>
 
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label class="form-label fw-bold small text-uppercase" for="{{ form.loan_type.id_for_label }}">{% trans "Loan Type" %}</label>
+                            <label class="form-label fw-bold" for="{{ form.loan_type.id_for_label }}">{% trans "Loan Type" %}</label>
                             {{ form.loan_type }}
                             {% if form.loan_type.errors %}<div class="text-danger small">{{ form.loan_type.errors }}</div>{% endif %}
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label class="form-label fw-bold small text-uppercase" for="{{ form.currency.id_for_label }}">{% trans "Currency" %}</label>
+                            <label class="form-label fw-bold" for="{{ form.currency.id_for_label }}">{% trans "Currency" %}</label>
                             {{ form.currency }}
                             {% if form.currency.help_text and form.currency.field.disabled %}<div class="form-text">{{ form.currency.help_text }}</div>{% endif %}
                             {% if form.currency.errors %}<div class="text-danger small">{{ form.currency.errors }}</div>{% endif %}
@@ -52,13 +52,13 @@
 
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label class="form-label fw-bold small text-uppercase" for="{{ form.initial_principal.id_for_label }}">{% trans "Principal Amount" %}</label>
+                            <label class="form-label fw-bold" for="{{ form.initial_principal.id_for_label }}">{% trans "Principal Amount" %}</label>
                             {{ form.initial_principal }}
                             {% if form.initial_principal.help_text %}<div class="form-text">{{ form.initial_principal.help_text }}</div>{% endif %}
                             {% if form.initial_principal.errors %}<div class="text-danger small">{{ form.initial_principal.errors }}</div>{% endif %}
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label class="form-label fw-bold small text-uppercase" for="{{ form.interest_rate.id_for_label }}">{% trans "Interest Rate (%)" %}</label>
+                            <label class="form-label fw-bold" for="{{ form.interest_rate.id_for_label }}">{% trans "Interest Rate (%)" %}</label>
                             {{ form.interest_rate }}
                             {% if form.interest_rate.help_text and form.interest_rate.field.disabled %}<div class="form-text">{{ form.interest_rate.help_text }} <a href="{% url 'loan-detail' form.instance.uuid %}?open=rateModal">{% trans "Update interest rate" %}</a></div>{% endif %}
                             {% if form.interest_rate.errors %}<div class="text-danger small">{{ form.interest_rate.errors }}</div>{% endif %}
@@ -67,12 +67,12 @@
 
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label class="form-label fw-bold small text-uppercase" for="{{ form.duration_months.id_for_label }}">{% trans "Duration (Months)" %}</label>
+                            <label class="form-label fw-bold" for="{{ form.duration_months.id_for_label }}">{% trans "Duration (Months)" %}</label>
                             {{ form.duration_months }}
                             {% if form.duration_months.errors %}<div class="text-danger small">{{ form.duration_months.errors }}</div>{% endif %}
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label class="form-label fw-bold small text-uppercase" for="{{ form.start_date.id_for_label }}">{% trans "Start Date" %}</label>
+                            <label class="form-label fw-bold" for="{{ form.start_date.id_for_label }}">{% trans "Start Date" %}</label>
                             {{ form.start_date }}
                             {% if form.start_date.errors %}<div class="text-danger small">{{ form.start_date.errors }}</div>{% endif %}
                         </div>
@@ -80,13 +80,13 @@
 
                     {% if form.payout %}
                     <div class="mb-3">
-                        <label class="form-label fw-bold small text-uppercase" id="id_payout_label">{% trans "How is the money paid out?" %}</label>
+                        <label class="form-label fw-bold" id="id_payout_label">{% trans "How is the money paid out?" %}</label>
                         {{ form.payout }}
                         <div class="form-text">{% trans "Banks often pay a loan out in stages as the work progresses. You then pay interest only on what has been paid out so far (pre-EMI interest) until the full EMI starts." %}</div>
                     </div>
                     <div class="rounded-3 border p-3 mb-3 bg-body-tertiary {% if form.payout.value != 'STAGES' %}d-none{% endif %}" id="staged-block">
                         <div class="mb-3">
-                            <label class="form-label fw-bold small text-uppercase" for="{{ form.first_payout_amount.id_for_label }}">{% trans "Amount paid out so far" %}</label>
+                            <label class="form-label fw-bold" for="{{ form.first_payout_amount.id_for_label }}">{% trans "Amount paid out so far" %}</label>
                             {{ form.first_payout_amount }}
                             <div class="form-text">{{ form.first_payout_amount.help_text }}</div>
                             {% if form.first_payout_amount.errors %}<div class="text-danger small">{{ form.first_payout_amount.errors }}</div>{% endif %}
@@ -100,18 +100,18 @@
                         </div>
                         <div class="row">
                             <div class="col-md-6 mb-3">
-                                <label class="form-label fw-bold small text-uppercase" for="{{ form.emi_start_date.id_for_label }}">{% trans "Full EMI starts on" %}</label>
+                                <label class="form-label fw-bold" for="{{ form.emi_start_date.id_for_label }}">{% trans "Full EMI starts on" %}</label>
                                 {{ form.emi_start_date }}
                                 {% if form.emi_start_date.errors %}<div class="text-danger small">{{ form.emi_start_date.errors }}</div>{% endif %}
                             </div>
                             <div class="col-md-6 mb-3">
-                                <label class="form-label fw-bold small text-uppercase" for="{{ form.pre_emi_day.id_for_label }}">{% trans "Interest day of the month" %}</label>
+                                <label class="form-label fw-bold" for="{{ form.pre_emi_day.id_for_label }}">{% trans "Interest day of the month" %}</label>
                                 {{ form.pre_emi_day }}
                                 {% if form.pre_emi_day.errors %}<div class="text-danger small">{{ form.pre_emi_day.errors }}</div>{% endif %}
                             </div>
                         </div>
                         <div id="pre-emi-account-row">
-                            <label class="form-label fw-bold small text-uppercase" for="{{ form.pre_emi_account.id_for_label }}">{% trans "Pay interest from" %}</label>
+                            <label class="form-label fw-bold" for="{{ form.pre_emi_account.id_for_label }}">{% trans "Pay interest from" %}</label>
                             {{ form.pre_emi_account }}
                             {% if form.pre_emi_account.errors %}<div class="text-danger small">{{ form.pre_emi_account.errors }}</div>{% endif %}
                         </div>
@@ -128,7 +128,7 @@
                             <div>{{ form.record_received }}</div>
                         </div>
                         <div class="mt-3" id="received-account-row">
-                            <label class="form-label fw-bold small text-uppercase" for="{{ form.received_account.id_for_label }}">{% trans "Received in account" %}</label>
+                            <label class="form-label fw-bold" for="{{ form.received_account.id_for_label }}">{% trans "Received in account" %}</label>
                             {{ form.received_account }}
                             {% if form.received_account.errors %}<div class="text-danger small">{{ form.received_account.errors }}</div>{% endif %}
                         </div>
@@ -137,7 +137,7 @@
 
                     <div class="emi-preview card border-0 rounded-3 mb-3">
                         <div class="card-body py-3 px-3">
-                            <p class="fw-bold small text-uppercase text-muted mb-1">{% trans "Estimated Monthly EMI" %}</p>
+                            <p class="fw-bold text-muted mb-1">{% trans "Estimated Monthly EMI" %}</p>
                             <h5 class="fw-bold mb-1" id="emi-preview-value">--</h5>
                             <p class="small text-muted mb-0" id="emi-preview-hint">{% trans "Enter principal, interest rate, and duration to preview EMI." %}</p>
                         </div>
@@ -145,7 +145,7 @@
 
                     {% if form.instance.pk %}
                     <div class="rounded-3 border p-3 mt-4 bg-body-tertiary" id="other-changes">
-                        <p class="fw-bold small text-uppercase text-muted mb-1">{% trans "Looking to change something else?" %}</p>
+                        <p class="fw-bold text-muted mb-1">{% trans "Looking to change something else?" %}</p>
                         <p class="small text-muted mb-3">{% trans "These changes are made from the loan page, so that what you have already recorded stays right." %}</p>
                         <div class="d-flex flex-wrap gap-2">
                             <a href="{% url 'loan-detail' form.instance.uuid %}?open=rateModal" class="btn btn-action-outline btn-sm d-inline-flex align-items-center gap-2 text-nowrap tmr-ic" data-other-change="rate">
@@ -279,7 +279,7 @@
     }
 
     function formatAmount(amount, currency) {
-        return `${currency}${amount.toLocaleString(undefined, {
+        return `${currency}${amount.toLocaleString(currency === '₹' ? 'en-IN' : 'en-US', {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
         })}`;

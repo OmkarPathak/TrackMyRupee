@@ -34,6 +34,20 @@ def translate_digits(value):
         return mark_safe(''.join(parts))
     return utils_translate_digits(value)
 
+@register.filter
+def plain_decimal(value):
+    """A number as plain digits without the zeros a decimal column pads it with: 2890.500000 is 2890.5, 10000.00 is 10000.
+    For the value of an input field (never localised or grouped, so a form can read it back)."""
+    try:
+        number = Decimal(str(value))
+    except (InvalidOperation, ValueError, TypeError):
+        return value
+    if not number.is_finite():
+        return value
+    text = format(number, 'f')
+    return text.rstrip('0').rstrip('.') if '.' in text else text
+
+
 def ind_comma(value, currency_symbol='₹'):
     """
     Formats a number with localized commas based on currency.
@@ -215,6 +229,16 @@ def _exact_money(value, currency, plus=False):
 @register.filter
 def money_exact(value, currency='₹'):
     """Amount with the sign in front of the symbol and paise kept: -₹450, ₹1,234.50."""
+    return utils_translate_digits(_exact_money(value, currency))
+
+
+@register.filter
+def money_whole(value, currency='₹'):
+    """Amount rounded to whole rupees, sign in front of the symbol: -₹450, ₹1,235. For totals where paise are noise."""
+    try:
+        value = Decimal(str(value)).quantize(Decimal('1'), rounding='ROUND_HALF_UP')
+    except (InvalidOperation, ValueError, TypeError):
+        return value
     return utils_translate_digits(_exact_money(value, currency))
 
 

@@ -26262,3 +26262,75 @@ msgstr "तुमचे पैसेही असेच ट्रॅक कर�
 
 msgid "No bank login, no SMS access. Free to start."
 msgstr "बँक लॉगिन नाही, SMS ॲक्सेस नाही. सुरू करणे मोफत."
+
+msgid "Net banking"
+msgstr "नेट बँकिंग"
+
+msgid "Tap a bar to see every transaction in it."
+msgstr "प्रत्येक व्यवहार पाहण्यासाठी बारवर टॅप करा."
+
+msgid "Tap a point to see what changed up to it."
+msgstr "तिथपर्यंत काय बदलले ते पाहण्यासाठी बिंदूवर टॅप करा."
+
+msgid "Tap a block or a flow to see every transaction behind it."
+msgstr "त्यामागील प्रत्येक व्यवहार पाहण्यासाठी ब्लॉक किंवा प्रवाहावर टॅप करा."
+
+msgid "return across all investments"
+msgstr "सर्व गुंतवणुकीवरील परतावा"
+
+msgid "market holdings"
+msgstr "बाजार होल्डिंग"
+
+msgid "schemes"
+msgstr "योजना"
+
+msgid "Paid off on %(date)s"
+msgstr "%(date)s रोजी फेडले"
+
+msgid "Paid off"
+msgstr "फेडले"
+
+msgid "Total paid"
+msgstr "एकूण भरले"
+
+msgid "View history"
+msgstr "इतिहास पहा"
+
+msgid "You can edit everything before adding."
+msgstr "जोडण्यापूर्वी तुम्ही सर्व काही बदलू शकता."
+
+msgid "Choose an account"
+msgstr "खाते निवडा"
+
+msgid "Initial balance"
+msgstr "सुरुवातीची शिल्लक"
+
+msgid "What is in this account right now. Changing it records an adjustment."
+msgstr "या खात्यात आत्ता किती आहे. बदलल्यास एक समायोजन नोंदवले जाते."
+
+msgid "What is in this account today. You can change it later."
+msgstr "आज या खात्यात किती आहे. तुम्ही ते नंतर बदलू शकता."
+
+msgid "purchase"
+msgstr "खरेदी"
+
+msgid "Most home, car and personal loans are EMI Amortizing."
+msgstr "बहुतेक गृह, कार आणि वैयक्तिक कर्जे EMI अमॉर्टायझिंग असतात."
+
+msgid "What do these mean?"
+msgstr "याचा अर्थ काय?"
+
+msgid "the same amount every month, part interest and part of the loan itself."
+msgstr "दरमहा समान रक्कम, काही व्याज आणि काही मूळ रक्कम."
+
+msgid "you pay only the interest each month and the whole loan at the end. Common for gold loans."
+msgstr "दरमहा फक्त व्याज आणि शेवटी पूर्ण कर्ज. सोने कर्जात सामान्य."
+
+msgid "the whole loan is paid back in one go at the end. It is tracked like Interest Only, with the interest each month."
+msgstr "पूर्ण कर्ज शेवटी एकरकमी फेडले जाते. ते फक्त व्याजासारखे ट्रॅक केले जाते."
+
+msgid "Annual rate (%)"
+msgstr "वार्षिक दर (%)"
+
+msgid "Tenure (months)"
+msgstr "कालावधी (महिने)"

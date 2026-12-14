@@ -407,3 +407,6 @@ msgstr "लाख"
 msgctxt "amount suffix: crore"
 msgid "Cr"
 msgstr "कोटी"
+
+msgid "Balance"
+msgstr "शिल्लक"

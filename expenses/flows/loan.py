@@ -7,6 +7,7 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.db.models import Sum
 from django.utils import timezone
+from django.utils.text import format_lazy
 from django.utils.translation import gettext_lazy as _
 
 from finance_tracker.plans import get_limit
@@ -22,12 +23,12 @@ from .registry import register_flow
 
 class NewLoanFlowForm(forms.Form):
     loan_type = forms.ChoiceField(choices=Loan.LOAN_TYPES, required=False, initial='PERSONAL', widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('Choose the loan category so reports and reminders stay consistent.'))
-    repayment_type = forms.ChoiceField(choices=Loan.REPAYMENT_TYPE_CHOICES, initial='EMI', widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('How you pay the loan back.<br><strong>EMI Amortizing</strong>: the same amount every month, part interest and part of the loan itself. The usual kind for home, car and personal loans.<br><strong>Interest Only</strong>: you pay only the interest each month and the whole loan at the end. Common for gold loans.<br><strong>Bullet Repayment</strong>: the whole loan is paid back in one go at the end. TrackMyRupee tracks it like Interest Only, with the interest each month.'))
+    repayment_type = forms.ChoiceField(choices=Loan.REPAYMENT_TYPE_CHOICES, initial='EMI', widget=forms.Select(attrs={'class': 'form-select'}), help_text=format_lazy('{} <details class="d-inline"><summary class="d-inline text-primary">{}</summary><div class="mt-1"><strong>{}</strong>: {}<br><strong>{}</strong>: {}<br><strong>{}</strong>: {}</div></details>', _('Most home, car and personal loans are EMI Amortizing.'), _('What do these mean?'), _('EMI Amortizing'), _('the same amount every month, part interest and part of the loan itself.'), _('Interest Only'), _('you pay only the interest each month and the whole loan at the end. Common for gold loans.'), _('Bullet Repayment'), _('the whole loan is paid back in one go at the end. It is tracked like Interest Only, with the interest each month.')))
     name = forms.CharField(widget=forms.TextInput(attrs={'class': 'form-control'}), help_text=_('A clear label for this loan in dashboards and reports.'))
     currency = forms.ChoiceField(choices=CURRENCY_CHOICES, required=False, label=_('Currency'), widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('The currency the loan is in. Defaults to your profile currency.'))
-    principal = forms.DecimalField(min_value=Decimal('0.01'), max_digits=15, decimal_places=2, widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}), help_text=_('The original amount borrowed.'))
-    annual_rate = forms.DecimalField(min_value=Decimal('0.00'), max_value=Decimal('100'), max_digits=7, decimal_places=2, widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}), help_text=_('Nominal annual interest rate for EMI estimation.'))
-    tenure_months = forms.IntegerField(min_value=1, max_value=600, widget=forms.NumberInput(attrs={'class': 'form-control'}), help_text=_('How long the repayment runs in months.'))
+    principal = forms.DecimalField(label=_('Principal'), min_value=Decimal('0.01'), max_digits=15, decimal_places=2, widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01', 'placeholder': '5,00,000'}), help_text=_('The original amount borrowed.'))
+    annual_rate = forms.DecimalField(label=_('Annual rate (%)'), min_value=Decimal('0.00'), max_value=Decimal('100'), max_digits=7, decimal_places=2, widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'placeholder': '9.5'}), help_text=_('Nominal annual interest rate for EMI estimation.'))
+    tenure_months = forms.IntegerField(label=_('Tenure (months)'), min_value=1, max_value=600, widget=forms.NumberInput(attrs={'class': 'form-control', 'placeholder': '60'}), help_text=_('How long the repayment runs in months.'))
     start_date = forms.DateField(widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}), help_text=_('The date the loan tracking starts.'))
     loan_payout = forms.ChoiceField(
         choices=[('ALL', _('All at once')), ('STAGES', _('In stages'))], required=False, initial='ALL', label=_('How is the money paid out?'),

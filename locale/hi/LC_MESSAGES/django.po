@@ -26198,3 +26198,75 @@ msgstr "अपना पैसा भी ऐसे ही ट्रैक कर
 
 msgid "No bank login, no SMS access. Free to start."
 msgstr "न बैंक लॉगिन, न SMS एक्सेस। शुरू करना मुफ़्त है।"
+
+msgid "Net banking"
+msgstr "नेट बैंकिंग"
+
+msgid "Tap a bar to see every transaction in it."
+msgstr "हर लेन-देन देखने के लिए किसी बार पर टैप करें।"
+
+msgid "Tap a point to see what changed up to it."
+msgstr "उस बिंदु तक क्या बदला, यह देखने के लिए उस पर टैप करें।"
+
+msgid "Tap a block or a flow to see every transaction behind it."
+msgstr "उसके पीछे के हर लेन-देन को देखने के लिए किसी ब्लॉक या प्रवाह पर टैप करें।"
+
+msgid "return across all investments"
+msgstr "सभी निवेशों पर रिटर्न"
+
+msgid "market holdings"
+msgstr "बाज़ार होल्डिंग"
+
+msgid "schemes"
+msgstr "योजनाएँ"
+
+msgid "Paid off on %(date)s"
+msgstr "%(date)s को चुकता"
+
+msgid "Paid off"
+msgstr "चुकता"
+
+msgid "Total paid"
+msgstr "कुल चुकाया"
+
+msgid "View history"
+msgstr "इतिहास देखें"
+
+msgid "You can edit everything before adding."
+msgstr "जोड़ने से पहले आप सब कुछ बदल सकते हैं।"
+
+msgid "Choose an account"
+msgstr "खाता चुनें"
+
+msgid "Initial balance"
+msgstr "शुरुआती बैलेंस"
+
+msgid "What is in this account right now. Changing it records an adjustment."
+msgstr "इस खाते में अभी कितना है। इसे बदलने पर एक समायोजन दर्ज होता है।"
+
+msgid "What is in this account today. You can change it later."
+msgstr "आज इस खाते में कितना है। आप इसे बाद में बदल सकते हैं।"
+
+msgid "purchase"
+msgstr "खरीद"
+
+msgid "Most home, car and personal loans are EMI Amortizing."
+msgstr "ज़्यादातर होम, कार और पर्सनल लोन EMI अमॉर्टाइज़िंग होते हैं।"
+
+msgid "What do these mean?"
+msgstr "इनका क्या मतलब है?"
+
+msgid "the same amount every month, part interest and part of the loan itself."
+msgstr "हर महीने समान राशि, कुछ ब्याज और कुछ मूल रकम।"
+
+msgid "you pay only the interest each month and the whole loan at the end. Common for gold loans."
+msgstr "हर महीने केवल ब्याज और अंत में पूरा लोन। गोल्ड लोन में आम।"
+
+msgid "the whole loan is paid back in one go at the end. It is tracked like Interest Only, with the interest each month."
+msgstr "पूरा लोन अंत में एक साथ चुकाया जाता है। इसे केवल ब्याज की तरह ट्रैक किया जाता है।"
+
+msgid "Annual rate (%)"
+msgstr "वार्षिक दर (%)"
+
+msgid "Tenure (months)"
+msgstr "अवधि (महीने)"

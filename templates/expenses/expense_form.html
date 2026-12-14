@@ -66,6 +66,7 @@
                                 <label class="form-label" for="{{ form.date.id_for_label }}">{% trans "Date" %}</label>
                                 <input type="date" name="{{ form.date.name }}" class="form-control"
                                     value="{{ form.date.value|date:'Y-m-d'|default:form.date.value }}" required id="{{ form.date.id_for_label }}">
+                                <div class="form-text" id="expenseDateEcho" aria-live="polite"></div>
                                 {% if form.date.errors %}<div class="text-danger small mt-1">{{ form.date.errors.0 }}</div>{% endif %}
                             </div>
                             <div class="col-6">
@@ -99,7 +100,7 @@
                                 </div>
                                 <div class="payment-method-item" data-value="NetBanking">
                                     <div class="icon-wrapper"><i class="bi bi-bank"></i></div>
-                                    <div class="label">{% trans "NetBanking" %}</div>
+                                    <div class="label">{% trans "Net banking" %}</div>
                                 </div>
                             </div>
                             {% if form.payment_method.errors %}<div class="text-danger small mt-1">{{ form.payment_method.errors.0 }}</div>{% endif %}
@@ -110,7 +111,7 @@
                         <div class="d-flex justify-content-end gap-2">
                             <input type="hidden" name="next" value="{{ next_url }}">
                             <a href="{% if next_url %}{{ next_url }}{% else %}{% url 'expense-list' %}{% endif %}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
-                            <button type="submit" class="btn btn-action-primary">{% trans "Edit" %}</button>
+                            <button type="submit" class="btn btn-action-primary">{% trans "Save changes" %}</button>
                         </div>
                     </div>
                 </form>
@@ -329,6 +330,22 @@
             const sync = () => { hint.hidden = !initial || select.value === initial; };
             select.addEventListener('change', sync);
             sync();
+        })();
+
+        // The date field follows the phone's own day/month order, so the date is also written out ("Fri, 05 Jun 2026")
+        (function () {
+            const input = document.querySelector('input[type="date"][name="date"]');
+            const echo = document.getElementById('expenseDateEcho');
+            if (!input || !echo) return;
+            const show = () => {
+                const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(input.value || '');
+                if (!m) { echo.textContent = ''; return; }
+                const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+                echo.textContent = d.toLocaleDateString((document.documentElement.lang || 'en') === 'en' ? 'en-GB' : document.documentElement.lang, { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+            };
+            input.addEventListener('input', show);
+            input.addEventListener('change', show);
+            show();
         })();
 
         // Also watch for dynamically added rows in bulk-add forms

@@ -14,7 +14,7 @@
         </div>
         <div class="mt-2">
             <p class="mb-1 fw-medium" style="font-size: 0.95rem;">
-                <span class="fw-bold text-primary">{{ filtered_count|translate_digits }}</span> {% trans "purchases" %} &middot; 
+                <span class="fw-bold text-primary">{{ filtered_count|translate_digits }}</span> {% if filtered_count == 1 %}{% trans "purchase" %}{% else %}{% trans "purchases" %}{% endif %} &middot; 
                 <span class="fw-bold text-primary">₹{{ filtered_amount|compact_amount:'₹'|translate_digits }}</span> {% trans "total" %}
             </p>
             <p class="text-muted small mb-0 lh-sm d-flex align-items-start gap-1">
@@ -35,7 +35,7 @@
         </div>
         <div class="d-flex align-items-center flex-wrap gap-3 mt-2">
             <p class="mb-0 fw-medium" style="font-size: 0.95rem;">
-                <span class="fw-bold text-primary">{{ filtered_count|translate_digits }}</span> {% trans "purchases" %} &middot; 
+                <span class="fw-bold text-primary">{{ filtered_count|translate_digits }}</span> {% if filtered_count == 1 %}{% trans "purchase" %}{% else %}{% trans "purchases" %}{% endif %} &middot; 
                 <span class="fw-bold text-primary">₹{{ filtered_amount|compact_amount:'₹'|translate_digits }}</span> {% trans "total" %}
             </p>
             <div class="vr opacity-25 d-none d-lg-block"></div>
@@ -81,8 +81,8 @@
                                 </span>
                                 {% if event.category %}<div class="small text-muted mt-1 tmr-truncate" title="{{ event.category }}"><i class="bi bi-tag me-1"></i>{{ event.category }}</div>{% endif %}
                             </td>
-                            <td class="fw-bold tmr-amount">
-                                {{ event.currency }}{{ event.amount|ind_comma:event.currency|translate_digits }}
+                            <td class="fw-bold tmr-amount{% if event.subtype == 'gift_received' %} text-success{% endif %}">
+                                {% if event.subtype == 'gift_received' %}+{% endif %}{{ event.currency }}{{ event.amount|ind_comma:event.currency|translate_digits }}
                                 {% if event.refunded_total %}
                                     <div class="small fw-normal text-muted tmr-ic" title="{% trans 'Paid back to you against this purchase' %}"><i class="bi bi-arrow-return-left" aria-hidden="true"></i>{{ user.profile.currency }}{{ event.refunded_total|ind_comma:user.profile.currency|translate_digits }} {% trans "refunded" %}</div>
                                     <div class="small fw-semibold text-success text-nowrap">{% trans "Net" %} {{ user.profile.currency }}{{ event.net_total|ind_comma:user.profile.currency|translate_digits }}</div>
@@ -209,8 +209,8 @@
                                 <!-- Right: Amount + Flags -->
                                 <div class="text-end d-flex align-items-center gap-2">
                                     <div class="d-flex flex-column align-items-end gap-1">
-                                        <div class="fw-bold amount-capital_event signed-amount">
-                                            -{{ event.currency }}{{ event.amount|ind_comma:event.currency|translate_digits }}
+                                        <div class="fw-bold amount-capital_event signed-amount{% if event.subtype == 'gift_received' %} text-success{% endif %}">
+                                            {% if event.subtype == 'gift_received' %}+{% else %}-{% endif %}{{ event.currency }}{{ event.amount|ind_comma:event.currency|translate_digits }}
                                         </div>
                                         {% if event.refunded_total %}
                                             <div class="small text-muted text-nowrap tmr-ic" style="font-size: 0.72rem;"><i class="bi bi-arrow-return-left" aria-hidden="true"></i>{% trans "Net" %} {{ user.profile.currency }}{{ event.net_total|ind_comma:user.profile.currency|translate_digits }}</div>

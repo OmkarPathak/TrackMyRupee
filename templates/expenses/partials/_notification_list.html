@@ -106,7 +106,7 @@
 
                             <!-- Middle: Info -->
                             <div class="flex-grow-1 min-width-0 px-2 position-relative z-2 pointer-events-none">
-                                <div class="fw-bold text-body-emphasis line-clamp-1 mb-1 {% if not notification.is_read %}text-primary{% endif %}" style="font-size: 1rem;">
+                                <div class="fw-bold text-body-emphasis text-break mb-1 {% if not notification.is_read %}text-primary{% endif %}" style="font-size: 1rem;">
                                     {{ notification.title }}
                                     {% if not notification.is_read %}
                                         <span class="badge bg-primary ms-1 rounded-pill" style="font-size: 0.65rem;">{% trans "New" %}</span>
@@ -120,7 +120,7 @@
                             <!-- Right: Time -->
                             <div class="flex-shrink-0 text-end d-flex flex-column align-items-end gap-1 position-relative z-2 pointer-events-none">
                                 <div class="text-muted fw-medium" style="font-size: 0.8rem;">
-                                    {{ notification.created_at|timesince|translate_digits }}
+                                    {% blocktrans with ago=notification.created_at|timesince|translate_digits %}{{ ago }} ago{% endblocktrans %}
                                 </div>
                                 {% if notification.link %}
                                     <i class="bi bi-arrow-right text-primary opacity-75 mt-1"></i>
