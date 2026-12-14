@@ -11,7 +11,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from expenses import recurring_prefill
-from expenses.models import Account, Expense, Income, RecurringTransaction, Transfer, UserProfile
+from expenses.models import Account, CapitalEvent, Expense, Income, Loan, RecurringTransaction, Transfer, UserProfile
 
 D = Decimal
 
@@ -186,3 +186,82 @@ class SavingTests(Base):
         expense = self.expense()
         response = self.client.get(reverse('recurring-create'), {'from_expense': expense.uuid})
         self.assertRedirects(response, reverse('pricing'), fetch_redirect_response=False)
+
+
+class BigPurchaseTests(Base):
+    """A big purchase (capital event) can be made recurring too, except a loan prepayment or down payment, which change the
+    loan itself and not only the money."""
+
+    def big(self, when=None, **extra):
+        data = dict(user=self.user, account=self.bank, amount=D('90000'), date=when or self.today, subtype='large_purchase', note='Laptop',
+                    category='Electronics', currency='₹', exclude_from_averages=False, exclude_from_budget=True, include_in_net_worth=True)
+        data.update(extra)
+        return CapitalEvent.objects.create(**data)
+
+    def loan(self):
+        return Loan.objects.create(user=self.user, name='Home Loan', loan_type='HOME', initial_principal=D('500000'), duration_months=60,
+                                   start_date=self.today - timedelta(days=90), currency='₹')
+
+    def test_a_big_purchase_fills_the_form(self):
+        event = self.big()
+        initial = self.form(from_capital_event=event.uuid).context['form'].initial
+        self.assertEqual(initial['transaction_type'], 'CAPITAL')
+        self.assertEqual((initial['amount'], initial['description'], initial['currency']), (D('90000'), 'Laptop', '₹'))
+        self.assertEqual((initial['account'], initial['capital_subtype'], initial['frequency']), (self.bank.pk, 'large_purchase', 'MONTHLY'))
+        self.assertEqual((initial['exclude_from_averages'], initial['exclude_from_budget'], initial['include_in_net_worth']), (False, True, True))
+        self.assertEqual(initial['start_date'], event.date + relativedelta(months=1))
+
+    def test_a_category_that_is_not_one_of_the_persons_own_is_left_out_and_one_that_is_kept(self):
+        event = self.big(category='Electronics')                    # free text on a big purchase: not a category of the person
+        self.assertEqual(self.form(from_capital_event=event.uuid).context['form'].initial['category'], '')
+        from expenses.models import Category
+        Category.objects.get_or_create(user=self.user, name='Electronics')
+        self.assertEqual(self.form(from_capital_event=event.uuid).context['form'].initial['category'], 'Electronics')
+
+    def test_the_page_names_it_a_big_purchase(self):
+        event = self.big()
+        self.assertIn('Based on your big purchase of ₹90000.00', self.form(from_capital_event=event.uuid).content.decode())
+
+    def test_a_loan_prepayment_or_down_payment_opens_the_empty_form(self):
+        for subtype in ('loan_prepayment', 'loan_down_payment'):
+            event = self.big(subtype=subtype)
+            self.assertNotIn('transaction_type', self.form(from_capital_event=event.uuid).context['form'].initial, subtype)
+
+    def test_an_event_linked_to_a_loan_opens_the_empty_form(self):
+        event = self.big(linked_loan=self.loan())
+        self.assertNotIn('transaction_type', self.form(from_capital_event=event.uuid).context['form'].initial)
+
+    def test_someone_elses_big_purchase_is_not_used(self):
+        other = User.objects.create_user('other', 'other@example.com', 'pw')
+        theirs = CapitalEvent.objects.create(user=other, amount=D('5'), date=self.today, subtype='other', currency='₹')
+        self.assertNotIn('transaction_type', self.form(from_capital_event=theirs.uuid).context['form'].initial)
+
+    def test_saving_the_prefilled_form_creates_the_schedule_and_does_not_double_the_original(self):
+        when = self.today + timedelta(days=3)
+        event = self.big(when=when)
+        initial = self.form(from_capital_event=event.uuid).context['form'].initial
+        data = {'transaction_type': 'CAPITAL', 'amount': '90000.00', 'currency': '₹', 'account': self.bank.pk, 'category': '',
+                'description': 'Laptop', 'frequency': 'MONTHLY', 'start_date': initial['start_date'].isoformat(), 'capital_subtype': 'large_purchase',
+                'exclude_from_budget': 'on', 'include_in_net_worth': 'on', 'payment_method': 'Cash', 'is_active': 'on'}
+        response = self.client.post(reverse('recurring-create'), data)
+        self.assertEqual(response.status_code, 302, response.context['form'].errors.as_json() if response.context else '')
+        schedule = RecurringTransaction.objects.get(user=self.user)
+        self.assertEqual((schedule.transaction_type, schedule.capital_subtype, schedule.start_date), ('CAPITAL', 'large_purchase', when + relativedelta(months=1)))
+        self.assertEqual(CapitalEvent.objects.filter(user=self.user).count(), 1)
+
+    def test_the_menu_offers_it_on_all_transactions_and_on_the_big_purchases_page(self):
+        event = self.big()
+        html = self.client.get(reverse('all-transactions')).content.decode()
+        self.assertIn(f'from_capital_event={event.uuid.hex}', html)
+        self.assertEqual(html.count(f'from_capital_event={event.uuid.hex}'), 2)          # the table and the phone cards
+        html = self.client.get(reverse('capital-event-list')).content.decode()
+        self.assertIn(f'from_capital_event={event.uuid}', html)
+
+    def test_an_entry_a_schedule_posted_and_a_loan_linked_one_are_not_offered_it(self):
+        posted = self.big(note='Laptop (Recurring)')
+        linked = self.big(note='Prepayment', subtype='loan_prepayment', linked_loan=self.loan())
+        for url in (reverse('all-transactions'), reverse('capital-event-list')):
+            html = self.client.get(url).content.decode()
+            for event in (posted, linked):
+                self.assertNotIn(f'from_capital_event={event.uuid}', html, url)
+                self.assertNotIn(f'from_capital_event={event.uuid.hex}', html, url)

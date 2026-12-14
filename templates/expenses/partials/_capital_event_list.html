@@ -129,6 +129,7 @@
                                                 <span>{% trans "Edit" %}</span>
                                             </a>
                                         </li>
+                                        {% if not event.linked_loan_id %}{% include 'components/make_recurring_item.html' with kind='capital_event' pk=event.uuid desc=event.note %}{% endif %}
                                         <li>
                                             <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'income-create' %}?refund_for={{ event.uuid }}&next={{ request.get_full_path|urlencode }}">
                                                 <i class="bi bi-arrow-return-left text-success"></i>
@@ -236,6 +237,7 @@
                                                     <span>{% trans "Edit" %}</span>
                                                 </a>
                                             </li>
+                                                {% if not event.linked_loan_id %}{% include 'components/make_recurring_item.html' with kind='capital_event' pk=event.uuid desc=event.note %}{% endif %}
                                             <li>
                                                 <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'income-create' %}?refund_for={{ event.uuid }}&next={{ request.get_full_path|urlencode }}">
                                                     <i class="bi bi-arrow-return-left text-success"></i>

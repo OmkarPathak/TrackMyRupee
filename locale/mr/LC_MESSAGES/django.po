@@ -26104,3 +26104,7 @@ msgstr "झाले: %(date)s ची देय नोंद आज जोडल
 
 msgid "Nothing to add: an entry like it already exists today."
 msgstr "जोडण्यासारखे काही नाही: अशीच नोंद आज आधीच आहे."
+
+#: expenses/recurring_prefill.py
+msgid "big purchase"
+msgstr "एकवेळची मोठी खरेदी"

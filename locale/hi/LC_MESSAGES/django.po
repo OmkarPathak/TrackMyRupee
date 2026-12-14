@@ -26040,3 +26040,7 @@ msgstr "हो गया: %(date)s की देय प्रविष्टि 
 
 msgid "Nothing to add: an entry like it already exists today."
 msgstr "जोड़ने के लिए कुछ नहीं: इसी तरह की प्रविष्टि आज पहले से मौजूद है।"
+
+#: expenses/recurring_prefill.py
+msgid "big purchase"
+msgstr "बड़ी एकमुश्त खरीद"
