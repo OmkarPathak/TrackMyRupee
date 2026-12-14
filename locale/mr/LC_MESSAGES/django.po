@@ -26112,3 +26112,51 @@ msgstr "एकवेळची मोठी खरेदी"
 #: expenses/form_rendering.py
 msgid "Select..."
 msgstr "निवडा..."
+
+#: templates/onboarding.html
+msgid "(optional)"
+msgstr "(ऐच्छिक)"
+
+#: templates/onboarding.html
+msgid "Saving…"
+msgstr "सेव्ह होत आहे…"
+
+#: templates/onboarding.html
+msgid "Skip this step"
+msgstr "ही पायरी वगळा"
+
+#: templates/onboarding.html
+msgid "Finish"
+msgstr "पूर्ण करा"
+
+#: templates/onboarding.html
+msgid "Pick the account this money is in."
+msgstr "हे पैसे कोणत्या खात्यात आहेत ते निवडा."
+
+#: templates/onboarding.html
+msgid "That is above ₹10 crore. Check the amount."
+msgstr "ही रक्कम ₹10 कोटींपेक्षा जास्त आहे. रक्कम तपासा."
+
+#: templates/onboarding.html
+msgid "Balance now"
+msgstr "सध्याची शिल्लक"
+
+#: templates/onboarding.html
+msgid "Welcome to TrackMyRupee"
+msgstr "TrackMyRupee मध्ये आपले स्वागत आहे"
+
+#: templates/onboarding.html
+msgid "Pick your language and currency. You can change both later in Settings."
+msgstr "तुमची भाषा आणि चलन निवडा. हे दोन्ही नंतर सेटिंग्जमध्ये बदलता येतात."
+
+#: templates/onboarding.html
+msgid "Tapping a language switches this page straight away."
+msgstr "भाषा निवडताच हे पान लगेच बदलते."
+
+#: templates/onboarding.html
+msgid "That amount is too large. Check it."
+msgstr "ही रक्कम खूप मोठी आहे. ती तपासा."
+
+#: templates/onboarding.html
+msgid "This is how we read it"
+msgstr "आम्ही हे असे समजलो"

@@ -59,6 +59,9 @@ class WelcomeSetUpTests(E2ETestCase):
         user = User.objects.get(pk=user.pk)
         page = self.new_page(user)
         self.open(page, reverse('onboarding'))
+        page.wait_for_selector('#step0Panel', state='visible')
+        page.click('#primaryBtn')                                  # 0. language and currency: English and rupees are fine
+        page.wait_for_selector('#step1Panel', state='visible')
         page.click('#primaryBtn')                                  # 1. how do you earn: the default is fine
         page.wait_for_selector('#step2Panel', state='visible')
         page.fill('#salaryInput', '60000')                         # 2. salary, where it lands, the balance

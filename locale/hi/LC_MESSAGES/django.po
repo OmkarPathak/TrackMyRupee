@@ -26048,3 +26048,51 @@ msgstr "बड़ी एकमुश्त खरीद"
 #: expenses/form_rendering.py
 msgid "Select..."
 msgstr "चुनें..."
+
+#: templates/onboarding.html
+msgid "(optional)"
+msgstr "(वैकल्पिक)"
+
+#: templates/onboarding.html
+msgid "Saving…"
+msgstr "सहेजा जा रहा है…"
+
+#: templates/onboarding.html
+msgid "Skip this step"
+msgstr "यह चरण छोड़ें"
+
+#: templates/onboarding.html
+msgid "Finish"
+msgstr "पूरा करें"
+
+#: templates/onboarding.html
+msgid "Pick the account this money is in."
+msgstr "चुनें कि यह पैसा किस खाते में है।"
+
+#: templates/onboarding.html
+msgid "That is above ₹10 crore. Check the amount."
+msgstr "यह ₹10 करोड़ से ज़्यादा है। राशि जाँचें।"
+
+#: templates/onboarding.html
+msgid "Balance now"
+msgstr "अभी का बैलेंस"
+
+#: templates/onboarding.html
+msgid "Welcome to TrackMyRupee"
+msgstr "TrackMyRupee में आपका स्वागत है"
+
+#: templates/onboarding.html
+msgid "Pick your language and currency. You can change both later in Settings."
+msgstr "अपनी भाषा और मुद्रा चुनें। इन्हें बाद में सेटिंग्स में बदल सकते हैं।"
+
+#: templates/onboarding.html
+msgid "Tapping a language switches this page straight away."
+msgstr "भाषा चुनते ही यह पेज तुरंत बदल जाता है।"
+
+#: templates/onboarding.html
+msgid "That amount is too large. Check it."
+msgstr "यह राशि बहुत बड़ी है। इसे जाँचें।"
+
+#: templates/onboarding.html
+msgid "This is how we read it"
+msgstr "हमने इसे ऐसे समझा"

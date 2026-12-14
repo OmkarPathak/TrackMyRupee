@@ -187,6 +187,13 @@
             box-shadow: 0 4px 10px rgba(15, 118, 87, 0.35) !important;
         }
 
+        /* no green glow around the primary button in dark mode (light mode has next to none either) */
+        [data-bs-theme="dark"] .btn-action-primary,
+        [data-bs-theme="dark"] .btn-action-primary:hover,
+        [data-bs-theme="dark"] .btn-action-primary:focus {
+            box-shadow: none !important;
+        }
+
         .btn-action-danger {
             border-radius: 50rem !important;
             padding: 0.5rem 1.4rem !important;

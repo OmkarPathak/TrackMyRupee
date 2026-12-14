@@ -76,6 +76,7 @@ class OnboardingView(LoginRequiredMixin, TemplateView):
             compute_cycle_range,
             get_checklist_items,
             get_or_create_onboarding_state,
+            over_limit_message,
             record_onboarding_event,
         )
 
@@ -84,18 +85,22 @@ class OnboardingView(LoginRequiredMixin, TemplateView):
         state = get_or_create_onboarding_state(user)
 
         today = timezone.localdate()
-        payday = state.salary_day or user.profile.salary_date or 1
+        # the 25th is what the page offers until the person picks another day
+        payday = state.salary_day or 25
         cycle_start, cycle_end, days_to_payday = compute_cycle_range(payday, today)
 
         checklist, done_count, total_count = get_checklist_items(user)
 
         state_data = {
             'current_step': state.current_step,
+            'language': user.profile.language or 'en',
+            'currency': user.profile.currency or '₹',
+            'over_limit_msg': str(over_limit_message(user.profile)),
             'persona': state.persona or getattr(user.profile, 'persona', 'SALARIED'),
             'salary_day': payday,
             'salary_amount': str(state.salary_amount) if state.salary_amount else '',
             'balance_now': str(state.balance_now) if state.balance_now is not None else '',
-            'bank_chip': state.bank_chip or 'SBI',
+            'bank_chip': state.bank_chip or '',
             'auto_log_salary': state.auto_log_salary,
             'step1_skipped': state.step1_skipped,
             'step2_skipped': state.step2_skipped,
@@ -113,8 +118,10 @@ class OnboardingView(LoginRequiredMixin, TemplateView):
             } if state.expense else None,
         }
 
-        context['state_json'] = json.dumps(state_data)
-        context['checklist_json'] = json.dumps({
+        # Plain dicts: the template's json_script encodes them once (a pre-encoded string came out double-encoded, so the page
+        # never saw the saved step, salary or bank and always started from its defaults).
+        context['state_json'] = state_data
+        context['checklist_json'] = ({
             'items': checklist,
             'done_count': done_count,
             'total_count': total_count,
@@ -137,6 +144,7 @@ class OnboardingView(LoginRequiredMixin, TemplateView):
             compute_cycle_range,
             get_checklist_items,
             get_or_create_onboarding_state,
+            handle_step0,
             handle_step1,
             handle_step2,
             handle_step3_confirm,
@@ -170,6 +178,10 @@ class OnboardingView(LoginRequiredMixin, TemplateView):
                     'end_str': c_end.strftime('%d %b'),
                     'days_left': days_left,
                 })
+
+            elif action == 'step0':
+                res = handle_step0(request.user, data.get('language'), data.get('currency'), bool(data.get('proceed', False)))
+                return JsonResponse(res)
 
             elif action == 'step1':
                 persona = data.get('persona')
