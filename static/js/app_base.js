@@ -76,6 +76,10 @@
                 // progress bar stuck "active" and the next real tap then showed nothing.
                 if (e.type === 'pointerdown' && e.pointerType === 'touch') return;
 
+                // A rounded amount shows its exact value on a tap (static/js/exact_amounts.js), even inside a link or card:
+                // that tap goes nowhere, so it must not start the page loader.
+                if (e.target.closest && e.target.closest('.tmr-amt')) return;
+
                 // Find closest element
                 const clickable = e.target.closest('a, [onclick], [data-href]');
                 if (!clickable) return;

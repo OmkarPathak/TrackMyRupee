@@ -93,12 +93,15 @@ class CalendarTests(E2ETestCase):
 
 
 class TourTests(E2ETestCase):
-    def test_the_first_visit_tour_starts_and_can_be_finished(self):
+    def test_the_tour_is_offered_then_starts_on_request_and_can_be_finished(self):
         from expenses.models import UserProfile
         user = make_user('tourist', tour_pending=True)
         make_account(user, 'HDFC Savings', 'SAVINGS_ACCOUNT', 5000)
         page = self.new_page(user)
         self.open(page, reverse('home'))
+        self.assertEqual(page.locator('.driver-popover').count(), 0)     # nothing opens by itself
+        page.click('[data-tour-offer-start]')                            # the one-line offer starts it
+        page.wait_for_url('**tour=true**')
         # the tour library comes from a CDN: without a network there is nothing to test
         if not page.evaluate("() => new Promise(done => { let n = 0; const t = setInterval(() => { "
                              "if (window.driver || ++n > 40) { clearInterval(t); done(!!window.driver); } }, 100); })"):

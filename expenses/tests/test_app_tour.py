@@ -51,11 +51,13 @@ class TourFlagTests(TourBase):
         user = self.make_user('unfinished', finished=False)
         self.assertFalse(user.profile.app_tour_pending)
 
-    def test_the_first_dashboard_visit_after_onboarding_starts_the_tour(self):
+    def test_the_first_dashboard_visit_after_onboarding_offers_the_tour_but_does_not_start_it(self):
         self.client.force_login(self.make_user())
         response = self.home()
-        self.assertTrue(response.context['show_tutorial'])
-        self.assertContains(response, 'js/tutorial.js')
+        self.assertFalse(response.context['show_tutorial'])
+        self.assertTrue(response.context['offer_tour'])
+        self.assertContains(response, 'id="tour-offer"')
+        self.assertNotContains(response, 'js/tutorial.js')
 
     def test_finishing_or_skipping_the_tour_stops_it_coming_back(self):
         user = self.make_user()

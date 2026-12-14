@@ -54,6 +54,8 @@
     </div></section>
     {% endif %}
 
+    {% include 'components/tour_offer.html' %}
+
     <section class="sdx-card sdx-hero" id="tour-hero-card" aria-labelledby="sdx-hero-label">
         <a class="sdx-hero-detail" id="simple-hero-detailed-link" href="{% url 'home' %}?view=detailed" title="{% trans 'Open the Detailed dashboard' %}" aria-label="{% trans 'Open the Detailed dashboard' %}"><i class="bi bi-speedometer2" aria-hidden="true"></i></a>
         {% if is_new_user %}

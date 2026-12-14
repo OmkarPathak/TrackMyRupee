@@ -376,7 +376,9 @@ class PageTests(Base):
     def test_the_tour_assets_load_only_when_the_tour_will_start(self):
         self.assertNotIn('tutorial.js', self.page().content.decode())
         UserProfile.objects.filter(user=self.user).update(app_tour_pending=True)
-        self.assertIn('tutorial.js', self.page().content.decode())
+        self.assertNotIn('tutorial.js', self.page().content.decode())        # offered, never started by itself
+        self.assertIn('id="tour-offer"', self.page().content.decode())
+        self.assertIn('tutorial.js', self.client.get(reverse('home') + '?tour=true').content.decode())
 
     def test_an_unfinished_setup_is_shown_with_what_is_next(self):
         UserProfile.objects.filter(user=self.user).update(onboarding_completed_at=timezone.now())

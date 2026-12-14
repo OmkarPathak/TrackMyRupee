@@ -1598,6 +1598,8 @@ a.btn-danger:active {
 .btn-link:hover {
   color: #04342C;
 }
+/* the dark-green hover is unreadable on a dark page: a lighter green instead */
+[data-bs-theme="dark"] .btn-link:hover, [data-bs-theme="dark"] .btn-link:focus { color: #8EDBC0; }
 
 /* Navbar Links */
 .nav-link {
@@ -3854,11 +3856,8 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
   cursor: pointer;
   outline: none;
 }
-.gcard:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0,0,0,0.06);
-  border-color: var(--color-secondary, #0F7657) !important;
-}
+/* no lift, shadow or border change on hover: the cards are quiet until chosen */
+.gcard:hover:not(.selected) { transform: none; box-shadow: none; }
 .gcard:focus-visible,
 .gcard.selected {
   border-color: var(--color-secondary, #0F7657) !important;
@@ -3868,9 +3867,7 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
   background: var(--bs-card-bg);
   border-color: rgba(255, 255, 255, 0.08) !important;
 }
-[data-bs-theme="dark"] .gcard:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-}
+[data-bs-theme="dark"] .gcard:hover:not(.selected) { box-shadow: none; }
 .gicon {
   width: 38px;
   height: 38px;
@@ -3954,13 +3951,13 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
   align-items: center;
   justify-content: center;
   height: 36px;
-  box-shadow: 0 2px 6px rgba(15, 118, 87, 0.25);
+  box-shadow: none;
 }
 .gbtn:hover,
 .gbtn:focus {
   background-color: var(--color-secondary-dark, #0A5C42);
   border-color: var(--color-secondary-dark, #0A5C42);
-  box-shadow: 0 4px 10px rgba(15, 118, 87, 0.35);
+  box-shadow: none;
   color: #ffffff !important;
 }
 .gbtn:active {
@@ -5032,8 +5029,7 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
     background-color: var(--color-success, #0F7657) !important;
     color: #ffffff !important;
     border-color: var(--color-success, #0F7657) !important;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(15, 118, 87, 0.25);
+    box-shadow: none;
 }
 .hero-action-btn:disabled, .hero-action-btn.disabled {
     opacity: 0.5;
@@ -5104,3 +5100,11 @@ table th, table td { vertical-align: middle; }
 
 /* The Select chip sits close under the filters on both lists (phone) */
 @media (max-width: 767.98px) { #mobileGridView.py-2 { padding-top: 0 !important; } }
+
+/* The one-line tour offer on Home */
+.tmr-tour-offer { display: flex; align-items: center; gap: .6rem; background: var(--bs-tertiary-bg); border-radius: .85rem; padding: .6rem .85rem; margin: 0 0 1rem; font-size: .9rem; }
+.tmr-tour-offer > .bi { font-size: 1.15rem; color: var(--bs-success); flex-shrink: 0; }
+.tmr-tour-offer-text { flex: 1; min-width: 0; }
+.tmr-tour-offer .btn-close { flex-shrink: 0; }
+.tmr-tour-start { font-weight: 600; text-decoration: none; white-space: nowrap; color: var(--color-secondary, #0F7657); }
+[data-bs-theme="dark"] .tmr-tour-start { color: var(--color-success-text, #5DCAA5); }
