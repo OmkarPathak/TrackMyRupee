@@ -379,15 +379,19 @@
         {% if expenses %}
         <form id="bulkDeleteForm" method="post" action="{% url 'expense-bulk-delete' %}?{{ request.GET.urlencode }}">
             {% csrf_token %}
-            <div id="mobileBulkActions" class="d-md-none p-2 bg-body border-bottom d-none justify-content-end align-items-center gap-2">
-                <span class="small text-muted me-auto">{% trans "Items Selected" %}</span>
-                <button type="button" class="btn btn-outline-primary btn-sm bulk-edit-btn" disabled data-bs-toggle="modal" data-bs-target="#bulkEditModal">
-                    <i class="bi bi-pencil me-1"></i> {% trans "Edit" %}
-                </button>
-                <button type="button" class="btn btn-outline-danger btn-sm bulk-delete-btn" disabled data-bs-toggle="modal" data-bs-target="#bulkDeleteModal">
-                    <i class="bi bi-trash me-1"></i> {% trans "Delete" %}
-                </button>
+            <div id="mobileBulkActions" class="tmr-bulk-bar d-md-none d-none flex-column">
+                <div class="tmr-bulk-banner tmr-bulk-banner--bar" role="status" hidden></div>
+                <div class="d-flex justify-content-end align-items-center gap-2">
+                    <span class="small text-muted me-auto">{% trans "Items Selected" %}</span>
+                    <button type="button" class="btn btn-action-outline bulk-edit-btn" disabled data-bs-toggle="modal" data-bs-target="#bulkEditModal">
+                        <i class="bi bi-pencil me-1"></i> {% trans "Edit" %}
+                    </button>
+                    <button type="button" class="btn btn-action-danger bulk-delete-btn" disabled data-bs-toggle="modal" data-bs-target="#bulkDeleteModal">
+                        <i class="bi bi-trash me-1"></i> {% trans "Delete" %}
+                    </button>
+                </div>
             </div>
+            {% include 'expenses/partials/_bulk_select_meta.html' with kind='expense' %}
             <div class="card border-0 shadow-sm rounded-4 d-none d-md-block">
                 <div class="card-body p-0">
                     <div id="tableView" class="table-responsive">
@@ -507,13 +511,13 @@
                         <input class="form-check-input m-0" type="checkbox" id="selectAllMobile" style="width: 16px; height: 16px;" aria-label="{% trans 'Select All' %}">
                         <label class="small text-muted" for="selectAllMobile" style="cursor: pointer;">{% trans "Select All" %}</label>
                     </div>
-                    <button type="button" id="mobileSelectToggle" class="btn btn-link text-decoration-none fw-semibold d-inline-flex align-items-center gap-1 no-loader p-0 m-0" style="color: var(--bs-secondary-color); font-size: 0.78rem;"><i class="bi bi-check2-square" aria-hidden="true"></i> {% trans "Select" %}</button>
+                    <a href="#" id="mobileSelectToggle" class="tmr-chip text-decoration-none no-loader" style="color: var(--bs-body-color);"><i class="bi bi-check2-square"></i> {% trans "Select" %}</a>
                 </div>
                 {% regroup expenses by date as expenses_by_date %}
                 {% for group in expenses_by_date %}
                 <div class="mb-3">
                     <div class="d-flex justify-content-between align-items-center px-1 mb-2">
-                        <div class="text-body-secondary fw-semibold" style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em;">{{ group.grouper|date:"d M, Y"|translate_digits }}</div>
+                        <div class="text-body-secondary fw-semibold" style="font-size: 0.78rem; ">{{ group.grouper|date:"d M, Y"|translate_digits }}</div>
                         <div class="fw-bold text-body-secondary" style="font-size: 0.78rem;">{{ user.profile.currency }}{{ group.list|sum_base_amounts|compact_amount:user.profile.currency|translate_digits }}</div>
                     </div>
                     {% for expense in group.list %}
@@ -529,7 +533,7 @@
                                 </div>
                                 <div class="flex-grow-1 min-width-0 px-1">
                                     <div class="fw-semibold text-body-emphasis line-clamp-2 mb-1" style="font-size: 0.93rem;" data-bs-toggle="tooltip" data-bs-placement="top" title="{{ expense.description }}">{{ expense.description }}</div>
-                                    <div class="text-body-secondary d-flex align-items-center gap-1 mt-1" style="font-size: 0.72rem;">
+                                    <div class="text-body-secondary d-flex align-items-center gap-1 mt-1" style="font-size: 0.75rem;">
                                         <span class="text-truncate">{{ expense.category|truncatechars:18 }}{% if expense.account.name is not null %} • {{ expense.account.name|truncatechars:18 }}{% endif %}</span>
                                         {% if expense.refunded_base %}<span class="flex-shrink-0 fw-semibold text-success text-nowrap tmr-ic" style="line-height: 1;" title="{% trans 'Paid back to you against this expense' %}"><i class="bi bi-arrow-return-left" style="line-height: 1;" aria-hidden="true"></i> {% trans "Net" %} {{ user.profile.currency }}{{ expense.net_base_amount|compact_amount:user.profile.currency|translate_digits }}</span>{% endif %}
                                     </div>
@@ -538,7 +542,7 @@
                                     <div class="fw-bold amount-outflow mb-1" style="font-size: 1.02rem; line-height: 1.2;">
                                         –{{ user.profile.currency }}{{ expense.base_amount|compact_amount:user.profile.currency|translate_digits }}
                                         {% if expense.currency != user.profile.currency %}
-                                        <div class="text-body-secondary fw-normal" style="font-size: 0.68rem;">({{ expense.currency }}{{ expense.amount|compact_amount:expense.currency|translate_digits }})</div>
+                                        <div class="text-body-secondary fw-normal" style="font-size: 0.75rem;">({{ expense.currency }}{{ expense.amount|compact_amount:expense.currency|translate_digits }})</div>
                                         {% endif %}
                                     </div>
                                     <span class="payment-badge pay-{{ expense.payment_method|lower|slugify }}">{{ expense.payment_method }}</span>

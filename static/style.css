@@ -470,7 +470,7 @@ body.demo-mode .sidebar {
 }
 
 .encouragement-text {
-  font-size: 0.725rem;
+  font-size: 0.75rem;
   color: var(--bs-success-text-emphasis);
   font-weight: 500;
   line-height: 1.3;
@@ -709,7 +709,7 @@ body.demo-mode .sidebar {
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   color: var(--bs-primary) !important;
   text-decoration: none !important;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -718,8 +718,6 @@ body.demo-mode .sidebar {
   background: rgba(var(--bs-primary-rgb), 0.1);
   padding: 2px 10px;
   border-radius: 20px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 
 .sidebar:not(.collapsed) .nav-link:hover + .btn-sidebar-add,
@@ -766,9 +764,7 @@ body.demo-mode .sidebar {
 }
 
 .sidebar-section-title {
-  font-size: 0.68rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-size: 0.75rem;
   font-weight: 700;
   color: #475569;
   opacity: 1;
@@ -869,7 +865,7 @@ body.demo-mode .sidebar {
 }
 
 .mobile-menu-header {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   letter-spacing: 0.08em;
   padding-left: 1.75rem !important;
   color: var(--bs-secondary-color, #6c757d) !important;
@@ -1083,7 +1079,7 @@ html[data-bs-theme="dark"],
 
 /* The plan badge (Free / Plus / Pro) beside the user's name: readable on both themes, one colour per plan */
 .tmr-tier { display: inline-flex; align-items: center; justify-content: center; padding: .28rem .7rem; border-radius: 50rem;
-  font-size: .68rem; font-weight: 800; letter-spacing: .06em; line-height: 1; border: 1px solid transparent; }
+  font-size: 0.75rem; font-weight: 800; letter-spacing: .06em; line-height: 1; border: 1px solid transparent; }
 .tmr-tier--pro { background: rgba(15, 118, 87, .10); color: #0B5E46; border-color: rgba(15, 118, 87, .35); }
 .tmr-tier--plus { background: rgba(22, 90, 158, .10); color: #165A9E; border-color: rgba(22, 90, 158, .35); }
 .tmr-tier--free { background: rgba(89, 88, 85, .08); color: #595855; border-color: rgba(89, 88, 85, .30); }
@@ -2308,7 +2304,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 @media (max-width: 575.98px) {
   .payment-method-selector { gap: 4px; }
   .payment-method-item { min-width: 0; flex: 1 1 0; padding: 12px 2px; }
-  .payment-method-item .label { font-size: 0.72rem; }
+  .payment-method-item .label { font-size: 0.75rem; }
 }
 
 /* Selected State */
@@ -2376,7 +2372,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 }
 
 .modal .payment-method-item .label {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 
 .payment-method-selector.compact .payment-method-item {
@@ -2408,7 +2404,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   color: #fff;
   padding: 2px 6px;
   border-radius: 4px;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   white-space: nowrap;
   z-index: 10;
 }
@@ -2566,7 +2562,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 
 .form-card .payment-method-item .label,
 .payment-method-selector.horizontal .payment-method-item .label {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   white-space: normal;
   word-break: break-word;
   line-height: 1.1;
@@ -2608,7 +2604,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   }
   
   .form-card .payment-method-item .label {
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     margin-top: 0;
     font-weight: 700;
     white-space: normal;
@@ -2782,7 +2778,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 
 /* Each bar item names its page under the icon, so nobody has to guess what an icon means */
 .mobile-nav-label {
-  font-size: 0.625rem;
+  font-size: 0.72rem;
   font-weight: 600;
   line-height: 1;
   letter-spacing: -0.01em;
@@ -2800,7 +2796,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 
 /* Very narrow phones (320px): four names plus the + button need a little less room each */
 @media (max-width: 340px) {
-  .mobile-nav-label { font-size: 0.58rem; letter-spacing: -0.02em; padding: 0; }
+  .mobile-nav-label { font-size: 0.72rem; letter-spacing: -0.02em; padding: 0; }
 }
 
 /* The sheet hands focus back to this button when it closes, which drew the global focus ring as a green
@@ -3088,9 +3084,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 .account-type-subtext {
   font-size: 0.75rem;
   font-weight: 800;
-  text-transform: uppercase;
   color: #6c757d;
-  letter-spacing: 0.05em;
 }
 
 .account-amount-bold {
@@ -3912,7 +3906,7 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
   margin-bottom: 14px;
 }
 .tag {
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--bs-secondary-color, #595855);
   background: var(--bs-tertiary-bg, #faf8f5);
@@ -3935,8 +3929,6 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
   font-size: 12px;
   font-weight: 700;
   color: var(--color-muted-text, #595855);
-  text-transform: uppercase;
-  letter-spacing: .05em;
   margin: 4px 0 12px;
 }
 .sectionhead.second {
@@ -4057,8 +4049,6 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
   color: var(--bs-secondary-color, #595855);
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: .05em;
-  text-transform: uppercase;
 }
 .gstart {
   display: inline-block;
@@ -4068,7 +4058,7 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
   border-radius: 999px;
   background: rgba(15, 118, 87, 0.12);
   color: var(--color-secondary, #0F7657);
-  font-size: 10.5px;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: .02em;
 }
@@ -4140,7 +4130,7 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
     margin-top: 2px;
   }
   .gcard:not(.gcard--done) .time {
-    font-size: 11.5px;
+    font-size: 0.75rem;
     font-weight: 500;
     letter-spacing: .01em;
     color: var(--bs-tertiary-color, #8a8782);
@@ -4236,7 +4226,7 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 700;
   background: conic-gradient(var(--color-secondary, #0F7657) var(--pct, 0%), var(--border-color, rgba(26,26,24,0.12)) 0);
   margin-bottom: 10px;
@@ -4249,7 +4239,7 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
+  font-size: 0.75rem;
   color: var(--color-text, var(--ink, #1a1a18));
 }
 [data-bs-theme="dark"] .ring span {
@@ -4263,10 +4253,8 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
   padding: 18px;
 }
 .dark-panel .eyebrow {
-  font-size: 10.5px;
+  font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: .06em;
-  text-transform: uppercase;
   opacity: .7;
   margin-bottom: 8px;
 }
@@ -4283,7 +4271,7 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
   line-height: 1.9;
 }
 .dark-panel .note {
-  font-size: 11px;
+  font-size: 0.75rem;
   opacity: .65;
   line-height: 1.5;
 }
@@ -4433,12 +4421,10 @@ html body.has-sidebar .table-responsive .tmr-table.table > tbody > tr > td.tmr-a
 }
 
 .type-badge {
-  font-size: 0.7rem;
-  text-transform: uppercase;
+  font-size: 0.75rem;
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 4px;
-  letter-spacing: 0.02em;
 }
 
 .type-expense { background-color: #FDE8ED; color: var(--color-danger-text, #B93822); }
@@ -4685,7 +4671,7 @@ input[data-money-ready] { font-variant-numeric: tabular-nums; }
 /* ── Refund picker (static/js/refund_picker.js): search for the expense a refund pays back ── */
 .tmr-picker { position: relative; }
 .tmr-picker-results { position: absolute; left: 0; right: 0; top: 100%; z-index: 1055; margin-top: 4px; padding: 0.35rem; max-height: 21rem; overflow-y: auto; background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: 0.5rem; box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.12); }
-.tmr-picker-head { padding: 0.25rem 0.55rem 0.35rem; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--bs-secondary-color); }
+.tmr-picker-head { padding: 0.25rem 0.55rem 0.35rem; font-size: 0.75rem; font-weight: 700; color: var(--bs-secondary-color); }
 .tmr-picker-empty { padding: 0.75rem 0.55rem; color: var(--bs-secondary-color); font-size: 0.9rem; }
 .tmr-picker-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; width: 100%; padding: 0.45rem 0.55rem; text-align: left; color: var(--bs-body-color); background: transparent; border: 0; border-radius: 0.4rem; }
 .tmr-picker-row:hover, .tmr-picker-row.is-active { background: rgba(var(--bs-primary-rgb), 0.09); }
@@ -4694,7 +4680,7 @@ input[data-money-ready] { font-variant-numeric: tabular-nums; }
 .tmr-picker-desc { font-size: 0.93rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tmr-picker-meta { font-size: 0.78rem; color: var(--bs-secondary-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tmr-picker-amount { font-size: 0.93rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.tmr-picker-refunded { font-size: 0.72rem; color: var(--bs-success); white-space: nowrap; }
+.tmr-picker-refunded { font-size: 0.75rem; color: var(--bs-success); white-space: nowrap; }
 .tmr-picker-chosen { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0.75rem; background: rgba(var(--bs-primary-rgb), 0.07); border: 1px solid rgba(var(--bs-primary-rgb), 0.35); border-radius: 0.5rem; }
 .tmr-picker-chosen-text { display: flex; flex-direction: column; min-width: 0; }
 .tmr-picker-chosen-main { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -4702,7 +4688,7 @@ input[data-money-ready] { font-variant-numeric: tabular-nums; }
 @media (max-width: 575.98px) { .tmr-picker-results { max-height: 15rem; } }
 
 /* the rows of the unified refund list: a kind tag, and the "Not linked" row that comes first */
-.tmr-picker-kind { display: inline-block; margin-right: 0.35rem; padding: 0 0.45rem; border-radius: 999px; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.02em; line-height: 1.5; background: var(--bs-tertiary-bg); color: var(--bs-secondary-color); border: 1px solid var(--bs-border-color); vertical-align: 1px; }
+.tmr-picker-kind { display: inline-block; margin-right: 0.35rem; padding: 0 0.45rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.02em; line-height: 1.5; background: var(--bs-tertiary-bg); color: var(--bs-secondary-color); border: 1px solid var(--bs-border-color); vertical-align: 1px; }
 .tmr-picker-kind--event { background: rgba(var(--bs-primary-rgb), 0.1); color: var(--bs-primary); border-color: rgba(var(--bs-primary-rgb), 0.3); }
 .tmr-picker-row--none { border-bottom: 1px solid var(--bs-border-color); border-radius: 0.4rem 0.4rem 0 0; margin-bottom: 0.25rem; }
 .tmr-picker-row--none .tmr-picker-side { justify-content: center; color: var(--bs-primary); }
@@ -4765,7 +4751,7 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 .tmr-tabs .tmr-tab-short { display: none; }
 @media (max-width: 575.98px) {
     .tmr-tabs--stack { gap: 0; }
-    .tmr-tabs--stack .tmr-tab { flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: flex-start; gap: .2rem; padding: .55rem .1rem .5rem; font-size: .68rem; line-height: 1.15; white-space: normal; text-align: center; }
+    .tmr-tabs--stack .tmr-tab { flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: flex-start; gap: .2rem; padding: .55rem .1rem .5rem; font-size: 0.75rem; line-height: 1.15; white-space: normal; text-align: center; }
     .tmr-tabs--stack .tmr-tab .bi { font-size: 1.2rem; }
     .tmr-tabs--stack .tmr-tab-long { display: none; }
     .tmr-tabs--stack .tmr-tab-short { display: inline; }
@@ -4804,13 +4790,13 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 .tmr-fund-meta { font-size: 0.8rem; }
 @media (max-width: 767.98px) {
   #fundSplitsSheet .offcanvas-title { font-size: 1rem; }
-  #fundSplitsSheet .offcanvas-header .small { font-size: 0.72rem; }
+  #fundSplitsSheet .offcanvas-header .small { font-size: 0.75rem; }
   #fundSplitsSheet .tmr-fund-name,
   #fundSplitsSheet .tmr-fund-amount,
   #fundSplitsSheet .tmr-fund-total-label { font-size: 0.8rem; }
   #fundSplitsSheet .tmr-fund-cash { font-size: 0.75rem; }
   #fundSplitsSheet .tmr-fund-total { font-size: 0.85rem; }
-  #fundSplitsSheet .tmr-fund-meta { font-size: 0.72rem; }
+  #fundSplitsSheet .tmr-fund-meta { font-size: 0.75rem; }
   #fundSplitsSheet .btn-action-outline.btn-sm { font-size: 0.78rem; }
 }
 
@@ -4827,7 +4813,7 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
   padding: 0.2rem 0.55rem; border-radius: 50rem;
   background-color: rgba(15, 118, 87, 0.08); border: 1px solid rgba(15, 118, 87, 0.18);
   color: var(--color-success-text, #0F7657);
-  font-size: 0.64rem; font-weight: 500; line-height: 1.2; text-decoration: none;
+  font-size: 0.75rem; font-weight: 500; line-height: 1.2; text-decoration: none;
 }
 .tmr-tx-accounts .tmr-account-link:hover, .tmr-tx-accounts .tmr-account-link:focus-visible { color: var(--color-success-text, #0F7657); text-decoration: none; }
 .tmr-tx-accounts .tmr-account-link:active { background-color: rgba(15, 118, 87, 0.18); }
@@ -4851,7 +4837,7 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 .navbar .tmr-topbar-action > i { font-size: 1rem; line-height: 1; }      /* the same size as the notification bell */
 .navbar .tmr-topbar-action.dropdown-toggle::after {
   border: 0; margin-left: .15rem; vertical-align: 0; line-height: 1;
-  font-family: "bootstrap-icons"; content: "\f282"; font-size: .7rem; font-weight: 400; color: var(--bs-secondary-color);
+  font-family: "bootstrap-icons"; content: "\f282"; font-size: 0.75rem; font-weight: 400; color: var(--bs-secondary-color);
 }
 .navbar .no-arrow::after { display: none; }
 
@@ -4862,9 +4848,9 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 .tmr-stat-dot { display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; background: currentColor; margin-right: .4rem; vertical-align: .05em; }
 /* the figures are written the way the Accounts page writes its amounts (.acx-tile-amount): heavy, tightly spaced, tabular digits */
 .tmr-stat-value { font-size: clamp(1.15rem, 3vw, 1.45rem); font-weight: 800; line-height: 1.15; letter-spacing: -.03em; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--bs-body-color); }
-.tmr-stat-rate { flex: 0 0 auto; font-size: .7rem; font-weight: 700; line-height: 1; padding: .22rem .5rem; border-radius: 999px; background: rgba(var(--bs-success-rgb), .14); color: var(--color-success-text, var(--bs-success)); }
+.tmr-stat-rate { flex: 0 0 auto; font-size: 0.75rem; font-weight: 700; line-height: 1; padding: .22rem .5rem; border-radius: 999px; background: rgba(var(--bs-success-rgb), .14); color: var(--color-success-text, var(--bs-success)); }
 .tmr-stat-rate.is-negative { background: rgba(var(--bs-danger-rgb), .14); color: var(--color-danger-text, var(--bs-danger)); }
-.tmr-stat-note { font-size: .74rem; color: var(--bs-secondary-color); line-height: 1.2; }
+.tmr-stat-note { font-size: 0.75rem; color: var(--bs-secondary-color); line-height: 1.2; }
 
 /* ── A Recurring Deposit's installments (the account page): paid, still to come, and the maturity value ── */
 .tmr-installments { border: 1px solid var(--bs-border-color); border-radius: 1rem; background: var(--bs-body-bg); padding: 1rem 1.1rem; }
@@ -4875,17 +4861,17 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 .tmr-installments__bar { height: 6px; border-radius: 99px; margin: .75rem 0; background: var(--bs-tertiary-bg); overflow: hidden; }
 .tmr-installments__bar i { display: block; height: 100%; background: var(--color-secondary, #0F7657); border-radius: 99px; }
 .tmr-installments__sums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin: 0 0 .75rem; }
-.tmr-installments__sums dt { font-size: .72rem; font-weight: 600; letter-spacing: .03em; color: var(--color-muted-text, var(--bs-secondary-color)); }
+.tmr-installments__sums dt { font-size: 0.75rem; font-weight: 600; letter-spacing: .03em; color: var(--color-muted-text, var(--bs-secondary-color)); }
 .tmr-installments__sums dd { margin: .1rem 0 0; font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .tmr-installments__maturity { margin: 0 0 .75rem; font-size: .88rem; }
 .tmr-installments__maturity strong { color: var(--color-success-text, var(--color-secondary, #0F7657)); }
-.tmr-installments__sub { margin: .25rem 0 .35rem; font-size: .72rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--color-muted-text, var(--bs-secondary-color)); }
+.tmr-installments__sub { margin: .25rem 0 .35rem; font-size: 0.75rem; font-weight: 700; color: var(--color-muted-text, var(--bs-secondary-color)); }
 .tmr-installments__list { list-style: none; margin: 0; padding: 0; }
 .tmr-installments__list li { display: flex; align-items: center; gap: .75rem; padding: .45rem 0; border-top: 1px solid var(--bs-border-color); font-size: .9rem; }
 .tmr-installments__list li:first-child { border-top: 0; }
 .tmr-installments__date { flex: 1; color: var(--bs-body-color); }
 .tmr-installments__amount { font-weight: 600; font-variant-numeric: tabular-nums; }
-.tmr-installments__tag { min-width: 4.8rem; text-align: center; font-size: .7rem; font-weight: 700; padding: .1rem .55rem; border-radius: 99px; color: var(--color-muted-text, var(--bs-secondary-color)); background: var(--bs-tertiary-bg); }
+.tmr-installments__tag { min-width: 4.8rem; text-align: center; font-size: 0.75rem; font-weight: 700; padding: .1rem .55rem; border-radius: 99px; color: var(--color-muted-text, var(--bs-secondary-color)); background: var(--bs-tertiary-bg); }
 .tmr-installments__tag.is-expected { color: var(--color-warning-text, #8a5200); background: color-mix(in srgb, var(--color-warning, #D4831A) 16%, var(--bs-body-bg)); }
 .tmr-installments__note { margin: .5rem 0 0; font-size: .76rem; color: var(--color-muted-text, var(--bs-secondary-color)); }
 @media (max-width: 575.98px) { .tmr-installments__sums dd { font-size: .95rem; } }
@@ -4910,7 +4896,7 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 .ld-mini { padding: .5rem .8rem; border-radius: 10px; background: var(--color-surface-2, var(--bs-tertiary-bg)); }
 .ld-mini small { display: block; font-size: .75rem; color: var(--color-muted-text, var(--bs-secondary-color)); }
 .ld-mini b { font-weight: 700; }
-.ld-pill { display: inline-flex; align-items: center; padding: .15rem .65rem; border-radius: 999px; font-size: .72rem; font-weight: 600; line-height: 1.4; white-space: nowrap; color: var(--color-muted-text, var(--bs-secondary-color)); background: color-mix(in srgb, currentColor 13%, transparent); }
+.ld-pill { display: inline-flex; align-items: center; padding: .15rem .65rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; line-height: 1.4; white-space: nowrap; color: var(--color-muted-text, var(--bs-secondary-color)); background: color-mix(in srgb, currentColor 13%, transparent); }
 .ld-pill--ok { color: var(--color-success-text); }
 .ld-pill--warn { color: var(--color-warning-text); }
 .ld-pill--info { color: var(--color-info-text); }
@@ -4939,7 +4925,7 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 .ld-hero-amt { font-size: 1.9rem !important; letter-spacing: -.02em; }
 .ld-next { padding: .65rem .85rem; border-radius: 12px; background: color-mix(in srgb, var(--color-success-text) 10%, var(--color-surface, var(--bs-card-bg))); }
 .ld-kpis .ld-stat { padding: .6rem .7rem; }
-.ld-kpis .ld-stat small { font-size: .72rem; }
+.ld-kpis .ld-stat small { font-size: 0.75rem; }
 .ld-kpis .ld-stat b { font-size: 1rem; }
 .ld-fold-head { display: none; }
 .ld-attn { display: flex; align-items: center; gap: .6rem; width: 100%; text-align: left; padding: .65rem .85rem; border-radius: 12px; font-size: .85rem; color: var(--bs-body-color); background: color-mix(in srgb, var(--color-warning-text) 12%, var(--color-surface, var(--bs-card-bg))); border: 1px solid color-mix(in srgb, var(--color-warning-text) 30%, transparent); }
@@ -5021,7 +5007,7 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 /* Policy / cash details under the balance: label over value in two columns on phones, one wrapping row from tablet up */
 .acd-specs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem 1rem; font-size: .82rem; }
 .acd-specs > div { min-width: 0; }
-.acd-specs > div > span:first-child { display: block; font-size: .72rem; color: var(--bs-secondary-color); margin-bottom: .1rem; }
+.acd-specs > div > span:first-child { display: block; font-size: 0.75rem; color: var(--bs-secondary-color); margin-bottom: .1rem; }
 .acd-specs > div > span + span { margin-left: 0 !important; display: block; overflow-wrap: anywhere; line-height: 1.25; }
 @media (min-width: 768px) {
     .acd-specs { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; }
@@ -5080,3 +5066,41 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 /* An icon beside text sits on the text's middle line: tabs and buttons centre the icon's own box and drop Bootstrap Icons' baseline nudge */
 .tmr-tabs .tmr-tab .bi, .btn .bi, .btn-action-primary .bi, .btn-action-cancel .bi, .btn-action-outline .bi, .btn-action-danger .bi { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
 .tmr-tabs .tmr-tab .bi::before, .btn .bi::before, .btn-action-primary .bi::before, .btn-action-cancel .bi::before, .btn-action-outline .bi::before, .btn-action-danger .bi::before { vertical-align: 0; line-height: 1; }
+
+/* Phase 7: touch targets. The look stays as it is (chips are 31px high like everywhere in the app); an invisible area around
+   small controls reaches 44px, and the few controls that are really tiny get a little more size. Phones and tablets only. */
+@media (pointer: coarse) {
+  .tmr-toolbar-btn, .btn-sm, .info-hint, .btn-close, .dashboard-nav-btn, .tmr-chip, .icon-btn, .hero-action-btn, .settings-back-link, .btn-link, .hover-link, .tmr-help-link, .spending-pace-tab-btn, .header-action-btn, .header-icon-btn { position: relative; }
+  .tmr-toolbar-btn::after, .btn-sm::after, .info-hint::after, .btn-close::after, .dashboard-nav-btn::after, .tmr-chip::after, .icon-btn::after, .settings-back-link::after, .btn-link::after, .hover-link::after, .tmr-help-link::after, .spending-pace-tab-btn::after, .header-action-btn::after, .header-icon-btn::after {
+    content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
+  }
+  .form-check:not(.form-switch):not(.form-check-inline) { padding-left: 2rem; }
+  .form-check:not(.form-switch) .form-check-input { width: 1.4rem; height: 1.4rem; margin-top: .1rem; margin-left: -2rem; }
+  .form-switch { padding-left: 3.4rem; }
+  .form-switch .form-check-input { width: 2.6rem; height: 1.45rem; margin-left: -3.4rem; }
+  .pf-link, .pf-help a { display: inline-flex; align-items: center; min-height: 44px; }
+}
+
+/* Table row checkboxes: centred in the cell, in line with the text beside them */
+table th .form-check, table td .form-check { display: flex; align-items: center; min-height: 0; margin: 0; padding: 0; }
+table th .form-check .form-check-input, table td .form-check .form-check-input { float: none; margin: 0; flex-shrink: 0; }
+table th, table td { vertical-align: middle; }
+
+/* "Select all matching" strip above a paged list */
+.tmr-bulk-banner { background: var(--bs-tertiary-bg); border-radius: .75rem; padding: .5rem .85rem; margin: 0 0 .75rem; font-size: .85rem; color: var(--bs-body-color); }
+.tmr-bulk-banner[hidden] { display: none !important; }
+.tmr-bulk-banner--bar { display: none; }
+.tmr-bulk-banner--page { display: none; }
+@media (min-width: 768px) { .tmr-bulk-banner--page { display: block; } }
+/* Phone: the actions float above the bottom bar, so ticking rows never pushes the list down */
+@media (max-width: 767.98px) {
+  .tmr-bulk-bar.d-flex { position: fixed; left: 12px; right: 12px; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); z-index: 1040; gap: .5rem;
+    background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: 1rem; padding: .6rem .75rem; box-shadow: 0 6px 24px rgba(0,0,0,.14); }
+  .tmr-bulk-banner--bar { display: block; background: none; padding: 0; margin: 0; }
+  .tmr-bulk-banner--bar[hidden] { display: none !important; }
+  #mobileGridView.selection-mode { padding-bottom: 9rem; }
+}
+.tmr-bulk-banner .btn-link { font-size: .85rem; font-weight: 600; text-decoration: none; }
+
+/* The Select chip sits close under the filters on both lists (phone) */
+@media (max-width: 767.98px) { #mobileGridView.py-2 { padding-top: 0 !important; } }

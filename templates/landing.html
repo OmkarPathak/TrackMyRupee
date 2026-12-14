@@ -367,8 +367,7 @@
         .hero-eyebrow {
             display: inline-flex; align-items: center; gap: 8px;
             background: var(--accent-light); color: var(--tmr-primary-text, #085041);
-            font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
-            padding: 5px 12px; border-radius: 99px; margin-bottom: 20px;
+            font-size: 12px; font-weight: 600; padding: 5px 12px; border-radius: 99px; margin-bottom: 20px;
         }
         .hero-eyebrow::before { content: ''; width: 6px; height: 6px; background: var(--color-success-text, #0F7657); border-radius: 50%; display: block; }
         .hero h1 {
@@ -432,14 +431,12 @@
             box-shadow: 0 4px 24px rgba(0,0,0,0.04), 0 1px 4px rgba(0,0,0,0.02);
         }
         .dash-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-        .dash-month { font-size: 13px; font-weight: 700; color: var(--tmr-ink-600); letter-spacing: 0.02em; }
+        .dash-month { font-size: 13px; font-weight: 700; color: var(--tmr-ink-600); }
         .dash-badge { 
             background: var(--tmr-teal-50); color: var(--tmr-teal-600); 
-            font-size: 10px; font-weight: 800; padding: 4px 12px; border-radius: 99px; 
-            text-transform: uppercase; letter-spacing: 0.05em;
-        }
+            font-size: 0.75rem; font-weight: 800; padding: 4px 12px; border-radius: 99px; }
         .networth-block { background: var(--tmr-surface-1); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
-        .networth-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--tmr-ink-400); margin-bottom: 4px; }
+        .networth-label { font-size: 0.75rem; font-weight: 700; color: var(--tmr-ink-400); margin-bottom: 4px; }
         .networth-value { font-size: 32px; font-weight: 800; color: var(--tmr-ink-900); line-height: 1; letter-spacing: -0.04em; }
         .networth-change { font-size: 12px; font-weight: 700; color: var(--tmr-teal-400); margin-top: 4px; }
         .accounts-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 16px; }
@@ -447,12 +444,12 @@
             background: var(--tmr-surface-2); border-radius: 8px; padding: 12px;
             font-size: 12px;
         }
-        .account-pill-label { color: var(--tmr-ink-400); margin-bottom: 2px; font-size: 11px; font-weight: 600; }
+        .account-pill-label { color: var(--tmr-ink-400); margin-bottom: 2px; font-size: 0.75rem; font-weight: 600; }
         .account-pill-val { font-weight: 800; color: var(--tmr-ink-900); font-size: 13px; letter-spacing: -0.01em; }
         .account-pill.credit .account-pill-val { color: var(--tmr-coral-400); }
         .story-block { display: flex; justify-content: space-between; padding: 14px; background: var(--tmr-surface-1); border-radius: 12px; }
         .story-item { text-align: center; }
-        .story-item-label { font-size: 11px; font-weight: 600; color: var(--tmr-ink-400); margin-bottom: 2px; }
+        .story-item-label { font-size: 0.75rem; font-weight: 600; color: var(--tmr-ink-400); margin-bottom: 2px; }
         .story-item-val { font-size: 14px; font-weight: 800; color: var(--tmr-ink-900); }
         .floating-alert {
             position: absolute; right: -24px; bottom: 60px;
@@ -462,7 +459,7 @@
             font-size: 12px; white-space: nowrap;
             animation: float 3s ease-in-out infinite;
         }
-        .floating-alert .alert-label { font-size: 10px; font-weight: 700; color: var(--tmr-ink-400); text-transform: uppercase; margin-bottom: 4px; }
+        .floating-alert .alert-label { font-size: 0.75rem; font-weight: 700; color: var(--tmr-ink-400); margin-bottom: 4px; }
         .floating-alert .alert-val { font-weight: 800; color: var(--tmr-coral-400); font-size: 14px; }
         @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
 
@@ -471,8 +468,7 @@
         .section-inner { max-width: 1200px; margin: 0 auto; padding: 0 5%; }
         .section-tag {
             display: inline-block;
-            font-size: 10px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;
-            color: var(--tmr-teal-600); margin-bottom: var(--space-3);
+            font-size: 0.75rem; font-weight: 800; color: var(--tmr-teal-600); margin-bottom: var(--space-3);
         }
         .section-title {
             font-size: clamp(24px, 3.5vw, 34px); font-weight: 800; 
@@ -494,11 +490,10 @@
         .feature-icon.orange { background: var(--accent2-light); }
         .feature-icon.red { background: var(--danger-light); }
         .feature-new {
-            display: inline-block; font-size: 10px; font-weight: 500;
+            display: inline-block; font-size: 0.75rem; font-weight: 500;
             background: var(--color-success-text, #0F7657); color: #ffffff;
             padding: 2px 8px; border-radius: 99px; margin-left: 8px;
-            vertical-align: middle; letter-spacing: 0.04em;
-        }
+            vertical-align: middle; }
 
         /* NET WORTH SPOTLIGHT */
         .networth-spotlight { background: var(--accent-light); }
@@ -514,7 +509,7 @@
         .account-type-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 10px; border-radius: 8px; background: rgba(255,255,255,0.4); }
         .account-type-dot { width: 10px; height: 10px; border-radius: 50%; }
         .account-type-name { font-size: 14px; font-weight: 700; color: var(--tmr-ink-900); flex-grow: 1; }
-        .account-type-val { font-size: 13px; font-weight: 400; color: var(--tmr-ink-400); text-transform: uppercase; letter-spacing: 0.05em; }
+        .account-type-val { font-size: 13px; font-weight: 400; color: var(--tmr-ink-400); }
 
         /* PRIVACY */
         .privacy-card {
@@ -640,7 +635,7 @@
         }
 
         .networth-time-tab {
-            font-size: 10.5px;
+            font-size: 0.75rem;
             font-weight: 700;
             padding: 3px 8px;
             border-radius: 5px;
@@ -678,7 +673,7 @@
                 border-radius: 18px;
             }
             .networth-time-tab {
-                font-size: 10px;
+                font-size: 0.75rem;
                 padding: 3px 7px;
             }
             .networth-metric-box {
@@ -691,7 +686,7 @@
         .ba-card { border-radius: var(--radius); padding: 28px; }
         .ba-card.before { background: var(--tmr-coral-50); border: 1px solid rgba(224, 92, 69, 0.1); }
         .ba-card.after { background: var(--tmr-teal-50); border: 1px solid rgba(15, 118, 87, 0.1); }
-        .ba-label { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 14px; }
+        .ba-label { font-size: 0.75rem; font-weight: 700; margin-bottom: 14px; }
         .ba-card.before .ba-label { color: var(--tmr-coral-600, #A63C28); }
         .ba-card.after .ba-label { color: var(--tmr-teal-600, #0F6E56); }
         .ba-list { list-style: none; display: flex; flex-direction: column; gap: 10px; padding: 0; }
@@ -712,10 +707,9 @@
             content: 'Most Popular';
             position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
             background: var(--color-success-text, #0F7657); color: #ffffff;
-            font-size: 11px; font-weight: 700; letter-spacing: 0.05em;
-            padding: 4px 14px; border-radius: 99px;
+            font-size: 0.75rem; font-weight: 700; padding: 4px 14px; border-radius: 99px;
         }
-        .price-name { font-size: 13px; font-weight: 700; color: var(--tmr-ink-600); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.1em; }
+        .price-name { font-size: 13px; font-weight: 700; color: var(--tmr-ink-600); margin-bottom: 8px; }
         .price-amount { font-size: 38px; font-weight: 800; color: var(--tmr-ink-900); line-height: 1; margin-bottom: 4px; letter-spacing: -0.04em; }
         .price-period { font-size: 13px; color: var(--tmr-ink-600); margin-bottom: 20px; }
         .price-divider { border: none; border-top: 1px solid var(--tmr-surface-3); margin: 20px 0; }
@@ -738,13 +732,11 @@
         
         /* Tabular Pricing Enhancements */
         .feature-category-label {
-            font-size: 9px;
+            font-size: 0.75rem;
             font-weight: 800;
-            letter-spacing: 0.1em;
             color: black;
             margin-top: 14px;
             margin-bottom: 2px;
-            text-transform: uppercase;
         }
         .pricing-features .d-flex {
             padding-top: 4px !important;
@@ -769,9 +761,8 @@
         .pricing-tag {
             font-size: 0.75rem !important;
             font-weight: 800 !important;
-            letter-spacing: 0.14em !important;
-            color: var(--color-success-text) !important;
-            text-transform: uppercase !important;
+            !important;
+            color: var(--color-success-text) !important; !important;
         }
 
         .pricing-title {
@@ -830,7 +821,7 @@
         }
 
         .discount-badge {
-            font-size: 0.72rem !important;
+            font-size: 0.75rem !important;
             font-weight: 700 !important;
             padding: 2px 7px !important;
             border-radius: 9999px !important;
@@ -886,8 +877,7 @@
         .plan-badge-label {
             font-size: 0.8rem !important;
             font-weight: 800 !important;
-            letter-spacing: 0.08em !important;
-            text-transform: uppercase !important;
+            !important; !important;
         }
 
         .pricing-card-light .plan-badge-label {
@@ -908,13 +898,12 @@
         .badge-most-popular {
             background: var(--color-success-text, #0F7657) !important;
             color: #ffffff !important;
-            font-size: 0.68rem !important;
+            font-size: 0.75rem !important;
             font-weight: 800 !important;
-            letter-spacing: 0.08em !important;
+            !important;
             padding: 6px 16px !important;
             border-radius: 9999px !important;
-            box-shadow: 0 4px 14px rgba(15, 118, 87, 0.45) !important;
-            text-transform: uppercase !important;
+            box-shadow: 0 4px 14px rgba(15, 118, 87, 0.45) !important; !important;
             position: absolute !important;
             top: 0 !important;
             left: 50% !important;
@@ -1031,7 +1020,7 @@
             line-height: 1.25; 
             margin-bottom: var(--space-4);
         }
-        .founder-name { font-size: 14px; color: var(--tmr-ink-400); letter-spacing: 0.05em; }
+        .founder-name { font-size: 14px; color: var(--tmr-ink-400); }
         .founder-name strong { color: var(--tmr-ink-100); }
 
         /* CTA */
@@ -1045,7 +1034,7 @@
         }
         .footer-inner { max-width: 1100px; margin: 0 auto; }
         .footer-brand p { font-size: 13px; color: var(--color-muted-text, #595855); margin-top: 10px; line-height: 1.6; max-width: 240px; }
-        .footer-col h4 { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: var(--tmr-ink-900); margin-bottom: 14px; }
+        .footer-col h4 { font-size: 12px; font-weight: 800; color: var(--tmr-ink-900); margin-bottom: 14px; }
         .footer-col a { display: block; font-size: 13px; color: var(--tmr-ink-600); text-decoration: none; margin-bottom: 8px; transition: color .2s; }
         .footer-col a:hover { color: var(--color-success-text, #0F7657); }
         /* SOCIAL PROOF */
@@ -1288,7 +1277,7 @@
 <section class="landing-section" id="family" style="background: var(--tmr-surface-1); border-bottom: 1px solid var(--tmr-surface-2);">
     <div class="container py-5">
         <div class="mx-auto text-center" style="max-width: 760px;">
-            <div style="font-size: 10px; font-weight: 700; letter-spacing: 0.10em; text-transform: uppercase; color: var(--tmr-teal-400); margin-bottom: var(--space-3);">{% trans "Family sharing" %}</div>
+            <div style="font-size: 0.75rem; font-weight: 700; color: var(--tmr-teal-400); margin-bottom: var(--space-3);">{% trans "Family sharing" %}</div>
             <h2 class="section-title">{% trans "One family. One true net worth." %}</h2>
             <p class="mx-auto" style="color: var(--tmr-ink-600); font-size: 16px; line-height: 1.6; max-width: 600px;">{% trans "Each of you keeps your own account and chooses what to share. The family sees a combined, read-only picture of only what was shared: what you own, what you owe, and who holds which card, policy or loan." %}</p>
         </div>
@@ -1311,7 +1300,7 @@
         <div class="trust-consolidated-card">
             <!-- Header -->
             <div class="text-center mb-5">
-                <div class="text-center mb-2" style="font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--tmr-teal-600);">
+                <div class="text-center mb-2" style="font-size: 0.75rem; font-weight: 700; color: var(--tmr-teal-600);">
                     {% trans "WHY TRACKMYRUPEE" %}
                 </div>
                 <h2 class="text-center fw-extrabold mb-3" style="font-size: 32px; font-weight: 800; color: var(--tmr-ink-900); line-height: 1.25;">
@@ -1324,7 +1313,7 @@
 
             <!-- Subsection 1: THE HONEST COMPARISON -->
             <div class="mb-5">
-                <div class="fw-bold mb-3 text-uppercase" style="font-size: 11px; letter-spacing: 0.08em; color: var(--tmr-ink-400);">
+                <div class="fw-bold mb-3" style="font-size: 0.75rem; color: var(--tmr-ink-400);">
                     {% trans "THE HONEST COMPARISON" %}
                 </div>
                 <div class="row g-3">
@@ -1682,7 +1671,7 @@
 <!-- FOUNDER AND CLOSING CALL TO ACTION -->
 <section class="founder-section" style="background: var(--tmr-ink-900); padding: var(--space-10) 0;">
     <div class="container text-center">
-        <div style="font-size: 10px; font-weight: 700; letter-spacing: 0.10em; text-transform: uppercase; color: var(--tmr-teal-200, #5DCAA5); margin-bottom: var(--space-4);">{% trans "Built with purpose, not VC pressure" %}</div>
+        <div style="font-size: 0.75rem; font-weight: 700; color: var(--tmr-teal-200, #5DCAA5); margin-bottom: var(--space-4);">{% trans "Built with purpose, not VC pressure" %}</div>
         <img src="{% static 'img/founder-omkar-pathak.jpg' %}" alt="Omkar Pathak" class="founder-avatar rounded-circle mb-4" width="80" height="80" loading="lazy">
         <div class="founder-quote mx-auto mb-4" style="max-width: 800px; font-size: clamp(18px, 3vw, 24px); color: white; line-height: 1.4; opacity: 0.9;">
             {% blocktrans %}I'm Omkar and I built TrackMyRupee after a month where I earned well, invested on time, and still couldn't account for ₹40,000 of my salary. Every app I tried wanted my bank access to solve a problem I had created myself. So I built something that doesn't.{% endblocktrans %}

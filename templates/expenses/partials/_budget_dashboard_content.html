@@ -69,7 +69,7 @@
             <i class="bi bi-sliders" aria-hidden="true"></i>
             <h2>{% blocktrans with month=month_start|date:'F Y'|translate_digits %}No limits set for {{ month }}{% endblocktrans %}</h2>
             <p>{% trans "Set a limit for each category and we will show your safe-to-spend amount for today." %}</p>
-            <button type="button" class="btn btn-primary btn-sm" data-bdx-bulk>{% trans "Set limits" %}</button>
+            <button type="button" class="btn btn-action-primary" data-bdx-bulk>{% trans "Set limits" %}</button>
         </section>
         {% else %}
         <section class="bdx-card bdx-hero" aria-labelledby="bdx-hero-label">

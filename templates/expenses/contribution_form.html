@@ -1,4 +1,6 @@
 {% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Add contribution" %} · TrackMyRupee{% endblock %}
 {% load i18n crispy_forms_tags %}
 
 {% block content %}
@@ -49,9 +51,9 @@
                         {% endif %}
                     </button>
                     {% if object %}
-                    <a href="{% url 'goal-contribution-delete' object.pk %}" class="btn btn-link text-danger mt-2 text-decoration-none">
+                    <button type="button" class="btn btn-link text-danger mt-2 text-decoration-none" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'goal-contribution-delete' object.pk %}" data-message="{% trans 'Are you sure you want to delete this contribution? The amount will be refunded to your account balance.' %}">
                         <i class="bi bi-trash"></i> {% trans "Delete Contribution" %}
-                    </a>
+                    </button>
                     {% endif %}
                 </div>
             </form>

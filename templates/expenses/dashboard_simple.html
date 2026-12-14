@@ -1,4 +1,6 @@
 {% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Home" %} · TrackMyRupee{% endblock %}
 {% load static i18n digit_filters currency_filters expense_extras humanize %}
 
 {% block extra_head %}
@@ -25,7 +27,7 @@
 
 {% block content %}
 <div class="sdx fade-in" id="simple-dashboard">
-    <h1 class="visually-hidden">{% trans "Dashboard" %}</h1>
+    <h1 class="visually-hidden">{% trans "Home" %}</h1>
     <p class="sdx-date">{{ today|date:"l j F" }} <span aria-hidden="true">·</span> {% blocktrans with start=cycle_start|date:"j M" end=cycle_end|date:"j M" %}salary cycle {{ start }} to {{ end }}{% endblocktrans %}</p>
 
     {% if show_reminder_card %}{% include 'components/reminder_optin.html' with variant='card' %}{% endif %}

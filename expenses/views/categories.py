@@ -10,7 +10,7 @@ from django.utils.translation import gettext as _
 from django.views import View
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
-from expenses.views.utils import get_safe_redirect_url
+from expenses.views.utils import bulk_problem_message, bulk_target_ids, get_safe_redirect_url
 
 from ..filters import CATEGORY_LIST_FILTERS, apply_filter_config
 from ..forms import CategoryForm
@@ -222,9 +222,21 @@ class CategoryDeleteView(LoginRequiredMixin, UUIDOrIntLookupMixin, DeleteView):
         return super().form_valid(form)
 
 
+def _matching_categories(request):
+    """Every category the list shows for its current filters, across all pages."""
+    from ..budget_resolver import annotate_current_limit
+    from ..budget_cycle import current_budget_month
+    base = annotate_current_limit(Category.objects.filter(user=request.user),
+                                  current_budget_month(request.user, timezone.localdate()))
+    return apply_filter_config(base, request, CATEGORY_LIST_FILTERS)[0]
+
+
 class CategoryBulkDeleteView(LoginRequiredMixin, View):
     def post(self, request, *args, **kwargs):
-        category_ids = [int(v) for v in request.POST.getlist('category_ids') if str(v).strip().isdigit()]
+        category_ids, problem = bulk_target_ids(request, 'category_ids', lambda: _matching_categories(request))
+        if problem:
+            messages.error(request, bulk_problem_message(problem))
+            return redirect(self.get_success_url())
         if not category_ids:
             messages.error(request, _('No categories selected for deletion.'))
             return redirect(self.get_success_url())
@@ -244,7 +256,10 @@ class CategoryBulkDeleteView(LoginRequiredMixin, View):
 
     def get_success_url(self):
         url = reverse('category-list')
-        query_params = self.request.GET.urlencode()
+        query = self.request.GET.copy()
+        if self.request.POST.get('select_all_matching') == '1':
+            query.pop('page', None)
+        query_params = query.urlencode()
         if query_params:
             return f"{url}?{query_params}"
         return url

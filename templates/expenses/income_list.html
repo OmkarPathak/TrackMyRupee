@@ -1,4 +1,6 @@
 {% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Income" %} · TrackMyRupee{% endblock %}
 {% load static i18n digit_filters humanize expense_extras %}
 
 {% block extra_head %}
@@ -171,11 +173,11 @@
                         
                         <div class="row mb-3">
                             <div class="col-6">
-                                <label for="edit_date" class="form-label text-muted small text-uppercase">{% trans "Date" %}</label>
+                                <label for="edit_date" class="form-label text-muted small">{% trans "Date" %}</label>
                                 <input type="date" class="form-control" id="edit_date" name="date" required>
                             </div>
                             <div class="col-6">
-                                <label for="edit_currency" class="form-label text-muted small text-uppercase">{% trans "Currency" %}</label>
+                                <label for="edit_currency" class="form-label text-muted small">{% trans "Currency" %}</label>
                                 <select class="form-select" id="edit_currency" name="currency" required>
                                     {% for code, name in currency_choices %}
                                         <option value="{{ code }}">{{ code }}</option>
@@ -186,14 +188,14 @@
 
                         <div class="row mb-3">
                             <div class="col-6">
-                                <label for="edit_amount" class="form-label text-muted small text-uppercase">{% trans "Amount" %}</label>
+                                <label for="edit_amount" class="form-label text-muted small">{% trans "Amount" %}</label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-transparent border-end-0 text-muted">{{ user.profile.currency }}</span>
                                     <input type="number" data-money data-money-primary class="form-control border-start-0 ps-0" id="edit_amount" name="amount" step="0.01" required>
                                 </div>
                             </div>
                             <div class="col-6">
-                                <label for="edit_source_type" class="form-label text-muted small text-uppercase">{% trans "Source Type" %}</label>
+                                <label for="edit_source_type" class="form-label text-muted small">{% trans "Source Type" %}</label>
                                 <select class="form-select" id="edit_source_type" name="source_type" required>
                                     <option value="Salary">{% trans "Salary" %}</option>
                                     <option value="Freelance / Consulting">{% trans "Freelance / Consulting" %}</option>
@@ -208,12 +210,12 @@
                         </div>
                         
                         <div class="mb-3">
-                            <label for="edit_description" class="form-label text-muted small text-uppercase">{% trans "Description" %}</label>
+                            <label for="edit_description" class="form-label text-muted small">{% trans "Description" %}</label>
                             <textarea class="form-control" id="edit_description" name="description" rows="2"></textarea>
                         </div>
                         
                         <div class="mb-4">
-                            <label for="edit_account" class="form-label text-muted small text-uppercase">{% trans "Account" %}</label>
+                            <label for="edit_account" class="form-label text-muted small">{% trans "Account" %}</label>
                             <select class="form-select searchable-select" id="edit_account" name="account">
                                 {% for account in accounts %}
                                     <option value="{{ account.pk }}">{{ account.name }} ({{ account.currency }}{{ account.balance|ind_comma_plain:account.currency|translate_digits }})</option>
@@ -224,12 +226,12 @@
                         <div class="mb-3">
                             <div class="form-check form-switch mb-2">
                                 <input type="checkbox" class="form-check-input" id="edit_add_to_recurring" name="add_to_recurring">
-                                <label class="form-check-label fw-bold small text-muted text-uppercase" for="edit_add_to_recurring">
+                                <label class="form-check-label fw-bold small text-muted" for="edit_add_to_recurring">
                                     {% trans "Make this a recurring income" %}
                                 </label>
                             </div>
                             <div id="edit-frequency-container" style="display: none;">
-                                <label for="edit_frequency" class="form-label small text-muted fw-bold text-uppercase">{% trans "Frequency" %}</label>
+                                <label for="edit_frequency" class="form-label small text-muted fw-bold">{% trans "Frequency" %}</label>
                                 <select class="form-select" id="edit_frequency" name="frequency">
                                     <option value="DAILY">{% trans "Daily" %}</option>
                                     <option value="WEEKLY">{% trans "Weekly" %}</option>

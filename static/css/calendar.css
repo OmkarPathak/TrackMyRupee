@@ -65,7 +65,7 @@
 
 /* ── Grid ───────────────────────────────────────────────────────────── */
 .cal-weekdays, .cal-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--cal-gap); }
-.cal-weekdays { padding: 0 .25rem .5rem; margin-bottom: .6rem; border-bottom: 1px solid var(--cal-line); text-align: center; font-size: .8rem; font-weight: 700; color: var(--bs-secondary-color); text-transform: uppercase; letter-spacing: .04em; }
+.cal-weekdays { padding: 0 .25rem .5rem; margin-bottom: .6rem; border-bottom: 1px solid var(--cal-line); text-align: center; font-size: .8rem; font-weight: 700; color: var(--bs-secondary-color); }
 .cal-cell {
   position: relative; display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: .5rem .65rem;
   border-radius: var(--cal-radius); border: 1px solid var(--cal-line); cursor: pointer; text-align: left;
@@ -82,22 +82,22 @@
 .cal-cell.is-today .cal-daynum { background: var(--cal-ink); color: var(--cal-on-ink); }
 .cal-star { color: var(--cal-star); font-size: .8rem; margin-left: .25rem; }
 .cal-due-tag {
-  font-size: .62rem; font-weight: 700; padding: .1rem .45rem; border-radius: 999px; white-space: nowrap;
+  font-size: 0.75rem; font-weight: 700; padding: .1rem .45rem; border-radius: 999px; white-space: nowrap;
   background: rgba(var(--bs-warning-rgb), 0.18); color: var(--color-warning-text);
 }
 
 .cal-lines { margin-top: auto; display: flex; flex-direction: column; gap: .2rem; }
 .cal-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: .4rem; }
 .cal-line b { font-size: .88rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cal-line small { font-size: .68rem; color: var(--bs-secondary-color); white-space: nowrap; }
+.cal-line small { font-size: 0.75rem; color: var(--bs-secondary-color); white-space: nowrap; }
 .cal-in { color: var(--cal-in); }
 .cal-out { color: var(--cal-out); }
 .cal-invest { color: var(--cal-invest); }
 .cal-pend-list { margin-top: .35rem; padding-top: .35rem; border-top: 1px dashed var(--cal-line); display: flex; flex-direction: column; gap: .15rem; }
-.cal-pend { display: flex; justify-content: space-between; gap: .4rem; font-size: .72rem; color: var(--cal-pending); }
+.cal-pend { display: flex; justify-content: space-between; gap: .4rem; font-size: 0.75rem; color: var(--cal-pending); }
 .cal-pend span:first-child { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cal-pend span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cal-more { text-align: center; font-size: .65rem; color: var(--cal-pending); }
+.cal-more { text-align: center; font-size: 0.75rem; color: var(--cal-pending); }
 
 .cal-dots { display: none; gap: .2rem; justify-content: center; margin-top: auto; }
 .cal-dots i { width: .32rem; height: .32rem; border-radius: 50%; display: inline-block; background: var(--cal-pending); }
@@ -114,8 +114,8 @@
 }
 .cal-panel-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; margin-bottom: .75rem; }
 .cal-panel-title { font-weight: 800; font-size: 1.15rem; margin: 0; }
-.cal-today-pill { font-size: .65rem; font-weight: 700; padding: .15rem .5rem; border-radius: 999px; background: var(--cal-ink); color: var(--cal-on-ink); margin-left: .4rem; vertical-align: middle; }
-.cal-section { font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: var(--bs-secondary-color); margin: 1rem 0 .35rem; }
+.cal-today-pill { font-size: 0.75rem; font-weight: 700; padding: .15rem .5rem; border-radius: 999px; background: var(--cal-ink); color: var(--cal-on-ink); margin-left: .4rem; vertical-align: middle; }
+.cal-section { font-size: 0.75rem; font-weight: 700; color: var(--bs-secondary-color); margin: 1rem 0 .35rem; }
 .cal-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .55rem 0; border-bottom: 1px solid var(--cal-line); text-decoration: none; color: var(--bs-body-color); }
 .cal-row:hover { color: var(--bs-body-color); background: rgba(var(--bs-success-rgb), 0.05); }
 .cal-row:last-child { border-bottom: 0; }
@@ -151,27 +151,27 @@
   .cal-head { flex-wrap: wrap; row-gap: .85rem; margin-bottom: .9rem; }
   .cal-nav { order: 1; width: 100%; justify-content: center; }
   .cal-search-form { order: 2; flex: 1 1 100%; margin: 0; }
-  .cal-weekdays { font-size: .62rem; padding-bottom: .55rem; margin-bottom: .75rem; }
+  .cal-weekdays { font-size: 0.75rem; padding-bottom: .55rem; margin-bottom: .75rem; }
   .cal-cell { padding: .3rem; align-items: center; }
   .cal-cell-head { margin: 0; justify-content: center; }
   .cal-daynum { font-size: .8rem; min-width: 1.4rem; height: 1.4rem; }
   .cal-cell-head { flex-wrap: nowrap; }
-  .cal-star { position: absolute; top: .2rem; right: .22rem; margin: 0; font-size: .5rem; line-height: 1; }
+  .cal-star { position: absolute; top: .2rem; right: .22rem; margin: 0; font-size: 0.75rem; line-height: 1; }
   .cal-lines, .cal-due-tag { display: none; }
   .cal-dots { display: flex; }
   .cal-cell.is-due { border-width: 2px; }
-  .cal-legend { font-size: .7rem; gap: .5rem 1rem; margin-bottom: 1rem; }
-  .cal-heat-below { justify-content: center; margin: 1rem 0 0; font-size: .7rem; gap: .4rem; color: var(--bs-secondary-color); }
+  .cal-legend { font-size: 0.75rem; gap: .5rem 1rem; margin-bottom: 1rem; }
+  .cal-heat-below { justify-content: center; margin: 1rem 0 0; font-size: 0.75rem; gap: .4rem; color: var(--bs-secondary-color); }
   .cal-panel { border-radius: 1.25rem 1.25rem .75rem .75rem; padding: 1.1rem 1.15rem; margin-top: 1.5rem; }
   .cal-panel-head { margin-bottom: .6rem; gap: .25rem .75rem; flex-wrap: nowrap; }
   .cal-panel-title { font-size: 1rem; white-space: nowrap; }
-  .cal-today-pill { font-size: .58rem; padding: .1rem .4rem; margin-left: .3rem; }
-  .cal-panel-head a { font-size: .72rem; white-space: nowrap; }
-  .cal-section { font-size: .62rem; margin: 1.1rem 0 .3rem; }
+  .cal-today-pill { font-size: 0.75rem; padding: .1rem .4rem; margin-left: .3rem; }
+  .cal-panel-head a { font-size: 0.75rem; white-space: nowrap; }
+  .cal-section { font-size: 0.75rem; margin: 1.1rem 0 .3rem; }
   .cal-row { padding: .65rem 0; gap: .6rem; }
   .cal-row-main { gap: .5rem; }
   .cal-row-title { font-size: .85rem; }
-  .cal-row-sub { font-size: .7rem; }
+  .cal-row-sub { font-size: 0.75rem; }
   .cal-row-amount { font-size: .85rem; }
   .cal-empty { font-size: .8rem; padding: .5rem 0 .25rem; }
   .cal { padding-bottom: 5.5rem; }   /* clears the bottom navigation */

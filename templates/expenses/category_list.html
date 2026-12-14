@@ -1,9 +1,12 @@
 {% extends 'expenses/settings_base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Categories" %} · TrackMyRupee{% endblock %}
 {% load static i18n digit_filters expense_extras %}
 
 {% block extra_head %}
     <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=2.8">
     <script src="{% static 'js/tmr_filter.js' %}?v=2.1" defer></script>
+    <script src="{% static 'js/bulk_select.js' %}?v=1.1" defer></script>
 {% endblock %}
 
 {% block settings_content %}
@@ -263,17 +266,17 @@
 {% block modals %}
     <div class="modal fade" id="bulkDeleteModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">{% trans "Confirm Bulk Delete" %}</h5>
+            <div class="modal-content border-0 shadow rounded-4">
+                <div class="modal-header border-bottom-0 pb-0">
+                    <h5 class="modal-title fw-bold text-danger d-flex align-items-center gap-2"><i class="bi bi-exclamation-triangle-fill"></i><span>{% trans "Confirm Bulk Delete" %}</span></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% trans "Close" %}"></button>
                 </div>
-                <div class="modal-body">
+                <div class="modal-body py-3">
                     {% trans "Are you sure you want to delete the selected categories? This action cannot be undone." %}
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{% trans "Cancel" %}</button>
-                    <button type="button" class="btn btn-danger" onclick="setButtonLoading(this, '{% trans 'Deleting...' %}'); document.getElementById('bulkDeleteForm').submit()">{% trans "Delete Selected" %}</button>
+                <div class="modal-footer border-top-0 pt-2 pb-3">
+                    <button type="button" class="btn btn-action-cancel" data-bs-dismiss="modal">{% trans "Cancel" %}</button>
+                    <button type="button" class="btn btn-action-danger" onclick="setButtonLoading(this, '{% trans 'Deleting...' %}'); document.getElementById('bulkDeleteForm').submit()">{% trans "Delete Selected" %}</button>
                 </div>
             </div>
         </div>
@@ -292,7 +295,7 @@
                         <input type="hidden" name="next" value="{{ request.path }}">
 
                         <div class="mb-3">
-                            <label class="form-label text-muted small text-uppercase">{% trans "Icon" %}</label>
+                            <label class="form-label text-muted small">{% trans "Icon" %}</label>
                             <div class="dropdown w-100">
                                 <button class="form-select multiselect-btn text-start w-100 d-flex align-items-center justify-content-between p-2"
                                         type="button" id="modalIconPickerBtn" data-bs-toggle="dropdown" data-bs-boundary="viewport" aria-expanded="false">
@@ -325,7 +328,7 @@
                         </div>
 
                         <div class="mb-3">
-                            <label for="edit_name" class="form-label text-muted small text-uppercase">{% trans "Name" %}</label>
+                            <label for="edit_name" class="form-label text-muted small">{% trans "Name" %}</label>
                             <input type="text" class="form-control" id="edit_name" name="name" required>
                         </div>
 
@@ -359,7 +362,7 @@
                         </style>
 
                         <div class="mb-3">
-                            <label for="edit_limit" class="form-label text-muted small text-uppercase">{% trans "Monthly Limit (Optional)" %}</label>
+                            <label for="edit_limit" class="form-label text-muted small">{% trans "Monthly Limit (Optional)" %}</label>
                             <div class="input-group">
                                 <span class="input-group-text bg-transparent border-end-0 text-muted">{{ currency_symbol }}</span>
                                 <input type="number" data-money class="form-control border-start-0 ps-0" id="edit_limit" name="limit" step="0.01" placeholder="0.00">

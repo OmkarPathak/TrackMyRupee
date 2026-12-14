@@ -1,4 +1,6 @@
 {% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Transactions" %} · TrackMyRupee{% endblock %}
 {% load static i18n digit_filters expense_extras humanize %}
 
 {% block extra_head %}
@@ -160,7 +162,7 @@
     }
 
     .stats-count {
-        font-size: 0.72rem;
+        font-size: 0.75rem;
         font-weight: 400;
         color: var(--bs-secondary-color);
     }

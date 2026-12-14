@@ -1,10 +1,12 @@
 {% extends 'expenses/settings_base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Import expenses" %} · TrackMyRupee{% endblock %}
 {% load i18n digit_filters static %}
 
 {% block settings_content %}
 <div class="fade-in">
     <div class="pb-1 mb-0">
-        <h2 class="h4 mb-0 fw-bold">{% trans "Import expenses" %}</h2>
+        <h1 class="h4 mb-0 fw-bold">{% trans "Import expenses" %}</h1>
     </div>
     {% include 'expenses/partials/_import_tabs.html' %}
     <div>

@@ -35,7 +35,7 @@ class StructureTests(Base):
 
     def test_the_title_and_intro(self):
         html = self.page()
-        self.assertIn('>Profile</h2>', html)
+        self.assertIn('>Profile</h1>', html)
         self.assertIn('Who you are and how TrackMyRupee works for you.', html)
 
     def test_the_fields_belong_to_one_form_by_id(self):

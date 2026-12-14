@@ -1,4 +1,6 @@
 {% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{{ goal.name }} · TrackMyRupee{% endblock %}
 {% load static i18n digit_filters currency_filters expense_extras filter_tags %}
 
 {% block extra_head %}
@@ -26,7 +28,7 @@
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end shadow border-0">
                         <li><a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'goal-edit' goal.uuid %}"><i class="bi bi-pencil-square text-primary" aria-hidden="true"></i><span>{% trans "Edit" %}</span></a></li>
-                        <li><a class="dropdown-item d-flex align-items-center gap-2 py-2 text-danger" href="{% url 'goal-delete' goal.uuid %}"><i class="bi bi-trash" aria-hidden="true"></i><span>{% trans "Delete goal" %}</span></a></li>
+                        <li><button type="button" class="dropdown-item d-flex align-items-center gap-2 py-2 text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'goal-delete' goal.uuid %}" data-message="{% trans 'Are you sure you want to delete this goal? Money you put into it goes back to your account balance.' %}"><i class="bi bi-trash" aria-hidden="true"></i><span>{% trans "Delete goal" %}</span></button></li>
                     </ul>
                 </div>
             </div>
@@ -282,7 +284,7 @@
                                      data-bs-toggle="tooltip" data-bs-placement="top" title="{% trans 'Goal Contribution' %}">
                                     {% trans "Goal Contribution" %}
                                 </div>
-                                <div class="text-body-secondary d-flex align-items-center gap-1 mt-1" style="font-size: 0.72rem;">
+                                <div class="text-body-secondary d-flex align-items-center gap-1 mt-1" style="font-size: 0.75rem;">
                                     <span class="text-truncate">
                                         {% if contrib.account %}
                                             {% trans "From" %}: {{ contrib.account.name }}

@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load i18n static %}
 
-{% block title %}{% trans "Get Started" %} - TrackMyRupee{% endblock %}
+{% block title %}{% trans "Get Started" %} · TrackMyRupee{% endblock %}
 
 {% block content %}
 <link rel="stylesheet" href="{% static 'css/dashboard_view.css' %}">
@@ -878,7 +878,7 @@
                 <div id="dashboardChoice">
                     <div class="checklist-section-title">{% trans "Choose your dashboard" %}</div>
                     <p class="step-subtitle" style="margin-bottom: 12px;">{% trans "Start simple. You can switch any time in Settings." %}</p>
-                    <div class="dv-options" role="radiogroup" aria-label="{% trans 'Dashboard' %}">
+                    <div class="dv-options" role="radiogroup" aria-label="{% trans 'Home' %}">
                         <div>
                             <input type="radio" class="btn-check" name="dashboard_view" id="onboarding-view-simple" value="SIMPLE" autocomplete="off" checked>
                             <label class="dv-option" for="onboarding-view-simple">

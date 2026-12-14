@@ -1,5 +1,7 @@
 {% extends 'expenses/settings_base.html' %}
 {% load i18n %}
+{% block title %}{% if object %}{% trans "Edit category" %}{% else %}{% trans "Add category" %}{% endif %} · TrackMyRupee{% endblock %}
+{% load i18n %}
 
 {% block settings_content %}
 <div class="row justify-content-center fade-in">
@@ -138,7 +140,7 @@
                         {% elif field.field.widget.input_type == 'checkbox' %}
                             <div class="form-check form-switch pt-1">
                                 <input type="checkbox" name="{{ field.name }}" id="{{ field.id_for_label }}" class="form-check-input" {% if field.value %}checked{% endif %} {% if reached_limit %}disabled{% endif %}>
-                                <label class="form-check-label text-muted small text-uppercase ms-2" for="{{ field.id_for_label }}">
+                                <label class="form-check-label text-muted small ms-2" for="{{ field.id_for_label }}">
                                     {{ field.label }}
                                 </label>
                             </div>

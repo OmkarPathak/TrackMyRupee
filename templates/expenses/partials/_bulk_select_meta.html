@@ -1,0 +1,18 @@
+{% load i18n %}{# What the "select all matching" strip needs: the total across every page, the filters, and the wording #}
+<div id="bulkMeta" hidden
+     data-total="{{ paginator.count|default:0 }}"
+     data-query="{{ request.GET.urlencode }}"
+     data-clear="{% trans 'Clear selection' %}"
+     {% if kind == 'category' %}
+     data-page-text="{% trans 'All {n} categories on this page are selected.' %}"
+     data-all-link="{% trans 'Select all {total} categories matching your filters' %}"
+     data-all-text="{% trans 'All {total} categories are selected.' %}"
+     data-confirm="{% trans 'Delete {n} selected categories? This action cannot be undone.' %}"
+     {% else %}
+     data-page-text="{% trans 'All {n} expenses on this page are selected.' %}"
+     data-all-link="{% trans 'Select all {total} expenses matching your filters' %}"
+     data-all-text="{% trans 'All {total} expenses are selected.' %}"
+     data-confirm="{% trans 'Delete {n} selected expenses? This action cannot be undone.' %}"
+     data-edit="{% trans 'This will change {n} selected expenses.' %}"
+     {% endif %}></div>
+<div class="tmr-bulk-banner tmr-bulk-banner--page" role="status" hidden></div>

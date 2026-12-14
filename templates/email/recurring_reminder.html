@@ -31,7 +31,7 @@
         
         <div style="margin-bottom: 12px;">
             <div style="display: inline-block; vertical-align: middle; background: {% if n.type == 'RECURRING' %}#ebf8ff{% elif n.type == 'ANALYTICS' %}#fff5f5{% elif n.type == 'MILESTONE' %}#f0fff4{% else %}#f7fafc{% endif %}; padding: 4px 12px; border-radius: 20px;">
-                <span style="font-size: 11px; font-weight: 700; color: {% if n.type == 'RECURRING' %}#3182ce{% elif n.type == 'ANALYTICS' %}#e53e3e{% elif n.type == 'MILESTONE' %}#38a169{% else %}#718096{% endif %}; text-transform: uppercase; letter-spacing: 0.05em;">
+                <span style="font-size: 11px; font-weight: 700; color: {% if n.type == 'RECURRING' %}#3182ce{% elif n.type == 'ANALYTICS' %}#e53e3e{% elif n.type == 'MILESTONE' %}#38a169{% else %}#718096{% endif %}; letter-spacing: 0.05em;">
                     {{ n.type }}
                 </span>
             </div>

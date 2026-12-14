@@ -293,7 +293,7 @@
   align-items: center;
   justify-content: center;
   line-height: 1;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   margin: 0;
 }
 
@@ -497,10 +497,8 @@
 
 .tmr-popover-section-header {
   padding: 6px 14px 2px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--bs-secondary-color);
   list-style: none;
   user-select: none;
@@ -532,10 +530,8 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--bs-secondary-color);
   user-select: none;
 }
@@ -552,7 +548,7 @@
   gap: 4px;
   padding: 3px 10px;
   border-radius: 20px;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 600;
   text-decoration: none;
   background-color: rgba(var(--bs-primary-rgb), 0.1);
@@ -695,13 +691,11 @@
 }
 
 .tmr-custom-date-label {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--bs-secondary-color);
   margin-bottom: 4px;
   display: block;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .tmr-custom-date-input {
@@ -734,7 +728,7 @@
 /* Phones: one field per row, big enough to tap, 16px text so iOS does not zoom, left-aligned, with a hint when empty */
 @media (max-width: 575.98px) {
   .tmr-custom-date-row { flex-direction: column; gap: 10px; margin-bottom: 10px; }
-  .tmr-custom-date-label { font-size: 0.7rem; margin-bottom: 4px; }
+  .tmr-custom-date-label { font-size: 0.75rem; margin-bottom: 4px; }
   .tmr-custom-date-input {
     -webkit-appearance: none;
     appearance: none;
@@ -894,7 +888,7 @@
   }
 
   .tmr-toolbar-btn i {
-    font-size: 0.7rem !important;
+    font-size: 0.75rem !important;
   }
 
   .tmr-add-filter-btn {

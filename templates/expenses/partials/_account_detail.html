@@ -101,7 +101,7 @@
                     <!-- Middle Row: Current Balance & Transaction Count -->
                     <div class="my-auto">
                         <div class="d-flex align-items-center justify-content-between mb-1">
-                            <div class="fw-semibold text-uppercase text-body-secondary" style="font-size: 0.65rem; letter-spacing: 0.10em;">{% if account.is_protection %}{% trans "Premiums Paid" %}{% else %}{% trans "Current Balance" %}{% endif %}</div>
+                            <div class="fw-semibold text-body-secondary" style="font-size: 0.8rem;">{% if account.is_protection %}{% trans "Premiums paid" %}{% else %}{% trans "Current balance" %}{% endif %}</div>
                             <span class="badge bg-body-tertiary text-body-secondary border rounded-pill px-2.5 py-1 small fw-normal">
                                 <i class="bi bi-receipt me-1"></i><span class="fw-semibold text-body-emphasis">{{ total_transactions|translate_digits }}</span> {% blocktrans count counter=total_transactions %}transaction{% plural %}transactions{% endblocktrans %}
                             </span>
@@ -157,7 +157,7 @@
                                     <div class="progress cc-utilization-progress flex-grow-1" style="height: 6px; border-radius: 10px;">
                                         <div class="progress-bar cc-utilization-bar rounded-pill {% if account.credit_utilization_pct > 75 %}bg-danger{% elif account.credit_utilization_pct > 40 %}bg-warning{% else %}bg-success{% endif %}" role="progressbar" style="width: {{ account.credit_utilization_pct|stringformat:'f' }}%;" aria-label="{% trans 'Credit utilization' %}" aria-valuenow="{{ account.credit_utilization_pct|stringformat:'f' }}" aria-valuemin="0" aria-valuemax="100"></div>
                                     </div>
-                                    <span class="text-body-secondary fw-semibold flex-shrink-0" style="font-size: 0.72rem; white-space: nowrap;">{{ account.credit_utilization_pct|floatformat:1|translate_digits }}% {% trans "used" %}</span>
+                                    <span class="text-body-secondary fw-semibold flex-shrink-0" style="font-size: 0.75rem; white-space: nowrap;">{{ account.credit_utilization_pct|floatformat:1|translate_digits }}% {% trans "used" %}</span>
                                 </div>
                             {% endif %}
                         </div>
@@ -250,7 +250,7 @@
         <div class="col-12 col-lg-5 d-none d-lg-block">
             <div class="tmr-edge card rounded-4 p-3 h-100 d-flex flex-column justify-content-between" style="max-height: 220px;">
                 <div class="d-flex justify-content-between align-items-center mb-2 px-1">
-                    <div class="text-muted small text-uppercase fw-bold mb-0" style="letter-spacing: 0.8px; font-size: 0.72rem;">
+                    <div class="text-muted small fw-bold mb-0" style="font-size: 0.75rem;">
                         {% if trend_data.type == 'monthly' %}{% trans "Balance Trend (12 Months)" %}{% else %}{% trans "Balance Trend (30 Days)" %}{% endif %}
                     </div>
                 </div>
@@ -376,7 +376,7 @@
                                 <div class="fw-bold signed-amount {% if item.row_is_neutral %}amount-neutral{% elif item.row_is_inflow %}amount-income{% else %}amount-expense{% endif %}">
                                     {% if item.row_is_neutral %}{% elif item.row_is_inflow %}+{% else %}&minus;{% endif %}{{ item.display_currency }}{{ item.amount|ind_comma:item.display_currency|translate_digits }}
                                     {% if item.base_amount_display %}
-                                        <div class="small fw-normal text-muted" style="font-size: 0.65rem;">≈ {{ base_currency_symbol }}{{ item.base_amount_display|ind_comma:base_currency_symbol|translate_digits }}</div>
+                                        <div class="small fw-normal text-muted" style="font-size: 0.75rem;">≈ {{ base_currency_symbol }}{{ item.base_amount_display|ind_comma:base_currency_symbol|translate_digits }}</div>
                                     {% endif %}
                                 </div>
                                 {% include 'expenses/partials/_account_row_actions.html' %}

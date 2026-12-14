@@ -26321,3 +26321,111 @@ msgstr "आप दिन %(day)s की योजना से <strong class=\"b
 
 msgid "How we track savings"
 msgstr "हम बचत को कैसे ट्रैक करते हैं"
+
+msgid "Page not found"
+msgstr "पेज नहीं मिला"
+
+msgid "Import history"
+msgstr "आयात इतिहास"
+
+msgid "Withdraw consent"
+msgstr "सहमति वापस लें"
+
+msgid "Add goal"
+msgstr "लक्ष्य जोड़ें"
+
+msgid "Edit goal"
+msgstr "लक्ष्य संपादित करें"
+
+msgid "Delete category"
+msgstr "श्रेणी हटाएँ"
+
+msgid "Delete expense"
+msgstr "खर्च हटाएँ"
+
+msgid "Delete contribution"
+msgstr "योगदान हटाएँ"
+
+msgid "Delete account"
+msgstr "खाता हटाएँ"
+
+msgid "Delete subscription"
+msgstr "सदस्यता हटाएँ"
+
+msgid "Add account"
+msgstr "खाता जोड़ें"
+
+msgid "Edit account"
+msgstr "खाता संपादित करें"
+
+msgid "Delete income"
+msgstr "आय हटाएँ"
+
+msgid "Delete transfer"
+msgstr "ट्रांसफर हटाएँ"
+
+msgid "Add loan"
+msgstr "लोन जोड़ें"
+
+msgid "Edit loan"
+msgstr "लोन संपादित करें"
+
+msgid "Add transfer"
+msgstr "ट्रांसफर जोड़ें"
+
+msgid "Add category"
+msgstr "श्रेणी जोड़ें"
+
+msgid "Edit category"
+msgstr "श्रेणी संपादित करें"
+
+msgid "Add subscription"
+msgstr "सदस्यता जोड़ें"
+
+msgid "Edit subscription"
+msgstr "सदस्यता संपादित करें"
+
+msgid "Current balance"
+msgstr "वर्तमान बैलेंस"
+
+msgid "Premiums paid"
+msgstr "चुकाए गए प्रीमियम"
+
+msgid "Are you sure you want to delete this goal? Money you put into it goes back to your account balance."
+msgstr "क्या आप इस लक्ष्य को हटाना चाहते हैं? इसमें डाला गया पैसा आपके खाते की शेष राशि में वापस चला जाएगा।"
+
+msgid "Clear selection"
+msgstr "चयन हटाएँ"
+
+msgid "All {n} categories on this page are selected."
+msgstr "इस पेज की सभी {n} श्रेणियाँ चुनी गई हैं।"
+
+msgid "Select all {total} categories matching your filters"
+msgstr "फ़िल्टर से मेल खाने वाली सभी {total} श्रेणियाँ चुनें"
+
+msgid "All {total} categories are selected."
+msgstr "सभी {total} श्रेणियाँ चुनी गई हैं।"
+
+msgid "Delete {n} selected categories? This action cannot be undone."
+msgstr "चुनी हुई {n} श्रेणियाँ हटाएँ? यह कार्रवाई वापस नहीं की जा सकती।"
+
+msgid "All {n} expenses on this page are selected."
+msgstr "इस पेज के सभी {n} खर्च चुने गए हैं।"
+
+msgid "Select all {total} expenses matching your filters"
+msgstr "फ़िल्टर से मेल खाने वाले सभी {total} खर्च चुनें"
+
+msgid "All {total} expenses are selected."
+msgstr "सभी {total} खर्च चुने गए हैं।"
+
+msgid "Delete {n} selected expenses? This action cannot be undone."
+msgstr "चुने हुए {n} खर्च हटाएँ? यह कार्रवाई वापस नहीं की जा सकती।"
+
+msgid "This will change {n} selected expenses."
+msgstr "इससे चुने हुए {n} खर्च बदल जाएँगे।"
+
+msgid "That is more than %(cap)d records, which is too many to change at once. Narrow the filters and try again."
+msgstr "यह %(cap)d से ज़्यादा रिकॉर्ड हैं, जो एक बार में बदलने के लिए बहुत ज़्यादा हैं। फ़िल्टर घटाकर फिर कोशिश करें।"
+
+msgid "The list changed while you were selecting, so nothing was changed. Please select again."
+msgstr "चुनते समय सूची बदल गई, इसलिए कुछ भी नहीं बदला गया। कृपया फिर से चुनें।"

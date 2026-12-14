@@ -1,4 +1,6 @@
 {% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Reconcile account" %} · TrackMyRupee{% endblock %}
 {% load i18n digit_filters %}
 
 {% block content %}
@@ -17,7 +19,7 @@
                         <h1 class="h4 fw-bold mb-1">{% trans "Reconcile account" %}</h1>
                         <p class="text-muted mb-0">{% blocktrans with name=account.name %}Check that {{ name }} matches your bank or card statement.{% endblocktrans %}</p>
                     </div>
-                    <a href="{% url 'account-reconciliation-history' account.uuid %}" class="btn btn-sm btn-outline-secondary flex-shrink-0 text-nowrap">
+                    <a href="{% url 'account-reconciliation-history' account.uuid %}" class="btn btn-action-cancel flex-shrink-0 text-nowrap">
                         <i class="bi bi-clock-history me-1"></i>{% trans "History" %}
                     </a>
                 </div>
@@ -50,7 +52,7 @@
                         </div>
                     </div>
                     <div class="d-flex justify-content-end mt-4">
-                        <button type="submit" class="btn btn-primary">{% trans "Compare" %}</button>
+                        <button type="submit" class="btn btn-action-primary">{% trans "Compare" %}</button>
                     </div>
                 </form>
             </div>

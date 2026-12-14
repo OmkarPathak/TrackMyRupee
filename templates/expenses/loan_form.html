@@ -1,4 +1,6 @@
 {% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% if form.instance.pk %}{% trans "Edit loan" %}{% else %}{% trans "Add loan" %}{% endif %} · TrackMyRupee{% endblock %}
 {% load i18n %}{% load help_tags %}
 
 {% block content %}

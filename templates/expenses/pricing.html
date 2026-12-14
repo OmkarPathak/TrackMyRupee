@@ -1,4 +1,6 @@
 {% extends 'marketing_base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Pricing" %} · TrackMyRupee{% endblock %}
 {% load static digit_filters i18n %}
 
 {% block content %}
@@ -77,7 +79,7 @@
     }
 
     .discount-badge {
-        font-size: 0.72rem !important;
+        font-size: 0.75rem !important;
         font-weight: 700 !important;
         padding: 2px 7px !important;
         border-radius: 9999px !important;
@@ -160,7 +162,7 @@
     .badge-most-popular {
         background: var(--color-success-text, #0F7657) !important;
         color: #ffffff !important;
-        font-size: 0.68rem !important;
+        font-size: 0.75rem !important;
         font-weight: 800 !important;
         padding: 6px 16px !important;
         border-radius: 9999px !important;

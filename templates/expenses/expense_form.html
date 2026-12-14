@@ -1,4 +1,6 @@
 {% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% if form.instance.pk %}{% trans "Edit expense" %}{% else %}{% trans "Add expense" %}{% endif %} · TrackMyRupee{% endblock %}
 {% load i18n expense_extras static digit_filters %}
 
 {% comment %}

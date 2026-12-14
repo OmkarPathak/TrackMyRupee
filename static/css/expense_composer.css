@@ -254,7 +254,7 @@
   border-radius: 999px;
   background: var(--bs-tertiary-bg);
   color: var(--color-muted-text, var(--bs-secondary-color));
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 .tmr-uchip__amount { flex: none; font-weight: 700; color: var(--color-success-text, #0F7657); }
@@ -324,7 +324,7 @@
   gap: 4px;
   padding: 1px 8px;
   border-radius: 999px;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.5;
   background: var(--tmr-tint-success);
@@ -342,8 +342,6 @@
   color: var(--color-warning-text, #9C5400);
   border-color: color-mix(in srgb, var(--color-warning, #D4831A) 55%, transparent);
   font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
 }
 
 /* Inputs are Bootstrap's .form-control. Selects copy .form-select's metrics exactly but use their

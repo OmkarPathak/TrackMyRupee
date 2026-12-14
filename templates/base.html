@@ -532,8 +532,8 @@
 
     {% load static %}
     <!-- Preload critical local stylesheet so the browser fetches it in parallel -->
-    <link rel="preload" href="{% static 'style.css' %}?v=10.8" as="style">
-    <link rel="stylesheet" href="{% static 'style.css' %}?v=10.8">
+    <link rel="preload" href="{% static 'style.css' %}?v=10.14" as="style">
+    <link rel="stylesheet" href="{% static 'style.css' %}?v=10.14">
     <link rel="stylesheet" href="{% static 'skeleton-loader.css' %}?v=1.6">
     <style>
         /* Bootstrap Multiselect Premium Customization */
@@ -1295,8 +1295,7 @@
         background-color: var(--bs-tertiary-bg, #f8f9fa);
         color: var(--bs-secondary-color, #6c757d);
         font-size: 0.75rem;
-        letter-spacing: 0.5px;
-    }
+        }
     [data-bs-theme="dark"] .searchable-select-header,
     [data-bs-theme="dark"] .multi-select-header {
         background-color: rgba(255, 255, 255, 0.06) !important;

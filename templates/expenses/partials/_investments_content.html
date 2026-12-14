@@ -8,21 +8,21 @@
     <div class="row g-3 mb-3 d-none d-md-flex" id="investments-overview">
         <div class="col-12 col-md-3">
             <div class="card border-0 rounded-4 p-3 shadow-sm h-100" style="background-color: rgba(var(--bs-primary-rgb), 0.08); border: 1px solid rgba(15, 118, 87, 0.15) !important;">
-                <div class="text-uppercase small fw-bold text-muted mb-1" style="font-size: 0.72rem; letter-spacing: 0.8px;">{% trans "Current value" %}</div>
+                <div class=" small fw-bold text-muted mb-1" style="font-size: 0.75rem; ">{% trans "Current value" %}</div>
                 <div class="fs-3 fw-bold text-success mb-1" data-iv="value">{{ user_currency }}{{ overview.investments_value|ind_comma:user_currency|translate_digits }}</div>
                 <div class="small text-muted">{% blocktrans count n=investment_count %}across {{ n }} investment{% plural %}across {{ n }} investments{% endblocktrans %}</div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="card border-0 rounded-4 p-3 shadow-sm h-100 bg-body-tertiary">
-                <div class="text-uppercase small fw-bold text-muted mb-1" style="font-size: 0.72rem; letter-spacing: 0.8px;">{% trans "Invested" %}</div>
+                <div class=" small fw-bold text-muted mb-1" style="font-size: 0.75rem; ">{% trans "Invested" %}</div>
                 <div class="fs-4 fw-bold text-body-emphasis mb-1" data-iv="invested">{{ user_currency }}{{ overview.invested|ind_comma:user_currency|translate_digits }}</div>
                 <div class="small text-muted">{% trans "What you put in" %}</div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="card border-0 rounded-4 p-3 shadow-sm h-100 bg-body-tertiary">
-                <div class="text-uppercase small fw-bold text-muted mb-1" style="font-size: 0.72rem; letter-spacing: 0.8px;">{% trans "Gain" %}</div>
+                <div class=" small fw-bold text-muted mb-1" style="font-size: 0.75rem; ">{% trans "Gain" %}</div>
                 {% if overview.returns is not None %}
                 <div class="fs-4 fw-bold text-nowrap {% if overview.returns >= 0 %}text-success{% else %}text-danger{% endif %} mb-1" data-iv="gain">{% if overview.returns >= 0 %}+{% endif %}{{ user_currency }}{{ overview.returns|ind_comma:user_currency|translate_digits }}</div>
                 <div class="small {% if overview.returns >= 0 %}text-success{% else %}text-danger{% endif %}">{{ overview.returns_pct|translate_digits }}% {% trans "on tracked investments" %}</div>
@@ -34,7 +34,7 @@
         </div>
         <div class="col-12 col-md-3">
             <div class="card border-0 rounded-4 p-3 shadow-sm h-100 bg-body-tertiary">
-                <div class="text-uppercase small fw-bold text-muted mb-1" style="font-size: 0.72rem; letter-spacing: 0.8px;">{% trans "Monthly SIPs" %}</div>
+                <div class=" small fw-bold text-muted mb-1" style="font-size: 0.75rem; ">{% trans "Monthly SIPs" %}</div>
                 <div class="fs-4 fw-bold text-body-emphasis mb-1" data-iv="sip">{{ user_currency }}{{ overview.monthly_sip|ind_comma:user_currency|translate_digits }}</div>
                 <div class="small text-muted">{% blocktrans count n=overview.sip_rows|length %}{{ n }} schedule{% plural %}{{ n }} schedules{% endblocktrans %}</div>
             </div>
@@ -269,11 +269,11 @@
                     .hld-sep { display: inline-block; width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: .5; margin: 0 .45rem; vertical-align: middle; }
                     .hld-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem .75rem; padding-top: .75rem; margin-top: .6rem; border-top: 1px solid var(--bs-border-color-translucent); }
                     .hld-span2 { grid-column: span 2; }
-                    .hld-label { font-size: .66rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--bs-secondary-color); margin-bottom: .1rem; }
+                    .hld-label { font-size: 0.75rem; font-weight: 700; color: var(--bs-secondary-color); margin-bottom: .1rem; }
                     .hld-value { font-size: 1rem; font-weight: 800; letter-spacing: -.01em; font-variant-numeric: tabular-nums; line-height: 1.25; }
                     .hld-pct { font-size: .78rem; font-weight: 700; }
                     .hld-num { font-size: .88rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-                    .hld-note { font-size: .7rem; color: var(--bs-secondary-color); }
+                    .hld-note { font-size: 0.75rem; color: var(--bs-secondary-color); }
                 </style>
                 <!-- Mobile List View (Clean Single Card Container) -->
                 <div class="d-md-none hld-cards">

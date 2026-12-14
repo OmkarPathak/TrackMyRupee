@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load i18n static digit_filters %}
 
-{% block title %}{% if event %}{% trans "Edit big purchase" %}{% else %}{% trans "Add big purchase" %}{% endif %}{% endblock %}
+{% block title %}{% if event %}{% trans "Edit big purchase" %}{% else %}{% trans "Add big purchase" %}{% endif %} · TrackMyRupee{% endblock %}
 
 {% block content %}
 <div class="fade-in">
@@ -136,7 +136,7 @@
 
                         <!-- Flags -->
                         <div class="card bg-light border-0 rounded-3 p-3 mb-4">
-                            <p class="fw-semibold small mb-2 text-muted text-uppercase letter-spacing-1">{% trans "Analytics Flags" %}</p>
+                            <p class="fw-semibold small mb-2 text-muted letter-spacing-1">{% trans "Analytics Flags" %}</p>
                             <div class="form-check mb-2">
                                 {{ form.exclude_from_averages }}
                                 <label class="form-check-label" for="{{ form.exclude_from_averages.id_for_label }}">

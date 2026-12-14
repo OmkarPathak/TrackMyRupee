@@ -1,4 +1,6 @@
 {% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Delete contribution" %} · TrackMyRupee{% endblock %}
 {% load i18n digit_filters %}
 
 {% block content %}
@@ -16,7 +18,7 @@
 
             <div class="bg-body-tertiary rounded-4 p-4 mb-5 text-start">
                 <div class="d-flex justify-content-between mb-3 border-bottom pb-2">
-                    <span class="text-muted small fw-bold text-uppercase">{% trans "Amount" %}</span>
+                    <span class="text-muted small fw-bold">{% trans "Amount" %}</span>
                     <span class="fw-bold fs-4 text-success signed-amount">+{{ object.goal.currency }}{{ object.amount|translate_digits }}</span>
                 </div>
                 <div class="d-flex justify-content-between mb-2">
