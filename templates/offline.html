@@ -1,23 +1,29 @@
-{% extends 'base.html' %}
-{% load static %}
-{% load i18n %}
-
-{% block title %}{% trans "You are offline" %} - TrackMyRupee{% endblock %}
-
-{% block content %}
-<div class="container min-vh-100 d-flex flex-column justify-content-center align-items-center text-center">
-    <div class="mb-4">
-        <i class="bi bi-wifi-off display-1 text-muted"></i>
-    </div>
-    <h1 class="fw-bold mb-3">{% trans "You seem to be offline" %}</h1>
-    <p class="text-muted mb-4 lead">
-        {% blocktrans %}
-        TrackMyRupee requires an internet connection to work.
-        {% endblocktrans %} <br>
+{% load static i18n %}<!DOCTYPE html>
+<html lang="{{ request.LANGUAGE_CODE|default:'en' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% trans "You are offline" %} - TrackMyRupee</title>
+    <link rel="icon" type="image/png" href="{% static 'icon.png' %}">
+    <link href="{% static 'vendor/bootstrap/bootstrap.purged.min.css' %}" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
+    <link rel="stylesheet" href="{% static 'vendor/fonts.css' %}">
+    <style>
+        body { font-family: 'DM Sans', system-ui, -apple-system, sans-serif; background: #f9f8f4; color: #1a1a18; }
+        .offline-btn { background: #0f7657; color: #fff; border: 0; border-radius: 50px; padding: 0.55rem 1.4rem; font-weight: 600; text-decoration: none; }
+        .offline-btn:hover { background: #0a5c42; color: #fff; }
+    </style>
+</head>
+<body>
+<main class="container min-vh-100 d-flex flex-column justify-content-center align-items-center text-center px-4">
+    <img src="{% static 'img/logo.svg' %}" alt="" aria-hidden="true" width="44" height="44" class="rounded-3 mb-4">
+    <i class="bi bi-wifi-off display-3 text-muted mb-3" aria-hidden="true"></i>
+    <h1 class="fw-bold mb-2 h3">{% trans "You seem to be offline" %}</h1>
+    <p class="text-muted mb-4">
+        {% trans "TrackMyRupee needs an internet connection to work." %}
         {% trans "Please check your connection and try again." %}
     </p>
-    <a href="/" class="btn btn-primary px-4 py-2">
-        <i class="bi bi-arrow-clockwise me-2"></i> {% trans "Try Again" %}
-    </a>
-</div>
-{% endblock %}
+    <a href="/" class="offline-btn"><i class="bi bi-arrow-clockwise me-2"></i>{% trans "Try again" %}</a>
+</main>
+</body>
+</html>

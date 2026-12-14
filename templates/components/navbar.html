@@ -623,10 +623,12 @@
                 <i class="bi bi-envelope"></i>
                 <span>{% trans "Contact Us" %}</span>
             </a>
+            {% if has_blog_posts %}
             <a href="{% url 'blog_list' %}" class="list-group-item list-group-item-action">
                 <i class="bi bi-journal-text"></i>
                 <span>{% trans "Blog" %}</span>
             </a>
+            {% endif %}
             <a href="{% url 'privacy-policy' %}" class="list-group-item list-group-item-action">
                 <i class="bi bi-shield-lock text-muted"></i>
                 <span>{% trans "Privacy Policy" %}</span>

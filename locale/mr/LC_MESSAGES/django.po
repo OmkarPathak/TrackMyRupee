@@ -26175,3 +26175,90 @@ msgstr "आजचा खर्च आणि पुढे काय येणा�
 
 msgid "Every chart and forecast"
 msgstr "प्रत्येक चार्ट आणि अंदाज"
+
+msgid "Welcome back"
+msgstr "पुन्हा स्वागत आहे"
+
+msgid "Create account"
+msgstr "खाते तयार करा"
+
+msgid "Sign in"
+msgstr "साइन इन"
+
+msgid "Remember me"
+msgstr "मला लक्षात ठेवा"
+
+msgid "Forgot password?"
+msgstr "पासवर्ड विसरलात?"
+
+msgid "Try demo mode"
+msgstr "डेमो मोड वापरून पहा"
+
+msgid "Log in."
+msgstr "लॉग इन करा."
+
+msgid "Email or username"
+msgstr "ईमेल किंवा युजरनेम"
+
+msgid "1st"
+msgstr "1 तारीख"
+
+msgid "7th"
+msgstr "7 तारीख"
+
+msgid "25th"
+msgstr "25 तारीख"
+
+msgid "28th"
+msgstr "28 तारीख"
+
+msgid "Your month runs %(start)s to %(end)s."
+msgstr "तुमचा महिना %(start)s ते %(end)s पर्यंत चालतो."
+
+msgid "Simple pricing"
+msgstr "सोपी किंमत"
+
+msgid "Most popular"
+msgstr "सर्वात लोकप्रिय"
+
+msgid "Renew automatically"
+msgstr "आपोआप नूतनीकरण करा"
+
+msgid "Cancel any time in Settings."
+msgstr "सेटिंग्जमध्ये केव्हाही रद्द करा."
+
+msgid "Renews every year. Cancel any time in Settings."
+msgstr "दरवर्षी नूतनीकरण होते. सेटिंग्जमध्ये केव्हाही रद्द करा."
+
+msgid "Renews every month. Cancel any time in Settings."
+msgstr "दरमहा नूतनीकरण होते. सेटिंग्जमध्ये केव्हाही रद्द करा."
+
+msgid "Pays for one period only. It does not renew."
+msgstr "फक्त एका कालावधीचे पैसे. नूतनीकरण होत नाही."
+
+msgid "Start free"
+msgstr "मोफत सुरू करा"
+
+msgid "Start free trial"
+msgstr "मोफत ट्रायल सुरू करा"
+
+msgid "7 days free, then billed"
+msgstr "7 दिवस मोफत, नंतर बिलिंग"
+
+msgid "Priority support"
+msgstr "प्राधान्य सहाय्य"
+
+msgid "This site is protected by reCAPTCHA and the Google"
+msgstr "ही साइट reCAPTCHA द्वारे संरक्षित आहे आणि Google चे"
+
+msgid "apply."
+msgstr "लागू होतात."
+
+msgid "TrackMyRupee needs an internet connection to work."
+msgstr "TrackMyRupee चालण्यासाठी इंटरनेट कनेक्शन लागते."
+
+msgid "Track your own money the same way"
+msgstr "तुमचे पैसेही असेच ट्रॅक करा"
+
+msgid "No bank login, no SMS access. Free to start."
+msgstr "बँक लॉगिन नाही, SMS ॲक्सेस नाही. सुरू करणे मोफत."

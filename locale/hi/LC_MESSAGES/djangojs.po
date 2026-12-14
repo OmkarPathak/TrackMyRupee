@@ -399,3 +399,11 @@ msgstr "पिछले 6 महीने"
 #: static/js/tmr_filter.js
 msgid "Last Calendar Month"
 msgstr "पिछला कैलेंडर महीना"
+
+msgctxt "amount suffix: lakh"
+msgid "L"
+msgstr "लाख"
+
+msgctxt "amount suffix: crore"
+msgid "Cr"
+msgstr "करोड़"

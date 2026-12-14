@@ -26111,3 +26111,90 @@ msgstr "आज का खर्च और आगे क्या आने व�
 
 msgid "Every chart and forecast"
 msgstr "हर चार्ट और पूर्वानुमान"
+
+msgid "Welcome back"
+msgstr "वापसी पर स्वागत है"
+
+msgid "Create account"
+msgstr "खाता बनाएँ"
+
+msgid "Sign in"
+msgstr "साइन इन"
+
+msgid "Remember me"
+msgstr "मुझे याद रखें"
+
+msgid "Forgot password?"
+msgstr "पासवर्ड भूल गए?"
+
+msgid "Try demo mode"
+msgstr "डेमो मोड आज़माएँ"
+
+msgid "Log in."
+msgstr "लॉग इन करें।"
+
+msgid "Email or username"
+msgstr "ईमेल या यूज़रनेम"
+
+msgid "1st"
+msgstr "1 तारीख"
+
+msgid "7th"
+msgstr "7 तारीख"
+
+msgid "25th"
+msgstr "25 तारीख"
+
+msgid "28th"
+msgstr "28 तारीख"
+
+msgid "Your month runs %(start)s to %(end)s."
+msgstr "आपका महीना %(start)s से %(end)s तक चलता है।"
+
+msgid "Simple pricing"
+msgstr "सरल कीमतें"
+
+msgid "Most popular"
+msgstr "सबसे लोकप्रिय"
+
+msgid "Renew automatically"
+msgstr "अपने आप रिन्यू करें"
+
+msgid "Cancel any time in Settings."
+msgstr "सेटिंग्स में कभी भी रद्द करें।"
+
+msgid "Renews every year. Cancel any time in Settings."
+msgstr "हर साल रिन्यू होता है। सेटिंग्स में कभी भी रद्द करें।"
+
+msgid "Renews every month. Cancel any time in Settings."
+msgstr "हर महीने रिन्यू होता है। सेटिंग्स में कभी भी रद्द करें।"
+
+msgid "Pays for one period only. It does not renew."
+msgstr "सिर्फ एक अवधि का भुगतान। यह रिन्यू नहीं होता।"
+
+msgid "Start free"
+msgstr "मुफ़्त शुरू करें"
+
+msgid "Start free trial"
+msgstr "मुफ़्त ट्रायल शुरू करें"
+
+msgid "7 days free, then billed"
+msgstr "7 दिन मुफ़्त, फिर बिलिंग"
+
+msgid "Priority support"
+msgstr "प्राथमिकता सहायता"
+
+msgid "This site is protected by reCAPTCHA and the Google"
+msgstr "यह साइट reCAPTCHA से सुरक्षित है और Google की"
+
+msgid "apply."
+msgstr "लागू होती हैं।"
+
+msgid "TrackMyRupee needs an internet connection to work."
+msgstr "TrackMyRupee को चलने के लिए इंटरनेट कनेक्शन चाहिए।"
+
+msgid "Track your own money the same way"
+msgstr "अपना पैसा भी ऐसे ही ट्रैक करें"
+
+msgid "No bank login, no SMS access. Free to start."
+msgstr "न बैंक लॉगिन, न SMS एक्सेस। शुरू करना मुफ़्त है।"

@@ -14,7 +14,7 @@
 {% block auth_content %}
 <div class="d-flex align-items-center justify-content-between mb-4">
     <div>
-        <h2 class="fw-bold mb-1" style="letter-spacing: -0.02em;">{% trans "Welcome Back" %}</h2>
+        <h2 class="fw-bold mb-1" style="letter-spacing: -0.02em;">{% trans "Welcome back" %}</h2>
         <p class="text-muted small mb-0">
             {% trans "New to TrackMyRupee?" %} <a href="{{ signup_url }}" class="text-decoration-none fw-medium">{% trans "Sign up today." %}</a>
         </p>
@@ -38,8 +38,8 @@
     {% for field in form %}
     {% if field.name != 'remember' %}
     <div class="mb-3">
-        <label for="{{ field.id_for_label }}" class="form-label small fw-bold text-muted text-uppercase tracking-wider">
-            {{ field.label }}
+        <label for="{{ field.id_for_label }}" class="form-label">
+            {% if field.name == 'login' %}{% trans "Email or username" %}{% else %}{{ field.label }}{% endif %}
         </label>
         <div class="position-relative">
             <span class="position-absolute grow-0 top-50 start-0 translate-middle-y ps-3 text-muted opacity-50">
@@ -54,7 +54,7 @@
             <input type="{{ field.field.widget.input_type }}" 
                    name="{{ field.name }}"
                    id="{{ field.id_for_label }}"
-                   placeholder="{{ field.label }}"
+                   placeholder="{% if field.name == 'login' %}{% trans "Email or username" %}{% else %}{{ field.label }}{% endif %}"
                    class="form-control form-control-xl ps-5 {% if field.errors %}is-invalid{% endif %}"
                    {% if field.value %}value="{{ field.value }}"{% endif %}
                    {% if field.field.required %}required{% endif %}>
@@ -77,29 +77,31 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div class="form-check">
             <input type="checkbox" name="remember" id="id_remember" class="form-check-input" checked>
-            <label for="id_remember" class="form-check-label small text-muted">{% trans "Remember Me" %}</label>
+            <label for="id_remember" class="form-check-label small text-muted">{% trans "Remember me" %}</label>
         </div>
-        <a class="small text-decoration-none fw-medium" href="{% url 'account_reset_password' %}">{% trans "Forgot Password?" %}</a>
+        <a class="small text-decoration-none fw-medium" href="{% url 'account_reset_password' %}">{% trans "Forgot password?" %}</a>
     </div>
 
     {% if redirect_field_value %}
     <input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}" />
     {% endif %}
 
-    <button class="primaryAction btn-auth-primary mb-3" type="submit">
-        {% trans "Sign In" %}
-    </button>
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <button class="primaryAction btn btn-action-primary" type="submit">
+            {% trans "Sign in" %}
+        </button>
 
-    <a href="{% url 'demo_login' %}" class="btn-auth-demo mb-4">
-        <i class="bi bi-rocket-takeoff-fill me-2"></i> {% trans "Try Demo Mode" %}
-    </a>
+        <a href="{% url 'demo_login' %}" class="btn btn-action-cancel">
+            <i class="bi bi-rocket-takeoff-fill me-2"></i> {% trans "Try demo mode" %}
+        </a>
+    </div>
 
     <div class="position-relative my-4">
         <hr class="text-muted opacity-25">
         <span class="position-absolute top-50 start-50 translate-middle px-3 text-muted small" style="background: var(--bs-body-bg);">{% trans "or" %}</span>
     </div>
 
-    <a href="{% provider_login_url 'google' %}" class="social-btn w-100 border text-decoration-none">
+    <a href="{% provider_login_url 'google' %}" class="btn btn-action-cancel">
         <i class="bi bi-google me-2 text-primary"></i>
         {% trans "Continue with Google" %}
     </a>

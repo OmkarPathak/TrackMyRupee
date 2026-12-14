@@ -75,6 +75,7 @@ class OnboardingView(LoginRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         from ..onboarding_v2 import (
             compute_cycle_range,
+            cycle_sentence,
             get_checklist_items,
             get_or_create_onboarding_state,
             over_limit_message,
@@ -108,6 +109,7 @@ class OnboardingView(LoginRequiredMixin, TemplateView):
             'step3_skipped': state.step3_skipped,
             'cycle_start_str': cycle_start.strftime('%d %b'),
             'cycle_end_str': cycle_end.strftime('%d %b'),
+            'cycle_text': cycle_sentence(cycle_start, cycle_end),
             'days_to_payday': days_to_payday,
             'expense': {
                 'id': state.expense.id if state.expense else None,
@@ -147,6 +149,7 @@ class OnboardingView(LoginRequiredMixin, TemplateView):
             compute_cycle_range,
             get_checklist_items,
             get_or_create_onboarding_state,
+            cycle_sentence,
             handle_step0,
             handle_step1,
             handle_step2,
@@ -179,6 +182,7 @@ class OnboardingView(LoginRequiredMixin, TemplateView):
                     'success': True,
                     'start_str': c_start.strftime('%d %b'),
                     'end_str': c_end.strftime('%d %b'),
+                    'text': cycle_sentence(c_start, c_end),
                     'days_left': days_left,
                 })
 

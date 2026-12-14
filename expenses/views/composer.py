@@ -105,10 +105,12 @@ def parse_expense_view(request):
     canonical = {c.lower(): c for c in categories}
     suggested = result.get('category')
     matched = canonical.get((suggested or '').lower())
+    if not matched:
+        # A new person has only a few starter categories: offer the closest of them ("Dining Out" is their "Food").
+        matched = closest_category(suggested, categories)
     if not matched and body.get('closest_category'):
-        # Onboarding: a new person has only a few starter categories, so offer the closest of them (chai is "Food"),
-        # or the parser's own name, which the first expense then creates.
-        matched = closest_category(suggested, categories) or (suggested or None)
+        # Onboarding only: the parser's own name, which the first expense then creates.
+        matched = suggested or None
     if matched:
         result['category'] = matched
     else:

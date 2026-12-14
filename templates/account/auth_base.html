@@ -129,11 +129,9 @@
 
         .form-label {
             font-family: 'DM Sans', 'Inter', sans-serif;
-            font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            color: var(--tmr-ink-400, #8A8880);
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--tmr-ink-900, #1a1a18);
         }
 
         .form-control-xl {
@@ -152,84 +150,61 @@
             outline: none;
         }
 
-        .btn-auth-primary {
-            background-color: var(--auth-primary);
-            color: #ffffff;
-            font-family: 'DM Sans', 'Inter', sans-serif;
-            font-weight: 700;
-            border: none;
-            border-radius: 12px;
-            padding: 0.85rem 1.25rem;
-            font-size: 1rem;
-            letter-spacing: -0.01em;
-            transition: all 0.2s ease;
+        /* The same action buttons as inside the app (copied from base.html, which this page does not load) */
+        .btn-action-cancel {
+            border-radius: 50rem !important;
+            padding: 0.5rem 1.4rem !important;
+            font-weight: 600 !important;
+            font-size: 0.9rem !important;
+            background-color: rgba(0, 0, 0, 0.06) !important;
+            color: #1e293b !important;
+            border: none !important;
+            transition: all 0.2s ease-in-out !important;
+            text-decoration: none !important;
             display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 100%;
+            align-items: center !important;
+            justify-content: center !important;
         }
-        .btn-auth-primary:hover,
-        .btn-auth-primary:focus,
-        .btn-auth-primary:active {
-            background-color: var(--auth-primary-dark);
-            color: #ffffff;
-            box-shadow: 0 4px 14px rgba(var(--auth-primary-rgb), 0.3);
-            transform: translateY(-1px);
+        .btn-action-cancel:hover, .btn-action-cancel:focus {
+            background-color: rgba(0, 0, 0, 0.12) !important;
+            color: #0f172a !important;
+        }
+        [data-bs-theme="dark"] .btn-action-cancel {
+            background-color: rgba(255, 255, 255, 0.1) !important;
+            color: #f8f9fa !important;
+        }
+        [data-bs-theme="dark"] .btn-action-cancel:hover, [data-bs-theme="dark"] .btn-action-cancel:focus {
+            background-color: rgba(255, 255, 255, 0.18) !important;
+            color: #ffffff !important;
         }
 
-        .btn-auth-demo {
-            background-color: rgba(var(--auth-primary-rgb), 0.08);
-            color: var(--auth-primary);
-            font-family: 'DM Sans', 'Inter', sans-serif;
-            font-weight: 700;
-            border: 1px solid rgba(var(--auth-primary-rgb), 0.3);
-            border-radius: 12px;
-            padding: 0.85rem 1.25rem;
-            font-size: 0.95rem;
-            letter-spacing: -0.01em;
-            transition: all 0.2s ease;
+        .btn-action-primary {
+            border-radius: 50rem !important;
+            padding: 0.5rem 1.4rem !important;
+            font-weight: 600 !important;
+            font-size: 0.9rem !important;
+            background-color: var(--color-secondary, #0F7657) !important;
+            color: #ffffff !important;
+            border: none !important;
+            transition: all 0.2s ease-in-out !important;
             display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 100%;
-            text-decoration: none;
+            align-items: center !important;
+            justify-content: center !important;
+            box-shadow: 0 2px 6px rgba(15, 118, 87, 0.25) !important;
         }
-        .btn-auth-demo:hover,
-        .btn-auth-demo:focus,
-        .btn-auth-demo:active {
-            background-color: rgba(var(--auth-primary-rgb), 0.16);
-            color: var(--auth-primary-dark);
-            border-color: var(--auth-primary);
-            transform: translateY(-1px);
+        .btn-action-primary:hover, .btn-action-primary:focus {
+            background-color: var(--color-secondary-dark, #0A5C42) !important;
+            color: #ffffff !important;
+            box-shadow: 0 4px 10px rgba(15, 118, 87, 0.35) !important;
         }
 
-        .social-btn {
-            border: 1px solid var(--tmr-surface-3, #EBEBEA);
-            background: #ffffff;
-            color: var(--tmr-ink-900, #1a1a18);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 0.85rem 1.25rem;
-            border-radius: 12px;
-            font-family: 'DM Sans', 'Inter', sans-serif;
-            font-weight: 600;
-            font-size: 0.95rem;
-            transition: all 0.2s ease;
-            text-decoration: none;
-        }
-        .social-btn:hover {
-            background: var(--tmr-surface-1, #F4F3EF);
-            border-color: var(--auth-primary);
-            color: var(--tmr-ink-900, #1a1a18);
-            transform: translateY(-1px);
-        }
+        [data-bs-theme="dark"] .btn-action-primary { box-shadow: none !important; }
 
         /* Links, checkboxes, switches and the social icon follow the same colour */
-        .auth-card a:not(.btn-auth-primary):not(.btn-auth-demo):not(.social-btn):not(.btn) {
+        .auth-card a:not(.btn) {
             color: var(--auth-primary);
         }
-        .auth-card a:not(.btn-auth-primary):not(.btn-auth-demo):not(.social-btn):not(.btn):hover {
+        .auth-card a:not(.btn):hover {
             color: var(--auth-primary-dark);
             text-decoration: underline !important;
         }
@@ -241,7 +216,7 @@
             border-color: var(--auth-primary);
             box-shadow: 0 0 0 0.2rem rgba(var(--auth-primary-rgb), 0.2);
         }
-        .auth-card .social-btn i { color: var(--auth-primary) !important; }
+        .auth-card .btn-action-cancel .bi-google { color: var(--auth-primary) !important; }
 
         .auth-illustration-wrapper {
             max-width: 420px;
@@ -371,6 +346,10 @@
                 </div>
 
                 <div class="auth-card">
+                    <a href="/" class="d-lg-none d-flex align-items-center gap-2 text-decoration-none mb-4 auth-mobile-brand">
+                        <img src="{% static 'img/logo.svg' %}" alt="" aria-hidden="true" width="32" height="32" class="rounded-3">
+                        <span class="fw-bold fs-5" style="color: var(--tmr-ink-900, #1a1a18);">TrackMyRupee</span>
+                    </a>
                     {% if messages %}
                     <div class="mb-3">
                         {% for message in messages %}

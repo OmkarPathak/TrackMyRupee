@@ -169,6 +169,8 @@ class PageTests(Base):
         self.assertIn('d-md-none', sheet)
 
     def test_more_schedules_with_funds_cost_no_more_queries(self):
+        from django.core.cache import cache
+        cache.set('has_blog_posts', False, 300)      # (the menus' Blog check is cached after the first page)
         later = timezone.localdate() + timedelta(days=40)      # (nothing is due, so loading the page posts nothing)
         self.three_funds(description='SIP 1', start_date=later)
         with CaptureQueriesContext(connection) as one:

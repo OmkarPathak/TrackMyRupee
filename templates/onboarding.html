@@ -739,10 +739,10 @@
                 <div class="form-group">
                     <label class="form-label-caps" id="paydayLabel">{% trans "Salary usually arrives on" %}</label>
                     <div class="chips-row tmr-chip-select" role="radiogroup" aria-labelledby="paydayLabel">
-                        <button type="button" class="tmr-chip choice-chip" data-payday="1">1st</button>
-                        <button type="button" class="tmr-chip choice-chip" data-payday="7">7th</button>
-                        <button type="button" class="tmr-chip choice-chip" data-payday="25">25th</button>
-                        <button type="button" class="tmr-chip choice-chip" data-payday="28">28th</button>
+                        <button type="button" class="tmr-chip choice-chip" data-payday="1">{% trans "1st" %}</button>
+                        <button type="button" class="tmr-chip choice-chip" data-payday="7">{% trans "7th" %}</button>
+                        <button type="button" class="tmr-chip choice-chip" data-payday="25">{% trans "25th" %}</button>
+                        <button type="button" class="tmr-chip choice-chip" data-payday="28">{% trans "28th" %}</button>
                         <button type="button" class="tmr-chip choice-chip" data-payday="32">{% trans "Last day" %}</button>
                         <button type="button" class="tmr-chip choice-chip" data-payday="other">{% trans "Other" %}</button>
                     </div>
@@ -757,7 +757,7 @@
                         {% endfor %}
                     </div>
 
-                    <div class="chip-helper-text" id="cycleRangeHelper">{% trans "Your month runs 25 Sep to 24 Oct." %}</div>
+                    <div class="chip-helper-text" id="cycleRangeHelper">{{ state_json.cycle_text }}</div>
                 </div>
 
                 <!-- Field 2: Salary Amount -->
@@ -1057,8 +1057,7 @@ document.addEventListener('DOMContentLoaded', function() {
             });
             const data = await res.json();
             if (data.success) {
-                document.getElementById('cycleRangeHelper').textContent = 
-                    "{% trans 'Your month runs' %} " + data.start_str + " {% trans 'to' %} " + data.end_str + ".";
+                document.getElementById('cycleRangeHelper').textContent = data.text;
                 if (data.days_left !== undefined) {
                     document.getElementById('finalPaydayDays').textContent = data.days_left + " {% trans 'days to payday' %}";
                 }

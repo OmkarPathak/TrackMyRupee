@@ -1,7 +1,7 @@
 {% extends "account/auth_base.html" %}
 {% load i18n socialaccount static %}
 
-{% block title %}{% trans "Create Account" %} - TrackMyRupee{% endblock %}
+{% block title %}{% trans "Create account" %} - TrackMyRupee{% endblock %}
 
 {% block marketing_headline %}{% trans "Build a serene, disciplined financial future." %}{% endblock %}
 
@@ -14,9 +14,9 @@
 {% block auth_content %}
 <div class="d-flex align-items-center justify-content-between mb-4">
     <div>
-        <h2 class="fw-bold mb-1" style="letter-spacing: -0.02em;">{% trans "Create Account" %}</h2>
+        <h2 class="fw-bold mb-1" style="letter-spacing: -0.02em;">{% trans "Create account" %}</h2>
         <p class="text-muted small mb-0">
-            {% trans "Already have an account?" %} <a href="{{ login_url }}" class="text-decoration-none fw-medium">{% trans "Log In." %}</a>
+            {% trans "Already have an account?" %} <a href="{{ login_url }}" class="text-decoration-none fw-medium">{% trans "Log in." %}</a>
         </p>
     </div>
 </div>
@@ -40,8 +40,8 @@
         <div class="row g-2.5">
             {% for field in form %}
                 {% if field.name != 'consent_email' and field.name != 'consent_transactions' and field.name != 'consent_device' and field.name != 'confirm_age' %}
-                <div class="mb-2.5">
-                    <label for="{{ field.id_for_label }}" class="form-label small fw-bold text-muted text-uppercase tracking-wider" style="font-size: 0.68rem;">
+                <div class="mb-3">
+                    <label for="{{ field.id_for_label }}" class="form-label" style="font-size: 0.68rem;">
                         {{ field.label }}
                     </label>
                     <div class="position-relative">
@@ -83,7 +83,7 @@
             {% endfor %}
         </div>
 
-        <button class="btn-auth-primary mb-3 mt-3" type="button" id="btn_continue">
+        <button class="btn btn-action-primary mb-3 mt-3" type="button" id="btn_continue">
             {% trans "Continue" %} <i class="bi bi-arrow-right ms-1"></i>
         </button>
 
@@ -92,7 +92,7 @@
             <span class="position-absolute top-50 start-50 translate-middle px-3 text-muted small" style="background: var(--bs-body-bg);">{% trans "or" %}</span>
         </div>
 
-        <a href="{% provider_login_url 'google' %}" class="social-btn w-100 border text-decoration-none mb-3">
+        <a href="{% provider_login_url 'google' %}" class="btn btn-action-cancel mb-3">
             <i class="bi bi-google me-2 text-primary"></i>
             {% trans "Join with Google" %}
         </a>
@@ -168,7 +168,7 @@
         </div>
 
         {% if form.confirm_age.errors %}<div class="text-danger small mb-3">{{ form.confirm_age.errors.0 }}</div>{% endif %}
-        <button class="btn-auth-primary mb-3" type="submit" id="btn_submit_consent">
+        <button class="btn btn-action-primary mb-3" type="submit" id="btn_submit_consent">
             {% trans "I understand and consent" %}
         </button>
 

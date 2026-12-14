@@ -302,7 +302,7 @@ class TestFinishing(OnbBase):
 
     def test_the_cycle_preview_for_a_payday(self):
         data = self.ok(action='cycle_range', payday=1)
-        self.assertEqual(set(data), {'success', 'start_str', 'end_str', 'days_left'})
+        self.assertEqual(set(data), {'success', 'start_str', 'end_str', 'text', 'days_left'})
 
 
 class TestEvents(OnbBase):

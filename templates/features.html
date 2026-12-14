@@ -281,6 +281,7 @@
         }
         
         /* TRUST PILLS */
+        .hero-cta { margin: 0 0 8px; }
         .trust-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0 auto 28px; max-width: 900px; }
         .trust-pills span {
             display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--tmr-ink-900);
@@ -293,7 +294,7 @@
             border: 1px solid var(--tmr-surface-3); border-radius: 16px; padding: 20px;
             box-shadow: 0 12px 40px rgba(15,110,86,.10);
         }
-        .demo-label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--tmr-teal-600); margin-bottom: 10px; }
+        .demo-label { font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--tmr-teal-600); margin-bottom: 10px; }
         .demo-input {
             display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 14px;
             border: 1.5px solid var(--tmr-teal-400); border-radius: 12px; background: var(--tmr-ink-50);
@@ -306,7 +307,7 @@
             padding: 6px 12px; opacity: 0; transform: translateY(6px) scale(.96);
             animation: chip-in .35s ease forwards;
         }
-        .demo-chip small { font-size: 11px; font-weight: 600; color: var(--tmr-ink-600); text-transform: uppercase; letter-spacing: .04em; }
+        .demo-chip small { font-size: 11px; font-weight: 600; color: var(--tmr-ink-600); letter-spacing: .04em; }
         .demo-chip b { font-size: 15px; color: var(--tmr-teal-600); }
         @keyframes caret-blink { 50% { opacity: 0; } }
         @keyframes chip-in { to { opacity: 1; transform: none; } }
@@ -487,7 +488,7 @@
         }
 
         /* ---- Same look as the landing page: cream and white sections, big bold headings, teal chips, pill buttons ---- */
-        .features-header .section-kicker { font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--tmr-teal-600); margin: 0 0 14px; max-width: none; line-height: 1.4; }
+        .features-header .section-kicker { font-size: 14px; font-weight: 700; color: var(--tmr-teal-600); margin: 0 0 14px; max-width: none; line-height: 1.4; }
         .features-header { background: var(--tmr-surface-0); padding: 72px 0 64px; }
         .features-header h1 { font-size: clamp(2.4rem, 5.2vw, 3.6rem); font-weight: 800; letter-spacing: -0.035em; line-height: 1.04; margin-bottom: 16px; }
         .features-header p { font-size: 18px; line-height: 1.65; color: var(--tmr-ink-600); }
@@ -563,14 +564,17 @@
             <h1>{% trans "All Features" %}</h1>
             <p>{% trans "Comprehensive tools designed to transform your personal finance." %}</p>
             <div class="trust-pills">
-                <span>🔒 {% trans "No SMS access" %}</span>
-                <span>🏦 {% trans "No bank login" %}</span>
-                <span>🗣️ English · हिन्दी · मराठी</span>
-                <span>🆓 {% trans "Free plan never expires" %}</span>
+                <span>{% trans "No SMS access" %}</span>
+                <span>{% trans "No bank login" %}</span>
+                <span>English · हिन्दी · मराठी</span>
+                <span>{% trans "Free plan never expires" %}</span>
+            </div>
+            <div class="cta-actions hero-cta">
+                <a href="{% url 'account_signup' %}" class="btn-primary-cta">{% trans "Start Free" %}</a>
             </div>
           </div>
             <div class="demo-card" aria-live="off">
-                <div class="demo-label">⌨️ {% trans "Type it like a message" %}</div>
+                <div class="demo-label">{% trans "Type it like a message" %}</div>
                 <div class="demo-input" id="demo-input" aria-label="{% trans 'Example of typing an expense' %}"><span id="demo-text"></span><span class="demo-caret"></span></div>
                 <div class="demo-chips" id="demo-chips"></div>
             </div>

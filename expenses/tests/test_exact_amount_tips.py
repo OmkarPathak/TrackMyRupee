@@ -85,25 +85,25 @@ class FilterTests(SimpleTestCase):
 
 
 class DigitTests(SimpleTestCase):
-    def test_hindi_digits_are_translated_in_the_text_and_the_exact_value_but_not_in_the_tags(self):
+    def test_hindi_keeps_the_digits_and_localises_the_lakh_word(self):
         with translation.override('hi'):
             html = render('{{ v|compact_amount:"₹"|translate_digits }}', v=231233)
-        self.assertIn('data-exact="₹२,३१,२३३"', html)
-        self.assertIn('aria-label="₹२,३१,२३३"', html)
-        self.assertIn('>२.३१L</span>', html)
+        self.assertIn('data-exact="₹2,31,233"', html)
+        self.assertIn('aria-label="₹2,31,233"', html)
+        self.assertIn('>2.31 लाख</span>', html)
         self.assertIn('tabindex="0"', html)                      # (the markup keeps its own digits)
         self.assertIn('class="tmr-amt"', html)
 
     def test_marathi_works_the_same_way(self):
         with translation.override('mr'):
             html = render('{{ v|compact_amount:"₹"|translate_digits }}', v=D('14791.67'))
-        self.assertIn('data-exact="₹१४,७९१.६७"', html)
-        self.assertIn('>१४,७९२</span>', html)
+        self.assertIn('data-exact="₹14,791.67"', html)
+        self.assertIn('>14,792</span>', html)
 
-    def test_plain_text_is_translated_as_before(self):
+    def test_plain_text_keeps_its_digits(self):
         with translation.override('hi'):
-            self.assertEqual(render('{{ v|translate_digits }}', v='12,500'), '१२,५००')
-            self.assertEqual(render('{{ v|compact_amount:"₹"|translate_digits }}', v=4500), '४,५००')
+            self.assertEqual(render('{{ v|translate_digits }}', v='12,500'), '12,500')
+            self.assertEqual(render('{{ v|compact_amount:"₹"|translate_digits }}', v=4500), '4,500')
 
     def test_english_leaves_markup_untouched(self):
         with translation.override('en'):
@@ -177,11 +177,11 @@ class PageTests(TestCase):
         html = self.client.get(reverse('all-transactions')).content.decode()
         self.assertIn('js/exact_amounts.js', html)
 
-    def test_in_hindi_the_exact_amount_is_in_hindi_digits(self):
+    def test_in_hindi_the_exact_amount_keeps_latin_digits(self):
         UserProfile.objects.filter(user=self.user).update(language='hi')
         self.spend('231233')
         html = self.client.get(reverse('all-transactions')).content.decode()
-        self.assertIn('data-exact="₹२,३१,२३३"', html)
+        self.assertIn('data-exact="₹2,31,233"', html)
 
 
 class WholeRupeeTests(SimpleTestCase):
@@ -219,11 +219,11 @@ class WholeRupeeTests(SimpleTestCase):
                       v=D('450.60'))
         self.assertEqual(html, 'Over budget by ' + tip('₹450.60', '451') + '.')
 
-    def test_hindi_digits_in_a_sentence_and_in_the_exact_value(self):
+    def test_hindi_digits_stay_latin_in_a_sentence_and_in_the_exact_value(self):
         with translation.override('hi'):
             html = render('{{ v|ind_comma:"₹"|translate_digits }}', v=D('14791.67'))
-        self.assertIn('data-exact="₹१४,७९१.६७"', html)
-        self.assertIn('>१४,७९२</span>', html)
+        self.assertIn('data-exact="₹14,791.67"', html)
+        self.assertIn('>14,792</span>', html)
 
 
 class WholeRupeePageTests(TestCase):

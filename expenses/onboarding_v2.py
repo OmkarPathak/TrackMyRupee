@@ -76,6 +76,17 @@ def record_onboarding_event(user, event_name: str, properties: Optional[Dict[str
         logger.debug("PostHog onboarding capture failed: %s", e)
 
 
+def cycle_sentence(start, end):
+    """'Your month runs 25 Nov to 24 Dec.' in the person's language (month names translated, digits as they are)."""
+    from django.utils.dateformat import format as date_format
+    from django.utils.translation import get_language
+    pattern = 'j M' if (get_language() or 'en').startswith('en') else 'j F'     # "Nov", but the whole month name where a short one reads badly
+    return _('Your month runs %(start)s to %(end)s.') % {
+        'start': date_format(start, pattern),
+        'end': date_format(end, pattern),
+    }
+
+
 def compute_cycle_range(payday: int, target_date: Optional[date] = None) -> Tuple[date, date, int]:
     """
     Calculates the current cycle's start date, end date, and days to next payday for a given payday (1-32).

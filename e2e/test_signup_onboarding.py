@@ -12,7 +12,7 @@ class SignUpTests(E2ETestCase):
         """Step 1 of the sign-up form: who you are."""
         self.open(page, '/accounts/signup/')
         page.fill('input[name="email"]', email or f'{name}@example.com')
-        page.fill('input[name="username"]', name)
+        self.assertEqual(page.locator('input[name="username"]').count(), 0)   # no username to invent: it is made from the email
         page.fill('input[name="password1"]', 'Sup3r-secret-pw!')
         page.fill('input[name="password2"]', 'Sup3r-secret-pw!')
         page.click('#btn_continue')
@@ -25,7 +25,8 @@ class SignUpTests(E2ETestCase):
         page.check('#id_confirm_age')
         page.click('#btn_submit_consent')
         page.wait_for_url(lambda url: '/accounts/signup' not in url)
-        user = User.objects.get(username='fresh-face')
+        user = User.objects.get(email='fresh-face@example.com')
+        self.assertEqual(user.username, 'fresh-face')            # made from the email
         self.assertTrue(user.profile.consent_granted)
         self.assertTrue(ConsentEvent.objects.filter(user=user, action='GRANTED').exists())
         self.assertIn('/onboarding', page.url)                    # a new person starts at the welcome
@@ -40,14 +41,24 @@ class SignUpTests(E2ETestCase):
         self.assertTrue(page.locator('#btn_submit_consent').is_disabled())
         self.assertFalse(User.objects.filter(username='no-consent').exists())
 
-    def test_a_username_that_is_taken_is_refused(self):
+    def test_an_email_that_is_taken_is_refused(self):
         User.objects.create_user('taken', 'taken@example.com', 'pass12345!')
         page = self.new_page()
-        self.credentials(page, 'taken', email='other@example.com')
+        self.credentials(page, 'taken', email='taken@example.com')
         page.check('#id_confirm_age')
         page.click('#btn_submit_consent')
         page.wait_for_selector('text=already')
-        self.assertEqual(User.objects.filter(username='taken').count(), 1)
+        self.assertEqual(User.objects.filter(email='taken@example.com').count(), 1)
+
+    def test_a_second_person_with_the_same_start_of_email_gets_their_own_username(self):
+        User.objects.create_user('sam', 'sam@one.example', 'pass12345!')
+        page = self.new_page()
+        self.credentials(page, 'sam', email='sam@two.example')
+        page.check('#id_confirm_age')
+        page.click('#btn_submit_consent')
+        page.wait_for_url(lambda url: '/accounts/signup' not in url)
+        self.assertEqual(User.objects.filter(email='sam@two.example').count(), 1)
+        self.assertNotEqual(User.objects.get(email='sam@two.example').username, 'sam')
 
 
 class WelcomeSetUpTests(E2ETestCase):

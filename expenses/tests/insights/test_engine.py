@@ -104,7 +104,8 @@ class RefreshTests(StoredBase):
         engine.refresh(self.user, today=TODAY, profile=UserProfile.objects.get(pk=self.profile.pk))
         row = InsightState.objects.get(user=self.user, rule_id='cashflow.pace_vs_usual')
         self.assertEqual(row.lang, 'hi')
-        self.assertRegex(row.payload['message'], '[०-९]')
+        self.assertRegex(row.payload['message'], '[0-9]')      # Hindi and Marathi keep the digits 0-9
+        self.assertNotRegex(row.payload['message'], '[०-९]')
 
     def test_the_profile_is_marked_fresh(self):
         self.life()

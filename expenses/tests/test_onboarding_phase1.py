@@ -6,7 +6,7 @@ from django.contrib.auth.models import User
 from django.test import Client, TestCase
 from django.urls import reverse
 
-from expenses.models import Account, Expense, Income, OnboardingState, RecurringTransaction
+from expenses.models import Account, Expense, Income, OnboardingState, RecurringTransaction, UserProfile
 from expenses.onboarding_v2 import MAX_ONBOARDING_AMOUNT
 
 
@@ -176,8 +176,11 @@ class OnboardingFirstExpenseCategoryTests(TestCase):
         data = self.parse('uber 150', closest_category=True)
         self.assertEqual(data['category'], 'Transport')
 
-    def test_the_normal_composer_still_leaves_an_unmatched_category_to_the_person(self):
-        self.assertIsNone(self.parse('chai 20')['category'])
+    def test_swiggy_dinner_is_food_in_the_normal_composer_too(self):
+        self.assertEqual(self.parse('swiggy dinner 450')['category'], 'Food')
+
+    def test_the_normal_composer_still_leaves_a_category_with_no_close_match_to_the_person(self):
+        self.assertIsNone(self.parse('uber 150')['category'])
 
     def test_closest_category_helper(self):
         from expenses.composer import closest_category
@@ -217,3 +220,88 @@ class OnboardingPhase2Tests(TestCase):
         for _i in range(3):
             self.client.get(reverse('onboarding'))
         self.assertEqual(OnboardingEvent.objects.filter(user=self.user, event='onboarding_started').count(), 1)
+
+
+class OnboardingTranslatedPaydayTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username='ob4', password='pw12345!')
+        self.client = Client()
+        self.client.login(username='ob4', password='pw12345!')
+
+    def cycle(self, language):
+        UserProfile.objects.filter(user=self.user).update(language=language)
+        res = self.client.post(reverse('onboarding'), json.dumps({'action': 'cycle_range', 'payday': 25}),
+                               content_type='application/json', HTTP_ACCEPT_LANGUAGE=language)
+        return res.json()['text']
+
+    def test_english_sentence_is_unchanged(self):
+        from django.utils import translation
+        with translation.override('en'):
+            text = self.cycle('en')
+        self.assertRegex(text, r'^Your month runs \d{1,2} [A-Z][a-z]{2} to \d{1,2} [A-Z][a-z]{2}\.$')
+
+    def test_hindi_sentence_has_no_english_month_names(self):
+        from django.utils import translation
+        with translation.override('hi'):
+            text = self.cycle('hi')
+        self.assertIn('आपका महीना', text)
+        self.assertNotRegex(text, r'[A-Za-z]')
+
+    def test_payday_chips_are_translated(self):
+        UserProfile.objects.filter(user=self.user).update(language='hi')
+        html = self.client.get(reverse('onboarding')).content.decode()
+        self.assertIn('data-payday="25">25 तारीख<', html)
+
+
+class SignupWithoutUsernameTests(TestCase):
+    def test_signup_has_no_username_field_and_makes_one(self):
+        html = self.client.get(reverse('account_signup')).content.decode()
+        self.assertNotIn('name="username"', html)
+        res = self.client.post(reverse('account_signup'), {
+            'email': 'asha.rao@example.com', 'password1': 'Xk9-long-pass-77', 'password2': 'Xk9-long-pass-77',
+            'confirm_age': 'on', 'consent_email': 'on', 'consent_transactions': 'on', 'consent_device': 'on'})
+        self.assertEqual(res.status_code, 302)
+        self.assertEqual(User.objects.get(email='asha.rao@example.com').username, 'asha.rao')
+
+    def test_login_and_signup_labels_are_not_uppercase(self):
+        for name in ('account_login', 'account_signup'):
+            html = self.client.get(reverse(name)).content.decode()
+            self.assertNotIn('text-uppercase', html)
+            self.assertIn('auth-mobile-brand', html)
+
+
+class PublicPagesPhase3Tests(TestCase):
+    def test_blog_links_only_when_there_is_a_post(self):
+        from django.core.cache import cache
+
+        from blog.models import BlogPost
+        cache.delete('has_blog_posts')
+        html = self.client.get(reverse('features')).content.decode()
+        self.assertNotIn(reverse('blog_list'), html)
+        BlogPost.objects.create(title='A post', slug='a-post', summary='s', content='x')
+        cache.delete('has_blog_posts')
+        html = self.client.get(reverse('features')).content.decode()
+        self.assertIn(reverse('blog_list'), html)
+        cache.delete('has_blog_posts')
+
+    def test_pricing_buttons_for_a_signed_out_visitor_go_to_signup(self):
+        html = self.client.get(reverse('pricing')).content.decode()
+        self.assertIn('Start free trial', html)
+        self.assertNotIn('Subscribe to Pro', html)
+        self.assertNotIn('SIMPLE PRICING', html)
+        self.assertNotIn('href="#" class="btn btn-outline-pill', html)
+        self.assertIn('Renews every year. Cancel any time in Settings.', html)
+
+    def test_offline_page_has_no_menu(self):
+        html = self.client.get(reverse('offline')).content.decode()
+        self.assertNotIn('navbar', html)
+        self.assertIn('Try again', html)
+
+    def test_features_page_has_a_start_free_button_near_the_top_and_no_emoji_badges(self):
+        html = self.client.get(reverse('features')).content.decode()
+        self.assertLess(html.index('class="cta-actions hero-cta"'), html.index('class="features-bar"'))
+        self.assertNotIn('🔒', html)
+
+    def test_public_footer_headings_are_not_uppercase(self):
+        html = self.client.get(reverse('features')).content.decode()
+        self.assertNotIn('text-transform: uppercase; letter-spacing', html)

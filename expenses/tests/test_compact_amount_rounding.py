@@ -55,8 +55,8 @@ class InternationalUnitsTests(SimpleTestCase):
 class JavascriptMirrorTests(SimpleTestCase):
     def test_the_chart_helper_in_the_base_template_uses_the_same_rule(self):
         base = pathlib.Path('templates/base.html').read_text()
-        self.assertIn("(num / 100000).toFixed(2) + 'L'", base)
-        self.assertIn("(num / 10000000).toFixed(2) + 'Cr'", base)
+        self.assertIn("(num / 100000).toFixed(2) + amountUnit('L')", base)
+        self.assertIn("(num / 10000000).toFixed(2) + amountUnit('Cr')", base)
         self.assertNotIn("(num / 100000).toFixed(1)", base)
 
 

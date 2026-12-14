@@ -8,7 +8,7 @@ from django.utils.html import format_html
 from django.utils.safestring import SafeData, mark_safe
 from django.utils.translation import get_language
 
-from ..utils import format_indian_number
+from ..utils import amount_unit, format_indian_number
 from ..utils import translate_digits as utils_translate_digits
 
 register = template.Library()
@@ -83,9 +83,9 @@ def compact_amount(value, currency=''):
     if str(currency).upper() in ['INR', '₹']:
         # Indian Numbering System (Lakhs, Crores)
         if abs_num >= 10000000 or round(abs_num / 100000, 2) >= 100:  # 1 Crore
-            res = _short(abs_num / 10000000, 'Cr')
+            res = _short(abs_num / 10000000, amount_unit('Cr'))
         elif abs_num >= 100000:  # 1 Lakh
-            res = _short(abs_num / 100000, 'L')
+            res = _short(abs_num / 100000, amount_unit('L'))
         else:
             res = intcomma(f"{abs_num:,.0f}")
     else:
