@@ -7,8 +7,8 @@ IMG = Path(__file__).resolve().parents[1] / "assets" / "blog_a_year"
 CAP = Path(__file__).resolve().parents[1] / "assets" / "app_captures"
 
 SLIDES = [
-    {"kind": "cover", "pill": "Ek saal, TrackMyRupee", "h1": ["Maine ye app", "isliye banaya."], "accent": ["Mujhe mila hi nahi."],
-     "body": ["Ek git init se shuru hua.", "Ek saal, 1,693 commits, ek hi idea."], "note": "Hook: promise of a story + the year's scale (1,693 commits, real)."},
+    {"kind": "cover", "pill": "Ek saal, TrackMyRupee", "h1": ["Mujhe aisa app", "nahi mila."], "accent": ["Toh maine khud banaya."],
+     "body": ["Ek saal. 1,693 commits.", "Ye uski poori kahani hai."], "note": "Hook (v3 wording): a clear, spoken-Hinglish statement + the year's scale (1,693 commits, real)."},
     {"kind": "statement", "h2": ["Salary 1 ko aati hai.", "20 tak hisaab gayab."], "y": 413, "accent": ["Ek khamosh sa dar."], "accent_y": 606, "accent_col": "#C23E26",
      "body": ["Apne hi teen hafte ka hisaab", "explain nahi kar paana."], "body_y": 730, "note": "EMOTION 1 — the itch (blog: 'a quiet kind of dread')."},
     {"kind": "list", "h2": ["Maine kya kya", "try kiya:"], "cards": [("Spreadsheet", "11 din chali"), ("Ek expense app", "SMS maanga"), ("Doosra app", "Loans pe nudge")],
@@ -61,7 +61,7 @@ def _text(s):
 
 PACKAGE = {
     "id": "carousel-031", "kind": "carousel", "version": 2, "status": "review", "slug": SLUG,
-    "title": "Maine ye app isliye banaya — mujhe mila hi nahi", "language": "Hinglish (Roman script)",
+    "title": "Mujhe aisa app nahi mila — toh maine khud banaya", "language": "Hinglish (Roman script)",
     "source": "Blog: 'A Year of TrackMyRupee: I Built It Because I Couldn't Find It' (omkarpathak.in, 15 Dec 2026) — the director's own post; screenshots are his.",
     "strategy": {
         "pillar": "E — Founder & brand storytelling (series: Building TrackMyRupee)",
@@ -72,13 +72,13 @@ PACKAGE = {
         "consistency_data": "Real, from the public git history of origin/main (computed 15 Dec 2026): 1,693 commits in 354 days; commits in 52 of 52 weeks; 282 active days (80%); longest streak 29 days; longest break 3 days; every full month >= 81 commits. File: assets/commit_history.json.",
         "reel_pair": "Companion founder-story Reel (English, director's voice).",
     },
-    "hooks": {"selected": 0, "options": ["Maine ye app isliye banaya. Mujhe mila hi nahi.", "Ek saal pehle ye app aisa dikhta tha.", "Salary 1 ko aati hai, 20 tak hisaab gayab.", "Maine spreadsheet 11 din chalayi. Phir?", "Koi finance app ek saath powerful aur private kyun nahi tha?"]},
+    "hooks": {"selected": 0, "options": ["Mujhe aisa app nahi mila. Toh maine khud banaya.", "Maine ye app isliye banaya. Mujhe mila hi nahi. (v2, dropped: unclear)", "Ek saal pehle ye app aisa dikhta tha.", "Salary 1 ko aati hai, 20 tak hisaab gayab.", "Maine spreadsheet 11 din chalayi. Phir?", "Koi finance app ek saath powerful aur private kyun nahi tha?"]},
     "slides": [{"n": i + 1, "kind": s["kind"], "headline": " ".join(s.get("h1") or s.get("h2") or [""]), "body": " · ".join(_text(s)), "visual": s["note"],
                 "layout": f"type={s['kind']}; Rupee Minis style (see render/carousel_rupee.py)", "background": "#FBF9F5",
                 "typography": "Plus Jakarta Sans ExtraBold headlines; Italic accents; Medium body"} for i, s in enumerate(SLIDES)],
     "publishing": {
-        "caption_hook": "Maine ye app isliye banaya kyunki mujhe mila hi nahi. 🧵",
-        "caption": "Maine ye app isliye banaya kyunki mujhe mila hi nahi. 🧵\n\nSalary 1 tareekh ko aati hai, 20 tak hisaab gayab. Ye panic nahi — ek khamosh sa dar hai: apne hi teen hafte explain nahi kar paana. Spreadsheet 11 din chali. Jo apps try kiye, unhe mere SMS aur bank login chahiye the. Powerful the toh nosy, private the toh fancy notepad. Dono ek saath nahi mila.\n\n27 Dec 2025: git init. Pehla version bhadda tha — par pehli baar meri spending ne mujhe wapas dekha.\n\nPhir ek saal:\n📈 1,693 commits\n📅 52 mein se 52 hafte\n🔥 282 din (80%), 29 din ka lagatar streak\n⏸ Sabse lamba break: sirf 3 din\n(Ye asli numbers hain — GitHub ki public history se.)\n\nEk hafte sab kuch toot sakta tha (backup ka naam: pre_ledger_cutover 😅). Phir bhi agle din wapas baitha. Teen rules ek saal mein nahi badle: SMS nahi, bank linking nahi, open source.\n\nSach batau? Banana aasaan tha. Logon tak pahunchna alag kaam hai — hum abhi shuruaat mein hain. Jinhone try kiya aur bataya kya galat tha, shukriya. Aapne ise behtar banaya. 🙏\n\n👉 Free demo try karo — link in bio, signup nahi.\n💬 Aap kya bana rahe ho? Comment mein batao.\n💾 Save karo agar aap bhi roz thoda-thoda kuch bana rahe ho.",
+        "caption_hook": "Mujhe aisa app nahi mila, toh maine khud bana liya. 🧵",
+        "caption": "Mujhe aisa app nahi mila, toh maine khud bana liya. 🧵\n\nSalary 1 tareekh ko aati hai, 20 tak hisaab gayab. Ye panic nahi — ek khamosh sa dar hai: apne hi teen hafte explain nahi kar paana. Spreadsheet 11 din chali. Jo apps try kiye, unhe mere SMS aur bank login chahiye the. Powerful the toh nosy, private the toh fancy notepad. Dono ek saath nahi mila.\n\n27 Dec 2025: git init. Pehla version bhadda tha — par pehli baar meri spending ne mujhe wapas dekha.\n\nPhir ek saal:\n📈 1,693 commits\n📅 52 mein se 52 hafte\n🔥 282 din (80%), 29 din ka lagatar streak\n⏸ Sabse lamba break: sirf 3 din\n(Ye asli numbers hain — GitHub ki public history se.)\n\nEk hafte sab kuch toot sakta tha (backup ka naam: pre_ledger_cutover 😅). Phir bhi agle din wapas baitha. Teen rules ek saal mein nahi badle: SMS nahi, bank linking nahi, open source.\n\nSach batau? Banana aasaan tha. Logon tak pahunchna alag kaam hai — hum abhi shuruaat mein hain. Jinhone try kiya aur bataya kya galat tha, shukriya. Aapne ise behtar banaya. 🙏\n\n👉 Free demo try karo — link in bio, signup nahi.\n💬 Aap kya bana rahe ho? Comment mein batao.\n💾 Save karo agar aap bhi roz thoda-thoda kuch bana rahe ho.",
         "cta": "Free demo try karo — link in bio",
         "hashtags_core": ["#BuildInPublic", "#IndianStartups", "#FintechIndia", "#FounderStory", "#TrackMyRupee"],
         "hashtags_extended": ["#PersonalFinanceIndia", "#OpenSource"],
