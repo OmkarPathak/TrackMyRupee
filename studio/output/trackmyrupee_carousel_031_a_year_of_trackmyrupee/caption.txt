@@ -1,16 +1,23 @@
 Maine ye app isliye banaya kyunki mujhe mila hi nahi. 🧵
 
-Salary 1 tareekh ko aati hai, 20 tak hisaab gayab. Spreadsheet sirf 11 din chali. Jo apps try kiye, unhe mere SMS aur bank login chahiye the. Ek taraf powerful par nosy tools, doosri taraf private par fancy notepad. Dono ek saath nahi mila.
+Salary 1 tareekh ko aati hai, 20 tak hisaab gayab. Ye panic nahi — ek khamosh sa dar hai: apne hi teen hafte explain nahi kar paana. Spreadsheet 11 din chali. Jo apps try kiye, unhe mere SMS aur bank login chahiye the. Powerful the toh nosy, private the toh fancy notepad. Dono ek saath nahi mila.
 
-Toh ek saal pehle maine editor khola. Pehla version bhadda tha — par mera tha. Teen rules aaj bhi wahi hain: SMS nahi, bank linking nahi, aur open source.
+27 Dec 2025: git init. Pehla version bhadda tha — par pehli baar meri spending ne mujhe wapas dekha.
 
-Swipe karke dekho ek saal ka safar (saare screenshots asli hain). 👉
+Phir ek saal:
+📈 1,693 commits
+📅 52 mein se 52 hafte
+🔥 282 din (80%), 29 din ka lagatar streak
+⏸ Sabse lamba break: sirf 3 din
+(Ye asli numbers hain — GitHub ki public history se.)
 
-👉 Free demo try karo — link in bio, signup ki zaroorat nahi.
+Ek hafte sab kuch toot sakta tha (backup ka naam: pre_ledger_cutover 😅). Phir bhi agle din wapas baitha. Teen rules ek saal mein nahi badle: SMS nahi, bank linking nahi, open source.
+
+Sach batau? Banana aasaan tha. Logon tak pahunchna alag kaam hai — hum abhi shuruaat mein hain. Jinhone try kiya aur bataya kya galat tha, shukriya. Aapne ise behtar banaya. 🙏
+
+👉 Free demo try karo — link in bio, signup nahi.
 💬 Aap kya bana rahe ho? Comment mein batao.
-💾 Save karo agar aap bhi apna kuch bana rahe ho.
-
-Abhi shuruaat hai — aapka feedback sabse zyada kaam aata hai.
+💾 Save karo agar aap bhi roz thoda-thoda kuch bana rahe ho.
 
 #BuildInPublic #IndianStartups #FintechIndia #FounderStory #TrackMyRupee
 

@@ -105,7 +105,7 @@ def slide_list(s):
 def slide_statement(s):
     c = canvas()
     y = head(c, s["h2"], s.get("y", 413))
-    accent(c, s["accent"], s.get("accent_y", y + 154), s.get("accent_col", GREEN))
+    accent(c, s["accent"], s.get("accent_y", y + 154), s.get("accent_col", GREEN), s.get("accent_size", 76))
     if s.get("body"):
         body(c, s["body"], s.get("body_y", y + 154 + len(s["accent"]) * 87 + 60))
     handle(c)
@@ -260,26 +260,26 @@ def slide_heatmap(s):
     mon0 = dt.date(2025, 12, 22); step = 32.3; cell = 30
     labels = {}
     for wk in range(52):
-        row = wk // 26; y0 = 440 + row * 300
+        row = wk // 26; y0 = 420 + row * 276
         for dow in range(7):
             d = mon0 + dt.timedelta(weeks=wk, days=dow)
             if d < st["start"] or d > st["end"]:
                 continue
             c.rrect(LM + (wk % 26) * step, y0 + dow * step, cell, cell, 7, fill=rgb(HEAT[_heat_level(st["cnt"](d))]))
-            if d.day == 1 or (d == st["start"]):
+            if d.day == 1:
                 labels[(row, wk % 26)] = d.strftime("%b")
     for (row, col), m in labels.items():
-        c.text(LM + col * step, 440 + row * 300 + 7 * step + 28, m, "pj", 22, rgb(GREY2))
+        c.text(LM + col * step, 420 + row * 276 + 7 * step + 26, m, "pj", 22, rgb(GREY2))
     # legend
-    ly = 1052; c.text(LM, ly + 6, "kam", "pj", 22, rgb(GREY2))
+    ly = 980; c.text(LM, ly + 6, "kam", "pj", 22, rgb(GREY2))
     for i, col in enumerate(HEAT):
         c.rrect(LM + 62 + i * 36, ly - 18, 28, 28, 7, fill=rgb(col))
     c.text(LM + 62 + 5 * 36 + 6, ly + 6, "zyada commits", "pj", 22, rgb(GREY2))
-    stats = [(f"{st['weeks_active']}/{st['weeks']}", "hafte, har hafte commit", GREEN), (f"{st['active']}", f"din ({st['pct']}%) commit", GREEN),
-             (f"{st['streak']}", "din ka lagatar streak", CORAL), (f"{st['gap']}", "din: sabse lamba break", CORAL)]
+    stats = [(f"{st['weeks_active']}/{st['weeks']}", "hafte active", GREEN), (f"{st['active']}", f"din commit ({st['pct']}%)", GREEN),
+             (f"{st['streak']}", "din ka streak", CORAL), (f"{st['gap']}", "din: sabse lamba break", CORAL)]
     for i, (big, lab, col) in enumerate(stats):
-        x = LM + (i % 2) * 430; y = 1118 + (i // 2) * 86
-        c.text(x, y, big, "pjxb", 52, rgb(col), "l", -1.5); c.text(x + c.text_width(big, "pjxb", 52, -1.5) + 12, y, lab, "pj", 26, rgb(GREY))
+        x = LM + (i % 2) * 400; y = 1074 + (i // 2) * 80
+        c.text(x, y, big, "pjxb", 54, rgb(col), "l", -1.5); c.text(x + c.text_width(big, "pjxb", 54, -1.5) + 14, y - 4, lab, "pj", 24, rgb(GREY))
     handle(c)
     return c.done()
 
