@@ -10,7 +10,7 @@ from django.utils.translation import gettext_lazy as _
 
 # url name -> (docs path, title). A name not listed falls back to the first matching prefix in PREFIXES.
 EXACT = {
-    'home': ('15-dashboard/', _('Dashboard')),
+    'home': ('15-dashboard/', _('Home')),
     'dashboard-networth': ('02-accounts/', _('Accounts & Net Worth')),
     'budget': ('07-budgets/', _('Budgets')),
     'upload': ('03-transactions-expenses/importing/', _('Importing a statement')),

@@ -115,7 +115,7 @@
                                 <canvas id="portfolioBreakdownChart"></canvas>
                                 <div class="position-absolute top-50 start-50 translate-middle text-center pointer-events-none" style="margin-top: -2px;">
                                     <div class="fw-bold h4 mb-0 text-body">{{ portfolio_totals.paid_pct|translate_digits }}%</div>
-                                    <div class="text-muted" style="font-size: 0.68rem; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase;">{% trans "Paid Off" %}</div>
+                                    <div class="text-muted" style="font-size: 0.75rem; font-weight: 700; ">{% trans "Paid Off" %}</div>
                                 </div>
                             </div>
                         </div>
@@ -135,7 +135,7 @@
                                     <div class="progress mt-2" style="height: 5px;">
                                         <div class="progress-bar bg-success rounded-pill" style="width: {{ portfolio_totals.paid_pct }}%;"></div>
                                     </div>
-                                    <div class="text-muted small text-end mt-1" style="font-size: 0.7rem;">{{ portfolio_totals.paid_pct|translate_digits }}% {% trans "of principal" %}</div>
+                                    <div class="text-muted small text-end mt-1" style="font-size: 0.75rem;">{{ portfolio_totals.paid_pct|translate_digits }}% {% trans "of principal" %}</div>
                                 </div>
 
                                 <!-- Interest Paid -->
@@ -161,7 +161,7 @@
                                     <div class="progress mt-2" style="height: 5px;">
                                         <div class="progress-bar bg-danger rounded-pill" style="width: {{ portfolio_totals.remaining_pct }}%;"></div>
                                     </div>
-                                    <div class="text-muted small text-end mt-1" style="font-size: 0.7rem;">{{ portfolio_totals.remaining_pct|translate_digits }}% {% trans "remaining" %}</div>
+                                    <div class="text-muted small text-end mt-1" style="font-size: 0.75rem;">{{ portfolio_totals.remaining_pct|translate_digits }}% {% trans "remaining" %}</div>
                                 </div>
                             </div>
                         </div>
@@ -215,19 +215,19 @@
                     <!-- Progress Stats Layout -->
                     <div class="d-flex justify-content-between align-items-end mb-2">
                         <div>
-                            <span class="text-secondary small d-block mb-1" style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px;">{% trans "Paid Off" %}</span>
+                            <span class="text-secondary small d-block mb-1" style="font-size: 0.75rem; ">{% trans "Paid Off" %}</span>
                             <div class="h4 fw-bold mb-0 text-success">{{ summary.progress|floatformat:1|translate_digits }}%</div>
                         </div>
                         <div class="text-end">
-                            <span class="text-secondary small d-block mb-1" style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px;">{% trans "Remaining" %}</span>
+                            <span class="text-secondary small d-block mb-1" style="font-size: 0.75rem; ">{% trans "Remaining" %}</span>
                             <span class="fw-bold">{{ summary.loan.currency }}{{ summary.remaining_principal|compact_amount:summary.loan.currency|translate_digits }}</span> 
-                            <span class="text-muted small">/ {{ summary.loan.initial_principal|compact_amount:summary.loan.currency|translate_digits }}</span>
+                            <span class="text-muted small">/ {{ summary.loan.currency }}{{ summary.loan.initial_principal|compact_amount:summary.loan.currency|translate_digits }}</span>
                         </div>
                     </div>
 
                     <!-- Slim Progress Bar -->
                     <div class="progress mb-4 bg-body-secondary" style="height: 8px; border-radius: 8px;">
-                        <div class="progress-bar progress-bar-striped {% if summary.loan.is_active %}bg-primary{% else %}bg-success{% endif %}" role="progressbar" 
+                        <div class="progress-bar {% if summary.loan.is_active %}bg-primary{% else %}bg-success{% endif %}" role="progressbar" 
                              aria-label="{{ summary.loan.name }}"
                              style="width: {{ summary.progress }}%; border-radius: 8px;" aria-valuenow="{{ summary.progress|stringformat:'f' }}" aria-valuemin="0" aria-valuemax="100">
                         </div>
@@ -240,17 +240,19 @@
                         <a href="{% url 'loan-detail' summary.loan.uuid %}" class="btn btn-primary btn-sm px-3 fw-bold rounded-3 shadow-sm" onclick="window.showLoader()">
                             <i class="bi bi-eye me-1"></i>{% trans "View Details" %}
                         </a>
-                        <div class="d-flex gap-2">
-                            <a href="{% url 'loan-edit' summary.loan.uuid %}" class="btn btn-outline-secondary btn-sm rounded-3 icon-btn" title="{% trans 'Edit' %}">
-                                <i class="bi bi-pencil"></i>
-                            </a>
-                            <button type="button" class="btn btn-outline-danger btn-sm rounded-3 icon-btn" 
-                                     data-bs-toggle="modal" data-bs-target="#deleteModal"
-                                     data-url="{% url 'loan-delete' summary.loan.uuid %}"
-                                     data-message="{% blocktrans with name=summary.loan.name %}Are you sure you want to delete the loan '{{ name }}'? This will remove all associated records.{% endblocktrans %}"
-                                     title="{% trans 'Delete' %}">
-                                <i class="bi bi-trash"></i>
+                        <div class="dropdown">
+                            <button class="btn btn-sm rounded-3 icon-btn tmr-more-btn no-caret" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{% trans 'More actions' %}" data-bs-popper-config='{"strategy":"fixed"}' data-bs-boundary="viewport">
+                                <i class="bi bi-three-dots" aria-hidden="true"></i>
                             </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                                <li><a class="dropdown-item py-2" href="{% url 'loan-edit' summary.loan.uuid %}"><i class="bi bi-pencil me-2" aria-hidden="true"></i>{% trans "Edit" %}</a></li>
+                                <li><button type="button" class="dropdown-item py-2 text-danger border-0 bg-transparent w-100 text-start"
+                                            data-bs-toggle="modal" data-bs-target="#deleteModal"
+                                            data-url="{% url 'loan-delete' summary.loan.uuid %}"
+                                            data-message="{% blocktrans with name=summary.loan.name %}Are you sure you want to delete the loan '{{ name }}'? This will remove all associated records.{% endblocktrans %}">
+                                    <i class="bi bi-trash me-2" aria-hidden="true"></i>{% trans "Delete loan" %}
+                                </button></li>
+                            </ul>
                         </div>
                     </div>
 
@@ -286,13 +288,6 @@ if (typeof renderLoanListCharts === 'function') {
 </script>
 
 <style>
-.hover-elevate {
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-.hover-elevate:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 .5rem 1rem rgba(0,0,0,.1)!important;
-}
 .icon-btn {
     width: 32px;
     height: 32px;

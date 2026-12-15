@@ -1,4 +1,6 @@
 {% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% if form.instance.pk %}{% trans "Edit income" %}{% else %}{% trans "Add income" %}{% endif %} · TrackMyRupee{% endblock %}
 {% load i18n static %}
 
 {% block content %}
@@ -124,12 +126,12 @@
                         <div class="col-12">
                             <div class="form-check form-switch mb-2">
                                 {{ form.add_to_recurring }}
-                                <label class="form-check-label fw-bold small text-muted text-uppercase" for="{{ form.add_to_recurring.id_for_label }}">
+                                <label class="form-check-label fw-bold small text-muted" for="{{ form.add_to_recurring.id_for_label }}">
                                     {{ form.add_to_recurring.label }}
                                 </label>
                             </div>
                             <div id="frequency-container" style="display: none;">
-                                <label for="{{ form.frequency.id_for_label }}" class="form-label small text-muted fw-bold text-uppercase">{{ form.frequency.label }}</label>
+                                <label for="{{ form.frequency.id_for_label }}" class="form-label small text-muted fw-bold">{{ form.frequency.label }}</label>
                                 {{ form.frequency }}
                                 <div class="form-text small">
                                     {% trans "This will create a subscription that automatically adds this income based on the frequency." %}

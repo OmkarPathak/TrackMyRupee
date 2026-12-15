@@ -310,12 +310,26 @@ def format_indian_number(amount):
     except (ValueError, TypeError):
         return amount
 
+# Hindi and Marathi pages keep the digits 0-9 (one style on every screen, the same as the keyboard and the amount fields);
+# only the lakh and crore words are localised (amount_unit). Set True to bring Devanagari digits back.
+DEVANAGARI_DIGITS = False
+
+
+def amount_unit(code):
+    """The suffix of a compact amount: 'L' and 'Cr' in English, the local word (with a space before it) in Hindi and Marathi."""
+    from django.utils.translation import pgettext
+    context = {'L': 'amount suffix: lakh', 'Cr': 'amount suffix: crore', 'k': 'amount suffix: thousand',
+               'M': 'amount suffix: million', 'B': 'amount suffix: billion'}[code]
+    unit = pgettext(context, code)
+    return code if unit == code else ' ' + unit
+
+
 def translate_digits(value):
     if value is None:
         return ""
-    
+
     lang = get_language()
-    if lang not in ['mr', 'hi']:
+    if lang not in ['mr', 'hi'] or not DEVANAGARI_DIGITS:
         return value
     
     value_str = str(value)

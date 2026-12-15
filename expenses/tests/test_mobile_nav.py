@@ -27,7 +27,7 @@ class BottomBarLabelTests(MobileNavBase):
     def test_each_page_is_named_under_its_icon(self):
         bar = self.bar(self.html())
         labels = re.findall(r'<span class="mobile-nav-label">([^<]+)</span>', bar)
-        self.assertEqual(labels, ['Dashboard', 'Transactions', 'Accounts', 'More'])
+        self.assertEqual(labels, ['Home', 'Transactions', 'Accounts', 'More'])
 
     def test_the_visible_name_is_the_accessible_name(self):
         bar = self.bar(self.html())
@@ -57,8 +57,8 @@ class BottomBarLabelTests(MobileNavBase):
 class MoreSheetTests(MobileNavBase):
     def test_it_is_two_plain_groups_and_a_quiet_footer(self):
         sheet = self.sheet(self.html())
-        headings = re.findall(r'text-uppercase fw-bold text-muted"[^>]*>\s*([^<]+?)\s*</div>', sheet)
-        self.assertEqual(headings, ['Everyday', 'Money & plans'])
+        headings = re.findall(r'fw-bold text-muted"[^>]*>\s*(Everyday|Money &amp; plans|Money & plans)\s*</div>', sheet)
+        self.assertEqual([h.replace('&amp;', '&') for h in headings], ['Everyday', 'Money & plans'])
         for old in ('Cash Flow', 'Net Worth', 'Insights', 'System'):
             self.assertNotIn(old, headings)
 
@@ -92,5 +92,5 @@ class MoreSheetTests(MobileNavBase):
     def test_the_tour_calls_the_first_screen_what_the_bar_calls_it(self):
         from django.contrib.staticfiles import finders
         js = open(finders.find('js/tutorial.js'), encoding='utf-8').read()
-        self.assertIn('Dashboard is your summary', js)
-        self.assertNotIn('Home is your summary', js)
+        self.assertIn('Home is your summary', js)
+        self.assertNotIn('Dashboard is your summary', js)

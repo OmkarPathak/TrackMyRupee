@@ -37,7 +37,7 @@
         <div class="d-flex justify-content-between align-items-end gap-3 flex-wrap">
             <div>
                 <h2 id="fam-nw-h" class="fam-note" style="font-weight:600;margin:0">{% trans "Family net worth" %}</h2>
-                <div class="fam-stat{% if data.net_worth < 0 %} is-neg{% endif %}">{{ data.net_worth|money_exact:data.currency }}</div>
+                <div class="fam-stat{% if data.net_worth < 0 %} is-neg{% endif %}">{{ data.net_worth|money_whole:data.currency }}</div>
                 <p class="fam-note">{% blocktrans trimmed with members=data.members|length|translate_digits count n=data.counted_items %}{{ n }} shared item from {{ members }} members{% plural %}{{ n }} shared items from {{ members }} members{% endblocktrans %}</p>
             </div>
             {% if graph %}
@@ -48,12 +48,12 @@
             {% endif %}
         </div>
         <div class="fam-tiles">
-            <div class="fam-tile"><div class="fam-row-sub">{% trans "What you own" %}</div><span class="fam-amt">{{ data.owns|money_exact:data.currency }}</span></div>
-            <div class="fam-tile"><div class="fam-row-sub">{% trans "What you owe" %}</div><span class="fam-amt is-neg">{{ data.owes|money_exact:data.currency }}</span></div>
+            <div class="fam-tile"><div class="fam-row-sub">{% trans "What you own" %}</div><span class="fam-amt">{{ data.owns|money_whole:data.currency }}</span></div>
+            <div class="fam-tile"><div class="fam-row-sub">{% trans "What you owe" %}</div><span class="fam-amt is-neg">{{ data.owes|money_whole:data.currency }}</span></div>
         </div>
         {% if graph %}
         <svg class="fam-chart" viewBox="0 0 {{ graph.width }} {{ graph.height }}" role="img"
-             aria-label="{% blocktrans trimmed with first=graph.first|money_exact:data.currency last=graph.last|money_exact:data.currency %}Family net worth by month-end since sharing started, from {{ first }} to {{ last }} now{% endblocktrans %}">
+             aria-label="{% blocktrans trimmed with first=graph.first|money_whole:data.currency last=graph.last|money_whole:data.currency %}Family net worth by month-end since sharing started, from {{ first }} to {{ last }} now{% endblocktrans %}">
             <path class="area" d="{{ graph.area }}"/>
             <path class="line" d="{{ graph.line }}"/>
             {% for d in graph.dots %}<circle class="dot" cx="{{ d.x }}" cy="{{ d.y }}" r="4.5"/>{% endfor %}
@@ -75,7 +75,7 @@
                 {% for key, label, amount, pct in data.allocation %}<span class="fam-c{{ forloop.counter0 }}" style="width: {{ pct }}%"></span>{% endfor %}
             </div>
             {% for key, label, amount, pct in data.allocation %}
-            <div class="fam-legend"><span><span class="fam-dotk fam-c{{ forloop.counter0 }}"></span>{{ label }} <span class="fam-row-sub">{{ pct|translate_digits }}%</span></span><span class="fam-amt">{{ amount|money_exact:data.currency }}</span></div>
+            <div class="fam-legend"><span><span class="fam-dotk fam-c{{ forloop.counter0 }}"></span>{{ label }} <span class="fam-row-sub">{{ pct|translate_digits }}%</span></span><span class="fam-amt">{{ amount|money_whole:data.currency }}</span></div>
             {% endfor %}
             {% else %}
             <p class="fam-note">{% trans "Nothing with an amount is shared yet." %}</p>
@@ -93,11 +93,11 @@
                         <div class="fam-row-sub">
                             {% if not m.counted %}{% trans "Amounts in another currency, not counted" %}
                             {% elif m.owns == 0 and m.owes == 0 %}{% trans "Nothing with an amount shared" %}
-                            {% elif m.owes == 0 %}{% blocktrans trimmed with owns=m.owns|money_exact:data.currency %}Owns {{ owns }} · owes nothing{% endblocktrans %}
-                            {% else %}{% blocktrans trimmed with owns=m.owns|money_exact:data.currency owes=m.owes|money_exact:data.currency %}Owns {{ owns }} · owes {{ owes }}{% endblocktrans %}{% endif %}
+                            {% elif m.owes == 0 %}{% blocktrans trimmed with owns=m.owns|money_whole:data.currency %}Owns {{ owns }} · owes nothing{% endblocktrans %}
+                            {% else %}{% blocktrans trimmed with owns=m.owns|money_whole:data.currency owes=m.owes|money_whole:data.currency %}Owns {{ owns }} · owes {{ owes }}{% endblocktrans %}{% endif %}
                         </div>
                     </div>
-                    <div class="fam-row-end">{% if m.counted %}<span class="fam-amt{% if m.net < 0 %} is-neg{% endif %}">{{ m.net|money_exact:data.currency }}</span>{% endif %}</div>
+                    <div class="fam-row-end">{% if m.counted %}<span class="fam-amt{% if m.net < 0 %} is-neg{% endif %}">{{ m.net|money_whole:data.currency }}</span>{% endif %}</div>
                 </div>
                 {% endfor %}
             </div>

@@ -596,6 +596,13 @@ class LoanDetailView(LoginRequiredMixin, LoanFeatureGateMixin, View):
             'trend_chart_data': trend_chart_data,
             'trend_summary_text': trend_summary_text,
         }
+        # A loan with nothing left to repay and no EMI left on the schedule: no more top-up, prepay or repayment buttons,
+        # and the page says when it was cleared instead.
+        is_paid_off = not schedule and remaining_principal_total <= 0 and (has_prior_history or loan.initial_principal > 0)
+        if is_paid_off:
+            last_dates = [r.date for r in repayments[:1]] + [e.date for e in linked_capital_events]
+            context['paid_off_on'] = max(last_dates) if last_dates else None
+        context['is_paid_off'] = is_paid_off
         return render(request, self.template_name, context)
 
 

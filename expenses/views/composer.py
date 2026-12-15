@@ -17,6 +17,7 @@ from ..composer import (
     ComposerError,
     account_info,
     build_payload,
+    closest_category,
     display_amount,
     fetch_hints,
     usual_cache_key,
@@ -102,7 +103,14 @@ def parse_expense_view(request):
 
     # Only offer a category the user actually has; anything else is a guess the user must confirm.
     canonical = {c.lower(): c for c in categories}
-    matched = canonical.get((result.get('category') or '').lower())
+    suggested = result.get('category')
+    matched = canonical.get((suggested or '').lower())
+    if not matched:
+        # A new person has only a few starter categories: offer the closest of them ("Dining Out" is their "Food").
+        matched = closest_category(suggested, categories)
+    if not matched and body.get('closest_category'):
+        # Onboarding only: the parser's own name, which the first expense then creates.
+        matched = suggested or None
     if matched:
         result['category'] = matched
     else:

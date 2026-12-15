@@ -13,7 +13,7 @@
                 </div>
             </div>
             <div class="col-6 col-md-3 col-lg-2">
-                <h3 style="font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 20px;">{% trans "Product" %}</h3>
+                <h3 style="font-size: 14px; font-weight: 800; margin-bottom: 20px;">{% trans "Product" %}</h3>
                 <ul class="list-unstyled d-flex flex-column gap-2" style="font-size: 14px;">
                     {% if is_landing %}
                     <li><a href="#features" class="text-decoration-none text-muted">{% trans "Features" %}</a></li>
@@ -30,16 +30,16 @@
                 </ul>
             </div>
             <div class="col-6 col-md-3 col-lg-2">
-                <h3 style="font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 20px;">{% trans "Company" %}</h3>
+                <h3 style="font-size: 14px; font-weight: 800; margin-bottom: 20px;">{% trans "Company" %}</h3>
                 <ul class="list-unstyled d-flex flex-column gap-2" style="font-size: 14px;">
                     <li><a href="{% url 'about' %}" class="text-decoration-none text-muted">{% trans "About" %}</a></li>
                     <li><a href="{% url 'contact' %}" class="text-decoration-none text-muted">{% trans "Contact" %}</a></li>
-                    <li><a href="{% url 'blog_list' %}" class="text-decoration-none text-muted">{% trans "Blog" %}</a></li>
+                    {% if has_blog_posts %}<li><a href="{% url 'blog_list' %}" class="text-decoration-none text-muted">{% trans "Blog" %}</a></li>{% endif %}
                     <li><a href="https://rzp.io/rzp/AP7kBG2" class="text-decoration-none text-muted">{% trans "Support Us" %}</a></li>
                 </ul>
             </div>
             <div class="col-6 col-md-3 col-lg-2">
-                <h3 style="font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 20px;">{% trans "Alternatives" %}</h3>
+                <h3 style="font-size: 14px; font-weight: 800; margin-bottom: 20px;">{% trans "Alternatives" %}</h3>
                 <ul class="list-unstyled d-flex flex-column gap-2" style="font-size: 14px;">
                     <li><a href="{% url 'alternatives' %}" class="text-decoration-none text-muted">{% trans "Best Finance Apps in India" %}</a></li>
                     <li><a href="{% url 'axio-alternative' %}" class="text-decoration-none text-muted">{% trans "Axio Alternative" %}</a></li>
@@ -48,7 +48,7 @@
                 </ul>
             </div>
             <div class="col-6 col-md-3 col-lg-3">
-                <h3 style="font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 20px;">{% trans "Legal" %}</h3>
+                <h3 style="font-size: 14px; font-weight: 800; margin-bottom: 20px;">{% trans "Legal" %}</h3>
                 <ul class="list-unstyled d-flex flex-column gap-2" style="font-size: 14px;">
                     <li><a href="{% url 'privacy-policy' %}" class="text-decoration-none text-muted">{% trans "Privacy" %}</a></li>
                     <li><a href="{% url 'terms-of-service' %}" class="text-decoration-none text-muted">{% trans "Terms" %}</a></li>

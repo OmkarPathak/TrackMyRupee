@@ -9,7 +9,7 @@ from e2e.base import E2ETestCase, make_account, make_user
 
 # (url name, text that must be on the page)
 PAGES = [
-    ('home', 'Dashboard'),
+    ('home', 'Home'),
     ('expense-list', 'Expenses'),
     ('all-transactions', 'All Transactions'),
     ('income-list', 'Income'),

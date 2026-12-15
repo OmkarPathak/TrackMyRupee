@@ -1,4 +1,6 @@
 {% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% if form.instance.pk %}{% trans "Edit account" %}{% else %}{% trans "Add account" %}{% endif %} · TrackMyRupee{% endblock %}
 {% load i18n static %}
 
 {% block content %}
@@ -97,7 +99,6 @@
         padding: 7px 14px;
         font-size: 0.8rem;
         font-weight: 700;
-        letter-spacing: 0.3px;
         color: #6c757d;
         background: transparent;
         border: none;
@@ -152,7 +153,7 @@
         width: 100%; min-height: 46px; padding: .45rem .8rem; text-align: left; font-size: .92rem; line-height: 1.25;
         color: var(--bs-body-color); background: var(--bs-body-bg); border: 1.5px solid var(--bs-border-color); border-radius: 12px; }
     .type-option:hover, .type-option:focus-visible { color: var(--bs-body-color); border-color: #0F7657; background: rgba(15, 118, 87, .06); outline: none; }
-    .type-option-kind { font-size: .72rem; color: var(--bs-secondary-color); }
+    .type-option-kind { font-size: 0.75rem; color: var(--bs-secondary-color); }
     [data-bs-theme="dark"] .type-option:hover, [data-bs-theme="dark"] .type-option:focus-visible { border-color: #5DCAA5; background: rgba(93, 202, 165, .08); }
     [data-bs-theme="dark"] .type-card-icon { color: #5DCAA5; background: rgba(93, 202, 165, .12); }
     [data-bs-theme="dark"] .type-card:hover, [data-bs-theme="dark"] .type-card:focus-visible { border-color: #5DCAA5; background: rgba(93, 202, 165, .08); }
@@ -448,7 +449,7 @@
                             </div>
                             {% endif %}
                             <div class="col-12 col-md-6">
-                                <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.name.id_for_label }}">{% trans "Account Name" %}</label>
+                                <label class="form-label text-muted small fw-bold" for="{{ form.name.id_for_label }}">{% trans "Account Name" %}</label>
                                 {{ form.name }}
                                 <div class="form-text">{% trans "Give this account a clear name (e.g. HDFC Savings, Emergency Fund)." %}</div>
                                 {% if form.name.errors %}
@@ -457,7 +458,7 @@
                             </div>
 
                             <div class="col-12 col-md-6">
-                                <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.account_type.id_for_label }}">{% trans "Account Type" %}</label>
+                                <label class="form-label text-muted small fw-bold" for="{{ form.account_type.id_for_label }}">{% trans "Account Type" %}</label>
                                 {{ form.account_type }}
                                 <div class="form-text">{% trans "Category of bank or asset account." %}</div>
                                 {% if form.account_type.errors %}
@@ -466,7 +467,7 @@
                             </div>
 
                             <div class="col-12 col-sm-6">
-                                <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.currency.id_for_label }}">{% trans "Currency" %}</label>
+                                <label class="form-label text-muted small fw-bold" for="{{ form.currency.id_for_label }}">{% trans "Currency" %}</label>
                                 {{ form.currency }}
                                 <div class="form-text">{% trans "Base currency of this account." %}</div>
                                 {% if form.currency.errors %}
@@ -475,12 +476,12 @@
                             </div>
 
                             <div class="col-12 col-md-6">
-                                <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.balance.id_for_label }}">{% trans "Initial Balance" %}</label>
+                                <label class="form-label fw-bold" for="{{ form.balance.id_for_label }}">{% if form.instance.pk %}{% trans "Balance" %}{% else %}{% trans "Initial balance" %}{% endif %}</label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-transparent border-end-0"><i class="bi bi-wallet2"></i></span>
                                     {{ form.balance }}
                                 </div>
-                                <div class="form-text">{% trans "Current amount of money in this account." %}</div>
+                                <div class="form-text">{% if form.instance.pk %}{% trans "What is in this account right now. Changing it records an adjustment." %}{% else %}{% trans "What is in this account today. You can change it later." %}{% endif %}</div>
                                 {% if form.balance.errors %}
                                     <div class="text-danger small mt-1">{{ form.balance.errors|first }}</div>
                                 {% endif %}
@@ -518,7 +519,7 @@
                             <div class="row g-3">
                                 {# A recurring deposit has no single starting amount: its installments are what it is made of #}
                                 <div class="col-12 col-sm-6" x-show="accountType !== 'RD'" x-cloak>
-                                    <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.deposit_principal.id_for_label }}">{% trans "Deposit Principal" %}</label>
+                                    <label class="form-label text-muted small fw-bold" for="{{ form.deposit_principal.id_for_label }}">{% trans "Deposit Principal" %}</label>
                                     {{ form.deposit_principal }}
                                     <div class="form-text">{% trans "Original amount invested." %}</div>
                                     {% if form.deposit_principal.errors %}
@@ -526,7 +527,7 @@
                                     {% endif %}
                                 </div>
                                 <div class="col-12 col-sm-6">
-                                    <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.deposit_rate.id_for_label }}">{% trans "Annual Interest Rate (%)" %}</label>
+                                    <label class="form-label text-muted small fw-bold" for="{{ form.deposit_rate.id_for_label }}">{% trans "Annual Interest Rate (%)" %}</label>
                                     {{ form.deposit_rate }}
                                     <div class="form-text">{% trans "e.g. 7.25 for 7.25% p.a." %}</div>
                                     {% if form.deposit_rate.errors %}
@@ -534,7 +535,7 @@
                                     {% endif %}
                                 </div>
                                 <div class="col-12 col-sm-6">
-                                    <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.deposit_start_date.id_for_label }}">{% trans "Deposit Start Date" %}</label>
+                                    <label class="form-label text-muted small fw-bold" for="{{ form.deposit_start_date.id_for_label }}">{% trans "Deposit Start Date" %}</label>
                                     {{ form.deposit_start_date }}
                                     <div class="form-text">{% trans "Date deposit was booked." %}</div>
                                     {% if form.deposit_start_date.errors %}
@@ -542,7 +543,7 @@
                                     {% endif %}
                                 </div>
                                 <div class="col-12 col-sm-6">
-                                    <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.deposit_maturity_date.id_for_label }}">{% trans "Deposit Maturity Date" %}</label>
+                                    <label class="form-label text-muted small fw-bold" for="{{ form.deposit_maturity_date.id_for_label }}">{% trans "Deposit Maturity Date" %}</label>
                                     {{ form.deposit_maturity_date }}
                                     <div class="form-text">{% trans "Date deposit matures." %}</div>
                                     {% if form.deposit_maturity_date.errors %}
@@ -567,7 +568,7 @@
                                 </div>
                                 {% if form.instance.pk %}
                                 <div class="col-12 col-sm-6">
-                                    <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.deposit_closed_date.id_for_label }}">{% trans "Deposit Closed Date" %}</label>
+                                    <label class="form-label text-muted small fw-bold" for="{{ form.deposit_closed_date.id_for_label }}">{% trans "Deposit Closed Date" %}</label>
                                     {{ form.deposit_closed_date }}
                                     <div class="form-text">{% trans "Optional date if closed early." %}</div>
                                     {% if form.deposit_closed_date.errors %}
@@ -576,7 +577,7 @@
                                 </div>
                                 {% endif %}
                                 <div class="col-12 col-sm-6">
-                                    <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.deposit_compounding.id_for_label }}">{% trans "Compounding Frequency" %}</label>
+                                    <label class="form-label text-muted small fw-bold" for="{{ form.deposit_compounding.id_for_label }}">{% trans "Compounding Frequency" %}</label>
                                     {{ form.deposit_compounding }}
                                     <div class="form-text">{% trans "Interest compounding schedule." %}</div>
                                     {% if form.deposit_compounding.errors %}
@@ -585,7 +586,7 @@
                                 </div>
 
                                 <div class="col-12 col-sm-6" x-show="fieldsMap[accountType] && fieldsMap[accountType].includes('deposit_payout')" x-cloak>
-                                    <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.deposit_payout.id_for_label }}">{% trans "Interest paid" %}</label>
+                                    <label class="form-label text-muted small fw-bold" for="{{ form.deposit_payout.id_for_label }}">{% trans "Interest paid" %}</label>
                                     {{ form.deposit_payout }}
                                     <div class="form-text">{% trans "If the bank pays the interest out to you, the deposit stays at its principal. Record each payout as income in the account that receives it." %}</div>
                                     {% if form.deposit_payout.errors %}
@@ -598,7 +599,7 @@
                                     <div class="card maturity-estimate-card p-3 shadow-sm">
                                         <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
                                             <div>
-                                                <span class="label-text small d-block text-uppercase fw-bold opacity-90" style="letter-spacing: 0.5px; font-size: 0.75rem;">
+                                                <span class="label-text small d-block fw-bold opacity-90" style="font-size: 0.75rem;">
                                                     <i class="bi bi-graph-up-arrow me-1"></i>{% trans "Estimated Maturity Value" %}
                                                 </span>
                                                 <h3 class="fw-bold amount-value mb-0 mt-1">
@@ -625,7 +626,7 @@
                                     <h6 class="fw-bold text-primary small mb-3">{% trans "Recurring Deposit (RD) Schedule" %}</h6>
                                     <div class="row g-3">
                                         <div class="col-12 col-sm-6">
-                                            <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.rd_installment_amount.id_for_label }}">{% trans "Monthly Installment Amount" %}</label>
+                                            <label class="form-label text-muted small fw-bold" for="{{ form.rd_installment_amount.id_for_label }}">{% trans "Monthly Installment Amount" %}</label>
                                             {{ form.rd_installment_amount }}
                                             <div class="form-text">{% trans "Recurring monthly contribution." %}</div>
                                             {% if form.rd_installment_amount.errors %}
@@ -633,7 +634,7 @@
                                             {% endif %}
                                         </div>
                                         <div class="col-12 col-sm-6">
-                                            <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.rd_installment_day.id_for_label }}">{% trans "Installment Day (1-28)" %}</label>
+                                            <label class="form-label text-muted small fw-bold" for="{{ form.rd_installment_day.id_for_label }}">{% trans "Installment Day (1-28)" %}</label>
                                             {{ form.rd_installment_day }}
                                             <div class="form-text">{% trans "Day of month installment is paid." %}</div>
                                             {% if form.rd_installment_day.errors %}
@@ -686,7 +687,7 @@
                             </div>
                             <div class="row g-3">
                                 <div class="col-12 col-md-6">
-                                    <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.credit_limit.id_for_label }}">{% trans "Credit Limit" %}</label>
+                                    <label class="form-label text-muted small fw-bold" for="{{ form.credit_limit.id_for_label }}">{% trans "Credit Limit" %}</label>
                                     {{ form.credit_limit }}
                                     <div class="form-text">{% trans "Total credit line limit (optional)." %}</div>
                                     {% if form.credit_limit.errors %}
@@ -694,7 +695,7 @@
                                     {% endif %}
                                 </div>
                                 <div class="col-12 col-md-6">
-                                    <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.credit_card_billing_day.id_for_label }}">{% trans "Billing Day of Month (1-31)" %}</label>
+                                    <label class="form-label text-muted small fw-bold" for="{{ form.credit_card_billing_day.id_for_label }}">{% trans "Billing Day of Month (1-31)" %}</label>
                                     {{ form.credit_card_billing_day }}
                                     <div class="form-text">{% trans "Day of month bill is generated (optional)." %}</div>
                                     {% if form.credit_card_billing_day.errors %}
@@ -702,7 +703,7 @@
                                     {% endif %}
                                 </div>
                                 <div class="col-12 col-md-6">
-                                    <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.credit_card_due_day.id_for_label }}">{% trans "Payment Due Day of Month (1-31)" %}</label>
+                                    <label class="form-label text-muted small fw-bold" for="{{ form.credit_card_due_day.id_for_label }}">{% trans "Payment Due Day of Month (1-31)" %}</label>
                                     {{ form.credit_card_due_day }}
                                     <div class="form-text">{% trans "Day of month the bill must be paid by (optional)." %}</div>
                                     {% if form.credit_card_due_day.errors %}
@@ -722,7 +723,7 @@
                                 <span>{% trans "Link an existing loan record to track remaining liability." %}</span>
                             </div>
                             <div>
-                                <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.linked_loan.id_for_label }}">{% trans "Select Loan" %}</label>
+                                <label class="form-label text-muted small fw-bold" for="{{ form.linked_loan.id_for_label }}">{% trans "Select Loan" %}</label>
                                 {{ form.linked_loan }}
                                 <div class="form-text">{% trans "Link a loan record to track remaining liability." %}</div>
                                 {% if form.linked_loan.errors %}
@@ -746,7 +747,7 @@
 
                             <!-- Mode Selector: Create New vs Select Existing (Pill Toggle) -->
                             <div class="mb-3">
-                                <label class="form-label text-muted small text-uppercase fw-bold mb-2">{% trans "Asset / Policy Setup" %}</label>
+                                <label class="form-label text-muted small fw-bold mb-2">{% trans "Asset / Policy Setup" %}</label>
                                 <div class="chart-toggle-pill w-100">
                                     <button type="button" 
                                             class="btn-toggle" 
@@ -769,7 +770,7 @@
 
                             <!-- Select Existing Asset Dropdown -->
                             <div class="mb-3" x-show="createNewAsset === 'SELECT'" x-cloak>
-                                <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.linked_physical_asset.id_for_label }}">{% trans "Select Physical Asset" %}</label>
+                                <label class="form-label text-muted small fw-bold" for="{{ form.linked_physical_asset.id_for_label }}">{% trans "Select Physical Asset" %}</label>
                                 {{ form.linked_physical_asset }}
                                 <div class="form-text">{% trans "Link an existing physical asset record." %}</div>
                                 {% if form.linked_physical_asset.errors %}
@@ -782,7 +783,7 @@
                                 <div class="row g-3">
                                     <!-- Asset Name (Common) -->
                                     <div class="col-12" x-show="fieldsMap[accountType] && fieldsMap[accountType].includes('asset_name')" x-cloak>
-                                        <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.asset_name.id_for_label }}">{% trans "Asset / Policy Name" %}</label>
+                                        <label class="form-label text-muted small fw-bold" for="{{ form.asset_name.id_for_label }}">{% trans "Asset / Policy Name" %}</label>
                                         {{ form.asset_name }}
                                         <div class="form-text">{% trans "Descriptive name (e.g. Pune Apartment, Honda City, LIC Jeevan Anand)." %}</div>
                                         {% if form.asset_name.errors %}
@@ -792,7 +793,7 @@
 
                                     <!-- Physical Valuation Specific Fields (Real Estate, Vehicle) -->
                                     <div class="col-12 col-sm-6" x-show="fieldsMap[accountType] && fieldsMap[accountType].includes('acquisition_cost')" x-cloak>
-                                        <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.acquisition_cost.id_for_label }}">{% trans "Acquisition Cost" %}</label>
+                                        <label class="form-label text-muted small fw-bold" for="{{ form.acquisition_cost.id_for_label }}">{% trans "Acquisition Cost" %}</label>
                                         {{ form.acquisition_cost }}
                                         <div class="form-text">{% trans "Purchase price or cost." %}</div>
                                         {% if form.acquisition_cost.errors %}
@@ -801,7 +802,7 @@
                                     </div>
 
                                     <div class="col-12 col-sm-6" x-show="fieldsMap[accountType] && fieldsMap[accountType].includes('acquisition_date')" x-cloak>
-                                        <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.acquisition_date.id_for_label }}">{% trans "Acquisition Date" %}</label>
+                                        <label class="form-label text-muted small fw-bold" for="{{ form.acquisition_date.id_for_label }}">{% trans "Acquisition Date" %}</label>
                                         {{ form.acquisition_date }}
                                         <div class="form-text">{% trans "Date purchased or acquired." %}</div>
                                         {% if form.acquisition_date.errors %}
@@ -811,7 +812,7 @@
 
                                     <!-- Insurance Policy Specific Fields (Life Insurance) -->
                                     <div class="col-12" x-show="fieldsMap[accountType] && fieldsMap[accountType].includes('policy_type')" x-cloak>
-                                        <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.policy_type.id_for_label }}">{% trans "Policy Type" %}</label>
+                                        <label class="form-label text-muted small fw-bold" for="{{ form.policy_type.id_for_label }}">{% trans "Policy Type" %}</label>
                                         {{ form.policy_type }}
                                         <div class="form-text">{{ form.policy_type.help_text }}</div>
                                         {% if form.policy_type.errors %}
@@ -820,7 +821,7 @@
                                     </div>
 
                                     <div class="col-12 col-sm-6" x-show="fieldsMap[accountType] && fieldsMap[accountType].includes('policy_number')" x-cloak>
-                                        <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.policy_number.id_for_label }}">{% trans "Policy Number" %}</label>
+                                        <label class="form-label text-muted small fw-bold" for="{{ form.policy_number.id_for_label }}">{% trans "Policy Number" %}</label>
                                         {{ form.policy_number }}
                                         {% if form.policy_number.errors %}
                                             <div class="text-danger small mt-1">{{ form.policy_number.errors|first }}</div>
@@ -828,7 +829,7 @@
                                     </div>
 
                                     <div class="col-12 col-sm-6" x-show="fieldsMap[accountType] && fieldsMap[accountType].includes('policy_start_date')" x-cloak>
-                                        <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.policy_start_date.id_for_label }}">{% trans "Policy Start Date" %}</label>
+                                        <label class="form-label text-muted small fw-bold" for="{{ form.policy_start_date.id_for_label }}">{% trans "Policy Start Date" %}</label>
                                         {{ form.policy_start_date }}
                                         {% if form.policy_start_date.errors %}
                                             <div class="text-danger small mt-1">{{ form.policy_start_date.errors|first }}</div>
@@ -837,7 +838,7 @@
 
                                     <!-- Sum Assured & Premium Amount on the Same Line (col-6 each) -->
                                     <div class="col-6" x-show="fieldsMap[accountType] && fieldsMap[accountType].includes('sum_assured')" x-cloak>
-                                        <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.sum_assured.id_for_label }}">{% trans "Sum Assured" %}</label>
+                                        <label class="form-label text-muted small fw-bold" for="{{ form.sum_assured.id_for_label }}">{% trans "Sum Assured" %}</label>
                                         {{ form.sum_assured }}
                                         {% if form.sum_assured.errors %}
                                             <div class="text-danger small mt-1">{{ form.sum_assured.errors|first }}</div>
@@ -845,7 +846,7 @@
                                     </div>
 
                                     <div class="col-6" x-show="fieldsMap[accountType] && fieldsMap[accountType].includes('premium_amount')" x-cloak>
-                                        <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.premium_amount.id_for_label }}">{% trans "Premium Amount" %}</label>
+                                        <label class="form-label text-muted small fw-bold" for="{{ form.premium_amount.id_for_label }}">{% trans "Premium Amount" %}</label>
                                         {{ form.premium_amount }}
                                         {% if form.premium_amount.errors %}
                                             <div class="text-danger small mt-1">{{ form.premium_amount.errors|first }}</div>
@@ -853,7 +854,7 @@
                                     </div>
 
                                     <div class="col-12 col-sm-6" x-show="fieldsMap[accountType] && fieldsMap[accountType].includes('premium_frequency')" x-cloak>
-                                        <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.premium_frequency.id_for_label }}">{% trans "Premium Frequency" %}</label>
+                                        <label class="form-label text-muted small fw-bold" for="{{ form.premium_frequency.id_for_label }}">{% trans "Premium Frequency" %}</label>
                                         {{ form.premium_frequency }}
                                         {% if form.premium_frequency.errors %}
                                             <div class="text-danger small mt-1">{{ form.premium_frequency.errors|first }}</div>
@@ -861,7 +862,7 @@
                                     </div>
 
                                     <div class="col-12 col-sm-6" x-show="fieldsMap[accountType] && fieldsMap[accountType].includes('premium_payment_account')" x-cloak>
-                                        <label class="form-label text-muted small text-uppercase fw-bold" for="{{ form.premium_payment_account.id_for_label }}">{% trans "Premium Payment Account" %}</label>
+                                        <label class="form-label text-muted small fw-bold" for="{{ form.premium_payment_account.id_for_label }}">{% trans "Premium Payment Account" %}</label>
                                         {{ form.premium_payment_account }}
                                         <div class="form-text">{% trans "Bank/Cash account for premium payments." %}</div>
                                         {% if form.premium_payment_account.errors %}
@@ -897,10 +898,11 @@
                                 !fieldsMap[accountType].includes('asset_name')
                              )">
                             <i class="bi bi-info-circle me-1"></i>
-                            {% trans "No additional configuration required for this account type. Click Save Account to finish." %}
+                            {% trans "No extra details are needed for this account type. Tap Add to finish." %}
                         </div>
                     </div>
 
+                    {% if type_chooser %}<p class="small fw-semibold text-success mt-3 mb-0 d-none" id="nextHint">{% trans "Pick one to continue." %}</p>{% endif %}
                     <!-- WIZARD NAVIGATION FOOTER -->
                     <div class="mt-4 pt-3 border-top d-flex justify-content-between align-items-center gap-2">
                         <button type="button" id="prevBtn" class="btn btn-action-cancel text-nowrap d-none" onclick="changeStep(-1)">
@@ -1029,6 +1031,6 @@
         }
     });
 </script>
-{% if type_chooser %}<script src="{% static 'js/account_type_chooser.js' %}?v=2"></script>{% endif %}
+{% if type_chooser %}<script src="{% static 'js/account_type_chooser.js' %}?v=3"></script>{% endif %}
 {% if investment_types %}<script src="{% static 'js/investment_hint.js' %}?v=1"></script>{% endif %}
 {% endblock %}

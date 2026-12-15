@@ -1,0 +1,22 @@
+{% load i18n %}{# One quiet line on Home: the tour never opens by itself. Start and the close button both mark it as seen. #}
+{% if offer_tour %}
+<div class="tmr-tour-offer" id="tour-offer" role="note">
+    <i class="bi bi-compass" aria-hidden="true"></i>
+    <span class="tmr-tour-offer-text">{% trans "New here? Take a 1-minute tour." %} <a href="{% url 'home' %}?tour=true" class="tmr-tour-start" data-tour-offer-start>{% trans "Start tour" %}</a></span>
+    <button type="button" class="btn-close" data-tour-offer-close aria-label="{% trans 'Close' %}"></button>
+</div>
+<script>
+(function () {
+    var box = document.getElementById('tour-offer');
+    if (!box) return;
+    function seen() {
+        var m = document.cookie.match(/(?:^|; )csrftoken=([^;]*)/);
+        try { fetch("{% url 'complete-tutorial' %}", { method: 'POST', keepalive: true, headers: { 'X-CSRFToken': m ? decodeURIComponent(m[1]) : '' } }); } catch (e) {}
+    }
+    box.addEventListener('click', function (e) {
+        if (e.target.closest('[data-tour-offer-close]')) { box.remove(); seen(); }
+        else if (e.target.closest('[data-tour-offer-start]')) { seen(); }
+    });
+})();
+</script>
+{% endif %}

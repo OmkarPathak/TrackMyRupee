@@ -1,7 +1,10 @@
 {% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Expenses" %} · TrackMyRupee{% endblock %}
 {% load static i18n digit_filters expense_extras humanize %}
 
 {% block extra_head %}
+    <script src="{% static 'js/bulk_select.js' %}?v=1.1" defer></script>
     <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=2.8">
     <script src="{% static 'js/tmr_filter.js' %}?v=2.1" defer></script>
 {% endblock %}
@@ -301,7 +304,8 @@
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% trans "Close" %}"></button>
                     </div>
                     <div class="modal-body text-start py-3">
-                        <p class="small text-muted mb-3">{% trans "Select the fields you want to update for all selected records. Leave blank to keep existing values." %}</p>
+                        <p class="small text-muted mb-1">{% trans "Select the fields you want to update for all selected records. Leave blank to keep existing values." %}</p>
+                        <p class="small fw-semibold mb-3" id="bulkEditCount"></p>
 
                         <div class="mb-3">
                             <label class="form-label small fw-bold">{% trans "Category" %}</label>
@@ -314,7 +318,7 @@
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label small fw-bold text-muted">{% trans "Payment Method" %}</label>
+                            <label class="form-label small fw-bold">{% trans "Payment Method" %}</label>
                             <div class="d-none">
                                 <select name="bulk_payment_method" id="id_bulk_payment_method" class="form-select">
                                     <option value="">--- {% trans "Keep existing" %} ---</option>
@@ -344,7 +348,7 @@
                                 </div>
                                 <div class="payment-method-item" data-value="NetBanking">
                                     <div class="icon-wrapper"><i class="bi bi-bank"></i></div>
-                                    <div class="label">{% trans "NetBanking" %}</div>
+                                    <div class="label">{% trans "Net banking" %}</div>
                                 </div>
                             </div>
                         </div>

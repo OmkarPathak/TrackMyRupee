@@ -101,7 +101,7 @@ class EveryFlowTests(Base):
             try:
                 self.open(page, reverse('flow-detail', kwargs={'key': flow.key}))
                 self.walk_to_review(page, flow.key)
-                self.review_text(page, flow.key, 'WHAT WE')
+                self.review_text(page, flow.key, 'What we')
                 self.confirm(page)
                 self.wait_until(lambda key=flow.key: FinancialFlow.objects.filter(user=self.user, flow_key=key).exists(),
                                 f'{flow.key} created nothing', seconds=15)

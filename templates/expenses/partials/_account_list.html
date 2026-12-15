@@ -52,7 +52,7 @@
     .acx-nw-amount { font-size: clamp(2rem, 6.5vw, 3rem); font-weight: 800; letter-spacing: -.04em; line-height: 1.05; font-variant-numeric: tabular-nums; color: var(--bs-body-color); }
     .acx-nw-amount.is-negative { color: var(--acx-red); }
     .acx-chip { display: inline-flex; align-items: center; gap: .3rem; font-size: .78rem; font-weight: 600; color: var(--acx-muted); }
-    .acx-chip i { font-size: .65rem; }
+    .acx-chip i { font-size: 0.75rem; }
     .acx-chip.is-up { color: var(--acx-green); }
     .acx-chip.is-down { color: var(--acx-red); }
     .acx-bar { display: flex; gap: 2px; height: 10px; border-radius: 99px; overflow: hidden; }
@@ -83,7 +83,7 @@
     .acx-attn .acx-attn-main { font-weight: 400; font-size: .82rem; line-height: 1.35; display: block; overflow-wrap: anywhere; }
     .acx-attn .acx-attn-sub { font-size: .78rem; color: var(--acx-muted); display: block; margin-top: .15rem; }
     .acx-attn .acx-arrow { color: var(--acx-green); flex-shrink: 0; }
-    .acx-pill { display: inline-block; padding: .12rem .6rem; margin-bottom: .35rem; border-radius: 999px; font-size: .7rem; font-weight: 700; }
+    .acx-pill { display: inline-block; padding: .12rem .6rem; margin-bottom: .35rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
     .acx-pill.is-warning { background: rgba(212,131,26,.14); color: var(--acx-amber); }
     .acx-pill.is-info { background: rgba(22,90,158,.12); color: var(--acx-blue); }
     .acx-pill.is-muted { background: var(--acx-soft); color: var(--acx-muted); }
@@ -112,10 +112,10 @@
         .acx-attn .acx-arrow { display: inline-block; }
     }
     .acx-tiles { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); margin-bottom: 1.25rem; }
-    @media (max-width: 767.98px) { .acx-tiles { display: flex; overflow-x: auto; margin-bottom: 1rem; padding-bottom: .25rem; scroll-snap-type: x proximity; scrollbar-width: none; } .acx-tiles::-webkit-scrollbar { display: none; } .acx-tile { flex: 0 0 auto; min-width: 150px; scroll-snap-align: start; } }
+    @media (max-width: 767.98px) { .acx-tiles { display: flex; overflow-x: auto; margin: 0 -3px 1rem; padding: 3px 3px .25rem; scroll-snap-type: x proximity; scrollbar-width: none; } .acx-tiles::-webkit-scrollbar { display: none; } .acx-tile { flex: 0 0 auto; min-width: 150px; scroll-snap-align: start; } }
     .acx-tile { display: block; padding: .85rem 1rem; border-radius: 16px; background: var(--acx-soft); border: 1px solid var(--acx-line); text-decoration: none; color: var(--bs-body-color); min-width: 0; transition: border-color .15s; }
     .acx-tile:hover { border-color: var(--acx-green); color: var(--bs-body-color); }
-    .acx-tile.is-selected { border-color: var(--acx-green); background: var(--acx-surface); box-shadow: 0 0 0 .5px var(--acx-green); }
+    .acx-tile.is-selected { border-color: var(--acx-green); background: var(--acx-surface); box-shadow: inset 0 0 0 1px var(--acx-green); }
     .acx-tile-label { display: flex; align-items: center; gap: .4rem; font-size: .82rem; color: var(--acx-muted); font-weight: 500; }
     .acx-tile-amount { font-size: clamp(1.15rem, 3vw, 1.45rem); font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; margin: .2rem 0; white-space: nowrap; }
     .acx-tile-amount.is-owed { color: var(--acx-red); }
@@ -136,7 +136,7 @@
     .acx-list-head, .acx-row { display: grid; align-items: center; gap: .75rem; padding: .85rem 1.25rem; grid-template-columns: minmax(0, 1fr) auto auto; }
     @media (min-width: 768px) { .acx-list-head, .acx-row { grid-template-columns: minmax(0, 1fr) 190px 170px 32px; gap: 1rem; } }
     .acx-policy, .acx-x { font-size: .8rem; color: var(--acx-muted); overflow-wrap: anywhere; }
-    .acx-list-head { font-size: .7rem; letter-spacing: .08em; font-weight: 700; color: var(--acx-muted); text-transform: uppercase; border-bottom: 1px solid var(--acx-line); padding-top: .9rem; padding-bottom: .7rem; }
+    .acx-list-head { font-size: 0.75rem; font-weight: 700; color: var(--acx-muted); border-bottom: 1px solid var(--acx-line); padding-top: .9rem; padding-bottom: .7rem; }
     .acx-list-head .acx-h-balance { text-align: right; }
     @media (max-width: 767.98px) { .acx-list-head { display: none; } .acx-row { padding: .8rem 1rem; } }
     /* Extra columns follow the group in view (the tiles set data-view-type on the shell, in the browser too):
@@ -170,7 +170,7 @@
     .acx-updated .acx-upd-link { color: var(--acx-green); font-weight: 700; text-decoration: none; }
     .acx-balance { text-align: right; font-weight: 800; font-size: 1.02rem; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--bs-body-color); white-space: nowrap; }
     .acx-balance.is-negative { color: var(--acx-red); }
-    .acx-balance small { display: block; font-size: .72rem; font-weight: 500; letter-spacing: 0; color: var(--acx-muted); }
+    .acx-balance small { display: block; font-size: 0.75rem; font-weight: 500; letter-spacing: 0; color: var(--acx-muted); }
     .acx-menu-btn { width: 32px; height: 32px; border-radius: 10px; border: 0; background: transparent; color: var(--acx-muted); display: inline-flex; align-items: center; justify-content: center; }
     .acx-menu-btn:hover { background: var(--acx-soft); color: var(--bs-body-color); }
     @media (max-width: 767.98px) {
@@ -179,10 +179,10 @@
     }
     .acx-util { display: flex; align-items: center; gap: .5rem; margin-top: .35rem; max-width: 260px; }
     .acx-util .progress { flex: 1; height: 5px; border-radius: 10px; background: var(--acx-soft); }
-    .acx-util span { font-size: .7rem; color: var(--acx-muted); white-space: nowrap; }
+    .acx-util span { font-size: 0.75rem; color: var(--acx-muted); white-space: nowrap; }
     /* Wide screens have the room: keep the usage bar on the limit line instead of a line of its own */
     @media (min-width: 768px) { .acx-util { display: inline-flex; width: 190px; margin: 0 0 0 .9rem; vertical-align: middle; } }
-    .acx-badge { display: inline-block; padding: .05rem .5rem; border-radius: 999px; font-size: .68rem; font-weight: 600; border: 1px solid var(--acx-line); color: var(--acx-muted); margin-left: .35rem; }
+    .acx-badge { display: inline-block; padding: .05rem .5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; border: 1px solid var(--acx-line); color: var(--acx-muted); margin-left: .35rem; }
     .acx-row.is-last { border-bottom: 0; }
     .acx-row.is-out { display: none !important; }
     .acx-rows:not(.is-expanded) > .acx-row.is-extra-m { display: none; }
@@ -452,7 +452,7 @@
             <div class="min-w-0" style="min-width: 0;">
                 <div>
                     {% if account.is_locked %}
-                        <span class="acx-name" title="{{ account.name }}"><i class="bi bi-lock-fill me-1" style="font-size: .7rem;" aria-hidden="true"></i>{{ account.name }}</span>
+                        <span class="acx-name" title="{{ account.name }}"><i class="bi bi-lock-fill me-1" style="font-size: 0.75rem;" aria-hidden="true"></i>{{ account.name }}</span>
                     {% else %}
                         <a href="{% url 'account-detail' account.uuid %}" class="acx-name" title="{{ account.name }}">{{ account.name }}</a>
                         {% if account.is_pinned %}<i class="bi bi-pin-angle-fill text-warning ms-1" style="font-size: .78rem;" title="{% trans 'Pinned Account' %}" aria-label="{% trans 'Pinned Account' %}"></i>{% endif %}

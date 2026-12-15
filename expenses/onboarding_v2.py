@@ -27,6 +27,9 @@ from .posthog_utils import ph_capture
 
 logger = logging.getLogger(__name__)
 
+# The most one onboarding amount (salary, balance, first expense) may be: ₹10 crore. The page enforces it too.
+MAX_ONBOARDING_AMOUNT = Decimal('100000000')
+
 
 # Events the page itself may report (the server records all the other ones)
 CLIENT_EVENTS = frozenset({
@@ -73,6 +76,17 @@ def record_onboarding_event(user, event_name: str, properties: Optional[Dict[str
         logger.debug("PostHog onboarding capture failed: %s", e)
 
 
+def cycle_sentence(start, end):
+    """'Your month runs 25 Nov to 24 Dec.' in the person's language (month names translated, digits as they are)."""
+    from django.utils.dateformat import format as date_format
+    from django.utils.translation import get_language
+    pattern = 'j M' if (get_language() or 'en').startswith('en') else 'j F'     # "Nov", but the whole month name where a short one reads badly
+    return _('Your month runs %(start)s to %(end)s.') % {
+        'start': date_format(start, pattern),
+        'end': date_format(end, pattern),
+    }
+
+
 def compute_cycle_range(payday: int, target_date: Optional[date] = None) -> Tuple[date, date, int]:
     """
     Calculates the current cycle's start date, end date, and days to next payday for a given payday (1-32).
@@ -115,8 +129,38 @@ def compute_cycle_range(payday: int, target_date: Optional[date] = None) -> Tupl
 
 
 def get_or_create_onboarding_state(user) -> OnboardingState:
-    state, _ = OnboardingState.objects.get_or_create(user=user)
+    # A new person starts on screen 0 (language and currency), before "Step 1 of 3"
+    state, _created = OnboardingState.objects.get_or_create(user=user, defaults={'current_step': 0})
     return state
+
+
+def over_limit_message(profile) -> str:
+    if (getattr(profile, 'currency', None) or '₹') == '₹':
+        return _('That is above ₹10 crore. Check the amount.')
+    return _('That amount is too large. Check it.')
+
+
+def handle_step0(user, language: Optional[str], currency: Optional[str], proceed: bool) -> Dict[str, Any]:
+    """Screen 0: the language and currency the person picked (both can be changed later in Settings)."""
+    from .models import CURRENCY_CHOICES
+
+    profile = user.profile
+    changed = []
+    if language in {code for code, _name in UserProfile.LANGUAGE_CHOICES}:
+        profile.language = language
+        changed.append('language')
+    if currency in {code for code, _name in CURRENCY_CHOICES}:
+        profile.currency = currency
+        changed.append('currency')
+    if changed:
+        profile.save(update_fields=changed)
+
+    state = get_or_create_onboarding_state(user)
+    if proceed and state.current_step == 0:
+        state.current_step = 1
+        state.save(update_fields=['current_step'])
+        record_onboarding_event(user, 'onboarding_step_completed', {'step': 0, 'language': profile.language, 'currency': profile.currency})
+    return {'success': True, 'step': state.current_step}
 
 
 def handle_step1(user, persona: Optional[str], is_skip: bool = False) -> Dict[str, Any]:
@@ -162,6 +206,13 @@ def handle_step2(
         record_onboarding_event(user, 'onboarding_step_skipped', {'step': 2})
         return {'success': True, 'step': 3}
 
+    for typed in (salary_amount, balance_now):
+        if typed is not None and typed > MAX_ONBOARDING_AMOUNT:
+            return {'success': False, 'error': over_limit_message(profile)}
+
+    if ((salary_amount and salary_amount > 0) or balance_now is not None) and not (bank_choice or '').strip():
+        return {'success': False, 'error': _('Pick the account this money is in.')}
+
     today = timezone.localdate()
     chosen_payday = int(payday) if payday and 1 <= int(payday) <= 32 else 1
     # "Last day of month" is stored as 31: every shorter month clamps it to its own last day, whereas
@@ -171,7 +222,7 @@ def handle_step2(
     profile.salary_date = actual_salary_date
     profile.save(update_fields=['salary_date'])
 
-    cycle_start, cycle_end, _ = compute_cycle_range(chosen_payday, today)
+    cycle_start, cycle_end, _days_left = compute_cycle_range(chosen_payday, today)
 
     bank_choice = (bank_choice or '').strip()[:40]
     custom_bank_name = (custom_bank_name or '').strip()[:100]
@@ -194,6 +245,7 @@ def handle_step2(
     balance_dec = balance_now if balance_typed else Decimal('0.00')
 
     with transaction.atomic():
+        state = OnboardingState.objects.select_for_update().get(pk=state.pk)
         created_or_updated_account = None
         account_is_new = True
         if account_name:
@@ -360,6 +412,8 @@ def handle_step3_confirm(
 
     if amount is None or amount <= 0:
         return {'success': False, 'error': _('Enter an amount greater than zero.')}
+    if amount > MAX_ONBOARDING_AMOUNT:
+        return {'success': False, 'error': over_limit_message(profile)}
 
     if not date_val:
         date_val = timezone.localdate()
@@ -383,6 +437,9 @@ def handle_step3_confirm(
         return {'success': False, 'error': _('Add an account first so this expense is recorded against it.')}
 
     with transaction.atomic():
+        # A double tap sends the step twice at once: the second waits here, then sees the expense the first made
+        # and updates it instead of adding another.
+        state = OnboardingState.objects.select_for_update().get(pk=state.pk)
         if state.expense and not state.expense.is_deleted:
             expense_obj = state.expense
             expense_obj.amount = amount

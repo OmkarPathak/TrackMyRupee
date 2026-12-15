@@ -1,13 +1,21 @@
 {% extends 'expenses/settings_base.html' %}
 {% load i18n %}
+{% block title %}{% trans "Settings" %} · TrackMyRupee{% endblock %}
+{% load i18n %}
 
 {% block settings_content %}
 <!-- Mobile Settings Home (List View) -->
 <div class="d-md-none fade-in">
-    <h2 class="h4 fw-bold mb-4">{% trans "Settings" %}</h2>
+    <h1 class="h4 fw-bold mb-3">{% trans "Settings" %}</h1>
+
+    <!-- The same "Find a page" search as the desktop sidebar -->
+    <button class="btn btn-search-trigger d-flex align-items-center gap-2 w-100 py-2 px-3 border rounded-3 text-secondary bg-body-tertiary shadow-none mb-4" type="button" data-bs-toggle="modal" data-bs-target="#pageSearchModal" onclick="window.togglePageSearchModal()" aria-label="{% trans 'Find a page' %}">
+        <i class="bi bi-search flex-shrink-0" aria-hidden="true"></i>
+        <span class="small">{% trans "Find a page" %}</span>
+    </button>
 
     <!-- SUBSCRIPTION -->
-    <small class="text-muted text-uppercase fw-bold px-1 mb-2 d-block" style="font-size: 0.75rem;">{% trans "Subscription" %}</small>
+    <small class="text-muted fw-bold px-1 mb-2 d-block" style="font-size: 0.75rem;">{% trans "Subscription" %}</small>
     <div class="list-group mb-4 shadow-sm rounded-3 overflow-hidden border-0">
         <a href="{% url 'pricing' %}" class="list-group-item list-group-item-action border-0 d-flex justify-content-between align-items-center py-3">
             <div class="d-flex align-items-center">
@@ -49,7 +57,7 @@
                             {% blocktrans with date=user.profile.subscription_end_date|date:"M d, Y" %}
                             Access until: <strong>{{ date }}</strong>
                             {% endblocktrans %}
-                            <span class="badge bg-danger bg-opacity-10 text-danger border-0 ms-1" style="font-size: 0.65rem;">{% trans "Cancelled" %}</span>
+                            <span class="badge bg-danger bg-opacity-10 text-danger border-0 ms-1" style="font-size: 0.75rem;">{% trans "Cancelled" %}</span>
                         {% else %}
                             {% blocktrans with date=user.profile.subscription_end_date|date:"M d, Y" %}
                             Next billing date: <strong>{{ date }}</strong>
@@ -92,7 +100,7 @@
     {% endif %}
 
     <!-- TOOLS -->
-    <small class="text-muted text-uppercase fw-bold px-1 mb-2 d-block" style="font-size: 0.75rem;">{% trans "Tools" %}</small>
+    <small class="text-muted fw-bold px-1 mb-2 d-block" style="font-size: 0.75rem;">{% trans "Tools" %}</small>
     <div class="list-group mb-4 shadow-sm rounded-3 overflow-hidden border-0">
 
         <a href="{% url 'category-list' %}" class="list-group-item list-group-item-action border-0 d-flex justify-content-between align-items-center py-3">
@@ -120,7 +128,7 @@
     </div>
 
     <!-- ACCOUNT -->
-    <small class="text-muted text-uppercase fw-bold px-1 mb-2 d-block" style="font-size: 0.75rem;">{% trans "Account" %}</small>
+    <small class="text-muted fw-bold px-1 mb-2 d-block" style="font-size: 0.75rem;">{% trans "Account" %}</small>
     <div class="list-group mb-4 shadow-sm rounded-3 overflow-hidden border-0">
         <a href="{% url 'currency-settings' %}" class="list-group-item list-group-item-action border-0 d-flex justify-content-between align-items-center py-3">
             <div class="d-flex align-items-center">
@@ -146,7 +154,7 @@
     </div>
 
     <!-- SUPPORT -->
-    <small class="text-muted text-uppercase fw-bold px-1 mb-2 d-block" style="font-size: 0.75rem;">{% trans "Support" %}</small>
+    <small class="text-muted fw-bold px-1 mb-2 d-block" style="font-size: 0.75rem;">{% trans "Support" %}</small>
     <div class="list-group mb-4 shadow-sm rounded-3 overflow-hidden border-0">
         <a href="{% url 'home' %}?tour=true" class="list-group-item list-group-item-action border-0 d-flex justify-content-between align-items-center py-3">
             <div class="d-flex align-items-center">
@@ -165,7 +173,7 @@
     </div>
 
     <!-- PRIVACY & DATA RIGHTS -->
-    <small class="text-muted text-uppercase fw-bold px-1 mb-2 d-block" style="font-size: 0.75rem;">{% trans "Privacy & Data Rights (DPDPA)" %}</small>
+    <small class="text-muted fw-bold px-1 mb-2 d-block" style="font-size: 0.75rem;">{% trans "Privacy & Data Rights (DPDPA)" %}</small>
     <div class="list-group mb-4 shadow-sm rounded-3 overflow-hidden border-0">
         <a href="#" class="list-group-item list-group-item-action border-0 d-flex justify-content-between align-items-center py-3" data-bs-toggle="modal" data-bs-target="#dataSummaryModal">
             <div class="d-flex align-items-center">
@@ -191,7 +199,7 @@
     </div>
 
     <!-- DANGER ZONE -->
-    <small class="text-muted text-uppercase fw-bold px-1 mb-2 d-block text-danger opacity-75" style="font-size: 0.75rem;">{% trans "Danger Zone" %}</small>
+    <small class="text-muted fw-bold px-1 mb-2 d-block text-danger opacity-75" style="font-size: 0.75rem;">{% trans "Danger Zone" %}</small>
     <div class="list-group mb-4 shadow-sm rounded-3 overflow-hidden border-0">
         <a href="{% url 'withdraw-consent' %}" class="list-group-item list-group-item-action border-0 d-flex justify-content-between align-items-center py-3 text-danger border-bottom">
             <div class="d-flex align-items-center">
@@ -214,25 +222,25 @@
 <div class="d-none d-md-block fade-in">
     <div class="d-flex align-items-center justify-content-between mb-4">
         <div>
-            <h2 class="h4 fw-bold mb-1">{% trans "Settings & Preferences" %}</h2>
+            <h1 class="h4 fw-bold mb-1">{% trans "Settings & Preferences" %}</h1>
             <p class="text-muted small mb-0">{% trans "Manage your account settings, data, and app experience." %}</p>
         </div>
         <div class="card bg-primary bg-opacity-10 border-0 rounded-4">
             <div class="card-body py-2 px-3">
                 <div class="d-flex align-items-center">
                     <div class="me-2 text-primary">
-                        <small class="text-uppercase fw-bold d-block" style="font-size: 0.6rem;">{% trans "Plan" %}</small>
+                        <small class=" fw-bold d-block" style="font-size: 0.75rem;">{% trans "Plan" %}</small>
                         <span class="fw-bold">{{ user.profile.active_tier_display }}</span>
                     </div>
                     {% if not user.profile.is_pro %}
-                    <a href="{% url 'pricing' %}" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold ms-2" style="font-size: 0.7rem;">{% trans "Upgrade" %}</a>
+                    <a href="{% url 'pricing' %}" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold ms-2" style="font-size: 0.75rem;">{% trans "Upgrade" %}</a>
                     {% endif %}
                 </div>
             </div>
         </div>
     </div>
     <!-- Section: Subscription & Billing -->
-    <h6 class="text-muted text-uppercase fw-bold mb-3 mt-4" style="font-size: 0.7rem; letter-spacing: 0.05rem;">{% trans "Subscription & Billing" %}</h6>
+    <h6 class="text-muted fw-bold mb-3 mt-4" style="font-size: 0.75rem; ">{% trans "Subscription & Billing" %}</h6>
     <div class="row g-3 mb-5">
         <div class="col-md-4">
             <a href="{% url 'pricing' %}" class="card h-100 border-0 shadow-sm rounded-4 text-decoration-none settings-card-hover">
@@ -261,7 +269,7 @@
     {% include 'expenses/partials/_plan_unlocks.html' %}
 
     <!-- Section: Data & Tools -->
-    <h6 class="text-muted text-uppercase fw-bold mb-3 mt-4" style="font-size: 0.7rem; letter-spacing: 0.05rem;">{% trans "Data & Tools" %}</h6>
+    <h6 class="text-muted fw-bold mb-3 mt-4" style="font-size: 0.75rem; ">{% trans "Data & Tools" %}</h6>
     <div class="row g-3 mb-5">
 
 
@@ -301,7 +309,7 @@
     </div>
 
     <!-- Section: App Preferences -->
-    <h6 class="text-muted text-uppercase fw-bold mb-3 mt-4" style="font-size: 0.7rem; letter-spacing: 0.05rem;">{% trans "App Preferences" %}</h6>
+    <h6 class="text-muted fw-bold mb-3 mt-4" style="font-size: 0.75rem; ">{% trans "App Preferences" %}</h6>
     <div class="row g-3">
         <div class="col-md-4">
             <a href="{% url 'profile-settings' %}" class="card h-100 border-0 shadow-sm rounded-4 text-decoration-none settings-card-hover">
@@ -339,7 +347,7 @@
     </div>
 
     <!-- Section: Support & Help -->
-    <h6 class="text-muted text-uppercase fw-bold mb-3 mt-5" style="font-size: 0.7rem; letter-spacing: 0.05rem;">{% trans "Support & Help" %}</h6>
+    <h6 class="text-muted fw-bold mb-3 mt-5" style="font-size: 0.75rem; ">{% trans "Support & Help" %}</h6>
     <div class="row g-3 mb-5">
         <div class="col-md-4">
             <a href="{% url 'home' %}?tour=true" class="card h-100 border-0 shadow-sm rounded-4 text-decoration-none settings-card-hover">
@@ -366,7 +374,7 @@
     </div>
 
     <!-- Section: Privacy & Data Rights (DPDPA) -->
-    <h6 class="text-muted text-uppercase fw-bold mb-3 mt-5" style="font-size: 0.7rem; letter-spacing: 0.05rem;">{% trans "Privacy & Data Rights (DPDPA)" %}</h6>
+    <h6 class="text-muted fw-bold mb-3 mt-5" style="font-size: 0.75rem; ">{% trans "Privacy & Data Rights (DPDPA)" %}</h6>
     <div class="row g-3 mb-5">
         <div class="col-md-4">
             <a href="#" class="card h-100 border-0 shadow-sm rounded-4 text-decoration-none settings-card-hover" data-bs-toggle="modal" data-bs-target="#dataSummaryModal">
@@ -404,7 +412,7 @@
     </div>
 
     <!-- Section: Danger Zone -->
-    <h6 class="text-danger text-uppercase fw-bold mb-3 mt-5 opacity-75" style="font-size: 0.7rem; letter-spacing: 0.05rem;">{% trans "Danger Zone" %}</h6>
+    <h6 class="text-danger fw-bold mb-3 mt-5 opacity-75" style="font-size: 0.75rem; ">{% trans "Danger Zone" %}</h6>
     <div class="row g-3">
         <div class="col-md-4">
             <a href="{% url 'withdraw-consent' %}" class="card h-100 border-0 shadow-sm rounded-4 text-decoration-none settings-card-hover border-start border-danger border-4">

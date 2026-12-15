@@ -19,7 +19,7 @@
         </ul>
         {% endif %}
         <div class="anx-sankey" id="anx-sankey" role="img" aria-label="{% trans 'Income flowing into spending, interest, investing and savings' %}"></div>
-        <p class="text-muted small mb-3 mt-2">{% trans "Click a block or a flow to see every transaction behind it." %}</p>
+        <p class="text-muted small mb-3 mt-2"><span class="hint-click">{% trans "Click a block or a flow to see every transaction behind it." %}</span><span class="hint-tap">{% trans "Tap a block or a flow to see every transaction behind it." %}</span></p>
 
         <div class="anx-flows">
             {% for node in sankey.rows %}

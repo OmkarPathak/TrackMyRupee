@@ -66,7 +66,7 @@
 
 /* ---- "In one line": the lead sentence on the Spending tab (brand green tint; the dark theme uses the page's own dark green) ---- */
 .anx-line { background: rgba(15, 118, 87, .09); border: 1px solid rgba(15, 118, 87, .25); }
-.anx-line-label { font-size: .72rem; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: #0B6B4F; margin-bottom: .25rem; }
+.anx-line-label { font-size: 0.75rem; font-weight: 500; color: #0B6B4F; margin-bottom: .25rem; }
 .anx-line-text { font-size: .95rem; font-weight: 400; line-height: 1.45; color: var(--bs-body-color); }
 [data-bs-theme="dark"] .anx-line { background: rgba(79, 176, 142, .12); border-color: rgba(79, 176, 142, .32); }
 [data-bs-theme="dark"] .anx-line-label { color: #4FB08E; }
@@ -144,8 +144,8 @@
 .anx-sankey .anx-sk-node rect { transition: opacity .15s ease; }
 .anx-sankey .anx-sk-node:hover rect, .anx-sankey .anx-sk-node:focus rect { opacity: .8; }
 .anx-sankey text { font-size: 12px; fill: var(--bs-body-color); paint-order: stroke; stroke: var(--bs-body-bg); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
-.anx-sankey .anx-sk-sub { fill: var(--color-muted-text); font-size: 11px; }
-.anx-sankey .anx-sk-inside { fill: var(--anx-on-tone); stroke: none; font-weight: 700; font-size: 11px; }
+.anx-sankey .anx-sk-sub { fill: var(--color-muted-text); font-size: 0.75rem; }
+.anx-sankey .anx-sk-inside { fill: var(--anx-on-tone); stroke: none; font-weight: 700; font-size: 0.75rem; }
 
 /* ---- tooltip with a link: hover on a mouse, tap on a phone ---- */
 .anx-tip { position: fixed; z-index: 1080; display: none; min-width: 170px; max-width: 260px; background: var(--bs-body-bg); color: var(--bs-body-color); border: 1px solid var(--bs-border-color); border-radius: 12px; box-shadow: 0 8px 28px rgba(0, 0, 0, .25); padding: 10px 12px; font-size: .82rem; }

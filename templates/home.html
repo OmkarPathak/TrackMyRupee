@@ -1,4 +1,6 @@
 {% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Home" %} · TrackMyRupee{% endblock %}
 {% load static currency_filters i18n digit_filters expense_extras humanize filter_tags bento_tags %}{% load help_tags %}
 
 {% block extra_head %}
@@ -8,7 +10,7 @@
     {# Product tour assets only ship when the tour will actually start (new users / ?tour=true). #}
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.css" />
     <script defer src="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.js.iife.js"></script>
-    <script defer src="{% static 'js/tutorial.js' %}?v=2.0"></script>
+    <script defer src="{% static 'js/tutorial.js' %}?v=2.1"></script>
     {% endif %}
     <script>
         window.tutorialCompleteUrl = "{% url 'complete-tutorial' %}";
@@ -314,7 +316,7 @@
     }
     /* One short line under the change figure, never two: the cards must stay as short as before it was added */
     .bento-available-cash {
-        font-size: 0.74rem;
+        font-size: 0.75rem;
         font-weight: 500;
         line-height: 1.2;
         color: var(--bs-secondary-color, #6c757d);
@@ -403,7 +405,7 @@
         font-weight: 600;
         color: #344054;
         margin-bottom: 5px;
-        font-size: 11px;
+        font-size: 0.75rem;
         border-bottom: 1px solid rgba(0, 0, 0, 0.06);
         padding-bottom: 4px;
         white-space: nowrap;
@@ -452,11 +454,11 @@
     /* Compact on small screens */
     @media (max-width: 576px) {
         .custom-chart-tooltip {
-            font-size: 11px;
+            font-size: 0.75rem;
             padding: 6px 9px;
             border-radius: 6px;
         }
-        .custom-chart-tooltip .tooltip-header { font-size: 10px; }
+        .custom-chart-tooltip .tooltip-header { font-size: 0.75rem; }
         .custom-chart-tooltip .tooltip-row { gap: 10px; }
     }
 
@@ -834,7 +836,7 @@
                 {% elif selected_month %}
                     {{ selected_month }}
                 {% else %}
-                    {% trans "Dashboard" %}
+                    {% trans "Home" %}
                 {% endif %}
             </h1>
             {% if next_month_url %}
@@ -1027,9 +1029,7 @@ document.addEventListener('DOMContentLoaded', function() {
         font-weight: 700;
     }
     .hero-metric-card .metric-label {
-        font-size: 0.72rem;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
+        font-size: 0.75rem;
         font-weight: 700;
         line-height: 1.2;
     }
@@ -1077,7 +1077,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     /* Compact redesign for Spending Pace + Financial Health */
     .metric-redesign .header-chip {
-        font-size: 0.72rem;
+        font-size: 0.75rem;
         font-weight: 700;
         padding: 4px 10px;
         border-radius: 999px;
@@ -1096,8 +1096,6 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     .metric-redesign .metric-label-sm {
         font-size: 0.78rem;
-        text-transform: uppercase;
-        letter-spacing: 0.07em;
         font-weight: 700;
         color: var(--bs-secondary-color);
     }
@@ -1135,7 +1133,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     .metric-redesign .metric-help-icon {
         display: inline-block;
-        font-size: 0.72rem;
+        font-size: 0.75rem;
         line-height: 1;
         vertical-align: middle;
         transform: translateY(-1px);
@@ -1168,7 +1166,6 @@ document.addEventListener('DOMContentLoaded', function() {
         border-radius: 0;
         cursor: pointer;
         transition: color 0.18s ease, border-color 0.18s ease;
-        letter-spacing: 0.01em;
         line-height: 1;
     }
     .spending-pace-tab-btn:hover {
@@ -1215,6 +1212,8 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 </style>
+
+{% include 'components/tour_offer.html' %}
 
 <!-- LAYER 2: FINANCIAL HEALTH & SPENDING PACE -->
 <div class="row g-4 mb-4 fade-in" id="tour-hero-card" style="animation-delay: 0.1s;">
@@ -1608,7 +1607,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             <div class="small fw-bold d-flex align-items-center gap-1 text-muted">
                                 {% trans "Impulse vs planned spend ratio" %}
                             </div>
-                            <span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill px-2 py-1 fw-bold" style="font-size: 0.72rem;">{{ salary_breakdown.impulse_ratio.period_label }}</span>
+                            <span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill px-2 py-1 fw-bold" style="font-size: 0.75rem;">{{ salary_breakdown.impulse_ratio.period_label }}</span>
                         </div>
 
                         <!-- Two ratio boxes -->
@@ -1701,8 +1700,8 @@ document.addEventListener('DOMContentLoaded', function() {
         </div>
     </div>
 
-    <!-- Financial Health Card -->
-    <div class="col-lg-4">
+    <!-- Financial Health Card (its figure is the savings rate; shown from a desktop width up, not on a phone) -->
+    <div class="col-lg-4 d-none d-lg-block">
         <div class="card shadow-lg border-0 rounded-4 h-100 overflow-hidden transition-all hero-metric-card financial-health-card metric-redesign">
             <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold">
                 <div class="d-inline-flex align-items-center" style="line-height: 1;">
@@ -1801,7 +1800,7 @@ document.addEventListener('DOMContentLoaded', function() {
 </div>
 
 <!-- SECTION: SPENDING -->
-<h2 class="h6 text-muted small text-uppercase fw-bold mb-4 mt-4 px-1 d-flex align-items-center fade-in" style="letter-spacing: 1px;">
+<h2 class="h6 text-muted small fw-bold mb-4 mt-4 px-1 d-flex align-items-center fade-in" style="">
     <span class="me-2 text-primary">●</span> {% trans "Spending Analysis" %}
 </h2>
 
@@ -2080,7 +2079,7 @@ document.addEventListener('DOMContentLoaded', function() {
 </div>
 
 <!-- SECTION: CASHFLOW -->
-<h2 class="h6 text-muted small text-uppercase fw-bold mb-4 mt-4 px-1 d-flex align-items-center fade-in" style="letter-spacing: 1px; animation-delay: 0.8s;">
+<h2 class="h6 text-muted small fw-bold mb-4 mt-4 px-1 d-flex align-items-center fade-in" style="animation-delay: 0.8s;">
     <span class="me-2 text-success">●</span> {% trans "Cashflow & Commitments" %}
 </h2>
 <div class="row g-4 mb-4 fade-in" style="animation-delay: 0.9s;">
@@ -2104,26 +2103,26 @@ document.addEventListener('DOMContentLoaded', function() {
                 <div class="border-bottom bg-transparent bg-opacity-10">
                     <div class="row g-2 text-center py-4">
                         <div class="col-3 border-end">
-                            <p class="text-muted small-xs text-uppercase fw-bold mb-1" style="font-size: 0.8rem;">{% trans "Income" %}</p>
+                            <p class="text-muted small-xs fw-bold mb-1" style="font-size: 0.8rem;">{% trans "Income" %}</p>
                             <span class="text-success fw-bold" style="font-size: 0.9rem;">{{ currency_symbol }}{{ recurring_groups.INCOME.total|compact_amount:currency_symbol|translate_digits }}</span>
                         </div>
                         <div class="col-3 border-end">
-                            <p class="text-muted small-xs text-uppercase fw-bold mb-1" style="font-size: 0.8rem;">{% trans "Expenses" %}</p>
+                            <p class="text-muted small-xs fw-bold mb-1" style="font-size: 0.8rem;">{% trans "Expenses" %}</p>
                             <span class="text-danger fw-bold" style="font-size: 0.9rem;">{{ currency_symbol }}{{ recurring_groups.EXPENSE.total|compact_amount:currency_symbol|translate_digits }}</span>
                         </div>
                         <div class="col-3 border-end">
-                            <p class="text-muted small-xs text-uppercase fw-bold mb-1" style="font-size: 0.8rem;">{% trans "Invest" %}</p>
+                            <p class="text-muted small-xs fw-bold mb-1" style="font-size: 0.8rem;">{% trans "Invest" %}</p>
                             <span class="text-info fw-bold" style="font-size: 0.9rem;">{{ currency_symbol }}{{ recurring_groups.INVESTMENT.total|compact_amount:currency_symbol|translate_digits }}</span>
                         </div>
                         <div class="col-3">
-                            <p class="text-muted small-xs text-uppercase fw-bold mb-1" style="font-size: 0.8rem;">{% trans "Transfers" %}</p>
+                            <p class="text-muted small-xs fw-bold mb-1" style="font-size: 0.8rem;">{% trans "Transfers" %}</p>
                             <span class="text-secondary fw-bold" style="font-size: 0.9rem;">{{ currency_symbol }}{{ recurring_groups.TRANSFER.total|compact_amount:currency_symbol|translate_digits }}</span>
                         </div>
                     </div>
                     
                     <div class="d-flex justify-content-between align-items-center p-3 border-top border-secondary border-opacity-10">
                         <div>
-                            <span class="text-muted text-uppercase fw-bold d-block" style="font-size: 0.85rem; letter-spacing: 0.3px;">{% trans "Recurring Net Commitment" %}</span>
+                            <span class="text-muted fw-bold d-block" style="font-size: 0.85rem; ">{% trans "Recurring Net Commitment" %}</span>
                             <small class="text-muted opacity-50" style="font-size: 0.75rem;">{% trans "Based on recurring transactions" %}</small>
                         </div>
                         <div class="text-end">
@@ -2146,7 +2145,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <!-- 2. Simplified Item List -->
                 {% if recurring_groups.INCOME.items or recurring_groups.EXPENSE.items or recurring_groups.INVESTMENT.items or recurring_groups.TRANSFER.items or recurring_groups.LOAN.items or recurring_groups.CAPITAL.items or recurring_groups.INSURANCE_PREMIUM.items %}
                     <div class="px-3 py-2 bg-transparent bg-opacity-10 border-bottom">
-                        <small class="text-muted bg-transparent fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
+                        <small class="text-muted bg-transparent fw-bold" style="font-size: 0.75rem; ">
                             {% trans "Recurring Items" %}
                         </small>
                     </div>
@@ -2225,7 +2224,7 @@ document.addEventListener('DOMContentLoaded', function() {
 </div>
 
 <!-- SECTION: FORECAST -->
-<h2 class="h6 text-muted small text-uppercase fw-bold mb-4 mt-4 px-1 d-flex align-items-center fade-in" style="letter-spacing: 1px; animation-delay: 1.0s;">
+<h2 class="h6 text-muted small fw-bold mb-4 mt-4 px-1 d-flex align-items-center fade-in" style="animation-delay: 1.0s;">
     <span class="me-2 text-success">●</span> {% trans "Future Forecast" %}
 </h2>
 <div class="row g-4 mb-4 fade-in" style="animation-delay: 1.1s;">

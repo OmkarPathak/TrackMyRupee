@@ -7,6 +7,7 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.db.models import Sum
 from django.utils import timezone
+from django.utils.text import format_lazy
 from django.utils.translation import gettext_lazy as _
 
 from finance_tracker.plans import get_limit
@@ -21,14 +22,14 @@ from .registry import register_flow
 
 
 class NewLoanFlowForm(forms.Form):
-    loan_type = forms.ChoiceField(choices=Loan.LOAN_TYPES, required=False, initial='PERSONAL', widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('Choose the loan category so reports and reminders stay consistent.'))
-    repayment_type = forms.ChoiceField(choices=Loan.REPAYMENT_TYPE_CHOICES, initial='EMI', widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('How you pay the loan back.<br><strong>EMI Amortizing</strong>: the same amount every month, part interest and part of the loan itself. The usual kind for home, car and personal loans.<br><strong>Interest Only</strong>: you pay only the interest each month and the whole loan at the end. Common for gold loans.<br><strong>Bullet Repayment</strong>: the whole loan is paid back in one go at the end. TrackMyRupee tracks it like Interest Only, with the interest each month.'))
-    name = forms.CharField(widget=forms.TextInput(attrs={'class': 'form-control'}), help_text=_('A clear label for this loan in dashboards and reports.'))
+    loan_type = forms.ChoiceField(label=_('Loan type'), choices=Loan.LOAN_TYPES, required=False, initial='PERSONAL', widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('Choose the loan category so reports and reminders stay consistent.'))
+    repayment_type = forms.ChoiceField(label=_('Repayment type'), choices=Loan.REPAYMENT_TYPE_CHOICES, initial='EMI', widget=forms.Select(attrs={'class': 'form-select'}), help_text=format_lazy('{} <details class="d-inline"><summary class="d-inline text-primary">{}</summary><div class="mt-1"><strong>{}</strong>: {}<br><strong>{}</strong>: {}<br><strong>{}</strong>: {}</div></details>', _('Most home, car and personal loans are EMI Amortizing.'), _('What do these mean?'), _('EMI Amortizing'), _('the same amount every month, part interest and part of the loan itself.'), _('Interest Only'), _('you pay only the interest each month and the whole loan at the end. Common for gold loans.'), _('Bullet Repayment'), _('the whole loan is paid back in one go at the end. It is tracked like Interest Only, with the interest each month.')))
+    name = forms.CharField(label=_('Name'), widget=forms.TextInput(attrs={'class': 'form-control'}), help_text=_('A clear label for this loan in dashboards and reports.'))
     currency = forms.ChoiceField(choices=CURRENCY_CHOICES, required=False, label=_('Currency'), widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('The currency the loan is in. Defaults to your profile currency.'))
-    principal = forms.DecimalField(min_value=Decimal('0.01'), max_digits=15, decimal_places=2, widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}), help_text=_('The original amount borrowed.'))
-    annual_rate = forms.DecimalField(min_value=Decimal('0.00'), max_value=Decimal('100'), max_digits=7, decimal_places=2, widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}), help_text=_('Nominal annual interest rate for EMI estimation.'))
-    tenure_months = forms.IntegerField(min_value=1, max_value=600, widget=forms.NumberInput(attrs={'class': 'form-control'}), help_text=_('How long the repayment runs in months.'))
-    start_date = forms.DateField(widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}), help_text=_('The date the loan tracking starts.'))
+    principal = forms.DecimalField(label=_('Principal'), min_value=Decimal('0.01'), max_digits=15, decimal_places=2, widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01', 'placeholder': '5,00,000'}), help_text=_('The original amount borrowed.'))
+    annual_rate = forms.DecimalField(label=_('Annual rate (%)'), min_value=Decimal('0.00'), max_value=Decimal('100'), max_digits=7, decimal_places=2, widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'placeholder': '9.5'}), help_text=_('Nominal annual interest rate for EMI estimation.'))
+    tenure_months = forms.IntegerField(label=_('Tenure (months)'), min_value=1, max_value=600, widget=forms.NumberInput(attrs={'class': 'form-control', 'placeholder': '60'}), help_text=_('How long the repayment runs in months.'))
+    start_date = forms.DateField(label=_('Start date'), widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}), help_text=_('The date the loan tracking starts.'))
     loan_payout = forms.ChoiceField(
         choices=[('ALL', _('All at once')), ('STAGES', _('In stages'))], required=False, initial='ALL', label=_('How is the money paid out?'),
         widget=ChipSelect({'id': 'id_loan_payout'}),
@@ -41,20 +42,20 @@ class NewLoanFlowForm(forms.Form):
     pre_emi_account = forms.ModelChoiceField(queryset=Account.objects.none(), required=False, label=_('Pay interest from'), widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('The account the pre-EMI interest is paid from.'))
     record_loan_received = forms.BooleanField(required=False, initial=True, label=_('Add the loan amount to an account'), widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}), help_text=_('Turn on if the lender paid the money into one of your accounts. It is added to that balance, not counted as income.'))
     loan_received_account = forms.ModelChoiceField(queryset=Account.objects.none(), required=False, label=_('Received in account'), widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('The account the loan amount was paid into.'))
-    create_repayment_schedule = forms.BooleanField(required=False, initial=True, widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}), help_text=_('Create a recurring repayment schedule for this loan.'))
-    payment_account = forms.ModelChoiceField(queryset=Account.objects.none(), required=False, widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('The account that will be used for loan repayments.'))
-    repayment_amount = forms.DecimalField(required=False, min_value=Decimal('0.01'), max_digits=15, decimal_places=2, widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}), help_text=_('Optional override amount per repayment. Leave blank to use calculated EMI.'))
-    repayment_frequency = forms.ChoiceField(choices=[('MONTHLY', _('Monthly'))], required=False, initial='MONTHLY', widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('How often the repayment should be posted.'))
-    repayment_start_date = forms.DateField(required=False, widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}), help_text=_('Optional repayment start date. Defaults to first EMI date or loan start date.'))
-    create_historical_entries = forms.BooleanField(required=False, initial=False, widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}), help_text=_('If the start date is in the past, add the EMIs that were already due now, so the balance is where it is today. Without this they are left out.'))
-    repayment_is_active = forms.BooleanField(required=False, initial=True, widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}), help_text=_('Keep this schedule active for auto-posting.'))
-    mid_tenure = forms.BooleanField(required=False, widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}), help_text=_('Enable if this loan already had principal repaid before you start tracking.'))
-    opening_paid_principal = forms.DecimalField(required=False, min_value=Decimal('0.00'), max_digits=15, decimal_places=2, widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}), help_text=_('Principal already paid before tracking begins.'))
-    first_emi_date = forms.DateField(required=False, widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}), help_text=_('Optional EMI start date if the first repayment is not on the loan start date.'))
-    include_down_payment = forms.BooleanField(required=False, widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}), help_text=_('Enable if you made a down payment at purchase time.'))
-    down_payment_amount = forms.DecimalField(required=False, min_value=Decimal('0.00'), max_digits=15, decimal_places=2, widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}), help_text=_('Cash paid upfront toward the purchase.'))
-    down_payment_account = forms.ModelChoiceField(queryset=Account.objects.none(), required=False, widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('The account from which the down payment was made.'))
-    custom_note = forms.CharField(max_length=255, required=False, widget=forms.TextInput(attrs={'class': 'form-control'}), help_text=_('Optional custom note for the down payment event.'))
+    create_repayment_schedule = forms.BooleanField(label=_('Create repayment schedule'), required=False, initial=True, widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}), help_text=_('Create a recurring repayment schedule for this loan.'))
+    payment_account = forms.ModelChoiceField(label=_('Payment account'), queryset=Account.objects.none(), required=False, widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('The account that will be used for loan repayments.'))
+    repayment_amount = forms.DecimalField(label=_('Repayment amount'), required=False, min_value=Decimal('0.01'), max_digits=15, decimal_places=2, widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}), help_text=_('Optional override amount per repayment. Leave blank to use calculated EMI.'))
+    repayment_frequency = forms.ChoiceField(label=_('Repayment frequency'), choices=[('MONTHLY', _('Monthly'))], required=False, initial='MONTHLY', widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('How often the repayment should be posted.'))
+    repayment_start_date = forms.DateField(label=_('Repayment start date'), required=False, widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}), help_text=_('Optional repayment start date. Defaults to first EMI date or loan start date.'))
+    create_historical_entries = forms.BooleanField(label=_('Create historical entries'), required=False, initial=False, widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}), help_text=_('If the start date is in the past, add the EMIs that were already due now, so the balance is where it is today. Without this they are left out.'))
+    repayment_is_active = forms.BooleanField(label=_('Repayment is active'), required=False, initial=True, widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}), help_text=_('Keep this schedule active for auto-posting.'))
+    mid_tenure = forms.BooleanField(label=_("Part of this loan is already repaid"), required=False, widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}), help_text=_('Enable if this loan already had principal repaid before you start tracking.'))
+    opening_paid_principal = forms.DecimalField(label=_('Opening paid principal'), required=False, min_value=Decimal('0.00'), max_digits=15, decimal_places=2, widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}), help_text=_('Principal already paid before tracking begins.'))
+    first_emi_date = forms.DateField(label=_('First EMI date'), required=False, widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}), help_text=_('Optional EMI start date if the first repayment is not on the loan start date.'))
+    include_down_payment = forms.BooleanField(label=_('Include down payment'), required=False, widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}), help_text=_('Enable if you made a down payment at purchase time.'))
+    down_payment_amount = forms.DecimalField(label=_('Down payment amount'), required=False, min_value=Decimal('0.00'), max_digits=15, decimal_places=2, widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}), help_text=_('Cash paid upfront toward the purchase.'))
+    down_payment_account = forms.ModelChoiceField(label=_('Down payment account'), queryset=Account.objects.none(), required=False, widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('The account from which the down payment was made.'))
+    custom_note = forms.CharField(label=_('Custom note'), max_length=255, required=False, widget=forms.TextInput(attrs={'class': 'form-control'}), help_text=_('Optional custom note for the down payment event.'))
 
     def __init__(self, *args, user=None, **kwargs):
         self.user = user
@@ -172,9 +173,9 @@ class NewLoanFlow(Flow):
         'custom_note': 'include_down_payment',
     }
     wizard_steps = [
-        FlowWizardStep('loan_basics', _('Loan Basics'), ['loan_type', 'repayment_type', 'name', 'currency', 'principal', 'annual_rate', 'tenure_months', 'start_date', 'loan_payout', 'record_loan_received', 'loan_received_account'], _('Core loan details for principal, rate, and tenure.')),
+        FlowWizardStep('loan_basics', _('Loan basics'), ['loan_type', 'repayment_type', 'name', 'currency', 'principal', 'annual_rate', 'tenure_months', 'start_date', 'loan_payout', 'record_loan_received', 'loan_received_account'], _('Core loan details for principal, rate, and tenure.')),
         FlowWizardStep('loan_pre_emi', _('Payout and pre-EMI'), ['first_payout_amount', 'pre_emi_auto', 'pre_emi_day', 'emi_start_date', 'tenure_from', 'pre_emi_account'], _('For a loan the lender pays out in stages: you pay interest only, on what has been paid out so far, until the full EMI starts.')),
-        FlowWizardStep('loan_repayment', _('Repayment Schedule'), ['create_repayment_schedule', 'payment_account', 'repayment_amount', 'repayment_frequency', 'repayment_start_date', 'create_historical_entries', 'repayment_is_active'], _('Control if and how recurring loan repayments should be created.')),
+        FlowWizardStep('loan_repayment', _('Repayment schedule'), ['create_repayment_schedule', 'payment_account', 'repayment_amount', 'repayment_frequency', 'repayment_start_date', 'create_historical_entries', 'repayment_is_active'], _('Control if and how recurring loan repayments should be created.')),
         FlowWizardStep('loan_adjustments', _('Adjustments'), ['mid_tenure', 'opening_paid_principal', 'first_emi_date', 'include_down_payment', 'down_payment_amount', 'down_payment_account', 'custom_note'], _('Optional fields for already-started loans or upfront payments.')),
     ]
 

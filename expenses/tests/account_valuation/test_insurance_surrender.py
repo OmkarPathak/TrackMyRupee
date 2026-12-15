@@ -266,7 +266,7 @@ class InsurancePolicyTypeTestCase(TestCase):
         self.assertEqual(row.premiums_paid, Decimal("30000.00"))
         self.assertContains(response, 'premiums paid')
         detail = self.client.get(reverse('account-detail', args=[protection.uuid]))
-        self.assertContains(detail, 'Premiums Paid')
+        self.assertContains(detail, 'Premiums paid')
         self.assertContains(detail, 'not counted in your net worth')
 
     def test_recurring_premium_expenses_are_linked_to_the_policy(self):

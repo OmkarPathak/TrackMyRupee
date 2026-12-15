@@ -17,6 +17,14 @@ def mobile_menu(html):
 
 
 class GuideLinkTests(TestCase):
+    def setUp(self):
+        from django.core.cache import cache
+
+        from blog.models import BlogPost
+        BlogPost.objects.create(title='A post', slug='a-post', summary='s', content='x')   # the Blog link shows once there is a post
+        cache.delete('has_blog_posts')
+        self.addCleanup(cache.delete, 'has_blog_posts')
+
     def page(self, name='landing', **headers):
         return self.client.get(reverse(name), **headers).content.decode()
 

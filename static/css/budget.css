@@ -70,7 +70,7 @@
 
 /* ---- hero ---- */
 .bdx-hero { display: grid; grid-template-columns: 1fr auto; gap: 20px; padding: 22px 26px; align-items: center; }
-.bdx-eyebrow { font-size: .68rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--bdx-muted); margin: 0 0 6px; }
+.bdx-eyebrow { font-size: 0.75rem; font-weight: 700; color: var(--bdx-muted); margin: 0 0 6px; }
 .bdx-big { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin: 0 0 10px; }
 .bdx-amount { font-size: clamp(1.9rem, 6vw, 2.5rem); font-weight: 700; letter-spacing: -.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .bdx-big-unit { color: var(--bdx-muted); font-size: .88rem; }
@@ -83,7 +83,7 @@
 .bdx-pace-fill { height: 100%; border-radius: 6px; background: var(--bdx-green); }
 .bdx-pace-fill.is-over { background: var(--bdx-red); }
 .bdx-pace-marker { position: absolute; top: -6px; bottom: -6px; width: 2px; background: var(--bdx-amber); border-radius: 1px; }
-.bdx-pace-legend { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: .72rem; color: var(--bdx-muted); font-variant-numeric: tabular-nums; }
+.bdx-pace-legend { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 0.75rem; color: var(--bdx-muted); font-variant-numeric: tabular-nums; }
 .bdx-pace-exp { color: var(--bdx-amber-text); font-weight: 700; }
 .bdx-ring { position: relative; width: 132px; height: 132px; }
 .bdx-ring svg { transform: rotate(-90deg); }
@@ -93,7 +93,7 @@
 .bdx-ring-arc.is-over { stroke: var(--bdx-red); }
 .bdx-ring-label { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .bdx-ring-label strong { font-size: 1.6rem; font-weight: 700; letter-spacing: -.03em; line-height: 1; }
-.bdx-ring-label span { font-size: .66rem; color: var(--bdx-muted); margin-top: 4px; }
+.bdx-ring-label span { font-size: 0.75rem; color: var(--bdx-muted); margin-top: 4px; }
 
 /* ---- chips ---- */
 .bdx-chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 14px 0 0; }
@@ -119,7 +119,7 @@
 .bdx-cat-name { font-size: .92rem; font-weight: 600; margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
 .bdx-pct { font-size: 1.05rem; font-weight: 700; color: var(--bdx-green-text); font-variant-numeric: tabular-nums; }
 .bdx-cat--untouched .bdx-pct { color: var(--bdx-muted); }
-.bdx-badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: .7rem; font-weight: 700; white-space: nowrap; }
+.bdx-badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
 .bdx-badge--limit { background: #f3dba6; color: #5b3200; }
 .bdx-badge--over { background: #f6c9c0; color: #7d1f10; }
 .bdx-bar { height: 6px; border-radius: 3px; background: var(--bdx-track); overflow: hidden; margin-bottom: 10px; }
@@ -218,7 +218,7 @@
 .bdx-sheet-foot .bdx-linkbtn { margin-right: auto; }
 .bdx-modal .form-label { font-size: .75rem; font-weight: 600; color: var(--color-muted-text, var(--bs-secondary-color)); margin: 14px 0 4px; padding: 0; }
 .bdx-modal .form-select { border-radius: 10px; font-size: .9rem; min-height: var(--bdx-ctl-h); border: 1.5px solid var(--bs-border-color); }
-.bdx-tag { display: inline-flex; align-items: center; padding: 1px 8px; margin-left: 4px; border-radius: 999px; font-size: .68rem; font-weight: 600; background: var(--bdx-tint); color: var(--color-success-text, #0F7657); }
+.bdx-tag { display: inline-flex; align-items: center; padding: 1px 8px; margin-left: 4px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; background: var(--bdx-tint); color: var(--color-success-text, #0F7657); }
 .bdx-tag:empty { display: none; }
 
 /* scope: two pill choices like the composer's chips */
@@ -276,9 +276,9 @@
 .bdx-ring { width: 176px; height: 176px; margin-right: 8px; }
 .bdx-ring-track, .bdx-ring-arc { stroke-width: 11; }
 .bdx-ring-label strong { font-size: 1.9rem; }
-.bdx-ring-label span { font-size: .72rem; }
+.bdx-ring-label span { font-size: 0.75rem; }
 .bdx-pace { max-width: 760px; }
-.bdx-eyebrow { font-weight: 600; letter-spacing: .06em; }
+.bdx-eyebrow { font-weight: 600; }
 .bdx-amount { font-weight: 800; letter-spacing: -.04em; }
 .bdx-note { color: var(--bdx-muted); max-width: 60ch; margin-bottom: 20px; }
 .bdx-note strong { font-weight: 600; }
@@ -348,7 +348,7 @@
 /* ---- phones: give the hero room to breathe ---- */
 @media (max-width: 767.98px) {
     .bdx-hero { padding: 20px 18px 22px; }
-    .bdx-eyebrow { margin-bottom: 8px; font-size: .7rem; }
+    .bdx-eyebrow { margin-bottom: 8px; font-size: 0.75rem; }
     .bdx-big { margin-bottom: 14px; gap: 2px 10px; }
     .bdx-big-unit { font-size: .9rem; }
     .bdx-note { font-size: .92rem; line-height: 1.6; margin-bottom: 22px; }

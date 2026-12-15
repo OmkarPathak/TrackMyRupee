@@ -1,4 +1,6 @@
 {% extends 'marketing_base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Pricing" %} · TrackMyRupee{% endblock %}
 {% load static digit_filters i18n %}
 
 {% block content %}
@@ -10,11 +12,9 @@
     }
     
     .pricing-tag {
-        font-size: 0.75rem !important;
-        font-weight: 800 !important;
-        letter-spacing: 0.14em !important;
+        font-size: 0.95rem !important;
+        font-weight: 700 !important;
         color: var(--color-success-text) !important;
-        text-transform: uppercase !important;
     }
 
     .pricing-title {
@@ -79,7 +79,7 @@
     }
 
     .discount-badge {
-        font-size: 0.72rem !important;
+        font-size: 0.75rem !important;
         font-weight: 700 !important;
         padding: 2px 7px !important;
         border-radius: 9999px !important;
@@ -140,10 +140,8 @@
     }
 
     .plan-badge-label {
-        font-size: 0.8rem !important;
-        font-weight: 800 !important;
-        letter-spacing: 0.08em !important;
-        text-transform: uppercase !important;
+        font-size: 1rem !important;
+        font-weight: 700 !important;
     }
 
     .pricing-card-light .plan-badge-label {
@@ -164,13 +162,11 @@
     .badge-most-popular {
         background: var(--color-success-text, #0F7657) !important;
         color: #ffffff !important;
-        font-size: 0.68rem !important;
+        font-size: 0.75rem !important;
         font-weight: 800 !important;
-        letter-spacing: 0.08em !important;
         padding: 6px 16px !important;
         border-radius: 9999px !important;
         box-shadow: 0 4px 14px rgba(15, 118, 87, 0.45) !important;
-        text-transform: uppercase !important;
         position: absolute !important;
         top: 0 !important;
         left: 50% !important;
@@ -249,7 +245,7 @@
     .btn-emerald:hover {
         background-color: var(--bs-primary-text-emphasis, #085041) !important;
         border-color: var(--bs-primary-text-emphasis, #085041) !important;
-        box-shadow: 0 6px 20px rgba(15, 118, 87, 0.45) !important;
+        box-shadow: none !important;
         transform: translateY(-1px) !important;
         color: #ffffff !important;
     }
@@ -279,7 +275,7 @@
 <div class="pricing-container fade-in">
     <!-- Header -->
     <div class="text-center mb-4">
-        <div class="pricing-tag mb-2">{% trans "SIMPLE PRICING" %}</div>
+        <div class="pricing-tag mb-2">{% trans "Simple pricing" %}</div>
         <h1 class="pricing-title mb-3">{% trans "Choose the plan that fits your financial goals" %}</h1>
         <p class="pricing-subtitle">{% trans "Start free, upgrade when you need more power. No hidden fees, cancel anytime." %}</p>
     </div>
@@ -299,13 +295,19 @@
             <input class="d-none" type="checkbox" role="switch" id="billingToggle" checked>
         </div>
 
-        <!-- Auto-renew toggle (retained for backend/JS processing) -->
+        {% if user.is_authenticated %}
+        <!-- Auto-renew: on = the plan renews by itself until cancelled, off = a single period is paid for -->
         <div class="form-check form-switch d-flex align-items-center gap-2 opacity-75 mt-1">
             <input class="form-check-input ms-0" type="checkbox" role="switch" id="autoRenewToggle" checked style="cursor: pointer;">
             <label class="form-check-label text-muted small fw-medium" for="autoRenewToggle">
-                {% trans "Auto-renew" %}
+                {% trans "Renew automatically" %}
             </label>
         </div>
+        <div class="text-muted small mt-1" id="renewNote">{% trans "Cancel any time in Settings." %}</div>
+        {% else %}
+        <input class="d-none" type="checkbox" id="autoRenewToggle" checked>
+        <div class="text-muted small mt-1" id="renewNote">{% trans "Renews every year. Cancel any time in Settings." %}</div>
+        {% endif %}
     </div>
 
     <!-- Pricing Cards Grid -->
@@ -345,10 +347,12 @@
                         </li>
                     </ul>
 
-                    {% if user.profile.active_tier == 'FREE' %}
-                        <button type="button" class="btn btn-outline-pill rounded-pill w-100 fw-bold py-2-5" disabled>{% trans "Current Plan" %}</button>
+                    {% if not user.is_authenticated %}
+                        <a href="{% url 'account_signup' %}" class="btn btn-outline-pill rounded-pill fw-bold py-2-5 px-4 text-center text-decoration-none">{% trans "Start free" %}</a>
+                    {% elif user.profile.active_tier == 'FREE' %}
+                        <button type="button" class="btn btn-outline-pill rounded-pill fw-bold py-2-5 px-4" disabled>{% trans "Current Plan" %}</button>
                     {% else %}
-                        <a href="#" class="btn btn-outline-pill rounded-pill w-100 fw-bold py-2-5 text-center text-decoration-none">{% trans "Get started free" %}</a>
+                        <a href="{% url 'home' %}" class="btn btn-outline-pill rounded-pill fw-bold py-2-5 px-4 text-center text-decoration-none">{% trans "Get started free" %}</a>
                     {% endif %}
                 </div>
             </div>
@@ -357,7 +361,7 @@
         <!-- Plus Plan (Featured / Dark) -->
         <div class="col">
             <div class="pricing-card pricing-card-dark hover-lift">
-                <span class="badge-most-popular">{% trans "MOST POPULAR" %}</span>
+                <span class="badge-most-popular">{% trans "Most popular" %}</span>
                 <div class="pricing-card-header">
                     <div class="plan-badge-label mb-2">{{ PLAN_DETAILS.PLUS.name }}</div>
                     <div class="price-display mb-1">
@@ -395,12 +399,14 @@
                         </li>
                     </ul>
 
-                    {% if user.profile.active_tier == 'PLUS' %}
-                         <button type="button" class="btn btn-outline-light rounded-pill w-100 fw-bold py-2-5" disabled>{% trans "Current Plan" %}</button>
+                    {% if not user.is_authenticated %}
+                        <a href="{% url 'account_signup' %}" class="btn btn-emerald rounded-pill fw-bold py-2-5 px-4 shadow text-center text-decoration-none">{% trans "Start free" %}</a>
+                    {% elif user.profile.active_tier == 'PLUS' %}
+                         <button type="button" class="btn btn-outline-light rounded-pill fw-bold py-2-5 px-4" disabled>{% trans "Current Plan" %}</button>
                     {% elif user.profile.is_pro %}
-                         <button type="button" class="btn btn-outline-light rounded-pill w-100 fw-bold py-2-5" disabled>{% trans "Included" %}</button>
+                         <button type="button" class="btn btn-outline-light rounded-pill fw-bold py-2-5 px-4" disabled>{% trans "Included" %}</button>
                     {% else %}
-                        <button onclick="startPayment('PLUS')" class="btn btn-emerald rounded-pill w-100 fw-bold py-2-5 shadow btn-upgrade" data-plan="Plus">{% trans "Get Plus" %}</button>
+                        <button onclick="startPayment('PLUS')" class="btn btn-emerald rounded-pill fw-bold py-2-5 px-4 shadow btn-upgrade" data-plan="Plus">{% trans "Get Plus" %}</button>
                     {% endif %}
                 </div>
             </div>
@@ -421,6 +427,7 @@
                     </div>
                     <div class="text-muted small mb-3 alt-price-pro">or ₹99/mo</div>
                     <div class="text-muted small fw-medium">{{ PLAN_DETAILS.PRO.tagline }}</div>
+                    {% if not user.is_authenticated or user.profile.can_start_trial %}<div class="small fw-semibold mt-2" style="color: var(--color-success-text);">{% trans "7 days free, then billed" %}</div>{% endif %}
                 </div>
                 <div class="pricing-card-body">
                     <ul class="feature-list">
@@ -450,20 +457,22 @@
                         </li>
                         <li class="feature-item">
                             <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            <span>{% trans "7-day free trial · Priority support" %}</span>
+                            <span>{% trans "Priority support" %}</span>
                         </li>
                     </ul>
 
-                    {% if user.profile.is_pro %}
-                        <button type="button" class="btn btn-outline-pill rounded-pill w-100 fw-bold py-2-5" disabled>{% trans "Current Plan" %}</button>
+                    {% if not user.is_authenticated %}
+                        <a href="{% url 'account_signup' %}" class="btn btn-emerald rounded-pill fw-bold py-2-5 px-4 shadow-sm text-center text-decoration-none">{% trans "Start free trial" %}</a>
+                    {% elif user.profile.is_pro %}
+                        <button type="button" class="btn btn-outline-pill rounded-pill fw-bold py-2-5 px-4" disabled>{% trans "Current Plan" %}</button>
                     {% else %}
                          {% if user.profile.can_start_trial %}
-                            <button onclick="startTrial()" class="btn btn-emerald rounded-pill w-100 fw-bold py-2-5 mb-2 shadow-sm">
+                            <button onclick="startTrial()" class="btn btn-emerald rounded-pill fw-bold py-2-5 px-4 mb-2 shadow-sm">
                                 {% trans "Start 7-Day Free Trial" %}
                             </button>
-                            <button onclick="startPayment('PRO')" class="btn btn-outline-pill rounded-pill w-100 fw-bold py-2-5 shadow-sm btn-upgrade" data-plan="Pro">{% trans "Subscribe to Pro" %}</button>
+                            <button onclick="startPayment('PRO')" class="btn btn-outline-pill rounded-pill fw-bold py-2-5 px-4 shadow-sm btn-upgrade" data-plan="Pro">{% trans "Subscribe to Pro" %}</button>
                          {% else %}
-                            <button onclick="startPayment('PRO')" class="btn btn-outline-pill rounded-pill w-100 fw-bold py-2-5 shadow-sm btn-upgrade" data-plan="Pro">{% trans "Subscribe to Pro" %}</button>
+                            <button onclick="startPayment('PRO')" class="btn btn-outline-pill rounded-pill fw-bold py-2-5 px-4 shadow-sm btn-upgrade" data-plan="Pro">{% trans "Subscribe to Pro" %}</button>
                          {% endif %}
                     {% endif %}
                 </div>
@@ -559,6 +568,15 @@ function updatePricing() {
     document.querySelectorAll('.alt-price-pro').forEach(el => {
         el.textContent = isYearly ? 'or ₹99/mo' : 'or ₹999/yr';
     });
+
+    // Say plainly what renewing means
+    const renewNote = document.getElementById('renewNote');
+    if (renewNote) {
+        renewNote.textContent = {% if user.is_authenticated %}isRecurring
+            ? (isYearly ? "{% trans 'Renews every year. Cancel any time in Settings.' %}" : "{% trans 'Renews every month. Cancel any time in Settings.' %}")
+            : "{% trans 'Pays for one period only. It does not renew.' %}"{% else %}isYearly
+            ? "{% trans 'Renews every year. Cancel any time in Settings.' %}" : "{% trans 'Renews every month. Cancel any time in Settings.' %}"{% endif %};
+    }
 
     // Update button text
     const upgradeBtns = document.querySelectorAll('.btn-upgrade');

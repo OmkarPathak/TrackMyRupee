@@ -65,6 +65,7 @@
 
   <div class="tmr-c__card form-card" role="region" aria-labelledby="tmr-c-title">
     <div class="tmr-c__body">
+      <div id="tmr-quick-block">
       <label class="tmr-quick__label" for="tmr-quick-input">{% trans "What did you spend on?" %}</label>
       <div class="tmr-quick">
         <i class="bi bi-pencil tmr-quick__icon" aria-hidden="true"></i>
@@ -81,6 +82,7 @@
         </button>
         <button type="button" class="tmr-go" id="tmr-go"><span>{% trans "Go" %}</span> <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
       </div>
+      </div>
       <p class="tmr-datenote" id="tmr-datenote" hidden>
         <span id="tmr-datenote-text"></span>
         <button type="button" class="tmr-linkbtn tmr-linkbtn--small" id="tmr-datenote-reset">{% trans "Reset" %}</button>
@@ -93,7 +95,7 @@
           <span class="tmr-usual__label" id="tmr-usual-label"><i class="bi bi-lightning-charge" aria-hidden="true"></i>{% trans "Your usual" %}</span>
           <div class="tmr-usual__chips" id="tmr-usual" role="group" aria-labelledby="tmr-usual-label"></div>
         </div>
-        <p class="tmr-help">{% trans "Press" %} <kbd class="tmr-kbd">{% trans "Enter" %}</kbd> {% trans "to fill the details. You can edit everything before adding." %}</p>
+        <p class="tmr-help"><span class="hint-click">{% trans "Press" %} <kbd class="tmr-kbd">{% trans "Enter" %}</kbd> {% trans "to fill the details. You can edit everything before adding." %}</span><span class="hint-tap">{% trans "You can edit everything before adding." %}</span></p>
         <hr class="tmr-sep">
         <button type="button" class="tmr-linkbtn" id="tmr-manual">
           {% trans "Enter details manually" %} <i class="bi bi-chevron-down" aria-hidden="true"></i>
@@ -189,7 +191,7 @@
               <label class="payment-method-item tmr-sel"><input type="radio" name="tmr-pay" value="Credit Card"><div class="icon-wrapper"><i class="bi bi-credit-card" aria-hidden="true"></i></div><div class="label">{% trans "Credit Card" %}</div></label>
               <label class="payment-method-item tmr-sel"><input type="radio" name="tmr-pay" value="Debit Card"><div class="icon-wrapper"><i class="bi bi-card-checklist" aria-hidden="true"></i></div><div class="label">{% trans "Debit Card" %}</div></label>
               <label class="payment-method-item tmr-sel"><input type="radio" name="tmr-pay" value="UPI"><div class="icon-wrapper"><i class="bi bi-qr-code-scan" aria-hidden="true"></i></div><div class="label">{% trans "UPI" %}</div></label>
-              <label class="payment-method-item tmr-sel"><input type="radio" name="tmr-pay" value="NetBanking"><div class="icon-wrapper"><i class="bi bi-bank" aria-hidden="true"></i></div><div class="label">{% trans "NetBanking" %}</div></label>
+              <label class="payment-method-item tmr-sel"><input type="radio" name="tmr-pay" value="NetBanking"><div class="icon-wrapper"><i class="bi bi-bank" aria-hidden="true"></i></div><div class="label">{% trans "Net banking" %}</div></label>
             </div>
             <p class="tmr-field__msg" id="tmr-pay-msg" hidden></p>
           </div>

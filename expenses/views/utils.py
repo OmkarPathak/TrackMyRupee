@@ -5,6 +5,35 @@ from django.utils import timezone
 from django.urls import reverse
 
 
+BULK_MATCH_CAP = 1000   # most records one "select all matching" action will touch
+
+
+def bulk_target_ids(request, id_field, matching_queryset):
+    """The ids a bulk action applies to: the ticked rows, or every record matching the list's filters.
+
+    "Select all matching" posts select_all_matching=1 and the count the person was shown; the server then re-runs the
+    list's own filters (they travel in the form's query string) instead of trusting a list of ids from the browser.
+    Returns (ids, problem): problem is 'too_many' or 'changed' when the action must not run.
+    """
+    if request.POST.get('select_all_matching') != '1':
+        raw = request.POST.getlist(id_field)
+        return [int(v) for v in raw if str(v).strip().isdigit()], None
+    ids = list(dict.fromkeys(matching_queryset().values_list('id', flat=True)[:BULK_MATCH_CAP + 1]))
+    if len(ids) > BULK_MATCH_CAP:
+        return [], 'too_many'
+    expected = (request.POST.get('expected_count') or '').strip()
+    if not expected.isdigit() or int(expected) != len(ids):
+        return [], 'changed'
+    return ids, None
+
+
+def bulk_problem_message(problem):
+    from django.utils.translation import gettext as _
+    if problem == 'too_many':
+        return _('That is more than %(cap)d records, which is too many to change at once. Narrow the filters and try again.') % {'cap': BULK_MATCH_CAP}
+    return _('The list changed while you were selecting, so nothing was changed. Please select again.')
+
+
 def get_object_by_uuid_or_pk(model_or_queryset, val, **kwargs):
     if hasattr(model_or_queryset, '_default_manager'):
         queryset = model_or_queryset._default_manager.all()

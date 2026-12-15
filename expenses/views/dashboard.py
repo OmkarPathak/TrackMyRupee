@@ -152,6 +152,7 @@ def home_view(request):
             context['nw'] = cached_net_worth_card(request.user.pk)    # None: the page asks for it after it paints
         context['is_ai_locked'] = not request.user.profile.has_ai_access
         context['show_tutorial'] = should_show_tutorial(request)
+        context['offer_tour'] = should_offer_tour(request)
         context['is_new_user'] = not has_any_data
         context['filter_config'] = DASHBOARD_FILTERS
         if 'applied_state' not in context:
@@ -2428,6 +2429,7 @@ def home_view(request):
         'prev_month_url': prev_month_url,
         'next_month_url': next_month_url,
         'show_tutorial': should_show_tutorial(request),
+        'offer_tour': should_offer_tour(request),
         'has_any_budget': any((c.get('limit') or 0) > 0 for c in category_limits),
         'show_year_in_review': show_year_in_review,
         'year_in_review_year': year_in_review_year,
@@ -2572,15 +2574,22 @@ def _apply_prompts(request, context, has_any_data) -> None:
     window_year = prompts.yir_year(timezone.localdate())
     candidate = window_year if (context.get('show_year_in_review') and context.get('year_in_review_year') == window_year) else None
     context.update(prompts.inline_flags(request, has_any_data=has_any_data, yir_candidate_year=candidate,
-                                        tour_pending=bool(context.get('show_tutorial'))))
+                                        tour_pending=bool(context.get('show_tutorial') or context.get('offer_tour'))))
     context['year_in_review_year'] = window_year
 
 
 def should_show_tutorial(request) -> bool:
-    """The app tour runs for someone who has never seen a tour (an older account), for someone who has just finished
-    onboarding, and whenever it is asked for with ?tour=true (Settings, "Tutorial")."""
+    """The app tour only runs when it is asked for: ?tour=true (the "Take the tour" link in Settings or the offer strip)."""
+    return request.GET.get('tour') == 'true'
+
+
+def should_offer_tour(request) -> bool:
+    """A quiet one-line offer on Home, for someone who has not seen the tour (a new account or an older one).
+    It never opens by itself; Start or closing it marks the tour as seen."""
     profile = request.user.profile
-    return (not profile.has_seen_tutorial) or profile.app_tour_pending or request.GET.get('tour') == 'true'
+    if request.GET.get('tour') == 'true':
+        return False
+    return (not profile.has_seen_tutorial) or profile.app_tour_pending
 
 
 @login_required

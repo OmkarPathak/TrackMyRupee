@@ -1094,9 +1094,9 @@ class TestSavingsGoalFlowEndToEnd(FlowTestBase):
         return {**valid_payloads(self)['savingsgoal'], **overrides}
 
     def test_creates_goal(self):
-        goal = self.one(self.run_flow('savingsgoal', self.payload(current_amount='50000', icon='🏖️')), SavingsGoal)
-        self.assertEqual((goal.name, goal.target_amount, goal.current_amount, goal.icon, goal.color, goal.currency),
-                         ('Emergency', Decimal('300000.00'), Decimal('50000.00'), '🏖️', 'success', '₹'))
+        goal = self.one(self.run_flow('savingsgoal', self.payload(current_amount='50000')), SavingsGoal)
+        self.assertEqual((goal.name, goal.target_amount, goal.current_amount, goal.color, goal.currency),
+                         ('Emergency', Decimal('300000.00'), Decimal('50000.00'), 'success', '₹'))
 
     def test_target_date_is_calendar_months_ahead(self):
         for months in (1, 6, 12, 24):
@@ -1113,7 +1113,6 @@ class TestSavingsGoalFlowEndToEnd(FlowTestBase):
         data.pop('current_amount')
         goal = self.one(self.run_flow('savingsgoal', data), SavingsGoal)
         self.assertEqual(goal.current_amount, Decimal('0.00'))
-        self.assertEqual(goal.icon, '🎯')
 
     def test_validation(self):
         self.assertErrorOn('savingsgoal', self.payload(target_amount='0'), 'target_amount')

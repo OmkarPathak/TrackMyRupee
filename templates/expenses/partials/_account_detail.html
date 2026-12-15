@@ -2,53 +2,6 @@
 
 <div id="account-detail-shell">
     <style>
-        /* Policy / cash details under the balance: label over value in two columns on phones, one wrapping row from tablet up */
-        .acd-specs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem 1rem; font-size: .82rem; }
-        .acd-specs > div { min-width: 0; }
-        .acd-specs > div > span:first-child { display: block; font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; color: var(--bs-secondary-color); margin-bottom: .1rem; }
-        .acd-specs > div > span + span { margin-left: 0 !important; display: block; overflow-wrap: anywhere; line-height: 1.25; }
-        @media (min-width: 768px) {
-            .acd-specs { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; }
-            .acd-specs > div > span:first-child { display: inline; font-size: inherit; letter-spacing: 0; text-transform: none; margin-bottom: 0; }
-            .acd-specs > div > span + span { display: inline; margin-left: .25rem !important; }
-        }
-        .hero-action-btn {
-            width: 34px;
-            height: 34px;
-            padding: 0;
-            border-radius: 50rem;
-            background-color: rgba(0, 0, 0, 0.04);
-            color: var(--bs-body-color);
-            border: 1px solid rgba(0, 0, 0, 0.08);
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 0.88rem;
-            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-        .hero-action-btn:hover:not(:disabled) {
-            background-color: var(--color-success, #0F7657) !important;
-            color: #ffffff !important;
-            border-color: var(--color-success, #0F7657) !important;
-            transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(15, 118, 87, 0.25);
-        }
-        .hero-action-btn:disabled, .hero-action-btn.disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-            background-color: rgba(0, 0, 0, 0.02);
-            border-color: rgba(0, 0, 0, 0.05);
-        }
-        [data-bs-theme="dark"] .hero-action-btn {
-            background-color: rgba(255, 255, 255, 0.08);
-            color: #f8fafc;
-            border-color: rgba(255, 255, 255, 0.12);
-        }
-        [data-bs-theme="dark"] .hero-action-btn:disabled, [data-bs-theme="dark"] .hero-action-btn.disabled {
-            background-color: rgba(255, 255, 255, 0.03);
-            border-color: rgba(255, 255, 255, 0.06);
-            color: rgba(255, 255, 255, 0.4);
-        }
         .cc-utilization-progress {
             height: 6px;
             border-radius: 50rem;
@@ -80,14 +33,6 @@
             line-height: 1.2 !important;
             padding-top: 0.4rem !important;
             padding-bottom: 0.4rem !important;
-        }
-        .account-title-text {
-            font-size: 1.25rem;
-        }
-        @media (min-width: 992px) {
-            .account-title-text {
-                font-size: 1.6rem !important;
-            }
         }
     </style>
     <script>
@@ -156,7 +101,7 @@
                     <!-- Middle Row: Current Balance & Transaction Count -->
                     <div class="my-auto">
                         <div class="d-flex align-items-center justify-content-between mb-1">
-                            <div class="fw-semibold text-uppercase text-body-secondary" style="font-size: 0.65rem; letter-spacing: 0.10em;">{% if account.is_protection %}{% trans "Premiums Paid" %}{% else %}{% trans "Current Balance" %}{% endif %}</div>
+                            <div class="fw-semibold text-body-secondary" style="font-size: 0.8rem;">{% if account.is_protection %}{% trans "Premiums paid" %}{% else %}{% trans "Current balance" %}{% endif %}</div>
                             <span class="badge bg-body-tertiary text-body-secondary border rounded-pill px-2.5 py-1 small fw-normal">
                                 <i class="bi bi-receipt me-1"></i><span class="fw-semibold text-body-emphasis">{{ total_transactions|translate_digits }}</span> {% blocktrans count counter=total_transactions %}transaction{% plural %}transactions{% endblocktrans %}
                             </span>
@@ -212,7 +157,7 @@
                                     <div class="progress cc-utilization-progress flex-grow-1" style="height: 6px; border-radius: 10px;">
                                         <div class="progress-bar cc-utilization-bar rounded-pill {% if account.credit_utilization_pct > 75 %}bg-danger{% elif account.credit_utilization_pct > 40 %}bg-warning{% else %}bg-success{% endif %}" role="progressbar" style="width: {{ account.credit_utilization_pct|stringformat:'f' }}%;" aria-label="{% trans 'Credit utilization' %}" aria-valuenow="{{ account.credit_utilization_pct|stringformat:'f' }}" aria-valuemin="0" aria-valuemax="100"></div>
                                     </div>
-                                    <span class="text-body-secondary fw-semibold flex-shrink-0" style="font-size: 0.72rem; white-space: nowrap;">{{ account.credit_utilization_pct|floatformat:1|translate_digits }}% {% trans "used" %}</span>
+                                    <span class="text-body-secondary fw-semibold flex-shrink-0" style="font-size: 0.75rem; white-space: nowrap;">{{ account.credit_utilization_pct|floatformat:1|translate_digits }}% {% trans "used" %}</span>
                                 </div>
                             {% endif %}
                         </div>
@@ -305,7 +250,7 @@
         <div class="col-12 col-lg-5 d-none d-lg-block">
             <div class="tmr-edge card rounded-4 p-3 h-100 d-flex flex-column justify-content-between" style="max-height: 220px;">
                 <div class="d-flex justify-content-between align-items-center mb-2 px-1">
-                    <div class="text-muted small text-uppercase fw-bold mb-0" style="letter-spacing: 0.8px; font-size: 0.72rem;">
+                    <div class="text-muted small fw-bold mb-0" style="font-size: 0.75rem;">
                         {% if trend_data.type == 'monthly' %}{% trans "Balance Trend (12 Months)" %}{% else %}{% trans "Balance Trend (30 Days)" %}{% endif %}
                     </div>
                 </div>
@@ -326,8 +271,10 @@
             <h2 class="h5 mb-1 fw-bold">{% trans "Transaction History" %}</h2>
             <div class="text-muted fw-medium" style="font-size: 0.875rem;">
                 <div class="d-flex align-items-center flex-wrap gap-2">
+                    {% if row_count != total_transactions %}
                     <span class="text-nowrap"><span class="fw-bold text-primary">{{ row_count|translate_digits }}</span> {% blocktrans count counter=row_count %}transaction{% plural %}transactions{% endblocktrans %}</span>
                     <span class="opacity-50 d-none d-sm-inline">•</span>
+                    {% endif %}
                     <span class="text-nowrap">{% trans "in" %} <span class="fw-bold amount-income">{{ currency_symbol }}{{ money_in|ind_comma:currency_symbol|translate_digits }}</span></span>
                     <span class="opacity-50 d-none d-sm-inline">•</span>
                     <span class="text-nowrap">{% trans "out" %} <span class="fw-bold amount-expense">{{ currency_symbol }}{{ money_out|ind_comma:currency_symbol|translate_digits }}</span></span>
@@ -422,17 +369,14 @@
                                 {% else %}<i class="bi bi-flag"></i>{% endif %}
                             </div>
                             <div class="flex-grow-1 min-width-0">
-                                <div class="fw-semibold mb-1 text-truncate" style="font-size: 0.93rem;">{{ item.description|default:item.row_label }}</div>
-                                <div class="d-flex align-items-center gap-2 min-width-0">
-                                    <span class="type-badge type-{{ item.row_kind }}" style="font-size: 0.6rem;">{{ item.row_label }}</span>
-                                    {% if item.row_badge %}<span class="text-muted text-truncate" style="font-size: 0.7rem;">{{ item.row_badge }}</span>{% endif %}
-                                </div>
+                                <div class="fw-semibold mb-1" style="font-size: 0.93rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">{{ item.description|default:item.row_label }}</div>
+                                <div class="text-muted" style="font-size: 0.78rem;">{{ item.row_label }}{% if item.row_badge %} &middot; {{ item.row_badge }}{% endif %}</div>
                             </div>
                             <div class="text-end d-flex align-items-center gap-2">
                                 <div class="fw-bold signed-amount {% if item.row_is_neutral %}amount-neutral{% elif item.row_is_inflow %}amount-income{% else %}amount-expense{% endif %}">
                                     {% if item.row_is_neutral %}{% elif item.row_is_inflow %}+{% else %}&minus;{% endif %}{{ item.display_currency }}{{ item.amount|ind_comma:item.display_currency|translate_digits }}
                                     {% if item.base_amount_display %}
-                                        <div class="small fw-normal text-muted" style="font-size: 0.65rem;">≈ {{ base_currency_symbol }}{{ item.base_amount_display|ind_comma:base_currency_symbol|translate_digits }}</div>
+                                        <div class="small fw-normal text-muted" style="font-size: 0.75rem;">≈ {{ base_currency_symbol }}{{ item.base_amount_display|ind_comma:base_currency_symbol|translate_digits }}</div>
                                     {% endif %}
                                 </div>
                                 {% include 'expenses/partials/_account_row_actions.html' %}

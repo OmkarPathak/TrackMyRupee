@@ -28,6 +28,8 @@ from django.shortcuts import redirect, render
 from django.utils.formats import date_format
 from django.utils import timezone
 from django.utils.translation import gettext as _
+
+from expenses.account_types import physical_asset_codes
 from django.utils.translation import gettext_lazy
 from django.views.decorators.csrf import csrf_exempt
 from django.views.generic import TemplateView, View
@@ -151,7 +153,7 @@ class _Upload:
 
 def read_upload(request):
     """Validate an uploaded statement and its account and currency (shared by the preview and the import)."""
-    accounts_qs = Account.objects.filter(user=request.user, is_active=True)
+    accounts_qs = Account.objects.filter(user=request.user, is_active=True).exclude(account_type__in=physical_asset_codes())
     uploaded_file = request.FILES.get('file')
     selected_account_id = request.POST.get('account')
     upload = _Upload(selected_account_id=selected_account_id)
@@ -192,7 +194,8 @@ def read_upload(request):
 def upload_view(request):
     """Import expenses from an Excel or CSV statement (the work is in expenses.importing)."""
     results = None
-    accounts_qs = Account.objects.filter(user=request.user, is_active=True).order_by('name')
+    # (a house or a vehicle holds no money a statement could be imported into)
+    accounts_qs = Account.objects.filter(user=request.user, is_active=True).exclude(account_type__in=physical_asset_codes()).order_by('name')
 
     def page(selected_account_id):
         return render(request, 'upload.html', {

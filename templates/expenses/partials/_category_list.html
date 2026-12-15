@@ -1,9 +1,9 @@
 {% load i18n digit_filters expense_extras filter_tags %}
 
 <div id="category-list-shell">
-    <div class="pt-1 pb-2 mb-2">
+    <div class="pt-1 pb-0 mb-0">
         <div class="d-flex justify-content-between align-items-center mb-1">
-            <h2 class="h4 mb-0 fw-bold">{% trans "Categories" %}</h2>
+            <h1 class="h4 mb-0 fw-bold">{% trans "Categories" %}</h1>
             <div class="d-flex align-items-center gap-2">
                 <span id="bulkDeleteTooltipWrap" class="d-inline-flex" data-bs-toggle="tooltip" data-bs-placement="bottom" title="{% trans 'Select at least one category to delete' %}">
                     <button type="button" class="header-icon-btn delete bulk-delete-btn" id="bulkDeleteBtn" disabled data-bs-toggle="modal" data-bs-target="#bulkDeleteModal" aria-label="{% trans 'Delete Selected' %}">
@@ -29,12 +29,16 @@
             <form id="bulkDeleteForm" method="post" action="{% url 'category-bulk-delete' %}?{{ request.GET.urlencode }}">
                 {% csrf_token %}
 
-                <div id="mobileBulkActions" class="d-md-none p-2 bg-body border-bottom d-none justify-content-end align-items-center gap-2">
-                    <span class="small text-muted me-auto">{% trans "Items Selected" %}</span>
-                    <button type="button" class="btn btn-outline-danger btn-sm bulk-delete-btn" disabled data-bs-toggle="modal" data-bs-target="#bulkDeleteModal">
-                        <i class="bi bi-trash me-1"></i> {% trans "Delete" %}
-                    </button>
+                <div id="mobileBulkActions" class="tmr-bulk-bar d-md-none d-none flex-column">
+                    <div class="tmr-bulk-banner tmr-bulk-banner--bar" role="status" hidden></div>
+                    <div class="d-flex justify-content-end align-items-center gap-2">
+                        <span class="small text-muted me-auto">{% trans "Items Selected" %}</span>
+                        <button type="button" class="btn btn-action-danger bulk-delete-btn" disabled data-bs-toggle="modal" data-bs-target="#bulkDeleteModal">
+                            <i class="bi bi-trash me-1"></i> {% trans "Delete" %}
+                        </button>
+                    </div>
                 </div>
+                {% include 'expenses/partials/_bulk_select_meta.html' with kind='category' %}
 
                 <div class="d-none d-md-block">
                     <div class="table-responsive">
@@ -68,7 +72,7 @@
                                     </td>
                                     <td class="text-end tmr-amount">
                                         {% if category.cur_limit %}
-                                            {{ currency_symbol }}{{ category.cur_limit|floatformat:2|translate_digits }}
+                                            {{ currency_symbol }}{{ category.cur_limit|ind_comma:currency_symbol|translate_digits }}
                                         {% else %}
                                             <span class="text-muted">-</span>
                                         {% endif %}
@@ -85,7 +89,7 @@
                                                             data-url="{% url 'category-edit' category.uuid %}"
                                                             data-name="{{ category.name }}"
                                                             data-icon="{{ category.icon }}"
-                                                            data-limit="{{ category.cur_limit|default_if_none:'' }}">
+                                                            data-limit="{% if category.cur_limit is not None %}{{ category.cur_limit|plain_decimal }}{% endif %}">
                                                         <i class="bi bi-pencil-square text-primary"></i>
                                                         <span>{% trans "Edit" %}</span>
                                                     </button>
@@ -115,11 +119,11 @@
                             <input class="form-check-input m-0" type="checkbox" id="selectAllMobile" style="width: 16px; height: 16px;">
                             <label class="small text-muted" for="selectAllMobile" style="cursor: pointer;">{% trans "Select All" %}</label>
                         </div>
-                        <a href="#" id="mobileSelectToggle" class="text-decoration-none fw-semibold d-inline-flex align-items-center gap-1 no-loader" style="color: var(--bs-secondary); font-size: 0.78rem;"><i class="bi bi-check2-square"></i> {% trans "Select" %}</a>
+                        <a href="#" id="mobileSelectToggle" class="tmr-chip text-decoration-none no-loader" style="color: var(--bs-body-color);"><i class="bi bi-check2-square"></i> {% trans "Select" %}</a>
                     </div>
 
                     {% for category in categories %}
-                    <div class="card category-card shadow-sm border-0 position-relative mb-3">
+                    <div class="tmr-edge card category-card rounded-4 position-relative mb-3">
                         <div class="card-body px-3" style="padding-top: 1.25rem; padding-bottom: 1.25rem;">
                             <div class="mobile-card-inner">
                                 <div class="form-check mb-0 z-2 position-relative flex-shrink-0">
@@ -134,7 +138,7 @@
                                     <div class="fw-semibold text-body-emphasis text-truncate mb-1" style="font-size: 0.93rem;">
                                         {{ category.name }}
                                     </div>
-                                    <div class="text-body-secondary" style="font-size: 0.72rem;">
+                                    <div class="text-body-secondary" style="font-size: 0.75rem;">
                                         {% trans "Category" %}
                                     </div>
                                 </div>
@@ -142,12 +146,12 @@
                                 <div class="flex-shrink-0 text-end d-flex flex-column align-items-end gap-1">
                                     <div class="fw-bold text-body-emphasis mb-1" style="font-size: 0.95rem; line-height: 1.2;">
                                         {% if category.cur_limit %}
-                                            {{ currency_symbol }}{{ category.cur_limit|floatformat:2|translate_digits }}
+                                            {{ currency_symbol }}{{ category.cur_limit|ind_comma:currency_symbol|translate_digits }}
                                         {% else %}
                                             <span class="text-muted">-</span>
                                         {% endif %}
                                     </div>
-                                    <span class="text-body-secondary" style="font-size: 0.68rem;">{% trans "Monthly Limit" %}</span>
+                                    <span class="text-body-secondary" style="font-size: 0.75rem;">{% trans "Monthly Limit" %}</span>
                                 </div>
 
                                 <div class="dropdown flex-shrink-0">
@@ -161,7 +165,7 @@
                                                     data-url="{% url 'category-edit' category.uuid %}"
                                                     data-name="{{ category.name }}"
                                                     data-icon="{{ category.icon }}"
-                                                    data-limit="{{ category.cur_limit|default_if_none:'' }}">
+                                                    data-limit="{% if category.cur_limit is not None %}{{ category.cur_limit|plain_decimal }}{% endif %}">
                                                 <i class="bi bi-pencil-square text-primary"></i>
                                                 <span>{% trans "Edit" %}</span>
                                             </button>

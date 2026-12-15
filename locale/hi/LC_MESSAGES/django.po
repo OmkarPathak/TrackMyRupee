@@ -12872,7 +12872,7 @@ msgstr "खर्च किया"
 #: templates/expenses/partials/_expense_list.html:36
 #: templates/expenses/partials/_expense_list.html:97
 msgid "days left in cycle"
-msgstr "चक्र में दिन बाकी"
+msgstr "दिन बाकी (चक्र में)"
 
 #: templates/expenses/partials/_expense_list.html:42
 #: templates/expenses/partials/_expense_list.html:251
@@ -26048,3 +26048,704 @@ msgstr "बड़ी एकमुश्त खरीद"
 #: expenses/form_rendering.py
 msgid "Select..."
 msgstr "चुनें..."
+
+#: templates/onboarding.html
+msgid "(optional)"
+msgstr "(वैकल्पिक)"
+
+#: templates/onboarding.html
+msgid "Saving…"
+msgstr "सहेजा जा रहा है…"
+
+#: templates/onboarding.html
+msgid "Skip this step"
+msgstr "यह चरण छोड़ें"
+
+#: templates/onboarding.html
+msgid "Finish"
+msgstr "पूरा करें"
+
+#: templates/onboarding.html
+msgid "Pick the account this money is in."
+msgstr "चुनें कि यह पैसा किस खाते में है।"
+
+#: templates/onboarding.html
+msgid "That is above ₹10 crore. Check the amount."
+msgstr "यह ₹10 करोड़ से ज़्यादा है। राशि जाँचें।"
+
+#: templates/onboarding.html
+msgid "Balance now"
+msgstr "अभी का बैलेंस"
+
+#: templates/onboarding.html
+msgid "Welcome to TrackMyRupee"
+msgstr "TrackMyRupee में आपका स्वागत है"
+
+#: templates/onboarding.html
+msgid "Pick your language and currency. You can change both later in Settings."
+msgstr "अपनी भाषा और मुद्रा चुनें। इन्हें बाद में सेटिंग्स में बदल सकते हैं।"
+
+#: templates/onboarding.html
+msgid "Tapping a language switches this page straight away."
+msgstr "भाषा चुनते ही यह पेज तुरंत बदल जाता है।"
+
+#: templates/onboarding.html
+msgid "That amount is too large. Check it."
+msgstr "यह राशि बहुत बड़ी है। इसे जाँचें।"
+
+#: templates/onboarding.html
+msgid "This is how we read it"
+msgstr "हमने इसे ऐसे समझा"
+
+msgid "Balance today"
+msgstr "आज का बैलेंस"
+
+msgid "What the account holds today, before the expense you log next. Approximate is fine."
+msgstr "खाते में आज कितना है, अगला खर्च जोड़ने से पहले। अंदाज़ा भी चलेगा।"
+
+msgid "Your dashboard is live."
+msgstr "आपका डैशबोर्ड तैयार है।"
+
+msgid "Today's spend and what is coming up"
+msgstr "आज का खर्च और आगे क्या आने वाला है"
+
+msgid "Every chart and forecast"
+msgstr "हर चार्ट और पूर्वानुमान"
+
+msgid "Welcome back"
+msgstr "वापसी पर स्वागत है"
+
+msgid "Create account"
+msgstr "खाता बनाएँ"
+
+msgid "Sign in"
+msgstr "साइन इन"
+
+msgid "Remember me"
+msgstr "मुझे याद रखें"
+
+msgid "Forgot password?"
+msgstr "पासवर्ड भूल गए?"
+
+msgid "Try demo mode"
+msgstr "डेमो मोड आज़माएँ"
+
+msgid "Log in."
+msgstr "लॉग इन करें।"
+
+msgid "Email or username"
+msgstr "ईमेल या यूज़रनेम"
+
+msgid "1st"
+msgstr "1 तारीख"
+
+msgid "7th"
+msgstr "7 तारीख"
+
+msgid "25th"
+msgstr "25 तारीख"
+
+msgid "28th"
+msgstr "28 तारीख"
+
+msgid "Your month runs %(start)s to %(end)s."
+msgstr "आपका महीना %(start)s से %(end)s तक चलता है।"
+
+msgid "Simple pricing"
+msgstr "सरल कीमतें"
+
+msgid "Most popular"
+msgstr "सबसे लोकप्रिय"
+
+msgid "Renew automatically"
+msgstr "अपने आप रिन्यू करें"
+
+msgid "Cancel any time in Settings."
+msgstr "सेटिंग्स में कभी भी रद्द करें।"
+
+msgid "Renews every year. Cancel any time in Settings."
+msgstr "हर साल रिन्यू होता है। सेटिंग्स में कभी भी रद्द करें।"
+
+msgid "Renews every month. Cancel any time in Settings."
+msgstr "हर महीने रिन्यू होता है। सेटिंग्स में कभी भी रद्द करें।"
+
+msgid "Pays for one period only. It does not renew."
+msgstr "सिर्फ एक अवधि का भुगतान। यह रिन्यू नहीं होता।"
+
+msgid "Start free"
+msgstr "मुफ़्त शुरू करें"
+
+msgid "Start free trial"
+msgstr "मुफ़्त ट्रायल शुरू करें"
+
+msgid "7 days free, then billed"
+msgstr "7 दिन मुफ़्त, फिर बिलिंग"
+
+msgid "Priority support"
+msgstr "प्राथमिकता सहायता"
+
+msgid "This site is protected by reCAPTCHA and the Google"
+msgstr "यह साइट reCAPTCHA से सुरक्षित है और Google की"
+
+msgid "apply."
+msgstr "लागू होती हैं।"
+
+msgid "TrackMyRupee needs an internet connection to work."
+msgstr "TrackMyRupee को चलने के लिए इंटरनेट कनेक्शन चाहिए।"
+
+msgid "Track your own money the same way"
+msgstr "अपना पैसा भी ऐसे ही ट्रैक करें"
+
+msgid "No bank login, no SMS access. Free to start."
+msgstr "न बैंक लॉगिन, न SMS एक्सेस। शुरू करना मुफ़्त है।"
+
+msgid "Net banking"
+msgstr "नेट बैंकिंग"
+
+msgid "Tap a bar to see every transaction in it."
+msgstr "हर लेन-देन देखने के लिए किसी बार पर टैप करें।"
+
+msgid "Tap a point to see what changed up to it."
+msgstr "उस बिंदु तक क्या बदला, यह देखने के लिए उस पर टैप करें।"
+
+msgid "Tap a block or a flow to see every transaction behind it."
+msgstr "उसके पीछे के हर लेन-देन को देखने के लिए किसी ब्लॉक या प्रवाह पर टैप करें।"
+
+msgid "return across all investments"
+msgstr "सभी निवेशों पर रिटर्न"
+
+msgid "market holdings"
+msgstr "बाज़ार होल्डिंग"
+
+msgid "schemes"
+msgstr "योजनाएँ"
+
+msgid "Paid off on %(date)s"
+msgstr "%(date)s को चुकता"
+
+msgid "Paid off"
+msgstr "चुकता"
+
+msgid "Total paid"
+msgstr "कुल चुकाया"
+
+msgid "View history"
+msgstr "इतिहास देखें"
+
+msgid "You can edit everything before adding."
+msgstr "जोड़ने से पहले आप सब कुछ बदल सकते हैं।"
+
+msgid "Choose an account"
+msgstr "खाता चुनें"
+
+msgid "Initial balance"
+msgstr "शुरुआती बैलेंस"
+
+msgid "What is in this account right now. Changing it records an adjustment."
+msgstr "इस खाते में अभी कितना है। इसे बदलने पर एक समायोजन दर्ज होता है।"
+
+msgid "What is in this account today. You can change it later."
+msgstr "आज इस खाते में कितना है। आप इसे बाद में बदल सकते हैं।"
+
+msgid "purchase"
+msgstr "खरीद"
+
+msgid "Most home, car and personal loans are EMI Amortizing."
+msgstr "ज़्यादातर होम, कार और पर्सनल लोन EMI अमॉर्टाइज़िंग होते हैं।"
+
+msgid "What do these mean?"
+msgstr "इनका क्या मतलब है?"
+
+msgid "the same amount every month, part interest and part of the loan itself."
+msgstr "हर महीने समान राशि, कुछ ब्याज और कुछ मूल रकम।"
+
+msgid "you pay only the interest each month and the whole loan at the end. Common for gold loans."
+msgstr "हर महीने केवल ब्याज और अंत में पूरा लोन। गोल्ड लोन में आम।"
+
+msgid "the whole loan is paid back in one go at the end. It is tracked like Interest Only, with the interest each month."
+msgstr "पूरा लोन अंत में एक साथ चुकाया जाता है। इसे केवल ब्याज की तरह ट्रैक किया जाता है।"
+
+msgid "Annual rate (%)"
+msgstr "वार्षिक दर (%)"
+
+msgid "Tenure (months)"
+msgstr "अवधि (महीने)"
+
+msgid "More actions"
+msgstr "और विकल्प"
+
+msgid "More actions for %(name)s"
+msgstr "%(name)s के लिए और विकल्प"
+
+msgid "Delete loan"
+msgstr "लोन हटाएँ"
+
+msgid "Delete goal"
+msgstr "लक्ष्य हटाएँ"
+
+msgid "Remove from family"
+msgstr "परिवार से हटाएँ"
+
+msgid "of target"
+msgstr "लक्ष्य का"
+
+msgid "Add contribution"
+msgstr "योगदान जोड़ें"
+
+msgid "Upgrade to unlock"
+msgstr "अनलॉक करने के लिए अपग्रेड करें"
+
+msgid "Remaining:"
+msgstr "शेष:"
+
+msgid "By:"
+msgstr "तक:"
+
+msgid "Estimated:"
+msgstr "अनुमानित:"
+
+msgid "Average a day:"
+msgstr "रोज़ का औसत:"
+
+msgid "Needed a month to hit the target"
+msgstr "लक्ष्य तक पहुँचने के लिए हर महीने ज़रूरी"
+
+msgid "%(cur)s%(amount)s short of the pace"
+msgstr "गति से %(cur)s%(amount)s पीछे"
+
+msgid "That is %(cur)s%(amount)s more a month than you save now."
+msgstr "यह आपकी अभी की मासिक बचत से %(cur)s%(amount)s अधिक है।"
+
+msgid "You're <strong class=\"bdx-warn\">%(cs)s%(amount)s ahead</strong> of plan for day %(day)s, so today's safe amount is lower than your usual daily budget. %(cs)s%(free)s of your %(cs)s%(total)s budget is still free."
+msgstr "आप दिन %(day)s की योजना से <strong class=\"bdx-warn\">%(cs)s%(amount)s आगे</strong> हैं, इसलिए आज की सुरक्षित राशि आपके सामान्य दैनिक बजट से कम है। आपके %(cs)s%(total)s बजट में से %(cs)s%(free)s अभी बाकी है।"
+
+msgid "How we track savings"
+msgstr "हम बचत को कैसे ट्रैक करते हैं"
+
+msgid "Page not found"
+msgstr "पेज नहीं मिला"
+
+msgid "Import history"
+msgstr "आयात इतिहास"
+
+msgid "Withdraw consent"
+msgstr "सहमति वापस लें"
+
+msgid "Add goal"
+msgstr "लक्ष्य जोड़ें"
+
+msgid "Edit goal"
+msgstr "लक्ष्य संपादित करें"
+
+msgid "Delete category"
+msgstr "श्रेणी हटाएँ"
+
+msgid "Delete expense"
+msgstr "खर्च हटाएँ"
+
+msgid "Delete contribution"
+msgstr "योगदान हटाएँ"
+
+msgid "Delete account"
+msgstr "खाता हटाएँ"
+
+msgid "Delete subscription"
+msgstr "सदस्यता हटाएँ"
+
+msgid "Add account"
+msgstr "खाता जोड़ें"
+
+msgid "Edit account"
+msgstr "खाता संपादित करें"
+
+msgid "Delete income"
+msgstr "आय हटाएँ"
+
+msgid "Delete transfer"
+msgstr "ट्रांसफर हटाएँ"
+
+msgid "Add loan"
+msgstr "लोन जोड़ें"
+
+msgid "Edit loan"
+msgstr "लोन संपादित करें"
+
+msgid "Add transfer"
+msgstr "ट्रांसफर जोड़ें"
+
+msgid "Add category"
+msgstr "श्रेणी जोड़ें"
+
+msgid "Edit category"
+msgstr "श्रेणी संपादित करें"
+
+msgid "Add subscription"
+msgstr "सदस्यता जोड़ें"
+
+msgid "Edit subscription"
+msgstr "सदस्यता संपादित करें"
+
+msgid "Current balance"
+msgstr "वर्तमान बैलेंस"
+
+msgid "Premiums paid"
+msgstr "चुकाए गए प्रीमियम"
+
+msgid "Are you sure you want to delete this goal? Money you put into it goes back to your account balance."
+msgstr "क्या आप इस लक्ष्य को हटाना चाहते हैं? इसमें डाला गया पैसा आपके खाते की शेष राशि में वापस चला जाएगा।"
+
+msgid "Clear selection"
+msgstr "चयन हटाएँ"
+
+msgid "All {n} categories on this page are selected."
+msgstr "इस पेज की सभी {n} श्रेणियाँ चुनी गई हैं।"
+
+msgid "Select all {total} categories matching your filters"
+msgstr "फ़िल्टर से मेल खाने वाली सभी {total} श्रेणियाँ चुनें"
+
+msgid "All {total} categories are selected."
+msgstr "सभी {total} श्रेणियाँ चुनी गई हैं।"
+
+msgid "Delete {n} selected categories? This action cannot be undone."
+msgstr "चुनी हुई {n} श्रेणियाँ हटाएँ? यह कार्रवाई वापस नहीं की जा सकती।"
+
+msgid "All {n} expenses on this page are selected."
+msgstr "इस पेज के सभी {n} खर्च चुने गए हैं।"
+
+msgid "Select all {total} expenses matching your filters"
+msgstr "फ़िल्टर से मेल खाने वाले सभी {total} खर्च चुनें"
+
+msgid "All {total} expenses are selected."
+msgstr "सभी {total} खर्च चुने गए हैं।"
+
+msgid "Delete {n} selected expenses? This action cannot be undone."
+msgstr "चुने हुए {n} खर्च हटाएँ? यह कार्रवाई वापस नहीं की जा सकती।"
+
+msgid "This will change {n} selected expenses."
+msgstr "इससे चुने हुए {n} खर्च बदल जाएँगे।"
+
+msgid "That is more than %(cap)d records, which is too many to change at once. Narrow the filters and try again."
+msgstr "यह %(cap)d से ज़्यादा रिकॉर्ड हैं, जो एक बार में बदलने के लिए बहुत ज़्यादा हैं। फ़िल्टर घटाकर फिर कोशिश करें।"
+
+msgid "The list changed while you were selecting, so nothing was changed. Please select again."
+msgstr "चुनते समय सूची बदल गई, इसलिए कुछ भी नहीं बदला गया। कृपया फिर से चुनें।"
+
+msgid "Just now"
+msgstr "अभी-अभी"
+
+msgid "Loan type"
+msgstr "लोन का प्रकार"
+
+msgid "Repayment type"
+msgstr "चुकौती का प्रकार"
+
+msgid "Create repayment schedule"
+msgstr "चुकौती कार्यक्रम बनाएँ"
+
+msgid "Repayment amount"
+msgstr "चुकौती राशि"
+
+msgid "Repayment frequency"
+msgstr "चुकौती की आवृत्ति"
+
+msgid "Repayment start date"
+msgstr "चुकौती शुरू होने की तिथि"
+
+msgid "Create historical entries"
+msgstr "पिछली प्रविष्टियाँ बनाएँ"
+
+msgid "Repayment is active"
+msgstr "चुकौती चालू है"
+
+msgid "Part of this loan is already repaid"
+msgstr "इस लोन का कुछ हिस्सा पहले ही चुकाया जा चुका है"
+
+msgid "Opening paid principal"
+msgstr "शुरुआती चुकाया गया मूलधन"
+
+msgid "First EMI date"
+msgstr "पहली EMI की तारीख"
+
+msgid "Include down payment"
+msgstr "डाउन पेमेंट शामिल करें"
+
+msgid "Down payment amount"
+msgstr "डाउन पेमेंट की राशि"
+
+msgid "Down payment account"
+msgstr "डाउन पेमेंट का खाता"
+
+msgid "Custom note"
+msgstr "अपना नोट"
+
+msgid "How this setup works"
+msgstr "यह सेटअप कैसे काम करता है"
+
+msgid "Search description..."
+msgstr "विवरण खोजें..."
+
+msgid "Search accounts..."
+msgstr "खाते खोजें..."
+
+msgid "Search subscriptions..."
+msgstr "सदस्यताएँ खोजें..."
+
+msgid "Search big purchases..."
+msgstr "बड़ी खरीदारी खोजें..."
+
+msgid "Search categories..."
+msgstr "श्रेणियाँ खोजें..."
+
+msgid "Search contributions..."
+msgstr "योगदान खोजें..."
+
+msgid "Search transfers..."
+msgstr "ट्रांसफर खोजें..."
+
+msgid "No extra details are needed for this account type. Tap Add to finish."
+msgstr "इस खाता प्रकार के लिए अतिरिक्त जानकारी की ज़रूरत नहीं है। पूरा करने के लिए जोड़ें पर टैप करें।"
+
+msgid "Pick one to continue."
+msgstr "आगे बढ़ने के लिए एक चुनें।"
+
+msgid "Not ready? You can finish now and add one later."
+msgstr "अभी तैयार नहीं? अभी पूरा करें और खर्च बाद में जोड़ें।"
+
+msgid "e.g. Chase"
+msgstr "जैसे Chase"
+
+msgid "e.g. lunch 12"
+msgstr "जैसे lunch 12"
+
+msgid "Optional"
+msgstr "वैकल्पिक"
+
+msgid "New here? Take a 1-minute tour."
+msgstr "नए हैं? 1 मिनट का टूर लें।"
+
+msgid "Start tour"
+msgstr "टूर शुरू करें"
+
+msgid "Payment source method"
+msgstr "भुगतान स्रोत विधि"
+
+msgid "Create historical records"
+msgstr "पुराने रिकॉर्ड बनाएँ"
+
+msgid "Active subscription"
+msgstr "सक्रिय सब्सक्रिप्शन"
+
+msgid "Analytics flags"
+msgstr "एनालिटिक्स फ़्लैग"
+
+#: expenses/flows
+msgid "Acquisition date"
+msgstr "अधिग्रहण की तारीख"
+
+#: expenses/flows
+msgid "Annual amount"
+msgstr "वार्षिक राशि"
+
+#: expenses/flows
+msgid "Annual interest rate (%)"
+msgstr "वार्षिक ब्याज दर (%)"
+
+#: expenses/flows
+msgid "Bill details"
+msgstr "बिल का विवरण"
+
+#: expenses/flows
+msgid "Billing day"
+msgstr "बिलिंग का दिन"
+
+#: expenses/flows
+msgid "Car details"
+msgstr "कार की जानकारी"
+
+#: expenses/flows
+msgid "Card basics"
+msgstr "कार्ड की बुनियादी जानकारी"
+
+#: expenses/flows
+msgid "Card limits"
+msgstr "कार्ड की सीमाएँ"
+
+#: expenses/flows
+msgid "Closed on"
+msgstr "बंद होने की तारीख"
+
+#: expenses/flows
+msgid "Color"
+msgstr "रंग"
+
+#: expenses/flows
+msgid "Compounding"
+msgstr "चक्रवृद्धि"
+
+#: expenses/flows
+msgid "Credit limit"
+msgstr "क्रेडिट लिमिट"
+
+#: expenses/flows
+msgid "Current amount"
+msgstr "वर्तमान राशि"
+
+#: expenses/flows
+msgid "Deposit basics"
+msgstr "जमा की बुनियादी जानकारी"
+
+#: expenses/flows
+msgid "Deposit principal"
+msgstr "जमा का मूलधन"
+
+#: expenses/flows
+msgid "Deposit terms"
+msgstr "जमा की शर्तें"
+
+#: expenses/flows
+msgid "End date"
+msgstr "समाप्ति तारीख"
+
+#: expenses/flows
+msgid "Existing account"
+msgstr "मौजूदा खाता"
+
+#: expenses/flows
+msgid "Financed with a loan"
+msgstr "ऋण से खरीदी"
+
+#: expenses/flows
+msgid "From account"
+msgstr "किस खाते से"
+
+#: expenses/flows
+msgid "Goal details"
+msgstr "लक्ष्य का विवरण"
+
+#: expenses/flows
+msgid "Goal style"
+msgstr "लक्ष्य की शैली"
+
+#: expenses/flows
+msgid "Gold details"
+msgstr "सोने की जानकारी"
+
+#: expenses/flows
+msgid "Gold type"
+msgstr "सोने का प्रकार"
+
+#: expenses/flows
+msgid "Instalment day"
+msgstr "किस्त का दिन"
+
+#: expenses/flows
+msgid "Instrument type"
+msgstr "निवेश का प्रकार"
+
+#: expenses/flows
+msgid "Interest rate (% a year)"
+msgstr "ब्याज दर (% प्रति वर्ष)"
+
+#: expenses/flows
+msgid "Investment basics"
+msgstr "निवेश की बुनियादी जानकारी"
+
+#: expenses/flows
+msgid "Loan basics"
+msgstr "ऋण की बुनियादी जानकारी"
+
+#: expenses/flows
+msgid "Loan name"
+msgstr "लोन का नाम"
+
+#: expenses/flows
+msgid "Loan start date"
+msgstr "ऋण शुरू होने की तारीख"
+
+#: expenses/flows
+msgid "Optional colour to make the goal easier to recognise."
+msgstr "लक्ष्य को आसानी से पहचानने के लिए वैकल्पिक रंग।"
+
+#: expenses/flows
+msgid "Pin this account"
+msgstr "इस खाते को पिन करें"
+
+#: expenses/flows
+msgid "Policy details"
+msgstr "पॉलिसी की जानकारी"
+
+#: expenses/flows
+msgid "Policy type"
+msgstr "पॉलिसी का प्रकार"
+
+#: expenses/flows
+msgid "Premium amount"
+msgstr "प्रीमियम राशि"
+
+#: expenses/flows
+msgid "Premium frequency"
+msgstr "प्रीमियम की आवृत्ति"
+
+#: expenses/flows
+msgid "Premium payment account"
+msgstr "प्रीमियम भुगतान खाता"
+
+#: expenses/flows
+msgid "Purchase price"
+msgstr "खरीद मूल्य"
+
+#: expenses/flows
+msgid "Record maturity income"
+msgstr "परिपक्वता की आय दर्ज करें"
+
+#: expenses/flows
+msgid "Recurring deposit details"
+msgstr "आवर्ती जमा का विवरण"
+
+#: expenses/flows
+msgid "Salary basics"
+msgstr "वेतन की बुनियादी जानकारी"
+
+#: expenses/flows
+msgid "Salary date"
+msgstr "वेतन की तारीख"
+
+#: expenses/flows
+msgid "Salary schedule"
+msgstr "वेतन की समय-सारणी"
+
+#: expenses/flows
+msgid "Scheme basics"
+msgstr "योजना की बुनियादी जानकारी"
+
+#: expenses/flows
+msgid "Scheme terms"
+msgstr "योजना की शर्तें"
+
+#: expenses/flows
+msgid "Scheme type"
+msgstr "योजना का प्रकार"
+
+#: expenses/flows
+msgid "Show accrued balance"
+msgstr "जमा हुआ शेष दिखाएँ"
+
+#: expenses/flows
+msgid "Sum assured"
+msgstr "बीमा राशि"
+
+#: expenses/flows
+msgid "Target amount"
+msgstr "लक्ष्य राशि"
+
+#: expenses/flows
+msgid "Target months"
+msgstr "लक्ष्य के महीने"
+
+#: expenses/flows
+msgid "What we'll create"
+msgstr "हम क्या बनाएँगे"
+
+#: expenses/flows
+msgid "You're setting up"
+msgstr "आप यह सेट कर रहे हैं"

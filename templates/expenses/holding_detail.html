@@ -1,4 +1,6 @@
 {% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{{ holding.instrument_name }} · TrackMyRupee{% endblock %}
 {% load i18n humanize currency_filters digit_filters expense_extras %}
 
 {% block content %}
@@ -10,7 +12,7 @@
         font-size: 1.1rem; line-height: 1; flex-shrink: 0; border-radius: 12px; background-color: var(--bs-tertiary-bg);
     }
     .category-icon-container > i { display: block; line-height: 1; }
-    .hd-stat .hd-label { text-transform: uppercase; font-size: .72rem; letter-spacing: .8px; font-weight: 700; color: var(--bs-secondary-color); margin-bottom: .25rem; }
+    .hd-stat .hd-label { font-size: 0.75rem; font-weight: 700; color: var(--bs-secondary-color); margin-bottom: .25rem; }
 </style>
 <div>
     <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3 mb-4">
@@ -24,7 +26,7 @@
             </h1>
             <p class="text-muted small mb-0">
                 <a href="{% url 'account-detail' account.uuid %}" class="text-decoration-none">{{ account.name }}</a>
-                {% if holding.scheme_code %}<span class="badge bg-secondary-subtle text-secondary border ms-1" style="font-size: .7rem;">AMFI {{ holding.scheme_code }}</span>{% endif %}
+                {% if holding.scheme_code %}<span class="badge bg-secondary-subtle text-secondary border ms-1" style="font-size: 0.75rem;">AMFI {{ holding.scheme_code }}</span>{% endif %}
             </p>
         </div>
         <div class="d-flex gap-2">
@@ -108,7 +110,7 @@
                                 {% if tx.units is None %}{% else %}{{ tx.units|floatformat:'-4'|translate_digits }} {% trans "units" %}{% endif %}
                                 {% include 'expenses/partials/_holding_purchase_status.html' %}
                             </div>
-                            <div class="text-muted" style="font-size: 0.72rem;">
+                            <div class="text-muted" style="font-size: 0.75rem;">
                                 {% if tx.units is None %}{% trans "Waiting for NAV" %}{% else %}@ {{ holding.currency }}{{ tx.price|floatformat:2|translate_digits }}{% endif %}
                                 {% if tx.kind == 'SELL' %}&middot; {% include 'expenses/partials/_holding_sale_result.html' %}
                                 {% elif tx.transfer %}&middot; <a href="{% url 'transfer-edit' tx.transfer.uuid %}" class="text-decoration-none d-inline-flex align-items-center gap-1"><i class="bi bi-arrow-left-right lh-1" aria-hidden="true"></i>{% blocktrans with name=tx.transfer.from_account.name %}Transfer from {{ name }}{% endblocktrans %}</a>

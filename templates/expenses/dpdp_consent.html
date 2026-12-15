@@ -1,7 +1,7 @@
 {% extends "account/auth_base.html" %}
 {% load i18n %}
 
-{% block title %}{% trans "Data Consent Required" %} - TrackMyRupee{% endblock %}
+{% block title %}{% trans "Data Consent Required" %} · TrackMyRupee{% endblock %}
 
 {% block auth_content %}
 <div class="mb-4 text-center">
@@ -50,7 +50,7 @@
                 <p class="small text-muted mb-0">{% trans "To process, format, and display your income, expenses, budgets, and savings goals. All the data is manually entered by you; TrackMyRupee never asks for any credentials." %}</p>
             </div>
             <div class="form-check form-switch mb-0">
-                <input class="form-check-input" type="checkbox" name="consent_transactions" id="id_consent_transactions" checked required style="width: 2.5em; height: 1.25em;">
+                <input class="form-check-input" type="checkbox" name="consent_transactions" id="id_consent_transactions" required style="width: 2.5em; height: 1.25em;">
             </div>
         </div>
     </div>
@@ -63,7 +63,7 @@
                 <p class="small text-muted mb-0">{% trans "Collected to verify authentic sessions, maintain secure tokens, and prevent automated bot access." %}</p>
             </div>
             <div class="form-check form-switch mb-0">
-                <input class="form-check-input" type="checkbox" name="consent_device" id="id_consent_device" checked required style="width: 2.5em; height: 1.25em;">
+                <input class="form-check-input" type="checkbox" name="consent_device" id="id_consent_device" required style="width: 2.5em; height: 1.25em;">
             </div>
         </div>
     </div>
@@ -85,7 +85,7 @@
         <i class="bi bi-box-arrow-right me-1"></i> {% trans "Logout" %}
     </a>
     
-    <p class="text-muted text-center mt-3 mb-0" style="font-size: 0.72rem;">
+    <p class="text-muted text-center mt-3 mb-0" style="font-size: 0.75rem;">
         {% trans "Consent policy v1.0 · Effective June 2026" %}
     </p>
 </form>

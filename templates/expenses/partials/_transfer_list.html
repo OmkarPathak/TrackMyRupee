@@ -136,7 +136,7 @@
                         <div class="flex-grow-1 min-width-0">
                             <div class="fw-semibold mb-1 text-truncate" style="font-size: 0.93rem;">{{ transfer.description|default:_("Transfer") }}</div>
                             {% if transfer.holding_allocations.all %}<div class="small text-muted mb-1"><i class="bi bi-pie-chart me-1" aria-hidden="true"></i>{% for tx in transfer.holding_allocations.all %}{{ tx.holding.instrument_name }} {{ tx.holding.currency }}{{ tx.amount|ind_comma:tx.holding.currency|translate_digits }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
-                            <div class="text-muted text-truncate" style="font-size: 0.72rem;">
+                            <div class="text-muted text-truncate" style="font-size: 0.75rem;">
                                 {{ transfer.from_account.name }} <i class="bi bi-arrow-right mx-1"></i> {{ transfer.to_account.name }}
                             </div>
                         </div>
@@ -144,7 +144,7 @@
                             <div class="fw-bold amount-transfer">
                                 {{ transfer.from_account.currency }}{{ transfer.amount|ind_comma:transfer.from_account.currency|translate_digits }}
                                 {% if transfer.from_account.currency != user.profile.currency %}
-                                    <div class="small fw-normal text-muted" style="font-size: 0.65rem;">≈ {{ user.profile.currency }}{{ transfer.converted_amount|ind_comma:user.profile.currency|translate_digits }}</div>
+                                    <div class="small fw-normal text-muted" style="font-size: 0.75rem;">≈ {{ user.profile.currency }}{{ transfer.converted_amount|ind_comma:user.profile.currency|translate_digits }}</div>
                                 {% endif %}
                             </div>
                             <div class="dropdown">

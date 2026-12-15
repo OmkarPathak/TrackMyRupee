@@ -46,6 +46,23 @@ from .services_recurring import RecurringService
 from .utils import BOOTSTRAP_ICONS, get_exchange_rate
 
 
+class AccountSelect(forms.Select):
+    """The account dropdown. Each option carries the account's plain name and its balance separately, so the closed
+    dropdown can show just the name (a long name plus a balance ran under the arrow) with the balance written under it,
+    while the open list still shows both."""
+
+    def use_required_attribute(self, initial):
+        return False        # (the select is swapped for a searchable widget the browser cannot focus)
+
+    def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
+        option = super().create_option(name, value, label, selected, index, subindex=subindex, attrs=attrs)
+        instance = getattr(value, 'instance', None)
+        if instance is not None and getattr(instance, 'name', None):
+            option['attrs']['data-short'] = instance.name
+            option['attrs']['data-balance'] = f"{instance.currency}{instance.formatted_balance}"
+        return option
+
+
 class CachedModelChoiceField(forms.ModelChoiceField):
     """ModelChoiceField that can resolve selected objects from a preloaded map.
 
@@ -235,6 +252,7 @@ class ExpenseForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.ModelFo
                 }
 
             existing_field = self.fields['account']
+            account_widget = AccountSelect(attrs=dict(existing_field.widget.attrs))
             self.fields['account'] = CachedModelChoiceField(
                 queryset=accounts_qs,
                 object_cache=account_map,
@@ -242,7 +260,7 @@ class ExpenseForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.ModelFo
                 error_messages=existing_field.error_messages,
                 label=existing_field.label,
                 help_text=existing_field.help_text,
-                widget=existing_field.widget,
+                widget=account_widget,
             )
 
             # Start on the account they last paid from, else the one they use most, else Cash (see form_defaults).
@@ -979,13 +997,12 @@ class ContactForm(forms.Form):
 class SavingsGoalForm(SearchableSelectFormMixin, forms.ModelForm):
     class Meta:
         model = SavingsGoal
-        fields = ['name', 'target_amount', 'currency', 'target_date', 'icon', 'color']
+        fields = ['name', 'target_amount', 'currency', 'target_date', 'color']
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('e.g. Dream Vacation')}),
             'target_amount': PrimaryMoneyInput(attrs={'class': 'form-control', 'step': '0.01'}),
             'currency': forms.Select(attrs={'class': 'form-select'}),
             'target_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
-            'icon': forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('e.g. ✈️')}),
             'color': forms.Select(attrs={'class': 'form-select'}, choices=[
                 ('primary', _('Blue')),
                 ('success', _('Green')),
@@ -1083,7 +1100,7 @@ class GoalContributionForm(AccountRequiredMixin, SearchableSelectFormMixin, form
  
  
 class CategoryForm(SearchableSelectFormMixin, forms.ModelForm):
-    icon = forms.ChoiceField(choices=BOOTSTRAP_ICONS, widget=forms.Select(attrs={'class': 'form-select'}), required=False)
+    icon = forms.ChoiceField(label=_('Icon'), choices=BOOTSTRAP_ICONS, widget=forms.Select(attrs={'class': 'form-select'}), required=False)
  
     class Meta:
         model = Category

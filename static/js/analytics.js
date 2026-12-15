@@ -38,12 +38,16 @@
   }
 
   /* ---------- money on an axis ---------- */
+  function amountUnit(code) {
+    var u = (window.pgettext ? window.pgettext({L: 'amount suffix: lakh', Cr: 'amount suffix: crore'}[code], code) : code);
+    return u === code ? code : ' ' + u;
+  }
   function trimNumber(n) { return (Math.round(n * 10) / 10).toString().replace(/\.0$/, ''); }
   function compact(value, symbol) {
     var abs = Math.abs(value), sign = value < 0 ? '−' : '';
     if (symbol === '₹' || symbol === 'INR') {
-      if (abs >= 1e7) return sign + symbol + trimNumber(abs / 1e7) + 'Cr';
-      if (abs >= 1e5) return sign + symbol + trimNumber(abs / 1e5) + 'L';
+      if (abs >= 1e7) return sign + symbol + trimNumber(abs / 1e7) + amountUnit('Cr');
+      if (abs >= 1e5) return sign + symbol + trimNumber(abs / 1e5) + amountUnit('L');
       if (abs >= 1e3) return sign + symbol + trimNumber(abs / 1e3) + 'k';
       return sign + symbol + Math.round(abs);
     }

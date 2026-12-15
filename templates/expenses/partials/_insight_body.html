@@ -5,7 +5,7 @@
     <ul class="insight-chips list-unstyled d-flex flex-wrap gap-2 mt-2 mb-2">
         {% for e in i.evidence %}
         <li>
-            {% if e.link %}<a href="{{ e.link }}" class="insight-chip badge rounded-pill bg-transparent text-body-secondary border text-decoration-none fw-normal" style="font-size: 0.72rem;">{% else %}<span class="insight-chip badge rounded-pill bg-transparent text-body-secondary border fw-normal" style="font-size: 0.72rem;">{% endif %}
+            {% if e.link %}<a href="{{ e.link }}" class="insight-chip badge rounded-pill bg-transparent text-body-secondary border text-decoration-none fw-normal" style="font-size: 0.75rem;">{% else %}<span class="insight-chip badge rounded-pill bg-transparent text-body-secondary border fw-normal" style="font-size: 0.75rem;">{% endif %}
                 {{ e.label }} <span class="fw-semibold text-body">{{ e.value }}</span>
             {% if e.link %}</a>{% else %}</span>{% endif %}
         </li>

@@ -312,9 +312,9 @@
                                 </div>
                                 <div class="flex-grow-1 min-width-0">
                                     <div class="fw-semibold mb-1" style="font-size: 0.93rem;">{{ tx.tx_description|default:tx.cat }}</div>
-                                    <div class="text-muted tmr-tx-accounts" style="font-size: 0.65rem;">{% include 'expenses/partials/_tx_account.html' %}</div>
+                                    <div class="text-muted tmr-tx-accounts" style="font-size: 0.75rem;">{% include 'expenses/partials/_tx_account.html' %}</div>
                                     {% if tx.cc_balance_after_payment is not None %}
-                                        <div class="text-muted mt-1" style="font-size: 0.65rem;">
+                                        <div class="text-muted mt-1" style="font-size: 0.75rem;">
                                             {{ tx.to_account_name }} · {% trans "Balance after payment" %}: {{ tx.to_account_currency }}{{ tx.cc_balance_after_payment|compact_amount:tx.to_account_currency|translate_digits }}
                                         </div>
                                     {% endif %}

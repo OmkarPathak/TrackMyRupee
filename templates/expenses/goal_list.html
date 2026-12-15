@@ -1,4 +1,6 @@
 {% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Savings Goals" %} · TrackMyRupee{% endblock %}
 {% load i18n digit_filters humanize %}
 {% load help_tags %}
 
@@ -33,10 +35,11 @@
     {% include 'components/upgrade_nudge.html' %}
 
     <!-- Savings Philosophy Callout -->
-    <div class="alert alert-info border-0 shadow-sm rounded-4 mb-4 d-flex align-items-center" role="alert">
+    <div class="alert alert-info border-0 shadow-sm rounded-4 mb-4 d-flex align-items-center pe-5 position-relative" role="alert" data-tmr-hint="goals-savings">
+        <button type="button" class="btn-close position-absolute top-0 end-0 m-2" data-tmr-hint-close aria-label="{% trans 'Close' %}"></button>
         <i class="bi bi-info-circle-fill fs-4 me-3 text-info"></i>
         <div>
-            <div class="alert-heading fw-bold mb-1">{% trans "How We Track Savings" %}</div>
+            <div class="alert-heading fw-bold mb-1">{% trans "How we track savings" %}</div>
             <p class="mb-0 small">
                 {% trans "Savings contributions are deducted directly from your selected account balance to accurately reflect your available funds while helping you reach your goals." %}
             </p>
@@ -58,11 +61,8 @@
                     </span>
                     {% endif %}
 
-                    <!-- Header: Icon & Title -->
+                    <!-- Header: Title -->
                     <div class="d-flex align-items-center mb-4">
-                        <div class="me-3 bg-body-tertiary rounded-circle shadow-sm d-flex align-items-center justify-content-center border" style="width: 50px; height: 50px; font-size: 1.5rem;">
-                            {{ goal.icon }}
-                        </div>
                         <div>
                             <h3 class="h5 fw-bold mb-0 text-truncate" style="max-width: 200px;">{{ goal.name }}</h3>
                             <p class="text-secondary small mb-0 mt-1 d-flex align-items-center gap-1">
@@ -78,11 +78,11 @@
                     <!-- Progress Stats Layout -->
                     <div class="d-flex justify-content-between align-items-end mb-2">
                         <div>
-                            <span class="text-secondary small d-block mb-1" style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px;">{% trans "Progress" %}</span>
+                            <span class="text-secondary small d-block mb-1" style="font-size: 0.75rem; ">{% trans "Progress" %}</span>
                             <div class="h4 fw-bold mb-0 text-{{ goal.color }}">{{ goal.progress_percentage|translate_digits }}%</div>
                         </div>
                         <div class="text-end">
-                            <span class="text-secondary small d-block mb-1" style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px;">{% trans "Saved" %}</span>
+                            <span class="text-secondary small d-block mb-1" style="font-size: 0.75rem; ">{% trans "Saved" %}</span>
                             <span class="fw-bold">{{ goal.currency }}{{ goal.current_amount|ind_comma:goal.currency|translate_digits }}</span> 
                             <span class="text-muted small">/ {{ goal.currency }}{{ goal.target_amount|ind_comma:goal.currency|translate_digits }}</span>
                         </div>
@@ -90,7 +90,7 @@
 
                     <!-- Slim Progress Bar -->
                     <div class="progress mb-2 bg-body-secondary" style="height: 8px; border-radius: 8px;">
-                        <div class="progress-bar progress-bar-striped {% if not goal.is_completed %}progress-bar-animated{% endif %} bg-{{ goal.color }}" role="progressbar" 
+                        <div class="progress-bar bg-{{ goal.color }}" role="progressbar" 
                              aria-label="{{ goal.name }}"
                              style="width: {{ goal.progress_percentage }}%; border-radius: 8px;" aria-valuenow="{{ goal.progress_percentage|stringformat:'f'|translate_digits }}" aria-valuemin="0" aria-valuemax="100">
                         </div>
@@ -131,17 +131,19 @@
                             <i class="bi bi-eye me-1"></i>{% trans "View Goal" %}
                         </a>
                         {% endif %}
-                        <div class="d-flex gap-2">
-                            <a href="{% url 'goal-edit' goal.uuid %}" class="btn btn-outline-secondary btn-sm rounded-3 icon-btn" title="{% trans 'Edit' %}" aria-label="{% trans 'Edit Goal' %}">
-                                <i class="bi bi-pencil" aria-hidden="true"></i>
-                            </a>
-                            <button type="button" class="btn btn-outline-danger btn-sm rounded-3 icon-btn" 
-                                    data-bs-toggle="modal" data-bs-target="#deleteModal"
-                                    data-url="{% url 'goal-delete' goal.uuid %}"
-                                    data-message="{% blocktrans with name=goal.name %}Are you sure you want to delete the goal '{{ name }}'? The funds will not be affected, but the goal tracking will be removed.{% endblocktrans %}"
-                                    title="{% trans 'Delete' %}" aria-label="{% trans 'Delete Goal' %}">
-                                <i class="bi bi-trash" aria-hidden="true"></i>
+                        <div class="dropdown">
+                            <button class="btn btn-sm rounded-3 icon-btn tmr-more-btn no-caret" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{% trans 'More actions' %}" data-bs-popper-config='{"strategy":"fixed"}' data-bs-boundary="viewport">
+                                <i class="bi bi-three-dots" aria-hidden="true"></i>
                             </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                                <li><a class="dropdown-item py-2" href="{% url 'goal-edit' goal.uuid %}"><i class="bi bi-pencil me-2" aria-hidden="true"></i>{% trans "Edit" %}</a></li>
+                                <li><button type="button" class="dropdown-item py-2 text-danger border-0 bg-transparent w-100 text-start"
+                                            data-bs-toggle="modal" data-bs-target="#deleteModal"
+                                            data-url="{% url 'goal-delete' goal.uuid %}"
+                                            data-message="{% blocktrans with name=goal.name %}Are you sure you want to delete the goal '{{ name }}'? The funds will not be affected, but the goal tracking will be removed.{% endblocktrans %}">
+                                    <i class="bi bi-trash me-2" aria-hidden="true"></i>{% trans "Delete goal" %}
+                                </button></li>
+                            </ul>
                         </div>
                     </div>
 
@@ -171,13 +173,6 @@
     max-width: 160px;
     max-height: 140px;
     height: auto;
-}
-.hover-elevate {
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-.hover-elevate:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 .5rem 1rem rgba(0,0,0,.1)!important;
 }
 
 /* Make action buttons square-ish like the mockup */

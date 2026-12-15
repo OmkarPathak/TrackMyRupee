@@ -32,7 +32,7 @@
 .tp-sim .sb .find .bi{margin-right:4px}
 .tp-sim .sb .find{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--surface-3);border-radius:10px;padding:8px 10px;color:var(--ink-600);font-size:12.5px;background:var(--white);margin-bottom:8px}
 .tp-sim .sb .find kbd{font:inherit;font-size:10px;border:1px solid var(--surface-3);border-radius:4px;padding:0 5px}
-.tp-sim .sb .sec{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-400);padding:10px 10px 4px}
+.tp-sim .sb .sec{font-size:10px;font-weight:700;color:var(--ink-400);padding:10px 10px 4px}
 .tp-sim .ni{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:10px;color:var(--ink-800);font-size:13px;font-weight:500;position:relative;transition:background .25s,color .25s}
 .tp-sim .ni .bi{width:17px;flex:none;font-size:16px;line-height:1;text-align:center;color:var(--ink-600)}
 .tp-sim .ni.on{background:#E3EFE9;color:var(--teal-800);font-weight:700}
@@ -103,7 +103,7 @@
 .tp-sim .amt{text-align:right;font-weight:700;white-space:nowrap}
 .tp-sim .cat{white-space:nowrap}
 .tp-sim .safe{display:grid;grid-template-columns:1fr 170px;gap:16px;align-items:center}
-.tp-sim .eyb{font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--ink-600);text-transform:uppercase}
+.tp-sim .eyb{font-size:10px;font-weight:700;color:var(--ink-600);}
 .tp-sim .seg{display:inline-flex;border:1px solid var(--surface-3);border-radius:10px;padding:3px;background:var(--surface-1);margin-top:10px;font-size:12px;font-weight:600}
 .tp-sim .seg span{padding:5px 12px;border-radius:8px;color:var(--ink-600)}
 .tp-sim .seg span.on{background:var(--white);color:var(--ink-900);box-shadow:0 1px 3px rgba(0,0,0,.08)}
@@ -197,7 +197,7 @@
 .tp-pause[hidden]{display:none}
 @media (max-width:859px){.tp-dev .tp-tg{display:none}}
 .tp-more{margin-top:var(--space-10)}
-.tp-more-label{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--tmr-teal-600);margin-bottom:var(--space-3)}
+.tp-more-label{font-size:10px;font-weight:800;color:var(--tmr-teal-600);margin-bottom:var(--space-3)}
 .tp-vp{aspect-ratio:1200/700}
 .tp-frame.tp-ph .tp-vp{aspect-ratio:390/800}
 @media (prefers-reduced-motion:reduce){.tp-callout,.tp-sim *{animation-duration:.001s!important;animation-iteration-count:1!important;animation-delay:0s!important}.tp-sim .caret{animation:none}}

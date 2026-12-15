@@ -1,10 +1,12 @@
 {% extends 'expenses/settings_base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Import history" %} · TrackMyRupee{% endblock %}
 {% load i18n digit_filters %}
 
 {% block settings_content %}
 <div class="fade-in">
-    <div class="py-3 mb-2">
-        <h2 class="h4 mb-0 fw-bold">{% trans "Import expenses" %}</h2>
+    <div class="pb-1 mb-0">
+        <h1 class="h4 mb-0 fw-bold">{% trans "Import expenses" %}</h1>
     </div>
     {% include 'expenses/partials/_import_tabs.html' %}
     <p class="text-muted small mb-4">{% trans "Every file you import is listed here. Undo removes the expenses that import created and puts your account balances back, as if you had deleted each one yourself." %}</p>

@@ -1,4 +1,6 @@
 {% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{{ account.name }} · TrackMyRupee{% endblock %}
 {% load static i18n humanize currency_filters digit_filters expense_extras %}
 
 {% block extra_head %}

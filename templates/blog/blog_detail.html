@@ -96,8 +96,16 @@
                 </div>
                 </article>
 
+                {% if not user.is_authenticated %}
+                <div class="mt-5 p-4 rounded-4 text-center" style="background: rgba(15, 118, 87, 0.08);">
+                    <p class="fw-bold mb-1">{% trans "Track your own money the same way" %}</p>
+                    <p class="text-muted small mb-3">{% trans "No bank login, no SMS access. Free to start." %}</p>
+                    <a href="{% url 'account_signup' %}" class="btn btn-primary rounded-pill px-4">{% trans "Start free" %}</a>
+                </div>
+                {% endif %}
+
                 <div class="mt-5 text-center">
-                    <p class="text-muted mb-3 fw-bold small text-uppercase">Share this post</p>
+                    <p class="text-muted mb-3 fw-bold small ">Share this post</p>
                     <div class="d-flex justify-content-center gap-2 flex-wrap">
                         <!-- X (Twitter) -->
                         <a href="https://twitter.com/intent/tweet?text={{ post.title|urlencode }}&url={{ request.build_absolute_uri|urlencode }}" 

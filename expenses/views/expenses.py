@@ -24,7 +24,7 @@ from .mixins import (
 from ..dashboard_warm import schedule_dashboard_warm
 from ..filters import EXPENSE_FILTERS, apply_filter_config
 from ..filters.definitions import get_user_categories
-from .utils import apply_date_filters, get_object_by_uuid_or_pk
+from .utils import apply_date_filters, bulk_problem_message, bulk_target_ids, get_object_by_uuid_or_pk
 
 
 class ExpenseListView(HtmxPartialTemplateMixin, LoginRequiredMixin, RecurringTransactionMixin, ListView):
@@ -226,9 +226,18 @@ def _numeric_ids(raw_ids):
     return [int(value) for value in raw_ids if str(value).strip().isdigit()]
 
 
+def _matching_expenses(request):
+    """Every expense the list shows for its current filters, across all pages."""
+    base = Expense.objects.filter(user=request.user)
+    return apply_filter_config(base, request, EXPENSE_FILTERS)[0]
+
+
 class ExpenseBulkDeleteView(LoginRequiredMixin, View):
     def post(self, request, *args, **kwargs):
-        expense_ids = _numeric_ids(request.POST.getlist('expense_ids'))
+        expense_ids, problem = bulk_target_ids(request, 'expense_ids', lambda: _matching_expenses(request))
+        if problem:
+            messages.error(request, bulk_problem_message(problem))
+            return redirect(self.get_success_url())
         if not expense_ids:
             messages.error(request, _('No expenses selected for deletion.'))
             return redirect('expense-list')
@@ -253,14 +262,26 @@ class ExpenseBulkDeleteView(LoginRequiredMixin, View):
 
     def get_success_url(self):
         url = reverse('expense-list')
-        query_params = self.request.GET.urlencode()
+        query = self.request.GET.copy()
+        if self.request.POST.get('select_all_matching') == '1':
+            query.pop('page', None)     # the page they were on may no longer exist
+        query_params = query.urlencode()
         if query_params:
             return f"{url}?{query_params}"
         return url
 
 class ExpenseBulkUpdateView(LoginRequiredMixin, View):
+    def _back(self, request):
+        query = request.GET.copy()
+        query.pop('page', None)
+        encoded = query.urlencode()
+        return redirect(f"{reverse('expense-list')}?{encoded}" if encoded else 'expense-list')
+
     def post(self, request, *args, **kwargs):
-        expense_ids = _numeric_ids(request.POST.getlist('expense_ids'))
+        expense_ids, problem = bulk_target_ids(request, 'expense_ids', lambda: _matching_expenses(request))
+        if problem:
+            messages.error(request, bulk_problem_message(problem))
+            return self._back(request)
         category = (request.POST.get('bulk_category') or '').strip()
         payment_method = request.POST.get('bulk_payment_method')
 
@@ -304,7 +325,7 @@ class ExpenseBulkUpdateView(LoginRequiredMixin, View):
         else:
             messages.warning(request, _('No valid expenses found to update.'))
 
-        return redirect('expense-list')
+        return self._back(request)
 
 class ExpenseConvertToCapitalEventView(LoginRequiredMixin, View):
     """Convert an Expense into a CapitalEvent."""

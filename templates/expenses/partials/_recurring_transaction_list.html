@@ -172,7 +172,7 @@
                                                 <span class="fw-semibold text-body">
                                                     {{ sub.annotated_next_date|date:"d M Y"|translate_digits }}
                                                 </span>
-                                                <div class="text-muted" style="font-size: 0.72rem;">
+                                                <div class="text-muted" style="font-size: 0.75rem;">
                                                     <span>{% blocktrans with days=sub.annotated_days_until|translate_digits %}In {{ days }}d{% endblocktrans %}</span>
                                                 </div>
                                             {% else %}
@@ -183,7 +183,7 @@
                                             <div>
                                                 <span class="tmr-truncate {% if sub.is_locked %}text-muted{% endif %}" title="{{ sub.description }}">{{ sub.description }}</span>
                                                 {% if sub.end_date %}
-                                                    <div class="text-danger small" style="font-size: 0.72rem;">
+                                                    <div class="text-danger small" style="font-size: 0.75rem;">
                                                         {% trans "Ends" %}: {{ sub.end_date|date:"M d, Y" }}
                                                     </div>
                                                 {% endif %}
@@ -209,9 +209,9 @@
                                             {% endif %}
                                         </td>
                                         <td class="text-end fw-bold tmr-amount {% if sub.is_locked %}text-muted{% elif sub.transaction_type == 'INCOME' %}text-success{% else %}text-danger{% endif %}">
-                                            {% if sub.transaction_type == 'INCOME' %}+{% else %}&minus;{% endif %}{{ currency_symbol }}{{ sub.base_amount|compact_amount:currency_symbol|translate_digits }}
+                                            <span class="text-nowrap">{% if sub.transaction_type == 'INCOME' %}+{% else %}&minus;{% endif %}{{ currency_symbol }}{{ sub.base_amount|compact_amount:currency_symbol|translate_digits }}</span>
                                             {% if sub.currency != user.profile.currency %}
-                                                <div class="text-muted small fw-normal" style="font-size: 0.72rem;">
+                                                <div class="text-muted small fw-normal" style="font-size: 0.75rem;">
                                                     ({{ sub.currency }}{{ sub.amount|compact_amount:sub.currency|translate_digits }})
                                                 </div>
                                             {% endif %}
@@ -279,7 +279,7 @@
                                 </div>
                                 <div class="flex-grow-1 min-width-0">
                                     <div class="fw-semibold mb-1 text-truncate {% if sub.is_locked %}text-muted{% endif %}" style="font-size: 0.93rem;">{{ sub.description }}</div>
-                                    <div class="text-muted text-truncate" style="font-size: 0.65rem;">
+                                    <div class="text-muted text-truncate" style="font-size: 0.75rem;">
                                         {{ sub.get_frequency_display }}
                                         {% if sub.is_locked %}
                                             &nbsp;·&nbsp;{% trans "Locked" %}
@@ -291,7 +291,7 @@
                                 </div>
                                 <div class="text-end d-flex align-items-center gap-2">
                                     <div class="fw-bold {% if sub.is_locked %}text-muted{% elif sub.transaction_type == 'INCOME' %}text-success{% else %}text-danger{% endif %}">
-                                        {% if sub.transaction_type == 'INCOME' %}+{% else %}&minus;{% endif %}{{ currency_symbol }}{{ sub.base_amount|compact_amount:currency_symbol|translate_digits }}
+                                        <span class="text-nowrap">{% if sub.transaction_type == 'INCOME' %}+{% else %}&minus;{% endif %}{{ currency_symbol }}{{ sub.base_amount|compact_amount:currency_symbol|translate_digits }}</span>
                                     </div>
                                     <div class="dropdown">
                                         <button class="btn btn-link btn-sm text-decoration-none p-0 no-caret" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-label="{% trans 'Subscription actions' %}" title="{% trans 'Subscription actions' %}">
@@ -392,7 +392,7 @@
                                                 <span class="fw-semibold text-body">
                                                     {{ sub.annotated_next_date|date:"d M Y"|translate_digits }}
                                                 </span>
-                                                <div class="text-muted" style="font-size: 0.72rem;">
+                                                <div class="text-muted" style="font-size: 0.75rem;">
                                                     <span>{% blocktrans with days=sub.annotated_days_until|translate_digits %}In {{ days }}d{% endblocktrans %}</span>
                                                 </div>
                                             {% else %}
@@ -403,7 +403,7 @@
                                             <div>
                                                 <span class="tmr-truncate {% if sub.is_locked %}text-muted{% endif %}" title="{{ sub.description }}">{{ sub.description }}</span>
                                                 {% if sub.end_date %}
-                                                    <div class="text-danger small" style="font-size: 0.72rem;">
+                                                    <div class="text-danger small" style="font-size: 0.75rem;">
                                                         {% trans "Ends" %}: {{ sub.end_date|date:"M d, Y" }}
                                                     </div>
                                                 {% endif %}
@@ -429,9 +429,9 @@
                                             {% endif %}
                                         </td>
                                         <td class="text-end fw-bold tmr-amount {% if sub.is_locked %}text-muted{% elif sub.transaction_type == 'INCOME' %}text-success{% else %}text-danger{% endif %}">
-                                            {% if sub.transaction_type == 'INCOME' %}+{% else %}&minus;{% endif %}{{ currency_symbol }}{{ sub.base_amount|compact_amount:currency_symbol|translate_digits }}
+                                            <span class="text-nowrap">{% if sub.transaction_type == 'INCOME' %}+{% else %}&minus;{% endif %}{{ currency_symbol }}{{ sub.base_amount|compact_amount:currency_symbol|translate_digits }}</span>
                                             {% if sub.currency != user.profile.currency %}
-                                                <div class="text-muted small fw-normal" style="font-size: 0.72rem;">
+                                                <div class="text-muted small fw-normal" style="font-size: 0.75rem;">
                                                     ({{ sub.currency }}{{ sub.amount|compact_amount:sub.currency|translate_digits }})
                                                 </div>
                                             {% endif %}
@@ -499,7 +499,7 @@
                                 </div>
                                 <div class="flex-grow-1 min-width-0">
                                     <div class="fw-semibold mb-1 text-truncate {% if sub.is_locked %}text-muted{% endif %}" style="font-size: 0.93rem;">{{ sub.description }}</div>
-                                    <div class="text-muted text-truncate" style="font-size: 0.65rem;">
+                                    <div class="text-muted text-truncate" style="font-size: 0.75rem;">
                                         {{ sub.get_frequency_display }}
                                         {% if sub.is_locked %}
                                             &nbsp;·&nbsp;{% trans "Locked" %}
@@ -511,7 +511,7 @@
                                 </div>
                                 <div class="text-end d-flex align-items-center gap-2">
                                     <div class="fw-bold {% if sub.is_locked %}text-muted{% elif sub.transaction_type == 'INCOME' %}text-success{% else %}text-danger{% endif %}">
-                                        {% if sub.transaction_type == 'INCOME' %}+{% else %}&minus;{% endif %}{{ currency_symbol }}{{ sub.base_amount|compact_amount:currency_symbol|translate_digits }}
+                                        <span class="text-nowrap">{% if sub.transaction_type == 'INCOME' %}+{% else %}&minus;{% endif %}{{ currency_symbol }}{{ sub.base_amount|compact_amount:currency_symbol|translate_digits }}</span>
                                     </div>
                                     <div class="dropdown">
                                         <button class="btn btn-link btn-sm text-decoration-none p-0 no-caret" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-label="{% trans 'Subscription actions' %}" title="{% trans 'Subscription actions' %}">
@@ -594,7 +594,7 @@
                                             <div>
                                                 <span class="tmr-truncate fw-bold text-decoration-line-through text-muted" title="{{ sub.description }}">{{ sub.description }}</span>
                                                 {% if sub.end_date %}
-                                                    <div class="text-danger small" style="font-size: 0.72rem;">
+                                                    <div class="text-danger small" style="font-size: 0.75rem;">
                                                         {% trans "Ends" %}: {{ sub.end_date|date:"M d, Y" }}
                                                     </div>
                                                 {% endif %}
@@ -618,7 +618,7 @@
                                         <td class="text-end fw-bold tmr-amount text-muted">
                                             {{ currency_symbol }}{{ sub.base_amount|floatformat:0|translate_digits }}
                                             {% if sub.currency != user.profile.currency %}
-                                                <div class="text-muted small fw-normal" style="font-size: 0.72rem;">
+                                                <div class="text-muted small fw-normal" style="font-size: 0.75rem;">
                                                     ({{ sub.currency }}{{ sub.amount|floatformat:0|translate_digits }})
                                                 </div>
                                             {% endif %}
@@ -653,7 +653,7 @@
                                 </div>
                                 <div class="flex-grow-1 min-width-0">
                                     <div class="fw-semibold mb-1 text-truncate text-decoration-line-through text-muted" style="font-size: 0.93rem;">{{ sub.description }}</div>
-                                    <div class="text-muted text-truncate" style="font-size: 0.65rem;">
+                                    <div class="text-muted text-truncate" style="font-size: 0.75rem;">
                                         {% trans "Cancelled" %}
                                     </div>
                                     {% include 'expenses/partials/_recurring_fund_link.html' with sub=sub mobile=True %}

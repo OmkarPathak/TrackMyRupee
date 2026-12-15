@@ -57,19 +57,19 @@
             <div class="card border-0 shadow-sm rounded-4 p-2 p-md-3 bg-body h-100">
                 <div class="row text-center text-md-start align-items-center h-100 g-0">
                     <div class="col-4 border-end">
-                        <div class="text-muted text-uppercase fw-semibold mb-1" style="font-size: 0.65rem;">{% trans "Earned" %}</div>
+                        <div class="text-muted fw-semibold mb-1" style="font-size: 0.75rem;">{% trans "Earned" %}</div>
                         <div class="h5 fw-bold text-success mb-0" style="font-size: 0.95rem; font-size: clamp(0.75rem, 3.5vw, 1.2rem);">
                             {{ user.profile.currency }}{{ earned_total|compact_amount:user.profile.currency|translate_digits }}
                         </div>
                     </div>
                     <div class="col-4 border-end ps-1 ps-md-3">
-                        <div class="text-muted text-uppercase fw-semibold mb-1" style="font-size: 0.65rem;">{% trans "Passive" %}</div>
+                        <div class="text-muted fw-semibold mb-1" style="font-size: 0.75rem;">{% trans "Passive" %}</div>
                         <div class="h5 fw-bold text-primary mb-0" style="font-size: 0.95rem; font-size: clamp(0.75rem, 3.5vw, 1.2rem);">
                             {{ user.profile.currency }}{{ passive_total|compact_amount:user.profile.currency|translate_digits }}
                         </div>
                     </div>
                     <div class="col-4 ps-1 ps-md-3">
-                        <div class="text-muted text-uppercase fw-semibold mb-1" style="font-size: 0.65rem;">{% trans "One-off" %}</div>
+                        <div class="text-muted fw-semibold mb-1" style="font-size: 0.75rem;">{% trans "One-off" %}</div>
                         <div class="h5 fw-bold text-primary mb-0" style="font-size: 0.95rem; font-size: clamp(0.75rem, 3.5vw, 1.2rem);">
                             {{ user.profile.currency }}{{ one_off_total|compact_amount:user.profile.currency|translate_digits }}
                         </div>
@@ -82,7 +82,7 @@
         <div class="d-none d-md-block col-md-4">
             <div class="card border-0 shadow-sm rounded-4 p-2 p-md-3 bg-body h-100 d-flex flex-column justify-content-between">
                 <div class="d-flex justify-content-between align-items-center mb-1">
-                    <div class="text-muted text-uppercase fw-semibold" style="font-size: 0.65rem;">{% trans "Trend" %}</div>
+                    <div class="text-muted fw-semibold" style="font-size: 0.75rem;">{% trans "Trend" %}</div>
                     {% if sparkline_data %}
                         {% with last_point=sparkline_data|last %}
                         <div class="fw-bold text-success" style="font-size: 0.75rem;">
@@ -110,7 +110,7 @@
                     <!-- Month Labels -->
                     {% if sparkline_data %}
                         {% with last_point=sparkline_data|last %}
-                        <div class="d-flex flex-column justify-content-between text-end text-muted" style="font-size: 0.55rem; height: 25px; min-width: 30px;">
+                        <div class="d-flex flex-column justify-content-between text-end text-muted" style="font-size: 0.75rem; height: 25px; min-width: 30px;">
                             <span>{{ sparkline_data.0.month_name }}</span>
                             <span>{{ last_point.month_name }}</span>
                         </div>
@@ -225,7 +225,7 @@
                 <div class="mb-3">
                     <!-- Day Header -->
                     <div class="d-flex justify-content-between align-items-center px-1 mb-2">
-                        <div class="text-body-secondary fw-semibold" style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em;">
+                        <div class="text-body-secondary fw-semibold" style="font-size: 0.78rem; ">
                             {{ group.grouper|date:"d M, Y"|translate_digits }}
                         </div>
                     </div>
@@ -244,7 +244,7 @@
                                     <p class="text-muted small mb-0 mt-1 text-truncate" style="font-size: 0.78rem;" title="{{ income.source }}{% if income.account %} · {{ income.account.name }}{% endif %}">
                                         {{ income.source }}{% if income.account %} &middot; {{ income.account.name }}{% endif %}
                                     </p>
-                                    {% if income.refund_for_capital_event_id %}<p class="text-muted small mb-0 tmr-ic" style="font-size: 0.72rem; min-width: 0;"><i class="bi bi-arrow-return-left"></i><span class="text-truncate">{% trans "Pays back" %}: {{ income.refund_for_capital_event.report_category }}</span></p>{% endif %}{% if income.refund_for_expense_id %}<p class="text-muted small mb-0 tmr-ic" style="font-size: 0.72rem; min-width: 0;"><i class="bi bi-arrow-return-left"></i><span class="text-truncate">{% trans "Pays back" %}: {{ income.refund_for_expense.description }}</span></p>{% endif %}
+                                    {% if income.refund_for_capital_event_id %}<p class="text-muted small mb-0 tmr-ic" style="font-size: 0.75rem; min-width: 0;"><i class="bi bi-arrow-return-left"></i><span class="text-truncate">{% trans "Pays back" %}: {{ income.refund_for_capital_event.report_category }}</span></p>{% endif %}{% if income.refund_for_expense_id %}<p class="text-muted small mb-0 tmr-ic" style="font-size: 0.75rem; min-width: 0;"><i class="bi bi-arrow-return-left"></i><span class="text-truncate">{% trans "Pays back" %}: {{ income.refund_for_expense.description }}</span></p>{% endif %}
                                 </div>
                                 <!-- Right: Amount -->
                                 <div class="flex-shrink-0 text-end">

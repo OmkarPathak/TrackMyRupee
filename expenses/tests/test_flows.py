@@ -123,7 +123,7 @@ class TestFlowViews(TestCase):
     def test_credit_card_flow_detail_renders(self):
         response = self.client.get(reverse('flow-detail', kwargs={'key': 'creditcard'}))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Card Basics')
+        self.assertContains(response, 'Card basics')
 
     def test_idempotency_key_rotates_after_successful_commit(self):
         account = Account.objects.create(
@@ -2293,8 +2293,8 @@ class TestFlowLimitMessagingAndUI(TestCase):
         self.assertContains(response, 'tmr-limit-warning')
         self.assertContains(response, reverse('pricing'))
         self.assertContains(response, 'View plans')
-        self.assertIn("YOU'RE SETTING UP", response.content.decode())
-        self.assertIn("WHAT WE'LL CREATE", response.content.decode())
+        self.assertIn("You're setting up", response.content.decode())
+        self.assertIn("What we'll create", response.content.decode())
 
     def test_review_partial_renders_mockup_sip_layout(self):
         # Create an account for SIP
@@ -2312,13 +2312,13 @@ class TestFlowLimitMessagingAndUI(TestCase):
             'record_maturity_income': False,
         })
         self.assertEqual(response.status_code, 200)
-        self.assertIn("YOU'RE SETTING UP", response.content.decode())
-        self.assertIn("WHAT WE'LL CREATE", response.content.decode())
+        self.assertIn("You're setting up", response.content.decode())
+        self.assertIn("What we'll create", response.content.decode())
         self.assertContains(response, "every month")
         self.assertContains(response, "Investment account")
         self.assertContains(response, "Contribution schedule")
-        self.assertContains(response, "Investment Basics")
-        self.assertNotContains(response, "Recurring Deposit Details")
+        self.assertContains(response, "Investment basics")
+        self.assertNotContains(response, "Recurring deposit details")
         self.assertNotContains(response, "Deposit / RD Details")
         self.assertContains(response, "Edit")
         self.assertContains(response, "SBI Savings Account")
@@ -2342,7 +2342,7 @@ class TestFlowLimitMessagingAndUI(TestCase):
             'record_maturity_income': True,
         })
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Recurring Deposit Details")
+        self.assertContains(response, "Recurring deposit details")
         self.assertContains(response, "HDFC Bank")
 
     def test_detail_page_includes_disabled_binding_on_confirm_button(self):
@@ -2441,7 +2441,7 @@ class TestFlowLimitMessagingAndUI(TestCase):
         })
         self.assertEqual(response.status_code, 200)
         content = response.content.decode()
-        self.assertIn("Salary Schedule", content)
+        self.assertIn("Salary schedule", content)
         self.assertIn('<span class="fw-semibold text-dark d-block">2</span>', content)
         self.assertNotIn("₹2<", content)
 
@@ -2483,8 +2483,8 @@ class TestFlowLimitMessagingAndUI(TestCase):
         # Verify filled fields and cards render
         self.assertIn("Honda City", content)
         self.assertIn("15,00,000", content)
-        self.assertIn("Car Details", content)
-        self.assertIn("WHAT WE'LL CREATE", content)
+        self.assertIn("Car details", content)
+        self.assertIn("What we'll create", content)
 
 
 
@@ -2520,8 +2520,8 @@ class ReviewHidesSwitchedOffFieldsTest(TestCase):
         return data
 
     def test_down_payment_account_is_not_listed_without_a_down_payment(self):
-        self.assertNotIn('Down Payment Account', self.review(self.loan_data()))
+        self.assertNotIn('Down payment account', self.review(self.loan_data()))
 
     def test_down_payment_account_is_listed_when_ticked(self):
         html = self.review(self.loan_data(include_down_payment='on', down_payment_amount='500000'))
-        self.assertIn('Down Payment Account', html)
+        self.assertIn('Down payment account', html)

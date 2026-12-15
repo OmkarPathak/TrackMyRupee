@@ -399,3 +399,47 @@ msgstr "मागील 6 महिने"
 #: static/js/tmr_filter.js
 msgid "Last Calendar Month"
 msgstr "मागील कॅलेंडर महिना"
+
+msgctxt "amount suffix: lakh"
+msgid "L"
+msgstr "लाख"
+
+msgctxt "amount suffix: crore"
+msgid "Cr"
+msgstr "कोटी"
+
+msgid "Balance"
+msgstr "शिल्लक"
+
+msgid "Choose an option."
+msgstr "एक पर्याय निवडा."
+
+msgid "This field is required."
+msgstr "हे फील्ड आवश्यक आहे."
+
+msgid "Enter a valid email address."
+msgstr "वैध ईमेल पत्ता टाका."
+
+msgid "Enter a valid value."
+msgstr "वैध मूल्य टाका."
+
+msgid "Enter a valid number."
+msgstr "वैध संख्या टाका."
+
+msgid "Enter a higher value."
+msgstr "यापेक्षा मोठे मूल्य टाका."
+
+msgid "Enter a lower value."
+msgstr "यापेक्षा लहान मूल्य टाका."
+
+msgid "Enter a longer value."
+msgstr "यापेक्षा लांब मजकूर टाका."
+
+msgid "Enter a shorter value."
+msgstr "यापेक्षा लहान मजकूर टाका."
+
+msgid "Home is your summary, Transactions lists everything you have logged, and Accounts shows your balances."
+msgstr "होम तुमचा सारांश आहे, व्यवहारांमध्ये तुम्ही नोंदवलेले सर्व दिसते, आणि खात्यांमध्ये तुमची शिल्लक."
+
+msgid "Step %s of %s"
+msgstr "पायरी %s / %s"

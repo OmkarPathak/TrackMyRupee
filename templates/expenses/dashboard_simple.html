@@ -1,4 +1,6 @@
 {% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Home" %} · TrackMyRupee{% endblock %}
 {% load static i18n digit_filters currency_filters expense_extras humanize %}
 
 {% block extra_head %}
@@ -7,7 +9,7 @@
     {# Product tour assets only ship when the tour will actually start (new users / ?tour=true). #}
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.css" />
     <script defer src="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.js.iife.js"></script>
-    <script defer src="{% static 'js/tutorial.js' %}?v=2.0"></script>
+    <script defer src="{% static 'js/tutorial.js' %}?v=2.1"></script>
     {% endif %}
     <script>
         window.tutorialCompleteUrl = "{% url 'complete-tutorial' %}";
@@ -25,7 +27,7 @@
 
 {% block content %}
 <div class="sdx fade-in" id="simple-dashboard">
-    <h1 class="visually-hidden">{% trans "Dashboard" %}</h1>
+    <h1 class="visually-hidden">{% trans "Home" %}</h1>
     <p class="sdx-date">{{ today|date:"l j F" }} <span aria-hidden="true">·</span> {% blocktrans with start=cycle_start|date:"j M" end=cycle_end|date:"j M" %}salary cycle {{ start }} to {{ end }}{% endblocktrans %}</p>
 
     {% if show_reminder_card %}{% include 'components/reminder_optin.html' with variant='card' %}{% endif %}
@@ -51,6 +53,8 @@
         <a class="sdx-link" href="{% url 'year_in_review' year_in_review_year %}">{% trans "View it" %} →</a>
     </div></section>
     {% endif %}
+
+    {% include 'components/tour_offer.html' %}
 
     <section class="sdx-card sdx-hero" id="tour-hero-card" aria-labelledby="sdx-hero-label">
         <a class="sdx-hero-detail" id="simple-hero-detailed-link" href="{% url 'home' %}?view=detailed" title="{% trans 'Open the Detailed dashboard' %}" aria-label="{% trans 'Open the Detailed dashboard' %}"><i class="bi bi-speedometer2" aria-hidden="true"></i></a>
