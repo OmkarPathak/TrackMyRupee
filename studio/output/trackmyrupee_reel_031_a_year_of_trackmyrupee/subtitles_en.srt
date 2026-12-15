@@ -1,0 +1,23 @@
+1
+00:00:00,200 --> 00:00:03,900
+A year ago, my app looked like this. Today, like this.
+
+2
+00:00:04,200 --> 00:00:12,900
+I get paid on the 1st. By the 20th, I can't say where it went. A spreadsheet lasted eleven days. The apps wanted my SMS.
+
+3
+00:00:13,200 --> 00:00:18,900
+Powerful apps wanted my bank login. Private ones were fancy notepads. Nothing was both.
+
+4
+00:00:19,200 --> 00:00:25,900
+So I opened my editor. Day one was ugly. But it was mine. Nobody was reading my SMS.
+
+5
+00:00:26,200 --> 00:00:34,900
+Three rules: no SMS, no bank linking, open source. And you just type: swiggy 320. Done.
+
+6
+00:00:35,200 --> 00:00:39,900
+A year later, the rules haven't changed. Try the free demo — link in bio.

@@ -222,6 +222,93 @@ def slide_versus(s):
     return c.done()
 
 
+# ---------------------------------------------------------------- consistency visuals
+def commit_stats():
+    """Real numbers from the repository's commit history (assets/commit_history.json, derived from
+    `git log origin/main` on 15 Dec 2026)."""
+    import datetime as dt, json
+    d = json.loads((Path(__file__).resolve().parents[1] / "assets" / "commit_history.json").read_text())
+    days = d["days"]; start = dt.date.fromisoformat(d["start"]); end = dt.date.fromisoformat(d["end"])
+    alld = [start + dt.timedelta(i) for i in range((end - start).days + 1)]
+    cnt = lambda x: days.get(x.isoformat(), 0)
+    active = [x for x in alld if cnt(x) > 0]
+    best = cur = 0
+    for x in alld:
+        cur = cur + 1 if cnt(x) else 0; best = max(best, cur)
+    gap = longest_gap = 0
+    for x in alld:
+        gap = gap + 1 if not cnt(x) else 0; longest_gap = max(longest_gap, gap)
+    weeks = {(x.isocalendar()[0], x.isocalendar()[1]) for x in alld}; wk_active = {(x.isocalendar()[0], x.isocalendar()[1]) for x in active}
+    months = {}
+    for k, v in days.items(): months[k[:7]] = months.get(k[:7], 0) + v
+    full = {k: v for k, v in months.items() if k not in ("2025-12", "2026-12")}
+    return {"total": sum(days.values()), "span": len(alld), "active": len(active), "pct": round(100 * len(active) / len(alld)), "streak": best, "gap": longest_gap,
+            "weeks": len(weeks), "weeks_active": len(wk_active), "min_month": min(full.values()), "start": start, "end": end, "cnt": cnt}
+
+
+HEAT = ["#E9E6E1", "#C4EBDD", "#5DCAA5", "#1D9F75", "#0F7658"]
+
+
+def _heat_level(n):
+    return 0 if n == 0 else 1 if n <= 2 else 2 if n <= 5 else 3 if n <= 10 else 4
+
+
+def slide_heatmap(s):
+    import datetime as dt
+    c = canvas(); st = commit_stats()
+    head(c, s["h2"], 293)
+    mon0 = dt.date(2025, 12, 22); step = 32.3; cell = 30
+    labels = {}
+    for wk in range(52):
+        row = wk // 26; y0 = 440 + row * 300
+        for dow in range(7):
+            d = mon0 + dt.timedelta(weeks=wk, days=dow)
+            if d < st["start"] or d > st["end"]:
+                continue
+            c.rrect(LM + (wk % 26) * step, y0 + dow * step, cell, cell, 7, fill=rgb(HEAT[_heat_level(st["cnt"](d))]))
+            if d.day == 1 or (d == st["start"]):
+                labels[(row, wk % 26)] = d.strftime("%b")
+    for (row, col), m in labels.items():
+        c.text(LM + col * step, 440 + row * 300 + 7 * step + 28, m, "pj", 22, rgb(GREY2))
+    # legend
+    ly = 1052; c.text(LM, ly + 6, "kam", "pj", 22, rgb(GREY2))
+    for i, col in enumerate(HEAT):
+        c.rrect(LM + 62 + i * 36, ly - 18, 28, 28, 7, fill=rgb(col))
+    c.text(LM + 62 + 5 * 36 + 6, ly + 6, "zyada commits", "pj", 22, rgb(GREY2))
+    stats = [(f"{st['weeks_active']}/{st['weeks']}", "hafte, har hafte commit", GREEN), (f"{st['active']}", f"din ({st['pct']}%) commit", GREEN),
+             (f"{st['streak']}", "din ka lagatar streak", CORAL), (f"{st['gap']}", "din: sabse lamba break", CORAL)]
+    for i, (big, lab, col) in enumerate(stats):
+        x = LM + (i % 2) * 430; y = 1118 + (i // 2) * 86
+        c.text(x, y, big, "pjxb", 52, rgb(col), "l", -1.5); c.text(x + c.text_width(big, "pjxb", 52, -1.5) + 12, y, lab, "pj", 26, rgb(GREY))
+    handle(c)
+    return c.done()
+
+
+def slide_timeline(s):
+    """Dated milestone cards: thumbnail (real screenshot) or a big number on the left, text on the right."""
+    c = canvas()
+    head(c, s["h2"], 293)
+    y0, ch, gap = 430, 208, 22
+    for i, it in enumerate(s["items"]):
+        y = y0 + i * (ch + gap); card(c, y, ch)
+        tx = LM + 28
+        if it.get("image"):
+            im, w, h = _image(it["image"], 250, it.get("crop"), 18)
+            c.img.paste(im, (c._s(LM + 24), c._s(y + (ch - h) / 2)), im); tx = LM + 24 + 250 + 28
+        else:
+            c.rrect(LM + 24, y + 24, 250, ch - 48, 22, fill=rgb(PILL_BG)); c.text(LM + 24 + 125, y + ch / 2 + 22, it["big"], "pjxb", 66, rgb(GREEN), "m", -2)
+            tx = LM + 24 + 250 + 28
+        wpill = c.text_width(it["date"], "pjsb", 22, 1) + 36
+        c.rrect(tx, y + 30, wpill, 40, 20, fill=rgb(PILL_BG)); c.text(tx + 18, y + 58, it["date"], "pjsb", 22, rgb(PILL_TX), "l", 1)
+        c.text(tx, y + 114, it["title"], "pjxb", 34, rgb(INK), "l", -0.8)
+        for j, ln in enumerate(it["sub"]):
+            c.text(tx, y + 156 + j * 36, ln, "pj", 28, rgb(GREY))
+    if s.get("accent"):
+        accent(c, s["accent"], y0 + 3 * (ch + gap) + 64, s.get("accent_col", CORAL), 64, 76)
+    handle(c)
+    return c.done()
+
+
 def slide_cta(s):
     c = canvas()
     head(c, s["h2"], 293)
@@ -234,7 +321,7 @@ def slide_cta(s):
     return c.done()
 
 
-KINDS = {"shot": slide_shot, "versus": slide_versus, "cover": slide_cover, "list": slide_list, "statement": slide_statement, "intro": slide_intro, "checks": slide_checks,
+KINDS = {"heatmap": slide_heatmap, "timeline": slide_timeline, "shot": slide_shot, "versus": slide_versus, "cover": slide_cover, "list": slide_list, "statement": slide_statement, "intro": slide_intro, "checks": slide_checks,
          "steps": slide_steps, "example": slide_example, "cta": slide_cta}
 
 

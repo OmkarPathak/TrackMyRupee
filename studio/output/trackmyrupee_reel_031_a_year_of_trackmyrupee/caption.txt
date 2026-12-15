@@ -1,0 +1,27 @@
+A year ago my app looked like this. 😅 Today it looks like that.
+
+I built TrackMyRupee because I couldn't find it. I get paid on the 1st and by the 20th I can't say where it went. A spreadsheet lasted 11 days. The apps I tried wanted my SMS and my bank login. The powerful ones were nosy; the private ones were fancy notepads. Nothing was both.
+
+So I opened my editor. Day one was ugly — but it was mine. Three rules haven't changed in a year: no SMS, no bank linking, open source. And you just type: "swiggy 320".
+
+👉 Try the free demo — link in bio. No signup.
+💬 What are you building? Tell me below.
+💾 Save this if you're building something in public too.
+
+(All screenshots are real. The carousel has the full story.)
+
+#BuildInPublic #IndianStartups #FintechIndia #FounderStory #TrackMyRupee
+
+--- First line ---
+A year ago my app looked like this. 😅 Today it looks like that.
+
+--- Pinned comment ---
+What's the one thing you couldn't find, so you built it yourself? 👇
+
+--- Story text ---
+Story 1 (poll): 'Ever uninstalled an app over SMS permission?' — Yes / No
+Story 2: 'Then vs now' (the two screenshots)
+Story 3 (link sticker → trackmyrupee.com/demo): 'Free demo — no signup'
+
+--- Alt text ---
+Founder story Reel: the first ugly version of TrackMyRupee next to today's app, the 1st-to-20th salary problem, a spreadsheet and apps that wanted SMS, three rules, and a one-line expense entry.
