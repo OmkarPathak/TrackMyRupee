@@ -1,0 +1,3 @@
+CORE: #BuildInPublic #IndianStartups #FintechIndia #FounderStory #TrackMyRupee
+EXTENDED (pick ≤2): #PersonalFinanceIndia #OpenSource
+Use the 5 core tags + at most 2 extended.

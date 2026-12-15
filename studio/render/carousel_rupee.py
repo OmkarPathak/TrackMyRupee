@@ -173,6 +173,55 @@ def slide_example(s):
     return c.done()
 
 
+_IMG = {}
+
+
+def _image(path, w, crop=None, radius=26):
+    """Load an image, optional crop box (l, t, r, b in source px), scale to width w at 2x, round corners."""
+    key = (str(path), w, tuple(crop) if crop else None, radius)
+    if key not in _IMG:
+        im = Image.open(path).convert("RGB")
+        if crop:
+            im = im.crop(tuple(crop))
+        h = round(im.height * w / im.width)
+        im = im.resize((w * 2, h * 2), Image.LANCZOS).convert("RGBA")
+        m = Image.new("L", im.size, 0); ImageDraw.Draw(m).rounded_rectangle([0, 0, im.width - 1, im.height - 1], radius=radius * 2, fill=255)
+        im.putalpha(m); _IMG[key] = (im, w, h)
+    return _IMG[key]
+
+
+def slide_shot(s):
+    """Headline + a real screenshot in a bordered card + a caption (grey, 1-3 lines)."""
+    c = canvas()
+    head(c, s["h2"], 293)
+    iw = s.get("img_w", 800)
+    im, w, h = _image(s["image"], iw, s.get("crop"))
+    pad = 20; cw, ch = w + 2 * pad, h + 2 * pad
+    y0 = s.get("y0", 442)
+    c.rrect(LM, y0, MAXW, ch, 36, fill=rgb("#FFFFFF"), outline=rgb(BORDER), width=2)
+    c.img.paste(im, (c._s(LM + (MAXW - w) / 2), c._s(y0 + pad)), im)
+    body(c, s["caption"], y0 + ch + 62, 34, 50, GREY)
+    if s.get("accent"):
+        accent(c, s["accent"], y0 + ch + 62 + 50 * len(s["caption"]) + 70, s.get("accent_col", CORAL), 64, 76)
+    handle(c)
+    return c.done()
+
+
+def slide_versus(s):
+    """Two stacked cards (title + two lines each) and a closing accent line."""
+    c = canvas()
+    head(c, s["h2"], 293)
+    y = 442
+    for title, lines, col in s["cards"]:
+        card(c, y, 232); c.text(LM + 40, y + 70, title, "pjxb", 44, rgb(col), "l", -1.0)
+        for j, ln in enumerate(lines):
+            c.text(LM + 40, y + 128 + j * 52, ln, "pj", 38, rgb(INK))
+        y += 232 + 24
+    accent(c, s["accent"], y + 88, s.get("accent_col", CORAL))
+    handle(c)
+    return c.done()
+
+
 def slide_cta(s):
     c = canvas()
     head(c, s["h2"], 293)
@@ -185,7 +234,7 @@ def slide_cta(s):
     return c.done()
 
 
-KINDS = {"cover": slide_cover, "list": slide_list, "statement": slide_statement, "intro": slide_intro, "checks": slide_checks,
+KINDS = {"shot": slide_shot, "versus": slide_versus, "cover": slide_cover, "list": slide_list, "statement": slide_statement, "intro": slide_intro, "checks": slide_checks,
          "steps": slide_steps, "example": slide_example, "cta": slide_cta}
 
 
