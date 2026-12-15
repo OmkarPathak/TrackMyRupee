@@ -173,9 +173,9 @@ class NewLoanFlow(Flow):
         'custom_note': 'include_down_payment',
     }
     wizard_steps = [
-        FlowWizardStep('loan_basics', _('Loan Basics'), ['loan_type', 'repayment_type', 'name', 'currency', 'principal', 'annual_rate', 'tenure_months', 'start_date', 'loan_payout', 'record_loan_received', 'loan_received_account'], _('Core loan details for principal, rate, and tenure.')),
+        FlowWizardStep('loan_basics', _('Loan basics'), ['loan_type', 'repayment_type', 'name', 'currency', 'principal', 'annual_rate', 'tenure_months', 'start_date', 'loan_payout', 'record_loan_received', 'loan_received_account'], _('Core loan details for principal, rate, and tenure.')),
         FlowWizardStep('loan_pre_emi', _('Payout and pre-EMI'), ['first_payout_amount', 'pre_emi_auto', 'pre_emi_day', 'emi_start_date', 'tenure_from', 'pre_emi_account'], _('For a loan the lender pays out in stages: you pay interest only, on what has been paid out so far, until the full EMI starts.')),
-        FlowWizardStep('loan_repayment', _('Repayment Schedule'), ['create_repayment_schedule', 'payment_account', 'repayment_amount', 'repayment_frequency', 'repayment_start_date', 'create_historical_entries', 'repayment_is_active'], _('Control if and how recurring loan repayments should be created.')),
+        FlowWizardStep('loan_repayment', _('Repayment schedule'), ['create_repayment_schedule', 'payment_account', 'repayment_amount', 'repayment_frequency', 'repayment_start_date', 'create_historical_entries', 'repayment_is_active'], _('Control if and how recurring loan repayments should be created.')),
         FlowWizardStep('loan_adjustments', _('Adjustments'), ['mid_tenure', 'opening_paid_principal', 'first_emi_date', 'include_down_payment', 'down_payment_amount', 'down_payment_account', 'custom_note'], _('Optional fields for already-started loans or upfront payments.')),
     ]
 

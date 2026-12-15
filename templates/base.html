@@ -1166,6 +1166,8 @@
     }
     .searchable-select-clear:hover { background: rgba(var(--bs-primary-rgb), 0.1); color: var(--bs-body-color); }
     .searchable-select-clear[hidden] { display: none; }
+    /* The look stays 24px; the tap area is 36px */
+    .searchable-select-clear::after { content: ""; position: absolute; inset: -6px; }
     /* The same x on an optional field that is not a dropdown (static/js/clearable_fields.js places it inside the field) */
     .tmr-input-clear { right: auto; top: auto; transform: none; z-index: 5; }
     .tmr-clearable { padding-right: 2.25rem; }

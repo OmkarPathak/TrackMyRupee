@@ -10,8 +10,9 @@
 {% block content %}
 <style>
     /* Back, Cancel and Next/Confirm stay on one line even where the page font is wider (a phone, or a fallback font) */
+    .wizard-footer-nav .btn.tmr-confirm-btn { padding-top: .375rem; padding-bottom: .375rem; }   /* the same height as Back and Cancel */
     @media (max-width: 480px) {
-        .wizard-footer-nav .btn { padding-left: .85rem; padding-right: .85rem; }
+        .wizard-footer-nav .btn, .wizard-footer-nav .btn.tmr-confirm-btn { padding-left: .85rem !important; padding-right: .85rem !important; }   /* beats the .btn-action-* padding */
         .wizard-footer-nav .d-flex { gap: .4rem !important; }
         .wizard-footer-nav .btn i.me-1 { margin-right: .25rem !important; }
     }

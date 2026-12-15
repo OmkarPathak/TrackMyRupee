@@ -14,7 +14,7 @@ from django.utils.translation import gettext_lazy as _
 from ..models import Account, CapitalEvent, Holding, RecurringTransaction
 from ..forms import MoneyInput
 from ..services_recurring import RecurringService
-from .base import CreateStep, Flow, FlowSnapshot, FlowWizardStep, UniqueAccountNameMixin, default_funding_account
+from .base import CreateStep, Flow, FlowSnapshot, FlowWizardStep, UniqueAccountNameMixin, default_funding_account, FlowFieldLabels
 from .registry import register_flow
 
 
@@ -33,7 +33,7 @@ def _validate_deposit_dates(form, cleaned, start_key, maturity_key=None, closed_
             form.add_error(key, message)
 
 
-class SipRdFlowForm(UniqueAccountNameMixin, forms.Form):
+class SipRdFlowForm(FlowFieldLabels, UniqueAccountNameMixin, forms.Form):
     instrument_type = forms.ChoiceField(
         choices=[('SIP', 'SIP'), ('RD', 'RD')],
         widget=forms.Select(attrs={'class': 'form-select'}),
@@ -184,7 +184,7 @@ class SipRdFlowForm(UniqueAccountNameMixin, forms.Form):
         return cleaned_data
 
 
-class FdFlowForm(UniqueAccountNameMixin, forms.Form):
+class FdFlowForm(FlowFieldLabels, UniqueAccountNameMixin, forms.Form):
     name = forms.CharField(
         widget=forms.TextInput(attrs={'class': 'form-control'}),
         help_text=_('Display name for the fixed deposit account.'),
@@ -377,7 +377,7 @@ class FdFlowForm(UniqueAccountNameMixin, forms.Form):
         return cleaned_data
 
 
-class PpfEpfNpsFlowForm(UniqueAccountNameMixin, forms.Form):
+class PpfEpfNpsFlowForm(FlowFieldLabels, UniqueAccountNameMixin, forms.Form):
     scheme_type = forms.ChoiceField(
         choices=[('PPF', 'PPF'), ('EPF', 'EPF'), ('NPS', 'NPS')],
         widget=forms.Select(attrs={'class': 'form-select'}),
@@ -504,9 +504,9 @@ class SipRdFlow(Flow):
     }
     form_class = SipRdFlowForm
     wizard_steps = [
-        FlowWizardStep('investment_basics', _('Investment Basics'), ['instrument_type', 'name', 'amount', 'frequency', 'deposit_start_date', 'end_date', 'from_account', 'create_historical_entries', 'is_pinned'], _('Tell us what you are investing in and how often it should repeat.')),
+        FlowWizardStep('investment_basics', _('Investment basics'), ['instrument_type', 'name', 'amount', 'frequency', 'deposit_start_date', 'end_date', 'from_account', 'create_historical_entries', 'is_pinned'], _('Tell us what you are investing in and how often it should repeat.')),
         FlowWizardStep('sip_funds', _('Funds'), ['fund_splits'], _('Optional. Choose the funds each instalment buys and how much goes to each. Whatever you leave out stays as cash in the account, and you can change this later by editing the schedule.'), show_if="instrument_type === 'SIP'"),
-        FlowWizardStep('deposit_rd_details', _('Recurring Deposit Details'), ['deposit_principal', 'deposit_rate', 'deposit_compounding', 'deposit_maturity_date', 'deposit_closed_date', 'rd_installment_day', 'show_accrued_balance', 'record_maturity_income'], _('Configure interest rate and maturity terms for your recurring deposit.'), show_if="instrument_type === 'RD'"),
+        FlowWizardStep('deposit_rd_details', _('Recurring deposit details'), ['deposit_principal', 'deposit_rate', 'deposit_compounding', 'deposit_maturity_date', 'deposit_closed_date', 'rd_installment_day', 'show_accrued_balance', 'record_maturity_income'], _('Configure interest rate and maturity terms for your recurring deposit.'), show_if="instrument_type === 'RD'"),
     ]
 
     def is_configured(self, user, snapshot: FlowSnapshot | None = None) -> bool:
@@ -669,8 +669,8 @@ class FdFlow(Flow):
     limit_map = {'accounts': Account, 'recurring_transactions': RecurringTransaction}
     form_class = FdFlowForm
     wizard_steps = [
-        FlowWizardStep('fd_basics', _('Deposit Basics'), ['name', 'principal', 'annual_rate', 'from_account', 'custom_note'], _('Core deposit details and funding account.')),
-        FlowWizardStep('fd_terms', _('Deposit Terms'), ['deposit_start_date', 'maturity_date', 'deposit_compounding', 'deposit_closed_date'], _('When the deposit begins, ends, and how it compounds.')),
+        FlowWizardStep('fd_basics', _('Deposit basics'), ['name', 'principal', 'annual_rate', 'from_account', 'custom_note'], _('Core deposit details and funding account.')),
+        FlowWizardStep('fd_terms', _('Deposit terms'), ['deposit_start_date', 'maturity_date', 'deposit_compounding', 'deposit_closed_date'], _('When the deposit begins, ends, and how it compounds.')),
         FlowWizardStep('fd_payout', _('Interest payout'), ['interest_payout', 'payout_account', 'payout_amount', 'create_historical_entries'], _('Does the bank pay the interest out to you? If so, each payout is recorded as income and the deposit stays at its principal.')),
         FlowWizardStep('fd_rd', _('Recurring deposit'), ['payout_to_rd', 'rd_name', 'rd_rate', 'rd_tenure_months', 'rd_compounding'], _('Optional. Move each monthly payout into a recurring deposit so the interest earns interest too.')),
         FlowWizardStep('fd_reporting', _('Reporting'), ['show_accrued_balance', 'record_maturity_income', 'is_pinned'], _('Controls whether users see accruals and whether maturity interest is auto-recorded.')),
@@ -869,8 +869,8 @@ class PpfEpfNpsFlow(Flow):
     }
     form_class = PpfEpfNpsFlowForm
     wizard_steps = [
-        FlowWizardStep('scheme_basics', _('Scheme Basics'), ['scheme_type', 'name', 'annual_amount', 'end_date', 'from_account', 'create_historical_entries'], _('Choose the scheme and the yearly contribution account.')),
-        FlowWizardStep('scheme_terms', _('Scheme Terms'), ['deposit_principal', 'deposit_rate', 'deposit_start_date', 'deposit_compounding', 'deposit_maturity_date', 'deposit_closed_date', 'show_accrued_balance', 'record_maturity_income', 'is_pinned'], _('Settings used for balance tracking and maturity handling.')),
+        FlowWizardStep('scheme_basics', _('Scheme basics'), ['scheme_type', 'name', 'annual_amount', 'end_date', 'from_account', 'create_historical_entries'], _('Choose the scheme and the yearly contribution account.')),
+        FlowWizardStep('scheme_terms', _('Scheme terms'), ['deposit_principal', 'deposit_rate', 'deposit_start_date', 'deposit_compounding', 'deposit_maturity_date', 'deposit_closed_date', 'show_accrued_balance', 'record_maturity_income', 'is_pinned'], _('Settings used for balance tracking and maturity handling.')),
     ]
 
     def is_configured(self, user, snapshot: FlowSnapshot | None = None) -> bool:

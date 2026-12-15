@@ -61,7 +61,7 @@ class PageMarkupTests(FlowTestBase):
 
     def test_the_circles_carry_each_steps_name(self):
         html = self.client.get(reverse('flow-detail', kwargs={'key': 'fd'})).content.decode()
-        for title in ('Deposit Basics', 'Interest payout'):
+        for title in ('Deposit basics', 'Interest payout'):
             self.assertIn(f'data-title="{title}"', html)
 
     def test_the_review_box_can_show_that_it_is_waiting(self):

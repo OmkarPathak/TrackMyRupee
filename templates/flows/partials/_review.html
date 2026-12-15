@@ -22,10 +22,10 @@
     </div>
     {% endif %}
 
-    <!-- HERO SECTION: YOU'RE SETTING UP -->
+    <!-- HERO SECTION -->
     <div class="tmr-review-hero mb-4">
         <div class=" text-muted fw-bold small mb-1" style="font-size: 0.75rem; ">
-            {% trans "YOU'RE SETTING UP" %}
+            {% trans "You're setting up" %}
         </div>
         <div class="d-flex align-items-baseline flex-wrap gap-2">
             <div class="tmr-review-headline fw-bold tmr-review-hero-headline" style="font-size: 2.25rem; font-weight: 800; color: #165b40; line-height: 1.1;">
@@ -56,7 +56,7 @@
     {% if review.what_we_create %}
     <div class="mb-4">
         <div class=" text-muted fw-bold small mb-2" style="font-size: 0.75rem; ">
-            {% trans "WHAT WE'LL CREATE" %}
+            {% trans "What we'll create" %}
         </div>
         <div class="row g-3">
             {% for card in review.what_we_create %}
@@ -77,7 +77,7 @@
     {% elif preview.bullets %}
     <div class="mb-4">
         <div class=" text-muted fw-bold small mb-2" style="font-size: 0.75rem; ">
-            {% trans "WHAT WE'LL CREATE" %}
+            {% trans "What we'll create" %}
         </div>
         <div class="row g-3">
             {% for bullet in preview.bullets %}
@@ -104,7 +104,7 @@
             <div class="border rounded-3 p-3 bg-white h-100 shadow-sm tmr-review-card">
                 <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
                     <span class="fw-bold text-dark" style="font-size: 0.95rem;">{{ section.title }}</span>
-                    <button type="button" class="btn btn-link p-0 text-decoration-none fw-semibold small tmr-step-edit-btn" style="color: #165b40; font-size: 0.85rem;" @click="goToStep({{ section.step_number|default:forloop.counter }})">
+                    <button type="button" class="btn btn-link px-2 text-decoration-none fw-semibold small tmr-step-edit-btn tmr-tap" style="color: #165b40; font-size: 0.85rem;" @click="goToStep({{ section.step_number|default:forloop.counter }})">
                         {% trans "Edit" %}
                     </button>
                 </div>

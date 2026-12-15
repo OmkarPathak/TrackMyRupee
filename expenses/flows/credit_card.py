@@ -9,11 +9,11 @@ from django.utils.translation import gettext_lazy as _
 
 from ..models import Account, CURRENCY_CHOICES
 from ..forms import MoneyInput
-from .base import CreateStep, Flow, FlowSnapshot, FlowWizardStep
+from .base import CreateStep, Flow, FlowSnapshot, FlowWizardStep, FlowFieldLabels
 from .registry import register_flow
 
 
-class CreditCardFlowForm(forms.Form):
+class CreditCardFlowForm(FlowFieldLabels, forms.Form):
     existing_account = forms.ModelChoiceField(queryset=Account.objects.none(), required=False, widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('Choose an existing card to update, or leave blank to create a new one.'))
     name = forms.CharField(required=False, widget=forms.TextInput(attrs={'class': 'form-control'}), help_text=_('The card label shown in the app.'))
     balance = forms.DecimalField(min_value=Decimal('0.00'), max_digits=15, decimal_places=2, widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}), help_text=_('Current amount owed on the card.'))
@@ -58,8 +58,8 @@ class CreditCardFlow(Flow):
     limit_map = {'accounts': Account}
     form_class = CreditCardFlowForm
     wizard_steps = [
-        FlowWizardStep('card_basics', _('Card Basics'), ['existing_account', 'name', 'balance', 'currency'], _('Use this step to choose whether you are updating an existing card or creating a new one.')),
-        FlowWizardStep('card_limits', _('Card Limits'), ['credit_limit', 'billing_day', 'is_pinned'], _('Limit and billing-day settings that drive reminders and balance tracking.')),
+        FlowWizardStep('card_basics', _('Card basics'), ['existing_account', 'name', 'balance', 'currency'], _('Use this step to choose whether you are updating an existing card or creating a new one.')),
+        FlowWizardStep('card_limits', _('Card limits'), ['credit_limit', 'billing_day', 'is_pinned'], _('Limit and billing-day settings that drive reminders and balance tracking.')),
     ]
 
     def is_configured(self, user, snapshot: FlowSnapshot | None = None) -> bool:

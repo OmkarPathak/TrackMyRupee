@@ -11,11 +11,11 @@ from finance_tracker.plans import get_limit
 
 from ..models import SavingsGoal
 from ..forms import MoneyInput
-from .base import CreateStep, Flow, FlowSnapshot, FlowWizardStep
+from .base import CreateStep, Flow, FlowSnapshot, FlowWizardStep, FlowFieldLabels
 from .registry import register_flow
 
 
-class SavingsGoalFlowForm(forms.Form):
+class SavingsGoalFlowForm(FlowFieldLabels, forms.Form):
     name = forms.CharField(widget=forms.TextInput(attrs={'class': 'form-control'}), help_text=_('Name of the savings goal.'))
     target_amount = forms.DecimalField(min_value=Decimal('0.01'), max_digits=15, decimal_places=2, widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}), help_text=_('Total amount you want to save.'))
     current_amount = forms.DecimalField(required=False, min_value=Decimal('0.00'), max_digits=15, decimal_places=2, initial=Decimal('0.00'), widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}), help_text=_('Amount already saved toward this goal.'))
@@ -54,8 +54,8 @@ class SavingsGoalFlow(Flow):
     limit_map = {'savings_goals': SavingsGoal}
     form_class = SavingsGoalFlowForm
     wizard_steps = [
-        FlowWizardStep('goal_details', _('Goal Details'), ['name', 'target_amount', 'current_amount', 'target_months'], _('Set the goal name and target horizon.')),
-        FlowWizardStep('goal_style', _('Goal Style'), ['color'], _('Optional colour to make the goal easier to recognise.')),
+        FlowWizardStep('goal_details', _('Goal details'), ['name', 'target_amount', 'current_amount', 'target_months'], _('Set the goal name and target horizon.')),
+        FlowWizardStep('goal_style', _('Goal style'), ['color'], _('Optional colour to make the goal easier to recognise.')),
     ]
 
     def is_configured(self, user, snapshot: FlowSnapshot | None = None) -> bool:

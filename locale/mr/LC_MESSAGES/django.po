@@ -26601,3 +26601,215 @@ msgstr "सक्रिय सबस्क्रिप्शन"
 
 msgid "Analytics flags"
 msgstr "विश्लेषण फ्लॅग"
+
+#: expenses/flows
+msgid "Acquisition date"
+msgstr "संपादनाची तारीख"
+
+#: expenses/flows
+msgid "Annual amount"
+msgstr "वार्षिक रक्कम"
+
+#: expenses/flows
+msgid "Annual interest rate (%)"
+msgstr "वार्षिक व्याजदर (%)"
+
+#: expenses/flows
+msgid "Bill details"
+msgstr "बिलाचा तपशील"
+
+#: expenses/flows
+msgid "Billing day"
+msgstr "बिलिंगचा दिवस"
+
+#: expenses/flows
+msgid "Car details"
+msgstr "कारची माहिती"
+
+#: expenses/flows
+msgid "Card basics"
+msgstr "कार्डची मूलभूत माहिती"
+
+#: expenses/flows
+msgid "Card limits"
+msgstr "कार्डच्या मर्यादा"
+
+#: expenses/flows
+msgid "Closed on"
+msgstr "बंद केल्याची तारीख"
+
+#: expenses/flows
+msgid "Color"
+msgstr "रंग"
+
+#: expenses/flows
+msgid "Compounding"
+msgstr "चक्रवाढ"
+
+#: expenses/flows
+msgid "Credit limit"
+msgstr "क्रेडिट लिमिट"
+
+#: expenses/flows
+msgid "Current amount"
+msgstr "सध्याची रक्कम"
+
+#: expenses/flows
+msgid "Deposit basics"
+msgstr "ठेवीची मूलभूत माहिती"
+
+#: expenses/flows
+msgid "Deposit principal"
+msgstr "ठेवीची मुद्दल"
+
+#: expenses/flows
+msgid "Deposit terms"
+msgstr "ठेवीच्या अटी"
+
+#: expenses/flows
+msgid "End date"
+msgstr "समाप्ती तारीख"
+
+#: expenses/flows
+msgid "Existing account"
+msgstr "सध्याचे खाते"
+
+#: expenses/flows
+msgid "Financed with a loan"
+msgstr "कर्जावर घेतलेले"
+
+#: expenses/flows
+msgid "From account"
+msgstr "कोणत्या खात्यातून"
+
+#: expenses/flows
+msgid "Goal details"
+msgstr "उद्दिष्टाचा तपशील"
+
+#: expenses/flows
+msgid "Goal style"
+msgstr "उद्दिष्टाची शैली"
+
+#: expenses/flows
+msgid "Gold details"
+msgstr "सोन्याची माहिती"
+
+#: expenses/flows
+msgid "Gold type"
+msgstr "सोन्याचा प्रकार"
+
+#: expenses/flows
+msgid "Instalment day"
+msgstr "हप्त्याचा दिवस"
+
+#: expenses/flows
+msgid "Instrument type"
+msgstr "गुंतवणुकीचा प्रकार"
+
+#: expenses/flows
+msgid "Interest rate (% a year)"
+msgstr "व्याजदर (% प्रति वर्ष)"
+
+#: expenses/flows
+msgid "Investment basics"
+msgstr "गुंतवणुकीची मूलभूत माहिती"
+
+#: expenses/flows
+msgid "Loan basics"
+msgstr "कर्जाची मूलभूत माहिती"
+
+#: expenses/flows
+msgid "Loan name"
+msgstr "लोनचे नाव"
+
+#: expenses/flows
+msgid "Loan start date"
+msgstr "कर्ज सुरू होण्याची तारीख"
+
+#: expenses/flows
+msgid "Optional colour to make the goal easier to recognise."
+msgstr "उद्दिष्ट सहज ओळखण्यासाठी पर्यायी रंग."
+
+#: expenses/flows
+msgid "Pin this account"
+msgstr "हे खाते पिन करा"
+
+#: expenses/flows
+msgid "Policy details"
+msgstr "पॉलिसीची माहिती"
+
+#: expenses/flows
+msgid "Policy type"
+msgstr "पॉलिसीचा प्रकार"
+
+#: expenses/flows
+msgid "Premium amount"
+msgstr "प्रीमियम रक्कम"
+
+#: expenses/flows
+msgid "Premium frequency"
+msgstr "प्रीमियमची वारंवारता"
+
+#: expenses/flows
+msgid "Premium payment account"
+msgstr "प्रीमियम पेमेंट खाते"
+
+#: expenses/flows
+msgid "Purchase price"
+msgstr "खरेदी किंमत"
+
+#: expenses/flows
+msgid "Record maturity income"
+msgstr "परिपक्वतेचे उत्पन्न नोंदवा"
+
+#: expenses/flows
+msgid "Recurring deposit details"
+msgstr "आवर्ती ठेवीचा तपशील"
+
+#: expenses/flows
+msgid "Salary basics"
+msgstr "पगाराची मूलभूत माहिती"
+
+#: expenses/flows
+msgid "Salary date"
+msgstr "पगाराची तारीख"
+
+#: expenses/flows
+msgid "Salary schedule"
+msgstr "पगाराचे वेळापत्रक"
+
+#: expenses/flows
+msgid "Scheme basics"
+msgstr "योजनेची मूलभूत माहिती"
+
+#: expenses/flows
+msgid "Scheme terms"
+msgstr "योजनेच्या अटी"
+
+#: expenses/flows
+msgid "Scheme type"
+msgstr "योजनेचा प्रकार"
+
+#: expenses/flows
+msgid "Show accrued balance"
+msgstr "जमा झालेली शिल्लक दाखवा"
+
+#: expenses/flows
+msgid "Sum assured"
+msgstr "विमा रक्कम"
+
+#: expenses/flows
+msgid "Target amount"
+msgstr "उद्दिष्ट रक्कम"
+
+#: expenses/flows
+msgid "Target months"
+msgstr "उद्दिष्टाचे महिने"
+
+#: expenses/flows
+msgid "What we'll create"
+msgstr "आम्ही काय तयार करू"
+
+#: expenses/flows
+msgid "You're setting up"
+msgstr "तुम्ही हे सेट करत आहात"
