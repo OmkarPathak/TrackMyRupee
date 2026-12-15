@@ -86,7 +86,7 @@
                             <span class="wizard-step-title text-truncate d-block px-1">{% trans "Schedule" %}</span>
                         </div>
                         <div class="col-4 wizard-step-tab" id="stepIndicator3" onclick="goToStep(3)">
-                            <span class="wizard-step-title text-truncate d-block px-1">{% trans "Account & Details" %}</span>
+                            <span class="wizard-step-title text-truncate d-block px-1">{% trans "Account" %}</span>
                         </div>
                     </div>
                     <div class="progress" style="height: 3px;">
@@ -150,7 +150,7 @@
                             </div>
 
                             <div class="col-12" id="paymentMethodGroup">
-                                <label class="form-label fw-bold" for="{{ form.payment_method.id_for_label }}">{% trans "Payment Source Method" %}</label>
+                                <label class="form-label fw-bold" for="{{ form.payment_method.id_for_label }}">{% trans "Payment source method" %}</label>
                                 {{ form.payment_method }}
                                 <div class="form-text mt-1">{% trans "Select the default payment method for auto-posted entries." %}</div>
                                 {% if form.payment_method.errors %}
@@ -253,7 +253,7 @@
                                     <div class="form-check form-switch m-0 d-flex align-items-start gap-3 ps-0">
                                         <div class="flex-grow-1">
                                             <label class="form-check-label fw-semibold cursor-pointer mb-1 d-block" for="{{ form.create_historical_entries.id_for_label }}">
-                                                {% trans "Create Historical Records" %}
+                                                {% trans "Create historical records" %}
                                             </label>
                                             <div class="form-text mt-0">
                                                 {% trans "If start date is in the past, create past due entries immediately." %}
@@ -268,7 +268,7 @@
                                     <div class="form-check form-switch m-0 d-flex align-items-start gap-3 ps-0">
                                         <div class="flex-grow-1">
                                             <label class="form-check-label fw-semibold cursor-pointer mb-1 d-block" for="{{ form.is_active.id_for_label }}">
-                                                {% trans "Active Subscription" %}
+                                                {% trans "Active subscription" %}
                                             </label>
                                             <div class="form-text mt-0">
                                                 {% trans "When enabled, transactions automatically post on due dates." %}

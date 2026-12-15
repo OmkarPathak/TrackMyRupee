@@ -246,3 +246,10 @@ def money_whole(value, currency='₹'):
 def money_exact_signed(value, currency='₹'):
     """Like money_exact, with an explicit + for positive amounts: +₹249."""
     return utils_translate_digits(_exact_money(value, currency, plus=True))
+
+
+@register.filter
+def is_just_now(moment):
+    """True when `moment` is under a minute old (shown as "Just now" instead of "0 minutes ago")."""
+    from django.utils import timezone
+    return bool(moment) and (timezone.now() - moment).total_seconds() < 60

@@ -1100,7 +1100,7 @@ class GoalContributionForm(AccountRequiredMixin, SearchableSelectFormMixin, form
  
  
 class CategoryForm(SearchableSelectFormMixin, forms.ModelForm):
-    icon = forms.ChoiceField(choices=BOOTSTRAP_ICONS, widget=forms.Select(attrs={'class': 'form-select'}), required=False)
+    icon = forms.ChoiceField(label=_('Icon'), choices=BOOTSTRAP_ICONS, widget=forms.Select(attrs={'class': 'form-select'}), required=False)
  
     class Meta:
         model = Category

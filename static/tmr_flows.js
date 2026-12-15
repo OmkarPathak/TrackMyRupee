@@ -357,7 +357,7 @@ function tmrFlowWizard(totalSteps, initialStep = 1, initialHasWarnings = false) 
     },
 
     stepCounterLabel() {
-      return `Step ${this.currentVisibleStepNumber()} of ${this.visibleStepsCount()}`;
+      return interpolate(gettext('Step %s of %s'), [this.currentVisibleStepNumber(), this.visibleStepsCount()]);
     },
   };
 }

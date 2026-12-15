@@ -5108,3 +5108,44 @@ table th, table td { vertical-align: middle; }
 .tmr-tour-offer .btn-close { flex-shrink: 0; }
 .tmr-tour-start { font-weight: 600; text-decoration: none; white-space: nowrap; color: var(--color-secondary, #0F7657); }
 [data-bs-theme="dark"] .tmr-tour-start { color: var(--color-success-text, #5DCAA5); }
+
+/* ---- Phase 9: form errors, explainer, small targets ---- */
+ul.errorlist {
+  list-style: none;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  color: var(--bs-form-invalid-color, #dc3545);
+  font-size: 0.875em;
+}
+.tmr-explainer > summary {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  list-style: none;
+  min-height: 36px;
+}
+.tmr-explainer > summary::-webkit-details-marker { display: none; }
+.tmr-explainer > summary::after {
+  content: "\F282";
+  font-family: "bootstrap-icons";
+  margin-left: auto;
+  transition: transform 0.15s ease;
+}
+.tmr-explainer[open] > summary::after { transform: rotate(180deg); }
+
+/* A target that looks small but is easy to hit: at least 36px each way, text sits where it did */
+.tmr-tap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  min-width: 36px;
+}
+/* Round steps and the tour's close button keep their size; the touch area around them grows */
+.wizard-dot { position: relative; }
+.wizard-dot::after, .driver-popover-close-btn::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+.driver-popover-footer button { min-height: 36px; }

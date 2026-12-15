@@ -8,6 +8,10 @@ from e2e.base import E2ETestCase
 
 
 class SignUpTests(E2ETestCase):
+    def agree(self, page):
+        """The three boxes start off (Phase 8), so a person ticks each one."""
+        page.check('[name=consent_transactions]'); page.check('[name=consent_device]'); page.check('#id_confirm_age')
+
     def credentials(self, page, name, email=None):
         """Step 1 of the sign-up form: who you are."""
         self.open(page, '/accounts/signup/')
@@ -22,7 +26,7 @@ class SignUpTests(E2ETestCase):
         from expenses.models import ConsentEvent
         page = self.new_page()
         self.credentials(page, 'fresh-face')
-        page.check('#id_confirm_age')
+        self.agree(page)
         page.click('#btn_submit_consent')
         page.wait_for_url(lambda url: '/accounts/signup' not in url)
         user = User.objects.get(email='fresh-face@example.com')
@@ -35,7 +39,10 @@ class SignUpTests(E2ETestCase):
         page = self.new_page()
         self.credentials(page, 'no-consent')
         self.assertTrue(page.locator('#btn_submit_consent').is_disabled())
+        self.assertEqual(page.evaluate("[...document.querySelectorAll('#consent_section input[type=checkbox]')].filter(e => e.checked).length"), 0)   # all start off
         page.check('#id_confirm_age')
+        self.assertTrue(page.locator('#btn_submit_consent').is_disabled())       # the age alone is not enough
+        page.check('[name=consent_transactions]'); page.check('[name=consent_device]')
         self.assertFalse(page.locator('#btn_submit_consent').is_disabled())
         page.uncheck('#id_confirm_age')
         self.assertTrue(page.locator('#btn_submit_consent').is_disabled())
@@ -45,7 +52,7 @@ class SignUpTests(E2ETestCase):
         User.objects.create_user('taken', 'taken@example.com', 'pass12345!')
         page = self.new_page()
         self.credentials(page, 'taken', email='taken@example.com')
-        page.check('#id_confirm_age')
+        self.agree(page)
         page.click('#btn_submit_consent')
         page.wait_for_selector('text=already')
         self.assertEqual(User.objects.filter(email='taken@example.com').count(), 1)
@@ -54,7 +61,7 @@ class SignUpTests(E2ETestCase):
         User.objects.create_user('sam', 'sam@one.example', 'pass12345!')
         page = self.new_page()
         self.credentials(page, 'sam', email='sam@two.example')
-        page.check('#id_confirm_age')
+        self.agree(page)
         page.click('#btn_submit_consent')
         page.wait_for_url(lambda url: '/accounts/signup' not in url)
         self.assertEqual(User.objects.filter(email='sam@two.example').count(), 1)

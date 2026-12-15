@@ -92,5 +92,5 @@ class MoreSheetTests(MobileNavBase):
     def test_the_tour_calls_the_first_screen_what_the_bar_calls_it(self):
         from django.contrib.staticfiles import finders
         js = open(finders.find('js/tutorial.js'), encoding='utf-8').read()
-        self.assertIn('Dashboard is your summary', js)
-        self.assertNotIn('Home is your summary', js)
+        self.assertIn('Home is your summary', js)
+        self.assertNotIn('Dashboard is your summary', js)

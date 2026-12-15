@@ -12872,7 +12872,7 @@ msgstr "खर्च किया"
 #: templates/expenses/partials/_expense_list.html:36
 #: templates/expenses/partials/_expense_list.html:97
 msgid "days left in cycle"
-msgstr "चक्र में दिन बाकी"
+msgstr "दिन बाकी (चक्र में)"
 
 #: templates/expenses/partials/_expense_list.html:42
 #: templates/expenses/partials/_expense_list.html:251
@@ -26429,3 +26429,111 @@ msgstr "यह %(cap)d से ज़्यादा रिकॉर्ड है
 
 msgid "The list changed while you were selecting, so nothing was changed. Please select again."
 msgstr "चुनते समय सूची बदल गई, इसलिए कुछ भी नहीं बदला गया। कृपया फिर से चुनें।"
+
+msgid "Just now"
+msgstr "अभी-अभी"
+
+msgid "Loan type"
+msgstr "लोन का प्रकार"
+
+msgid "Repayment type"
+msgstr "चुकौती का प्रकार"
+
+msgid "Create repayment schedule"
+msgstr "चुकौती कार्यक्रम बनाएँ"
+
+msgid "Repayment amount"
+msgstr "चुकौती राशि"
+
+msgid "Repayment frequency"
+msgstr "चुकौती की आवृत्ति"
+
+msgid "Repayment start date"
+msgstr "चुकौती शुरू होने की तिथि"
+
+msgid "Create historical entries"
+msgstr "पिछली प्रविष्टियाँ बनाएँ"
+
+msgid "Repayment is active"
+msgstr "चुकौती चालू है"
+
+msgid "Part of this loan is already repaid"
+msgstr "इस लोन का कुछ हिस्सा पहले ही चुकाया जा चुका है"
+
+msgid "Opening paid principal"
+msgstr "शुरुआती चुकाया गया मूलधन"
+
+msgid "First EMI date"
+msgstr "पहली EMI की तारीख"
+
+msgid "Include down payment"
+msgstr "डाउन पेमेंट शामिल करें"
+
+msgid "Down payment amount"
+msgstr "डाउन पेमेंट की राशि"
+
+msgid "Down payment account"
+msgstr "डाउन पेमेंट का खाता"
+
+msgid "Custom note"
+msgstr "अपना नोट"
+
+msgid "How this setup works"
+msgstr "यह सेटअप कैसे काम करता है"
+
+msgid "Search description..."
+msgstr "विवरण खोजें..."
+
+msgid "Search accounts..."
+msgstr "खाते खोजें..."
+
+msgid "Search subscriptions..."
+msgstr "सदस्यताएँ खोजें..."
+
+msgid "Search big purchases..."
+msgstr "बड़ी खरीदारी खोजें..."
+
+msgid "Search categories..."
+msgstr "श्रेणियाँ खोजें..."
+
+msgid "Search contributions..."
+msgstr "योगदान खोजें..."
+
+msgid "Search transfers..."
+msgstr "ट्रांसफर खोजें..."
+
+msgid "No extra details are needed for this account type. Tap Add to finish."
+msgstr "इस खाता प्रकार के लिए अतिरिक्त जानकारी की ज़रूरत नहीं है। पूरा करने के लिए जोड़ें पर टैप करें।"
+
+msgid "Pick one to continue."
+msgstr "आगे बढ़ने के लिए एक चुनें।"
+
+msgid "Not ready? You can finish now and add one later."
+msgstr "अभी तैयार नहीं? अभी पूरा करें और खर्च बाद में जोड़ें।"
+
+msgid "e.g. Chase"
+msgstr "जैसे Chase"
+
+msgid "e.g. lunch 12"
+msgstr "जैसे lunch 12"
+
+msgid "Optional"
+msgstr "वैकल्पिक"
+
+msgid "New here? Take a 1-minute tour."
+msgstr "नए हैं? 1 मिनट का टूर लें।"
+
+msgid "Start tour"
+msgstr "टूर शुरू करें"
+
+msgid "Payment source method"
+msgstr "भुगतान स्रोत विधि"
+
+msgid "Create historical records"
+msgstr "पुराने रिकॉर्ड बनाएँ"
+
+msgid "Active subscription"
+msgstr "सक्रिय सब्सक्रिप्शन"
+
+msgid "Analytics flags"
+msgstr "एनालिटिक्स फ़्लैग"

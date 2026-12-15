@@ -2520,8 +2520,8 @@ class ReviewHidesSwitchedOffFieldsTest(TestCase):
         return data
 
     def test_down_payment_account_is_not_listed_without_a_down_payment(self):
-        self.assertNotIn('Down Payment Account', self.review(self.loan_data()))
+        self.assertNotIn('Down payment account', self.review(self.loan_data()))
 
     def test_down_payment_account_is_listed_when_ticked(self):
         html = self.review(self.loan_data(include_down_payment='on', down_payment_amount='500000'))
-        self.assertIn('Down Payment Account', html)
+        self.assertIn('Down payment account', html)

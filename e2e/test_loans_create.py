@@ -6,7 +6,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from e2e.base import E2ETestCase, make_account, make_user
-from e2e.loan_helpers import confirm_delete, emi, make_loan, make_repayment
+from e2e.loan_helpers import confirm_delete, emi, make_loan, make_repayment, open_delete
 
 D = Decimal
 
@@ -162,8 +162,7 @@ class EditAndDeleteTests(Base):
         loan = make_loan(self.user, 'Keep me')
         page = self.new_page(self.user)
         self.open(page, reverse('loan-list'))
-        page.click(f'button[data-url="{reverse("loan-delete", kwargs={"pk": loan.uuid})}"]')
-        page.wait_for_selector('#deleteModal.show')
+        open_delete(page, f'button[data-url="{reverse("loan-delete", kwargs={"pk": loan.uuid})}"]')
         page.click('#deleteModal button[data-bs-dismiss="modal"]')
         page.wait_for_timeout(500)
         self.assertTrue(Loan.objects.filter(pk=loan.pk).exists())

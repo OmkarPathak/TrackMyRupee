@@ -104,6 +104,8 @@
     show(chosen, stageName === 'chosen');
     show(fields, stageName === 'chosen');
     show(typeColumn, false);                                    // the chosen type is shown above instead
+    var nextHint = document.getElementById('nextHint');
+    if (nextHint) nextHint.classList.toggle('d-none', stageName === 'chosen');
     if (nextBtn) nextBtn.disabled = stageName !== 'chosen';     // nothing to continue with until a type is picked
     if (searching) {
       var hits = find(query);

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static i18n digit_filters %}
 
-{% block title %}Notifications · TrackMyRupee{% endblock %}
+{% block title %}{% trans "Notifications" %} · TrackMyRupee{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
@@ -25,7 +25,7 @@
     #mobileGridView .expense-card .card-body > .mobile-card-inner {
         display: grid !important;
         /* Precise widths for card components: icon: 38px info: 1fr right: 80px */
-        grid-template-columns: 38px minmax(0, 1fr) 80px !important;
+        grid-template-columns: 38px minmax(0, 1fr) 24px !important;
         grid-template-areas: "icon info time" !important;
         align-items: center !important;
         gap: 0 !important;

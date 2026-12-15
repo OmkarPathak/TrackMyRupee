@@ -287,7 +287,11 @@
     });
     fillCategories();
     el.account.textContent = '';
-    d.accounts.forEach(function (a) { el.account.add(new Option(a.label, String(a.id))); });
+    d.accounts.forEach(function (a) {
+      var opt = new Option(a.label, String(a.id));
+      opt.dataset.short = a.name;        // the closed field shows the name; the open list keeps the balance
+      el.account.add(opt);
+    });
     refreshSelect(el.currency); refreshSelect(el.account);
   }
   function fillCategories() {

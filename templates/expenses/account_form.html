@@ -898,10 +898,11 @@
                                 !fieldsMap[accountType].includes('asset_name')
                              )">
                             <i class="bi bi-info-circle me-1"></i>
-                            {% trans "No additional configuration required for this account type. Click Save Account to finish." %}
+                            {% trans "No extra details are needed for this account type. Tap Add to finish." %}
                         </div>
                     </div>
 
+                    {% if type_chooser %}<p class="small fw-semibold text-success mt-3 mb-0 d-none" id="nextHint">{% trans "Pick one to continue." %}</p>{% endif %}
                     <!-- WIZARD NAVIGATION FOOTER -->
                     <div class="mt-4 pt-3 border-top d-flex justify-content-between align-items-center gap-2">
                         <button type="button" id="prevBtn" class="btn btn-action-cancel text-nowrap d-none" onclick="changeStep(-1)">
@@ -1030,6 +1031,6 @@
         }
     });
 </script>
-{% if type_chooser %}<script src="{% static 'js/account_type_chooser.js' %}?v=2"></script>{% endif %}
+{% if type_chooser %}<script src="{% static 'js/account_type_chooser.js' %}?v=3"></script>{% endif %}
 {% if investment_types %}<script src="{% static 'js/investment_hint.js' %}?v=1"></script>{% endif %}
 {% endblock %}

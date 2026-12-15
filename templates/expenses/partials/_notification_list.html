@@ -59,7 +59,7 @@
                                 </div>
                             </td>
                             <td class="small text-muted text-nowrap border-bottom-0 border-top">
-                                {% blocktrans with ago=notification.created_at|timesince|translate_digits %}{{ ago }} ago{% endblocktrans %}
+                                {% if notification.created_at|is_just_now %}{% trans "Just now" %}{% else %}{% blocktrans with ago=notification.created_at|timesince|translate_digits %}{{ ago }} ago{% endblocktrans %}{% endif %}
                             </td>
                             <td class="text-end pe-4 border-bottom-0 border-top">
                                 {% if notification.link %}
@@ -115,15 +115,13 @@
                                 <div class="text-body-secondary line-clamp-2" style="font-size: 0.88rem; line-height: 1.4;">
                                     {{ notification.message }}
                                 </div>
+                                <div class="text-muted mt-1" style="font-size: 0.8rem;">{% if notification.created_at|is_just_now %}{% trans "Just now" %}{% else %}{% blocktrans with ago=notification.created_at|timesince|translate_digits %}{{ ago }} ago{% endblocktrans %}{% endif %}</div>
                             </div>
 
                             <!-- Right: Time -->
-                            <div class="flex-shrink-0 text-end d-flex flex-column align-items-end gap-1 position-relative z-2 pointer-events-none">
-                                <div class="text-muted fw-medium" style="font-size: 0.8rem;">
-                                    {% blocktrans with ago=notification.created_at|timesince|translate_digits %}{{ ago }} ago{% endblocktrans %}
-                                </div>
+                            <div class="flex-shrink-0 text-end position-relative z-2 pointer-events-none">
                                 {% if notification.link %}
-                                    <i class="bi bi-arrow-right text-primary opacity-75 mt-1"></i>
+                                    <i class="bi bi-arrow-right text-primary opacity-75"></i>
                                 {% endif %}
                             </div>
                         </div>

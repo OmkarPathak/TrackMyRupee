@@ -78,7 +78,8 @@
         .why-we-ask-btn {
             background: none;
             border: none;
-            padding: 0;
+            padding: 0 0.25rem;
+            min-height: 36px;
             font-size: 0.85rem;
             color: var(--tmr-text-muted);
             text-decoration: underline;
@@ -771,17 +772,19 @@
                 <div class="form-group">
                     <label class="form-label-caps" id="creditedToLabel">{% trans "Credited to" %}</label>
                     <div class="chips-row tmr-chip-select" role="radiogroup" aria-labelledby="creditedToLabel">
+                        {% if currency_symbol == '₹' %}
                         <button type="button" class="tmr-chip choice-chip" data-bank="SBI">SBI</button>
                         <button type="button" class="tmr-chip choice-chip" data-bank="HDFC">HDFC</button>
                         <button type="button" class="tmr-chip choice-chip" data-bank="ICICI">ICICI</button>
                         <button type="button" class="tmr-chip choice-chip" data-bank="Axis">Axis</button>
                         <button type="button" class="tmr-chip choice-chip" data-bank="Kotak">Kotak</button>
+                        {% endif %}
                         <button type="button" class="tmr-chip choice-chip" data-bank="Cash">{% trans "Cash" %}</button>
                         <button type="button" class="tmr-chip choice-chip" data-bank="Other">{% trans "Other" %}</button>
                     </div>
                     <div class="field-error" id="bankError" role="alert"></div>
                     <div id="customBankInputContainer" style="display: none; margin-top: 8px;">
-                        <input type="text" class="form-control" id="customBankInput" placeholder="{% trans 'e.g. Canara Bank' %}">
+                        <input type="text" class="form-control" id="customBankInput" placeholder="{% if currency_symbol == '₹' %}{% trans 'e.g. Canara Bank' %}{% else %}{% trans 'e.g. Chase' %}{% endif %}">
                     </div>
                 </div>
 
@@ -806,7 +809,7 @@
                 <p class="step-subtitle">{% trans "Type it the way you would say it. English, Hindi or Marathi." %}</p>
 
                 <div class="quick-add-input-row">
-                    <input type="text" class="form-control" id="quickAddInput" placeholder="{% trans 'e.g. swiggy dinner 450' %}" autocomplete="off">
+                    <input type="text" class="form-control" id="quickAddInput" placeholder="{% if currency_symbol == '₹' %}{% trans 'e.g. swiggy dinner 450' %}{% else %}{% trans 'e.g. lunch 12' %}{% endif %}" autocomplete="off">
                     <button type="button" class="btn btn-action-primary" id="quickAddGoBtn">
                         <span id="quickAddGoText">{% trans "Go" %}</span>
                         <span class="spinner-border spinner-border-sm" id="quickAddSpinner" style="display: none;" role="status"></span>
@@ -814,10 +817,18 @@
                 </div>
 
                 <div class="chips-row tmr-chip-select">
+                    {% get_current_language as ob_lang %}
+                    {% if currency_symbol == '₹' %}
                     <button type="button" class="tmr-chip choice-chip example-chip" data-example="chai 20">chai 20</button>
                     <button type="button" class="tmr-chip choice-chip example-chip" data-example="uber 150">uber 150</button>
-                    <button type="button" class="tmr-chip choice-chip example-chip" data-example="ऑटो 80">ऑटो 80</button>
+                    {% if ob_lang == 'en' %}<button type="button" class="tmr-chip choice-chip example-chip" data-example="auto 80">auto 80</button>{% else %}<button type="button" class="tmr-chip choice-chip example-chip" data-example="ऑटो 80">ऑटो 80</button>{% endif %}
+                    {% else %}
+                    <button type="button" class="tmr-chip choice-chip example-chip" data-example="lunch 12">lunch 12</button>
+                    <button type="button" class="tmr-chip choice-chip example-chip" data-example="uber 15">uber 15</button>
+                    <button type="button" class="tmr-chip choice-chip example-chip" data-example="coffee 4">coffee 4</button>
+                    {% endif %}
                 </div>
+                <div class="chip-helper-text" id="finishLaterNote">{% trans "Not ready? You can finish now and add one later." %}</div>
 
                 <div id="unparsedNotice" style="display: none; color: #dc3545; font-size: 0.88rem; margin-top: 8px;">
                     {% trans "We couldn't find an amount. Try something like 'chai 20'." %}
@@ -1444,7 +1455,7 @@ document.addEventListener('DOMContentLoaded', function() {
         } else if (currentStep === 2) {
             await submitStep2(!step2Entered());
         } else if (currentStep === 3) {
-            await submitStep3(false);
+            await submitStep3(!parsedExpense);
         } else if (currentStep === 4) {
             await saveDashboardChoice();
             window.location.href = "{% url 'home' %}";
@@ -1650,10 +1661,11 @@ document.addEventListener('DOMContentLoaded', function() {
             progressFill.style.width = '100%';
             progressBar.setAttribute('aria-valuenow', '100');
             backBtn.style.display = 'inline-block';
-            skipLink.style.display = parsedExpense ? 'none' : 'inline-block';
+            skipLink.style.display = 'none';
+            document.getElementById('finishLaterNote').style.display = parsedExpense ? 'none' : '';
             primaryText.textContent = "{% trans 'Finish' %}";
             primaryIcon.style.display = 'none';
-            primaryBtn.disabled = !parsedExpense;
+            primaryBtn.disabled = false;
         } else if (currentStep === 4) {
             header.style.display = 'none'; // Final screen has no progress header
             document.getElementById('finalPanel').classList.add('active');

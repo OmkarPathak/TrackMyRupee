@@ -36,10 +36,15 @@ def emi(principal, rate, months):
     return principal * monthly * factor / (factor - 1)
 
 
+def open_delete(page, trigger):
+    """Open the delete dialog from a trash/Delete button that sits inside a closed row menu (so it cannot be clicked as it is)."""
+    page.evaluate("s => document.querySelector(s).click()", trigger)
+    page.wait_for_selector('#deleteModal.show')
+
+
 def confirm_delete(test, page, trigger):
     """Click a trash button, then the Delete in the confirmation that opens."""
-    page.click(trigger)
-    page.wait_for_selector('#deleteModal.show')
+    open_delete(page, trigger)
     page.click('#deleteModalConfirmBtn')
     page.wait_for_selector('#deleteModal.show', state='detached', timeout=10000) if False else None
     page.wait_for_timeout(600)
