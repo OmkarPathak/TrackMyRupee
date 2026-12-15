@@ -38,7 +38,7 @@ def emi(principal, rate, months):
 
 def open_delete(page, trigger):
     """Open the delete dialog from a trash/Delete button that sits inside a closed row menu (so it cannot be clicked as it is)."""
-    page.evaluate("s => document.querySelector(s).click()", trigger)
+    page.locator(trigger).first.dispatch_event('click')   # a Playwright selector, so :visible and >> nth= work too
     page.wait_for_selector('#deleteModal.show')
 
 
