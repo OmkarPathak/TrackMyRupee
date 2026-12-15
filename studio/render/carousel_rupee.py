@@ -198,8 +198,9 @@ def slide_shot(s):
     im, w, h = _image(s["image"], iw, s.get("crop"))
     pad = 20; cw, ch = w + 2 * pad, h + 2 * pad
     y0 = s.get("y0", 442)
-    c.rrect(LM, y0, MAXW, ch, 36, fill=rgb("#FFFFFF"), outline=rgb(BORDER), width=2)
-    c.img.paste(im, (c._s(LM + (MAXW - w) / 2), c._s(y0 + pad)), im)
+    mx = s.get("mx", LM)          # card side margin; a smaller value gives a wider, easier-to-read screenshot
+    c.rrect(mx, y0, W - 2 * mx, ch, 36, fill=rgb("#FFFFFF"), outline=rgb(BORDER), width=2)
+    c.img.paste(im, (c._s(mx + (W - 2 * mx - w) / 2), c._s(y0 + pad)), im)
     body(c, s["caption"], y0 + ch + 62, 34, 50, GREY)
     if s.get("accent"):
         accent(c, s["accent"], y0 + ch + 62 + 50 * len(s["caption"]) + 70, s.get("accent_col", CORAL), 64, 76)
@@ -288,7 +289,7 @@ def slide_timeline(s):
     """Dated milestone cards: thumbnail (real screenshot) or a big number on the left, text on the right."""
     c = canvas()
     head(c, s["h2"], 293)
-    y0, ch, gap = 430, 208, 22
+    y0, ch, gap = s.get("y0", 430), 208, s.get("gap", 22)
     for i, it in enumerate(s["items"]):
         y = y0 + i * (ch + gap); card(c, y, ch)
         tx = LM + 28

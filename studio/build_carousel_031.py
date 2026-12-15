@@ -15,9 +15,9 @@ def main():
     ims = R.render_all(SLIDES, out)
     if R.WARN:
         print("WARNINGS:", *R.WARN, sep="\n  ")
-    sheet = Image.new("RGB", (5 * 432, 3 * 540), "white")
+    sheet = Image.new("RGB", (4 * 432, 4 * 540), "white")
     for i, im in enumerate(ims):
-        sheet.paste(im.convert("RGB").resize((432, 540)), ((i % 5) * 432, (i // 5) * 540))
+        sheet.paste(im.convert("RGB").resize((432, 540)), ((i % 4) * 432, (i // 4) * 540))
     sheet.save(out / "contact_sheet.png")
     exporter.write_carousel_folder(store.package("carousel-031"))
     print("built", out)
