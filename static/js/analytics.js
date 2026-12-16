@@ -185,6 +185,11 @@
   /* The Spending tab's column style, one for single and stacked bars alike: the same width, a 2px gap in the card's
      own colour between stacked segments, and only the top segment of each column rounded (its base sits flat on the
      axis). So a single-series chart and a stacked one read as the same kind of bar. */
+  /* a colour at some opacity (#rrggbb in, #rrggbbaa out) */
+  function soft(color, alpha) {
+    var a = Math.round(alpha * 255).toString(16);
+    return (color && /^#[0-9a-f]{6}$/i.test(color)) ? color + (a.length < 2 ? '0' + a : a) : color;
+  }
   function col(label, values, color) {
     var MAX_WIDTH = 40, MAX_RADIUS = 6;
     function radius(ctx) {
@@ -240,24 +245,21 @@
       if (cmp.compare) sets.push(line('compare', cmp.compare, tone('muted'), { borderDash: [5, 4] }));
       makeChart('anx-cmp', 'line', { labels: cmp.labels, datasets: sets }, cmp.tips);
     }
-    var split = data('anx-data-split');
-    if (split) {
-      /* each column is one month of income, as shares of it that add up to a whole */
-      var muted0 = css('--color-muted-text');
-      var parts = split.series.map(function (s) { return col(s.label, s.values, tone(s.tone)); });
-      makeChart('anx-split', 'bar', { labels: split.labels, datasets: parts }, split.tips,
-        { x: { stacked: true }, y: { stacked: true, beginAtZero: true, max: 100, ticks: { color: muted0, stepSize: 25, font: { size: 11 }, callback: function (v) { return v + '%'; } } } });
-    }
     var rate = data('anx-data-rate');
     if (rate) {
-      /* a month with a big purchase in it is amber, so a low month is not read as a change in habit; the dashed line is
-         the rate for the whole period */
-      var colours = rate.flagged.map(function (big) { return big ? tone('budget') : tone('kept'); });
+      /* one colour, one message: the share of each month's income that was kept. A month with a big purchase gets a dot
+         above its bar (so a low month is not read as a change in habit), the dotted line is the whole period, and the
+         split of the month's income is in its tooltip */
       var reference = { type: 'line', label: 'period', data: rate.labels.map(function () { return rate.overall; }),
-                        borderColor: tone('muted'), borderDash: [6, 4], borderWidth: 1.5, pointRadius: 0, pointHoverRadius: 0, order: 0 };
-      var muted = css('--color-muted-text'), grid = css('--bs-border-color');
-      makeChart('anx-rate', 'bar', { labels: rate.labels, datasets: [col('rate', rate.values, colours), reference] }, rate.tips,
-        { y: { beginAtZero: true, ticks: { color: muted, maxTicksLimit: 6, font: { size: 11 }, callback: function (v) { return v + '%'; } } } });
+                        borderColor: tone('muted'), borderDash: [2, 5], borderWidth: 1, pointRadius: 0, pointHoverRadius: 0, order: 0 };
+      var marks = { type: 'line', label: 'big purchase', showLine: false, borderWidth: 0, pointRadius: 4, pointHoverRadius: 4,
+                    pointBackgroundColor: tone('budget'), pointBorderColor: css('--bs-body-bg'), pointBorderWidth: 1.5, order: -1,
+                    data: rate.values.map(function (v, i) { return rate.flagged[i] ? 109 : null; }) };
+      var muted = css('--color-muted-text');
+      var rateBars = col('rate', rate.values, tone('kept'));
+      rateBars.maxBarThickness = 24;
+      makeChart('anx-rate', 'bar', { labels: rate.labels, datasets: [rateBars, reference, marks] }, rate.tips,
+        { y: { beginAtZero: true, max: 118, ticks: { color: muted, stepSize: 50, font: { size: 11 }, callback: function (v) { return v <= 100 ? v + '%' : ''; } } } });
     }
     var sk = data('anx-data-sankey');
     var holder = document.getElementById('anx-sankey');

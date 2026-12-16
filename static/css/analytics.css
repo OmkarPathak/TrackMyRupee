@@ -264,3 +264,6 @@
 .anx .anx-flow-toggle:not(.collapsed) i { transform: rotate(180deg); }
 .anx .anx-flow-group .collapse .anx-flow-row--l2 { margin-left: 1.9rem; }
 .anx .anx-head .header-chip { white-space: nowrap; }
+.anx .metric-mini-value.anx-tile-name { font-size: 1.15rem; line-height: 1.9rem; overflow: hidden; text-overflow: ellipsis; }
+.anx .anx-dot--round { border-radius: 50%; }
+.anx .anx-dot--line { height: 0; width: .8rem; border-radius: 0; background: none !important; border-top: 2px dotted var(--color-muted-text); }

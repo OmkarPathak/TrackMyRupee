@@ -306,6 +306,10 @@ def rate_by_month(page: Page) -> dict | None:
         if big:
             lines.append({'k': _('Includes a big purchase'), 'v': '', 'c': 'budget'})
         tips.append({'title': page.month_label(bucket, long=True), 'lines': lines, 'cta': cta, 'href': page.link_for(bucket)})
+    split = income_split(page)
+    if split and len(split['tips']) == len(tips):                  # the split of each month's income rides in its tooltip
+        for tip, parts in zip(tips, split['tips']):
+            tip['lines'] = tip['lines'][:1] + parts['lines'] + tip['lines'][3:]
     overall = float(page.summary.rate)
     return {'labels': labels, 'values': values, 'flagged': flagged, 'overall': round(overall, 1),
             'overall_text': percent(overall, 1), 'has_big': any(flagged), 'tips': tips}

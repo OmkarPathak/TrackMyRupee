@@ -93,7 +93,7 @@ class CashflowCardsTests(PageCase):
     def test_the_page_renders_the_new_cards(self):
         self.seed_months()
         html = self.tab('analytics-cashflow', **LAST_YEAR_RANGE).content.decode()
-        for text in ('This period at a glance', 'Income, month by month', 'Savings rate, month by month', 'anx-data-split'):
+        for text in ('This period at a glance', 'Savings rate, month by month', 'anx-data-rate'):
             self.assertIn(text, html)
 
 
@@ -163,3 +163,16 @@ class LoanRowTests(PageCase):
         self.assertEqual([r['name'] for r in rows], ['Rent', 'Loan interest'])
         self.assertEqual(rows[1]['amount'], '₹1,000')
         self.assertEqual(sum(float(r['share']) for r in rows), 100.0)
+
+
+class SpendingTilesTests(PageCase):
+    def test_the_spending_tab_has_its_own_four_figures_and_leaves_income_to_cashflow(self):
+        from expenses.analytics import spending
+        self.income(100000, when=datetime.date(LAST_YEAR, 3, 5))
+        self.expense(30000, when=datetime.date(LAST_YEAR, 3, 6), category='Rent')
+        self.expense(10000, when=datetime.date(LAST_YEAR, 3, 8), category='Food')
+        tiles = {t['key']: t for t in spending.tiles(self.page('spend', **LAST_YEAR_RANGE))}
+        self.assertEqual(list(tiles), ['spending', 'per_day', 'top', 'peak'])
+        self.assertEqual(tiles['spending']['value'], '₹40,000')
+        self.assertEqual(tiles['top']['value'], 'Rent')
+        self.assertEqual(tiles['peak']['value'], '₹30,000')

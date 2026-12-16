@@ -10,7 +10,7 @@ from django.utils.translation import gettext as _
 from ..savings import status_for_rate
 from ..utils import translate_digits
 from .common import Page
-from .links import CAPITAL_EVENT, EXPENSE, LOAN
+from .links import CAPITAL_EVENT, EXPENSE, LOAN, SPENDING_TYPES
 from .money import change, percent
 from .periods import sample
 
@@ -267,6 +267,42 @@ def rising_categories(page: Page) -> list[dict]:
     return rising(page)
 
 
+def tiles(page: Page) -> list[dict]:
+    """The Spending tab's own four figures (income and the savings rate live on the Cashflow tab): what was spent, what
+    an ordinary day cost, the biggest category, and the costliest single day."""
+    now, before = page.summary, page.compare
+    start, end = page.period.range
+    money, days = page.money, max(page.period.days, 1)
+    per_day = now.spending / days
+    prev_days = (page.period.compare[1] - page.period.compare[0]).days + 1 if page.period.compare else 0
+    prev_per_day = (before.spending / prev_days) if before is not None and prev_days else None
+    daily = page.facts.daily_spending(start, end)
+    peak = max(range(len(daily)), key=lambda i: daily[i]) if daily and max(daily) > 0 else None
+    ranked = sorted(now.categories.items(), key=lambda item: item[1], reverse=True)
+    top = ranked[0] if ranked else None
+    spend_delta = _delta(now.spending, before.spending if before else None, False) if before else {'text': '', 'tone': 'flat'}
+    day_delta = _delta(per_day, prev_per_day, False) if prev_per_day is not None else {'text': '', 'tone': 'flat'}
+    out = [
+        {'key': 'spending', 'label': _('Spending'), 'value': money.full(now.spending), 'delta': spend_delta['text'],
+         'delta_class': spend_delta['tone'], 'href': page.links.transactions(start, end, SPENDING_TYPES)},
+        {'key': 'per_day', 'label': _('Average per day'), 'value': money.full(per_day), 'delta': day_delta['text'],
+         'delta_class': day_delta['tone'], 'href': page.links.transactions(start, end, SPENDING_TYPES),
+         'help': _('Spending divided by the days in the period.')},
+    ]
+    if top:
+        out.append({'key': 'top', 'label': _('Biggest category'), 'value': page.category_name(top[0]),
+                    'delta': _('%(amount)s · %(pct)s of spending') % {'amount': money.full(top[1]),
+                                                                       'pct': percent(top[1] / now.spending * 100 if now.spending else 0)},
+                    'delta_class': 'flat', 'name_value': True,
+                    'href': page.links.transactions(start, end, (EXPENSE, CAPITAL_EVENT), category=page.facts.names.get(top[0], top[0]))})
+    if peak is not None:
+        day = start + timedelta(days=peak)
+        out.append({'key': 'peak', 'label': _('Costliest day'), 'value': money.full(daily[peak]),
+                    'delta': translate_digits(date_format(day, 'j M Y')), 'delta_class': 'flat',
+                    'href': page.links.transactions(day, day, SPENDING_TYPES)})
+    return out
+
+
 def build(page: Page) -> dict:
     return {
         'spend_line': spend_line(page),
@@ -274,9 +310,8 @@ def build(page: Page) -> dict:
         'changes': what_changed(page),
         'weekdays': weekday_pattern(page),
         'rising': rising_categories(page),
-        'tiles': page.tiles(),
+        'tiles': tiles(page),
         'counting_loan_payments': page.summary.savings.count_loan_payments,
-        'insight': page.insight(),
         'in_out': in_out_chart(page),
         'categories': category_rows(page),
         'cumulative': cumulative_chart(page),

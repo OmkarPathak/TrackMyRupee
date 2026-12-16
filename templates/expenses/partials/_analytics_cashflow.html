@@ -71,29 +71,11 @@
     </div>
 </div>
 
-{% if income_split or rate_months %}
-<!-- Month by month: where each month's income went, and the share of it that was kept -->
+{% if rate_months or sources %}
+<!-- The share of each month's income that was kept (the tooltip carries the split), and where the income came from -->
 <div class="row g-3 mb-3">
-    {% if income_split %}
-    <div class="{% if rate_months %}col-lg-6{% else %}col-12{% endif %}">
-        <div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
-            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
-                <div class="d-inline-flex align-items-center">
-                    <i class="bi bi-bar-chart-steps me-2 text-muted anx-head-icon" aria-hidden="true"></i>
-                    <span class="card-title-text" data-bs-toggle="tooltip" data-bs-placement="top" title="{% trans 'Each column is one month of income, split into living costs, loan interest, investing and what you kept. A month that spent more than it earned shows no green.' %}">{% trans "Income, month by month" %}</span>
-                </div>
-            </div>
-            <div class="card-body px-4">
-                <ul class="anx-legend list-unstyled d-flex flex-wrap gap-3 small text-muted mb-2">
-                    {% for item in income_split.legend %}<li><i class="anx-dot" data-tone="{{ item.tone }}"></i>{{ item.label }}</li>{% endfor %}
-                </ul>
-                <div class="anx-chart"><canvas id="anx-split" role="img" aria-label="{% trans 'How each month of income was used' %}"></canvas></div>
-            </div>
-        </div>
-    </div>
-    {% endif %}
     {% if rate_months %}
-    <div class="{% if income_split %}col-lg-6{% else %}col-12{% endif %}">
+    <div class="{% if sources %}col-lg-7{% else %}col-12{% endif %}">
         <div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
             <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
                 <div class="d-inline-flex align-items-center">
@@ -103,8 +85,32 @@
                 <span class="small text-muted fw-normal">{% trans "whole period" %} {{ rate_months.overall_text }}</span>
             </div>
             <div class="card-body px-4">
-                {% if rate_months.has_big %}<ul class="anx-legend list-unstyled d-flex flex-wrap gap-3 small text-muted mb-2"><li><i class="anx-dot" data-tone="kept"></i>{% trans "Month" %}</li><li><i class="anx-dot" data-tone="budget"></i>{% trans "Month with a big purchase" %}</li></ul>{% else %}<ul class="anx-legend list-unstyled d-flex flex-wrap gap-3 small text-muted mb-2"><li><i class="anx-dot" data-tone="kept"></i>{% trans "Savings rate" %}</li><li><i class="anx-dot" data-tone="muted"></i>{% trans "Whole period" %}</li></ul>{% endif %}
+                <ul class="anx-legend list-unstyled d-flex flex-wrap gap-3 small text-muted mb-2"><li><i class="anx-dot" data-tone="kept"></i>{% trans "Share of income kept" %}</li>{% if rate_months.has_big %}<li><i class="anx-dot anx-dot--round" data-tone="budget"></i>{% trans "Month with a big purchase" %}</li>{% endif %}<li><i class="anx-dot anx-dot--line" data-tone="muted"></i>{% trans "Whole period" %}</li></ul>
                 <div class="anx-chart"><canvas id="anx-rate" role="img" aria-label="{% trans 'Savings rate of each month' %}"></canvas></div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    {% if sources %}
+    <div class="{% if rate_months %}col-lg-5{% else %}col-12{% endif %}">
+        <div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
+            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
+                <div class="d-inline-flex align-items-center">
+                    <i class="bi bi-wallet2 me-2 text-muted anx-head-icon" aria-hidden="true"></i>
+                    <span class="card-title-text">{% trans "Where your income comes from" %}</span>
+                </div>
+                <span class="small text-muted fw-normal">{{ sources.total }}</span>
+            </div>
+            <div class="card-body px-4">
+                <div class="anx-rank">
+                    {% for row in sources.rows %}
+                    <a href="{{ sources.href }}" class="anx-rank-row text-body">
+                        <span class="anx-rank-name">{{ row.name }}<span class="anx-rank-pct">{{ row.share_text }}</span></span>
+                        <span class="anx-rank-amount">{{ row.amount }}</span>
+                        <span class="anx-rank-bar"><i style="width: {{ row.share|floatformat:1 }}%"></i></span>
+                    </a>
+                    {% endfor %}
+                </div>
             </div>
         </div>
     </div>
@@ -135,8 +141,8 @@
             </div>
         </div>
     </div>
-    <div class="col-lg-7 d-flex flex-column gap-3">
-        <div class="card shadow-lg border-0 rounded-4 anx-card flex-grow-1">
+    <div class="col-lg-7">
+        <div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
             <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
                 <div class="d-inline-flex align-items-center">
                     <i class="bi bi-arrow-left-right me-2 text-muted anx-head-icon" aria-hidden="true"></i>
@@ -151,33 +157,10 @@
                 <div class="anx-chart"><canvas id="anx-cmp" role="img" aria-label="{% trans 'Spending against the comparison period' %}"></canvas></div>
             </div>
         </div>
-        {% if sources %}
-        <div class="card shadow-lg border-0 rounded-4 anx-card">
-            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
-                <div class="d-inline-flex align-items-center">
-                    <i class="bi bi-wallet2 me-2 text-muted anx-head-icon" aria-hidden="true"></i>
-                    <span class="card-title-text">{% trans "Where your income comes from" %}</span>
-                </div>
-                <span class="small text-muted fw-normal">{{ sources.total }}</span>
-            </div>
-            <div class="card-body px-4">
-                <div class="anx-rank">
-                    {% for row in sources.rows %}
-                    <a href="{{ sources.href }}" class="anx-rank-row text-body">
-                        <span class="anx-rank-name">{{ row.name }}<span class="anx-rank-pct">{{ row.share_text }}</span></span>
-                        <span class="anx-rank-amount">{{ row.amount }}</span>
-                        <span class="anx-rank-bar"><i style="width: {{ row.share|floatformat:1 }}%"></i></span>
-                    </a>
-                    {% endfor %}
-                </div>
-            </div>
-        </div>
-        {% endif %}
     </div>
 </div>
 
 {{ sankey|json_script:"anx-data-sankey" }}
 {{ comparison|json_script:"anx-data-cmp" }}
 {% if rate_months %}{{ rate_months|json_script:"anx-data-rate" }}{% endif %}
-{% if income_split %}{{ income_split|json_script:"anx-data-split" }}{% endif %}
 {% endif %}

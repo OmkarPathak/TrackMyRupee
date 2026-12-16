@@ -4,7 +4,7 @@
     {% for tile in tiles %}
     <a href="{{ tile.href }}" class="metric-mini-card anx-tile text-decoration-none text-body">
         <div class="small text-muted mb-1">{{ tile.label }}{% if tile.help %} <i class="bi bi-info-circle ms-1 cursor-help metric-help-icon" data-bs-toggle="tooltip" data-bs-placement="top" title="{{ tile.help }}" aria-label="{{ tile.help }}"></i>{% endif %}</div>
-        <div class="metric-mini-value text-body-emphasis mb-1">{{ tile.value }}</div>
+        <div class="metric-mini-value text-body-emphasis mb-1{% if tile.name_value %} anx-tile-name{% endif %}">{{ tile.value }}</div>
         <div class="metric-mini-text anx-delta--{{ tile.delta_class }}">{{ tile.delta|default:"&nbsp;" }}</div>
     </a>
     {% endfor %}
