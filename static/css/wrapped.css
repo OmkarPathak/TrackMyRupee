@@ -139,3 +139,7 @@ body:has(.demo-banner) .wr { padding-top: 64px; --wr-extra: 52px; }
 /* the share panel is always white: keep the standard buttons in their light look even when the app is dark */
 .wr-panel .btn-action-cancel { background-color: rgba(0, 0, 0, .06) !important; color: #1e293b !important; }
 .wr-panel .btn-action-cancel:hover, .wr-panel .btn-action-cancel:focus { background-color: rgba(0, 0, 0, .12) !important; color: #0f172a !important; }
+
+/* one-time hint on phones, where the arrows are hidden */
+.wr-hint { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); z-index: 3; padding: 6px 14px; border-radius: 99px; background: rgba(0,0,0,.55); color: #fff; font-size: .8rem; font-weight: 600; pointer-events: none; display: none; }
+@media (hover: none), (max-width: 699px) { .wr-hint { display: block; } }

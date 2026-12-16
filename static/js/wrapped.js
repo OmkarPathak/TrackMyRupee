@@ -24,10 +24,20 @@
         progress.appendChild(bar);
     });
 
+    // a one-time "Tap to continue" on phones, where the arrows are hidden
+    var hint = document.getElementById('wrHint'), HINT_KEY = 'tmr_wrapped_hint';
+    function dismissHint() {
+        if (!hint) return;
+        hint.remove(); hint = null;
+        try { localStorage.setItem(HINT_KEY, '1'); } catch (e) { /* private mode */ }
+    }
+    try { if (localStorage.getItem(HINT_KEY)) { hint.remove(); hint = null; } } catch (e) { /* show it */ }
+
     function show(i) {
         index = Math.max(0, Math.min(cards.length - 1, i));
         cards.forEach(function (c, n) { c.classList.toggle('on', n === index); });
         Array.prototype.forEach.call(progress.children, function (b, n) { b.classList.toggle('done', n <= index); });
+        if (index > 0) dismissHint();
         prev.disabled = index === 0;
         next.disabled = index === cards.length - 1;
     }
@@ -36,6 +46,8 @@
 
     document.addEventListener('keydown', function (e) {
         if (sheet.classList.contains('open')) { if (e.key === 'Escape') closeSheet(); return; }
+        // Space on a focused button or link means "press it", not "next card"
+        if (e.key === ' ' && e.target.closest && e.target.closest('button, a, input, select, textarea, summary')) return;
         if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); show(index + 1); }
         else if (e.key === 'ArrowLeft') { show(index - 1); }
     });
@@ -67,8 +79,33 @@
         return cards.filter(function (c) { return money.checked || !c.hasAttribute('data-money'); });
     }
     function setStatus(msg) { statusEl.textContent = msg || ''; }
-    function openSheet() { setStatus(''); moneyRow.style.display = all.checked ? '' : 'none'; sheet.classList.add('open'); }
-    function closeSheet() { if (!busy) sheet.classList.remove('open'); }
+    var opener = null;
+    function focusable() {
+        return Array.prototype.filter.call(sheet.querySelectorAll('button, input, a[href]'),
+            function (el) { return !el.disabled && el.offsetParent !== null; });
+    }
+    function openSheet() {
+        setStatus(''); moneyRow.style.display = all.checked ? '' : 'none';
+        opener = document.activeElement;
+        sheet.classList.add('open');
+        var items = focusable();
+        if (items.length) items[0].focus();
+    }
+    function closeSheet() {
+        if (busy) return;
+        sheet.classList.remove('open');
+        if (opener && opener.focus) opener.focus();
+        opener = null;
+    }
+    // keep Tab inside the open dialog
+    sheet.addEventListener('keydown', function (e) {
+        if (e.key !== 'Tab') return;
+        var items = focusable();
+        if (!items.length) return;
+        var first = items[0], last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
     document.getElementById('wrShare').addEventListener('click', openSheet);
     document.getElementById('wrCancel').addEventListener('click', closeSheet);
     sheet.addEventListener('click', function (e) { if (e.target === sheet) closeSheet(); });

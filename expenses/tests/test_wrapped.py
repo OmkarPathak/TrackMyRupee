@@ -168,9 +168,34 @@ class PageTests(Base):
         self.assertNotIn('987654', spending)
 
     def test_an_empty_year_shows_the_friendly_message(self):
-        html = self.client.get(reverse('year_in_review', args=[YEAR - 5])).content.decode()
+        self.spend(50, datetime.date(YEAR - 3, 5, 5))               # tracked before and after, nothing in between
+        html = self.client.get(reverse('year_in_review', args=[YEAR - 2])).content.decode()
         self.assertNotIn('class="wr-card', html)
         self.assertIn('enough data', html)
+        self.assertIn('not enough tracked in this year', html)      # a past year is not told to "keep tracking"
+        self.assertNotIn('next year', html)
+
+    def test_years_outside_what_was_tracked_go_to_the_nearest_one(self):
+        this_year = timezone.localdate().year
+        for asked, expected in ((1999, YEAR), (YEAR - 10, YEAR), (this_year + 9, this_year)):
+            response = self.client.get(reverse('year_in_review', args=[asked]))
+            self.assertRedirects(response, reverse('year_in_review', args=[expected]), fetch_redirect_response=False)
+        self.assertEqual(self.client.get(reverse('year_in_review', args=[YEAR])).status_code, 200)
+
+    def test_the_favourite_stop_icon_is_a_cup_only_for_a_drink(self):
+        Expense.objects.filter(description='lunch').delete()
+        for _ in range(4):
+            self.spend(5, datetime.date(YEAR, 3, 3), description='Blue Tokai Coffee')
+        for _ in range(3):
+            self.spend(5, datetime.date(YEAR, 3, 4), description='Metro')
+        self.assertEqual(build_wrapped(self.user, YEAR, generate_year_in_review_data(self.user, YEAR))['facts']['favourite_stop']['icon'], '☕')
+        Expense.objects.filter(description='Blue Tokai Coffee').delete()
+        self.assertEqual(build_wrapped(self.user, YEAR, generate_year_in_review_data(self.user, YEAR))['facts']['favourite_stop']['icon'], '📍')
+
+    def test_the_page_carries_the_tap_hint_and_a_focus_managed_share_sheet(self):
+        html = self.client.get(reverse('year_in_review', args=[YEAR])).content.decode()
+        self.assertIn('id="wrHint"', html)
+        self.assertIn('role="dialog" aria-modal="true"', html)
 
     def test_closing_and_done_lead_back_to_analytics(self):
         html = self.client.get(reverse('year_in_review', args=[YEAR])).content.decode()

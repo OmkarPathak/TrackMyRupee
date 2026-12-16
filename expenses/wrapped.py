@@ -24,6 +24,7 @@ ZERO = Decimal('0')
 MIN_EXPENSES = 20
 MIN_MONTHS = 3
 FOOD_WORDS = ('food', 'dining', 'restaurant', 'cafe', 'coffee', 'swiggy', 'zomato', 'snack', 'eating')
+DRINK_WORDS = ('coffee', 'cafe', 'café', 'chai', 'tea', 'starbucks')
 TRAVEL_WORDS = ('travel', 'trip', 'flight', 'hotel', 'vacation', 'holiday', 'cab', 'taxi')
 
 
@@ -171,7 +172,8 @@ def build_wrapped(user, year: int, review: dict) -> dict:
         'busiest_weekday': {'name': weekday_names[busy_day], 'pct': _pct(busy_count, len(rows))},
         'no_spend_streak': ({'days': gap, 'start': gap_start, 'end': gap_start + datetime.timedelta(days=gap - 1)}
                             if gap >= 3 and gap_start else None),
-        'favourite_stop': ({'name': stop_names[stop_key], 'count': stop_count} if stop_count >= 3 else None),
+        'favourite_stop': ({'name': stop_names[stop_key], 'count': stop_count,
+                            'icon': '☕' if _contains(stop_names[stop_key], DRINK_WORDS) else '📍'} if stop_count >= 3 else None),
         'purchases': len(rows),
         'per_day': round(len(rows) / span, 1),
     }

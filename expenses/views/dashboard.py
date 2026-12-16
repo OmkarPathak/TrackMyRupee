@@ -2726,9 +2726,10 @@ class YearInReviewView(LoginRequiredMixin, TemplateView):
         _, year = parse_month_year(self.request)
         # /year-in-review/<year>/ (the link on Analytics) names the year in the path
         path_year = self.kwargs.get('year')
-        if path_year is not None and 2000 <= path_year <= timezone.localdate().year + 5:
+        if path_year is not None:
             year = path_year
         context['year'] = year
+        context['is_current_year'] = year == timezone.localdate().year
         context['review_data'] = generate_year_in_review_data(self.request.user, year)
         from ..wrapped import build_wrapped
         context['wrapped'] = build_wrapped(self.request.user, year, context['review_data'])
@@ -2743,4 +2744,13 @@ class YearInReviewView(LoginRequiredMixin, TemplateView):
         if not request.user.profile.is_plus:
             messages.info(request, _("Year in Review is a Premium feature. Upgrade to Plus or Pro to unlock your personalized financial story!"))
             return redirect('pricing')
+        # a year outside what the person has tracked (1999, 2035) goes to the nearest one that makes sense
+        year = kwargs.get('year')
+        if year is not None:
+            this_year = timezone.localdate().year
+            first = Expense.objects.filter(user=request.user).order_by('date').values_list('date__year', flat=True).first()
+            lowest = min(first or this_year, this_year)
+            nearest = max(lowest, min(year, this_year))
+            if nearest != year:
+                return redirect('year_in_review', year=nearest)
         return super().dispatch(request, *args, **kwargs)

@@ -118,6 +118,13 @@ class AccessTests(PageCase):
         context = self.tab(**LAST_YEAR_RANGE).context
         self.assertEqual(context['wrapped_year'], LAST_YEAR)
 
+    def test_the_year_in_review_link_only_shows_for_a_year_with_spending(self):
+        self.assertNotContains(self.tab('analytics'), 'Wrapped</span>')
+        self.expense(5, datetime.date(LAST_YEAR, 3, 3))
+        response = self.tab(**LAST_YEAR_RANGE)
+        self.assertTrue(response.context['wrapped_available'])
+        self.assertContains(response, 'Wrapped</span>')
+
 
 class ToolbarStateTests(PageCase):
     def test_the_toolbar_filters_become_the_pages_filters(self):

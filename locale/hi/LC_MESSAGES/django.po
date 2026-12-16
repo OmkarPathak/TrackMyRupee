@@ -26749,3 +26749,15 @@ msgstr "हम क्या बनाएँगे"
 #: expenses/flows
 msgid "You're setting up"
 msgstr "आप यह सेट कर रहे हैं"
+
+#: wrapped
+msgid "Tap to continue"
+msgstr "आगे बढ़ने के लिए टैप करें"
+
+#: wrapped
+msgid "Keep tracking and your story for this year fills in as it goes."
+msgstr "ट्रैक करते रहिए, आपकी इस साल की कहानी साथ-साथ बनती जाएगी।"
+
+#: wrapped
+msgid "There is not enough tracked in this year to tell a story."
+msgstr "इस साल इतना दर्ज नहीं है कि कोई कहानी बन सके।"

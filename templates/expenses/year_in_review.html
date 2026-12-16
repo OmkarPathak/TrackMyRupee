@@ -4,14 +4,14 @@
 {% block title %}{{ year }} {% trans "Wrapped" %} - TrackMyRupee{% endblock %}
 
 {% block content %}
-<link rel="stylesheet" href="{% static 'css/wrapped.css' %}?v=14">
+<link rel="stylesheet" href="{% static 'css/wrapped.css' %}?v=15">
 
 {% if not review_data.has_data or not wrapped.has_story %}
-<div class="wr wr-empty" style="grid-template-rows: 1fr; align-content: center; text-align: center;">
+<div class="wr wr-empty" style="grid-template-rows: 1fr; align-items: center; text-align: center;">
     <div>
         <h1 class="h3 fw-bold">{% blocktrans %}We don't have enough data for {{ year }}.{% endblocktrans %}</h1>
-        <p class="text-white-50">{% trans "Start tracking this year to see your insights next year!" %}</p>
-        <a href="{% url 'home' %}" class="btn btn-action-primary mt-2">{% trans "Back to Dashboard" %}</a>
+        <p class="text-white-50">{% if is_current_year %}{% trans "Keep tracking and your story for this year fills in as it goes." %}{% else %}{% trans "There is not enough tracked in this year to tell a story." %}{% endif %}</p>
+        <a href="{% url 'home' %}" class="btn btn-action-primary mt-2">{% trans "Back to Home" %}</a>
     </div>
 </div>
 {% else %}
@@ -31,6 +31,7 @@
         <button type="button" class="wr-arrow" id="wrPrev" aria-label="{% trans 'Previous card' %}"><i class="bi bi-chevron-left"></i></button>
 
         <div class="wr-deck" id="wrDeck" aria-live="polite">
+            <div class="wr-hint" id="wrHint" aria-hidden="true">{% trans "Tap to continue" %}</div>
 
             <!-- 1 · Cover and money personality -->
             <section class="wr-card c1" data-card="cover" data-title="{% trans 'Your money personality' %}">
@@ -69,7 +70,7 @@
                     <div class="wr-fact"><i>🔥</i><div><b>{% blocktrans with n=f.no_spend_streak.days|translate_digits %}{{ n }}-day no-spend streak{% endblocktrans %}</b><span>{{ f.no_spend_streak.start|date:"j M" }} – {{ f.no_spend_streak.end|date:"j M" }}</span></div></div>
                     {% endif %}
                     {% if f.favourite_stop %}
-                    <div class="wr-fact"><i>☕</i><div><b>{% blocktrans with name=f.favourite_stop.name n=f.favourite_stop.count|translate_digits %}“{{ name }}” {{ n }} times{% endblocktrans %}</b><span>{% trans "your most repeated stop of the year" %}</span></div></div>
+                    <div class="wr-fact"><i>{{ f.favourite_stop.icon }}</i><div><b>{% blocktrans with name=f.favourite_stop.name n=f.favourite_stop.count|translate_digits %}“{{ name }}” {{ n }} times{% endblocktrans %}</b><span>{% trans "your most repeated stop of the year" %}</span></div></div>
                     {% endif %}
                     <div class="wr-fact"><i>🧾</i><div><b>{% blocktrans with n=f.purchases|translate_digits %}{{ n }} purchases logged{% endblocktrans %}</b><span>{% blocktrans with n=f.per_day|translate_digits %}about {{ n }} a day{% endblocktrans %}</span></div></div>
                 </div>
@@ -181,7 +182,7 @@
 
 <script id="wr-text" type="application/json">{"saving": "{% trans 'Making your images…' %}", "failed": "{% trans 'Could not make the images. Please try again.' %}", "done": "{% trans 'Saved.' %}", "pickOne": "{% trans 'Nothing to share.' %}"}</script>
 {% endwith %}
-<script src="{% static 'js/wrapped.js' %}?v=3"></script>
+<script src="{% static 'js/wrapped.js' %}?v=4"></script>
 {% endif %}
 <script>document.body.classList.add('wr-page');</script>
 {% endblock %}
