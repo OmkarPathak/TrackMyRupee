@@ -59,6 +59,7 @@ from ..savings import (
     period_totals,
     savings_for_period,
     savings_from_querysets,
+    status_for_rate,
     totals_by_period,
     user_counts_loan_payments,
 )
@@ -1042,11 +1043,7 @@ def home_view(request):
 
     # Calculate Hero Metrics for the Ideal Layout
     savings_rate_value = float(current_savings.rate)
-    hero_status = 'needs_attention'
-    if savings_rate_value >= 20:
-        hero_status = 'excellent'
-    elif savings_rate_value > 0:
-        hero_status = 'good'
+    hero_status = status_for_rate(savings_rate_value)
         
     trend_text = None
     trend_type = None

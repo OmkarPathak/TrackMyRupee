@@ -1,48 +1,50 @@
 {% load i18n digit_filters %}
-{% if spend_line %}
-<!-- The month in one plain sentence, from the same figures as the tiles below -->
-<div class="anx-line rounded-4 p-3 px-md-4 mb-3" role="note">
-    <span class="anx-line-label d-block">{% trans "In one line" %}</span>
-    <p class="anx-line-text mb-0">{{ spend_line }}</p>
+<!-- The top card: the period in one plain sentence, the verdict, and the totals (each opens the transactions behind it) -->
+<div class="card shadow-lg border-0 rounded-4 mb-3 metric-redesign anx-card">
+    <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
+        <div class="d-inline-flex align-items-center">
+            <i class="bi bi-pie-chart me-2 text-muted anx-head-icon" aria-hidden="true"></i>
+            <span class="card-title-text">{% trans "This period at a glance" %}</span>
+        </div>
+        {% if headline %}
+            {% if headline.status == 'excellent' %}<span class="header-chip bg-success bg-opacity-10 text-success border-success border-opacity-10">{{ headline.label }}</span>
+            {% elif headline.status == 'good' %}<span class="header-chip bg-primary bg-opacity-10 text-primary border-primary border-opacity-10">{{ headline.label }}</span>
+            {% else %}<span class="header-chip bg-warning bg-opacity-10 text-warning border-warning border-opacity-10">{{ headline.label }}</span>{% endif %}
+        {% endif %}
+    </div>
+    <div class="card-body px-4 py-3 d-flex flex-column gap-3">
+        {% if spend_line %}<p class="anx-line-text mb-0" role="note">{{ spend_line }}</p>{% endif %}
+        {% include 'expenses/partials/_analytics_tiles.html' %}
+    </div>
 </div>
-{% endif %}
-{% include 'expenses/partials/_analytics_tiles.html' %}
 
-<!-- Income against spending (by day / week / month / quarter), beside the biggest categories when there are any -->
+<!-- Spending by day / week / month / quarter, beside the biggest categories over time when there are any -->
 <div class="row g-3 mb-3">
     <div class="{% if trend.series %}col-lg-6{% else %}col-12{% endif %}">
-        <div class="card border-0 shadow-sm rounded-4 h-100">
-            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center fw-bold anx-head">
-                    <div class="d-inline-flex align-items-center">
-                        <i class="bi bi-bar-chart-line me-2 text-muted anx-head-icon" aria-hidden="true"></i>
-                        <span class="card-title-text">{% if in_out.income %}{% trans "Income vs spending" %}{% else %}{% trans "Spending" %}{% endif %}
-                            <span class="text-muted fw-normal">&middot; {% if granularity == 'day' %}{% trans "by day" %}{% elif granularity == 'week' %}{% trans "by week" %}{% elif granularity == 'month' %}{% trans "by month" %}{% else %}{% trans "by quarter" %}{% endif %}</span></span>
-                    </div>
+        <div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
+            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
+                <div class="d-inline-flex align-items-center">
+                    <i class="bi bi-bar-chart-line me-2 text-muted anx-head-icon" aria-hidden="true"></i>
+                    <span class="card-title-text" data-bs-toggle="tooltip" data-bs-placement="top" title="{% trans 'Income arrives in lumps, so it is on the Cashflow tab. Hover or tap a bar to see income and what you kept for that period.' %}">{% trans "Spending" %}
+                        <span class="text-muted fw-normal">&middot; {% if granularity == 'day' %}{% trans "by day" %}{% elif granularity == 'week' %}{% trans "by week" %}{% elif granularity == 'month' %}{% trans "by month" %}{% else %}{% trans "by quarter" %}{% endif %}</span></span>
                 </div>
-            <div class="card-body">
-                <p class="text-muted small mb-2">
-                    <span class="hint-click">{% trans "Click a bar to see every transaction in it." %}</span><span class="hint-tap">{% trans "Tap a bar to see every transaction in it." %}</span>
-                    {% if not in_out.income %}{% trans "Income arrives in lumps, so it shows by month on longer periods." %}{% endif %}
-                </p>
-                <ul class="anx-legend list-unstyled d-flex flex-wrap gap-3 small text-muted mb-2">
-                    {% if in_out.income %}<li><i class="anx-dot" data-tone="income"></i>{% trans "Income" %}</li>{% endif %}
-                    <li><i class="anx-dot" data-tone="spend"></i>{% trans "Spending" %}</li>
-                </ul>
-                <div class="anx-chart"><canvas id="anx-in-out" role="img" aria-label="{% trans 'Income and spending over the period' %}"></canvas></div>
+            </div>
+            <div class="card-body px-4">
+                <p class="text-muted small mb-2"><span class="hint-click">{% trans "Click a bar to see every transaction in it." %}</span><span class="hint-tap">{% trans "Tap a bar to see every transaction in it." %}</span></p>
+                <div class="anx-chart"><canvas id="anx-in-out" role="img" aria-label="{% trans 'Spending over the period' %}"></canvas></div>
             </div>
         </div>
     </div>
     {% if trend.series %}
     <div class="col-lg-6">
-        <div class="card border-0 shadow-sm rounded-4 h-100">
-            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center fw-bold anx-head">
+        <div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
+            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
                 <div class="d-inline-flex align-items-center">
                     <i class="bi bi-bar-chart-steps me-2 text-muted anx-head-icon" aria-hidden="true"></i>
-                    <span class="card-title-text">{% trans "Biggest categories over time" %}</span>
+                    <span class="card-title-text" data-bs-toggle="tooltip" data-bs-placement="top" title="{% trans 'Is something creeping up? Each colour is a category.' %}">{% trans "Biggest categories over time" %}</span>
                 </div>
             </div>
-            <div class="card-body">
-                <p class="text-muted small mb-2">{% trans "Is something creeping up? Each colour is a category." %}</p>
+            <div class="card-body px-4">
                 <ul class="anx-legend list-unstyled d-flex flex-wrap gap-3 small text-muted mb-2">
                     {% for name in trend.names %}<li><i class="anx-dot" data-tone="cat{{ forloop.counter0 }}"></i>{{ name }}</li>{% endfor %}
                 </ul>
@@ -54,23 +56,23 @@
 </div>
 
 <div class="row g-3 mb-3">
-    <!-- Where it went: plain links, one row per category -->
+    <!-- Where it went: one row per category, in the colour its line has in the chart beside it -->
     <div class="col-lg-6">
-        <div class="card border-0 shadow-sm rounded-4 h-100">
-            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center fw-bold anx-head">
-            <div class="d-inline-flex align-items-center">
-                <i class="bi bi-list-ol me-2 text-muted anx-head-icon" aria-hidden="true"></i>
-                <span class="card-title-text">{% trans "Where it went" %}</span>
+        <div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
+            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
+                <div class="d-inline-flex align-items-center">
+                    <i class="bi bi-list-ol me-2 text-muted anx-head-icon" aria-hidden="true"></i>
+                    <span class="card-title-text">{% trans "Where it went" %}</span>
+                </div>
             </div>
-        </div>
-            <div class="card-body">
+            <div class="card-body px-4">
                 {% if categories %}
                 <div class="anx-rank">
                     {% for row in categories %}
                     <a href="{{ row.href }}" class="anx-rank-row text-body">
-                        <span class="anx-rank-name">{{ row.name }}<span class="anx-rank-pct">{{ row.share_text }}</span></span>
+                        <span class="anx-rank-name">{% if row.slot is not None %}<i class="anx-dot me-2" data-tone="cat{{ row.slot }}"></i>{% endif %}{{ row.name }}<span class="anx-rank-pct">{{ row.share_text }}</span></span>
                         <span class="anx-rank-amount">{{ row.amount }}{% if row.delta.text %} <small class="anx-delta anx-delta--{{ row.delta.tone }}">{{ row.delta.text }}</small>{% endif %}</span>
-                        <span class="anx-rank-bar"><i style="width: {{ row.width|floatformat:1 }}%"></i></span>
+                        <span class="anx-rank-bar"><i style="width: {{ row.width|floatformat:1 }}%{% if row.slot is not None %}; background: var(--anx-tone-cat{{ row.slot }}){% endif %}"></i></span>
                     </a>
                     {% endfor %}
                 </div>
@@ -83,14 +85,14 @@
 
     <!-- Spending adding up, against the comparison period -->
     <div class="col-lg-6">
-        <div class="card border-0 shadow-sm rounded-4 h-100">
-            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center fw-bold anx-head">
-            <div class="d-inline-flex align-items-center">
-                <i class="bi bi-graph-up me-2 text-muted anx-head-icon" aria-hidden="true"></i>
-                <span class="card-title-text">{% trans "Spending as it adds up" %}</span>
+        <div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
+            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
+                <div class="d-inline-flex align-items-center">
+                    <i class="bi bi-graph-up me-2 text-muted anx-head-icon" aria-hidden="true"></i>
+                    <span class="card-title-text">{% trans "Spending as it adds up" %}</span>
+                </div>
             </div>
-        </div>
-            <div class="card-body">
+            <div class="card-body px-4">
                 <p class="text-muted small mb-2">
                     {% blocktrans with spent=cumulative.spent days=cumulative.days|translate_digits %}Spent {{ spent }} over {{ days }} days.{% endblocktrans %}
                     {% if cumulative.gap %}
@@ -109,11 +111,80 @@
     </div>
 </div>
 
+{% if changes or weekdays %}
+<div class="row g-3 mb-3">
+    {% if changes %}
+    <!-- What changed: the categories that grew and shrank most against the comparison period -->
+    <div class="{% if weekdays %}col-lg-6{% else %}col-12{% endif %}">
+        <div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
+            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
+                <div class="d-inline-flex align-items-center">
+                    <i class="bi bi-arrow-left-right me-2 text-muted anx-head-icon" aria-hidden="true"></i>
+                    <span class="card-title-text">{% trans "What changed" %}</span>
+                </div>
+                <span class="small text-muted fw-normal">{% trans "against" %} {{ changes.compare }}</span>
+            </div>
+            <div class="card-body px-4">
+                {% if changes.grew %}
+                <div class="small fw-bold text-muted mb-1">{% trans "Grew the most" %}</div>
+                <div class="anx-rank mb-3">
+                    {% for row in changes.grew %}
+                    <a href="{{ row.href }}" class="anx-rank-row anx-rank-row--plain text-body"><span class="anx-rank-name">{{ row.name }}</span><span class="anx-rank-amount anx-delta--bad">▲ {{ row.amount }}</span></a>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                {% if changes.shrank %}
+                <div class="small fw-bold text-muted mb-1">{% trans "Shrank the most" %}</div>
+                <div class="anx-rank">
+                    {% for row in changes.shrank %}
+                    <a href="{{ row.href }}" class="anx-rank-row anx-rank-row--plain text-body"><span class="anx-rank-name">{{ row.name }}</span><span class="anx-rank-amount anx-delta--good">▼ {{ row.amount }}</span></a>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    {% if weekdays %}
+    <!-- Which days of the week cost the most -->
+    <div class="{% if changes %}col-lg-6{% else %}col-12{% endif %}">
+        <div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
+            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
+                <div class="d-inline-flex align-items-center">
+                    <i class="bi bi-calendar-week me-2 text-muted anx-head-icon" aria-hidden="true"></i>
+                    <span class="card-title-text">{% trans "When you spend" %}</span>
+                </div>
+                <span class="small text-muted fw-normal">{% trans "average per day" %}</span>
+            </div>
+            <div class="card-body px-4">
+                <p class="text-muted small mb-3">{{ weekdays.sentence }}</p>
+                <div class="anx-weekdays">
+                    {% for d in weekdays.days %}
+                    <div class="anx-weekday{% if d.peak %} is-peak{% endif %}" title="{{ d.full }}: {{ d.amount }}">
+                        <span class="anx-weekday-amount">{{ d.amount }}</span>
+                        <span class="anx-weekday-bar"><i style="height: {{ d.height|floatformat:1 }}%"></i></span>
+                        <span class="anx-weekday-name">{{ d.label }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+
 {{ in_out|json_script:"anx-data-in-out" }}
 {{ cumulative|json_script:"anx-data-cum" }}
 {{ trend|json_script:"anx-data-trend" }}
 
 {% if wrapped_available %}
-<!-- The year heatmap: fetched after the page has drawn, so the numbers above never wait for it -->
-<div id="anx-heat" class="card border-0 shadow-sm rounded-4 mb-3 anx-heat-wait" hx-get="{{ heat_url }}" hx-trigger="load" hx-swap="outerHTML" aria-hidden="true"></div>
+<!-- The year heatmap: fetched after the page has drawn, so the numbers above never wait for it. A skeleton holds its place. -->
+<div id="anx-heat" class="card shadow-lg border-0 rounded-4 mb-3 anx-card" hx-get="{{ heat_url }}" hx-trigger="load" hx-swap="outerHTML" aria-busy="true" aria-label="{% trans 'Loading your year, day by day' %}">
+    <div class="card-header bg-transparent border-bottom px-4 anx-head d-flex align-items-center"><div class="skeleton-block" style="height: 1rem; width: 12rem;"></div></div>
+    <div class="card-body px-4">
+        <div class="skeleton-block mb-3" style="height: 1.75rem; width: 9rem;"></div>
+        <div class="skeleton-block" style="height: 9rem; width: 100%;"></div>
+    </div>
+</div>
 {% endif %}

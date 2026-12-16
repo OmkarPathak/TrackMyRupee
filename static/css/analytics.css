@@ -221,3 +221,24 @@
     .hm-stat { flex: 1; padding: .4rem 0; }
     .hm-stat-label { white-space: nowrap; }
 }
+
+
+/* ---- cards that match the Dashboard's: same title weight, the shared .metric-redesign tiles (static/css/metric_card.css) ---- */
+.anx .card-title-text { font-size: 1.08rem; font-weight: 700; line-height: 1.28; letter-spacing: -.01em; }
+.anx .anx-mini-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 768px) { .anx .anx-mini-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.anx .metric-mini-card { display: block; }
+.anx .metric-mini-text { min-height: 1.25em; }
+.anx .anx-rank-row--plain { padding: 6px 6px; }
+.anx .anx-rank-row--plain .anx-rank-amount { font-weight: 600; }
+
+/* ---- when you spend: seven columns, the busiest day in the app's primary colour ---- */
+.anx-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; align-items: end; }
+.anx-weekday { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.anx-weekday-bar { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 150px; border-bottom: 1px solid var(--bs-border-color); }
+.anx-weekday-bar i { display: block; width: min(100%, 40px); border-radius: 6px 6px 0 0; background: var(--bs-primary); opacity: .4; }
+.anx-weekday.is-peak .anx-weekday-bar i { opacity: 1; }
+.anx-weekday-name { font-size: .8rem; font-weight: 600; color: var(--color-muted-text); }
+.anx-weekday.is-peak .anx-weekday-name { color: var(--bs-body-color); }
+.anx-weekday-amount { font-size: .72rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-muted-text); white-space: nowrap; }
+@media (max-width: 575.98px) { .anx-weekday-amount { font-size: .65rem; } }

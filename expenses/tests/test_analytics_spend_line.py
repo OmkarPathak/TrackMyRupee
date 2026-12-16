@@ -1,4 +1,5 @@
-"""The "In one line" sentence at the top of the Spending tab, and Analytics' place in the menu."""
+"""The one-sentence summary at the top of the Spending tab, and the new cards under it."""
+import datetime
 import re
 
 from django.urls import reverse
@@ -6,7 +7,7 @@ from django.utils import translation
 
 from expenses.analytics import spending
 from expenses.tests.test_analytics_module import month_start, today
-from expenses.tests.test_analytics_page import PageCase
+from expenses.tests.test_analytics_page import LAST_YEAR, LAST_YEAR_RANGE, PageCase
 
 
 class SpendLineTests(PageCase):
@@ -66,24 +67,24 @@ class SpendLineTests(PageCase):
         self.expense(7000, category='Food')
         self.assertNotIn('biggest part', self.line())
 
-    def test_with_no_spending_there_is_no_sentence_and_no_card(self):
+    def test_with_no_spending_there_is_no_sentence(self):
         self.income(50000)
         self.assertEqual(self.line(), '')
         response = self.tab()
         self.assertEqual(response.status_code, 200)
-        self.assertNotContains(response, 'In one line')
+        self.assertNotContains(response, 'anx-line-text')
 
     def test_the_sentence_is_on_the_page_above_the_tiles(self):
         self.expense(30000, category='Food')
         self.expense(10000, category='Rent')
         html = self.tab().content.decode()
-        self.assertIn('In one line', html)
-        self.assertLess(html.index('In one line'), html.index('anx-tile'))
+        self.assertIn('anx-line-text', html)
+        self.assertLess(html.index('anx-line-text'), html.index('anx-tile'))
 
     def test_the_other_tabs_do_not_get_it(self):
         self.expense(30000, category='Food')
-        self.assertNotContains(self.tab('analytics-cashflow'), 'In one line')
-        self.assertNotContains(self.tab('analytics-networth'), 'In one line')
+        self.assertNotContains(self.tab('analytics-cashflow'), 'anx-line-text')
+        self.assertNotContains(self.tab('analytics-networth'), 'anx-line-text')
 
     def test_it_reads_in_hindi_and_marathi_without_leaving_placeholders(self):
         self.expense(30000, when=month_start(1), category='Food')
@@ -122,3 +123,62 @@ class InsightsMenuTests(PageCase):
         money = sheet.index('Money & plans')
         self.assertLess(everyday, sheet.index(reverse('analytics')))
         self.assertLess(sheet.index(reverse('analytics')), money)
+
+
+class SpendingCardsTests(PageCase):
+    """The verdict chip, "what changed" and "when you spend" on the Spending tab."""
+
+    def build(self, **params):
+        return spending.build(self.page('spend', **params))
+
+    def test_the_verdict_uses_the_same_rule_as_the_dashboards_financial_health(self):
+        from expenses.savings import status_for_rate
+        self.assertEqual([status_for_rate(r) for r in (35, 20, 5, 0, -10)],
+                         ['excellent', 'excellent', 'good', 'needs_attention', 'needs_attention'])
+        self.income(100000)
+        self.expense(50000, category='Food')
+        self.assertEqual(self.build()['headline']['status'], 'excellent')
+        self.assertEqual(self.build()['headline']['label'], 'Excellent')
+
+    def test_a_period_with_nothing_in_it_has_no_verdict(self):
+        self.assertEqual(self.build()['headline'], {})
+
+    def test_what_changed_lists_the_categories_that_grew_and_shrank_most(self):
+        self.expense(10000, when=month_start(1), category='Food')
+        self.expense(30000, when=month_start(1), category='Travel')
+        self.expense(25000, when=month_start(0), category='Food')
+        self.expense(5000, when=month_start(0), category='Travel')
+        changes = self.build(time_period='this_month')['changes']
+        self.assertEqual([r['name'] for r in changes['grew']], ['Food'])
+        self.assertEqual(changes['grew'][0]['amount'], '₹15,000')
+        self.assertEqual([r['name'] for r in changes['shrank']], ['Travel'])
+        self.assertEqual(changes['shrank'][0]['amount'], '₹25,000')
+
+    def test_what_changed_needs_a_comparison_period(self):
+        self.expense(10000, category='Food')
+        self.assertIsNone(self.build(time_period='all')['changes'])
+
+    def test_when_you_spend_names_the_busiest_weekday_from_the_period_itself(self):
+        first = datetime.date(LAST_YEAR, 1, 1)
+        saturday = first + datetime.timedelta(days=(5 - first.weekday()) % 7)
+        for week in range(8):
+            self.expense(9000, when=saturday + datetime.timedelta(days=7 * week), category='Food')
+        data = self.build(**LAST_YEAR_RANGE)['weekdays']
+        peak = [d for d in data['days'] if d['peak']]
+        self.assertEqual(len(data['days']), 7)
+        self.assertEqual(len(peak), 1)
+        self.assertEqual(peak[0]['full'], saturday.strftime('%A'))
+        self.assertIn(peak[0]['full'], data['sentence'])
+
+    def test_a_short_period_has_no_weekday_card(self):
+        self.expense(1000, when=datetime.date(LAST_YEAR, 3, 3), category='Food')
+        short = {'time_period': 'custom', 'start_date': f'{LAST_YEAR}-03-01', 'end_date': f'{LAST_YEAR}-03-10'}
+        self.assertIsNone(self.build(**short)['weekdays'])
+
+    def test_the_page_shows_the_new_cards(self):
+        self.income(100000)
+        self.expense(10000, when=month_start(1), category='Food')
+        self.expense(25000, when=month_start(0), category='Food')
+        html = self.tab().content.decode()
+        self.assertIn('This period at a glance', html)
+        self.assertIn('metric_card.css', html)

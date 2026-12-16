@@ -1,12 +1,13 @@
 """The Spending tab: income against spending, where it went, how it adds up, and what is growing."""
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 
+from ..savings import status_for_rate
 from ..utils import translate_digits
 from .common import Page
 from .links import CAPITAL_EVENT, EXPENSE
@@ -61,6 +62,7 @@ def category_rows(page: Page) -> list[dict]:
         name = page.category_name(key)
         rows.append({'name': name, 'amount': page.money.full(amount), 'share': float(amount / total * 100),
                      'share_text': percent(amount / total * 100), 'delta': delta,
+                     'slot': len(rows) if len(rows) < TOP_TREND else None,      # the colour its line has in the trend chart
                      'href': page.links.transactions(start, end, (EXPENSE, CAPITAL_EVENT),
                                                      category=page.facts.names.get(key, key))})
     rest = sum((amount for _key, amount in ranked[TOP_CATEGORIES:]), ZERO)
@@ -184,9 +186,79 @@ def spend_line(page: Page) -> str:
     return text
 
 
+CHANGE_ROWS = 3
+MIN_WEEKDAY_DAYS = 28            # under a month, a day of the week has too few days behind it to say anything
+
+
+def headline(page: Page) -> dict:
+    """The verdict chip on the top card: the same words as the Dashboard's Financial Health card."""
+    if not (page.summary.income or page.summary.spending):
+        return {}
+    status = status_for_rate(page.summary.rate)
+    labels = {'excellent': _('Excellent'), 'good': _('Good'), 'needs_attention': _('Needs attention')}
+    return {'status': status, 'label': labels[status]}
+
+
+def what_changed(page: Page) -> dict | None:
+    """The categories that moved most against the comparison period: the ones that grew, and the ones that shrank."""
+    now, before = page.summary, page.compare
+    if before is None:
+        return None
+    start, end = page.period.range
+    moves = []
+    for key in set(now.categories) | set(before.categories):
+        diff = now.categories.get(key, ZERO) - before.categories.get(key, ZERO)
+        if diff:
+            moves.append((key, diff))
+
+    def row(key, diff):
+        return {'name': page.category_name(key), 'amount': page.money.full(abs(diff)),
+                'href': page.links.transactions(start, end, (EXPENSE, CAPITAL_EVENT), category=page.facts.names.get(key, key))}
+
+    grew = [row(k, d) for k, d in sorted((m for m in moves if m[1] > 0), key=lambda m: m[1], reverse=True)[:CHANGE_ROWS]]
+    shrank = [row(k, d) for k, d in sorted((m for m in moves if m[1] < 0), key=lambda m: m[1])[:CHANGE_ROWS]]
+    if not grew and not shrank:
+        return None
+    return {'grew': grew, 'shrank': shrank, 'compare': page.compare_name()}
+
+
+def weekday_pattern(page: Page) -> dict | None:
+    """Spending per day of the week, averaged over the days of the period that fall on it (so a Saturday-heavy
+    period does not look like a Saturday habit), and one sentence about the gap between the busiest and quietest."""
+    period = page.period
+    if period.days < MIN_WEEKDAY_DAYS:
+        return None
+    spent = page.facts.daily_spending(period.start, period.end)
+    totals, counts = [ZERO] * 7, [0] * 7
+    for offset, amount in enumerate(spent):
+        weekday = (period.start + timedelta(days=offset)).weekday()
+        totals[weekday] += amount
+        counts[weekday] += 1
+    averages = [totals[i] / counts[i] if counts[i] else ZERO for i in range(7)]
+    peak, quiet = max(averages), min(a for a in averages if a > 0) if any(a > 0 for a in averages) else ZERO
+    if peak <= 0:
+        return None
+    monday = date(2024, 1, 1)                                        # (a Monday: only used to name the weekdays)
+    names = [date_format(monday + timedelta(days=i), 'D') for i in range(7)]
+    full = [date_format(monday + timedelta(days=i), 'l') for i in range(7)]
+    top = averages.index(peak)
+    sentence = _('%(day)s is your most expensive day, at %(amount)s on average.') % {
+        'day': full[top], 'amount': page.money.full(peak)}
+    if quiet > 0 and peak / quiet >= Decimal('1.3'):
+        low = averages.index(quiet)
+        sentence = _('%(high)s costs you %(times)s times a %(low)s.') % {
+            'high': full[top], 'low': full[low], 'times': translate_digits(f'{float(peak / quiet):.1f}')}
+    return {'days': [{'label': names[i], 'full': full[i], 'amount': page.money.full(averages[i]),
+                      'height': float(averages[i] / peak * 100), 'peak': i == top} for i in range(7)],
+            'sentence': sentence}
+
+
 def build(page: Page) -> dict:
     return {
         'spend_line': spend_line(page),
+        'headline': headline(page),
+        'changes': what_changed(page),
+        'weekdays': weekday_pattern(page),
         'tiles': page.tiles(),
         'counting_loan_payments': page.summary.savings.count_loan_payments,
         'insight': page.insight(),
