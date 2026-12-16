@@ -143,3 +143,17 @@ body:has(.demo-banner) .wr { padding-top: 64px; --wr-extra: 52px; }
 /* one-time hint on phones, where the arrows are hidden */
 .wr-hint { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); z-index: 3; padding: 6px 14px; border-radius: 99px; background: rgba(0,0,0,.55); color: #fff; font-size: .8rem; font-weight: 600; pointer-events: none; display: none; }
 @media (hover: none), (max-width: 699px) { .wr-hint { display: block; } }
+
+/* bars (month by month, the week) and dots (months saved) */
+.wr-bars { display: flex; align-items: flex-end; gap: 1.6cqw; height: 46cqw; margin-top: 6cqw; }
+.wr-col { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 1.6cqw; }
+.wr-col i { display: block; width: 100%; border-radius: 1.4cqw; background: rgba(255,255,255,.34); }
+.wr-col.peak i { background: #fff; }
+.wr-col em { font-style: normal; font-size: 3cqw; opacity: .85; white-space: nowrap; }
+.wr-dots { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4cqw 2cqw; margin-top: 6cqw; }
+.wr-dot { display: grid; justify-items: center; gap: 1.2cqw; }
+.wr-dot i { width: 10cqw; height: 10cqw; border-radius: 50%; background: rgba(255,255,255,.14); }
+.wr-dot.saved i { background: #fff; }
+.wr-dot.over i { background: transparent; box-shadow: inset 0 0 0 .8cqw rgba(255,255,255,.5); }
+.wr-dot em { font-style: normal; font-size: 3.2cqw; opacity: .85; }
+.wr-progress { gap: 3px; }

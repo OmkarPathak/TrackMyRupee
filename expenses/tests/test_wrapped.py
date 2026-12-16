@@ -1,5 +1,6 @@
 """Year in Review ("Wrapped"): the extra story, the personality rules, and what the page offers for sharing."""
 import datetime
+import re
 from decimal import Decimal
 
 from django.contrib.auth.models import User
@@ -150,7 +151,9 @@ class PageTests(Base):
 
     def test_the_page_offers_cards_and_the_share_sheet(self):
         html = self.client.get(reverse('year_in_review', args=[YEAR])).content.decode()
-        self.assertEqual(html.count('class="wr-card'), 4)           # cover, categories, facts, milestones (no income)
+        for name in ('cover', 'categories', 'facts', 'months', 'small', 'milestones'):          # (no income: no Money story)
+            self.assertIn(f'data-card="{name}"', html)
+        self.assertNotIn('data-card="savings"', html)
         for needed in ('id="wrHide"', 'id="wrMoney"', 'id="wrDownload"', 'js/wrapped.js'):
             self.assertIn(needed, html)
 
@@ -210,4 +213,142 @@ class PageTests(Base):
         self.assertTrue(finders.find('vendor/html2canvas/html2canvas-1.4.1.min.js'))
         script = open(finders.find('js/wrapped.js')).read()
         self.assertNotIn('cdnjs', script)
+
+
+class DeeperCardTests(Base):
+    """The cards beyond the first few: each is built by a fixed rule and left out when there is too little behind it."""
+
+    def story(self):
+        return build_wrapped(self.user, YEAR, generate_year_in_review_data(self.user, YEAR))
+
+    def year_of_spending(self):
+        for month in range(1, 9):
+            self.spend(1000 * month, datetime.date(YEAR, month, 9), description=f'item {month}')
+        for i in range(24):
+            self.spend(50, datetime.date(YEAR, 9, 1 + i), description='tea stall' if i < 6 else f'snack {i}')
+
+    def test_month_by_month_marks_the_priciest_month_and_needs_three_months(self):
+        self.spend(100, datetime.date(YEAR, 1, 5))
+        self.spend(100, datetime.date(YEAR, 2, 5))
+        self.assertNotIn('months', self.story())
+        self.year_of_spending()
+        months = self.story()['months']
+        self.assertEqual(len(months['bars']), 12)
+        self.assertEqual([b['label'] for b in months['bars'] if b['peak']], ['Aug'])
+        self.assertEqual(months['peak_name'], 'August')
+        self.assertEqual(max(b['h'] for b in months['bars']), 100)
+        self.assertEqual([b['h'] for b in months['bars']][9:], [0, 0, 0])             # October to December: nothing
+        self.assertTrue(0 < months['peak_pct'] <= 100)
+
+    def test_the_week_card_compares_the_peak_weekday_with_an_average_day(self):
+        for week in range(40):                                              # a big Sunday every week, a small one on Wednesdays
+            sunday = datetime.date(YEAR, 1, 5) + datetime.timedelta(days=7 * week)      # (5 Jan 2025 is a Sunday)
+            self.spend(500, sunday)
+            self.spend(20, sunday + datetime.timedelta(days=3))
+        week = self.story()['week']
+        self.assertEqual(week['day'], 'Sunday')
+        self.assertEqual([b['label'] for b in week['bars'] if b['peak']], ['Sun'])
+        self.assertGreater(float(week['ratio']), 1.2)
+
+    def test_an_even_week_gets_no_card(self):
+        for i in range(120):
+            self.spend(10, datetime.date(YEAR, 1, 1) + datetime.timedelta(days=i * 3))
+        self.assertNotIn('week', self.story())
+
+    def test_regulars_need_three_visits_each_and_at_least_two_places(self):
+        for _ in range(4):
+            self.spend(30, datetime.date(YEAR, 2, 2), description='Blue Tokai')
+        self.assertNotIn('regulars', self.story())
+        for _ in range(3):
+            self.spend(30, datetime.date(YEAR, 2, 3), description='metro')
+        self.spend(30, datetime.date(YEAR, 2, 4), description='once')
+        regulars = self.story()['regulars']
+        self.assertEqual([r['name'] for r in regulars], ['Blue Tokai', 'metro'])
+        self.assertEqual(regulars[0]['width'], 100)
+
+    def test_small_stuff_counts_purchases_under_the_limit_and_their_share(self):
+        self.year_of_spending()                                              # 24 purchases of 50 (small) and 8 big ones
+        small = self.story()['small']
+        self.assertEqual(small['limit'], '₹200')
+        self.assertEqual(small['count'], 24)
+        self.assertEqual(small['count_pct'], 75)
+        self.assertEqual(small['spend_pct'], 3)                              # 1200 of 37200
+
+    def test_small_stuff_is_skipped_for_a_currency_without_a_limit(self):
+        UserProfile.objects.filter(user=self.user).update(currency='¥')
+        self.user.refresh_from_db()
+        self.year_of_spending()
+        self.assertNotIn('small', self.story())
+
+    def income(self, month, amount, day=1):
+        Income.objects.create(user=self.user, account=self.bank, amount=D(str(amount)), base_amount=D(str(amount)),
+                              source_type='Salary', date=datetime.date(YEAR, month, day), currency='₹')
+
+    def test_months_saved_counts_months_income_beat_spending_and_the_longest_run(self):
+        for month, spent in ((1, 500), (2, 500), (3, 9000), (4, 500), (5, 500), (6, 500)):
+            self.spend(spent, datetime.date(YEAR, month, 10))
+            self.income(month, 5000)
+        saved = self.story()['saved']
+        self.assertEqual((saved['saved'], saved['of'], saved['run']), (5, 6, 3))
+        self.assertEqual([d['state'] for d in saved['dots']][:6], ['saved', 'saved', 'over', 'saved', 'saved', 'saved'])
+        self.assertEqual(saved['dots'][6]['state'], 'none')
+        self.assertEqual(saved['best_pct'], 90)
+
+    def test_months_saved_needs_income_in_three_months(self):
+        self.year_of_spending()
+        self.income(1, 5000)
+        self.income(2, 5000)
+        self.assertNotIn('saved', self.story())
+        self.assertNotIn('payday', self.story())
+
+    def test_the_payday_effect_is_the_share_spent_in_the_week_after_the_biggest_income(self):
+        for month in range(1, 5):
+            self.income(month, 50000, day=1)
+            self.income(month, 100, day=15)                                 # a small one: not the payday
+            self.spend(900, datetime.date(YEAR, month, 3))                  # inside the week after payday
+            self.spend(100, datetime.date(YEAR, month, 20))                 # outside it
+        payday = self.story()['payday']
+        self.assertEqual(payday['share'], 90)
+        self.assertEqual(payday['days_pct'], 8)                             # 4 weeks of 365 days (28 / 365)
+
+    def test_the_cards_reach_the_page_in_order_and_the_income_ones_are_marked(self):
+        self.year_of_spending()
+        for _ in range(3):
+            self.spend(30, datetime.date(YEAR, 2, 3), description='metro')
+        for month in range(1, 6):
+            self.income(month, 20000)
+        html = self.client.get(reverse('year_in_review', args=[YEAR])).content.decode()
+        order = [html.index(f'data-card="{name}"') for name in ('facts', 'months', 'regulars', 'small', 'milestones', 'saved', 'payday', 'savings')]
+        self.assertEqual(order, sorted(order))
+        self.assertIn('data-card="saved" data-money="1"', html)
+        self.assertIn('data-card="payday" data-money="1"', html)
+        self.assertNotIn('data-card="months" data-money', html)
+
+    def test_the_spending_cards_never_print_income_or_totals(self):
+        self.year_of_spending()
+        self.income(1, 987654)
+        html = self.client.get(reverse('year_in_review', args=[YEAR])).content.decode()
+        spending = html[:html.index('data-card="saved"')] if 'data-card="saved"' in html else html[:html.index('data-card="savings"')]
+        self.assertNotIn('987654', spending)
+        self.assertNotIn('9,87,654', spending)
+        month_card = html[html.index('data-card="months"'):html.index('data-card="months"') + 1500]
+        self.assertNotIn('8,000', month_card)                                # the priciest month's amount is not printed
+
+    def test_hide_amounts_swaps_the_small_stuff_limit_for_words(self):
+        self.year_of_spending()
+        html = self.client.get(reverse('year_in_review', args=[YEAR])).content.decode()
+        self.assertIn('<span class="wr-amt">Each one was under ₹200.</span><span class="wr-pct">Each one was a small purchase.</span>', html)
+
+    def test_every_new_string_is_translated(self):
+        from django.utils import translation
+        self.year_of_spending()
+        for month in range(1, 6):
+            self.income(month, 20000)
+        for language in ('hi', 'mr'):
+            UserProfile.objects.filter(user=self.user).update(language=language)
+            with translation.override(language):
+                html = self.client.get(reverse('year_in_review', args=[YEAR]), HTTP_ACCEPT_LANGUAGE=language).content.decode()
+            for english in ('Month by month', 'Your week has a shape', 'Small stuff adds up', 'Months you saved',
+                            'The payday effect', 'was your big month', 'You keep coming back'):
+                self.assertNotIn(english, re.sub(r'<!--.*?-->', '', html[html.index('id="wr"'):], flags=re.S), f'{english!r} is not translated into {language}')
 

@@ -92,3 +92,12 @@ class WrappedTests(E2ETestCase):
         self.assertEqual(outside, [])
         self.assertEqual(page.locator('script[src*="chart-4.4.7"]').count(), 0)
 
+    def test_the_top_bar_keeps_the_close_button_on_the_left_of_the_title(self):
+        page = self.open_wrapped(phone=True)
+        box = page.evaluate("""(() => { const a = document.getElementById('wrClose').getBoundingClientRect();
+            const t = document.querySelector('.wr-bar strong').getBoundingClientRect();
+            return {left: a.left, top: a.top, titleTop: t.top, bg: getComputedStyle(document.getElementById('wrClose').firstElementChild).backgroundColor}; })()""")
+        self.assertLess(box['left'], 40)                              # at the left edge, not centred
+        self.assertAlmostEqual(box['top'] + 20, box['titleTop'] + 10, delta=12)     # on the same row as the title
+        self.assertEqual(box['bg'], 'rgba(0, 0, 0, 0)')               # no box behind the cross
+

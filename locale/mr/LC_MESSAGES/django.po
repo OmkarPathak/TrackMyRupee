@@ -26911,3 +26911,99 @@ msgstr "%(from)s पासून"
 #: wrapped
 msgid "Priciest day"
 msgstr "सर्वात महागडा दिवस"
+
+#: wrapped
+msgid "Month by month"
+msgstr "महिन्यागणिक"
+
+#: wrapped
+msgid "%(name)s was your big month"
+msgstr "%(name)s हा तुमचा सर्वात मोठा महिना ठरला"
+
+#: wrapped
+msgid "%(pct)s%% of the whole year's spending landed in that one month."
+msgstr "वर्षभरातील खर्चाचा %(pct)s%% त्याच एका महिन्यात झाला."
+
+#: wrapped
+msgid "Your week has a shape"
+msgstr "तुमच्या आठवड्याला एक आकार आहे"
+
+#: wrapped
+msgid "%(day)s is your day"
+msgstr "%(day)s हा तुमचा दिवस आहे"
+
+#: wrapped
+msgid "A typical %(day)s costs you %(ratio)s times an average day."
+msgstr "एक सामान्य %(day)s तुम्हाला सरासरी दिवसापेक्षा %(ratio)s पट खर्चात पाडतो."
+
+#: wrapped
+msgid "Spending by day of the week"
+msgstr "आठवड्याच्या दिवसानुसार खर्च"
+
+#: wrapped
+msgid "Your regulars"
+msgstr "तुमची नेहमीची ठिकाणे"
+
+#: wrapped
+msgid "You keep coming back"
+msgstr "तुम्ही पुन्हा पुन्हा परत येता"
+
+#: wrapped
+msgid "%(n)s times"
+msgstr "%(n)s वेळा"
+
+#: wrapped
+msgid "The places that know you"
+msgstr "तुम्हाला ओळखणारी ठिकाणे"
+
+#: wrapped
+msgid "Small stuff adds up"
+msgstr "छोट्या गोष्टी मिळून मोठ्या होतात"
+
+#: wrapped
+msgid "%(pct)s%% of your purchases were small"
+msgstr "तुमच्या %(pct)s%% खरेद्या लहान होत्या"
+
+#: wrapped
+msgid "Each one was under %(limit)s."
+msgstr "प्रत्येक %(limit)s पेक्षा कमी होती."
+
+#: wrapped
+msgid "Each one was a small purchase."
+msgstr "प्रत्येक लहान खरेदी होती."
+
+#: wrapped
+msgid "Together they made up %(pct)s%% of everything you spent."
+msgstr "एकत्र त्या तुमच्या एकूण खर्चाच्या %(pct)s%% होत्या."
+
+#: wrapped
+msgid "Little by little"
+msgstr "थोडे थोडे करून"
+
+#: wrapped
+msgid "Months you saved"
+msgstr "ज्या महिन्यांत तुम्ही बचत केली"
+
+#: wrapped
+msgid "%(n)s of %(of)s months"
+msgstr "%(of)s पैकी %(n)s महिने"
+
+#: wrapped
+msgid "Your longest run: %(n)s months in a row."
+msgstr "तुमचा सर्वात मोठा सिलसिला: सलग %(n)s महिने."
+
+#: wrapped
+msgid "Best month: %(name)s, when you kept %(pct)s%% of your income."
+msgstr "सर्वोत्तम महिना: %(name)s, जेव्हा तुम्ही उत्पन्नाच्या %(pct)s%% रक्कम राखली."
+
+#: wrapped
+msgid "The payday effect"
+msgstr "पगारानंतरचा परिणाम"
+
+#: wrapped
+msgid "%(pct)s%% after payday"
+msgstr "पगारानंतर %(pct)s%%"
+
+#: wrapped
+msgid "%(pct)s%% of your spending happened in the week after your biggest income of each month. Those days are only %(days)s%% of the year."
+msgstr "दर महिन्याच्या सर्वात मोठ्या उत्पन्नानंतरच्या आठवड्यात तुमचा %(pct)s%% खर्च झाला. हे दिवस वर्षाचे फक्त %(days)s%% आहेत."

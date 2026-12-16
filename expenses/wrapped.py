@@ -16,6 +16,7 @@ from collections import Counter, defaultdict
 from decimal import Decimal
 
 from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 
 ZERO = Decimal('0')
@@ -25,6 +26,8 @@ MIN_EXPENSES = 20
 MIN_MONTHS = 3
 FOOD_WORDS = ('food', 'dining', 'restaurant', 'cafe', 'coffee', 'swiggy', 'zomato', 'snack', 'eating')
 DRINK_WORDS = ('coffee', 'cafe', 'café', 'chai', 'tea', 'starbucks')
+# "small stuff" is a purchase under this much, in the person's own currency; a currency without a figure has no such card
+SMALL_PURCHASE = {'₹': 200, '$': 5, '€': 5, '£': 5}
 TRAVEL_WORDS = ('travel', 'trip', 'flight', 'hotel', 'vacation', 'holiday', 'cab', 'taxi')
 
 
@@ -221,6 +224,8 @@ def build_wrapped(user, year: int, review: dict) -> dict:
         'steadiness': steadiness,
     }
 
+    out.update(_deeper_cards(user, year, start, end, rows, total, by_month, stops, stop_names, days_with_spend, span,
+                             month_names, weekday_names))
     out.update({
         'has_story': True,
         'personality': _personality(facts_for_rules),
@@ -272,3 +277,103 @@ def _insight_lines(user, year: int, today: datetime.date) -> list[dict]:
         return []
     cache.set(key, lines, 6 * 3600 if year < today.year else 600)
     return lines
+
+
+def _spending_by_day(rows) -> dict:
+    by_day: dict[datetime.date, Decimal] = defaultdict(lambda: ZERO)
+    for day, amount, _description, _category in rows:
+        by_day[day] += amount or ZERO
+    return by_day
+
+
+def _deeper_cards(user, year, start, end, rows, total, by_month, stops, stop_names, days_with_spend, span,
+                  month_names, weekday_names) -> dict:
+    """The cards beyond the first few: month by month, the weekly shape, regulars, small stuff, and (income based)
+    the months saved and the payday effect. Each is left out when there is too little behind it to say anything."""
+    out: dict = {}
+    by_day = _spending_by_day(rows)
+
+    def short_month(m):
+        return date_format(datetime.date(year, m, 1), 'M')
+
+    # ---- month by month (percent only) ----
+    if len(by_month) >= MIN_MONTHS:
+        peak_month = max(by_month, key=lambda m: by_month[m])
+        peak = by_month[peak_month]
+        out['months'] = {
+            'bars': [{'label': short_month(m), 'h': max(5, int(round(float(by_month[m]) / float(peak) * 100))) if by_month.get(m) else 0,
+                      'peak': m == peak_month} for m in range(1, 13)],
+            'peak_name': month_names[peak_month - 1], 'peak_pct': _pct(peak, total)}
+
+    # ---- the shape of a week (percent only) ----
+    if len(by_month) >= MIN_MONTHS and total > 0:
+        count = Counter()
+        day = start
+        while day <= end:
+            count[day.weekday()] += 1
+            day += datetime.timedelta(days=1)
+        per_day = {wd: float(sum((a for d, a in by_day.items() if d.weekday() == wd), ZERO)) / count[wd] for wd in count}
+        average = float(total) / span
+        top_wd = max(per_day, key=lambda w: per_day[w])
+        ratio = per_day[top_wd] / average if average else 0
+        if ratio >= 1.2:
+            highest = per_day[top_wd] or 1
+            out['week'] = {
+                'bars': [{'label': date_format(datetime.date(2024, 1, 1 + wd), 'D'), 'h': max(5, int(round(per_day.get(wd, 0) / highest * 100))) if per_day.get(wd) else 0,
+                          'peak': wd == top_wd} for wd in range(7)],
+                'day': weekday_names[top_wd], 'ratio': f'{ratio:.1f}'}
+
+    # ---- regulars: the places and things that keep coming back ----
+    regulars = [(stop_names[k], n) for k, n in stops.most_common(5) if n >= 3]
+    if len(regulars) >= 2:
+        out['regulars'] = [{'name': name, 'count': n, 'width': max(8, int(round(n / regulars[0][1] * 100)))} for name, n in regulars]
+
+    # ---- small stuff adds up ----
+    symbol = getattr(getattr(user, 'profile', None), 'currency', '') or '₹'
+    limit = SMALL_PURCHASE.get(symbol)
+    if limit and len(rows) >= MIN_EXPENSES:
+        small = [(a or ZERO) for _d, a, _x, _c in rows if 0 < (a or ZERO) < limit]
+        if len(small) >= 5 and total > 0:
+            out['small'] = {'limit': f'{symbol}{limit}', 'count': len(small), 'count_pct': _pct(len(small), len(rows)),
+                            'spend_pct': _pct(sum(small, ZERO), total)}
+
+    # ---- the income based pair: months saved, and what happens after payday ----
+    from .analytics.facts import load_income_rows
+    incomes = load_income_rows(user, start, end)
+    income_by_month: dict[int, Decimal] = defaultdict(lambda: ZERO)
+    biggest_by_month: dict[int, tuple] = {}
+    for row in incomes:
+        income_by_month[row.date.month] += row.amount
+        if row.date.month not in biggest_by_month or row.amount > biggest_by_month[row.date.month][1]:
+            biggest_by_month[row.date.month] = (row.date, row.amount)
+    months_with_income = [m for m in income_by_month if income_by_month[m] > 0]
+    if len(months_with_income) >= MIN_MONTHS:
+        dots, run, best_run, best, best_rate = [], 0, 0, None, None
+        for m in range(1, 13):
+            earned = income_by_month.get(m, ZERO)
+            if earned <= 0:
+                dots.append({'label': short_month(m), 'state': 'none'})
+                run = 0
+                continue
+            kept = earned - by_month.get(m, ZERO)
+            state = 'saved' if kept > 0 else 'over'
+            dots.append({'label': short_month(m), 'state': state})
+            run = run + 1 if state == 'saved' else 0
+            best_run = max(best_run, run)
+            rate = float(kept) / float(earned)
+            if state == 'saved' and (best_rate is None or rate > best_rate):
+                best, best_rate = m, rate
+        saved_count = sum(1 for d in dots if d['state'] == 'saved')
+        if saved_count:
+            out['saved'] = {'dots': dots, 'saved': saved_count, 'of': len(months_with_income), 'run': best_run,
+                            'best': month_names[best - 1] if best else '', 'best_pct': int(round((best_rate or 0) * 100))}
+        window_days = set()
+        for payday, _amount in biggest_by_month.values():
+            for k in range(7):
+                day = payday + datetime.timedelta(days=k)
+                if day <= end:
+                    window_days.add(day)
+        after = sum((by_day.get(d, ZERO) for d in window_days), ZERO)
+        if total > 0 and window_days:
+            out['payday'] = {'share': _pct(after, total), 'days_pct': _pct(len(window_days), span)}
+    return out
