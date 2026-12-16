@@ -10,7 +10,7 @@ from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.generic import TemplateView
 
-from ..analytics import cashflow, spending, wealth
+from ..analytics import cashflow, heatmap, spending, wealth
 from ..analytics.common import Page, cache_key, cache_seconds
 from ..filters.definitions import ANALYTICS_FILTERS
 from ..models import Expense
@@ -56,6 +56,37 @@ class AnalyticsView(HtmxPartialTemplateMixin, LoginRequiredMixin, TemplateView):
             'include_capital_events': page.include_capital_events,
             'wrapped_year': page.period.end.year,
             # the Wrapped shortcut is only worth showing for a year that has something to tell
+            'heat_url': self._heat_url(page),
             'wrapped_available': Expense.objects.filter(user=self.request.user, date__year=page.period.end.year).exists(),
         })
+        return context
+
+    def _heat_url(self, page) -> str:
+        """Where the Spending tab fetches its year heatmap from: the same filters, and the year the period ends in."""
+        query = self.request.GET.copy()
+        query['year'] = page.period.end.year
+        return reverse('analytics-heatmap') + '?' + query.urlencode()
+
+
+class AnalyticsHeatmapView(LoginRequiredMixin, TemplateView):
+    """The year heatmap card, fetched by the Spending tab after the page has drawn so it never holds the page up.
+
+    It answers with the finished card, or with nothing at all when the year has no spending, and with a small
+    "could not load" note if something goes wrong, so a problem here never reaches the rest of the tab.
+    """
+    template_name = 'expenses/partials/_analytics_heatmap.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        page = Page(self.request, 'spend')
+        year = page.period.end.year
+        asked = self.request.GET.get('year', '')
+        if asked.isdigit() and 2000 <= int(asked) <= page.today.year:
+            year = int(asked)
+        try:
+            context['heat'] = heatmap.build(page, year)
+        except Exception:                                  # noqa: BLE001  (the rest of the page must not suffer)
+            import logging
+            logging.getLogger(__name__).exception('analytics heatmap failed')
+            context['failed'] = True
         return context

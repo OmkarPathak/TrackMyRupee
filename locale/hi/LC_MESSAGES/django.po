@@ -26761,3 +26761,89 @@ msgstr "ट्रैक करते रहिए, आपकी इस साल
 #: wrapped
 msgid "There is not enough tracked in this year to tell a story."
 msgstr "इस साल इतना दर्ज नहीं है कि कोई कहानी बन सके।"
+
+#: wrapped
+msgid "Couldn't load this."
+msgstr "यह लोड नहीं हो सका।"
+
+#: wrapped
+msgid "Your year, day by day"
+msgstr "आपका साल, दिन-दर-दिन"
+
+#: wrapped
+msgid "Show the squares by"
+msgstr "खानों को इस आधार पर दिखाएँ"
+
+#: wrapped
+msgid "Entries"
+msgstr "एंट्री"
+
+#: wrapped
+msgid "Less"
+msgstr "कम"
+
+#: wrapped
+msgid "Point at a day to see what it was."
+msgstr "किसी दिन पर कर्सर ले जाएँ और देखें कि क्या हुआ।"
+
+#: wrapped
+msgid "Tap a day to see what it was."
+msgstr "किसी दिन पर टैप करें और देखें कि क्या हुआ।"
+
+#: wrapped
+msgid "%(n)s of %(total)s"
+msgstr "%(total)s में से %(n)s"
+
+#: wrapped
+msgid "days with spending"
+msgstr "दिन जिनमें खर्च हुआ"
+
+#: wrapped
+msgid "%(n)s days"
+msgstr "%(n)s दिन"
+
+#: wrapped
+msgid "longest stretch with none, from %(from)s"
+msgstr "बिना खर्च का सबसे लंबा सिलसिला, %(from)s से"
+
+#: wrapped
+msgid "priciest day, %(day)s"
+msgstr "सबसे महँगा दिन, %(day)s"
+
+#: wrapped
+msgid "%(day)s · %(amount)s · %(entries)s"
+msgstr "%(day)s · %(amount)s · %(entries)s"
+
+#: wrapped
+msgid "%(day)s · No spending"
+msgstr "%(day)s · कोई खर्च नहीं"
+
+#: wrapped
+msgid "Spending by day in %(year)s: %(days)s days with spending."
+msgstr "%(year)s में दिन के हिसाब से खर्च: %(days)s दिन खर्च हुआ।"
+
+#: analytics heatmap
+msgid "%(n)s entry"
+msgid_plural "%(n)s entries"
+msgstr[0] "%(n)s एंट्री"
+msgstr[1] "%(n)s एंट्री"
+
+#: wrapped
+msgid "Days with spending"
+msgstr "खर्च वाले दिन"
+
+#: wrapped
+msgid "this year so far"
+msgstr "इस साल अब तक"
+
+#: wrapped
+msgid "Longest stretch with none"
+msgstr "बिना खर्च का सबसे लंबा सिलसिला"
+
+#: wrapped
+msgid "from %(from)s"
+msgstr "%(from)s से"
+
+#: wrapped
+msgid "Priciest day"
+msgstr "सबसे महँगा दिन"

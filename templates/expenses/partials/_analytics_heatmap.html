@@ -1,0 +1,47 @@
+{% load i18n digit_filters %}
+{% if failed %}
+<div id="anx-heat" class="card border-0 shadow-sm rounded-4 mb-3">
+    <div class="card-body text-muted small"><i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>{% trans "Couldn't load this." %}</div>
+</div>
+{% elif heat.has_data %}
+<!-- A square for every day of the year: darker for a bigger day. Fetched after the page, so it never holds it up. -->
+<div id="anx-heat" class="card border-0 shadow-sm rounded-4 mb-3 anx-heat" data-link="{{ heat.link_template }}" data-sentinel="{{ heat.sentinel }}" data-today-column="{{ heat.today_column }}" data-measure="spend" data-view="{% trans 'View transactions' %}">
+    <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center fw-bold anx-head">
+        <div class="d-inline-flex align-items-center">
+            <i class="bi bi-calendar3 me-2 text-muted anx-head-icon" aria-hidden="true"></i>
+            <span class="card-title-text">{% trans "Your year, day by day" %} <span class="text-muted fw-normal">&middot; {{ heat.year|translate_digits }}</span></span>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="hm-top">
+            <div class="hm-seg" role="group" aria-label="{% trans 'Show the squares by' %}">
+                <button type="button" class="hm-seg-btn active" data-measure="spend" aria-pressed="true"><i class="bi bi-currency-rupee" aria-hidden="true"></i>{% trans "Spending" %}</button>
+                <button type="button" class="hm-seg-btn" data-measure="count" aria-pressed="false"><i class="bi bi-receipt" aria-hidden="true"></i>{% trans "Entries" %}</button>
+            </div>
+            <div class="hm-legend small text-muted" aria-hidden="true">{% trans "Less" %}<i class="hm-c" data-l="0" data-e="0"></i><i class="hm-c" data-l="1" data-e="1"></i><i class="hm-c" data-l="2" data-e="2"></i><i class="hm-c" data-l="3" data-e="3"></i><i class="hm-c" data-l="4" data-e="4"></i>{% trans "More" %}</div>
+        </div>
+
+        <div class="hm-main">
+          <div class="hm-left">
+            <div class="hm-wrap">
+            <div class="hm-days" aria-hidden="true">{% for label, show in heat.weekdays %}<span class="hm-lab">{{ label }}</span>{% endfor %}</div>
+            <div class="hm-scroll">
+                <div class="hm-grid" role="img" aria-label="{{ heat.summary }}" style="--hm-weeks: {{ heat.weeks }}">
+                    {% for col in heat.columns %}<span class="hm-lab hm-mo">{{ col.month }}</span>{% for c in col.cells %}{% if c.kind == 'day' %}<span class="hm-c" data-l="{{ c.l }}" data-e="{{ c.e }}" data-d="{{ c.date }}" data-t="{{ c.tip }}"></span>{% elif c.kind == 'future' %}<span class="hm-c hm-f"></span>{% else %}<span class="hm-c hm-x"></span>{% endif %}{% endfor %}{% endfor %}
+                </div>
+            </div>
+            </div>
+            <div class="hm-read small" aria-live="polite"><span class="text-muted hint-click">{% trans "Point at a day to see what it was." %}</span><span class="text-muted hint-tap">{% trans "Tap a day to see what it was." %}</span></div>
+          </div>
+            <div class="hm-stats">
+                <div class="hm-stat"><div><span class="hm-stat-label">{% trans "Days with spending" %}</span><small>{% trans "this year so far" %}</small></div>
+                    <b>{% blocktrans with n=heat.days_with total=heat.days_elapsed %}{{ n }} of {{ total }}{% endblocktrans %}</b></div>
+                {% if heat.quiet_days %}<div class="hm-stat"><div><span class="hm-stat-label">{% trans "Longest stretch with none" %}</span><small>{% blocktrans with from=heat.quiet_from %}from {{ from }}{% endblocktrans %}</small></div>
+                    <b>{% blocktrans with n=heat.quiet_days %}{{ n }} days{% endblocktrans %}</b></div>{% endif %}
+                <div class="hm-stat"><div><span class="hm-stat-label">{% trans "Priciest day" %}</span><small>{{ heat.priciest_day }}</small></div>
+                    <b>{{ heat.priciest_amount }}</b></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}{# nothing was spent this year: no card at all #}{% endif %}

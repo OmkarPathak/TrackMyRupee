@@ -32,6 +32,7 @@ urlpatterns = [
     path('api/budgets/suggestion/', views.budgets_suggestion_fragment, name='budgets-api-suggestion'),
     path('api/budgets/suggestion/dismiss/', views.budgets_dismiss_suggestion, name='budgets-api-dismiss'),
     path('analytics/', views.AnalyticsView.as_view(tab='spend'), name='analytics'),
+    path('analytics/heatmap/', views.AnalyticsHeatmapView.as_view(), name='analytics-heatmap'),
     path('analytics/cashflow/', views.AnalyticsView.as_view(tab='cashflow'), name='analytics-cashflow'),
     path('analytics/net-worth/', views.AnalyticsView.as_view(tab='networth'), name='analytics-networth'),
     path('year-in-review/', views.YearInReviewView.as_view(), name='year_in_review_default'),
