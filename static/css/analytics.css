@@ -138,7 +138,7 @@
 /* ---- Sankey ---- */
 .anx-sankey { width: 100%; }
 .anx-sankey svg { display: block; width: 100%; height: auto; overflow: visible; }
-.anx-sankey .anx-sk-link { fill: none; stroke-opacity: .26; transition: stroke-opacity .15s ease; cursor: pointer; }
+.anx-sankey .anx-sk-link { fill: none; stroke-opacity: .32; transition: stroke-opacity .15s ease; cursor: pointer; }
 .anx-sankey .anx-sk-link:hover, .anx-sankey .anx-sk-link:focus { stroke-opacity: .5; }
 .anx-sankey .anx-sk-node { cursor: pointer; }
 .anx-sankey .anx-sk-node rect { transition: opacity .15s ease; }
@@ -242,3 +242,24 @@
 .anx-weekday.is-peak .anx-weekday-name { color: var(--bs-body-color); }
 .anx-weekday-amount { font-size: .72rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-muted-text); white-space: nowrap; }
 @media (max-width: 575.98px) { .anx-weekday-amount { font-size: .65rem; } }
+
+/* the sentences above and below a card's figures stay quiet, so the figures lead */
+.anx .anx-quiet { font-size: .82rem; line-height: 1.4; color: var(--color-muted-text); }
+.anx .anx-insight.anx-quiet { color: var(--color-muted-text); }
+.anx .metric-mini-value { font-size: 1.5rem; white-space: nowrap; }
+@media (max-width: 575.98px) { .anx .metric-mini-value { font-size: 1.3rem; } }
+
+/* ---- cashflow: each month's income split into what it paid for; the health check's status words ---- */
+.anx-health-status { display: block; font-size: .72rem; font-weight: 700; text-align: right; }
+.anx-health-status--good { color: var(--color-success-text); }
+.anx-health-status--warn { color: var(--color-warning-text); }
+.anx-health-status--bad { color: var(--color-danger-text); }
+
+/* Cashflow breakdown list: a group opens to show what is inside it */
+.anx .anx-flow-head { display: flex; align-items: center; gap: 2px; }
+.anx .anx-flow-head .anx-flow-row { flex: 1; min-width: 0; }
+.anx .anx-flow-toggle { flex: 0 0 1.9rem; width: 1.9rem; height: 1.9rem; display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--color-muted-text); border-radius: 8px; }
+.anx button.anx-flow-toggle:hover, .anx button.anx-flow-toggle:focus-visible { background: var(--bs-tertiary-bg); }
+.anx .anx-flow-toggle i { transition: transform .15s ease; }
+.anx .anx-flow-toggle:not(.collapsed) i { transform: rotate(180deg); }
+.anx .anx-flow-group .collapse .anx-flow-row--l2 { margin-left: 1.9rem; }

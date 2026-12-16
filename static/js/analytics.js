@@ -189,10 +189,11 @@
     var MAX_WIDTH = 40, MAX_RADIUS = 6;
     function radius(ctx) {
       var chart = ctx.chart, y = chart.scales && chart.scales.y, value = ctx.parsed && ctx.parsed.y;
-      if (!y || !value) return 0;
+      if (!y || !(value > 0)) return 0;
       var top = true;
       for (var i = ctx.datasetIndex + 1; i < chart.data.datasets.length; i++) {
-        if (chart.data.datasets[i].data[ctx.dataIndex] > 0) { top = false; break; }
+        var other = chart.data.datasets[i];
+        if (other.type !== 'line' && other.data[ctx.dataIndex] > 0) { top = false; break; }
       }
       if (!top) return 0;
       var height = Math.abs(y.getPixelForValue(value) - y.getPixelForValue(0));
@@ -238,6 +239,25 @@
       var sets = [line('current', cmp.current, tone('income'), { pointRadius: 3, borderWidth: 2.5 })];
       if (cmp.compare) sets.push(line('compare', cmp.compare, tone('muted'), { borderDash: [5, 4] }));
       makeChart('anx-cmp', 'line', { labels: cmp.labels, datasets: sets }, cmp.tips);
+    }
+    var split = data('anx-data-split');
+    if (split) {
+      /* each column is one month of income, as shares of it that add up to a whole */
+      var muted0 = css('--color-muted-text');
+      var parts = split.series.map(function (s) { return col(s.label, s.values, tone(s.tone)); });
+      makeChart('anx-split', 'bar', { labels: split.labels, datasets: parts }, split.tips,
+        { x: { stacked: true }, y: { stacked: true, beginAtZero: true, max: 100, ticks: { color: muted0, stepSize: 25, font: { size: 11 }, callback: function (v) { return v + '%'; } } } });
+    }
+    var rate = data('anx-data-rate');
+    if (rate) {
+      /* a month with a big purchase in it is amber, so a low month is not read as a change in habit; the dashed line is
+         the rate for the whole period */
+      var colours = rate.flagged.map(function (big) { return big ? tone('budget') : tone('kept'); });
+      var reference = { type: 'line', label: 'period', data: rate.labels.map(function () { return rate.overall; }),
+                        borderColor: tone('muted'), borderDash: [6, 4], borderWidth: 1.5, pointRadius: 0, pointHoverRadius: 0, order: 0 };
+      var muted = css('--color-muted-text'), grid = css('--bs-border-color');
+      makeChart('anx-rate', 'bar', { labels: rate.labels, datasets: [col('rate', rate.values, colours), reference] }, rate.tips,
+        { y: { beginAtZero: true, ticks: { color: muted, maxTicksLimit: 6, font: { size: 11 }, callback: function (v) { return v + '%'; } } } });
     }
     var sk = data('anx-data-sankey');
     var holder = document.getElementById('anx-sankey');
@@ -362,7 +382,7 @@
         var sx = f.source.x + nodeSize, sy = f.source.y + f.sourceOffset, tx = f.target.x, ty = f.target.y + f.targetOffset, xm = (sx + tx) / 2;
         d = 'M' + sx + ',' + sy + ' C' + xm + ',' + sy + ' ' + xm + ',' + ty + ' ' + tx + ',' + ty;
       }
-      var path = svg('path', { d: d, 'class': 'anx-sk-link', 'stroke-width': f.width, stroke: tone(f.target.tone) });
+      var path = svg('path', { d: d, 'class': 'anx-sk-link', 'stroke-width': Math.max(1, f.width - 2), stroke: tone(f.target.tone) });   /* 2px narrower, so ribbons side by side stay apart */
       bindTip(path, {
         title: f.source.label + ' → ' + f.target.label,
         lines: [{ k: model.labels.amount, v: f.value_text, c: f.target.tone }],

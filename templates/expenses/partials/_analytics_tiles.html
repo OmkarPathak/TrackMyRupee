@@ -10,8 +10,8 @@
     {% endfor %}
 </div></div>
 {% if counting_loan_payments %}
-<p class="small text-muted mb-0" id="loan-payments-note"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>{% trans "All loan payments count as spending here (change this in Settings → Profile)." %}</p>
+<p class="anx-quiet text-muted mb-0" id="loan-payments-note"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>{% trans "All loan payments count as spending here (change this in Settings → Profile)." %}</p>
 {% endif %}
 {% if insight %}
-<p class="anx-insight d-flex align-items-start gap-2 mb-0 small"><i class="bi bi-lightbulb text-warning" aria-hidden="true"></i><span>{{ insight }}</span></p>
+<p class="anx-insight anx-quiet d-flex align-items-start gap-2 mb-0"><i class="bi bi-lightbulb text-warning" aria-hidden="true"></i><span>{{ insight }}</span></p>
 {% endif %}

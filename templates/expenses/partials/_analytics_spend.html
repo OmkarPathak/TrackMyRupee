@@ -13,7 +13,7 @@
         {% endif %}
     </div>
     <div class="card-body px-4 py-3 d-flex flex-column gap-3">
-        {% if spend_line %}<p class="anx-line-text mb-0" role="note">{{ spend_line }}</p>{% endif %}
+        {% if spend_line %}<p class="anx-line-text anx-quiet mb-0" role="note">{{ spend_line }}</p>{% endif %}
         {% include 'expenses/partials/_analytics_tiles.html' %}
     </div>
 </div>
