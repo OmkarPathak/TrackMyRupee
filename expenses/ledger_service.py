@@ -13,6 +13,7 @@ from django.utils import timezone
 
 from .fx import FXService
 from .models import (
+    capital_account_sign,
     Account,
     CapitalEvent,
     Expense,
@@ -1220,11 +1221,13 @@ class LedgerPostingService:
     @classmethod
     def _get_or_create_capital_event_ledger(cls, user, subtype, currency):
         normalized = cls._normalize_code(subtype or "OTHER")
-        code = cls._fit_code(f"USR:{user.id}:EXPENSE:CAPITAL_EVENT:", normalized)
+        # (a gift received brings money in, so it is filed on an income ledger, not an expense one)
+        kind = "INCOME" if capital_account_sign(subtype) > 0 else "EXPENSE"
+        code = cls._fit_code(f"USR:{user.id}:{kind}:CAPITAL_EVENT:", normalized)
         defaults = {
             "user": user,
             "name": cls._fit_name(f"Capital Event - {subtype or 'Other'}"),
-            "account_type": "EXPENSE",
+            "account_type": kind,
             "currency": currency,
             "is_active": True,
         }
@@ -1236,13 +1239,16 @@ class LedgerPostingService:
         user = event.user
         if event.account is None:
             raise ValidationError("Capital event must be linked to an account for ledger posting.")
+        if not getattr(event, "include_in_net_worth", True):
+            return None, False       # left out of cash flow / net worth: it never moved the account, so the ledger has nothing
         capital_ledger = cls._get_or_create_capital_event_ledger(user, event.subtype, event.currency)
         asset_ledger = cls._get_or_create_account_ledger(user, event.account)
+        money_in = capital_account_sign(event.subtype) > 0       # a gift received adds to the account; the rest take from it
         lines = [
             cls._build_line(
                 entry=None,
                 ledger_account=capital_ledger,
-                direction="DEBIT",
+                direction="CREDIT" if money_in else "DEBIT",
                 amount=event.amount,
                 currency=event.currency,
                 user=user,
@@ -1250,7 +1256,7 @@ class LedgerPostingService:
             cls._build_line(
                 entry=None,
                 ledger_account=asset_ledger,
-                direction="CREDIT",
+                direction="DEBIT" if money_in else "CREDIT",
                 amount=event.amount,
                 currency=event.currency,
                 user=user,
@@ -1273,15 +1279,18 @@ class LedgerPostingService:
         if event.account is None:
             return None, False
 
+        if not getattr(event, "include_in_net_worth", True):
+            return None, False       # left out of cash flow / net worth: it never moved the account, so nothing to take back
         lines = cls._build_reversal_lines_from_original("CAPITAL_EVENT", event.id)
         if not lines:
             capital_ledger = cls._get_or_create_capital_event_ledger(user, event.subtype, event.currency)
             asset_ledger = cls._get_or_create_account_ledger(user, event.account)
+            money_in = capital_account_sign(event.subtype) > 0
             lines = [
                 cls._build_line(
                     entry=None,
                     ledger_account=asset_ledger,
-                    direction="DEBIT",
+                    direction="CREDIT" if money_in else "DEBIT",
                     amount=event.amount,
                     currency=event.currency,
                     user=user,
@@ -1290,7 +1299,7 @@ class LedgerPostingService:
                 cls._build_line(
                     entry=None,
                     ledger_account=capital_ledger,
-                    direction="CREDIT",
+                    direction="DEBIT" if money_in else "CREDIT",
                     amount=event.amount,
                     currency=event.currency,
                     user=user,
@@ -1358,6 +1367,7 @@ class LedgerPostingService:
             note=data.get("note", ""),
             account=account,
             linked_loan=linked_loan,
+            include_in_net_worth=data.get("include_in_net_worth", True),
         )
         obj.get_subtype_display = lambda: subtype_map.get(subtype, subtype)
         return obj

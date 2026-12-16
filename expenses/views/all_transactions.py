@@ -20,7 +20,7 @@ from django.views.generic import ListView
 
 from ..cache_utils import user_cached
 from ..ledger_read_service import LedgerReadService
-from ..models import Account, CapitalEvent, Expense, Income, LoanDisbursement, LoanRepayment, Transfer
+from ..models import CAPITAL_INFLOW_SUBTYPES, Account, CapitalEvent, capital_account_sign, Expense, Income, LoanDisbursement, LoanRepayment, Transfer
 from ..refunds import net_sum
 from ..savings import LINKED_REFUND, savings_from_querysets, user_counts_loan_payments
 from ..transfer_kinds import investing, kind_annotation
@@ -128,7 +128,9 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
             loan_pk=Cast(F('linked_loan__uuid'), output_field=CharField()),
             source_account_id=Cast(F('account_id'), output_field=BigIntegerField()),
             target_account_id=Cast(Value(None), output_field=BigIntegerField()),
-            transfer_kind=Cast(Value(''), output_field=CharField()),
+            # (the one column left empty for a big purchase carries whether it brought money in: a gift received)
+            transfer_kind=Case(When(subtype__in=CAPITAL_INFLOW_SUBTYPES, then=Value('INFLOW')), default=Value(''),
+                               output_field=CharField()),
         )
 
         # Handle filtering
@@ -347,7 +349,7 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
                 invest_cnt=Count('uuid', filter=investing()), invest_total=Sum('converted_amount', filter=investing()),
                 account_cnt=Count('uuid', filter=~investing()), account_total=Sum('converted_amount', filter=~investing()))
             loan_stats = loan_repayments.aggregate(cnt=Count('uuid'), total=Sum('base_amount'))
-            cap_stats = capital_events.aggregate(cnt=Count('uuid'), total=Sum('base_amount'))
+            cap_stats = capital_events.aggregate(cnt=Count('uuid'), total=Sum('base_amount', filter=~Q(subtype__in=CAPITAL_INFLOW_SUBTYPES)))
 
             figures['expense_count'] = exp_stats['cnt'] or 0
             figures['income_count'] = inc_stats['cnt'] or 0
@@ -416,7 +418,7 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
             acc_transfers_out = Transfer.objects.filter(user=user, from_account_id__in=target_cc_ids).values('uuid', 'date', 'created_at', 'amount', 'from_account_id')
             acc_transfers_in = Transfer.objects.filter(user=user, to_account_id__in=target_cc_ids).select_related('from_account')
             acc_loan_repayments = LoanRepayment.objects.filter(loan__user=user, from_account_id__in=target_cc_ids).select_related('loan')
-            acc_capital_events = CapitalEvent.objects.filter(user=user, account_id__in=target_cc_ids, include_in_net_worth=True).values('uuid', 'date', 'created_at', 'amount', 'currency', 'account_id')
+            acc_capital_events = CapitalEvent.objects.filter(user=user, account_id__in=target_cc_ids, include_in_net_worth=True).values('uuid', 'date', 'created_at', 'amount', 'currency', 'account_id', 'subtype')
             
             # Group transactions by CC account in memory
             tx_by_cc = {cc_id: [] for cc_id in target_cc_ids}
@@ -503,7 +505,7 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
                     'type': 'CAPITAL_EVENT',
                     'date': ce['date'],
                     'created_at': ce['created_at'],
-                    'net_change': -amt
+                    'net_change': capital_account_sign(ce['subtype']) * amt
                 })
                 
             # Calculate running balances chronologically backward for each account

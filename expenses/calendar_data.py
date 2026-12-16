@@ -22,6 +22,7 @@ from decimal import Decimal
 from django.db.models import Count, Q, Sum
 
 from .transfer_kinds import investing, is_investment_move
+from .capital_kinds import CAPITAL_INFLOW_SUBTYPES
 from .models import CapitalEvent, Expense, Income, LoanRepayment, RecurringTransaction, Transfer
 from .refunds import net_sum
 from .savings import LINKED_REFUND, LINKED_TO_EVENT
@@ -170,7 +171,8 @@ def build_month(user, year: int, month: int, today: date, search: str = '') -> l
     # (an expense counts for what it really cost: net of anything refunded against it)
     expense_map = _by_day(expenses.values('date').annotate(total=net_sum(), count=Count('id')))
     loan_map = _by_day(loans.values('date').annotate(**agg))
-    capital_map = _by_day(capital.values('date').annotate(**agg))
+    # (a gift received is money in, not something spent, so it is not part of the day's spending)
+    capital_map = _by_day(capital.exclude(subtype__in=CAPITAL_INFLOW_SUBTYPES).values('date').annotate(**agg))
     # (a refund that pays back a capital event comes off the day it arrived, like the analytics do)
     income_rows = list(incomes.values('date').annotate(
         linked=Sum('base_amount', filter=LINKED_REFUND), event_linked=Sum('base_amount', filter=LINKED_TO_EVENT), **agg))
@@ -265,7 +267,7 @@ def day_detail(user, day: date, today: date, search: str = '') -> dict:
     for c in capital:
         items.append({'kind': 'capital', 'title': c.note or c.get_subtype_display(),
                       'detail': c.get_subtype_display(), 'account': c.account.name if c.account else '',
-                      'amount': _dec(c.base_amount), 'flow': 'out', 'created': c.created_at,
+                      'amount': _dec(c.base_amount), 'flow': 'in' if c.account_sign > 0 else 'out', 'created': c.created_at,
                       'url_name': 'capital-event-edit', 'key': c.uuid})
     for t in transfers:
         into_investment = is_investment_move(t.from_account.account_type, t.to_account.account_type)
@@ -294,7 +296,8 @@ def day_detail(user, day: date, today: date, search: str = '') -> dict:
         'items': items,
         'pending': scheduled.get(day, []),
         'coming_up': coming,
-        'income': sum((i['amount'] for i in items if i['flow'] == 'in'), Decimal('0')),
+        # (a gift received is shown as money in, but it is not income: the month grid leaves it out too)
+        'income': sum((i['amount'] for i in items if i['flow'] == 'in' and i['kind'] != 'capital'), Decimal('0')),
         'outflow': sum((i['amount'] for i in items if i['flow'] == 'out'), Decimal('0')),
         'invested': sum((i['amount'] for i in items if i['flow'] == 'invest'), Decimal('0')),
     }

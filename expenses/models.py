@@ -47,6 +47,9 @@ CAPITAL_SUBTYPE_CHOICES = [
     ('other', _('Other')),
 ]
 
+from .capital_kinds import CAPITAL_INFLOW_SUBTYPES, capital_account_sign  # noqa: E402,F401  (re-exported)
+
+
 logger = logging.getLogger(__name__)
 
 
@@ -3388,6 +3391,11 @@ class CapitalEvent(models.Model):
         return f"{self.date} – {self.get_subtype_display()} – {self.currency}{self.amount}"
 
     @property
+    def account_sign(self) -> int:
+        """+1 if this event adds to its account (a gift received), -1 if it takes from it."""
+        return capital_account_sign(self.subtype)
+
+    @property
     def report_category(self):
         """The name this event goes under in category reports: its category, else its subtype name."""
         return self.category or str(self.get_subtype_display())
@@ -3405,9 +3413,10 @@ class CapitalEvent(models.Model):
                     if old_instance.currency != old_account.currency:
                         rate = get_exchange_rate(old_instance.currency, old_account.currency)
                         reversal_amount = (old_instance.amount * rate).quantize(Decimal('0.01'))
-                    reversal_amount = _undo_amount('CAPITAL_EVENT', old_instance.pk, old_account, inflow=False, fallback=reversal_amount)
+                    reversal_amount = _undo_amount('CAPITAL_EVENT', old_instance.pk, old_account,
+                                                   inflow=old_instance.account_sign > 0, fallback=reversal_amount)
                     kept_amount = reversal_amount
-                    old_account.balance += reversal_amount
+                    old_account.balance -= old_instance.account_sign * reversal_amount      # (takes back what it did)
                     old_account.save(update_fields=['balance', 'updated_at'])
 
             # Multi-currency normalisation
@@ -3429,7 +3438,7 @@ class CapitalEvent(models.Model):
                     apply_amount = (self.amount * rate).quantize(Decimal('0.01'))
                 if kept_amount is not None and _ledger_inputs_unchanged(old_instance, self):
                     apply_amount = kept_amount
-                locked_account.balance -= apply_amount
+                locked_account.balance += self.account_sign * apply_amount
                 locked_account.save(update_fields=['balance', 'updated_at'])
 
             def _post_shadow_entry():
@@ -3465,6 +3474,7 @@ class CapitalEvent(models.Model):
                         'currency': self.currency,
                         'subtype': self.subtype,
                         'account_id': self.account_id,
+                        'include_in_net_worth': self.include_in_net_worth,
                         'source_id': self.id,
                     },
                 },
@@ -3490,8 +3500,9 @@ class CapitalEvent(models.Model):
                 if self.currency != locked_account.currency:
                     rate = get_exchange_rate(self.currency, locked_account.currency)
                     apply_amount = (self.amount * rate).quantize(Decimal('0.01'))
-                apply_amount = _undo_amount('CAPITAL_EVENT', self.pk, locked_account, inflow=False, fallback=apply_amount)
-                locked_account.balance += apply_amount
+                apply_amount = _undo_amount('CAPITAL_EVENT', self.pk, locked_account, inflow=self.account_sign > 0,
+                                            fallback=apply_amount)
+                locked_account.balance -= self.account_sign * apply_amount      # (takes back what it did)
                 locked_account.save(update_fields=['balance', 'updated_at'])
 
             def _post_shadow_entry():
@@ -3516,6 +3527,7 @@ class CapitalEvent(models.Model):
                         'currency': self.currency,
                         'subtype': self.subtype,
                         'account_id': self.account_id,
+                        'include_in_net_worth': self.include_in_net_worth,
                         'source_id': self.id,
                     },
                 },

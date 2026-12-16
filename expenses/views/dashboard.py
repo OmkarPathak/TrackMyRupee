@@ -50,6 +50,7 @@ from ..budgets import (
     normalize_category,
 )
 from ..refunds import net_sum
+from ..capital_kinds import CAPITAL_INFLOW_SUBTYPES
 from ..savings import (
     LINKED_REFUND,
     LINKED_TO_COUNTED,
@@ -492,7 +493,8 @@ def home_view(request):
             merged_category_map[cat_name] = amount
 
     # Fetch capital events in the viewed period with exclude_from_budget=False
-    budget_events = CapitalEvent.objects.filter(user=request.user, exclude_from_budget=False)
+    budget_events = (CapitalEvent.objects.filter(user=request.user, exclude_from_budget=False)
+                     .exclude(subtype__in=CAPITAL_INFLOW_SUBTYPES))
     if selected_accounts:
         budget_events = budget_events.filter(account_id__in=selected_accounts)
     if effective_start_date or effective_end_date:
@@ -713,7 +715,8 @@ def home_view(request):
     top_amounts = [float(e.base_amount) for e in top_expenses_qs]
 
     # Include capital events that are NOT excluded from averages (i.e. exclude_from_averages=False)
-    included_events_qs = CapitalEvent.objects.filter(user=request.user, exclude_from_averages=False)
+    included_events_qs = (CapitalEvent.objects.filter(user=request.user, exclude_from_averages=False)
+                          .exclude(subtype__in=CAPITAL_INFLOW_SUBTYPES))      # (a gift received is not spending)
     # Loan prepayments and down payments kept out of averages: spending only when the person counts all loan payments as
     # spending (Settings → Profile), so they are looked up only then. Same filters as the counted events.
     count_loan_payments = user_counts_loan_payments(request.user)
@@ -1834,7 +1837,8 @@ def home_view(request):
         if selected_months:
             capital_events_qs = capital_events_qs.filter(date__month__in=selected_months)
 
-    capital_events_list = list(capital_events_qs)
+    # (a gift received brings money in: it is not a big purchase to call out or to mark on the spending chart)
+    capital_events_list = list(capital_events_qs.exclude(subtype__in=CAPITAL_INFLOW_SUBTYPES))
 
     # Build chart annotation data: one marker per event, sorted by date
     capital_event_annotations = [

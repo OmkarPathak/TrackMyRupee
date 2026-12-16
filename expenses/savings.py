@@ -29,6 +29,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from django.db.models import Count, DecimalField, F, IntegerField, Q, Sum, Value
 from django.db.models.functions import TruncMonth
 
+from .capital_kinds import CAPITAL_INFLOW_SUBTYPES
 from .refunds import net_sum
 
 CASHBACK_REFUND_TYPES = ('Cashback & Rewards', 'Refund / Reimbursement')
@@ -155,7 +156,8 @@ def loan_interest_total(repayment_qs) -> Decimal:
 
 def counted_capital_total(capital_qs) -> Decimal:
     """Capital events that count towards spending (those not excluded from averages)."""
-    return _dec(capital_qs.filter(exclude_from_averages=False).aggregate(total=Sum('base_amount'))['total'])
+    return _dec(capital_qs.filter(exclude_from_averages=False).exclude(subtype__in=CAPITAL_INFLOW_SUBTYPES)
+                .aggregate(total=Sum('base_amount'))['total'])
 
 
 def loan_capital_extra_total(capital_qs) -> Decimal:
@@ -207,7 +209,7 @@ def period_totals(income_qs, expense_qs, repayment_qs, capital_qs) -> dict:
                         Sum('base_amount', filter=LINKED_TO_COUNTED))),
         _one_row(expense_qs, 1, net_sum()),
         _one_row(repayment_qs, 2, Sum(F('interest_portion') * F('exchange_rate')), Sum('base_amount'), Count('id')),
-        _one_row(capital_qs.filter(exclude_from_averages=False), 3, Sum('base_amount')),
+        _one_row(capital_qs.filter(exclude_from_averages=False).exclude(subtype__in=CAPITAL_INFLOW_SUBTYPES), 3, Sum('base_amount')),
         _one_row(capital_qs.filter(exclude_from_averages=True, subtype__in=LOAN_CAPITAL_SUBTYPES), 4, Sum('base_amount')),
     ])
     out = {'income': ZERO, 'cashback_refund': ZERO, 'expenses': ZERO, 'interest': ZERO, 'emi': ZERO,
@@ -302,7 +304,8 @@ def monthly_parts(user, start: date, end: date | None = None) -> dict:
                          Sum('base_amount', filter=LINKED_TO_COUNTED))),
         by_month(Expense.objects.filter(user=user, **window), 1, net_sum()),
         by_month(LoanRepayment.objects.filter(loan__user=user, **window), 2, Sum(F('interest_portion') * F('exchange_rate'))),
-        by_month(CapitalEvent.objects.filter(user=user, exclude_from_averages=False, **window), 3, Sum('base_amount')),
+        by_month(CapitalEvent.objects.filter(user=user, exclude_from_averages=False, **window)
+                 .exclude(subtype__in=CAPITAL_INFLOW_SUBTYPES), 3, Sum('base_amount')),
         by_month(LoanRepayment.objects.filter(loan__user=user, **window), 4, Sum(F('principal_portion') * F('exchange_rate'))),
         by_month(CapitalEvent.objects.filter(user=user, exclude_from_averages=True, subtype__in=LOAN_CAPITAL_SUBTYPES, **window), 5, Sum('base_amount')),
     ]):
