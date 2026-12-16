@@ -12,6 +12,7 @@ from django.utils.html import escape, mark_safe, strip_tags
 from django.utils.translation import gettext as _
 
 from expenses.account_types import resolve_category_selector
+from expenses.capital_kinds import CAPITAL_INFLOW_SUBTYPES
 from expenses.ledger_read_service import LedgerReadService
 from expenses.models import Account, CapitalEvent, EmailLog, Expense, Income, LoanRepayment
 from expenses.refunds import net_sum
@@ -134,7 +135,7 @@ class Command(BaseCommand):
         ).aggregate(Sum('base_amount'))['base_amount__sum'] or Decimal('0')
         total_cap_events = CapitalEvent.objects.filter(
             user=user, date__range=[start_date, end_date], is_deleted=False
-        ).aggregate(Sum('base_amount'))['base_amount__sum'] or Decimal('0')
+        ).exclude(subtype__in=CAPITAL_INFLOW_SUBTYPES).aggregate(Sum('base_amount'))['base_amount__sum'] or Decimal('0')
         total_expense = total_regular_expense + total_loan_repayments + total_cap_events
 
         if total_income == 0 and total_expense == 0:
@@ -183,7 +184,7 @@ class Command(BaseCommand):
         # 4. Capital Events
         capital_events_qs = CapitalEvent.objects.filter(
             user=user, date__range=[start_date, end_date], is_deleted=False
-        ).order_by('-amount')
+        ).exclude(subtype__in=CAPITAL_INFLOW_SUBTYPES).order_by('-amount')
         capital_events = [
             {
                 'label': f"{e.get_subtype_display()}: {e.note}" if e.note else e.get_subtype_display(),

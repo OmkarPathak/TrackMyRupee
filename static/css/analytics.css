@@ -154,3 +154,70 @@
 .anx-tip-line i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
 .anx-tip-go { display: block; margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--color-secondary, #0F7657); color: #fff; font-weight: 800; text-align: center; text-decoration: none; }
 .anx-tip-hint { margin-top: 6px; color: var(--color-muted-text); font-size: .75rem; }
+
+/* ---- the year heatmap: the app's greens, mixed over the card so the steps look even on light and dark ---- */
+.anx {
+    --hm-empty: #F2F0EB; --hm-1: #C3DDD5; --hm-2: #87BAAB; --hm-3: #4B9881; --hm-4: #0F7657;
+}
+[data-bs-theme="dark"] .anx { --hm-empty: #272723; --hm-1: #2E493E; --hm-2: #3E7460; --hm-3: #4D9F82; --hm-4: #5DCAA5; }
+.anx-heat-wait { min-height: 220px; opacity: .55; background: linear-gradient(90deg, transparent, rgba(var(--bs-body-color-rgb), .05), transparent) var(--bs-card-bg); background-size: 200% 100%; animation: hmWait 1.4s linear infinite; }
+@keyframes hmWait { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .anx-heat-wait { animation: none; } }
+
+.anx-heat { --hm-gap: 3px; --hm-s: 12px; }
+.hm-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px; }
+.hm-legend { display: inline-flex; align-items: center; gap: 4px; }
+.hm-legend .hm-c { display: inline-block; width: 12px; height: 12px; }
+.hm-legend .hm-c:first-of-type { margin-left: 4px; }
+.hm-legend .hm-c:last-of-type { margin-right: 4px; }
+.anx-heat .card-body, .hm-scroll, .hm-grid { background: inherit; }
+.hm-wrap { display: flex; gap: var(--hm-gap); }
+.hm-days { flex: none; width: 32px; display: grid; grid-template-rows: repeat(7, var(--hm-s)); gap: var(--hm-gap); padding-top: calc(14px + var(--hm-gap)); }
+.hm-days .hm-lab { display: flex; align-items: center; }
+.hm-scroll { flex: 1 1 auto; min-width: 0; position: relative; overflow-x: auto; overflow-y: hidden; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+/* a column per week (plus the weekday names), a row of month names over seven rows of days; small squares on every screen, like GitHub's */
+.hm-grid {
+    display: grid; grid-auto-flow: column; gap: var(--hm-gap); width: max-content;
+    grid-template-columns: repeat(var(--hm-weeks), var(--hm-s)); grid-template-rows: 14px repeat(7, var(--hm-s)); }
+.hm-c { display: block; width: var(--hm-s, 12px); height: var(--hm-s, 12px); border-radius: 3px; background: var(--hm-empty); }
+.hm-c.hm-x { background: transparent; }
+.hm-c.hm-f { background: transparent; box-shadow: inset 0 0 0 1px rgba(var(--bs-body-color-rgb), .08); }
+.hm-grid .hm-c[data-d] { cursor: pointer; }
+.hm-c[data-l="1"] { background: var(--hm-1); } .hm-c[data-l="2"] { background: var(--hm-2); }
+.hm-c[data-l="3"] { background: var(--hm-3); } .hm-c[data-l="4"] { background: var(--hm-4); }
+.anx-heat[data-measure="count"] .hm-grid .hm-c[data-d] { background: var(--hm-empty); }
+.anx-heat[data-measure="count"] .hm-grid .hm-c[data-e="1"] { background: var(--hm-1); } .anx-heat[data-measure="count"] .hm-grid .hm-c[data-e="2"] { background: var(--hm-2); }
+.anx-heat[data-measure="count"] .hm-grid .hm-c[data-e="3"] { background: var(--hm-3); } .anx-heat[data-measure="count"] .hm-grid .hm-c[data-e="4"] { background: var(--hm-4); }
+.hm-legend .hm-c[data-l="0"] { background: var(--hm-empty); }
+.anx-heat[data-measure="count"] .hm-legend .hm-c[data-e="1"] { background: var(--hm-1); }
+.hm-c.hm-on { outline: 2px solid var(--bs-body-color); outline-offset: 1px; }
+.hm-lab { font-size: .7rem; color: var(--color-muted-text); line-height: 1; white-space: nowrap; }
+.hm-mo { overflow: visible; align-self: end; padding-bottom: 2px; }
+.hm-read { min-height: 1.6em; margin-top: 10px; color: var(--bs-body-color); }
+.hm-read a { margin-left: .5rem; font-weight: 600; white-space: nowrap; }
+/* Spending / Entries: a soft track with the chosen segment lifted inside it */
+.hm-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 12px; background: rgba(var(--bs-body-color-rgb), .07); }
+.hm-seg-btn { display: inline-flex; align-items: center; gap: .4rem; padding: .35rem .95rem; border: 0; border-radius: 9px; background: transparent; color: var(--color-muted-text); font: inherit; font-size: .85rem; font-weight: 600; line-height: 1.3; cursor: pointer; transition: background .15s ease, color .15s ease; }
+.hm-seg-btn:hover { color: var(--bs-body-color); }
+.hm-seg-btn.active { background: #fff; color: var(--bs-body-color); box-shadow: 0 1px 3px rgba(0,0,0,.14); }
+[data-bs-theme="dark"] .hm-seg-btn.active { background: rgba(255,255,255,.14); box-shadow: none; }
+.hm-seg-btn:focus-visible { outline: 2px solid var(--color-secondary, #0F7657); outline-offset: 1px; }
+.hm-stats { margin-top: 14px; background: rgba(var(--bs-body-color-rgb), .045); border-radius: 16px; padding: .25rem 1.1rem; }
+.hm-stat { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: .7rem 0; }
+.hm-stat + .hm-stat { border-top: 1px solid rgba(var(--bs-body-color-rgb), .09); }
+.hm-stat-label { display: block; font-size: .85rem; font-weight: 500; color: var(--bs-body-color); }
+.hm-stat small { display: block; font-size: .75rem; color: var(--color-muted-text); }
+.hm-stat b { font-size: 1.25rem; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hm-tip { position: fixed; z-index: 2100; pointer-events: none; padding: 5px 9px; border-radius: 8px; background: #1E1E1B; color: #fff; font-size: .78rem; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+[data-bs-theme="dark"] .hm-tip { background: #F4F2EE; color: #151513; }
+
+/* wide screens: the squares on the left, the three figures beside them in a panel as tall as the grid; the squares grow
+   a little (to 15px) when there is room, so the two halves stay in step */
+.hm-left { min-width: 0; }
+@media (min-width: 992px) {
+    .hm-main { container-type: inline-size; display: flex; align-items: stretch; gap: 24px; }
+    .hm-left { flex: 0 1 auto; --hm-s: clamp(12px, calc((100cqw - 360px - 24px - 32px - 52 * var(--hm-gap)) / 53), 15px); }
+    .hm-stats { flex: 1 1 280px; max-width: 460px; margin-top: 0; display: flex; flex-direction: column; justify-content: space-between; padding: .35rem 1.25rem; }
+    .hm-stat { flex: 1; padding: .4rem 0; }
+    .hm-stat-label { white-space: nowrap; }
+}

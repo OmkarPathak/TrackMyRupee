@@ -35,13 +35,15 @@ from datetime import date as date_type
 from decimal import Decimal
 
 from django.conf import settings
-from django.db.models import Count, F, Q, Sum
+from django.db.models import Case, Count, DecimalField, F, Q, Sum, When
 from django.utils import timezone
 
 from .account_types import KIND, STRATEGY, classify, strategy_for, resolve_category_selector
 from .fx import FXService
 from .ledger_rollout import is_user_in_read_cohort
 from .models import (
+    CAPITAL_INFLOW_SUBTYPES,
+    capital_account_sign,
     AssetValuation,
     CapitalEvent,
     Expense,
@@ -452,15 +454,20 @@ class LedgerReadService:
             # One query: the total of the entries in the account's own currency, and how many are in another one
             # (most people have none, so the second query below is usually not needed at all).
             foreign_seen = 0
+            # (a gift received is the one big purchase that adds to the account, so its amount counts the other way)
+            amount = (Case(When(subtype__in=CAPITAL_INFLOW_SUBTYPES, then=-F('amount')), default=F('amount'),
+                           output_field=DecimalField(max_digits=15, decimal_places=2))
+                      if model is CapitalEvent else F('amount'))
             for row in (later.values(account_field)
-                        .annotate(total=Sum('amount', filter=Q(**same_currency)),
+                        .annotate(total=Sum(amount, filter=Q(**same_currency)),
                                   foreign=Count('pk', filter=~Q(**same_currency))).order_by()):
                 net_after[row[account_field]] += sign * (row['total'] or Decimal("0.00"))
                 foreign_seen += row['foreign']
             if not foreign_seen:
                 continue
 
-            foreign = list(later.exclude(**same_currency).values('id', account_field, 'amount', own_currency))
+            extra_fields = ('subtype',) if model is CapitalEvent else ()
+            foreign = list(later.exclude(**same_currency).values('id', account_field, 'amount', own_currency, *extra_fields))
             if not foreign:
                 continue
             recorded = cls._recorded_effects(source_type, [r['id'] for r in foreign], ids, by_id)
@@ -468,7 +475,8 @@ class LedgerReadService:
                 account = by_id[r[account_field]]
                 effect = recorded.get((r['id'], account.id))
                 if effect is None:   # nothing recorded for it: convert at today's rate
-                    effect = sign * convert(r['amount'], r[own_currency], account)
+                    own_sign = capital_account_sign(r['subtype']) if model is CapitalEvent else sign
+                    effect = own_sign * convert(r['amount'], r[own_currency], account)
                 net_after[account.id] += effect
 
         # Money leaving an account by transfer is always in that account's own currency

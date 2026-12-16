@@ -139,3 +139,41 @@ body:has(.demo-banner) .wr { padding-top: 64px; --wr-extra: 52px; }
 /* the share panel is always white: keep the standard buttons in their light look even when the app is dark */
 .wr-panel .btn-action-cancel { background-color: rgba(0, 0, 0, .06) !important; color: #1e293b !important; }
 .wr-panel .btn-action-cancel:hover, .wr-panel .btn-action-cancel:focus { background-color: rgba(0, 0, 0, .12) !important; color: #0f172a !important; }
+
+/* one-time hint on phones, where the arrows are hidden */
+.wr-hint { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); z-index: 3; padding: 6px 14px; border-radius: 99px; background: rgba(0,0,0,.55); color: #fff; font-size: .8rem; font-weight: 600; pointer-events: none; display: none; }
+@media (hover: none), (max-width: 699px) { .wr-hint { display: block; } }
+
+/* bars (month by month, the week) and dots (months saved) */
+.wr-bars { display: flex; align-items: flex-end; gap: 1.6cqw; height: 46cqw; margin-top: 6cqw; }
+.wr-col { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 1.6cqw; }
+.wr-col i { display: block; width: 100%; border-radius: 1.4cqw; background: rgba(255,255,255,.34); }
+.wr-col.peak i { background: #fff; }
+.wr-col em { font-style: normal; font-size: 3cqw; opacity: .85; white-space: nowrap; }
+.wr-dots { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4cqw 2cqw; margin-top: 6cqw; }
+.wr-dot { display: grid; justify-items: center; gap: 1.2cqw; }
+.wr-dot i { width: 10cqw; height: 10cqw; border-radius: 50%; background: rgba(255,255,255,.14); }
+.wr-dot.saved i { background: #fff; }
+.wr-dot.over i { background: transparent; box-shadow: inset 0 0 0 .8cqw rgba(255,255,255,.5); }
+.wr-dot em { font-style: normal; font-size: 3.2cqw; opacity: .85; }
+.wr-progress { gap: 3px; }
+
+/* Day by day: a tall strip of small squares (a week to a row) beside three figures; charcoal with mint squares. The squares
+   are sized in cqw so the whole year always fits the card, on a phone and in the shared size alike. */
+.wr-card.c7 { background: #1E1E1B; --sq-0: #2A2A26; --sq-1: #2E493E; --sq-2: #3E7460; --sq-3: #4D9F82; --sq-4: #5DCAA5; }
+.wr-card.c8 { background: linear-gradient(160deg, #8A5515 0%, #5E3809 100%); }
+.wr-days { display: flex; gap: 6cqw; margin-top: 3cqw; min-height: 0; }
+.wr-heat { --s: 2.15cqw; --g: .45cqw; display: grid; grid-template-columns: 5.4cqw repeat(7, var(--s)); grid-auto-rows: var(--s); gap: var(--g); align-items: center; flex: none; }
+.wr-heat b { font-size: 2.2cqw; font-weight: 600; opacity: .6; text-align: center; line-height: 1; }
+.wr-heat em { font-style: normal; font-size: 2.3cqw; opacity: .7; line-height: 1; white-space: nowrap; overflow: visible; }
+.wr-sq { display: block; width: var(--s); height: var(--s); border-radius: .5cqw; background: var(--sq-0); cursor: pointer; }
+.wr-sq[data-l="1"] { background: var(--sq-1); } .wr-sq[data-l="2"] { background: var(--sq-2); }
+.wr-sq[data-l="3"] { background: var(--sq-3); } .wr-sq[data-l="4"] { background: var(--sq-4); }
+.wr-sq.wr-sq-pad { background: transparent; cursor: default; }
+.wr-sq.wr-sq-future { background: transparent; box-shadow: inset 0 0 0 .25cqw rgba(255,255,255,.1); cursor: default; }
+.wr-sq.on { outline: .5cqw solid #fff; outline-offset: .2cqw; }
+.wr-dfig { display: grid; align-content: start; gap: 5cqw; padding-top: 2cqw; min-width: 0; flex: 1; }
+.wr-dfig div { border-left: .8cqw solid var(--sq-4); padding-left: 3.3cqw; }
+.wr-dfig div b { font-family: 'Instrument Serif', serif; font-size: 9.5cqw; font-weight: 400; line-height: 1; display: block; }
+.wr-dfig div span { font-size: 4cqw; opacity: .85; line-height: 1.3; display: block; margin-top: 1cqw; }
+.wr-dread { font-size: 4cqw; font-weight: 700; color: var(--sq-4); min-height: 1.4em; margin: 0; }

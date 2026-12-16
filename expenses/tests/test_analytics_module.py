@@ -166,7 +166,7 @@ class TestYearInReviewPage(AnalyticsBase):
         self.assertEqual(context['year'], today().year)
         self.assertEqual(context['review_data']['total_spent'], 5)
 
-    def test_an_absurd_year_falls_back_to_this_year(self):
+    def test_an_absurd_year_goes_to_the_nearest_year_that_makes_sense(self):
         self.expense(5)
-        context = self.client.get(reverse('year_in_review', args=[1500])).context
-        self.assertEqual(context['year'], today().year)
+        response = self.client.get(reverse('year_in_review', args=[1500]), follow=True)
+        self.assertEqual(response.context['year'], today().year)

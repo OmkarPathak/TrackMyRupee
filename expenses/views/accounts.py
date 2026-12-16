@@ -56,6 +56,7 @@ from ..models import (
     RecurringTransaction,
     Transfer,
     _run_ledger_shadow,
+    capital_account_sign,
 )
 from ..filters.definitions import (
     ACCOUNT_DETAIL_FILTERS,
@@ -1571,15 +1572,16 @@ class AccountDetailView(LoginRequiredMixin, View):
             else:
                 received_total += ld.amount
 
-        # Capital events are in the event's currency
+        # Capital events are in the event's currency; this is what went out net of what came in (a gift received)
         cap_total = Decimal('0.00')
         for ce in capital_events:
             if ce.include_in_net_worth:
                 if ce.currency != account.currency:
                     rate = _get_account_fx(ce.currency, account.currency)
-                    cap_total += (ce.amount * rate).quantize(Decimal('0.01'))
+                    amount = (ce.amount * rate).quantize(Decimal('0.01'))
                 else:
-                    cap_total += ce.amount
+                    amount = ce.amount
+                cap_total -= ce.account_sign * amount      # (a gift received comes off what went out)
 
         filtered_net_total = inc_total + in_total + received_total - exp_total - out_total - sav_total - loan_total - cap_total
 
@@ -1777,7 +1779,8 @@ class AccountDetailView(LoginRequiredMixin, View):
                 label = _('Investment')
         item.row_kind = kind
         item.row_label = label
-        item.row_is_inflow = is_inflow
+        # (a gift received is the one big purchase that brings money in)
+        item.row_is_inflow = item.account_sign > 0 if item.transaction_type == 'CAPITAL_EVENT' else is_inflow
         # A capital event that is left out of net worth never moved this account's balance.
         item.row_is_neutral = item.transaction_type == 'CAPITAL_EVENT' and not item.include_in_net_worth
 
@@ -1796,7 +1799,7 @@ class AccountDetailView(LoginRequiredMixin, View):
         elif tag in ('LOAN_REPAYMENT', 'LOAN_DISBURSEMENT'):
             badge, variant = item.loan.name, 'warning'
         elif tag == 'CAPITAL_EVENT':
-            badge, variant = item.get_subtype_display(), 'danger'
+            badge, variant = item.get_subtype_display(), 'success' if item.account_sign > 0 else 'danger'
         item.row_badge = badge
         item.row_badge_variant = variant
 
@@ -1969,12 +1972,12 @@ class AccountDetailView(LoginRequiredMixin, View):
                 amt = (amt * rate).quantize(Decimal('0.01'))
             all_tx.append({'date': ld.date, 'net_amount': amt})
 
-        for ce in capital_events.values('date', 'amount', 'currency'):
+        for ce in capital_events.values('date', 'amount', 'currency', 'subtype'):
             amt = ce['amount']
             if ce['currency'] != account.currency:
                 rate = get_exchange_rate(ce['currency'], account.currency)
                 amt = (amt * rate).quantize(Decimal('0.01'))
-            all_tx.append({'date': ce['date'], 'net_amount': -amt})
+            all_tx.append({'date': ce['date'], 'net_amount': capital_account_sign(ce['subtype']) * amt})
             
         # Return as a simple list of dicts
         # Sort it if needed, but the grouping logic handles it

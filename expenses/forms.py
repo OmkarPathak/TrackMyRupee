@@ -23,6 +23,7 @@ from .account_valuation import get_baseline, get_current
 from .chip_select import ChipSelect, DateChipInput
 from .form_defaults import default_account, default_payer_account, last_used_account, most_used_account, only_choice
 from .investing import is_investment_type
+from .capital_kinds import CAPITAL_INFLOW_SUBTYPES
 from .models import (
     Account,
     CapitalEvent,
@@ -359,7 +360,9 @@ class IncomeForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.ModelFor
         # page's search box, which fills in this hidden field; the queryset is what makes it the user's own, live events.
         refund_field = self.fields['refund_for_capital_event']
         refund_field.required = False
+        # (a gift you received was never spent, so there is nothing to pay back against it)
         refund_field.queryset = (CapitalEvent.objects.filter(user=self.user, is_deleted=False)
+                                 .exclude(subtype__in=CAPITAL_INFLOW_SUBTYPES)
                                  if self.user else CapitalEvent.objects.none())
         # ...or one of their own expenses (a repaid group dinner), found with the search box. Own, not deleted.
         expense_field = self.fields['refund_for_expense']
@@ -421,7 +424,8 @@ class IncomeForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.ModelFor
                 return expense_row(expense)
         event_id = current('refund_for_capital_event', 'refund_for_capital_event_id')
         if event_id:
-            event = CapitalEvent.objects.filter(pk=event_id, user=self.user, is_deleted=False).select_related('user__profile').first()
+            event = (CapitalEvent.objects.filter(pk=event_id, user=self.user, is_deleted=False)
+                     .exclude(subtype__in=CAPITAL_INFLOW_SUBTYPES).select_related('user__profile').first())
             if event is not None:
                 return event_row(event)
         return None

@@ -17,6 +17,7 @@ from decimal import Decimal
 
 from django.db.models import F, Sum
 
+from .capital_kinds import CAPITAL_INFLOW_SUBTYPES
 from .refunds import net_sum
 
 BUDGET_WARNING_PERCENT = 85
@@ -101,6 +102,7 @@ def monthly_spend_by_category(user, year: int, month: int) -> tuple[dict, Decima
                 .values('category').annotate(subtype=Value(''), total=net_sum())
                 .values_list('category', 'subtype', 'total'))
     events = (CapitalEvent.objects.filter(user=user, date__gte=first, date__lte=last, exclude_from_budget=False)
+              .exclude(subtype__in=CAPITAL_INFLOW_SUBTYPES)      # (a gift received is not spending)
               .order_by().values('category', 'subtype').annotate(total=Sum('base_amount'))
               .values_list('category', 'subtype', 'total'))
 
@@ -138,6 +140,7 @@ def monthly_spend_by_category_months(user, months) -> dict:
     expenses = (Expense.objects.filter(user=user, date__gte=first, date__lte=last).order_by()
                 .values('date', 'category').annotate(total=net_sum()))
     events = (CapitalEvent.objects.filter(user=user, date__gte=first, date__lte=last, exclude_from_budget=False)
+              .exclude(subtype__in=CAPITAL_INFLOW_SUBTYPES)      # (a gift received is not spending)
               .order_by().values('date', 'category', 'subtype').annotate(total=Sum('base_amount')))
     names = None
     out = {m: {} for m in months}
@@ -188,7 +191,8 @@ def _bulk_spend(start, end, user_ids=None, except_ids=None) -> dict:
         spend[key] = spend.get(key, ZERO) + (row['total'] or ZERO)
 
     names = _subtype_names()
-    for row in (narrow(CapitalEvent.objects.filter(date__gte=start, date__lte=end, exclude_from_budget=False))
+    for row in (narrow(CapitalEvent.objects.filter(date__gte=start, date__lte=end, exclude_from_budget=False)
+                       .exclude(subtype__in=CAPITAL_INFLOW_SUBTYPES))
                 .values('user_id', 'category', 'subtype').annotate(total=Sum('base_amount'))):
         key = (row['user_id'], normalize_category(capital_report_name(row['category'], row['subtype'], names)))
         spend[key] = spend.get(key, ZERO) + (row['total'] or ZERO)

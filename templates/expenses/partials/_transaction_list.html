@@ -232,7 +232,7 @@
                                         <div class="text-truncate tx-account" title="{{ tx.acc }}">{% include 'expenses/partials/_tx_account.html' %}</div>
                                     </td>
                                     <td class="text-end fw-bold tmr-amount amount-{{ tx.type|lower }} signed-amount">
-                                        {% if tx.type == 'EXPENSE' or tx.type == 'LOAN' or tx.type == 'CAPITAL_EVENT' %}&minus;{% elif tx.type == 'INCOME' or tx.type == 'LOAN_RECEIVED' %}+{% endif %}
+                                        {% if tx.type == 'CAPITAL_EVENT' and tx.transfer_kind == 'INFLOW' %}+{% elif tx.type == 'EXPENSE' or tx.type == 'LOAN' or tx.type == 'CAPITAL_EVENT' %}&minus;{% elif tx.type == 'INCOME' or tx.type == 'LOAN_RECEIVED' %}+{% endif %}
                                         {{ user.profile.currency }}{{ tx.unified_amount|compact_amount:user.profile.currency|translate_digits }}
                                     </td>
                                     <td class="text-end pe-4">
@@ -321,7 +321,7 @@
                                 </div>
                                 <div class="text-end d-flex align-items-center gap-2">
                                     <div class="fw-bold amount-{{ tx.type|lower }} signed-amount">
-                                        {% if tx.type == 'EXPENSE' or tx.type == 'LOAN' or tx.type == 'CAPITAL_EVENT' %}&minus;{% elif tx.type == 'INCOME' or tx.type == 'LOAN_RECEIVED' %}+{% endif %}
+                                        {% if tx.type == 'CAPITAL_EVENT' and tx.transfer_kind == 'INFLOW' %}+{% elif tx.type == 'EXPENSE' or tx.type == 'LOAN' or tx.type == 'CAPITAL_EVENT' %}&minus;{% elif tx.type == 'INCOME' or tx.type == 'LOAN_RECEIVED' %}+{% endif %}
                                         {{ user.profile.currency }}{{ tx.unified_amount|compact_amount:user.profile.currency|translate_digits }}
                                     </div>
                                     <div class="dropdown">

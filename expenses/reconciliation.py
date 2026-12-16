@@ -147,7 +147,7 @@ def dated_flows(account):
         flows.append(Flow(d.date, 'loan', d.loan.name, signed('LOAN_DISBURSEMENT', d, d.loan.currency, d.amount, 1)))
 
     for ce in CapitalEvent.objects.filter(user=user, account=account, include_in_net_worth=True, is_deleted=False):
-        flows.append(Flow(ce.date, 'capital', ce.note or '', signed('CAPITAL_EVENT', ce, ce.currency, ce.amount, -1)))
+        flows.append(Flow(ce.date, 'capital', ce.note or '', signed('CAPITAL_EVENT', ce, ce.currency, ce.amount, ce.account_sign)))
 
     return flows
 

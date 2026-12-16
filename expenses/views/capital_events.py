@@ -329,6 +329,10 @@ class CapitalEventConvertToExpenseView(LoginRequiredMixin, View):
 
     def post(self, request, pk):
         event = get_object_by_uuid_or_pk(CapitalEvent, pk, user=request.user)
+        if event.account_sign > 0:
+            # A gift received brought money in; as an expense it would take the same amount out.
+            messages.error(request, _("A gift you received brought money in, so it cannot be turned into an expense."))
+            return redirect('capital-event-list')
         if not (event.account_id and event.include_in_net_worth):
             # An expense must always be charged to an account; this event never moved one.
             messages.error(request, _("Choose an account and turn on 'Include in Cash Flow / Net Worth' for this purchase first, so the expense is charged to an account."))

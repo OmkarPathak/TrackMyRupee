@@ -26749,3 +26749,259 @@ msgstr "हम क्या बनाएँगे"
 #: expenses/flows
 msgid "You're setting up"
 msgstr "आप यह सेट कर रहे हैं"
+
+#: wrapped
+msgid "Tap to continue"
+msgstr "आगे बढ़ने के लिए टैप करें"
+
+#: wrapped
+msgid "Keep tracking and your story for this year fills in as it goes."
+msgstr "ट्रैक करते रहिए, आपकी इस साल की कहानी साथ-साथ बनती जाएगी।"
+
+#: wrapped
+msgid "There is not enough tracked in this year to tell a story."
+msgstr "इस साल इतना दर्ज नहीं है कि कोई कहानी बन सके।"
+
+#: wrapped
+msgid "Couldn't load this."
+msgstr "यह लोड नहीं हो सका।"
+
+#: wrapped
+msgid "Your year, day by day"
+msgstr "आपका साल, दिन-दर-दिन"
+
+#: wrapped
+msgid "Show the squares by"
+msgstr "खानों को इस आधार पर दिखाएँ"
+
+#: wrapped
+msgid "Entries"
+msgstr "एंट्री"
+
+#: wrapped
+msgid "Less"
+msgstr "कम"
+
+#: wrapped
+msgid "Point at a day to see what it was."
+msgstr "किसी दिन पर कर्सर ले जाएँ और देखें कि क्या हुआ।"
+
+#: wrapped
+msgid "Tap a day to see what it was."
+msgstr "किसी दिन पर टैप करें और देखें कि क्या हुआ।"
+
+#: wrapped
+msgid "%(n)s of %(total)s"
+msgstr "%(total)s में से %(n)s"
+
+#: wrapped
+msgid "days with spending"
+msgstr "दिन जिनमें खर्च हुआ"
+
+#: wrapped
+msgid "%(n)s days"
+msgstr "%(n)s दिन"
+
+#: wrapped
+msgid "longest stretch with none, from %(from)s"
+msgstr "बिना खर्च का सबसे लंबा सिलसिला, %(from)s से"
+
+#: wrapped
+msgid "priciest day, %(day)s"
+msgstr "सबसे महँगा दिन, %(day)s"
+
+#: wrapped
+msgid "%(day)s · %(amount)s · %(entries)s"
+msgstr "%(day)s · %(amount)s · %(entries)s"
+
+#: wrapped
+msgid "%(day)s · No spending"
+msgstr "%(day)s · कोई खर्च नहीं"
+
+#: wrapped
+msgid "Spending by day in %(year)s: %(days)s days with spending."
+msgstr "%(year)s में दिन के हिसाब से खर्च: %(days)s दिन खर्च हुआ।"
+
+#: analytics heatmap
+msgid "%(n)s entry"
+msgid_plural "%(n)s entries"
+msgstr[0] "%(n)s एंट्री"
+msgstr[1] "%(n)s एंट्री"
+
+#: wrapped
+msgid "Days with spending"
+msgstr "खर्च वाले दिन"
+
+#: wrapped
+msgid "this year so far"
+msgstr "इस साल अब तक"
+
+#: wrapped
+msgid "Longest stretch with none"
+msgstr "बिना खर्च का सबसे लंबा सिलसिला"
+
+#: wrapped
+msgid "from %(from)s"
+msgstr "%(from)s से"
+
+#: wrapped
+msgid "Priciest day"
+msgstr "सबसे महँगा दिन"
+
+#: wrapped
+msgid "Month by month"
+msgstr "महीना-दर-महीना"
+
+#: wrapped
+msgid "%(name)s was your big month"
+msgstr "%(name)s आपका सबसे बड़ा महीना रहा"
+
+#: wrapped
+msgid "%(pct)s%% of the whole year's spending landed in that one month."
+msgstr "पूरे साल के खर्च का %(pct)s%% उसी एक महीने में आया।"
+
+#: wrapped
+msgid "Your week has a shape"
+msgstr "आपके हफ़्ते का एक पैटर्न है"
+
+#: wrapped
+msgid "%(day)s is your day"
+msgstr "%(day)s आपका दिन है"
+
+#: wrapped
+msgid "A typical %(day)s costs you %(ratio)s times an average day."
+msgstr "एक आम %(day)s आपका औसत दिन से %(ratio)s गुना खर्च कराता है।"
+
+#: wrapped
+msgid "Spending by day of the week"
+msgstr "हफ़्ते के दिन के हिसाब से खर्च"
+
+#: wrapped
+msgid "Your regulars"
+msgstr "आपके नियमित ठिकाने"
+
+#: wrapped
+msgid "You keep coming back"
+msgstr "आप बार-बार लौटते हैं"
+
+#: wrapped
+msgid "%(n)s times"
+msgstr "%(n)s बार"
+
+#: wrapped
+msgid "The places that know you"
+msgstr "वे जगहें जो आपको पहचानती हैं"
+
+#: wrapped
+msgid "Small stuff adds up"
+msgstr "छोटी चीज़ें जुड़ती जाती हैं"
+
+#: wrapped
+msgid "%(pct)s%% of your purchases were small"
+msgstr "आपकी %(pct)s%% खरीदारियाँ छोटी थीं"
+
+#: wrapped
+msgid "Each one was under %(limit)s."
+msgstr "हर एक %(limit)s से कम थी।"
+
+#: wrapped
+msgid "Each one was a small purchase."
+msgstr "हर एक छोटी खरीदारी थी।"
+
+#: wrapped
+msgid "Together they made up %(pct)s%% of everything you spent."
+msgstr "साथ मिलकर ये आपके कुल खर्च का %(pct)s%% थीं।"
+
+#: wrapped
+msgid "Little by little"
+msgstr "थोड़ा-थोड़ा करके"
+
+#: wrapped
+msgid "Months you saved"
+msgstr "जिन महीनों में आपने बचाया"
+
+#: wrapped
+msgid "%(n)s of %(of)s months"
+msgstr "%(of)s में से %(n)s महीने"
+
+#: wrapped
+msgid "Your longest run: %(n)s months in a row."
+msgstr "आपका सबसे लंबा सिलसिला: लगातार %(n)s महीने।"
+
+#: wrapped
+msgid "Best month: %(name)s, when you kept %(pct)s%% of your income."
+msgstr "सबसे अच्छा महीना: %(name)s, जब आपने अपनी आय का %(pct)s%% बचाया।"
+
+#: wrapped
+msgid "The payday effect"
+msgstr "सैलरी के बाद का असर"
+
+#: wrapped
+msgid "%(pct)s%% after payday"
+msgstr "सैलरी के बाद %(pct)s%%"
+
+#: wrapped
+msgid "%(pct)s%% of your spending happened in the week after your biggest income of each month. Those days are only %(days)s%% of the year."
+msgstr "हर महीने की आपकी सबसे बड़ी आय के बाद वाले हफ़्ते में आपका %(pct)s%% खर्च हुआ। ये दिन साल का सिर्फ़ %(days)s%% हैं।"
+
+#: wrapped
+msgid "Day by day"
+msgstr "दिन-दर-दिन"
+
+#: wrapped
+msgid "A square for each day of %(year)s: %(n)s days with spending."
+msgstr "%(year)s के हर दिन के लिए एक खाना: %(n)s दिन खर्च हुआ।"
+
+#: wrapped
+msgid "your quietest stretch, from %(from)s"
+msgstr "आपका सबसे शांत सिलसिला, %(from)s से"
+
+#: wrapped
+msgid "your priciest day"
+msgstr "आपका सबसे महँगा दिन"
+
+#: wrapped
+msgid "Tap a day to see it"
+msgstr "किसी दिन पर टैप करें"
+
+#: wrapped
+msgid "Only for you: not shared as an image"
+msgstr "सिर्फ़ आपके लिए: इमेज के रूप में साझा नहीं होता"
+
+#: wrapped
+msgid "This card is only for you, so it is not shared as an image."
+msgstr "यह कार्ड सिर्फ़ आपके लिए है, इसलिए इसे इमेज के रूप में साझा नहीं किया जाता।"
+
+#: wrapped
+msgid "No spending"
+msgstr "खर्च नहीं"
+
+#: wrapped
+msgid "The big moments"
+msgstr "बड़े पल"
+
+#: wrapped
+msgid "Biggest"
+msgstr "सबसे बड़ा"
+
+#: wrapped
+msgid "Together %(cur)s%(total)s."
+msgstr "कुल मिलाकर %(cur)s%(total)s।"
+
+#: wrapped
+msgid "These are kept out of your monthly spending, so they never distort it."
+msgstr "इन्हें आपके मासिक खर्च से अलग रखा जाता है, ताकि वे तस्वीर न बिगाड़ें।"
+
+#: wrapped
+msgid "Big moments"
+msgstr "बड़े पल"
+
+#: wrapped
+msgid "%(num)s big moment this year"
+msgid_plural "%(num)s big moments this year"
+msgstr[0] "इस साल %(num)s बड़ा पल"
+msgstr[1] "इस साल %(num)s बड़े पल"
+
+#: wrapped
+msgid "Only for you, not shared"
+msgstr "सिर्फ़ आपके लिए, साझा नहीं होता"

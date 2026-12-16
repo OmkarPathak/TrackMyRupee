@@ -112,3 +112,8 @@
 {{ in_out|json_script:"anx-data-in-out" }}
 {{ cumulative|json_script:"anx-data-cum" }}
 {{ trend|json_script:"anx-data-trend" }}
+
+{% if wrapped_available %}
+<!-- The year heatmap: fetched after the page has drawn, so the numbers above never wait for it -->
+<div id="anx-heat" class="card border-0 shadow-sm rounded-4 mb-3 anx-heat-wait" hx-get="{{ heat_url }}" hx-trigger="load" hx-swap="outerHTML" aria-hidden="true"></div>
+{% endif %}

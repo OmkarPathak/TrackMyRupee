@@ -3,20 +3,23 @@
 
 {% block title %}{{ year }} {% trans "Wrapped" %} - TrackMyRupee{% endblock %}
 
+{# the cards are plain HTML: the charting library the rest of the app loads is not needed here #}
+{% block chartjs %}{% endblock %}
+
 {% block content %}
-<link rel="stylesheet" href="{% static 'css/wrapped.css' %}?v=14">
+<link rel="stylesheet" href="{% static 'css/wrapped.css' %}?v=20">
 
 {% if not review_data.has_data or not wrapped.has_story %}
-<div class="wr wr-empty" style="grid-template-rows: 1fr; align-content: center; text-align: center;">
+<div class="wr wr-empty" style="grid-template-rows: 1fr; align-items: center; text-align: center;">
     <div>
         <h1 class="h3 fw-bold">{% blocktrans %}We don't have enough data for {{ year }}.{% endblocktrans %}</h1>
-        <p class="text-white-50">{% trans "Start tracking this year to see your insights next year!" %}</p>
-        <a href="{% url 'home' %}" class="btn btn-action-primary mt-2">{% trans "Back to Dashboard" %}</a>
+        <p class="text-white-50">{% if is_current_year %}{% trans "Keep tracking and your story for this year fills in as it goes." %}{% else %}{% trans "There is not enough tracked in this year to tell a story." %}{% endif %}</p>
+        <a href="{% url 'home' %}" class="btn btn-action-primary mt-2">{% trans "Back to Home" %}</a>
     </div>
 </div>
 {% else %}
 {% with p=wrapped.personality f=wrapped.facts m=wrapped.milestones money=wrapped.money %}
-<div class="wr" id="wr" data-year="{{ year }}" data-name="{{ user_first_name }}">
+<div class="wr" id="wr" data-year="{{ year }}" data-name="{{ user_first_name }}" data-h2c="{% static 'vendor/html2canvas/html2canvas-1.4.1.min.js' %}">
 
     <div class="wr-top">
         <div class="wr-bar">
@@ -31,6 +34,7 @@
         <button type="button" class="wr-arrow" id="wrPrev" aria-label="{% trans 'Previous card' %}"><i class="bi bi-chevron-left"></i></button>
 
         <div class="wr-deck" id="wrDeck" aria-live="polite">
+            <div class="wr-hint" id="wrHint" aria-hidden="true">{% trans "Tap to continue" %}</div>
 
             <!-- 1 · Cover and money personality -->
             <section class="wr-card c1" data-card="cover" data-title="{% trans 'Your money personality' %}">
@@ -69,14 +73,88 @@
                     <div class="wr-fact"><i>🔥</i><div><b>{% blocktrans with n=f.no_spend_streak.days|translate_digits %}{{ n }}-day no-spend streak{% endblocktrans %}</b><span>{{ f.no_spend_streak.start|date:"j M" }} – {{ f.no_spend_streak.end|date:"j M" }}</span></div></div>
                     {% endif %}
                     {% if f.favourite_stop %}
-                    <div class="wr-fact"><i>☕</i><div><b>{% blocktrans with name=f.favourite_stop.name n=f.favourite_stop.count|translate_digits %}“{{ name }}” {{ n }} times{% endblocktrans %}</b><span>{% trans "your most repeated stop of the year" %}</span></div></div>
+                    <div class="wr-fact"><i>{{ f.favourite_stop.icon }}</i><div><b>{% blocktrans with name=f.favourite_stop.name n=f.favourite_stop.count|translate_digits %}“{{ name }}” {{ n }} times{% endblocktrans %}</b><span>{% trans "your most repeated stop of the year" %}</span></div></div>
                     {% endif %}
                     <div class="wr-fact"><i>🧾</i><div><b>{% blocktrans with n=f.purchases|translate_digits %}{{ n }} purchases logged{% endblocktrans %}</b><span>{% blocktrans with n=f.per_day|translate_digits %}about {{ n }} a day{% endblocktrans %}</span></div></div>
                 </div>
                 <div class="wr-foot"><span>{% trans "What was yours?" %}</span><span>trackmyrupee.com</span></div>
             </section>
 
-            <!-- 4 · Compared with last year (percentages only) -->
+
+            <!-- 4 · Month by month (percent only) -->
+            {% if wrapped.months %}
+            <section class="wr-card c4" data-card="months" data-title="{% trans 'Month by month' %}">
+                <div class="wr-brand"><i>₹</i> {{ year }} {% trans "Wrapped" %}</div>
+                <div class="wr-eyebrow">{% trans "Month by month" %}</div>
+                <div class="wr-big">{% blocktrans with name=wrapped.months.peak_name %}{{ name }} was your big month{% endblocktrans %}</div>
+                <div class="wr-bars" aria-hidden="true">{% for b in wrapped.months.bars %}<div class="wr-col{% if b.peak %} peak{% endif %}"><i style="height: {{ b.h }}%"></i><em>{{ b.label }}</em></div>{% endfor %}</div>
+                <div class="wr-mid" style="margin-top: 5cqw;">{% blocktrans with pct=wrapped.months.peak_pct|translate_digits %}{{ pct }}% of the whole year's spending landed in that one month.{% endblocktrans %}</div>
+                <div class="wr-foot"><span>{% trans "Share of everything I spent" %}</span><span>trackmyrupee.com</span></div>
+            </section>
+            {% endif %}
+
+            <!-- Day by day: a square for every day. For the person only (never made into a shared image) -->
+            {% if wrapped.days %}
+            <section class="wr-card c7" data-card="days" data-noshare="1" data-title="{% trans 'Day by day' %}">
+                <div class="wr-brand"><i>₹</i> {{ year }} {% trans "Wrapped" %}</div>
+                <div class="wr-eyebrow" style="margin-top: 4cqw;">{% trans "Day by day" %}</div>
+                <div class="wr-days">
+                    <div class="wr-heat" role="img" aria-label="{% blocktrans with n=wrapped.days.days_with|translate_digits %}A square for each day of {{ year }}: {{ n }} days with spending.{% endblocktrans %}">
+                        <span></span>{% for w in wrapped.days.weekdays %}<b>{{ w }}</b>{% endfor %}
+                        {% for row in wrapped.days.rows %}<em>{{ row.month }}</em>{% for c in row.cells %}{% if c.kind == 'day' %}<i class="wr-sq" data-l="{{ c.l }}" data-t="{{ c.tip }}"{% if c.amount %} data-a="{{ currency_symbol }}{{ c.amount|humanize_currency:currency_symbol|translate_digits }}"{% endif %}></i>{% else %}<i class="wr-sq wr-sq-{{ c.kind }}"></i>{% endif %}{% endfor %}{% endfor %}
+                    </div>
+                    <div class="wr-dfig">
+                        <div><b>{% blocktrans with n=wrapped.days.days_with|translate_digits total=wrapped.days.days_total|translate_digits %}{{ n }} of {{ total }}{% endblocktrans %}</b><span>{% trans "days with spending" %}</span></div>
+                        {% if wrapped.days.quiet %}<div><b>{% blocktrans with n=wrapped.days.quiet|translate_digits %}{{ n }} days{% endblocktrans %}</b><span>{% blocktrans with from=wrapped.days.quiet_from|translate_digits %}your quietest stretch, from {{ from }}{% endblocktrans %}</span></div>{% endif %}
+                        <div><b>{{ wrapped.days.priciest|translate_digits }}</b><span>{% trans "your priciest day" %}</span></div>
+                        <p class="wr-dread" id="wrDayRead">{% trans "Tap a day to see it" %}</p>
+                    </div>
+                </div>
+                <div class="wr-foot"><span>{% trans "Only for you, not shared" %}</span><span>trackmyrupee.com</span></div>
+            </section>
+            {% endif %}
+
+            <!-- 5 · The shape of a week (percent only) -->
+            {% if wrapped.week %}
+            <section class="wr-card c5" data-card="week" data-title="{% trans 'Your week has a shape' %}">
+                <div class="wr-brand"><i>₹</i> {{ year }} {% trans "Wrapped" %}</div>
+                <div class="wr-eyebrow">{% trans "Your week has a shape" %}</div>
+                <div class="wr-big">{% blocktrans with day=wrapped.week.day %}{{ day }} is your day{% endblocktrans %}</div>
+                <div class="wr-bars" aria-hidden="true">{% for b in wrapped.week.bars %}<div class="wr-col{% if b.peak %} peak{% endif %}"><i style="height: {{ b.h }}%"></i><em>{{ b.label }}</em></div>{% endfor %}</div>
+                <div class="wr-mid" style="margin-top: 5cqw;">{% blocktrans with day=wrapped.week.day ratio=wrapped.week.ratio|translate_digits %}A typical {{ day }} costs you {{ ratio }} times an average day.{% endblocktrans %}</div>
+                <div class="wr-foot"><span>{% trans "Spending by day of the week" %}</span><span>trackmyrupee.com</span></div>
+            </section>
+            {% endif %}
+
+            <!-- 6 · Regulars -->
+            {% if wrapped.regulars %}
+            <section class="wr-card c6" data-card="regulars" data-title="{% trans 'Your regulars' %}">
+                <div class="wr-brand"><i>₹</i> {{ year }} {% trans "Wrapped" %}</div>
+                <div class="wr-eyebrow">{% trans "Your regulars" %}</div>
+                <div class="wr-big">{% trans "You keep coming back" %}</div>
+                <div class="wr-ranks">
+                    {% for r in wrapped.regulars %}
+                    <div class="wr-rank"><b>{{ forloop.counter|translate_digits }}</b><span class="n">{{ r.name }}</span>
+                        <span class="v">{% blocktrans with n=r.count|translate_digits %}{{ n }} times{% endblocktrans %}</span>
+                        <div class="t"><i style="width: {{ r.width }}%"></i></div></div>
+                    {% endfor %}
+                </div>
+                <div class="wr-foot"><span>{% trans "The places that know you" %}</span><span>trackmyrupee.com</span></div>
+            </section>
+            {% endif %}
+
+            <!-- 7 · Small stuff adds up -->
+            {% if wrapped.small %}
+            <section class="wr-card c3" data-card="small" data-title="{% trans 'Small stuff adds up' %}">
+                <div class="wr-brand"><i>₹</i> {{ year }} {% trans "Wrapped" %}</div>
+                <div class="wr-eyebrow">{% trans "Small stuff adds up" %}</div>
+                <div class="wr-big">{% blocktrans with pct=wrapped.small.count_pct|translate_digits %}{{ pct }}% of your purchases were small{% endblocktrans %}</div>
+                <div class="wr-mid"><span class="wr-amt">{% blocktrans with limit=wrapped.small.limit|translate_digits %}Each one was under {{ limit }}.{% endblocktrans %}</span><span class="wr-pct">{% trans "Each one was a small purchase." %}</span> {% blocktrans with pct=wrapped.small.spend_pct|translate_digits %}Together they made up {{ pct }}% of everything you spent.{% endblocktrans %}</div>
+                <div class="wr-foot"><span>{% trans "Little by little" %}</span><span>trackmyrupee.com</span></div>
+            </section>
+            {% endif %}
+
+            <!-- Compared with last year (percentages only) -->
             {% if wrapped.glow %}
             <section class="wr-card c4" data-card="glow" data-title="{% trans 'Compared with last year' %}">
                 <div class="wr-brand"><i>₹</i> {{ year }} {% trans "Wrapped" %}</div>
@@ -94,6 +172,22 @@
             </section>
             {% endif %}
 
+            <!-- The big moments: capital events, kept out of the monthly figures -->
+            {% if wrapped.moments %}
+            <section class="wr-card c8" data-card="moments" data-title="{% trans 'The big moments' %}">
+                <div class="wr-brand"><i>₹</i> {{ year }} {% trans "Wrapped" %}</div>
+                <div class="wr-eyebrow">{% trans "The big moments" %}</div>
+                <div class="wr-big">{% blocktrans count n=wrapped.moments.count with num=wrapped.moments.count|translate_digits %}{{ num }} big moment this year{% plural %}{{ num }} big moments this year{% endblocktrans %}</div>
+                <div class="wr-glow">
+                    {% for m in wrapped.moments.items %}
+                    <div><span>{{ m.month }} · {{ m.type }}</span><em>{% if m.received %}<span class="wr-amt">+{{ currency_symbol }}{{ m.amount|humanize_currency:currency_symbol|translate_digits }}</span>{% elif m.biggest %}<span class="wr-amt">{{ currency_symbol }}{{ m.amount|humanize_currency:currency_symbol|translate_digits }}</span><span class="wr-pct">{% trans "Biggest" %}</span>{% else %}<span class="wr-amt">{{ currency_symbol }}{{ m.amount|humanize_currency:currency_symbol|translate_digits }}</span>{% endif %}</em></div>
+                    {% endfor %}
+                </div>
+                <div class="wr-mid" style="margin-top: 5cqw;">{% if wrapped.moments.spent_count %}<span class="wr-amt">{% blocktrans with total=wrapped.moments.total|humanize_currency:currency_symbol|translate_digits cur=currency_symbol %}Together {{ cur }}{{ total }}.{% endblocktrans %} </span>{% endif %}{% trans "These are kept out of your monthly spending, so they never distort it." %}</div>
+                <div class="wr-foot"><span>{% trans "Big moments" %}</span><span>trackmyrupee.com</span></div>
+            </section>
+            {% endif %}
+
             <!-- 5 · Milestones and streaks -->
             <section class="wr-card c5" data-card="milestones" data-title="{% trans 'Milestones and streaks' %}">
                 <div class="wr-brand"><i>₹</i> {{ year }} {% trans "Wrapped" %}</div>
@@ -107,7 +201,33 @@
                 <div class="wr-foot"><span>{% trans "Small habits, big year" %}</span><span>trackmyrupee.com</span></div>
             </section>
 
-            <!-- 6 · Money story: savings rate (income based) -->
+
+            <!-- Money story: months saved (income based) -->
+            {% if wrapped.saved %}
+            <section class="wr-card c2" data-card="saved" data-money="1" data-title="{% trans 'Months you saved' %}">
+                <div class="wr-brand"><i>₹</i> {{ year }} {% trans "Wrapped" %}</div>
+                <div class="wr-lock">🔒 {% trans "Shows income-based figures" %}</div>
+                <div class="wr-eyebrow">{% trans "Months you saved" %}</div>
+                <div class="wr-big">{% blocktrans with n=wrapped.saved.saved|translate_digits of=wrapped.saved.of|translate_digits %}{{ n }} of {{ of }} months{% endblocktrans %}</div>
+                <div class="wr-dots" aria-hidden="true">{% for d in wrapped.saved.dots %}<div class="wr-dot {{ d.state }}"><i></i><em>{{ d.label }}</em></div>{% endfor %}</div>
+                <div class="wr-mid" style="margin-top: 5cqw;">{% if wrapped.saved.run > 1 %}{% blocktrans with n=wrapped.saved.run|translate_digits %}Your longest run: {{ n }} months in a row.{% endblocktrans %}{% endif %} {% if wrapped.saved.best %}{% blocktrans with name=wrapped.saved.best pct=wrapped.saved.best_pct|translate_digits %}Best month: {{ name }}, when you kept {{ pct }}% of your income.{% endblocktrans %}{% endif %}</div>
+                <div class="wr-foot"><span>{% trans "Money story" %}</span><span>trackmyrupee.com</span></div>
+            </section>
+            {% endif %}
+
+            <!-- Money story: the payday effect (income based) -->
+            {% if wrapped.payday %}
+            <section class="wr-card c6" data-card="payday" data-money="1" data-title="{% trans 'The payday effect' %}">
+                <div class="wr-brand"><i>₹</i> {{ year }} {% trans "Wrapped" %}</div>
+                <div class="wr-lock">🔒 {% trans "Shows income-based figures" %}</div>
+                <div class="wr-eyebrow">{% trans "The payday effect" %}</div>
+                <div class="wr-big">{% blocktrans with pct=wrapped.payday.share|translate_digits %}{{ pct }}% after payday{% endblocktrans %}</div>
+                <div class="wr-mid">{% blocktrans with pct=wrapped.payday.share|translate_digits days=wrapped.payday.days_pct|translate_digits %}{{ pct }}% of your spending happened in the week after your biggest income of each month. Those days are only {{ days }}% of the year.{% endblocktrans %}</div>
+                <div class="wr-foot"><span>{% trans "Money story" %}</span><span>trackmyrupee.com</span></div>
+            </section>
+            {% endif %}
+
+            <!-- Money story: savings rate (income based) -->
             {% if money.has_income %}
             <section class="wr-card c6" data-card="savings" data-money="1" data-title="{% trans 'Savings rate' %}">
                 <div class="wr-brand"><i>₹</i> {{ year }} {% trans "Wrapped" %}</div>
@@ -179,9 +299,9 @@
 </div>
 <div class="wr-export" id="wrExport" aria-hidden="true"></div>
 
-<script id="wr-text" type="application/json">{"saving": "{% trans 'Making your images…' %}", "failed": "{% trans 'Could not make the images. Please try again.' %}", "done": "{% trans 'Saved.' %}", "pickOne": "{% trans 'Nothing to share.' %}"}</script>
+<script id="wr-text" type="application/json">{"saving": "{% trans 'Making your images…' %}", "failed": "{% trans 'Could not make the images. Please try again.' %}", "done": "{% trans 'Saved.' %}", "pickOne": "{% trans 'Nothing to share.' %}", "noShare": "{% trans 'This card is only for you, so it is not shared as an image.' %}", "noSpend": "{% trans 'No spending' %}"}</script>
 {% endwith %}
-<script src="{% static 'js/wrapped.js' %}?v=3"></script>
+<script src="{% static 'js/wrapped.js' %}?v=7"></script>
 {% endif %}
 <script>document.body.classList.add('wr-page');</script>
 {% endblock %}
