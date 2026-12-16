@@ -27007,3 +27007,65 @@ msgstr "पगारानंतर %(pct)s%%"
 #: wrapped
 msgid "%(pct)s%% of your spending happened in the week after your biggest income of each month. Those days are only %(days)s%% of the year."
 msgstr "दर महिन्याच्या सर्वात मोठ्या उत्पन्नानंतरच्या आठवड्यात तुमचा %(pct)s%% खर्च झाला. हे दिवस वर्षाचे फक्त %(days)s%% आहेत."
+
+#: wrapped
+msgid "Day by day"
+msgstr "दिवसागणिक"
+
+#: wrapped
+msgid "A square for each day of %(year)s: %(n)s days with spending."
+msgstr "%(year)s च्या प्रत्येक दिवसासाठी एक चौकोन: %(n)s दिवस खर्च झाला."
+
+#: wrapped
+msgid "your quietest stretch, from %(from)s"
+msgstr "तुमचा सर्वात शांत कालावधी, %(from)s पासून"
+
+#: wrapped
+msgid "your priciest day"
+msgstr "तुमचा सर्वात महागडा दिवस"
+
+#: wrapped
+msgid "Tap a day to see it"
+msgstr "एखाद्या दिवसावर टॅप करा"
+
+#: wrapped
+msgid "Only for you: not shared as an image"
+msgstr "फक्त तुमच्यासाठी: प्रतिमा म्हणून शेअर होत नाही"
+
+#: wrapped
+msgid "This card is only for you, so it is not shared as an image."
+msgstr "हे कार्ड फक्त तुमच्यासाठी आहे, म्हणून ते प्रतिमा म्हणून शेअर केले जात नाही."
+
+#: wrapped
+msgid "No spending"
+msgstr "खर्च नाही"
+
+#: wrapped
+msgid "The big moments"
+msgstr "मोठे क्षण"
+
+#: wrapped
+msgid "Biggest"
+msgstr "सर्वात मोठा"
+
+#: wrapped
+msgid "Together %(cur)s%(total)s."
+msgstr "एकूण %(cur)s%(total)s."
+
+#: wrapped
+msgid "These are kept out of your monthly spending, so they never distort it."
+msgstr "यांना तुमच्या मासिक खर्चापासून वेगळे ठेवले जाते, म्हणून ते चित्र बिघडवत नाहीत."
+
+#: wrapped
+msgid "Big moments"
+msgstr "मोठे क्षण"
+
+#: wrapped
+msgid "%(num)s big moment this year"
+msgid_plural "%(num)s big moments this year"
+msgstr[0] "यंदा %(num)s मोठा क्षण"
+msgstr[1] "यंदा %(num)s मोठे क्षण"
+
+#: wrapped
+msgid "Only for you, not shared"
+msgstr "फक्त तुमच्यासाठी, शेअर होत नाही"

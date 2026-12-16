@@ -101,3 +101,53 @@ class WrappedTests(E2ETestCase):
         self.assertAlmostEqual(box['top'] + 20, box['titleTop'] + 10, delta=12)     # on the same row as the title
         self.assertEqual(box['bg'], 'rgba(0, 0, 0, 0)')               # no box behind the cross
 
+    def go_to(self, page, card):
+        index = page.evaluate("name => Array.from(document.querySelectorAll('.wr-card')).findIndex(c => c.dataset.card === name)", card)
+        self.assertGreaterEqual(index, 0, f'no {card} card')
+        page.evaluate("i => document.querySelectorAll('#wrProgress button')[i].click()", index)
+        return index
+
+    def test_tapping_a_day_shows_it_and_does_not_turn_the_card(self):
+        page = self.open_wrapped(phone=True)
+        index = self.go_to(page, 'days')
+        page.locator('.wr-card.on .wr-sq[data-t][data-a]').first.click()
+        self.assertEqual(self.current(page), index)
+        self.assertIn('₹', page.inner_text('#wrDayRead'))
+        page.locator('.wr-card.on .wr-heat b').first.click()           # a label: nothing happens either
+        self.assertEqual(self.current(page), index)
+        page.locator('#wrDeck').click(position={'x': 300, 'y': 450})   # elsewhere on the card it still turns
+        self.assertEqual(self.current(page), index + 1)
+
+    def test_the_day_strip_fits_inside_its_card(self):
+        page = self.open_wrapped(phone=True)
+        self.go_to(page, 'days')
+        box = page.evaluate("""(() => { const card = document.querySelector('.wr-card.on').getBoundingClientRect();
+            const heat = document.querySelector('.wr-card.on .wr-heat').getBoundingClientRect();
+            const foot = document.querySelector('.wr-card.on .wr-foot').getBoundingClientRect();
+            return {cardBottom: card.bottom, heatBottom: heat.bottom, footTop: foot.top, cardRight: card.right, heatRight: heat.right}; })()""")
+        self.assertLess(box['heatBottom'], box['footTop'])
+        self.assertLess(box['heatRight'], box['cardRight'])
+
+    def test_sharing_every_card_leaves_the_day_strip_out(self):
+        page = self.open_wrapped(phone=False)
+        names = []
+        page.on('download', lambda d: names.append(d.suggested_filename))
+        page.click('#wrShare')
+        page.check('#wrAll')
+        page.click('#wrDownload')
+        page.wait_for_function("document.getElementById('wrStatus').textContent.length > 0 && !/…/.test(document.getElementById('wrStatus').textContent)", timeout=90000)
+        page.wait_for_timeout(1500)
+        self.assertTrue(any(n.endswith('-months.png') for n in names), names)
+        self.assertFalse(any('-days' in n for n in names), names)
+
+    def test_sharing_the_day_strip_alone_says_why_nothing_was_made(self):
+        page = self.open_wrapped(phone=False)
+        self.go_to(page, 'days')
+        page.click('#wrShare')
+        names = []
+        page.on('download', lambda d: names.append(d.suggested_filename))
+        page.click('#wrDownload')
+        page.wait_for_function("document.getElementById('wrStatus').textContent.length > 0")
+        self.assertIn('only for you', page.inner_text('#wrStatus'))
+        self.assertEqual(names, [])
+

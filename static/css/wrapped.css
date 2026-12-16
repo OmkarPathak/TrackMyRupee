@@ -157,3 +157,23 @@ body:has(.demo-banner) .wr { padding-top: 64px; --wr-extra: 52px; }
 .wr-dot.over i { background: transparent; box-shadow: inset 0 0 0 .8cqw rgba(255,255,255,.5); }
 .wr-dot em { font-style: normal; font-size: 3.2cqw; opacity: .85; }
 .wr-progress { gap: 3px; }
+
+/* Day by day: a tall strip of small squares (a week to a row) beside three figures; charcoal with mint squares. The squares
+   are sized in cqw so the whole year always fits the card, on a phone and in the shared size alike. */
+.wr-card.c7 { background: #1E1E1B; --sq-0: #2A2A26; --sq-1: #2E493E; --sq-2: #3E7460; --sq-3: #4D9F82; --sq-4: #5DCAA5; }
+.wr-card.c8 { background: linear-gradient(160deg, #8A5515 0%, #5E3809 100%); }
+.wr-days { display: flex; gap: 6cqw; margin-top: 3cqw; min-height: 0; }
+.wr-heat { --s: 2.15cqw; --g: .45cqw; display: grid; grid-template-columns: 5.4cqw repeat(7, var(--s)); grid-auto-rows: var(--s); gap: var(--g); align-items: center; flex: none; }
+.wr-heat b { font-size: 2.2cqw; font-weight: 600; opacity: .6; text-align: center; line-height: 1; }
+.wr-heat em { font-style: normal; font-size: 2.3cqw; opacity: .7; line-height: 1; white-space: nowrap; overflow: visible; }
+.wr-sq { display: block; width: var(--s); height: var(--s); border-radius: .5cqw; background: var(--sq-0); cursor: pointer; }
+.wr-sq[data-l="1"] { background: var(--sq-1); } .wr-sq[data-l="2"] { background: var(--sq-2); }
+.wr-sq[data-l="3"] { background: var(--sq-3); } .wr-sq[data-l="4"] { background: var(--sq-4); }
+.wr-sq.wr-sq-pad { background: transparent; cursor: default; }
+.wr-sq.wr-sq-future { background: transparent; box-shadow: inset 0 0 0 .25cqw rgba(255,255,255,.1); cursor: default; }
+.wr-sq.on { outline: .5cqw solid #fff; outline-offset: .2cqw; }
+.wr-dfig { display: grid; align-content: start; gap: 5cqw; padding-top: 2cqw; min-width: 0; flex: 1; }
+.wr-dfig div { border-left: .8cqw solid var(--sq-4); padding-left: 3.3cqw; }
+.wr-dfig div b { font-family: 'Instrument Serif', serif; font-size: 9.5cqw; font-weight: 400; line-height: 1; display: block; }
+.wr-dfig div span { font-size: 4cqw; opacity: .85; line-height: 1.3; display: block; margin-top: 1cqw; }
+.wr-dread { font-size: 4cqw; font-weight: 700; color: var(--sq-4); min-height: 1.4em; margin: 0; }

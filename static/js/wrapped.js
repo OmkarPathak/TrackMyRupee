@@ -55,6 +55,16 @@
     // tap the right 2/3 of the card for the next one, the left third for the previous; swipe works too
     var deck = document.getElementById('wrDeck'), startX = null, startY = null;
     deck.addEventListener('click', function (e) {
+        // a tap on a square of the Day by day strip shows that day; it never turns the card
+        var sq = e.target.closest && e.target.closest('.wr-sq[data-t]');
+        if (!sq && e.target.closest && e.target.closest('.wr-heat')) return;       // (the labels and empty squares do nothing)
+        if (sq) {
+            var read = document.getElementById('wrDayRead');
+            Array.prototype.forEach.call(deck.querySelectorAll('.wr-sq.on'), function (n) { n.classList.remove('on'); });
+            sq.classList.add('on');
+            if (read) read.textContent = sq.getAttribute('data-t') + ' · ' + (sq.getAttribute('data-a') || text.noSpend || '');
+            return;
+        }
         var box = deck.getBoundingClientRect();
         show(index + (e.clientX - box.left < box.width / 3 ? -1 : 1));
     });
@@ -75,8 +85,9 @@
     var all = document.getElementById('wrAll'), moneyRow = document.getElementById('wrMoneyRow');
     function chosen() {
         // the card in view; with "Share all cards", the whole set (the Money story only if asked for)
-        if (!all.checked) return [cards[index]];
-        return cards.filter(function (c) { return money.checked || !c.hasAttribute('data-money'); });
+        // (a card marked data-noshare, the Day by day strip, is for the person only and is never made into an image)
+        if (!all.checked) return cards[index].hasAttribute('data-noshare') ? [] : [cards[index]];
+        return cards.filter(function (c) { return !c.hasAttribute('data-noshare') && (money.checked || !c.hasAttribute('data-money')); });
     }
     function setStatus(msg) { statusEl.textContent = msg || ''; }
     var opener = null;
@@ -143,7 +154,7 @@
 
     function makeFiles() {
         var list = chosen();
-        if (!list.length) { setStatus(text.pickOne || ''); return Promise.resolve(null); }
+        if (!list.length) { setStatus((!all.checked && cards[index].hasAttribute('data-noshare') ? text.noShare : text.pickOne) || ''); return Promise.resolve(null); }
         setStatus(text.saving || '');
         busy = true;
         var year = root.getAttribute('data-year');

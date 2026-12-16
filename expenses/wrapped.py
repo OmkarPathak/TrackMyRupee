@@ -15,6 +15,7 @@ import statistics
 from collections import Counter, defaultdict
 from decimal import Decimal
 
+from django.db.models import Sum
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _
@@ -337,6 +338,12 @@ def _deeper_cards(user, year, start, end, rows, total, by_month, stops, stop_nam
             out['small'] = {'limit': f'{symbol}{limit}', 'count': len(small), 'count_pct': _pct(len(small), len(rows)),
                             'spend_pct': _pct(sum(small, ZERO), total)}
 
+    # ---- day by day: one small square per day, down the card (for the person only: it is not shared as an image) ----
+    out['days'] = _day_strip(year, start, end, by_day, month_names) if len(by_month) >= MIN_MONTHS else None
+
+    # ---- the big moments: capital events, kept out of everything above ----
+    out['moments'] = _big_moments(user, start, end, month_names)
+
     # ---- the income based pair: months saved, and what happens after payday ----
     from .analytics.facts import load_income_rows
     incomes = load_income_rows(user, start, end)
@@ -377,3 +384,60 @@ def _deeper_cards(user, year, start, end, rows, total, by_month, stops, stop_nam
         if total > 0 and window_days:
             out['payday'] = {'share': _pct(after, total), 'days_pct': _pct(len(window_days), span)}
     return out
+
+
+def _day_strip(year, start, end, by_day, month_names) -> dict | None:
+    """The year as rows of seven days (Monday first), for the tall "Day by day" strip."""
+    from .analytics.heatmap import _levels, longest_quiet_run
+    from .utils import translate_digits
+
+    amounts = {d: a for d, a in by_day.items() if a > 0}
+    if not amounts:
+        return None
+    levels = _levels(list(amounts.values()))
+    jan1, dec31 = datetime.date(year, 1, 1), datetime.date(year, 12, 31)
+    rows, monday = [], jan1 - datetime.timedelta(days=jan1.weekday())
+    while monday <= dec31:
+        cells, month = [], ''
+        for k in range(7):
+            day = monday + datetime.timedelta(days=k)
+            if day < jan1 or day > dec31:
+                cells.append({'kind': 'pad'})
+            elif day > end:
+                cells.append({'kind': 'future'})
+            else:
+                amount = amounts.get(day)
+                tip = f"{translate_digits(date_format(day, 'D j M'))}"
+                cells.append({'kind': 'day', 'l': levels.get(amount, 0) if amount else 0, 'tip': tip, 'amount': amount or ZERO})
+            if day.day == 1 and jan1 <= day <= dec31:
+                month = date_format(day, 'M')
+        rows.append({'cells': cells, 'month': month})
+        monday += datetime.timedelta(days=7)
+    quiet, quiet_start = longest_quiet_run(set(amounts), start, end)
+    priciest = max(amounts.items(), key=lambda kv: kv[1])[0]
+    return {'rows': rows,
+            'weekdays': [date_format(datetime.date(2024, 1, 1 + k), 'D')[:1] for k in range(7)],
+            'days_with': len(amounts), 'days_total': (end - start).days + 1,
+            'quiet': quiet if quiet >= 3 else 0,
+            'quiet_from': date_format(quiet_start, 'j M') if quiet >= 3 and quiet_start else '',
+            'priciest': date_format(priciest, 'j M')}
+
+
+def _big_moments(user, start, end, month_names) -> dict | None:
+    """The year's capital events (a down payment, a big medical bill, a gift): up to four biggest, kept out of the
+    monthly figures. A gift received brings money in, so it is shown with a plus and left out of the total."""
+    from .models import CapitalEvent
+
+    labels = {value: str(label) for value, label in CapitalEvent.SUBTYPE_CHOICES}
+    year_events = CapitalEvent.objects.filter(user=user, is_deleted=False, date__range=(start, end))
+    shown = list(year_events.order_by('-base_amount')[:4])
+    if not shown:
+        return None
+    spent = year_events.exclude(subtype='gift_received')
+    biggest = next((e.pk for e in shown if e.subtype != 'gift_received'), None)
+    return {
+        'items': [{'month': month_names[e.date.month - 1], 'type': labels.get(e.subtype, e.subtype), 'amount': e.base_amount,
+                   'received': e.subtype == 'gift_received', 'biggest': e.pk == biggest} for e in shown],
+        'count': year_events.count(), 'spent_count': spent.count(),
+        'total': spent.aggregate(t=Sum('base_amount'))['t'] or ZERO,
+    }

@@ -7,7 +7,7 @@
 {% block chartjs %}{% endblock %}
 
 {% block content %}
-<link rel="stylesheet" href="{% static 'css/wrapped.css' %}?v=17">
+<link rel="stylesheet" href="{% static 'css/wrapped.css' %}?v=20">
 
 {% if not review_data.has_data or not wrapped.has_story %}
 <div class="wr wr-empty" style="grid-template-rows: 1fr; align-items: center; text-align: center;">
@@ -93,6 +93,27 @@
             </section>
             {% endif %}
 
+            <!-- Day by day: a square for every day. For the person only (never made into a shared image) -->
+            {% if wrapped.days %}
+            <section class="wr-card c7" data-card="days" data-noshare="1" data-title="{% trans 'Day by day' %}">
+                <div class="wr-brand"><i>₹</i> {{ year }} {% trans "Wrapped" %}</div>
+                <div class="wr-eyebrow" style="margin-top: 4cqw;">{% trans "Day by day" %}</div>
+                <div class="wr-days">
+                    <div class="wr-heat" role="img" aria-label="{% blocktrans with n=wrapped.days.days_with|translate_digits %}A square for each day of {{ year }}: {{ n }} days with spending.{% endblocktrans %}">
+                        <span></span>{% for w in wrapped.days.weekdays %}<b>{{ w }}</b>{% endfor %}
+                        {% for row in wrapped.days.rows %}<em>{{ row.month }}</em>{% for c in row.cells %}{% if c.kind == 'day' %}<i class="wr-sq" data-l="{{ c.l }}" data-t="{{ c.tip }}"{% if c.amount %} data-a="{{ currency_symbol }}{{ c.amount|humanize_currency:currency_symbol|translate_digits }}"{% endif %}></i>{% else %}<i class="wr-sq wr-sq-{{ c.kind }}"></i>{% endif %}{% endfor %}{% endfor %}
+                    </div>
+                    <div class="wr-dfig">
+                        <div><b>{% blocktrans with n=wrapped.days.days_with|translate_digits total=wrapped.days.days_total|translate_digits %}{{ n }} of {{ total }}{% endblocktrans %}</b><span>{% trans "days with spending" %}</span></div>
+                        {% if wrapped.days.quiet %}<div><b>{% blocktrans with n=wrapped.days.quiet|translate_digits %}{{ n }} days{% endblocktrans %}</b><span>{% blocktrans with from=wrapped.days.quiet_from|translate_digits %}your quietest stretch, from {{ from }}{% endblocktrans %}</span></div>{% endif %}
+                        <div><b>{{ wrapped.days.priciest|translate_digits }}</b><span>{% trans "your priciest day" %}</span></div>
+                        <p class="wr-dread" id="wrDayRead">{% trans "Tap a day to see it" %}</p>
+                    </div>
+                </div>
+                <div class="wr-foot"><span>{% trans "Only for you, not shared" %}</span><span>trackmyrupee.com</span></div>
+            </section>
+            {% endif %}
+
             <!-- 5 · The shape of a week (percent only) -->
             {% if wrapped.week %}
             <section class="wr-card c5" data-card="week" data-title="{% trans 'Your week has a shape' %}">
@@ -148,6 +169,22 @@
                 <div class="wr-mid" style="margin-top: 5cqw;">{% blocktrans with best=wrapped.best_month priciest=wrapped.priciest_month %}Your lightest month was <b>{{ best }}</b>, your priciest <b>{{ priciest }}</b>.{% endblocktrans %}</div>
                 {% endif %}
                 <div class="wr-foot"><span>{% trans "Percent changes only" %}</span><span>trackmyrupee.com</span></div>
+            </section>
+            {% endif %}
+
+            <!-- The big moments: capital events, kept out of the monthly figures -->
+            {% if wrapped.moments %}
+            <section class="wr-card c8" data-card="moments" data-title="{% trans 'The big moments' %}">
+                <div class="wr-brand"><i>₹</i> {{ year }} {% trans "Wrapped" %}</div>
+                <div class="wr-eyebrow">{% trans "The big moments" %}</div>
+                <div class="wr-big">{% blocktrans count n=wrapped.moments.count with num=wrapped.moments.count|translate_digits %}{{ num }} big moment this year{% plural %}{{ num }} big moments this year{% endblocktrans %}</div>
+                <div class="wr-glow">
+                    {% for m in wrapped.moments.items %}
+                    <div><span>{{ m.month }} · {{ m.type }}</span><em>{% if m.received %}<span class="wr-amt">+{{ currency_symbol }}{{ m.amount|humanize_currency:currency_symbol|translate_digits }}</span>{% elif m.biggest %}<span class="wr-amt">{{ currency_symbol }}{{ m.amount|humanize_currency:currency_symbol|translate_digits }}</span><span class="wr-pct">{% trans "Biggest" %}</span>{% else %}<span class="wr-amt">{{ currency_symbol }}{{ m.amount|humanize_currency:currency_symbol|translate_digits }}</span>{% endif %}</em></div>
+                    {% endfor %}
+                </div>
+                <div class="wr-mid" style="margin-top: 5cqw;">{% if wrapped.moments.spent_count %}<span class="wr-amt">{% blocktrans with total=wrapped.moments.total|humanize_currency:currency_symbol|translate_digits cur=currency_symbol %}Together {{ cur }}{{ total }}.{% endblocktrans %} </span>{% endif %}{% trans "These are kept out of your monthly spending, so they never distort it." %}</div>
+                <div class="wr-foot"><span>{% trans "Big moments" %}</span><span>trackmyrupee.com</span></div>
             </section>
             {% endif %}
 
@@ -262,9 +299,9 @@
 </div>
 <div class="wr-export" id="wrExport" aria-hidden="true"></div>
 
-<script id="wr-text" type="application/json">{"saving": "{% trans 'Making your images…' %}", "failed": "{% trans 'Could not make the images. Please try again.' %}", "done": "{% trans 'Saved.' %}", "pickOne": "{% trans 'Nothing to share.' %}"}</script>
+<script id="wr-text" type="application/json">{"saving": "{% trans 'Making your images…' %}", "failed": "{% trans 'Could not make the images. Please try again.' %}", "done": "{% trans 'Saved.' %}", "pickOne": "{% trans 'Nothing to share.' %}", "noShare": "{% trans 'This card is only for you, so it is not shared as an image.' %}", "noSpend": "{% trans 'No spending' %}"}</script>
 {% endwith %}
-<script src="{% static 'js/wrapped.js' %}?v=6"></script>
+<script src="{% static 'js/wrapped.js' %}?v=7"></script>
 {% endif %}
 <script>document.body.classList.add('wr-page');</script>
 {% endblock %}

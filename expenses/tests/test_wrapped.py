@@ -9,7 +9,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from expenses.models import Account, Expense, Income, UserProfile
+from expenses.models import Account, CapitalEvent, Expense, Income, UserProfile
 from expenses.utils import generate_year_in_review_data
 from expenses.wrapped import (
     _longest_gap,
@@ -351,4 +351,112 @@ class DeeperCardTests(Base):
             for english in ('Month by month', 'Your week has a shape', 'Small stuff adds up', 'Months you saved',
                             'The payday effect', 'was your big month', 'You keep coming back'):
                 self.assertNotIn(english, re.sub(r'<!--.*?-->', '', html[html.index('id="wr"'):], flags=re.S), f'{english!r} is not translated into {language}')
+
+
+class DayStripAndMomentsTests(Base):
+    """Day by day (never shared as an image) and the big moments (capital events)."""
+    story = DeeperCardTests.story
+    year_of_spending = DeeperCardTests.year_of_spending
+
+    def capital(self, amount, month, subtype='large_purchase'):
+        return CapitalEvent.objects.create(user=self.user, amount=D(str(amount)), date=datetime.date(YEAR, month, 14), subtype=subtype)
+
+    def page(self):
+        return self.client.get(reverse('year_in_review', args=[YEAR])).content.decode()
+
+    def test_the_strip_is_a_row_per_week_monday_first_with_a_level_for_each_spending_day(self):
+        self.year_of_spending()
+        days = self.story()['days']
+        self.assertIn(len(days['rows']), (53, 54))
+        self.assertEqual(days['days_total'], 365)
+        first = days['rows'][0]['cells']                              # 1 Jan 2025 is a Wednesday
+        self.assertEqual([c['kind'] for c in first], ['pad', 'pad', 'day', 'day', 'day', 'day', 'day'])
+        self.assertEqual(days['weekdays'], ['M', 'T', 'W', 'T', 'F', 'S', 'S'])
+        spent = [c for r in days['rows'] for c in r['cells'] if c['kind'] == 'day' and c['l']]
+        self.assertEqual(len(spent), days['days_with'])
+        self.assertEqual(max(c['l'] for c in spent), 4)
+        self.assertEqual([r['month'] for r in days['rows'] if r['month']][:3], ['Jan', 'Feb', 'Mar'])
+        self.assertEqual(days['priciest'], '9 Aug')
+
+    def test_the_strip_needs_three_months_of_spending(self):
+        self.spend(100, datetime.date(YEAR, 1, 5))
+        self.spend(100, datetime.date(YEAR, 2, 5))
+        self.assertIsNone(self.story()['days'])
+
+    def test_the_strip_card_is_marked_never_to_be_shared_and_gets_its_own_shape_of_page(self):
+        self.year_of_spending()
+        html = self.page()
+        self.assertIn('data-card="days" data-noshare="1"', html)
+        self.assertEqual(html.count('class="wr-sq'), sum(len(r['cells']) for r in self.story()['days']['rows']))
+        self.assertLess(html.index('data-card="months"'), html.index('data-card="days"'))
+        self.assertLess(html.index('data-card="days"'), html.index('data-card="week"') if 'data-card="week"' in html else len(html))
+
+    def test_the_script_leaves_marked_cards_out_of_every_share(self):
+        script = open(__import__('django.contrib.staticfiles.finders', fromlist=['find']).find('js/wrapped.js')).read()
+        self.assertIn("hasAttribute('data-noshare')", script)
+
+    def test_no_capital_events_means_no_big_moments_card(self):
+        self.year_of_spending()
+        self.assertIsNone(self.story()['moments'])
+        self.assertNotIn('data-card="moments"', self.page())
+
+    def test_the_big_moments_list_the_biggest_four_and_total_what_was_spent(self):
+        self.year_of_spending()
+        for amount, month in ((500000, 3), (120000, 5), (80000, 7), (30000, 9), (10000, 11)):
+            self.capital(amount, month)
+        moments = self.story()['moments']
+        self.assertEqual([i['month'] for i in moments['items']], ['March', 'May', 'July', 'September'])
+        self.assertEqual(moments['count'], 5)
+        self.assertEqual(moments['total'], D('740000'))
+        self.assertEqual([i['biggest'] for i in moments['items']], [True, False, False, False])
+        self.assertEqual(moments['items'][0]['type'], 'Large Purchase')
+
+    def test_a_gift_received_is_shown_with_a_plus_and_left_out_of_the_total(self):
+        self.year_of_spending()
+        self.capital(40000, 2)
+        self.capital(90000, 4, subtype='gift_received')
+        moments = self.story()['moments']
+        self.assertEqual(moments['total'], D('40000'))
+        self.assertEqual(moments['spent_count'], 1)
+        gift = next(i for i in moments['items'] if i['received'])
+        self.assertEqual(gift['type'], 'Gift Received')
+        self.assertFalse(gift['biggest'])                                   # the biggest is the biggest thing spent
+        html = self.page()
+        self.assertIn('<span class="wr-amt">+₹', html)
+
+    def test_hiding_amounts_leaves_only_types_months_and_a_biggest_label(self):
+        self.year_of_spending()
+        self.capital(500000, 3)
+        html = self.page()
+        card = html[html.index('data-card="moments"'):]
+        card = card[:card.index('</section>')]
+        self.assertIn('<span class="wr-pct">Biggest</span>', card)
+        self.assertIn('March · Large Purchase', card)
+        self.assertIn('wr-amt', card)                                        # the amounts exist, to be hidden
+        self.assertIn('kept out of your monthly spending', card)
+
+    def test_capital_events_stay_out_of_the_monthly_cards(self):
+        self.year_of_spending()
+        before = self.story()['months']['peak_pct']
+        self.capital(900000, 8)
+        self.assertEqual(self.story()['months']['peak_pct'], before)
+
+    def test_the_moments_card_sits_before_milestones_and_a_year_without_them_is_unchanged(self):
+        self.year_of_spending()
+        self.capital(40000, 2)
+        html = self.page()
+        self.assertLess(html.index('data-card="moments"'), html.index('data-card="milestones"'))
+
+    def test_the_new_strings_are_translated(self):
+        from django.utils import translation
+        self.year_of_spending()
+        self.capital(40000, 2)
+        for language in ('hi', 'mr'):
+            UserProfile.objects.filter(user=self.user).update(language=language)
+            with translation.override(language):
+                html = self.client.get(reverse('year_in_review', args=[YEAR]), HTTP_ACCEPT_LANGUAGE=language).content.decode()
+            visible = re.sub(r'<!--.*?-->', '', html[html.index('id="wr"'):], flags=re.S)
+            for english in ('Day by day', 'The big moments', 'your priciest day', 'Tap a day to see it', 'Biggest',
+                            'Only for you, not shared', 'kept out of your monthly spending'):
+                self.assertNotIn(english, visible, f'{english!r} is not translated into {language}')
 
