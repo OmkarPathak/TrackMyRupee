@@ -79,3 +79,16 @@ class WrappedTests(E2ETestCase):
         page = self.new_page(self.user)
         self.open(page, reverse('year_in_review', args=[1999]))
         self.assertTrue(page.url.endswith(reverse('year_in_review', args=[YEAR])))
+
+    def test_sharing_makes_an_image_from_files_served_by_the_app(self):
+        page = self.open_wrapped(phone=False)
+        outside = []
+        page.on('request', lambda r: outside.append(r.url) if 'html2canvas' in r.url and not r.url.startswith(self.live_server_url) else None)
+        page.click('#wrShare')
+        page.wait_for_selector('#wrSheet.open')
+        with page.expect_download(timeout=60000) as download:
+            page.click('#wrDownload')
+        self.assertTrue(download.value.suggested_filename.endswith('.png'))
+        self.assertEqual(outside, [])
+        self.assertEqual(page.locator('script[src*="chart-4.4.7"]').count(), 0)
+

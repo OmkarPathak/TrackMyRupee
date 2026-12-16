@@ -1,6 +1,6 @@
 /* Year in Review ("Wrapped"): the card viewer and the share sheet.
    Cards are plain HTML that scale with their width (cqw), so sharing draws a copy at 1080 x 1920 off screen and
-   turns it into a PNG with html2canvas, loaded only when someone shares. Nothing leaves the device. */
+   turns it into a PNG with html2canvas (our own copy), loaded only when someone shares. Nothing leaves the device. */
 (function () {
     'use strict';
     var root = document.getElementById('wr');
@@ -117,7 +117,7 @@
         if (window._wrH2c) return window._wrH2c;
         window._wrH2c = new Promise(function (resolve, reject) {
             var s = document.createElement('script');
-            s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+            s.src = root.getAttribute('data-h2c');      // served from our own static files, not a third-party host
             s.onload = resolve;
             s.onerror = function () { window._wrH2c = null; reject(new Error('html2canvas')); };
             document.head.appendChild(s);

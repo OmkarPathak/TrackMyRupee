@@ -3,6 +3,9 @@
 
 {% block title %}{{ year }} {% trans "Wrapped" %} - TrackMyRupee{% endblock %}
 
+{# the cards are plain HTML: the charting library the rest of the app loads is not needed here #}
+{% block chartjs %}{% endblock %}
+
 {% block content %}
 <link rel="stylesheet" href="{% static 'css/wrapped.css' %}?v=15">
 
@@ -16,7 +19,7 @@
 </div>
 {% else %}
 {% with p=wrapped.personality f=wrapped.facts m=wrapped.milestones money=wrapped.money %}
-<div class="wr" id="wr" data-year="{{ year }}" data-name="{{ user_first_name }}">
+<div class="wr" id="wr" data-year="{{ year }}" data-name="{{ user_first_name }}" data-h2c="{% static 'vendor/html2canvas/html2canvas-1.4.1.min.js' %}">
 
     <div class="wr-top">
         <div class="wr-bar">
@@ -182,7 +185,7 @@
 
 <script id="wr-text" type="application/json">{"saving": "{% trans 'Making your images…' %}", "failed": "{% trans 'Could not make the images. Please try again.' %}", "done": "{% trans 'Saved.' %}", "pickOne": "{% trans 'Nothing to share.' %}"}</script>
 {% endwith %}
-<script src="{% static 'js/wrapped.js' %}?v=4"></script>
+<script src="{% static 'js/wrapped.js' %}?v=5"></script>
 {% endif %}
 <script>document.body.classList.add('wr-page');</script>
 {% endblock %}

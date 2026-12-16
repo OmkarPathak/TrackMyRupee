@@ -201,3 +201,13 @@ class PageTests(Base):
         html = self.client.get(reverse('year_in_review', args=[YEAR])).content.decode()
         self.assertIn(f'href="{reverse("analytics")}" id="wrClose"', html)
         self.assertIn(f'href="{reverse("analytics")}" class="btn btn-action-cancel">', html)
+
+    def test_the_page_loads_no_charting_library_and_makes_images_from_our_own_copy(self):
+        html = self.client.get(reverse('year_in_review', args=[YEAR])).content.decode()
+        self.assertNotIn('chart-4.4.7', html)
+        self.assertIn('data-h2c="/static/vendor/html2canvas/html2canvas-1.4.1.min.js"', html)
+        from django.contrib.staticfiles import finders
+        self.assertTrue(finders.find('vendor/html2canvas/html2canvas-1.4.1.min.js'))
+        script = open(finders.find('js/wrapped.js')).read()
+        self.assertNotIn('cdnjs', script)
+
