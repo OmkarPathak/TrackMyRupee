@@ -1,4 +1,5 @@
 """Year in Review ("Wrapped"): the extra story, the personality rules, and what the page offers for sharing."""
+import calendar
 import datetime
 import re
 from decimal import Decimal
@@ -114,7 +115,7 @@ class StoryTests(Base):
         self.spend(10, datetime.date(YEAR, 1, 1))
         self.spend(10, datetime.date(YEAR, 12, 31))
         streak = self.story()['facts']['no_spend_streak']
-        self.assertEqual(streak['days'], 363)
+        self.assertEqual(streak['days'], (datetime.date(YEAR, 12, 31) - datetime.date(YEAR, 1, 1)).days - 1)
 
     def test_glow_up_compares_categories_with_the_year_before_in_percent_only(self):
         self.spend(200, datetime.date(YEAR - 1, 5, 5), 'Dining')
@@ -242,7 +243,8 @@ class DeeperCardTests(Base):
 
     def test_the_week_card_compares_the_peak_weekday_with_an_average_day(self):
         for week in range(40):                                              # a big Sunday every week, a small one on Wednesdays
-            sunday = datetime.date(YEAR, 1, 5) + datetime.timedelta(days=7 * week)      # (5 Jan 2025 is a Sunday)
+            first_sunday = datetime.date(YEAR, 1, 1) + datetime.timedelta(days=(6 - datetime.date(YEAR, 1, 1).weekday()) % 7)
+            sunday = first_sunday + datetime.timedelta(days=7 * week)
             self.spend(500, sunday)
             self.spend(20, sunday + datetime.timedelta(days=3))
         week = self.story()['week']
@@ -368,9 +370,10 @@ class DayStripAndMomentsTests(Base):
         self.year_of_spending()
         days = self.story()['days']
         self.assertIn(len(days['rows']), (53, 54))
-        self.assertEqual(days['days_total'], 365)
-        first = days['rows'][0]['cells']                              # 1 Jan 2025 is a Wednesday
-        self.assertEqual([c['kind'] for c in first], ['pad', 'pad', 'day', 'day', 'day', 'day', 'day'])
+        self.assertEqual(days['days_total'], 366 if calendar.isleap(YEAR) else 365)
+        first = days['rows'][0]['cells']                              # a pad cell for each weekday before 1 January
+        lead = datetime.date(YEAR, 1, 1).weekday()
+        self.assertEqual([c['kind'] for c in first], ['pad'] * lead + ['day'] * (7 - lead))
         self.assertEqual(days['weekdays'], ['M', 'T', 'W', 'T', 'F', 'S', 'S'])
         spent = [c for r in days['rows'] for c in r['cells'] if c['kind'] == 'day' and c['l']]
         self.assertEqual(len(spent), days['days_with'])
