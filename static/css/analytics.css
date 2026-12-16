@@ -263,3 +263,4 @@
 .anx .anx-flow-toggle i { transition: transform .15s ease; }
 .anx .anx-flow-toggle:not(.collapsed) i { transform: rotate(180deg); }
 .anx .anx-flow-group .collapse .anx-flow-row--l2 { margin-left: 1.9rem; }
+.anx .anx-head .header-chip { white-space: nowrap; }

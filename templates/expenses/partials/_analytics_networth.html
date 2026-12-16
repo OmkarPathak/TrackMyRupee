@@ -13,86 +13,101 @@
 {% if not has_data %}
     {% include 'expenses/partials/_analytics_empty.html' %}
 {% else %}
-<div class="card border-0 shadow-sm rounded-4 mb-3">
-    <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center fw-bold anx-head">
-            <div class="d-inline-flex align-items-center">
-                <i class="bi bi-graph-up-arrow me-2 text-muted anx-head-icon" aria-hidden="true"></i>
-                <span class="card-title-text">{% trans "Net worth" %}
-                    <span class="text-muted fw-normal d-none d-sm-inline">&middot; {% trans "At the end of each step in the period." %}</span></span>
+<!-- The top card: net worth, how far it moved, what you own and what you owe -->
+<div class="card shadow-lg border-0 rounded-4 mb-3 metric-redesign anx-card">
+    <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
+                <div class="d-inline-flex align-items-center">
+                    <i class="bi bi-graph-up-arrow me-2 text-muted anx-head-icon" aria-hidden="true"></i>
+                    <span class="card-title-text">{% trans "This period at a glance" %}</span>
+                </div>
+                {% if headline %}
+                    {% if headline.status == 'excellent' %}<span class="header-chip bg-success bg-opacity-10 text-success border-success border-opacity-10">{{ headline.label }}</span>
+                    {% else %}<span class="header-chip bg-warning bg-opacity-10 text-warning border-warning border-opacity-10">{{ headline.label }}</span>{% endif %}
+                {% endif %}
             </div>
-            <div class="text-end lh-sm">
-                <div class="anx-nw-now">{{ net_worth }}</div>
-                <small class="anx-delta anx-delta--{{ change.tone }} fw-bold">{{ change.text }}</small>
+    <div class="card-body px-4 py-3 d-flex flex-column gap-3">
+        {% include 'expenses/partials/_analytics_tiles.html' %}
+    </div>
+</div>
+
+<div class="card shadow-lg border-0 rounded-4 anx-card mb-3">
+    <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
+                <div class="d-inline-flex align-items-center">
+                    <i class="bi bi-graph-up-arrow me-2 text-muted anx-head-icon" aria-hidden="true"></i>
+                    <span class="card-title-text">{% trans "Net worth over the period" %}</span>
+                </div>
+                <span class="small text-muted fw-normal d-none d-sm-inline">{% trans "At the end of each step." %}</span>
             </div>
-        </div>
-    <div class="card-body">
+    <div class="card-body px-4">
         <div class="anx-chart anx-chart--tall"><canvas id="anx-nw" role="img" aria-label="{% trans 'Net worth over the period' %}"></canvas></div>
         <p class="text-muted small mb-0 mt-2"><span class="hint-click">{% trans "Click a point to see what changed up to it." %}</span><span class="hint-tap">{% trans "Tap a point to see what changed up to it." %}</span></p>
-        {% if moved %}<p class="d-flex align-items-start gap-2 small text-secondary mb-0 mt-2"><i class="bi bi-lightbulb opacity-75 flex-shrink-0" aria-hidden="true"></i><span>{{ moved }}</span></p>{% endif %}
+        {% if moved %}<p class="anx-quiet d-flex align-items-start gap-2 mb-0 mt-2"><i class="bi bi-lightbulb text-warning flex-shrink-0" aria-hidden="true"></i><span>{{ moved }}</span></p>{% endif %}
     </div>
 </div>
 
 <div class="row g-3 mb-3">
-    <div class="col-lg-7">
-        <div class="card border-0 shadow-sm rounded-4 h-100">
-            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center fw-bold anx-head">
-            <div class="d-inline-flex align-items-center">
-                <i class="bi bi-layers me-2 text-muted anx-head-icon" aria-hidden="true"></i>
-                <span class="card-title-text">{% trans "What it's made of" %}</span>
+    {% if bridge %}
+    <div class="col-lg-5">
+        <div class="card shadow-lg border-0 rounded-4 anx-card h-100">
+            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
+                <div class="d-inline-flex align-items-center">
+                    <i class="bi bi-signpost-split me-2 text-muted anx-head-icon" aria-hidden="true"></i>
+                    <span class="card-title-text">{% trans "How it got here" %}</span>
+                </div>
+            </div>
+            <div class="card-body px-4">
+                <div class="anx-flows">
+                    {% for step in bridge.steps %}
+                    <div class="anx-flow-row{% if step.total %} fw-bold border-top rounded-0 mt-1 pt-2{% endif %}">
+                        <span class="anx-flow-name">{{ step.label }}</span>
+                        <span class="anx-flow-amount">{{ step.sign }} {{ step.amount }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                <p class="anx-quiet text-muted mb-0 mt-2">{{ bridge.note }}</p>
             </div>
         </div>
-            <div class="card-body">
+    </div>
+    {% endif %}
+    <div class="{% if bridge %}col-lg-7{% else %}col-12{% endif %}">
+        <div class="card shadow-lg border-0 rounded-4 anx-card h-100">
+            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
+                <div class="d-inline-flex align-items-center">
+                    <i class="bi bi-layers me-2 text-muted anx-head-icon" aria-hidden="true"></i>
+                    <span class="card-title-text">{% trans "What it's made of" %}</span>
+                </div>
+            </div>
+            <div class="card-body px-4">
                 <ul class="anx-legend list-unstyled d-flex flex-wrap gap-3 small text-muted mb-2">
                     {% for g in series.groups %}<li><i class="anx-dot" data-tone="{{ g.key }}"></i>{{ g.label }}</li>{% endfor %}
                 </ul>
                 <div class="anx-chart"><canvas id="anx-mix" role="img" aria-label="{% trans 'Net worth by account type' %}"></canvas></div>
-                <p class="text-muted small mb-0 mt-2">{% trans "Other is money set aside for goals and loans that are not tied to an account." %}</p>
-            </div>
-        </div>
-    </div>
-    <div class="col-lg-5">
-        {% if allocation %}
-        <div class="card border-0 shadow-sm rounded-4 mb-3">
-            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center fw-bold anx-head">
-            <div class="d-inline-flex align-items-center">
-                <i class="bi bi-pie-chart me-2 text-muted anx-head-icon" aria-hidden="true"></i>
-                <span class="card-title-text">{% trans "Idle vs growing" %}</span>
-            </div>
-        </div>
-            <div class="card-body">
-                <div class="anx-split mb-2">
-                    {% for row in allocation %}<a href="{{ row.href }}" class="anx-split-part" data-tone="{{ row.tone }}" style="flex: {{ row.share|floatformat:1 }} 1 0" title="{{ row.label }}: {{ row.amount }}">{% if row.share >= 12 %}{{ row.share_text }}{% endif %}</a>{% endfor %}
-                </div>
-                <div class="anx-flows">
-                    {% for row in allocation %}
-                    <a href="{{ row.href }}" class="anx-flow-row text-body"><span class="anx-flow-name"><i class="anx-dot" data-tone="{{ row.tone }}"></i>{{ row.label }}</span><span class="anx-flow-amount">{{ row.amount }} <small class="text-muted">{{ row.share_text }}</small></span></a>
-                    {% endfor %}
-                </div>
-            </div>
-        </div>
-        {% endif %}
-        <div class="card border-0 shadow-sm rounded-4">
-            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center fw-bold anx-head">
-            <div class="d-inline-flex align-items-center">
-                <i class="bi bi-arrow-up-right-circle me-2 text-muted anx-head-icon" aria-hidden="true"></i>
-                <span class="card-title-text">{% trans "Categories creeping up" %}</span>
-            </div>
-        </div>
-            <div class="card-body">
-                {% if rising %}
-                <p class="text-muted small mb-2">{% trans "Rising three full months in a row, whatever period you picked." %}</p>
-                <div class="anx-flows">
-                    {% for row in rising %}
-                    <a href="{{ row.href }}" class="anx-flow-row text-body"><span class="anx-flow-name">{{ row.name }}</span><span class="anx-flow-amount"><small class="anx-delta anx-delta--{{ row.tone }}">{% blocktrans with pct=row.pct %}+{{ pct }} a month{% endblocktrans %}</small></span></a>
-                    {% endfor %}
-                </div>
-                {% else %}
-                <p class="text-muted mb-0">{% trans "Nothing is creeping up. Nice." %}</p>
-                {% endif %}
+                <p class="anx-quiet text-muted mb-0 mt-2">{% trans "Other is money set aside for goals and loans that are not tied to an account." %}</p>
             </div>
         </div>
     </div>
 </div>
+
+{% if allocation %}
+<div class="card shadow-lg border-0 rounded-4 anx-card mb-3">
+    <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
+                <div class="d-inline-flex align-items-center">
+                    <i class="bi bi-pie-chart me-2 text-muted anx-head-icon" aria-hidden="true"></i>
+                    <span class="card-title-text">{% trans "Idle vs growing" %}</span>
+                </div>
+            </div>
+    <div class="card-body px-4">
+        <div class="anx-split mb-2">
+            {% for row in allocation %}<a href="{{ row.href }}" class="anx-split-part" data-tone="{{ row.tone }}" style="flex: {{ row.share|floatformat:1 }} 1 0" title="{{ row.label }}: {{ row.amount }}">{% if row.share >= 12 %}{{ row.share_text }}{% endif %}</a>{% endfor %}
+        </div>
+        <div class="anx-flows">
+            {% for row in allocation %}
+            <a href="{{ row.href }}" class="anx-flow-row text-body"><span class="anx-flow-name"><i class="anx-dot" data-tone="{{ row.tone }}"></i>{{ row.label }}</span><span class="anx-flow-amount">{{ row.amount }} <small class="text-muted">{{ row.share_text }}</small></span></a>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
 
 {{ series|json_script:"anx-data-nw" }}
 {% endif %}

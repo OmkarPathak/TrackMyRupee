@@ -130,3 +130,36 @@ class FlowGroupsTests(PageCase):
         living = next(g for g in groups if g['node']['id'] == 'living')
         self.assertEqual([c['label'] for c in living['children']], ['Rent'])
         self.assertEqual(next(g for g in groups if g['node']['id'] == 'kept')['children'], [])
+
+
+class LongPeriodLabelTests(PageCase):
+    def test_the_month_cards_name_months_even_when_the_period_is_cut_into_quarters(self):
+        wide = {'time_period': 'custom', 'start_date': f'{LAST_YEAR - 2}-01-01', 'end_date': f'{LAST_YEAR}-12-31'}
+        for when in (datetime.date(LAST_YEAR - 1, 11, 5), datetime.date(LAST_YEAR, 2, 5), datetime.date(LAST_YEAR, 3, 5)):
+            self.income(100000, when=when)
+            self.expense(40000, when=when)
+        page = self.page('cashflow', **wide)
+        for card in (cashflow.income_split(page), cashflow.rate_by_month(page)):
+            self.assertEqual(card['labels'], [f"Nov {str(LAST_YEAR - 1)[2:]}", f"Feb {str(LAST_YEAR)[2:]}", f"Mar {str(LAST_YEAR)[2:]}"])
+
+
+class LoanRowTests(PageCase):
+    def test_loan_interest_gets_a_row_so_the_category_rows_add_up_to_spending(self):
+        from expenses.analytics import spending
+        self.income(100000, when=datetime.date(LAST_YEAR, 3, 5))
+        self.expense(30000, when=datetime.date(LAST_YEAR, 3, 6), category='Rent')
+        page = self.page('spend', **LAST_YEAR_RANGE)
+        rows = spending.category_rows(page)
+        self.assertEqual([r['name'] for r in rows], ['Rent'])        # no loan, no extra row
+        from decimal import Decimal as D
+
+        from expenses.models import Loan, LoanRepayment
+        loan = Loan.objects.create(user=self.user, name='L', loan_type='HOME', initial_principal=D('50000'),
+                                   duration_months=12, start_date=datetime.date(LAST_YEAR, 1, 1), is_active=True)
+        LoanRepayment.objects.create(loan=loan, from_account=self.bank, date=datetime.date(LAST_YEAR, 3, 7),
+                                     amount=D('5000'), principal_portion=D('4000'), interest_portion=D('1000'))
+        page = self.page('spend', **LAST_YEAR_RANGE)
+        rows = spending.category_rows(page)
+        self.assertEqual([r['name'] for r in rows], ['Rent', 'Loan interest'])
+        self.assertEqual(rows[1]['amount'], '₹1,000')
+        self.assertEqual(sum(float(r['share']) for r in rows), 100.0)

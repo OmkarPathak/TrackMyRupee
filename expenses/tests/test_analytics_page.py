@@ -739,7 +739,7 @@ class NetWorthTabTests(PageCase):
             self.expense(amount, month_start(months_back), category='Food')
         for months_back, amount in ((3, 100), (2, 90), (1, 200)):
             self.expense(amount, month_start(months_back), category='Rent')
-        rows = self.tab('analytics-networth').context['rising']
+        rows = self.tab('analytics').context['rising']
         self.assertEqual([r['name'] for r in rows], ['Food'])
         self.assertIn('category=Food', rows[0]['href'])
 
@@ -747,7 +747,7 @@ class NetWorthTabTests(PageCase):
         for months_back, amount in ((3, 100), (2, 150)):
             self.expense(amount, month_start(months_back), category='Food')
         self.expense(900, today(), category='Food')
-        self.assertEqual(self.tab('analytics-networth').context['rising'], [])
+        self.assertEqual(self.tab('analytics').context['rising'], [])
 
     def test_each_point_links_to_what_changed_up_to_it(self):
         self.expense(10)

@@ -131,6 +131,47 @@ def moved(page: Page, start, change_amount) -> str:
     return found[0].message if found else ''
 
 
+def tiles(page: Page, first, last, change_amount) -> list[dict]:
+    """Net worth now, how far it moved, what you own and what you owe, at the end of the period."""
+    if last is None:
+        return []
+    money = page.money
+    owned = sum(last.held.values(), ZERO)
+    owed = abs(last.groups.get('debt', ZERO))
+    base = first.total if first else ZERO
+    pct = (change_amount / abs(base) * 100) if base else None
+    arrow = '▲' if change_amount > 0 else '▼' if change_amount < 0 else '•'
+    tone = 'flat' if change_amount == 0 else 'good' if change_amount > 0 else 'bad'
+    accounts = page.links.accounts([])
+    return [
+        {'label': _('Net worth'), 'value': money.full(last.total), 'delta': '', 'delta_class': 'flat', 'href': accounts,
+         'help': _('Everything you own less everything you owe, at the end of the period.')},
+        {'label': _('Change'), 'value': money.full(abs(change_amount)),
+         'delta': f'{arrow} {percent(abs(pct))}' if pct is not None else '', 'delta_class': tone, 'href': accounts},
+        {'label': _('What you own'), 'value': money.full(owned), 'delta': '', 'delta_class': 'flat', 'href': accounts},
+        {'label': _('What you owe'), 'value': money.full(owed), 'delta': '', 'delta_class': 'flat',
+         'href': page.links.accounts(_codes('Short-Term Credit', 'Long-Term Loans'))},
+    ]
+
+
+def bridge(page: Page, start, first, last, change_amount) -> dict | None:
+    """How net worth got from the start of the period to the end: what you saved, and everything else (markets,
+    interest, valuations). Hidden while filters apply, since saving is then only part of the picture."""
+    if first is None or last is None or page.filters_active:
+        return None
+    money = page.money
+    saved = page.facts.summarize(start, page.period.end).saved
+    other = change_amount - saved
+    steps = [
+        {'label': _('At the start'), 'amount': money.full(first.total), 'sign': ''},
+        {'label': _('Saved from income'), 'amount': money.full(abs(saved)), 'sign': '−' if saved < 0 else '+'},
+        {'label': _('Value changes and other'), 'amount': money.full(abs(other)), 'sign': '−' if other < 0 else '+'},
+        {'label': _('Today') if last.day >= page.today else _('At the end'), 'amount': money.full(last.total), 'sign': '=', 'total': True},
+    ]
+    return {'steps': steps, 'note': _('Saved is income less spending. The rest is what your investments and other '
+                                      'accounts gained or lost in value.')}
+
+
 def build(page: Page) -> dict:
     limit_start = history_start(page)
     start = page.period.start
@@ -153,12 +194,15 @@ def build(page: Page) -> dict:
              'href': page.links.accounts(_codes('Fixed-Income', 'Investments') + ['INVESTMENT', 'FIXED_DEPOSIT'])},
         ]
     return {
+        'headline': ({'status': 'excellent', 'label': _('Growing')} if change_amount > 0
+                     else {'status': 'needs_attention', 'label': _('Shrinking')} if change_amount < 0 else {}),
+        'tiles': tiles(page, first, last, change_amount),
+        'bridge': bridge(page, start, first, last, change_amount),
         'series': {k: v for k, v in s.items() if k not in ('first', 'last')},
         'net_worth': money.full(last.total) if last else money.full(0),
         'change': {'text': ('▲ ' if change_amount >= 0 else '▼ ') + money.full(abs(change_amount)),
                    'tone': 'good' if change_amount >= 0 else 'bad'},
         'allocation': rows,
-        'rising': rising_categories(page),
         'moved': moved(page, start, change_amount),
         'limited': limited,
         'limit_months': getattr(getattr(page.user, 'profile', None), 'net_worth_history_limit', -1),

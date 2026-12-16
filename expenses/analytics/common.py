@@ -112,6 +112,12 @@ class Page:
             text = f'Q{quarter} {bucket.start.year}' if long else f"Q{quarter} '{str(bucket.start.year)[2:]}"
         return translate_digits(text)
 
+    @staticmethod
+    def month_label(bucket: Bucket, long: bool = False, with_year: bool = False) -> str:
+        """The name of a calendar-month bar whatever the period's own granularity is (a long period is cut into
+        quarters elsewhere, but the month-by-month cards always show months)."""
+        return translate_digits(date_format(bucket.start, 'F Y' if long else ('M y' if with_year else 'M')))
+
     def link_for(self, bucket: Bucket, types=(), **kwargs) -> str:
         return self.links.transactions(bucket.start, bucket.end, types, **kwargs)
 

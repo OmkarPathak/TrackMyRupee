@@ -259,6 +259,7 @@ def income_split(page: Page) -> dict | None:
     if len(months) < 2:
         return None
     rows, cta = [], _('View transactions')
+    with_year = months[0][0].start.year != months[-1][0].start.year
     for bucket, s in months:
         living = max(ZERO, s.spending - s.savings.loan_interest)
         interest, invested = s.savings.loan_interest, max(ZERO, s.invested)
@@ -269,7 +270,7 @@ def income_split(page: Page) -> dict | None:
         segments = [{'tone': tone, 'label': label, 'pct': float(amount / base * 100), 'text': percent(amount / base * 100),
                      'amount': page.money.full(amount)} for tone, label, amount in parts if amount > 0]
         kept_pct = float((s.income - needs) / s.income * 100) if s.income else 0.0
-        rows.append({'label': page.bucket_label(bucket), 'title': page.bucket_label(bucket, long=True),
+        rows.append({'label': page.month_label(bucket, with_year=with_year), 'title': page.month_label(bucket, long=True),
                      'segments': segments, 'kept_text': percent(kept_pct) if kept_pct >= 0 else '−' + percent(abs(kept_pct)),
                      'over': needs > s.income, 'href': page.link_for(bucket), 'cta': cta})
     tones = ('spend', 'interest', 'invest', 'kept')
@@ -293,9 +294,10 @@ def rate_by_month(page: Page) -> dict | None:
         return None
     money, cta = page.money, _('View transactions')
     labels, values, flagged, tips = [], [], [], []
+    with_year = months[0][0].start.year != months[-1][0].start.year
     for bucket, s in months:
         big = page.facts.big_purchases(bucket.start, bucket.end) > 0
-        labels.append(page.bucket_label(bucket))
+        labels.append(page.month_label(bucket, with_year=with_year))
         values.append(round(float(s.rate), 1))
         flagged.append(big)
         lines = [{'k': _('Savings rate'), 'v': percent(s.rate, 1), 'c': 'kept'},
@@ -303,7 +305,7 @@ def rate_by_month(page: Page) -> dict | None:
                  {'k': _('Spending'), 'v': money.full(s.spending), 'c': 'spend'}]
         if big:
             lines.append({'k': _('Includes a big purchase'), 'v': '', 'c': 'budget'})
-        tips.append({'title': page.bucket_label(bucket, long=True), 'lines': lines, 'cta': cta, 'href': page.link_for(bucket)})
+        tips.append({'title': page.month_label(bucket, long=True), 'lines': lines, 'cta': cta, 'href': page.link_for(bucket)})
     overall = float(page.summary.rate)
     return {'labels': labels, 'values': values, 'flagged': flagged, 'overall': round(overall, 1),
             'overall_text': percent(overall, 1), 'has_big': any(flagged), 'tips': tips}

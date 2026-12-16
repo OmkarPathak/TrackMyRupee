@@ -10,7 +10,7 @@ from django.utils.translation import gettext as _
 from ..savings import status_for_rate
 from ..utils import translate_digits
 from .common import Page
-from .links import CAPITAL_EVENT, EXPENSE
+from .links import CAPITAL_EVENT, EXPENSE, LOAN
 from .money import change, percent
 from .periods import sample
 
@@ -53,8 +53,11 @@ def category_rows(page: Page) -> list[dict]:
     """Top categories by spending, each with its share, its change against the comparison, and a link."""
     now, before = page.summary, page.compare
     ranked = sorted(now.categories.items(), key=lambda item: item[1], reverse=True)
-    total = sum((amount for _key, amount in ranked), ZERO) or Decimal(1)
     start, end = page.period.range
+    # Loan interest (or the whole payment, when the person counts it) is spending too, though it has no category: it
+    # gets a row of its own so the rows add up to the Spending figure above them.
+    loan = now.spending - sum((amount for _key, amount in ranked), ZERO)
+    total = sum((amount for _key, amount in ranked), ZERO) + max(loan, ZERO) or Decimal(1)
     rows = []
     for key, amount in ranked[:TOP_CATEGORIES]:
         delta = _delta(amount, before.categories.get(key, ZERO) if before else None, False) if before else \
@@ -70,6 +73,11 @@ def category_rows(page: Page) -> list[dict]:
         rows.append({'name': _('Everything else'), 'amount': page.money.full(rest), 'share': float(rest / total * 100),
                      'share_text': percent(rest / total * 100), 'delta': {'text': '', 'tone': 'flat'},
                      'href': page.links.transactions(start, end, (EXPENSE, CAPITAL_EVENT)), 'rest': True})
+    if loan > Decimal('0.5'):
+        rows.append({'name': _('Loan payments') if now.savings.count_loan_payments else _('Loan interest'),
+                     'amount': page.money.full(loan), 'share': float(loan / total * 100),
+                     'share_text': percent(loan / total * 100), 'delta': {'text': '', 'tone': 'flat'},
+                     'href': page.links.transactions(start, end, (LOAN,)), 'rest': True})
     biggest = max((row['share'] for row in rows), default=0) or 1
     for row in rows:
         row['width'] = row['share'] / biggest * 100
@@ -253,12 +261,19 @@ def weekday_pattern(page: Page) -> dict | None:
             'sentence': sentence}
 
 
+def rising_categories(page: Page) -> list[dict]:
+    """Categories rising three full months in a row (the rule lives with the other period helpers)."""
+    from .wealth import rising_categories as rising
+    return rising(page)
+
+
 def build(page: Page) -> dict:
     return {
         'spend_line': spend_line(page),
         'headline': headline(page),
         'changes': what_changed(page),
         'weekdays': weekday_pattern(page),
+        'rising': rising_categories(page),
         'tiles': page.tiles(),
         'counting_loan_payments': page.summary.savings.count_loan_payments,
         'insight': page.insight(),
