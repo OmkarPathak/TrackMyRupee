@@ -65,8 +65,10 @@ class SoldOutSaleTests(Base):
 class TransferDateTests(Base):
     def setUp(self):
         super().setUp()
-        self.old = self.today - timedelta(days=30)
+        # a Wednesday, so the AMFI business-day rule leaves the date alone whatever day the clock is pinned to
         self.new = self.today - timedelta(days=20)
+        self.new -= timedelta(days=(self.new.weekday() - 2) % 7)
+        self.old = self.today - timedelta(days=30)
         patcher = patch('expenses.nav_provider.nav_on_or_after',
                         side_effect=lambda code, target, fetch=True: (target, D('100') + D((target - self.old).days)))
         patcher.start()
@@ -93,7 +95,7 @@ class TransferDateTests(Base):
         tx.refresh_from_db()
         self.assertEqual(tx.date, self.new)
         self.assertEqual(tx.nav_date, self.new)
-        self.assertEqual(tx.price, D('110.000000'))                     # the NAV of the new day
+        self.assertEqual(tx.price, D(100 + (self.new - self.old).days).quantize(D('0.000001')))                     # the NAV of the new day
         self.assertEqual(tx.status, 'ESTIMATED')
 
     def test_a_confirmed_purchase_only_changes_its_date(self):
