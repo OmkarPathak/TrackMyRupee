@@ -324,21 +324,21 @@ class TestEveryScreenReportsTheSameRate(SavingsDbBase):
         self.assertEqual(hero['spent'], D('2100.00'))
 
     def test_analytics_totals_and_rate(self):
-        response = self.client.get(reverse('analytics'))
+        response = self.client.get(reverse('analytics-cashflow'))
         self.assertEqual(response.status_code, 200)
         tiles = {t['key']: t['value'] for t in response.context['tiles']}
         self.assertEqual(tiles['rate'], f'{self.EXPECTED_RATE}%')
         self.assertEqual((tiles['income'], tiles['spending']), ('₹10,700', '₹2,100'))
 
     def test_analytics_capital_toggle_adds_the_excluded_events(self):
-        response = self.client.get(reverse('analytics'), {'capital_events': 'include'})
+        response = self.client.get(reverse('analytics-cashflow'), {'capital_events': 'include'})
         self.assertEqual(response.status_code, 200)
         tiles = {t['key']: t['value'] for t in response.context['tiles']}
         # 8,600 minus the 9,000 excluded-from-averages event = -400 -> -4.0%
         self.assertEqual(tiles['rate'], '-4.0%')
         self.assertEqual(tiles['spending'], '₹11,100')
         # ...and without the switch the same events stay out
-        plain = {t['key']: t['value'] for t in self.client.get(reverse('analytics')).context['tiles']}
+        plain = {t['key']: t['value'] for t in self.client.get(reverse('analytics-cashflow')).context['tiles']}
         self.assertEqual(plain['rate'], f'{self.EXPECTED_RATE}%')
 
     def test_analytics_cashflow_health_check(self):
