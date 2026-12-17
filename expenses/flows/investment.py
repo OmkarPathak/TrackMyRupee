@@ -60,7 +60,7 @@ class SipRdFlowForm(FlowFieldLabels, UniqueAccountNameMixin, forms.Form):
         required=False,
         label=_('Start date'),
         widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
-        help_text=_('Date the contribution or deposit plan begins.'),
+        help_text=_('Date the contribution or deposit plan begins. A SIP that buys funds cannot start in the past: to record units you already hold, use Add investment on the Investments page and enter your units and average NAV.'),
     )
     deposit_principal = forms.DecimalField(
         required=False,
@@ -169,6 +169,9 @@ class SipRdFlowForm(FlowFieldLabels, UniqueAccountNameMixin, forms.Form):
         cleaned_data = super().clean()
         if cleaned_data.get('instrument_type') == 'SIP':
             self._clean_fund_splits(cleaned_data)
+            start = cleaned_data.get('deposit_start_date')
+            if cleaned_data.get('fund_splits') and start and start < timezone.localdate() and 'fund_splits' not in self.errors:
+                self.add_error('deposit_start_date', _('A SIP that buys funds cannot start in the past. Start it today or later. To record units you already hold, use Add investment on the Investments page and enter your units and average NAV.'))
         else:
             cleaned_data['fund_splits'] = ''                 # funds belong to a SIP; an RD buys none
         if cleaned_data.get('instrument_type') == 'RD':

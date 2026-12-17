@@ -559,7 +559,8 @@ class RecurringTransactionForm(SearchableSelectFormMixin, forms.ModelForm):
         if self.instance and self.instance.pk and self.instance.transaction_type in ('LOAN', 'INSURANCE_PREMIUM'):
             self.fields['transaction_type'].disabled = True
 
-        self.fields['capital_subtype'].choices = [('', '---------')] + CapitalEvent.SUBTYPE_CHOICES
+        # (an investment loss is made by selling a fund, never chosen by hand)
+        self.fields['capital_subtype'].choices = [('', '---------')] + [c for c in CapitalEvent.SUBTYPE_CHOICES if c[0] != 'investment_loss']
         self.fields['capital_subtype'].required = False
 
         from .account_types import holdings_codes
@@ -714,6 +715,10 @@ class RecurringTransactionForm(SearchableSelectFormMixin, forms.ModelForm):
                 self.add_error('start_date', _('Start date must be between year 2000 and 50 years into the future.'))
         if start_date and end_date and end_date < start_date:
             self.add_error('end_date', _('End date must be after or equal to start date.'))
+        if (start_date and getattr(self, 'split_rows', None) and start_date < timezone.localdate()
+                and (not self.instance.pk or self.instance.start_date != start_date)):
+            # a SIP that buys funds would back-date purchases at NAVs nobody confirmed
+            self.add_error('start_date', _('A SIP that buys funds cannot start in the past. Start it today or later. To record units you already hold, use Add investment on the Investments page and enter your units and average NAV.'))
 
         user = getattr(self, 'user', None) or (self.instance.user if self.instance else None)
         is_active = cleaned_data.get('is_active', False)
@@ -1911,7 +1916,10 @@ class TransferForm(SearchableSelectFormMixin, forms.ModelForm):
             if to_account is not None and to_account.pk != self.instance.to_account_id:
                 raise forms.ValidationError(_("This transfer is allocated to funds. Remove those purchases before changing the account it went into."))
             if amount is not None and amount < allocated:
-                raise forms.ValidationError(_("This transfer is allocated to funds for more than that amount. Remove or reduce those purchases first."))
+                from .holdings_service import money
+                raise forms.ValidationError(_("%(amount)s is less than the %(allocated)s you put into funds from this transfer. Raise the amount, or reduce the purchases listed below first.") % {
+                    'amount': money(amount, from_account.currency if from_account else ''),
+                    'allocated': money(allocated, from_account.currency if from_account else '')})
         raw = cleaned_data.get('allocations')
         if not raw or not self.user or from_account is None or to_account is None or amount is None:
             return
@@ -2488,6 +2496,9 @@ class CapitalEventForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.Mo
         user = kwargs.pop('user', None)
         super().__init__(*args, **kwargs)
         self.fields['date'].initial = timezone.localdate
+        # an investment loss is made by selling a fund, never chosen by hand (the one being edited keeps its type)
+        kept = self.instance.subtype if self.instance and self.instance.pk else None
+        self.fields['subtype'].choices = [c for c in self.fields['subtype'].choices if c[0] != 'investment_loss' or c[0] == kept]
         # Optional category: one of the user's own categories (the ones used in budgets and reports)
         names = []
         if user:

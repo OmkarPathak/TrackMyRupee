@@ -294,6 +294,10 @@ class RecurringTransactionUpdateView(LoginRequiredMixin, UUIDOrIntLookupMixin, U
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['next_url'] = self.request.POST.get('next') or self.request.GET.get('next') or ''
+        from ..holdings_service import sip_instalment_count, sip_instalments
+        funded = self.object.fund_splits.exists()
+        context['sip_instalments'] = sip_instalments(self.object) if funded else []
+        context['sip_instalment_total'] = sip_instalment_count(self.object) if funded else 0
         return context
 
     def get_queryset(self):

@@ -250,6 +250,7 @@ class EffectTests(Base):
     # recent
     def test_transfers_can_be_left_out_of_recent(self):
         other = Account.objects.create(user=self.user, name='Wallet', account_type='SAVINGS_ACCOUNT', balance=D('0'), currency='₹')
+        self.bank.balance = D('5000'); self.bank.save()
         Transfer.objects.create(user=self.user, from_account=self.bank, to_account=other, amount=D('300'), date=today(), description='Top up wallet')
         self.spend(50, 'Tea')
         self.assertIn('Top up wallet', [r['description'] for r in dashboard_simple.recent_transactions(self.user)])

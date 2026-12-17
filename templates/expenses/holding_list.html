@@ -40,6 +40,8 @@
     /* The summary at the top of a tab: three figures in the table's own card, divided by hairlines, with the gain as a chip */
     .iv-totals { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; padding: 1.1rem 1.5rem; border-bottom: 1px solid var(--bs-border-color); }
     .iv-totals-two { grid-template-columns: repeat(2, auto); }
+    .iv-totals-action { grid-template-columns: repeat(2, auto) 1fr; align-items: center; }
+    .iv-total-action { justify-self: end; }
     .iv-total { padding: 0 2rem; border-left: 1px solid var(--bs-border-color); min-width: 0; }
     .iv-total:first-child { padding-left: 0; border-left: 0; }
     .iv-total-label { margin-bottom: .2rem; font-size: 0.75rem; font-weight: 700; color: var(--bs-secondary-color); }
@@ -59,6 +61,9 @@
         /* on a phone the holdings are separate cards, so the summary is a card of its own */
         .iv-totals { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr); margin: 0 0 .75rem; padding: .85rem .5rem; border: 1px solid var(--bs-border-color); border-radius: 1rem; background-color: var(--color-surface, var(--bs-card-bg, var(--bs-body-bg))); }
         .iv-totals-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .iv-totals-action { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .iv-total-action { grid-column: 1 / -1; justify-self: stretch; margin-top: .6rem; padding: 0 .6rem; }
+        .iv-total-action .btn { width: 100%; justify-content: center; }
         .iv-total { padding: 0 .6rem; }
         .iv-total:first-child { padding-left: .6rem; }
         .iv-total-label { font-size: .75rem; font-weight: 600; letter-spacing: 0; text-transform: none; white-space: nowrap; }
@@ -81,8 +86,14 @@
             <a href="{% url 'portfolio-summary' %}" class="btn-action-outline text-decoration-none" id="investments-print-report">
                 <i class="bi bi-printer me-1" aria-hidden="true"></i>{% trans "Print report" %}
             </a>
+            {% if invest_funds %}
+            <button type="button" class="btn btn-primary rounded-pill px-3.5 py-2 fw-semibold d-flex align-items-center gap-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#investModal" id="investOpen">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                <span>{% trans "Invest" %}</span>
+            </button>
+            {% endif %}
             {% if user_accounts %}
-            <button type="button" class="btn btn-primary rounded-pill px-3.5 py-2 fw-semibold d-flex align-items-center gap-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#addHoldingModal" aria-label="{% trans 'Add investment' %}">
+            <button type="button" class="{% if invest_funds %}btn-action-outline d-flex align-items-center gap-2{% else %}btn btn-primary rounded-pill px-3.5 py-2 fw-semibold d-flex align-items-center gap-2 shadow-sm{% endif %}" data-bs-toggle="modal" data-bs-target="#addHoldingModal" aria-label="{% trans 'Add investment' %}">
                 <i class="bi bi-plus-lg" aria-hidden="true"></i>
                 <span>{% trans "Add investment" %}</span>
             </button>
@@ -237,6 +248,134 @@
         } else {
             initGlobalFundSearch();
         }
+    })();
+</script>
+{% endif %}
+{% if invest_funds %}
+<div class="modal fade" id="investModal" tabindex="-1" aria-labelledby="investModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <form method="POST" action="{% url 'holding-invest' %}" id="investForm">
+                {% csrf_token %}
+                <div class="modal-header border-bottom">
+                    <h5 class="modal-title fw-bold" id="investModalLabel">{% trans "Invest in a fund" %}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% trans 'Close' %}"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="investFund">{% trans "Fund" %}</label>
+                        <select name="holding" id="investFund" class="form-select rounded-3" required>
+                            {% for f in invest_funds %}<option value="{{ f.id }}">{{ f.name }}{% if invest_funds|length > 1 %} &middot; {{ f.account }}{% endif %}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label fw-semibold" for="investAmount">{% trans "Amount" %}</label>
+                            <input type="number" data-money step="0.01" min="0.01" name="amount" id="investAmount" class="form-control rounded-3" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold" for="investDate">{% trans "Date" %}</label>
+                            <input type="date" name="date" id="investDate" class="form-control rounded-3" value="{% now 'Y-m-d' %}" max="{% now 'Y-m-d' %}" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="investSource">{% trans "Money comes from" %}</label>
+                        <select name="source" id="investSource" class="form-select rounded-3" required></select>
+                        <div class="form-text small text-muted d-none" id="investNoSource">{% trans "Add a cash or bank account in this fund's currency to pay from." %}</div>
+                    </div>
+                    <div class="rounded-3 bg-body-tertiary p-3 small d-none" id="investPreview" aria-live="polite">
+                        <div class="d-flex justify-content-between"><span class="text-muted">{% trans "NAV used" %}</span><span id="investNav"></span></div>
+                        <div class="d-flex justify-content-between"><span class="text-muted">{% trans "Units you get" %}</span><span id="investUnits"></span></div>
+                        <div class="text-muted mt-2" id="investNote"></div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top-0 pt-2 pb-3 d-flex align-items-center">
+                    <a href="#" class="small me-auto text-decoration-underline" id="investManual">{% trans "Enter units and price yourself" %}</a>
+                    <button type="button" class="btn btn-action-cancel" data-bs-dismiss="modal">{% trans "Cancel" %}</button>
+                    <button type="submit" class="btn btn-action-primary" id="investSubmit" data-label="{% trans 'Invest' %}">{% trans "Invest" %}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{{ invest_funds|json_script:"invest-funds" }}
+{{ invest_sources|json_script:"invest-sources" }}
+<script>
+    (function () {
+        var funds = JSON.parse(document.getElementById('invest-funds').textContent);
+        var sources = JSON.parse(document.getElementById('invest-sources').textContent);
+        var fundEl = document.getElementById('investFund'), amountEl = document.getElementById('investAmount'),
+            dateEl = document.getElementById('investDate'), sourceEl = document.getElementById('investSource'),
+            box = document.getElementById('investPreview'), noSource = document.getElementById('investNoSource'),
+            submit = document.getElementById('investSubmit'), manual = document.getElementById('investManual'),
+            previewUrl = '{% url "holding-invest-preview" %}', timer = null, seq = 0;
+        // amounts are grouped the way the currency is written: 1,23,456 for rupees, 123,456 for the rest
+        function localeFor(sym) { return (sym === '₹' || String(sym).toUpperCase() === 'INR') ? 'en-IN' : 'en-US'; }
+        function fund() { return funds.filter(function (f) { return String(f.id) === fundEl.value; })[0]; }
+        function amount() { return (amountEl.value || '').replace(/,/g, '').trim(); }
+        function fillSources() {
+            var f = fund(), list = f ? (sources[String(f.account_id)] || []) : [];
+            sourceEl.innerHTML = '';
+            list.forEach(function (s) {
+                var o = document.createElement('option');
+                o.value = s.value;
+                o.textContent = s.label + ' (' + s.currency + Number(s.balance).toLocaleString(localeFor(s.currency), {minimumFractionDigits: Number.isInteger(Number(s.balance)) ? 0 : 2, maximumFractionDigits: 2}) + ')';
+                sourceEl.appendChild(o);
+            });
+            pickSource(list);
+            noSource.classList.toggle('d-none', list.length > 0);
+            manual.href = f ? '{% url "holding-list" %}' + f.id + '/#buy' : '#';
+        }
+        // Cash already in the account is chosen only when it covers the amount; otherwise the first paying account
+        var touched = false;
+        function pickSource(list) {
+            if (touched) return;
+            var a = parseFloat(amount()) || 0, cash = (list || []).filter(function (s) { return s.value === 'cash'; })[0];
+            var pay = (list || []).filter(function (s) { return s.value !== 'cash'; })[0];
+            var choice = (cash && (a > 0 ? Number(cash.balance) >= a : !pay)) ? cash : (pay || cash);
+            if (choice) sourceEl.value = choice.value;
+        }
+        function label() {
+            var f = fund(), a = parseFloat(amount());
+            submit.textContent = (f && a > 0) ? submit.dataset.label + ' ' + f.currency + a.toLocaleString(localeFor(f.currency), {minimumFractionDigits: Number.isInteger(a) ? 0 : 2, maximumFractionDigits: 2}) : submit.dataset.label;
+        }
+        function preview() {
+            label();
+            var a = amount();
+            if (!a || !(parseFloat(a) > 0) || !dateEl.value) { box.classList.add('d-none'); return; }
+            var mine = ++seq;
+            fetch(previewUrl + '?holding=' + encodeURIComponent(fundEl.value) + '&amount=' + encodeURIComponent(a) + '&date=' + encodeURIComponent(dateEl.value),
+                  {headers: {'X-Requested-With': 'XMLHttpRequest'}, credentials: 'same-origin'})
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    if (mine !== seq) return;
+                    var f = fund(), note = document.getElementById('investNote');
+                    box.classList.remove('d-none');
+                    if (!d.ok) {
+                        document.getElementById('investNav').textContent = '';
+                        document.getElementById('investUnits').textContent = '';
+                        note.textContent = d.error || '';
+                        box.classList.toggle('d-none', !d.error);
+                        return;
+                    }
+                    document.getElementById('investNav').textContent = d.pending ? '{% trans "Not published yet" %}' : d.nav + ' ' + '{% trans "on" %}' + ' ' + d.nav_date;
+                    document.getElementById('investUnits').textContent = d.pending ? '-' : d.units + ' ({% trans "after" %} ' + d.duty + ' {% trans "stamp duty" %})';
+                    var text = sourceEl.value === 'cash' ? '{% trans "Uses cash already in the account. No transfer is added." %}'
+                        : '{% trans "A transfer to the fund account is added automatically." %}';
+                    note.textContent = d.pending ? '{% trans "The NAV for that day is not published yet. The units are added as soon as it is." %}' : text + ' {% trans "The units are final once the NAV is published." %}';
+                })
+                .catch(function () { box.classList.add('d-none'); });
+        }
+        function later() { clearTimeout(timer); timer = setTimeout(preview, 350); }
+        fundEl.addEventListener('change', function () { fillSources(); later(); });
+        amountEl.addEventListener('input', function () {
+            var f = fund(); pickSource(f ? (sources[String(f.account_id)] || []) : []);
+            label(); later();
+        });
+        dateEl.addEventListener('change', later);
+        sourceEl.addEventListener('change', function () { touched = true; later(); });
+        document.getElementById('investModal').addEventListener('show.bs.modal', function () { touched = false; fillSources(); label(); });
+        fillSources();
     })();
 </script>
 {% endif %}

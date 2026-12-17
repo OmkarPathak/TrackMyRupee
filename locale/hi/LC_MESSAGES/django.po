@@ -1040,8 +1040,8 @@ msgid "Start date"
 msgstr "प्रारंभ तिथि"
 
 #: expenses/flows/investment.py:60
-msgid "Date the contribution or deposit plan begins."
-msgstr "वह तारीख जब योगदान या जमा योजना शुरू होती है।"
+msgid "Date the contribution or deposit plan begins. Instalments before today are not added. If you already hold units from a SIP, add them with Add investment on the Investments page."
+msgstr "वह तारीख जब योगदान या जमा योजना शुरू होती है। आज से पहले की किस्तें नहीं जोड़ी जातीं। अगर आपके पास किसी SIP की यूनिट पहले से हैं, तो उन्हें निवेश पृष्ठ पर 'निवेश जोड़ें' से जोड़ें।"
 
 #: expenses/flows/investment.py:68
 msgid "Principal used for deposit valuation and accrued-balance calculations."
@@ -27005,3 +27005,285 @@ msgstr[1] "इस साल %(num)s बड़े पल"
 #: wrapped
 msgid "Only for you, not shared"
 msgstr "सिर्फ़ आपके लिए, साझा नहीं होता"
+
+# Mutual funds: Invest, Sell, instalments, investment loss (needs a native-speaker read)
+msgid "%(amount)s is less than the %(allocated)s you put into funds from this transfer. Raise the amount, or reduce the purchases listed below first."
+msgstr "इस ट्रांसफर से फंड में लगाए गए %(allocated)s से %(amount)s कम है। राशि बढ़ाएँ, या पहले नीचे दी गई खरीदारियाँ घटाएँ।"
+
+msgid "%(amount)s moved from %(account)s."
+msgstr "%(account)s से %(amount)s भेजे गए।"
+
+msgid "A transfer to"
+msgstr "ट्रांसफर"
+
+msgid "A transfer to the fund account is added automatically."
+msgstr "फंड खाते में ट्रांसफर अपने-आप जुड़ जाता है।"
+
+msgid "Add a cash or bank account in this fund's currency to pay from."
+msgstr "भुगतान के लिए इस फंड की मुद्रा में नकद या बैंक खाता जोड़ें।"
+
+msgid "Cash already in %(account)s"
+msgstr "%(account)s में पहले से मौजूद नकद"
+
+msgid "Choose a fund."
+msgstr "कोई फंड चुनें।"
+
+msgid "Choose one of your cash or bank accounts to move the money to."
+msgstr "पैसे भेजने के लिए अपना कोई नकद या बैंक खाता चुनें।"
+
+msgid "Choose one of your cash or bank accounts to pay from."
+msgstr "भुगतान के लिए अपना कोई नकद या बैंक खाता चुनें।"
+
+msgid "Choose where the money comes from."
+msgstr "चुनें कि पैसा कहाँ से आएगा।"
+
+msgid "Choose where to move the money."
+msgstr "चुनें कि पैसा कहाँ भेजना है।"
+
+msgid "Delete this sale? The units go back into your Investments, and the profit or loss recorded when you sold is removed."
+msgstr "यह बिक्री मिटाएँ? यूनिट वापस आपके निवेश में आ जाएँगी, और बेचते समय दर्ज मुनाफ़ा या नुकसान हट जाएगा।"
+
+msgid "Delete this sale? The units go back to the holding, and the profit or loss recorded when you sold is removed."
+msgstr "यह बिक्री मिटाएँ? यूनिट वापस होल्डिंग में आ जाएँगी, और बेचते समय दर्ज मुनाफ़ा या नुकसान हट जाएगा।"
+
+msgid "Enter units and price yourself"
+msgstr "यूनिट और भाव खुद डालें"
+
+msgid "Every 2 weeks"
+msgstr "हर 2 हफ़्ते"
+
+msgid "Every 6 months"
+msgstr "हर 6 महीने"
+
+msgid "Every day"
+msgstr "हर दिन"
+
+msgid "Every month on day"
+msgstr "हर महीने की तारीख"
+
+msgid "Every unit has been sold"
+msgstr "सारी यूनिट बिक चुकी हैं"
+
+msgid "Every week"
+msgstr "हर हफ़्ते"
+
+msgid "Gain / Loss"
+msgstr "लाभ / हानि"
+
+msgid "Half"
+msgstr "आधा"
+
+msgid "How much"
+msgstr "कितना"
+
+msgid "Instalments before today are not added. If you already hold units from this SIP, add them with Add investment on the Investments page."
+msgstr "आज से पहले की किस्तें नहीं जोड़ी जातीं। अगर इस SIP की यूनिट आपके पास पहले से हैं, तो उन्हें निवेश पृष्ठ पर \"निवेश जोड़ें\" से जोड़ें।"
+
+msgid "Instalments so far"
+msgstr "अब तक की किस्तें"
+
+msgid "Invest in a fund"
+msgstr "फंड में निवेश करें"
+
+msgid "Invested %(amount)s in '%(name)s'."
+msgstr "'%(name)s' में %(amount)s निवेश किए गए।"
+
+msgid "Invested in %(name)s"
+msgstr "%(name)s में निवेश"
+
+msgid "Investment loss"
+msgstr "निवेश पर नुकसान"
+
+msgid "Investment purchase"
+msgstr "निवेश की खरीद"
+
+msgid "Investment sale"
+msgstr "निवेश की बिक्री"
+
+msgid "Keep the purchases on their current dates"
+msgstr "खरीदारियों को उनकी मौजूदा तारीख़ों पर रहने दें"
+
+msgid "Last sold"
+msgstr "आख़िरी बिक्री"
+
+msgid "Loss of"
+msgstr "नुकसान"
+
+msgid "Money comes from"
+msgstr "पैसा कहाँ से आता है"
+
+msgid "Move the money to"
+msgstr "पैसा यहाँ भेजें"
+
+msgid "Move the money to an account in %(currency)s, the currency of this fund."
+msgstr "पैसा %(currency)s वाले खाते में भेजें, जो इस फंड की मुद्रा है।"
+
+msgid "Move the purchases to the new date and price the units again with that day's NAV"
+msgstr "खरीदारियों को नई तारीख़ पर ले जाएँ और उस दिन के NAV से यूनिट फिर से तय करें"
+
+msgid "NAV used"
+msgstr "इस्तेमाल हुआ NAV"
+
+msgid "No fund purchase recorded"
+msgstr "कोई फंड खरीद दर्ज नहीं है"
+
+msgid "Not published yet"
+msgstr "अभी प्रकाशित नहीं हुआ"
+
+msgid "Nothing sold out completely"
+msgstr "कुछ भी पूरी तरह नहीं बिका"
+
+msgid "Nothing sold out completely yet"
+msgstr "अभी तक कुछ भी पूरी तरह नहीं बिका"
+
+msgid "On each date"
+msgstr "हर तारीख़ को"
+
+msgid "Only %(left)s is waiting as cash in %(account)s. Choose an account to pay from."
+msgstr "%(account)s में सिर्फ़ %(left)s नकद पड़ा है। भुगतान के लिए कोई खाता चुनें।"
+
+msgid "Pay from an account in %(currency)s, the currency of this fund."
+msgstr "%(currency)s वाले खाते से भुगतान करें, जो इस फंड की मुद्रा है।"
+
+msgid "Profit of"
+msgstr "मुनाफ़ा"
+
+msgid "Realised gain / loss"
+msgstr "हासिल लाभ / हानि"
+
+msgid "Received"
+msgstr "मिले"
+
+msgid "Received from sales"
+msgstr "बिक्री से मिले"
+
+msgid "Sale deleted."
+msgstr "बिक्री मिटा दी गई।"
+
+msgid "Sale deleted. You hold units of this fund again, so it is back in your Investments."
+msgstr "बिक्री मिटा दी गई। इस फंड की यूनिट फिर आपके पास हैं, इसलिए यह आपके निवेश में वापस आ गया है।"
+
+msgid "Sale updated."
+msgstr "बिक्री अपडेट हो गई।"
+
+msgid "See all transfers"
+msgstr "सभी ट्रांसफर देखें"
+
+msgid "Sell %(name)s"
+msgstr "%(name)s बेचें"
+
+msgid "Showing the latest %(shown)s of %(total)s instalments."
+msgstr "%(total)s किस्तों में से नवीनतम %(shown)s दिख रही हैं।"
+
+msgid "Sold %(name)s"
+msgstr "%(name)s बेचा"
+
+msgid "Sold from '%(name)s': %(amount)s moved to %(account)s, and %(result)s."
+msgstr "'%(name)s' से बिक्री: %(amount)s %(account)s में भेजे गए, और %(result)s।"
+
+msgid "Split each instalment between funds, for example 15,000 into each of three. Every instalment is recorded as a purchase of each fund, priced from its NAV (money reaching the fund before the 3 PM cut-off, less 0.005% stamp duty). What the rows leave out stays as cash in the account."
+msgstr "हर किस्त को फंडों में बाँटें, जैसे तीन फंडों में 15,000-15,000। हर किस्त हर फंड की खरीद के रूप में दर्ज होती है, और उसकी यूनिट फंड के NAV से तय होती हैं (दोपहर 3 बजे की कट-ऑफ़ से पहले फंड में पहुँचे पैसे पर, 0.005% स्टांप ड्यूटी घटाकर)। पंक्तियों में जो छूट जाए वह खाते में नकद रहता है।"
+
+msgid "That is more than the units you hold."
+msgstr "यह आपके पास मौजूद यूनिट से ज़्यादा है।"
+
+msgid "The NAV for that day is not published yet. The units are added as soon as it is."
+msgstr "उस दिन का NAV अभी प्रकाशित नहीं हुआ है। प्रकाशित होते ही यूनिट जुड़ जाएँगी।"
+
+msgid "The units are added as soon as the NAV is published."
+msgstr "NAV प्रकाशित होते ही यूनिट जुड़ जाएँगी।"
+
+msgid "The units are final once the NAV is published."
+msgstr "NAV प्रकाशित होने पर यूनिट अंतिम हो जाती हैं।"
+
+msgid "Units you confirmed from your statement keep their units and price; only their date moves."
+msgstr "स्टेटमेंट से पुष्ट की गई यूनिट अपनी यूनिट और भाव बनाए रखती हैं; सिर्फ़ तारीख़ बदलती है।"
+
+msgid "Units you get"
+msgstr "आपको मिलने वाली यूनिट"
+
+msgid "Units: %(units)s at the NAV of %(price)s."
+msgstr "यूनिट: %(units)s, NAV %(price)s पर।"
+
+msgid "Updated. You hold units of this fund again, so it is back in your Investments."
+msgstr "अपडेट हो गया। इस फंड की यूनिट फिर आपके पास हैं, इसलिए यह आपके निवेश में वापस आ गया है।"
+
+msgid "Uses cash already in the account. No transfer is added."
+msgstr "खाते में पहले से मौजूद नकद इस्तेमाल होता है। कोई ट्रांसफर नहीं जुड़ता।"
+
+msgid "View all sales"
+msgstr "सभी बिक्री देखें"
+
+msgid "View investment"
+msgstr "निवेश देखें"
+
+msgid "View investments"
+msgstr "निवेश देखें"
+
+msgid "You have sold everything you held. See the Sold tab for what you sold."
+msgstr "आपने अपने पास की सारी यूनिट बेच दी हैं। क्या बेचा, यह \"बेचा\" टैब में देखें।"
+
+msgid "You have sold part of some holdings. A holding appears here once every unit is sold. Use View all sales to see every sale."
+msgstr "आपने कुछ होल्डिंग्स का हिस्सा बेचा है। होल्डिंग यहाँ तभी दिखती है जब उसकी हर यूनिट बिक जाए। हर बिक्री देखने के लिए \"सभी बिक्री देखें\" इस्तेमाल करें।"
+
+msgid "You hold %(units)s units · average cost %(avg)s"
+msgstr "आपके पास %(units)s यूनिट हैं · औसत लागत %(avg)s"
+
+msgid "You receive"
+msgstr "आपको मिलेंगे"
+
+msgid "a loss of %(amount)s is recorded as an investment loss"
+msgstr "%(amount)s का नुकसान निवेश पर नुकसान के रूप में दर्ज होता है"
+
+msgid "after"
+msgstr "के बाद"
+
+msgid "and"
+msgstr "और"
+
+msgid "and buys"
+msgstr "और खरीदता है"
+
+msgid "is added."
+msgstr "के लिए जोड़ा जाता है।"
+
+msgid "is recorded."
+msgstr "दर्ज होता है।"
+
+msgid "last sold %(date)s"
+msgstr "आख़िरी बिक्री %(date)s"
+
+msgid "latest NAV"
+msgstr "नवीनतम NAV"
+
+msgid "moves from"
+msgstr "से जाता है, खाते से"
+
+msgid "sold out"
+msgstr "पूरा बिक गया"
+
+msgid "stamp duty"
+msgstr "स्टांप ड्यूटी"
+
+msgid "starting"
+msgstr "शुरू"
+
+msgid "A SIP that buys funds cannot start in the past. Start it today or later. To record units you already hold, use Add investment on the Investments page and enter your units and average NAV."
+msgstr "फंड खरीदने वाली SIP पिछली तारीख़ से शुरू नहीं हो सकती। उसे आज या उसके बाद शुरू करें। जो यूनिट आपके पास पहले से हैं उन्हें दर्ज करने के लिए निवेश पृष्ठ पर \"निवेश जोड़ें\" इस्तेमाल करें और अपनी यूनिट व औसत NAV डालें।"
+
+msgid "A SIP that buys funds starts today or later. To record units you already hold, use Add investment on the Investments page and enter your units and average NAV."
+msgstr "फंड खरीदने वाली SIP आज या उसके बाद शुरू होती है। जो यूनिट आपके पास पहले से हैं उन्हें दर्ज करने के लिए निवेश पृष्ठ पर \"निवेश जोड़ें\" इस्तेमाल करें और अपनी यूनिट व औसत NAV डालें।"
+
+msgid "Date the contribution or deposit plan begins. A SIP that buys funds cannot start in the past: to record units you already hold, use Add investment on the Investments page and enter your units and average NAV."
+msgstr "वह तारीख जब योगदान या जमा योजना शुरू होती है। फंड खरीदने वाली SIP पिछली तारीख़ से शुरू नहीं हो सकती: जो यूनिट आपके पास पहले से हैं उन्हें दर्ज करने के लिए निवेश पृष्ठ पर \"निवेश जोड़ें\" इस्तेमाल करें और अपनी यूनिट व औसत NAV डालें।"
+
+#, python-format
+msgid "%(account)s only had %(left)s available on %(date)s, so %(amount)s cannot be moved out of it on that day."
+msgstr "%(date)s को %(account)s में केवल %(left)s उपलब्ध था, इसलिए उस दिन इसमें से %(amount)s नहीं निकाले जा सकते।"
+
+#, python-format
+msgid "%(account)s has only %(left)s available, so %(amount)s cannot be moved out of it."
+msgstr "%(account)s में केवल %(left)s उपलब्ध है, इसलिए इसमें से %(amount)s नहीं निकाले जा सकते।"
+
+msgid "A scheduled transfer is waiting for money"
+msgstr "निर्धारित ट्रांसफ़र को पैसों का इंतज़ार है"

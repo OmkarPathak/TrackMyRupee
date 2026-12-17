@@ -126,11 +126,13 @@ class TransferEdgeCases(Base):
         self.assertEqual((self.shown(page, a), self.shown(page, b)), (D('5000.00'), D('5000.00')))
         self.assertEqual(net_worth(self, page), D('10000.00'))
 
-    def test_a_transfer_that_overdraws_the_source_still_balances_both_sides(self):
+    def test_a_transfer_that_overdraws_the_source_is_refused_and_changes_nothing(self):
+        from django.core.exceptions import ValidationError
         a, b = self.account('A', balance=1000), self.account('B', balance=0)
-        self.move(a, b, 1500)
+        with self.assertRaises(ValidationError):
+            self.move(a, b, 1500)
         page = self.new_page(self.user)
-        self.assertEqual((self.shown(page, a), self.shown(page, b)), (D('-500.00'), D('1500.00')))
+        self.assertEqual((self.shown(page, a), self.shown(page, b)), (D('1000.00'), D('0.00')))
         self.assertEqual(net_worth(self, page), D('1000.00'))
 
     def test_deleting_a_transfer_gives_both_balances_back(self):

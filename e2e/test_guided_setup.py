@@ -159,7 +159,7 @@ class SipFundsTests(Base):
         self.pick_fund(page, 0, 'icici large and midcap direct', '10000')    # typed the way people type it
         page.click('#flowSplitAdd')
         self.pick_fund(page, 1, 'uti nifty 50', '5000')
-        self.assertIn('15000.00 of 15000.00', page.inner_text('#flowSplitSummary'))
+        self.assertIn('15,000 of 15,000', page.inner_text('#flowSplitSummary'))
         form.locator('button:has-text("Next") >> visible=true').first.click()
 
         page.wait_for_selector('#tmr-review-sip', state='visible')

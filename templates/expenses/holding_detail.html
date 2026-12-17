@@ -20,31 +20,30 @@
             <a href="{% url 'holding-list' %}" class="small text-decoration-none text-body-secondary d-inline-flex align-items-center gap-1"><i class="bi bi-arrow-left lh-1" aria-hidden="true"></i><span>{% trans "All holdings" %}</span></a>
             <h1 class="h3 fw-bold mb-1 mt-1 d-flex align-items-center gap-2">
                 <span class="text-break">{{ holding.instrument_name }}</span>
-                <button type="button" class="btn btn-link p-0 text-body-secondary d-inline-flex align-items-center lh-1" data-bs-toggle="modal" data-bs-target="#renameHoldingModal" aria-label="{% trans 'Rename holding' %}" title="{% trans 'Rename holding' %}">
+                {% if sold_out %}<span class="badge bg-secondary-subtle text-secondary border fs-6 fw-semibold">{% trans "Sold" %}</span>{% else %}<button type="button" class="btn btn-link p-0 text-body-secondary d-inline-flex align-items-center lh-1" data-bs-toggle="modal" data-bs-target="#renameHoldingModal" aria-label="{% trans 'Rename holding' %}" title="{% trans 'Rename holding' %}">
                     <i class="bi bi-pencil" aria-hidden="true"></i>
-                </button>
+                </button>{% endif %}
             </h1>
             <p class="text-muted small mb-0">
                 <a href="{% url 'account-detail' account.uuid %}" class="text-decoration-none">{{ account.name }}</a>
                 {% if holding.scheme_code %}<span class="badge bg-secondary-subtle text-secondary border ms-1" style="font-size: 0.75rem;">AMFI {{ holding.scheme_code }}</span>{% endif %}
             </p>
         </div>
-        <div class="d-flex gap-2">
+        {% if not sold_out %}<div class="d-flex gap-2">
             {% if not has_feed %}
             <button type="button" class="btn btn-action-outline d-inline-flex align-items-center justify-content-center gap-2" data-bs-toggle="modal" data-bs-target="#holdingValueModal"
                     data-url="{% url 'holding-valuation' holding.pk %}" data-name="{{ holding.instrument_name }}">
                 <i class="bi bi-pencil-square lh-1" aria-hidden="true"></i><span>{% trans "Update value" %}</span>
             </button>
             {% endif %}
-            <button type="button" class="btn btn-action-outline d-inline-flex align-items-center justify-content-center gap-2" data-bs-toggle="modal" data-bs-target="#purchaseModal"
-                    data-mode="sell" data-url="{% url 'holding-sell' holding.pk %}">
+            <button type="button" class="btn btn-action-outline d-inline-flex align-items-center justify-content-center gap-2" data-bs-toggle="modal" data-bs-target="#sellModal">
                 <i class="bi bi-box-arrow-up-right lh-1" aria-hidden="true"></i><span>{% trans "Sell" %}</span>
             </button>
             <button type="button" class="btn btn-primary rounded-pill px-3 fw-semibold d-flex align-items-center gap-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#purchaseModal"
                     data-mode="add" data-url="{% url 'holding-buy' holding.pk %}">
                 <i class="bi bi-plus-lg lh-1" aria-hidden="true"></i><span>{% trans "Buy more" %}</span>
             </button>
-        </div>
+        </div>{% endif %}
     </div>
 
     {% if pending_count %}
@@ -57,6 +56,29 @@
     <div class="small text-muted mb-3 d-flex gap-2"><span class="d-inline-flex align-items-center flex-shrink-0" style="height: 1.5em;"><i class="bi bi-info-circle lh-1" aria-hidden="true"></i></span><span>{% trans "Estimated units use the NAV the AMFI cut-off rules give, minus 0.005% stamp duty. Compare them with your statement and edit a purchase to confirm it." %}</span></div>
     {% endif %}
 
+    {% if sold_out %}
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-4">
+            <div class="hd-stat h-100 bg-body-tertiary">
+                <div class="hd-label">{% trans "Bought" %}</div>
+                <div class="fs-4 fw-bold text-body-emphasis">{{ holding.currency }}{{ bought_total|ind_comma:holding.currency|translate_digits }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4">
+            <div class="hd-stat h-100 bg-body-tertiary">
+                <div class="hd-label">{% trans "Received from sales" %}</div>
+                <div class="fs-4 fw-bold text-body-emphasis">{{ holding.currency }}{{ received_total|ind_comma:holding.currency|translate_digits }}</div>
+            </div>
+        </div>
+        <div class="col-12 col-md-4">
+            <div class="hd-stat h-100" style="background-color: rgba(var(--bs-primary-rgb), 0.08);">
+                <div class="hd-label">{% trans "Realised gain / loss" %}</div>
+                <div class="fs-3 fw-bold {% if realized >= 0 %}text-success{% else %}text-danger{% endif %}">{% if realized >= 0 %}+{% else %}&minus;{% endif %}{{ holding.currency }}{{ realized|abs_val|ind_comma:holding.currency|translate_digits }}</div>
+                <div class="small text-muted">{% trans "Every unit has been sold" %}</div>
+            </div>
+        </div>
+    </div>
+    {% else %}
     <div class="row g-3 mb-4">
         <div class="col-12 col-md-4">
             <div class="hd-stat h-100" style="background-color: rgba(var(--bs-primary-rgb), 0.08);">
@@ -72,7 +94,7 @@
             <div class="hd-stat h-100 bg-body-tertiary">
                 <div class="hd-label">{% trans "Invested" %}</div>
                 <div class="fs-4 fw-bold text-body-emphasis">{{ holding.currency }}{{ cost|ind_comma:holding.currency|translate_digits }}</div>
-                <div class="small text-muted">{% trans "Avg cost" %} {{ holding.currency }}{{ holding.avg_cost|floatformat:2|translate_digits }}</div>
+                <div class="small text-muted">{% trans "Avg cost" %} {{ holding.avg_cost|money_exact:holding.currency }}</div>
             </div>
         </div>
         <div class="col-6 col-md-4">
@@ -86,6 +108,8 @@
             </div>
         </div>
     </div>
+
+    {% endif %}
 
     <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mt-5 mb-3">
         <h2 class="h5 fw-bold mb-0">{% trans "Purchases and sales" %}</h2>
@@ -111,7 +135,7 @@
                                 {% include 'expenses/partials/_holding_purchase_status.html' %}
                             </div>
                             <div class="text-muted" style="font-size: 0.75rem;">
-                                {% if tx.units is None %}{% trans "Waiting for NAV" %}{% else %}@ {{ holding.currency }}{{ tx.price|floatformat:2|translate_digits }}{% endif %}
+                                {% if tx.units is None %}{% trans "Waiting for NAV" %}{% else %}@ {{ tx.price|money_exact:holding.currency }}{% endif %}
                                 {% if tx.kind == 'SELL' %}&middot; {% include 'expenses/partials/_holding_sale_result.html' %}
                                 {% elif tx.transfer %}&middot; <a href="{% url 'transfer-edit' tx.transfer.uuid %}" class="text-decoration-none d-inline-flex align-items-center gap-1"><i class="bi bi-arrow-left-right lh-1" aria-hidden="true"></i>{% blocktrans with name=tx.transfer.from_account.name %}Transfer from {{ name }}{% endblocktrans %}</a>
                                 {% elif tx.note %}&middot; {{ tx.note }}{% endif %}
@@ -153,7 +177,7 @@
         {% endif %}
     {% elif opening_only %}
         <div class="card rounded-4 border-0 shadow-sm p-4 text-body-secondary">
-            {% blocktrans with units=holding.units|floatformat:'-4' avg=holding.avg_cost|floatformat:2 %}This holding was added with {{ units }} units at an average cost of {{ avg }}. Use <strong>Buy more</strong> to record further purchases; this opening position is kept as the first one.{% endblocktrans %}
+            {% blocktrans with units=holding.units|floatformat:'-4' avg=holding.avg_cost|money_exact:holding.currency %}This holding was added with {{ units }} units at an average cost of {{ avg }}. Use <strong>Buy more</strong> to record further purchases; this opening position is kept as the first one.{% endblocktrans %}
         </div>
     {% else %}
         <div class="card rounded-4 border-0 shadow-sm p-5 text-center text-muted">{% trans "No purchases recorded yet." %}</div>
@@ -229,6 +253,125 @@
     </div>
 </div>
 
+{% if not sold_out %}
+<!-- Sell -->
+<div class="modal fade" id="sellModal" tabindex="-1" aria-labelledby="sellModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <form method="POST" id="sellForm" action="{% url 'holding-sell' holding.pk %}"
+                  data-units="{{ holding.units|plain_decimal }}" data-avg="{{ holding.avg_cost|default_if_none:0|plain_decimal }}"
+                  data-currency="{{ holding.currency }}" data-sym="{{ holding.currency }}">
+                {% csrf_token %}
+                <div class="modal-header border-bottom">
+                    <div>
+                        <h5 class="modal-title fw-bold" id="sellModalLabel">{% blocktrans with name=holding.instrument_name %}Sell {{ name }}{% endblocktrans %}</h5>
+                        <div class="small text-muted">{% blocktrans with units=holding.units|floatformat:'-4' avg=holding.avg_cost|money_exact:holding.currency %}You hold {{ units }} units · average cost {{ avg }}{% endblocktrans %}</div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% trans 'Close' %}"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="tmr-chip-row mb-3">
+                        <div class="tmr-chip-row" role="radiogroup" aria-label="{% trans 'How much' %}" id="sellMode">
+                            <button type="button" class="tmr-chip tmr-chip--sm active" role="radio" aria-checked="true" data-sell-mode="units">{% trans "Units" %}</button>
+                            <button type="button" class="tmr-chip tmr-chip--sm" role="radio" aria-checked="false" data-sell-mode="amount">{% trans "Amount" %}</button>
+                        </div>
+                        <button type="button" class="tmr-chip tmr-chip--sm" id="sellHalf">{% trans "Half" %}</button>
+                        <button type="button" class="tmr-chip tmr-chip--sm" id="sellAll">{% trans "All" %}</button>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label fw-semibold" for="sellValue" id="sellValueLabel">{% trans "Units" %}</label>
+                            <input type="number" step="0.000001" min="0" id="sellValue" class="form-control rounded-3" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold" for="sellDate">{% trans "Date" %}</label>
+                            <input type="date" name="date" id="sellDate" class="form-control rounded-3" value="{{ today|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="sellPrice">{% trans "Price per unit" %}{% if valuation and valuation.unit_nav %} <span class="text-muted fw-normal small">({% trans "latest NAV" %} {{ valuation.unit_nav|money_exact:holding.currency }})</span>{% endif %}</label>
+                        <input type="number" step="0.000001" min="0" name="price" id="sellPrice" class="form-control rounded-3" value="{% if valuation and valuation.unit_nav %}{{ valuation.unit_nav|plain_decimal }}{% endif %}" required>
+                    </div>
+                    <input type="hidden" name="units" id="sellUnits">
+                    <input type="hidden" name="amount" id="sellAmount">
+                    {% if sell_destinations %}
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="sellMove" checked>
+                        <label class="form-check-label" for="sellMove">{% trans "Move the money to" %}</label>
+                    </div>
+                    <select id="sellMoveTo" name="move_to" class="form-select rounded-3 mb-3">
+                        {% for a in sell_destinations %}<option value="{{ a.id }}"{% if a.id == sell_default %} selected{% endif %}>{{ a.name }}</option>{% endfor %}
+                    </select>
+                    {% endif %}
+                    <div class="rounded-3 p-3 small mt-3 bg-body-tertiary d-none" id="sellResult" aria-live="polite"></div>
+                </div>
+                <div class="modal-footer border-top-0 pt-2 pb-3">
+                    <button type="button" class="btn btn-action-cancel" data-bs-dismiss="modal">{% trans "Cancel" %}</button>
+                    <button type="submit" class="btn btn-action-primary" id="sellSubmit" data-label="{% trans 'Sell' %}">{% trans "Sell" %}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<script>
+    (function () {
+        var form = document.getElementById('sellForm');
+        if (!form) return;
+        var $ = function (id) { return document.getElementById(id); };
+        var held = parseFloat(form.dataset.units) || 0, avg = parseFloat(form.dataset.avg) || 0, sym = form.dataset.sym;
+        var mode = 'units', value = $('sellValue'), price = $('sellPrice'), result = $('sellResult');
+        var T = {
+            units: '{% trans "Units" %}', amount: '{% trans "Amount received" %}',
+            profit: '{% trans "Profit of" %}', loss: '{% trans "Loss of" %}', recorded: '{% trans "is recorded." %}',
+            receive: '{% trans "You receive" %}', moved: '{% trans "A transfer to" %}', added: '{% trans "is added." %}',
+            over: '{% trans "That is more than the units you hold." %}', sell: $('sellSubmit').dataset.label
+        };
+        var locale = (sym === '₹' || sym.toUpperCase() === 'INR') ? 'en-IN' : 'en-US';   // grouped the way the currency is written
+        function money(n) { return sym + n.toLocaleString(locale, {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+        function figures() {
+            var v = parseFloat(value.value), p = parseFloat(price.value);
+            if (!(v > 0) || !(p > 0)) return null;
+            var units = mode === 'units' ? v : v / p, amount = mode === 'units' ? v * p : v;
+            return {units: units, amount: amount};
+        }
+        function update() {
+            var f = figures();
+            $('sellUnits').value = ''; $('sellAmount').value = '';
+            if (!f) { result.classList.add('d-none'); $('sellSubmit').textContent = T.sell; return; }
+            // the server works out the third figure: send the units (or the amount) with the price
+            if (mode === 'units') $('sellUnits').value = value.value; else $('sellAmount').value = value.value;
+            var gain = f.amount - f.units * avg, move = $('sellMove');
+            var text = T.receive + ' ' + money(f.amount) + '. ';
+            if (f.units > held + 0.0000005) text = T.over;
+            else {
+                if (Math.abs(gain) >= 0.005) text += (gain > 0 ? T.profit : T.loss) + ' ' + money(Math.abs(gain)) + ' ' + T.recorded + ' ';
+                if (move && move.checked) { var sel = $('sellMoveTo'); text += T.moved + ' ' + sel.options[sel.selectedIndex].text + ' ' + T.added; }
+            }
+            result.textContent = text;
+            result.className = 'rounded-3 p-3 small mt-3 ' + (f.units > held + 0.0000005 ? 'bg-danger-subtle text-danger' : (gain >= 0 ? 'bg-success-subtle text-success' : 'bg-body-tertiary'));
+            $('sellSubmit').textContent = T.sell + ' ' + (Math.round(f.units * 1000) / 1000) + ' {% trans "units" %}';
+        }
+        function setMode(next) {
+            mode = next;
+            document.querySelectorAll('[data-sell-mode]').forEach(function (b) {
+                var on = b.dataset.sellMode === mode; b.classList.toggle('active', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
+            });
+            $('sellValueLabel').textContent = T[mode]; value.value = ''; update();
+        }
+        function useUnits(u) { setMode('units'); value.value = String(Math.round(u * 1e6) / 1e6); update(); }
+        document.querySelectorAll('[data-sell-mode]').forEach(function (b) { b.addEventListener('click', function () { setMode(b.dataset.sellMode); }); });
+        $('sellHalf').addEventListener('click', function () { useUnits(Math.floor(held / 2 * 1000) / 1000); });
+        $('sellAll').addEventListener('click', function () { useUnits(held); });
+        [value, price].forEach(function (el) { el.addEventListener('input', update); });
+        if ($('sellMove')) {
+            $('sellMove').addEventListener('change', function () { $('sellMoveTo').disabled = !this.checked; update(); });
+            $('sellMoveTo').addEventListener('change', update);
+        }
+        $('sellModal').addEventListener('show.bs.modal', function () { value.value = ''; mode = 'units'; setMode('units'); });
+    })();
+</script>
+{% endif %}
+
 <!-- Rename -->
 <div class="modal fade" id="renameHoldingModal" tabindex="-1" aria-labelledby="renameHoldingModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -298,5 +441,13 @@
             touched = edit ? ['units', 'amount'] : [];
         });
     })();
+</script>
+<script>
+    // "Enter units and price yourself" on the Invest dialog lands here with #buy: open the Buy more form
+    document.addEventListener('DOMContentLoaded', function () {
+        if (window.location.hash !== '#buy') return;
+        var button = document.querySelector('button[data-bs-target="#purchaseModal"][data-mode="add"]');
+        if (button) button.click();
+    });
 </script>
 {% endblock %}

@@ -44,6 +44,7 @@ CAPITAL_SUBTYPE_CHOICES = [
     ('gift_given', _('Gift Given')),
     ('gift_received', _('Gift Received')),
     ('investment_lump_sum', _('Investment Lump Sum')),
+    ('investment_loss', _('Investment loss')),     # made by selling a holding for less than it cost; not chosen by hand
     ('other', _('Other')),
 ]
 
@@ -1545,6 +1546,8 @@ class Transfer(models.Model):
     exchange_rate = models.DecimalField(max_digits=15, decimal_places=6, default=1.0, verbose_name=_('Exchange Rate'))
     converted_amount = models.DecimalField(max_digits=15, decimal_places=2, default=0.0, verbose_name=_('Amount in Base Currency'))
     import_batch = models.ForeignKey('ImportBatch', on_delete=models.SET_NULL, null=True, blank=True, related_name='transfers', verbose_name=_('Import'))
+    # the schedule that posted this transfer (an instalment of a SIP), so a schedule's history survives edits to the schedule
+    recurring_schedule = models.ForeignKey('RecurringTransaction', on_delete=models.SET_NULL, null=True, blank=True, related_name='posted_transfers', verbose_name=_('Posted by schedule'))
 
     @property
     def base_amount(self):
@@ -1568,6 +1571,48 @@ class Transfer(models.Model):
 
         if self.user_id and self.to_account and self.to_account.user_id != self.user_id:
             raise ValidationError({'to_account': _('To account must belong to the current user.')})
+
+        self._check_available_balance()
+
+    def _check_available_balance(self):
+        """Money cannot be moved out of a cash or bank account that does not have it: neither now, nor on the day of
+        the transfer (a back-dated transfer must not leave the account short on that day). Cards, loans and the other
+        account types may go below zero, and rows brought in by an import are history, so they are not checked."""
+        from .account_types import available_cash_codes
+        if self.import_batch_id or getattr(self, '_skip_balance_check', False):
+            return
+        if not (self.from_account_id and self.amount and self.amount > 0):
+            return
+        account = self.from_account
+        if account.account_type not in available_cash_codes():
+            return
+        from .ledger_read_service import LedgerReadService
+        old = (Transfer.objects.filter(pk=self.pk, is_deleted=False).values('amount', 'from_account_id', 'date').first()
+               if self.pk else None)
+        old_amount = old['amount'] if old and old['from_account_id'] == account.id else Decimal('0')
+        today = timezone.localdate()
+        day = self.date.date() if hasattr(self.date, 'date') else self.date
+        if old_amount and self.amount <= old_amount and day and day >= old['date']:
+            return                                   # no more money leaves than before, so an account already short stays editable
+        fresh = Account.objects.get(pk=account.pk)
+        available = LedgerReadService.get_account_balance(fresh) + old_amount       # the old copy is being replaced
+        label = None
+        if day and day < today:
+            then = LedgerReadService._roll_back_balances([fresh], {fresh.id: available - old_amount}, day)[fresh.id]
+            if old and old['from_account_id'] == account.id and old['date'] <= day:
+                then += old_amount
+            if then < available:
+                available, label = then, day
+        if self.amount - available > Decimal('0.005'):
+            from .holdings_service import money
+            figure = money(max(available, Decimal('0')), account.currency)
+            if label:
+                message = _('%(account)s only had %(left)s available on %(date)s, so %(amount)s cannot be moved out of it on that day.')
+            else:
+                message = _('%(account)s has only %(left)s available, so %(amount)s cannot be moved out of it.')
+            raise ValidationError({'amount': message % {
+                'account': account.name, 'left': figure, 'amount': money(self.amount, account.currency),
+                'date': label.strftime('%d %b %Y') if label else ''}})
 
     def save(self, *args, **kwargs):
         self.full_clean()

@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load i18n %}
 {% block title %}{% if form.instance.pk %}{% trans "Edit transfer" %}{% else %}{% trans "Add transfer" %}{% endif %} · TrackMyRupee{% endblock %}
-{% load i18n %}
+{% load i18n digit_filters %}
 
 {% block content %}
 <div class="row justify-content-center fade-in">
@@ -139,10 +139,22 @@
                                     {% for tx in existing_allocations %}
                                     <li class="d-flex justify-content-between border-bottom py-1">
                                         <a href="{% url 'holding-detail' tx.holding_id %}" class="text-decoration-none text-truncate me-2">{{ tx.holding.instrument_name }}</a>
-                                        <span class="text-nowrap">{{ tx.holding.currency }}{{ tx.amount }} &middot; {{ tx.units }} {% trans "units" %}</span>
+                                        <span class="text-nowrap">{{ tx.amount|money_exact:tx.holding.currency }} &middot; {{ tx.units }} {% trans "units" %}</span>
                                     </li>
                                     {% endfor %}
                                 </ul>
+                                <div class="border rounded-3 p-3 mb-3 d-none" id="datePurchasesBox" data-original="{{ form.instance.date|date:'Y-m-d' }}">
+                                    <div class="fw-semibold small mb-2">{% blocktrans count counter=existing_allocations|length %}This transfer paid for {{ counter }} fund purchase{% plural %}This transfer paid for {{ counter }} fund purchases{% endblocktrans %}</div>
+                                    <div class="form-check mb-1">
+                                        <input class="form-check-input" type="radio" name="purchase_dates" id="purchaseDatesMove" value="move" checked>
+                                        <label class="form-check-label small" for="purchaseDatesMove">{% trans "Move the purchases to the new date and price the units again with that day's NAV" %}</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="purchase_dates" id="purchaseDatesKeep" value="keep">
+                                        <label class="form-check-label small" for="purchaseDatesKeep">{% trans "Keep the purchases on their current dates" %}</label>
+                                    </div>
+                                    <div class="form-text small">{% trans "Units you confirmed from your statement keep their units and price; only their date moves." %}</div>
+                                </div>
                                 {% endif %}
                                 <div id="allocRows"></div>
                                 <div class="mt-2 d-none" id="allocCutoffBox">
@@ -432,7 +444,7 @@ document.addEventListener('DOMContentLoaded', function() {
         let symbol = '';
         try { symbol = JSON.parse(from.dataset.currencies || '{}')[from.value] || ''; } catch (e) {}
         // grouped the way the amount field groups it: lakhs for rupees, thousands for the rest
-        const shown = new Intl.NumberFormat(symbol === '₹' || !symbol ? 'en-IN' : 'en-US', { maximumFractionDigits: 2 }).format(value);
+        const shown = new Intl.NumberFormat(symbol === '₹' || !symbol ? 'en-IN' : 'en-US', { minimumFractionDigits: Number.isInteger(Number(value)) ? 0 : 2, maximumFractionDigits: 2 }).format(value);
         btn.textContent = btn.dataset.withAmount.replace('{amount}', symbol + shown);
     }
     ['input', 'change', 'blur'].forEach(ev => amount.addEventListener(ev, refresh));
@@ -516,8 +528,12 @@ document.addEventListener('DOMContentLoaded', function() {
         summary.classList.toggle('d-none', !rows.length);
         if (rows.length && acct) {
             const left = transfer - total;
-            summary.textContent = acct.currency + total.toFixed(2) + ' {% trans "allocated of" %} ' + acct.currency + transfer.toFixed(2) +
-                ' · ' + (left >= 0 ? acct.currency + left.toFixed(2) + ' {% trans "stays as cash" %}' : '{% trans "more than the transfer" %}');
+            const fmt = function (n) {
+                const locale = (acct.currency === '₹' || String(acct.currency).toUpperCase() === 'INR') ? 'en-IN' : 'en-US';
+                return acct.currency + Number(n).toLocaleString(locale, { minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2, maximumFractionDigits: 2 });
+            };
+            summary.textContent = fmt(total) + ' {% trans "allocated of" %} ' + fmt(transfer) +
+                ' · ' + (left >= 0 ? fmt(left) + ' {% trans "stays as cash" %}' : '{% trans "more than the transfer" %}');
             summary.classList.toggle('text-danger', left < 0);
             summary.classList.toggle('text-muted', left >= 0);
         }
@@ -550,5 +566,16 @@ document.addEventListener('DOMContentLoaded', function() {
     document.getElementById('allocCutoff').addEventListener('change', refresh);
     if (form) form.addEventListener('submit', refresh);
 })();
+
+    // Editing the date of a transfer that paid for fund purchases: ask what to do with them
+    (function () {
+        const box = document.getElementById('datePurchasesBox');
+        const dateInput = document.getElementById('{{ form.date.id_for_label }}');
+        if (!box || !dateInput) return;
+        const sync = () => box.classList.toggle('d-none', dateInput.value === box.dataset.original);
+        dateInput.addEventListener('change', sync);
+        dateInput.addEventListener('input', sync);
+        sync();
+    })();
 </script>
 {% endblock %}

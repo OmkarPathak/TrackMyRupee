@@ -3,6 +3,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from django.conf import settings
 from django.core.cache import cache
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q, Sum
 from django.utils import timezone
@@ -17,6 +18,7 @@ from ..models import (
     LoanInterestRate,
     LoanRepayment,
     LoanTopUp,
+    Notification,
     RecurringTransaction,
     Transfer,
     UserProfile,
@@ -52,6 +54,20 @@ class RecurringTransactionMixin:
         if request.user.is_authenticated:
             process_user_recurring_transactions(request.user, max_catchup=2)
         return super().dispatch(request, *args, **kwargs)
+
+def _tell_transfer_skipped(user, rt, entry_date, error):
+    """One notice per schedule and day when a scheduled transfer waits because the paying account is short of money."""
+    from django.urls import reverse
+    from django.utils.translation import gettext as _
+    slug = f'transfer-short:{rt.pk}:{entry_date.isoformat()}'
+    if Notification.objects.filter(user=user, slug=slug).exists():
+        return
+    reason = ' '.join(getattr(error, 'messages', None) or [str(error)])
+    Notification.objects.create(
+        user=user, notification_type='RECURRING', slug=slug, related_transaction=rt,
+        title=_('A scheduled transfer is waiting for money')[:255], message=reason,
+        link=reverse('recurring-list'))
+
 
 def process_user_recurring_transactions(user, force=False, max_catchup=None, only=None, early=False):
     """Posts what is due. ``only``: the id of one schedule, to post just that one. ``early`` (with ``only``): post the
@@ -251,13 +267,18 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None, onl
                             new_transfer = Transfer(
                                 user=user, date=entry_date, amount=rt.amount,
                                 from_account=rt.from_account, to_account=rt.to_account,
-                                description=description
+                                description=description, recurring_schedule=rt
                             )
                             new_transfer.save()
                             posted_successfully = True
                             if rt.fund_splits.all():
                                 from ..holdings_service import record_instalment
                                 record_instalment(rt, new_transfer)
+                        except ValidationError as e:
+                            # not enough money in the paying account: leave it for the next time rather than overdraw it
+                            logger.info("Recurring transfer %s on %s not posted: %s", rt.id, entry_date, e)
+                            _tell_transfer_skipped(user, rt, entry_date, e)
+                            break
                         except Exception as e:
                             logger.error("Recurring transfer posting failed for rt %s on %s", rt.id, entry_date, exc_info=e)
                             break 

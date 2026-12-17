@@ -12,7 +12,7 @@ from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
-from django.db.models import CharField, Count, IntegerField, Q, Sum, Value
+from django.db.models import CharField, Count, IntegerField, Max, Q, Sum, Value
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse, reverse_lazy
@@ -48,6 +48,7 @@ from ..models import (
     AccountReconciliation,
     CapitalEvent,
     Expense,
+    FundNAVCache,
     GoalContribution,
     Holding,
     Income,
@@ -1182,8 +1183,18 @@ class TransferUpdateView(TransferAllocationMixin, LoginRequiredMixin, UUIDOrIntL
 
     def form_valid(self, form):
         from ..holdings_service import HoldingError
+        from .. import holdings_service as hs
         try:
-            response = self.save_with_allocations(form, lambda: super(TransferUpdateView, self).form_valid(form))
+            old_date = Transfer.objects.filter(pk=self.object.pk).values_list('date', flat=True).first()
+            move = (self.request.POST.get('purchase_dates', 'move') != 'keep'
+                    and old_date is not None and form.cleaned_data.get('date') != old_date)
+            with transaction.atomic():
+                response = self.save_with_allocations(form, lambda: super(TransferUpdateView, self).form_valid(form))
+                moved = hs.move_purchases_to_date(self.object, self.object.date) if move else 0
+            if moved:
+                messages.info(self.request, ngettext(
+                    "%(n)d fund purchase moved to %(date)s.", "%(n)d fund purchases moved to %(date)s.", moved
+                ) % {'n': moved, 'date': self.object.date.strftime('%d %b %Y')})
             messages.success(self.request, _("Transfer updated successfully!"))
             ph_capture(self.request.user, 'transfer_updated', {})
             return response
@@ -2368,13 +2379,27 @@ def holding_valuation_view(request, pk):
     return redirect(next_url)
 
 
-def _holding_for(request, pk):
+def _holding_for(request, pk, include_sold=False):
+    """The person's own holding. A sold-out one is only for looking at its history (``include_sold``)."""
     from django.shortcuts import get_object_or_404
 
     from ..models import Holding
 
-    return get_object_or_404(Holding.objects.select_related('account'), pk=pk, account__user=request.user,
-                             is_active=True)
+    holdings = Holding.objects.select_related('account').filter(account__user=request.user)
+    # (sold out = every unit sold; a holding the person removed is not one, and stays gone)
+    holdings = holdings.filter(Q(is_active=True) | Q(units__lte=0, transactions__kind='SELL')).distinct() if include_sold \
+        else holdings.filter(is_active=True)
+    return get_object_or_404(holdings, pk=pk)
+
+
+def _own_entries(request, *related):
+    """The person's purchases and sales, those of a sold-out holding included (a removed holding's stay gone)."""
+    from ..models import HoldingTransaction
+
+    return (HoldingTransaction.objects.select_related(*related)
+            .filter(holding__account__user=request.user)
+            .filter(Q(holding__is_active=True) | Q(holding__units__lte=0, holding__transactions__kind='SELL'))
+            .distinct())
 
 
 def _holding_detail_url(holding):
@@ -2391,9 +2416,9 @@ class HoldingDetailView(LoginRequiredMixin, View):
         from .. import holdings_service as hs
         from ..models import Transfer
 
-        holding = _holding_for(request, pk)
+        holding = _holding_for(request, pk, include_sold=True)
         account = holding.account
-        if holding.scheme_code and holding.transactions.filter(status='PENDING').exists():
+        if holding.is_active and holding.scheme_code and holding.transactions.filter(status='PENDING').exists():
             hs.resolve_pending(holding=holding)       # the NAV may have been published since
             holding.refresh_from_db()
         history = holding.transactions.all()
@@ -2408,16 +2433,22 @@ class HoldingDetailView(LoginRequiredMixin, View):
         latest = holding.valuations.first()
         units = holding.units or Decimal('0')
         value = latest.value_for(units) if latest else holding.cost_basis
+        if not latest and units and holding.scheme_code and getattr(account, 'show_accrued_balance', True):
+            # the same fallback net worth and the Investments page use: a fund's latest cached NAV beats its cost
+            cached_nav = FundNAVCache.objects.filter(scheme_code=holding.scheme_code).values_list('latest_nav', flat=True).first()
+            if cached_nav is not None:
+                value = (units * cached_nav).quantize(Decimal('0.01'))
         cost = holding.cost_basis
         gain = value - cost
         funding = []
         for t in (Transfer.objects.filter(user=request.user, to_account=account)
-                  .select_related('from_account').order_by('-date', '-id')[:25]):
+                  .select_related('from_account').order_by('-date', '-id')[:25] if holding.is_active else []):
             if t.from_account.currency != account.currency:
                 continue
             left = hs.unallocated_amount(t)
             if left > 0:
                 funding.append({'transfer': t, 'left': left})
+        sell_dest = hs.sell_destinations(holding) if holding.is_active else ([], None)
         return render(request, 'expenses/holding_detail.html', {
             'holding': holding, 'account': account, 'transactions': transactions,
             'page_obj': page_obj, 'is_paginated': paginator.num_pages > 1, 'tx_total': paginator.count,
@@ -2430,6 +2461,10 @@ class HoldingDetailView(LoginRequiredMixin, View):
             'has_estimates': history.filter(status='ESTIMATED').exists(),
             'realized': (sales['gain'] or Decimal('0')) - (sales['loss'] or Decimal('0')),
             'has_sales': bool(sales['n']),
+            'sold_out': not holding.is_active,
+            'sell_destinations': sell_dest[0], 'sell_default': sell_dest[1],
+            'bought_total': history.filter(kind='BUY').aggregate(t=Sum('amount'))['t'] or Decimal('0'),
+            'received_total': history.filter(kind='SELL').aggregate(t=Sum('amount'))['t'] or Decimal('0'),
         })
 
 
@@ -2467,19 +2502,103 @@ def holding_buy_view(request, pk):
     return redirect(_holding_detail_url(holding))
 
 
+def _invest_inputs(request, data):
+    """(holding, amount, date, source account or None) from an Invest request; HoldingError says what is wrong."""
+    from django.shortcuts import get_object_or_404
+
+    from .. import holdings_service as hs
+
+    try:
+        holding = _holding_for(request, int(data.get('holding') or 0))
+    except (TypeError, ValueError):
+        raise hs.HoldingError(_('Choose a fund.')) from None
+    ref = (data.get('source') or '').strip()
+    source = None
+    if ref.startswith('account:'):
+        try:
+            source = get_object_or_404(Account, pk=int(ref.split(':', 1)[1]), user=request.user)
+        except ValueError:
+            raise hs.HoldingError(_('Choose where the money comes from.')) from None
+    elif ref != 'cash':
+        raise hs.HoldingError(_('Choose where the money comes from.'))
+    return holding, data.get('amount'), parse_date((data.get('date') or '').strip() or ''), source
+
+
+@require_POST
+def holding_invest_view(request):
+    """Put money into a fund in one step: records the transfer from the paying account (when there is one) and buys the units."""
+    if not request.user.is_authenticated:
+        return redirect('account_login')
+
+    from .. import holdings_service as hs
+
+    try:
+        holding, amount, date, source = _invest_inputs(request, request.POST)
+        purchase, transfer = hs.invest(holding, amount=amount, date=date, source=source,
+                                       before_cutoff=request.POST.get('cutoff') != 'after')
+    except hs.HoldingError as exc:
+        messages.error(request, str(exc))
+        return redirect('holding-list')
+    cur = holding.account.currency
+    parts = [_("Invested %(amount)s in '%(name)s'.") % {'amount': hs.money(purchase.amount, cur), 'name': holding.instrument_name}]
+    if transfer:
+        parts.append(_('%(amount)s moved from %(account)s.') % {'amount': hs.money(purchase.amount, cur),
+                                                              'account': transfer.from_account.name})
+    parts.append(_('Units: %(units)s at the NAV of %(price)s.') % {'units': f'{purchase.units:,.3f}', 'price': hs.money(purchase.price, cur)}
+                 if purchase.units is not None else _('The units are added as soon as the NAV is published.'))
+    messages.success(request, ' '.join(parts))
+    ph_capture(request.user, 'holding_invested', {'from_transfer': bool(transfer)})
+    return redirect(_holding_detail_url(holding))
+
+
+def holding_invest_preview_view(request):
+    """What the Invest dialog would buy: the NAV used, the stamp duty and the units, without saving anything."""
+    if not request.user.is_authenticated:
+        return JsonResponse({'ok': False}, status=401)
+
+    from .. import holdings_service as hs
+
+    try:
+        holding = _holding_for(request, int(request.GET.get('holding') or 0))
+        amount = hs._positive(request.GET.get('amount'), _('Amount'))
+        if amount is None:
+            return JsonResponse({'ok': False, 'error': ''})
+        date = hs._check_date(parse_date((request.GET.get('date') or '').strip() or ''))
+        terms = hs.estimate_purchase_terms(holding.scheme_code, holding.instrument_name, date, amount,
+                                           request.GET.get('cutoff') != 'after')
+    except (hs.HoldingError, TypeError, ValueError) as exc:
+        return JsonResponse({'ok': False, 'error': str(exc) if isinstance(exc, hs.HoldingError) else ''})
+    cur = holding.account.currency
+    return JsonResponse({
+        'ok': True, 'pending': terms['status'] == 'PENDING',
+        'nav': hs.money(terms['price'], cur) if terms['price'] is not None else '',
+        'nav_date': terms['nav_date'].strftime('%d %b'), 'units': f"{terms['units']:,.3f}" if terms['units'] is not None else '',
+        'duty': hs.money(terms['stamp_duty'], cur),
+    })
+
+
 @require_POST
 def holding_sell_view(request, pk):
     """Sell units of a holding: the money stays in the account as cash, the profit or loss goes in its ledger."""
     if not request.user.is_authenticated:
         return redirect('account_login')
 
+    from django.shortcuts import get_object_or_404
+
     from .. import holdings_service as hs
 
     holding = _holding_for(request, pk)
     fields = _post_purchase_fields(request)
     fields.pop('before_cutoff', None)
+    move_to = None
+    if request.POST.get('move_to'):
+        try:
+            move_to = get_object_or_404(Account, pk=int(request.POST['move_to']), user=request.user)
+        except ValueError:
+            messages.error(request, _('Choose where to move the money.'))
+            return redirect(_holding_detail_url(holding))
     try:
-        tx = hs.add_sale(holding, note=request.POST.get('note', '').strip(), **fields)
+        tx, transfer = hs.sell(holding, note=request.POST.get('note', '').strip(), move_to=move_to, **fields)
     except hs.HoldingError as exc:
         messages.error(request, str(exc))
         return redirect(_holding_detail_url(holding))
@@ -2487,15 +2606,21 @@ def holding_sell_view(request, pk):
     cur = holding.currency
     if tx.realized_income_id:
         result = _("a profit of %(amount)s is recorded as Investment Returns income") % {
-            'amount': f'{cur}{tx.realized_income.amount:,.2f}'}
+            'amount': hs.money(tx.realized_income.amount, cur)}
     elif tx.realized_loss_id:
-        result = _("a loss of %(amount)s is recorded as a big purchase") % {'amount': f'{cur}{tx.realized_loss.amount:,.2f}'}
+        result = _("a loss of %(amount)s is recorded as an investment loss") % {'amount': hs.money(tx.realized_loss.amount, cur)}
     else:
         result = _("it sold at your average cost, so no profit or loss is recorded")
-    messages.success(request, _("Sold from '%(name)s': %(amount)s is now cash in %(account)s, and %(result)s.") % {
-        'name': holding.instrument_name, 'amount': f'{cur}{tx.amount:,.2f}', 'account': holding.account.name,
-        'result': result})
-    ph_capture(request.user, 'holding_sold', {})
+    if transfer is None:
+        text = _("Sold from '%(name)s': %(amount)s is now cash in %(account)s, and %(result)s.") % {
+            'name': holding.instrument_name, 'amount': hs.money(tx.amount, cur), 'account': holding.account.name,
+            'result': result}
+    else:
+        text = _("Sold from '%(name)s': %(amount)s moved to %(account)s, and %(result)s.") % {
+            'name': holding.instrument_name, 'amount': hs.money(tx.amount, cur), 'account': transfer.to_account.name,
+            'result': result}
+    messages.success(request, text)
+    ph_capture(request.user, 'holding_sold', {'moved': transfer is not None})
     holding.refresh_from_db()
     # a fully sold holding leaves the list; go back to the list rather than to a page that no longer exists
     return redirect(_holding_detail_url(holding) if holding.is_active else reverse('holding-list'))
@@ -2511,14 +2636,17 @@ def holding_purchase_edit_view(request, pk):
     from .. import holdings_service as hs
     from ..models import HoldingTransaction
 
-    tx = get_object_or_404(HoldingTransaction.objects.select_related('holding__account', 'transfer__from_account'),
-                           pk=pk, holding__account__user=request.user, holding__is_active=True)
+    tx = get_object_or_404(_own_entries(request, 'holding__account', 'transfer__from_account'), pk=pk)
+    was_sold_out = not tx.holding.is_active
     try:
         hs.update_purchase(tx, note=request.POST.get('note', '').strip(), **_post_purchase_fields(request, keep_cutoff=True))
     except hs.HoldingError as exc:
         messages.error(request, str(exc))
     else:
-        messages.success(request, _("Purchase updated."))
+        if was_sold_out and hs.reopen_if_sold_out(tx.holding_id):
+            messages.success(request, _("Updated. You hold units of this fund again, so it is back in your Investments."))
+        else:
+            messages.success(request, _("Sale updated.") if tx.kind == 'SELL' else _("Purchase updated."))
     return redirect(_holding_detail_url(tx.holding))
 
 
@@ -2532,15 +2660,17 @@ def holding_purchase_delete_view(request, pk):
     from .. import holdings_service as hs
     from ..models import HoldingTransaction
 
-    tx = get_object_or_404(HoldingTransaction.objects.select_related('holding__account'),
-                           pk=pk, holding__account__user=request.user, holding__is_active=True)
-    holding = tx.holding
+    tx = get_object_or_404(_own_entries(request, 'holding__account'), pk=pk)
+    holding, kind, was_sold_out = tx.holding, tx.kind, not tx.holding.is_active
     try:
         hs.delete_purchase(tx)
     except hs.HoldingError as exc:
         messages.error(request, str(exc))
     else:
-        messages.success(request, _("Purchase removed."))
+        if was_sold_out and hs.reopen_if_sold_out(holding.pk):
+            messages.success(request, _("Sale deleted. You hold units of this fund again, so it is back in your Investments."))
+        else:
+            messages.success(request, _("Sale deleted.") if kind == 'SELL' else _("Purchase removed."))
     return redirect(_holding_detail_url(holding))
 
 
@@ -2592,6 +2722,21 @@ class HoldingsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
             queryset = queryset.filter(account__in=accounts)
         return queryset.select_related('account').prefetch_related('valuations')
 
+    def _sold_holdings(self, accounts, state):
+        """Holdings that were sold out entirely: they leave the list above but their history stays reachable here."""
+        sold = Holding.objects.filter(account__user=self.request.user, is_active=False, units__lte=0, transactions__kind='SELL')
+        if state['filters']:
+            sold = sold.filter(account__in=accounts)
+        rows = []
+        for h in sold.select_related('account').distinct():
+            sales = h.transactions.filter(kind='SELL').aggregate(
+                received=Sum('amount'), gain=Sum('realized_income__amount'), loss=Sum('realized_loss__amount'),
+                last=Max('date'))
+            rows.append({'holding': h, 'received': sales['received'] or Decimal('0'), 'last': sales['last'],
+                         'realized': (sales['gain'] or Decimal('0')) - (sales['loss'] or Decimal('0'))})
+        rows.sort(key=lambda r: r['last'] or timezone.localdate(), reverse=True)
+        return rows
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         holdings = context['holdings']
@@ -2626,6 +2771,12 @@ class HoldingsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
         context['investment_count'] = len(holdings) + len(overview['deposit_rows'])
         market_total = sum((b['total'] for b in overview['holding_blocks']), Decimal('0.00'))
         context['user_currency'] = user_currency
+        context['sold_holdings'] = self._sold_holdings(accounts, state=applied_state)
+        # (the totals add up the ones in the person's own currency; a fund in another currency is only listed)
+        own = [r for r in context['sold_holdings'] if r['holding'].currency == user_currency]
+        context['sold_totals'] = {'received': sum((r['received'] for r in own), Decimal('0')),
+                                  'realized': sum((r['realized'] for r in own), Decimal('0'))}
+        context['has_sales'] = Holding.objects.filter(account__user=self.request.user, transactions__kind='SELL').exists()
         ph_capture(self.request.user, 'investments_viewed', {
             'holdings': len(holdings), 'deposits': len(overview['deposits']), 'schemes': len(overview['schemes']),
             'sips': len(overview['sip_schedules']), 'has_upcoming': bool(overview['upcoming']),
@@ -2646,4 +2797,23 @@ class HoldingsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
             is_active=True,
             account_type__in=holdings_codes(),
         ).order_by('name')
+        context['invest_funds'], context['invest_sources'] = self._invest_options()
         return context
+
+    def _invest_options(self):
+        """The funds the Invest dialog offers (tracked funds with a NAV) and, per account, where the money can come from."""
+        from .. import holdings_service as hs
+
+        accounts, state = self.filtered_accounts()
+        funds = Holding.objects.filter(account__user=self.request.user, is_active=True).exclude(scheme_code='')
+        if state['filters']:                  # the page, the Invest dialog included, follows the filter
+            funds = funds.filter(account__in=accounts)
+        funds = list(funds.select_related('account').order_by('instrument_name'))
+        sources, options = {}, []
+        for h in funds:
+            if h.account_id not in sources:
+                sources[h.account_id] = [{'value': r['value'], 'label': r['label'], 'balance': str(r['balance']),
+                                          'currency': h.account.currency} for r in hs.invest_sources(h)]
+            options.append({'id': h.pk, 'name': h.instrument_name, 'account': h.account.name,
+                            'account_id': h.account_id, 'currency': h.account.currency})
+        return options, {str(k): v for k, v in sources.items()}

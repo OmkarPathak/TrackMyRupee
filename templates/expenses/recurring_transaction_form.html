@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load i18n %}
 {% block title %}{% if form.instance.pk %}{% trans "Edit subscription" %}{% else %}{% trans "Add subscription" %}{% endif %} · TrackMyRupee{% endblock %}
-{% load i18n digit_filters %}
+{% load i18n digit_filters currency_filters %}
 
 {% block content %}
 <style>
@@ -338,13 +338,33 @@
                                     <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
                                         <div>
                                             <div class="fw-bold">{% trans "Buy funds each time (SIP)" %} <span class="text-muted fw-normal small">({% trans "optional" %})</span></div>
-                                            <div class="small text-muted">{% trans "Split each instalment between funds, for example 15,000 into each of three. Every instalment is recorded as a purchase of each fund, priced from its NAV (money reaching the fund before the 3 PM cut-off, less 0.005% stamp duty). What the rows leave out stays as cash in the account. New instalments only: past transfers are left as they are." %}</div>
+                                            <div class="small text-muted">{% trans "Split each instalment between funds, for example 15,000 into each of three. Every instalment is recorded as a purchase of each fund, priced from its NAV (money reaching the fund before the 3 PM cut-off, less 0.005% stamp duty). What the rows leave out stays as cash in the account." %}</div>
                                         </div>
                                         <button type="button" class="btn btn-action-outline btn-sm text-nowrap" id="splitAdd"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{% trans "Add fund" %}</button>
                                     </div>
+                                    <div class="rounded-3 bg-body-tertiary p-3 small mb-2 d-none" id="sipSentence" aria-live="polite"></div>
+                                    <div class="alert alert-info small py-2 mb-2" role="note">{% trans "A SIP that buys funds starts today or later. To record units you already hold, use Add investment on the Investments page and enter your units and average NAV." %}</div>
                                     {{ form.fund_splits }}
                                     <div id="splitRows"></div>
                                     <div class="small text-muted mt-2 d-none" id="splitSummary"></div>
+                                    {% if sip_instalments %}
+                                    <div class="mt-3" id="sipInstalments">
+                                        <div class="fw-semibold small mb-1">{% trans "Instalments so far" %}</div>
+                                        <ul class="list-unstyled small mb-0">
+                                            {% for item in sip_instalments %}
+                                            <li class="d-flex flex-wrap justify-content-between gap-2 border-top py-2">
+                                                <span><a href="{% url 'transfer-edit' item.transfer.uuid %}" class="text-decoration-none">{{ item.transfer.date|date:"d M Y" }}</a> &middot; {{ item.transfer.amount|money_exact:item.transfer.from_account.currency }}</span>
+                                                <span class="text-muted text-end">
+                                                    {% for p in item.purchases %}{% if p.units is None %}{{ p.holding.instrument_name }} <span class="badge bg-warning-subtle text-warning-emphasis">{% trans "Waiting for NAV" %}</span>{% else %}{{ p.holding.instrument_name }} {{ p.units|floatformat:"-3" }} {% trans "units" %}{% endif %}{% if not forloop.last %} &middot; {% endif %}{% empty %}{% trans "No fund purchase recorded" %}{% endfor %}
+                                                </span>
+                                            </li>
+                                            {% endfor %}
+                                        </ul>
+                                        {% if sip_instalment_total > sip_instalments|length %}
+                                        <div class="small text-muted border-top pt-2">{% blocktrans with shown=sip_instalments|length total=sip_instalment_total %}Showing the latest {{ shown }} of {{ total }} instalments.{% endblocktrans %} <a href="{% url 'all-transactions' %}?type=TRANSFER&amp;time_period=all" class="text-decoration-none">{% trans "See all transfers" %}</a></div>
+                                        {% endif %}
+                                    </div>
+                                    {% endif %}
                                     {% if form.fund_splits.errors %}<div class="text-danger small mt-1">{{ form.fund_splits.errors|first }}</div>{% endif %}
                                 </div>
                             </div>
@@ -719,16 +739,51 @@
             }).filter((r) => r.amount || r.name);
         }
 
+        // The whole schedule in one sentence, so what will happen is clear before saving
+        const sentence = document.getElementById('sipSentence');
+        const PHRASES = {
+            DAILY: '{% trans "Every day" %}', WEEKLY: '{% trans "Every week" %}', BIWEEKLY: '{% trans "Every 2 weeks" %}',
+            BIMONTHLY: '{% trans "Every 2 months" %}', QUARTERLY: '{% trans "Every 3 months" %}',
+            SEMIANNUALLY: '{% trans "Every 6 months" %}', YEARLY: '{% trans "Every year" %}'
+        };
+        const plainName = (select) => select && select.selectedIndex >= 0 ? select.options[select.selectedIndex].text.replace(/\s*\([^)]*\)\s*$/, '').trim() : '';
+        const money = function (n) {
+            const sym = document.querySelector('[name="currency"]') ? document.querySelector('[name="currency"]').value : '';
+            const locale = (sym === '₹' || sym.toUpperCase() === 'INR') ? 'en-IN' : 'en-US';     // grouped the way the currency is written
+            return sym + Number(n).toLocaleString(locale, { minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2, maximumFractionDigits: 2 });
+        };
+        function describe(rows) {
+            if (!sentence) return;
+            const instalment = parseFloat(amountInput && amountInput.value) || 0;
+            const fromSelect = document.querySelector('[name="from_account"]');
+            const frequency = (document.querySelector('[name="frequency"]') || {}).value;
+            const start = (document.querySelector('[name="start_date"]') || {}).value;
+            const named = rows.filter((r) => parseFloat(r.amount) > 0).map(function (r, i) {
+                const row = rowsBox.querySelectorAll('.split-row')[i];
+                const sel = row && row.querySelector('[data-f=holding]');
+                const fund = r.holding_id === null ? r.name : plainName(sel);
+                return fund ? money(r.amount) + ' ' + '{% trans "of" %}' + ' ' + fund : '';
+            }).filter(Boolean);
+            if (!named.length || !instalment || !start) { sentence.classList.add('d-none'); return; }
+            const day = parseInt(start.slice(8, 10), 10);
+            const when = frequency === 'MONTHLY' ? '{% trans "Every month on day" %} ' + day
+                : (PHRASES[frequency] || '{% trans "On each date" %}') + ', {% trans "starting" %} ' + start;
+            sentence.textContent = when + ', ' + money(instalment) + ' {% trans "moves from" %} ' + (plainName(fromSelect) || '…') + ' {% trans "to" %} ' +
+                (plainName(toSelect) || '…') + ' {% trans "and buys" %} ' + (named.length > 1 ? named.slice(0, -1).join(', ') + ' {% trans "and" %} ' + named[named.length - 1] : named[0]) + '.';
+            sentence.classList.remove('d-none');
+        }
+
         function refresh() {
             const rows = available() ? collect() : [];
+            describe(rows);
             hidden.value = JSON.stringify(rows);          // always sent: an empty list means "no funds"
             const total = rows.reduce((t, r) => t + (parseFloat(r.amount) || 0), 0);
             const instalment = parseFloat(amountInput && amountInput.value) || 0;
             summary.classList.toggle('d-none', !rows.length);
             if (rows.length) {
                 const left = instalment - total;
-                summary.textContent = total.toFixed(2) + ' {% trans "of" %} ' + instalment.toFixed(2) + ' {% trans "goes to funds" %} · ' +
-                    (left >= 0 ? left.toFixed(2) + ' {% trans "stays as cash" %}' : '{% trans "more than the transfer" %}');
+                summary.textContent = money(total) + ' {% trans "of" %} ' + money(instalment) + ' {% trans "goes to funds" %} · ' +
+                    (left >= 0 ? money(left) + ' {% trans "stays as cash" %}' : '{% trans "more than the transfer" %}');
                 summary.classList.toggle('text-danger', left < 0);
                 summary.classList.toggle('text-muted', left >= 0);
             }
@@ -743,6 +798,10 @@
         if (typeSelect) typeSelect.addEventListener('change', sync);
         if (toSelect) toSelect.addEventListener('change', sync);
         if (amountInput) amountInput.addEventListener('input', refresh);
+        ['from_account', 'frequency', 'start_date', 'currency'].forEach(function (n) {
+            const el = document.querySelector('[name="' + n + '"]');
+            if (el) { el.addEventListener('change', refresh); el.addEventListener('input', refresh); }
+        });
         document.getElementById('splitAdd').addEventListener('click', () => addRow());
         document.addEventListener('click', function (e) {
             rowsBox.querySelectorAll('[data-f=suggest]').forEach(function (box) { if (!box.contains(e.target)) box.style.display = 'none'; });
