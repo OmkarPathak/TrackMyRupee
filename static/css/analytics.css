@@ -171,6 +171,8 @@
 .hm-legend .hm-c:first-of-type { margin-left: 4px; }
 .hm-legend .hm-c:last-of-type { margin-right: 4px; }
 .anx-heat .card-body, .hm-scroll, .hm-grid { background: inherit; }
+.anx-heat { overflow: hidden; }
+.anx-heat .card-body { border-bottom-left-radius: inherit; border-bottom-right-radius: inherit; }
 .hm-wrap { display: flex; gap: var(--hm-gap); }
 .hm-days { flex: none; width: 32px; display: grid; grid-template-rows: repeat(7, var(--hm-s)); gap: var(--hm-gap); padding-top: calc(14px + var(--hm-gap)); }
 .hm-days .hm-lab { display: flex; align-items: center; }
@@ -207,7 +209,7 @@
 .hm-stat + .hm-stat { border-top: 1px solid rgba(var(--bs-body-color-rgb), .09); }
 .hm-stat-label { display: block; font-size: .85rem; font-weight: 500; color: var(--bs-body-color); }
 .hm-stat small { display: block; font-size: .75rem; color: var(--color-muted-text); }
-.hm-stat b { font-size: 1.25rem; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hm-stat b { font-size: 1.05rem; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hm-tip { position: fixed; z-index: 2100; pointer-events: none; padding: 5px 9px; border-radius: 8px; background: #1E1E1B; color: #fff; font-size: .78rem; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
 [data-bs-theme="dark"] .hm-tip { background: #F4F2EE; color: #151513; }
 

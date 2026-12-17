@@ -5,14 +5,14 @@
 </div>
 {% elif heat.has_data %}
 <!-- A square for every day of the year: darker for a bigger day. Fetched after the page, so it never holds it up. -->
-<div id="anx-heat" class="card border-0 shadow-sm rounded-4 mb-3 anx-heat" data-link="{{ heat.link_template }}" data-sentinel="{{ heat.sentinel }}" data-today-column="{{ heat.today_column }}" data-measure="spend" data-view="{% trans 'View transactions' %}">
-    <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center fw-bold anx-head">
+<div id="anx-heat" class="card shadow-lg border-0 rounded-4 mb-3 anx-card anx-heat" data-link="{{ heat.link_template }}" data-sentinel="{{ heat.sentinel }}" data-today-column="{{ heat.today_column }}" data-measure="spend" data-view="{% trans 'View transactions' %}">
+    <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
         <div class="d-inline-flex align-items-center">
             <i class="bi bi-calendar3 me-2 text-muted anx-head-icon" aria-hidden="true"></i>
             <span class="card-title-text">{% trans "Your year, day by day" %} <span class="text-muted fw-normal">&middot; {{ heat.year|translate_digits }}</span></span>
         </div>
     </div>
-    <div class="card-body">
+    <div class="card-body px-4">
         <div class="hm-top">
             <div class="hm-seg" role="group" aria-label="{% trans 'Show the squares by' %}">
                 <button type="button" class="hm-seg-btn active" data-measure="spend" aria-pressed="true"><i class="bi bi-currency-rupee" aria-hidden="true"></i>{% trans "Spending" %}</button>
@@ -36,6 +36,8 @@
             <div class="hm-stats">
                 <div class="hm-stat"><div><span class="hm-stat-label">{% trans "Days with spending" %}</span><small>{% trans "this year so far" %}</small></div>
                     <b>{% blocktrans with n=heat.days_with total=heat.days_elapsed %}{{ n }} of {{ total }}{% endblocktrans %}</b></div>
+                {% if heat.streak_days %}<div class="hm-stat"><div><span class="hm-stat-label">{% trans "Longest run of spending" %}</span><small>{% blocktrans with from=heat.streak_from %}from {{ from }}{% endblocktrans %}</small></div>
+                    <b>{% blocktrans with n=heat.streak_days %}{{ n }} days{% endblocktrans %}</b></div>{% endif %}
                 {% if heat.quiet_days %}<div class="hm-stat"><div><span class="hm-stat-label">{% trans "Longest stretch with none" %}</span><small>{% blocktrans with from=heat.quiet_from %}from {{ from }}{% endblocktrans %}</small></div>
                     <b>{% blocktrans with n=heat.quiet_days %}{{ n }} days{% endblocktrans %}</b></div>{% endif %}
                 <div class="hm-stat"><div><span class="hm-stat-label">{% trans "Priciest day" %}</span><small>{{ heat.priciest_day }}</small></div>

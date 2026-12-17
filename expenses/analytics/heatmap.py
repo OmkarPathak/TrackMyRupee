@@ -61,6 +61,21 @@ def longest_quiet_run(spent_days: set[date], first: date, last: date) -> tuple[i
     return best, best_start
 
 
+def longest_spending_run(spent_days: set[date], first: date, last: date) -> tuple[int, date | None]:
+    """The most days in a row with something spent, and the day that run began."""
+    best, best_start, run, run_start, day = 0, None, 0, None, first
+    while day <= last:
+        if day in spent_days:
+            run_start = run_start or day
+            run += 1
+            if run > best:
+                best, best_start = run, run_start
+        else:
+            run, run_start = 0, None
+        day += timedelta(days=1)
+    return best, best_start
+
+
 def build_grid(year: int, totals: dict, today: date, money: Money, link, language_names: bool = True) -> dict:
     """The weeks of `year` as columns of seven cells, plus the figures shown beside them."""
     jan1, dec31 = date(year, 1, 1), date(year, 12, 31)
@@ -101,6 +116,7 @@ def build_grid(year: int, totals: dict, today: date, money: Money, link, languag
 
     spent_days = set(amounts)
     quiet, quiet_start = longest_quiet_run(spent_days, jan1, last_seen)
+    streak, streak_start = longest_spending_run(spent_days, jan1, last_seen)
     priciest = max(amounts.items(), key=lambda kv: kv[1]) if amounts else None
     elapsed = (last_seen - jan1).days + 1
     today_column = next((i for i, c in enumerate(columns) if any(
@@ -111,6 +127,8 @@ def build_grid(year: int, totals: dict, today: date, money: Money, link, languag
         'days_with': translate_digits(str(len(spent_days))), 'days_elapsed': translate_digits(str(elapsed)),
         'quiet_days': translate_digits(str(quiet)) if quiet >= 2 else '',
         'quiet_from': translate_digits(date_format(quiet_start, 'j M')) if quiet >= 2 and quiet_start else '',
+        'streak_days': translate_digits(str(streak)) if streak >= 2 else '',
+        'streak_from': translate_digits(date_format(streak_start, 'j M')) if streak >= 2 and streak_start else '',
         'priciest_day': translate_digits(date_format(priciest[0], 'j M')) if priciest else '',
         'priciest_amount': money.full(priciest[1]) if priciest else '',
         'link_template': link(_SENTINEL), 'sentinel': _SENTINEL.isoformat(),
