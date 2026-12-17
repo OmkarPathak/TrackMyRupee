@@ -233,7 +233,7 @@ class SellViewTests(Base):
         self.assertContains(response, 'Profit')
         self.assertContains(response, 'Realised from sales')
         self.assertEqual(response.context['realized'], D('800.00'))
-        self.assertContains(response, 'data-mode="sell"')
+        self.assertContains(response, 'id="sellModal"')
 
     def test_editing_a_sale_through_the_page(self):
         tx = self.sell()

@@ -36,8 +36,7 @@
                 <i class="bi bi-pencil-square lh-1" aria-hidden="true"></i><span>{% trans "Update value" %}</span>
             </button>
             {% endif %}
-            <button type="button" class="btn btn-action-outline d-inline-flex align-items-center justify-content-center gap-2" data-bs-toggle="modal" data-bs-target="#purchaseModal"
-                    data-mode="sell" data-url="{% url 'holding-sell' holding.pk %}">
+            <button type="button" class="btn btn-action-outline d-inline-flex align-items-center justify-content-center gap-2" data-bs-toggle="modal" data-bs-target="#sellModal">
                 <i class="bi bi-box-arrow-up-right lh-1" aria-hidden="true"></i><span>{% trans "Sell" %}</span>
             </button>
             <button type="button" class="btn btn-primary rounded-pill px-3 fw-semibold d-flex align-items-center gap-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#purchaseModal"
@@ -253,6 +252,124 @@
         </div>
     </div>
 </div>
+
+{% if not sold_out %}
+<!-- Sell -->
+<div class="modal fade" id="sellModal" tabindex="-1" aria-labelledby="sellModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <form method="POST" id="sellForm" action="{% url 'holding-sell' holding.pk %}"
+                  data-units="{{ holding.units|plain_decimal }}" data-avg="{{ holding.avg_cost|default_if_none:0|plain_decimal }}"
+                  data-currency="{{ holding.currency }}" data-sym="{{ holding.currency }}">
+                {% csrf_token %}
+                <div class="modal-header border-bottom">
+                    <div>
+                        <h5 class="modal-title fw-bold" id="sellModalLabel">{% blocktrans with name=holding.instrument_name %}Sell {{ name }}{% endblocktrans %}</h5>
+                        <div class="small text-muted">{% blocktrans with units=holding.units|floatformat:'-4' avg=holding.avg_cost|floatformat:2 cur=holding.currency %}You hold {{ units }} units · average cost {{ cur }}{{ avg }}{% endblocktrans %}</div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% trans 'Close' %}"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="tmr-chip-row mb-3">
+                        <div class="tmr-chip-row" role="radiogroup" aria-label="{% trans 'How much' %}" id="sellMode">
+                            <button type="button" class="tmr-chip tmr-chip--sm active" role="radio" aria-checked="true" data-sell-mode="units">{% trans "Units" %}</button>
+                            <button type="button" class="tmr-chip tmr-chip--sm" role="radio" aria-checked="false" data-sell-mode="amount">{% trans "Amount" %}</button>
+                        </div>
+                        <button type="button" class="tmr-chip tmr-chip--sm" id="sellHalf">{% trans "Half" %}</button>
+                        <button type="button" class="tmr-chip tmr-chip--sm" id="sellAll">{% trans "All" %}</button>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label fw-semibold" for="sellValue" id="sellValueLabel">{% trans "Units" %}</label>
+                            <input type="number" step="0.000001" min="0" id="sellValue" class="form-control rounded-3" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold" for="sellDate">{% trans "Date" %}</label>
+                            <input type="date" name="date" id="sellDate" class="form-control rounded-3" value="{{ today|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="sellPrice">{% trans "Price per unit" %}{% if valuation and valuation.unit_nav %} <span class="text-muted fw-normal small">({% trans "latest NAV" %} {{ holding.currency }}{{ valuation.unit_nav|floatformat:"-4" }})</span>{% endif %}</label>
+                        <input type="number" step="0.000001" min="0" name="price" id="sellPrice" class="form-control rounded-3" value="{% if valuation and valuation.unit_nav %}{{ valuation.unit_nav|plain_decimal }}{% endif %}" required>
+                    </div>
+                    <input type="hidden" name="units" id="sellUnits">
+                    <input type="hidden" name="amount" id="sellAmount">
+                    {% if sell_destinations %}
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="sellMove" checked>
+                        <label class="form-check-label" for="sellMove">{% trans "Move the money to" %}</label>
+                    </div>
+                    <select id="sellMoveTo" name="move_to" class="form-select rounded-3 mb-3">
+                        {% for a in sell_destinations %}<option value="{{ a.id }}"{% if a.id == sell_default %} selected{% endif %}>{{ a.name }}</option>{% endfor %}
+                    </select>
+                    {% endif %}
+                    <div class="rounded-3 p-3 small mt-3 bg-body-tertiary d-none" id="sellResult" aria-live="polite"></div>
+                </div>
+                <div class="modal-footer border-top-0 pt-2 pb-3">
+                    <button type="button" class="btn btn-action-cancel" data-bs-dismiss="modal">{% trans "Cancel" %}</button>
+                    <button type="submit" class="btn btn-action-primary" id="sellSubmit" data-label="{% trans 'Sell' %}">{% trans "Sell" %}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<script>
+    (function () {
+        var form = document.getElementById('sellForm');
+        if (!form) return;
+        var $ = function (id) { return document.getElementById(id); };
+        var held = parseFloat(form.dataset.units) || 0, avg = parseFloat(form.dataset.avg) || 0, sym = form.dataset.sym;
+        var mode = 'units', value = $('sellValue'), price = $('sellPrice'), result = $('sellResult');
+        var T = {
+            units: '{% trans "Units" %}', amount: '{% trans "Amount received" %}',
+            profit: '{% trans "Profit of" %}', loss: '{% trans "Loss of" %}', recorded: '{% trans "is recorded." %}',
+            receive: '{% trans "You receive" %}', moved: '{% trans "A transfer to" %}', added: '{% trans "is added." %}',
+            over: '{% trans "That is more than the units you hold." %}', sell: $('sellSubmit').dataset.label
+        };
+        function money(n) { return sym + n.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+        function figures() {
+            var v = parseFloat(value.value), p = parseFloat(price.value);
+            if (!(v > 0) || !(p > 0)) return null;
+            var units = mode === 'units' ? v : v / p, amount = mode === 'units' ? v * p : v;
+            return {units: units, amount: amount};
+        }
+        function update() {
+            var f = figures();
+            $('sellUnits').value = ''; $('sellAmount').value = '';
+            if (!f) { result.classList.add('d-none'); $('sellSubmit').textContent = T.sell; return; }
+            // the server works out the third figure: send the units (or the amount) with the price
+            if (mode === 'units') $('sellUnits').value = value.value; else $('sellAmount').value = value.value;
+            var gain = f.amount - f.units * avg, move = $('sellMove');
+            var text = T.receive + ' ' + money(f.amount) + '. ';
+            if (f.units > held + 0.0000005) text = T.over;
+            else {
+                if (Math.abs(gain) >= 0.005) text += (gain > 0 ? T.profit : T.loss) + ' ' + money(Math.abs(gain)) + ' ' + T.recorded + ' ';
+                if (move && move.checked) { var sel = $('sellMoveTo'); text += T.moved + ' ' + sel.options[sel.selectedIndex].text + ' ' + T.added; }
+            }
+            result.textContent = text;
+            result.className = 'rounded-3 p-3 small mt-3 ' + (f.units > held + 0.0000005 ? 'bg-danger-subtle text-danger' : (gain >= 0 ? 'bg-success-subtle text-success' : 'bg-body-tertiary'));
+            $('sellSubmit').textContent = T.sell + ' ' + (Math.round(f.units * 1000) / 1000) + ' {% trans "units" %}';
+        }
+        function setMode(next) {
+            mode = next;
+            document.querySelectorAll('[data-sell-mode]').forEach(function (b) {
+                var on = b.dataset.sellMode === mode; b.classList.toggle('active', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
+            });
+            $('sellValueLabel').textContent = T[mode]; value.value = ''; update();
+        }
+        function useUnits(u) { setMode('units'); value.value = String(Math.round(u * 1e6) / 1e6); update(); }
+        document.querySelectorAll('[data-sell-mode]').forEach(function (b) { b.addEventListener('click', function () { setMode(b.dataset.sellMode); }); });
+        $('sellHalf').addEventListener('click', function () { useUnits(Math.floor(held / 2 * 1000) / 1000); });
+        $('sellAll').addEventListener('click', function () { useUnits(held); });
+        [value, price].forEach(function (el) { el.addEventListener('input', update); });
+        if ($('sellMove')) {
+            $('sellMove').addEventListener('change', function () { $('sellMoveTo').disabled = !this.checked; update(); });
+            $('sellMoveTo').addEventListener('change', update);
+        }
+        $('sellModal').addEventListener('show.bs.modal', function () { value.value = ''; mode = 'units'; setMode('units'); });
+    })();
+</script>
+{% endif %}
 
 <!-- Rename -->
 <div class="modal fade" id="renameHoldingModal" tabindex="-1" aria-labelledby="renameHoldingModalLabel" aria-hidden="true">

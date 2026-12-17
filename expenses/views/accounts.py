@@ -2442,6 +2442,7 @@ class HoldingDetailView(LoginRequiredMixin, View):
             left = hs.unallocated_amount(t)
             if left > 0:
                 funding.append({'transfer': t, 'left': left})
+        sell_dest = hs.sell_destinations(holding) if holding.is_active else ([], None)
         return render(request, 'expenses/holding_detail.html', {
             'holding': holding, 'account': account, 'transactions': transactions,
             'page_obj': page_obj, 'is_paginated': paginator.num_pages > 1, 'tx_total': paginator.count,
@@ -2455,6 +2456,7 @@ class HoldingDetailView(LoginRequiredMixin, View):
             'realized': (sales['gain'] or Decimal('0')) - (sales['loss'] or Decimal('0')),
             'has_sales': bool(sales['n']),
             'sold_out': not holding.is_active,
+            'sell_destinations': sell_dest[0], 'sell_default': sell_dest[1],
             'bought_total': history.filter(kind='BUY').aggregate(t=Sum('amount'))['t'] or Decimal('0'),
             'received_total': history.filter(kind='SELL').aggregate(t=Sum('amount'))['t'] or Decimal('0'),
         })
@@ -2575,13 +2577,22 @@ def holding_sell_view(request, pk):
     if not request.user.is_authenticated:
         return redirect('account_login')
 
+    from django.shortcuts import get_object_or_404
+
     from .. import holdings_service as hs
 
     holding = _holding_for(request, pk)
     fields = _post_purchase_fields(request)
     fields.pop('before_cutoff', None)
+    move_to = None
+    if request.POST.get('move_to'):
+        try:
+            move_to = get_object_or_404(Account, pk=int(request.POST['move_to']), user=request.user)
+        except ValueError:
+            messages.error(request, _('Choose where to move the money.'))
+            return redirect(_holding_detail_url(holding))
     try:
-        tx = hs.add_sale(holding, note=request.POST.get('note', '').strip(), **fields)
+        tx, transfer = hs.sell(holding, note=request.POST.get('note', '').strip(), move_to=move_to, **fields)
     except hs.HoldingError as exc:
         messages.error(request, str(exc))
         return redirect(_holding_detail_url(holding))
@@ -2594,10 +2605,16 @@ def holding_sell_view(request, pk):
         result = _("a loss of %(amount)s is recorded as a big purchase") % {'amount': f'{cur}{tx.realized_loss.amount:,.2f}'}
     else:
         result = _("it sold at your average cost, so no profit or loss is recorded")
-    messages.success(request, _("Sold from '%(name)s': %(amount)s is now cash in %(account)s, and %(result)s.") % {
-        'name': holding.instrument_name, 'amount': f'{cur}{tx.amount:,.2f}', 'account': holding.account.name,
-        'result': result})
-    ph_capture(request.user, 'holding_sold', {})
+    if transfer is None:
+        text = _("Sold from '%(name)s': %(amount)s is now cash in %(account)s, and %(result)s.") % {
+            'name': holding.instrument_name, 'amount': f'{cur}{tx.amount:,.2f}', 'account': holding.account.name,
+            'result': result}
+    else:
+        text = _("Sold from '%(name)s': %(amount)s moved to %(account)s, and %(result)s.") % {
+            'name': holding.instrument_name, 'amount': f'{cur}{tx.amount:,.2f}', 'account': transfer.to_account.name,
+            'result': result}
+    messages.success(request, text)
+    ph_capture(request.user, 'holding_sold', {'moved': transfer is not None})
     holding.refresh_from_db()
     # a fully sold holding leaves the list; go back to the list rather than to a page that no longer exists
     return redirect(_holding_detail_url(holding) if holding.is_active else reverse('holding-list'))

@@ -499,6 +499,50 @@ def invest(holding, *, amount, date, source=None, before_cutoff=True):
     return purchase, transfer
 
 
+def sell_destinations(holding):
+    """Where the money of a sale can be moved to: the cash and bank accounts in the holding's currency, and which one it
+    most likely belongs in (the account that paid for the latest purchase). ([{'id', 'name'}], default id or None)."""
+    from .account_types import available_cash_codes
+    from .models import Account
+
+    account = holding.account
+    accounts = list(Account.objects.filter(user_id=account.user_id, is_active=True, currency=account.currency,
+                                           account_type__in=available_cash_codes()).exclude(pk=account.pk).order_by('name'))
+    last = (holding.transactions.filter(kind='BUY', transfer__isnull=False).select_related('transfer')
+            .order_by('-date', '-id').first())
+    wanted = last.transfer.from_account_id if last else None
+    default = wanted if any(a.pk == wanted for a in accounts) else (accounts[0].pk if accounts else None)
+    return [{'id': a.pk, 'name': a.name} for a in accounts], default
+
+
+def sell(holding, *, date=None, units=None, price=None, amount=None, note='', move_to=None):
+    """Sell units of a holding (see add_sale). With ``move_to`` (a cash or bank account in the same currency) the money
+    is moved there in the same step, as a transfer from the fund's account. Returns (sale, transfer or None)."""
+    from django.core.exceptions import ValidationError
+
+    from .account_types import available_cash_codes
+    from .models import Transfer
+
+    account = holding.account
+    if move_to is not None and (move_to.user_id != account.user_id or not move_to.is_active or move_to.pk == account.pk
+                                or move_to.account_type not in available_cash_codes()):
+        raise HoldingError(_('Choose one of your cash or bank accounts to move the money to.'))
+    if move_to is not None and move_to.currency != account.currency:
+        raise HoldingError(_('Move the money to an account in %(currency)s, the currency of this fund.') % {
+            'currency': account.currency})
+    with transaction.atomic():
+        sale = add_sale(holding, date=date, units=units, price=price, amount=amount, note=note)
+        transfer = None
+        if move_to is not None:
+            try:
+                transfer = Transfer.objects.create(
+                    user_id=account.user_id, from_account=account, to_account=move_to, amount=sale.amount, date=sale.date,
+                    description=_('Sold %(name)s') % {'name': holding.instrument_name})
+            except ValidationError as exc:
+                raise HoldingError('; '.join(exc.messages)) from None
+    return sale, transfer
+
+
 def move_purchases_to_date(transfer, new_date):
     """A transfer was moved to another day: move the fund purchases it paid for with it. A purchase still waiting on
     the NAV, or priced from it (Estimated), is priced again with that day's NAV; one whose units you confirmed from your
