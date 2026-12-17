@@ -220,3 +220,6 @@ e2e/artifacts/
 # Installed by `npm install` in mobile/ (the Capacitor project); package-lock.json pins the versions
 node_modules/
 .e2e_timings.json
+
+# The Capacitor mobile shell is not part of this release; kept on disk, not tracked
+/mobile/
