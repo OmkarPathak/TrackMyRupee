@@ -369,3 +369,123 @@ class HistoryPaginationTests(Base):
         with CaptureQueriesContext(connection) as many:
             self.client.get(url)
         self.assertEqual(len(many), len(few))
+
+
+class SaleOnAllTransactionsTests(Base):
+    def rows(self, **params):
+        response = self.client.get(reverse('all-transactions'), {'time_period': 'all', **params})
+        self.assertEqual(response.status_code, 200)
+        return [t for t in response.context['transactions'] if t['type'] == 'INVESTMENT_SALE']
+
+    def test_a_sale_is_listed_with_the_fund_and_the_cash_it_brought(self):
+        self.sell()
+        (row,) = self.rows()
+        self.assertEqual((row['tx_description'], row['acc'], row['unified_amount']), ('Sold Alpha Fund', 'Funds', D('4800.00')))
+        self.assertEqual(row['loan_pk'], str(self.fund.pk))                  # where "View investment" goes
+
+    def test_it_is_not_counted_as_income_or_spending(self):
+        before = self.client.get(reverse('all-transactions'), {'time_period': 'all'}).context
+        self.sell(amount='1000')                                              # at a loss: no income either
+        after = self.client.get(reverse('all-transactions'), {'time_period': 'all'}).context
+        self.assertEqual((after['income_amount'], after['expense_amount']), (before['income_amount'], before['expense_amount']))
+
+    def test_it_can_be_asked_for_and_filtered_by_account_and_search(self):
+        self.sell()
+        self.assertEqual(len(self.rows(type='INVESTMENT_SALE')), 1)
+        self.assertEqual(len(self.rows(type='EXPENSE')), 0)
+        self.assertEqual(len(self.rows(account=str(self.funds.id))), 1)
+        self.assertEqual(len(self.rows(account=str(self.bank.id))), 0)
+        self.assertEqual(len(self.rows(search='alpha')), 1)
+        self.assertEqual(len(self.rows(search='zzz')), 0)
+
+    def test_a_purchase_is_not_listed_as_a_sale(self):
+        self.assertEqual(self.rows(), [])
+
+    def test_a_fully_sold_fund_still_shows_its_sale_and_its_page_opens(self):
+        self.sell(units='10', amount='12000')
+        self.fund.refresh_from_db()
+        self.assertFalse(self.fund.is_active)
+        (row,) = self.rows()
+        self.assertEqual(row['loan_pk'], str(self.fund.pk))
+        html = self.client.get(reverse('all-transactions'), {'time_period': 'all'}).content.decode()
+        self.assertIn(f'/holdings/{self.fund.pk}/', html)
+        self.assertEqual(self.client.get(reverse('holding-detail', args=[self.fund.pk])).status_code, 200)
+
+
+class SoldOutHoldingTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.sell(units='10', amount='12000')                                 # everything, at a profit of 2,000
+
+    def test_it_leaves_the_portfolio_but_is_listed_under_sold_investments(self):
+        response = self.client.get(reverse('holding-list'))
+        self.assertEqual(list(response.context['holdings']), [])
+        (row,) = response.context['sold_holdings']
+        self.assertEqual((row['holding'], row['received'], row['realized']), (self.fund, D('12000.00'), D('2000.00')))
+        self.assertContains(response, 'iv-pane-sold')
+        self.assertContains(response, reverse('holding-detail', args=[self.fund.pk]))
+
+    def test_an_active_fund_is_not_listed_as_sold(self):
+        other = Account.objects.create(user=self.user, name='More funds', account_type='MUTUAL_FUND', balance=D('0'), currency='₹')
+        hs.create_holding(other, name='Beta Fund', units='1', price='100', scheme_code='222', date=self.today)
+        self.assertEqual([r['holding'] for r in self.client.get(reverse('holding-list')).context['sold_holdings']], [self.fund])
+
+    def test_its_page_shows_the_history_read_only(self):
+        response = self.client.get(reverse('holding-detail', args=[self.fund.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Realised gain / loss')
+        self.assertContains(response, 'Every unit has been sold')
+        self.assertNotContains(response, 'Buy more</span>')                 # no way to buy, sell or edit a fund that is gone
+        self.assertNotContains(response, 'Purchase actions')
+
+    def test_it_cannot_be_changed_through_the_action_urls(self):
+        self.assertEqual(self.client.post(reverse('holding-sell', args=[self.fund.pk]), {'units': '1', 'amount': '1'}).status_code, 404)
+        self.assertEqual(self.client.post(reverse('holding-buy', args=[self.fund.pk]), {'units': '1', 'amount': '1'}).status_code, 404)
+
+    def test_someone_elses_sold_fund_is_not_visible(self):
+        other = User.objects.create_user(username='nosy', password='password')
+        self.client.force_login(other)
+        self.assertEqual(self.client.get(reverse('holding-detail', args=[self.fund.pk])).status_code, 404)
+
+
+class PurchaseOnAllTransactionsTests(Base):
+    def buys(self, **params):
+        response = self.client.get(reverse('all-transactions'), {'time_period': 'all', **params})
+        self.assertEqual(response.status_code, 200)
+        return [t for t in response.context['transactions'] if t['type'] == 'INVESTMENT_BUY']
+
+    def test_a_purchase_paid_by_a_transfer_is_not_listed_twice(self):
+        self.assertEqual(self.buys(), [])                                    # the setup purchase is the transfer's row
+
+    def test_asking_for_investments_bought_also_finds_the_purchase_a_transfer_paid_for(self):
+        response = self.client.get(reverse('all-transactions'), {'time_period': 'all', 'type': 'INVESTMENT_BUY'})
+        kinds = [(t['type'], t['transfer_kind']) for t in response.context['transactions']]
+        self.assertEqual(kinds, [('TRANSFER', 'INVESTMENT')])                 # once: not as the transfer and again as the buy
+        both = self.client.get(reverse('all-transactions'), {'time_period': 'all', 'type': ['INVESTMENT_BUY', 'INVESTMENT']})
+        self.assertEqual(len(both.context['transactions']), 1)
+
+    def test_a_purchase_noted_without_a_transfer_is_listed(self):
+        hs.add_purchase(self.fund, date=self.today, units='2', price='1100')
+        (row,) = self.buys()
+        self.assertEqual((row['tx_description'], row['acc'], row['unified_amount']), ('Bought Alpha Fund', 'Funds', D('2200.00')))
+        self.assertEqual(len(self.buys(type='INVESTMENT_BUY')), 1)
+        self.assertEqual(self.buys(type='INVESTMENT_SALE'), [])
+
+    def test_an_opening_position_is_not_a_purchase_of_that_day(self):
+        holding = Holding.objects.create(account=self.funds, instrument_name='Old Fund', instrument_type='MUTUAL_FUND',
+                                         units=D('5'), avg_cost=D('100'), currency='₹')
+        hs.ensure_opening(holding)
+        self.assertTrue(holding.transactions.exists())
+        self.assertEqual(self.buys(), [])
+
+
+class ViewAllSalesLinkTests(Base):
+    def test_the_investments_page_links_to_the_filtered_list_once_something_was_sold(self):
+        link = f"{reverse('all-transactions')}?type=INVESTMENT_SALE&amp;time_period=all"
+        self.assertNotContains(self.client.get(reverse('holding-list')), 'investments-sales-link')
+        self.sell()
+        response = self.client.get(reverse('holding-list'))
+        self.assertContains(response, 'investments-sales-link')
+        self.assertContains(response, link)
+        listed = self.client.get(reverse('all-transactions'), {'type': 'INVESTMENT_SALE', 'time_period': 'all'})
+        self.assertEqual([t['type'] for t in listed.context['transactions']], ['INVESTMENT_SALE'])

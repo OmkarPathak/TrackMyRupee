@@ -444,6 +444,8 @@ ALL_TRANSACTIONS_FILTERS = FilterSetConfig(
                 {"value": "TRANSFER", "label": "All transfers"},
                 {"value": "LOAN", "label": "Loan Repayments"},
                 {"value": "LOAN_RECEIVED", "label": "Loan received"},
+                {"value": "INVESTMENT_BUY", "label": "Investments bought"},
+                {"value": "INVESTMENT_SALE", "label": "Investments sold"},
                 {"value": "CAPITAL_EVENT", "label": "Big purchases"},
             ],
         ),

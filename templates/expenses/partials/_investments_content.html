@@ -145,6 +145,7 @@
         <button class="tmr-tab" id="iv-tab-deposits" data-bs-toggle="tab" data-bs-target="#iv-pane-deposits" type="button" role="tab" aria-controls="iv-pane-deposits" aria-selected="false">{% trans "Deposits" %}</button>
         <button class="tmr-tab" id="iv-tab-schemes" data-bs-toggle="tab" data-bs-target="#iv-pane-schemes" type="button" role="tab" aria-controls="iv-pane-schemes" aria-selected="false">{% trans "Schemes" %}</button>
         <button class="tmr-tab" id="iv-tab-sips" data-bs-toggle="tab" data-bs-target="#iv-pane-sips" type="button" role="tab" aria-controls="iv-pane-sips" aria-selected="false">{% trans "SIPs" %}</button>
+        {% if has_sales %}<button class="tmr-tab" id="iv-tab-sold" data-bs-toggle="tab" data-bs-target="#iv-pane-sold" type="button" role="tab" aria-controls="iv-pane-sold" aria-selected="false">{% trans "Sold" %}</button>{% endif %}
     </div>
 
     <!-- Main Holdings Card Container -->
@@ -368,7 +369,7 @@
                 <div class="p-5 text-center text-muted">
                     <i class="bi bi-pie-chart fs-1 opacity-50 mb-3 d-block"></i>
                     <div class="h5">{% trans "No Holdings Found" %}</div>
-                    <p class="mb-3 text-muted small">{% trans "You haven't added any mutual funds or stock holdings yet." %}</p>
+                    <p class="mb-3 text-muted small">{% if sold_holdings %}{% trans "You have sold everything you held. See the Sold tab for what you sold." %}{% else %}{% trans "You haven't added any mutual funds or stock holdings yet." %}{% endif %}</p>
                     {% if user_accounts %}
                     <button type="button" class="btn btn-sm btn-primary rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#addHoldingModal">
                         {% trans "Add First Holding" %}
@@ -552,6 +553,70 @@
             </div>
             {% endif %}
            </div>
+           {% if has_sales %}
+           <div class="tab-pane fade" id="iv-pane-sold" role="tabpanel" aria-labelledby="iv-tab-sold" tabindex="0">
+            <div class="iv-totals iv-totals-two iv-totals-action" id="iv-totals-sold">
+                {% if sold_holdings %}
+                <div class="iv-total">
+                    <div class="iv-total-label">{% trans "Received" %} &middot; {% trans "sold out" %}</div>
+                    <div class="iv-total-num"><span class="iv-amt-full">{{ user_currency }}{{ sold_totals.received|ind_comma:user_currency|translate_digits }}</span><span class="iv-amt-short">{{ sold_totals.received|short_money:user_currency|translate_digits }}</span></div>
+                </div>
+                <div class="iv-total">
+                    <div class="iv-total-label">{% trans "Realised gain / loss" %}</div>
+                    <div class="iv-total-num {% if sold_totals.realized >= 0 %}text-success{% else %}text-danger{% endif %}"><span class="iv-amt-full">{% if sold_totals.realized >= 0 %}+{% else %}&minus;{% endif %}{{ user_currency }}{{ sold_totals.realized|abs_val|ind_comma:user_currency|translate_digits }}</span><span class="iv-amt-short">{% if sold_totals.realized >= 0 %}+{% else %}&minus;{% endif %}{{ sold_totals.realized|abs_val|short_money:user_currency|translate_digits }}</span></div>
+                </div>
+                {% else %}
+                <div class="iv-total"><div class="iv-total-label">{% trans "Sold" %}</div><div class="iv-total-num small fw-normal text-muted">{% trans "Nothing sold out completely yet" %}</div></div>
+                {% endif %}
+                <div class="iv-total-action">
+                    <a href="{% url 'all-transactions' %}?type=INVESTMENT_SALE&amp;time_period=all" class="btn btn-action-outline btn-sm d-inline-flex align-items-center gap-2" id="investments-sales-link">
+                        <i class="bi bi-graph-down-arrow" aria-hidden="true"></i><span>{% trans "View all sales" %}</span>
+                    </a>
+                </div>
+            </div>
+            {% if sold_holdings %}
+            <div class="table-responsive d-none d-md-block">
+                <table class="table table-hover align-middle mb-0 tmr-table" id="iv-sold-table">
+                    <thead><tr>
+                        <th class="ps-4">{% trans "Holding / Fund" %}</th><th>{% trans "Account" %}</th><th>{% trans "Last sold" %}</th>
+                        <th class="text-end">{% trans "Received" %}</th><th class="text-end pe-4">{% trans "Gain / Loss" %}</th>
+                    </tr></thead>
+                    <tbody>
+                    {% for r in sold_holdings %}
+                    <tr>
+                        <td class="ps-4"><a href="{% url 'holding-detail' r.holding.pk %}" class="fw-bold text-body-emphasis text-decoration-none tmr-truncate d-block">{{ r.holding.instrument_name }}</a></td>
+                        <td>{{ r.holding.account.name }}</td>
+                        <td>{% if r.last %}{{ r.last|date:"d M Y"|translate_digits }}{% else %}<span class="text-muted">&mdash;</span>{% endif %}</td>
+                        <td class="text-end tmr-amount">{{ r.holding.currency }}{{ r.received|ind_comma:r.holding.currency|translate_digits }}</td>
+                        <td class="text-end pe-4 tmr-amount {% if r.realized >= 0 %}text-success{% else %}text-danger{% endif %}">{% if r.realized >= 0 %}+{% else %}&minus;{% endif %}{{ r.holding.currency }}{{ r.realized|abs_val|ind_comma:r.holding.currency|translate_digits }}</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="d-md-none px-1 pb-2" id="iv-sold-cards">
+                {% for r in sold_holdings %}
+                <a href="{% url 'holding-detail' r.holding.pk %}" class="iv-row text-decoration-none text-body">
+                    <div style="min-width: 0; flex: 1 1 auto;">
+                        <div class="fw-bold text-truncate">{{ r.holding.instrument_name }}</div>
+                        <div class="small text-muted">{{ r.holding.account.name }}{% if r.last %} &middot; {% blocktrans with date=r.last|date:"d M Y" %}last sold {{ date }}{% endblocktrans %}{% endif %}</div>
+                    </div>
+                    <div class="text-end flex-shrink-0">
+                        <div class="fw-bold">{{ r.holding.currency }}{{ r.received|ind_comma:r.holding.currency|translate_digits }}</div>
+                        <div class="small {% if r.realized >= 0 %}text-success{% else %}text-danger{% endif %}">{% if r.realized >= 0 %}+{% else %}&minus;{% endif %}{{ r.holding.currency }}{{ r.realized|abs_val|ind_comma:r.holding.currency|translate_digits }}</div>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="p-5 text-center text-muted" id="iv-sold-empty">
+                <i class="bi bi-graph-down-arrow fs-1 opacity-50 mb-3 d-block" aria-hidden="true"></i>
+                <div class="h5">{% trans "Nothing sold out completely" %}</div>
+                <p class="mb-0 small">{% trans "You have sold part of some holdings. A holding appears here once every unit is sold. Use View all sales to see every sale." %}</p>
+            </div>
+            {% endif %}
+           </div>
+           {% endif %}
           </div>
         </div>
     </div>

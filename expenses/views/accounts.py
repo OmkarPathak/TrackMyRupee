@@ -12,7 +12,7 @@ from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
-from django.db.models import CharField, Count, IntegerField, Q, Sum, Value
+from django.db.models import CharField, Count, IntegerField, Max, Q, Sum, Value
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse, reverse_lazy
@@ -2368,13 +2368,17 @@ def holding_valuation_view(request, pk):
     return redirect(next_url)
 
 
-def _holding_for(request, pk):
+def _holding_for(request, pk, include_sold=False):
+    """The person's own holding. A sold-out one is only for looking at its history (``include_sold``)."""
     from django.shortcuts import get_object_or_404
 
     from ..models import Holding
 
-    return get_object_or_404(Holding.objects.select_related('account'), pk=pk, account__user=request.user,
-                             is_active=True)
+    holdings = Holding.objects.select_related('account').filter(account__user=request.user)
+    # (sold out = every unit sold; a holding the person removed is not one, and stays gone)
+    holdings = holdings.filter(Q(is_active=True) | Q(units__lte=0, transactions__kind='SELL')).distinct() if include_sold \
+        else holdings.filter(is_active=True)
+    return get_object_or_404(holdings, pk=pk)
 
 
 def _holding_detail_url(holding):
@@ -2391,9 +2395,9 @@ class HoldingDetailView(LoginRequiredMixin, View):
         from .. import holdings_service as hs
         from ..models import Transfer
 
-        holding = _holding_for(request, pk)
+        holding = _holding_for(request, pk, include_sold=True)
         account = holding.account
-        if holding.scheme_code and holding.transactions.filter(status='PENDING').exists():
+        if holding.is_active and holding.scheme_code and holding.transactions.filter(status='PENDING').exists():
             hs.resolve_pending(holding=holding)       # the NAV may have been published since
             holding.refresh_from_db()
         history = holding.transactions.all()
@@ -2412,7 +2416,7 @@ class HoldingDetailView(LoginRequiredMixin, View):
         gain = value - cost
         funding = []
         for t in (Transfer.objects.filter(user=request.user, to_account=account)
-                  .select_related('from_account').order_by('-date', '-id')[:25]):
+                  .select_related('from_account').order_by('-date', '-id')[:25] if holding.is_active else []):
             if t.from_account.currency != account.currency:
                 continue
             left = hs.unallocated_amount(t)
@@ -2430,6 +2434,9 @@ class HoldingDetailView(LoginRequiredMixin, View):
             'has_estimates': history.filter(status='ESTIMATED').exists(),
             'realized': (sales['gain'] or Decimal('0')) - (sales['loss'] or Decimal('0')),
             'has_sales': bool(sales['n']),
+            'sold_out': not holding.is_active,
+            'bought_total': history.filter(kind='BUY').aggregate(t=Sum('amount'))['t'] or Decimal('0'),
+            'received_total': history.filter(kind='SELL').aggregate(t=Sum('amount'))['t'] or Decimal('0'),
         })
 
 
@@ -2592,6 +2599,21 @@ class HoldingsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
             queryset = queryset.filter(account__in=accounts)
         return queryset.select_related('account').prefetch_related('valuations')
 
+    def _sold_holdings(self, accounts, state):
+        """Holdings that were sold out entirely: they leave the list above but their history stays reachable here."""
+        sold = Holding.objects.filter(account__user=self.request.user, is_active=False, units__lte=0, transactions__kind='SELL')
+        if state['filters']:
+            sold = sold.filter(account__in=accounts)
+        rows = []
+        for h in sold.select_related('account').distinct():
+            sales = h.transactions.filter(kind='SELL').aggregate(
+                received=Sum('amount'), gain=Sum('realized_income__amount'), loss=Sum('realized_loss__amount'),
+                last=Max('date'))
+            rows.append({'holding': h, 'received': sales['received'] or Decimal('0'), 'last': sales['last'],
+                         'realized': (sales['gain'] or Decimal('0')) - (sales['loss'] or Decimal('0'))})
+        rows.sort(key=lambda r: r['last'] or timezone.localdate(), reverse=True)
+        return rows
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         holdings = context['holdings']
@@ -2626,6 +2648,12 @@ class HoldingsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
         context['investment_count'] = len(holdings) + len(overview['deposit_rows'])
         market_total = sum((b['total'] for b in overview['holding_blocks']), Decimal('0.00'))
         context['user_currency'] = user_currency
+        context['sold_holdings'] = self._sold_holdings(accounts, state=applied_state)
+        # (the totals add up the ones in the person's own currency; a fund in another currency is only listed)
+        own = [r for r in context['sold_holdings'] if r['holding'].currency == user_currency]
+        context['sold_totals'] = {'received': sum((r['received'] for r in own), Decimal('0')),
+                                  'realized': sum((r['realized'] for r in own), Decimal('0'))}
+        context['has_sales'] = Holding.objects.filter(account__user=self.request.user, transactions__kind='SELL').exists()
         ph_capture(self.request.user, 'investments_viewed', {
             'holdings': len(holdings), 'deposits': len(overview['deposits']), 'schemes': len(overview['schemes']),
             'sips': len(overview['sip_schedules']), 'has_upcoming': bool(overview['upcoming']),

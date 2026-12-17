@@ -16,11 +16,12 @@ from django.db.models import (
 )
 from django.db.models.functions import Cast, Concat
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.views.generic import ListView
 
 from ..cache_utils import user_cached
 from ..ledger_read_service import LedgerReadService
-from ..models import CAPITAL_INFLOW_SUBTYPES, Account, CapitalEvent, capital_account_sign, Expense, Income, LoanDisbursement, LoanRepayment, Transfer
+from ..models import CAPITAL_INFLOW_SUBTYPES, Account, CapitalEvent, capital_account_sign, Expense, HoldingTransaction, Income, LoanDisbursement, LoanRepayment, Transfer
 from ..refunds import net_sum
 from ..savings import LINKED_REFUND, savings_from_querysets, user_counts_loan_payments
 from ..transfer_kinds import investing, kind_annotation
@@ -110,6 +111,31 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
             transfer_kind=Cast(Value(''), output_field=CharField()),
         )
 
+        # 4c. Investments sold or bought: units turned into cash, or a purchase noted without money moving from an account.
+        #     Not income and not spending, so (like loan amounts received) they never enter the totals. A purchase paid by a
+        #     transfer is that transfer's row already, and an opening position is only what the holding started with.
+        #     (loan_pk carries the holding to link to)
+        def holding_rows(queryset, kind, label):
+            return queryset.annotate(
+                uuid_str=Cast(F('id'), output_field=CharField()),
+                type=Cast(Value(kind), output_field=CharField()),
+                cat=Cast(Value(label), output_field=CharField()),
+                acc=Cast(F('holding__account__name'), output_field=CharField()),
+                unified_amount=Cast(F('amount'), output_field=DecimalField(max_digits=15, decimal_places=2)),
+                tx_description=Cast(Concat(Value('Sold ' if kind == 'INVESTMENT_SALE' else 'Bought '), F('holding__instrument_name'),
+                                           output_field=CharField()), output_field=CharField()),
+                loan_pk=Cast(F('holding_id'), output_field=CharField()),
+                source_account_id=Cast(F('holding__account_id'), output_field=BigIntegerField()),
+                target_account_id=Cast(Value(None), output_field=BigIntegerField()),
+                transfer_kind=Cast(Value(''), output_field=CharField()),
+            )
+
+        mine = HoldingTransaction.objects.filter(holding__account__user=user)
+        holding_sales = holding_rows(mine.filter(kind=HoldingTransaction.SELL), 'INVESTMENT_SALE', 'Investment sale')
+        holding_buys = holding_rows(
+            mine.filter(kind=HoldingTransaction.BUY, transfer__isnull=True).exclude(note=_('Opening position')),
+            'INVESTMENT_BUY', 'Investment purchase')
+
         # 5. Normalize Capital Events
         capital_events = CapitalEvent.objects.filter(user=user).annotate(
             uuid_str=Cast(F('uuid'), output_field=CharField()),
@@ -149,6 +175,8 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
         loan_repayments = apply_date_filters(loan_repayments, self.request)
         loan_received = apply_date_filters(loan_received, self.request)
         capital_events = apply_date_filters(capital_events, self.request)
+        holding_sales = apply_date_filters(holding_sales, self.request)
+        holding_buys = apply_date_filters(holding_buys, self.request)
 
         # Filter querysets individually before union if possible, or filter the union
         # Filtering individual querysets is more efficient
@@ -159,6 +187,8 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
             loan_repayments = loan_repayments.filter(loan__name__icontains=search_query)
             loan_received = loan_received.filter(Q(loan__name__icontains=search_query) | Q(note__icontains=search_query))
             capital_events = capital_events.filter(Q(note__icontains=search_query) | Q(subtype__icontains=search_query))
+            holding_sales = holding_sales.filter(Q(holding__instrument_name__icontains=search_query) | Q(note__icontains=search_query))
+            holding_buys = holding_buys.filter(Q(holding__instrument_name__icontains=search_query) | Q(note__icontains=search_query))
 
         if selected_accounts:
             expenses = expenses.filter(account_id__in=selected_accounts)
@@ -167,6 +197,8 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
             loan_repayments = loan_repayments.filter(from_account_id__in=selected_accounts)
             loan_received = loan_received.filter(account_id__in=selected_accounts)
             capital_events = capital_events.filter(account_id__in=selected_accounts)
+            holding_sales = holding_sales.filter(holding__account_id__in=selected_accounts)
+            holding_buys = holding_buys.filter(holding__account_id__in=selected_accounts)
 
         # Only expenses and capital events have a category, so a category filter leaves just those two
         selected_categories = [c for c in self.request.GET.getlist('category') if c]
@@ -177,6 +209,8 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
             transfers = transfers.none()
             loan_repayments = loan_repayments.none()
             loan_received = loan_received.none()
+            holding_sales = holding_sales.none()
+            holding_buys = holding_buys.none()
 
         if selected_amounts:
             from ..filters.definitions import filter_amount_range
@@ -186,6 +220,8 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
             loan_repayments = filter_amount_range(loan_repayments, selected_amounts)
             loan_received = filter_amount_range(loan_received, selected_amounts)
             capital_events = filter_amount_range(capital_events, selected_amounts)
+            holding_sales = filter_amount_range(holding_sales, selected_amounts)
+            holding_buys = filter_amount_range(holding_buys, selected_amounts)
 
         return {
             'expenses': expenses,
@@ -194,6 +230,8 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
             'loan_repayments': loan_repayments,
             'loan_received': loan_received,
             'capital_events': capital_events,
+            'holding_sales': holding_sales,
+            'holding_buys': holding_buys,
         }
 
     def _get_filtered_querysets(self):
@@ -213,13 +251,15 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
         loan_repayments = filtered_qs['loan_repayments']
         loan_received = filtered_qs['loan_received']
         capital_events = filtered_qs['capital_events']
+        holding_sales = filtered_qs['holding_sales']
+        holding_buys = filtered_qs['holding_buys']
 
         selected_types = [t for t in self.request.GET.getlist('type') if t]
 
         # Filter by Transaction Type
         active_qs = []
         if not selected_types:
-            active_qs = [expenses, incomes, transfers, loan_repayments, loan_received, capital_events]
+            active_qs = [expenses, incomes, transfers, loan_repayments, loan_received, capital_events, holding_sales, holding_buys]
         else:
             if 'EXPENSE' in selected_types: active_qs.append(expenses)
             if 'INCOME' in selected_types: active_qs.append(incomes)
@@ -233,6 +273,12 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
             if 'LOAN' in selected_types: active_qs.append(loan_repayments)
             if 'LOAN_RECEIVED' in selected_types: active_qs.append(loan_received)
             if 'CAPITAL_EVENT' in selected_types: active_qs.append(capital_events)
+            if 'INVESTMENT_SALE' in selected_types: active_qs.append(holding_sales)
+            if 'INVESTMENT_BUY' in selected_types:
+                # money put into investments is the transfer that paid for it; a purchase noted without one is its own row
+                active_qs.append(holding_buys)
+                if not ({'TRANSFER', 'INVESTMENT'} & set(selected_types)):
+                    active_qs.append(transfers.filter(investing()))
 
         if not active_qs:
             return Expense.objects.none()
