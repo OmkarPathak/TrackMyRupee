@@ -1049,8 +1049,8 @@ msgid "Start date"
 msgstr "प्रारंभ तारीख"
 
 #: expenses/flows/investment.py:60
-msgid "Date the contribution or deposit plan begins."
-msgstr "ज्या तारखेला योगदान किंवा ठेव योजना सुरू होते ती तारीख."
+msgid "Date the contribution or deposit plan begins. Instalments before today are not added. If you already hold units from a SIP, add them with Add investment on the Investments page."
+msgstr "योगदान किंवा ठेव योजना ज्या तारखेला सुरू होते ती तारीख. आजच्या आधीचे हप्ते जोडले जात नाहीत. तुमच्याकडे एखाद्या SIP चे युनिट्स आधीपासून असतील, तर ते गुंतवणूक पृष्ठावरील 'गुंतवणूक जोडा' मधून जोडा."
 
 #: expenses/flows/investment.py:68
 msgid "Principal used for deposit valuation and accrued-balance calculations."

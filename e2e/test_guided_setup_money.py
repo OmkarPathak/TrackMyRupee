@@ -123,7 +123,7 @@ class FundAmountTests(Base):
         row.locator('[data-f=amount]').click()
         page.keyboard.type('12500', delay=10)
         self.assertEqual(page.eval_on_selector('#flowSplitRows [data-f=amount]', SHOWN), '12,500')
-        self.assertIn('12500.00 of 15000.00', page.inner_text('#flowSplitSummary'))
+        self.assertIn('12,500 of 15,000', page.inner_text('#flowSplitSummary'))
 
 
 class NoEarlyErrorTests(Base):
