@@ -85,10 +85,10 @@ class CapitalEventListTests(TestCase):
         return CapitalEvent.objects.create(user=self.user, account=self.account, amount=Decimal(amount), date=datetime.date.today(),
                                            subtype=subtype, currency='₹')
 
-    def test_single_event_is_a_purchase_not_purchases(self):
+    def test_single_event_is_an_entry_not_entries(self):
         self.make('other', '5000')
         html = self.client.get(reverse('capital-event-list')).content.decode()
-        self.assertRegex(html, r'</span>\s*purchase\s*&middot;')
+        self.assertRegex(html, r'</span>\s*entry\s*&middot;')
 
     def test_gift_received_reads_as_money_in(self):
         self.make('gift_received', '25000')

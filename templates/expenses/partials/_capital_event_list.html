@@ -14,7 +14,7 @@
         </div>
         <div class="mt-2">
             <p class="mb-1 fw-medium" style="font-size: 0.95rem;">
-                <span class="fw-bold text-primary">{{ filtered_count|translate_digits }}</span> {% if filtered_count == 1 %}{% trans "purchase" %}{% else %}{% trans "purchases" %}{% endif %} &middot; 
+                <span class="fw-bold text-primary">{{ filtered_count|translate_digits }}</span> {% if filtered_count == 1 %}{% trans "entry" %}{% else %}{% trans "entries" %}{% endif %} &middot; 
                 <span class="fw-bold text-primary">₹{{ filtered_amount|compact_amount:'₹'|translate_digits }}</span> {% trans "total" %}
             </p>
             <p class="text-muted small mb-0 lh-sm d-flex align-items-start gap-1">
@@ -35,7 +35,7 @@
         </div>
         <div class="d-flex align-items-center flex-wrap gap-3 mt-2">
             <p class="mb-0 fw-medium" style="font-size: 0.95rem;">
-                <span class="fw-bold text-primary">{{ filtered_count|translate_digits }}</span> {% if filtered_count == 1 %}{% trans "purchase" %}{% else %}{% trans "purchases" %}{% endif %} &middot; 
+                <span class="fw-bold text-primary">{{ filtered_count|translate_digits }}</span> {% if filtered_count == 1 %}{% trans "entry" %}{% else %}{% trans "entries" %}{% endif %} &middot; 
                 <span class="fw-bold text-primary">₹{{ filtered_amount|compact_amount:'₹'|translate_digits }}</span> {% trans "total" %}
             </p>
             <div class="vr opacity-25 d-none d-lg-block"></div>

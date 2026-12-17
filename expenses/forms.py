@@ -715,6 +715,10 @@ class RecurringTransactionForm(SearchableSelectFormMixin, forms.ModelForm):
                 self.add_error('start_date', _('Start date must be between year 2000 and 50 years into the future.'))
         if start_date and end_date and end_date < start_date:
             self.add_error('end_date', _('End date must be after or equal to start date.'))
+        if (start_date and getattr(self, 'split_rows', None) and start_date < timezone.localdate()
+                and (not self.instance.pk or self.instance.start_date != start_date)):
+            # a SIP that buys funds would back-date purchases at NAVs nobody confirmed
+            self.add_error('start_date', _('A SIP that buys funds cannot start in the past. Start it today or later. To record units you already hold, use Add investment on the Investments page and enter your units and average NAV.'))
 
         user = getattr(self, 'user', None) or (self.instance.user if self.instance else None)
         is_active = cleaned_data.get('is_active', False)

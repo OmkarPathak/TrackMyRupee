@@ -27331,3 +27331,12 @@ msgstr "स्टॅम्प ड्युटी"
 
 msgid "starting"
 msgstr "सुरुवात"
+
+msgid "A SIP that buys funds cannot start in the past. Start it today or later. To record units you already hold, use Add investment on the Investments page and enter your units and average NAV."
+msgstr "फंड खरेदी करणारी SIP मागील तारखेपासून सुरू करता येत नाही. ती आज किंवा नंतर सुरू करा. तुमच्याकडे आधीपासून असलेली युनिट्स नोंदवण्यासाठी गुंतवणूक पानावर \"गुंतवणूक जोडा\" वापरा आणि तुमची युनिट्स व सरासरी NAV भरा."
+
+msgid "A SIP that buys funds starts today or later. To record units you already hold, use Add investment on the Investments page and enter your units and average NAV."
+msgstr "फंड खरेदी करणारी SIP आज किंवा नंतर सुरू होते. तुमच्याकडे आधीपासून असलेली युनिट्स नोंदवण्यासाठी गुंतवणूक पानावर \"गुंतवणूक जोडा\" वापरा आणि तुमची युनिट्स व सरासरी NAV भरा."
+
+msgid "Date the contribution or deposit plan begins. A SIP that buys funds cannot start in the past: to record units you already hold, use Add investment on the Investments page and enter your units and average NAV."
+msgstr "योगदान किंवा ठेव योजना ज्या तारखेला सुरू होते ती तारीख. फंड खरेदी करणारी SIP मागील तारखेपासून सुरू करता येत नाही: तुमच्याकडे आधीपासून असलेली युनिट्स नोंदवण्यासाठी गुंतवणूक पानावर \"गुंतवणूक जोडा\" वापरा आणि तुमची युनिट्स व सरासरी NAV भरा."

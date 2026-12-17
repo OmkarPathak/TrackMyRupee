@@ -148,4 +148,4 @@ class MessageTests(Base):
         self.assertIn('not already in a fund', str(ctx.exception))
 
     def test_the_sip_note_is_on_the_recurring_form(self):
-        self.assertContains(self.client.get(reverse('recurring-create')), 'Instalments before today are not added')
+        self.assertContains(self.client.get(reverse('recurring-create')), 'A SIP that buys funds starts today or later')
