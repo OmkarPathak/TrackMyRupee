@@ -17,5 +17,8 @@
     "@capacitor/cli": "^8.1.0",
     "@capacitor/core": "^8.1.0",
     "@capacitor/ios": "^8.1.0"
+  },
+  "overrides": {
+    "tar": "^8.0.2"
   }
 }
