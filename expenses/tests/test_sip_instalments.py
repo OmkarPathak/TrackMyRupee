@@ -42,6 +42,29 @@ class InstalmentTests(Base):
         self.assertContains(response, '05 Oct 2026')
         self.assertContains(response, 'Alpha Fund')
 
+    def test_instalments_belong_to_the_schedule_that_posted_them(self):
+        self.assertEqual(Transfer.objects.filter(recurring_schedule=self.rt).count(), 3)
+
+    def test_history_survives_editing_the_schedule(self):
+        self.rt.amount = D('50000')
+        self.rt.save()
+        self.assertEqual(hs.sip_instalment_count(self.rt), 3)               # not lost because the amount no longer matches
+
+    def test_two_sips_with_the_same_accounts_and_amount_keep_their_own_instalments(self):
+        other = self.schedule(splits=[(self.a, '45000')], description='Second SIP', start_date=date(2026, 9, 5))
+        process_user_recurring_transactions(self.user, force=True)
+        self.assertEqual(hs.sip_instalment_count(self.rt), 3)
+        self.assertEqual(hs.sip_instalment_count(other), 2)
+
+    def test_the_migration_links_what_a_lone_schedule_already_posted(self):
+        from importlib import import_module
+
+        from django.apps import apps
+        migration = import_module('expenses.migrations.0157_transfer_recurring_schedule')
+        Transfer.objects.update(recurring_schedule=None)
+        migration.link_existing_instalments(apps, None)
+        self.assertEqual(hs.sip_instalment_count(self.rt), 3)
+
     def test_a_sip_split_over_three_funds_counts_as_one_schedule(self):
         response = self.client.get(reverse('holding-list'))
         self.assertContains(response, '1 schedule')
@@ -63,7 +86,7 @@ class InstalmentTests(Base):
     def test_only_the_latest_few_are_shown_with_a_note_about_the_rest(self):
         for month in range(1, 8):
             Transfer.objects.create(user=self.user, from_account=self.bank, to_account=self.funds, amount=D('45000'),
-                                    date=date(2026, 9, 10 + month))
+                                    date=date(2026, 9, 10 + month), recurring_schedule=self.rt)
         self.assertEqual(len(hs.sip_instalments(self.rt)), 5)
         response = self.client.get(reverse('recurring-edit', args=[self.rt.uuid]))
         self.assertContains(response, 'Showing the latest 5 of 10 instalments.')

@@ -48,6 +48,7 @@ from ..models import (
     AccountReconciliation,
     CapitalEvent,
     Expense,
+    FundNAVCache,
     GoalContribution,
     Holding,
     Income,
@@ -2432,6 +2433,11 @@ class HoldingDetailView(LoginRequiredMixin, View):
         latest = holding.valuations.first()
         units = holding.units or Decimal('0')
         value = latest.value_for(units) if latest else holding.cost_basis
+        if not latest and units and holding.scheme_code and getattr(account, 'show_accrued_balance', True):
+            # the same fallback net worth and the Investments page use: a fund's latest cached NAV beats its cost
+            cached_nav = FundNAVCache.objects.filter(scheme_code=holding.scheme_code).values_list('latest_nav', flat=True).first()
+            if cached_nav is not None:
+                value = (units * cached_nav).quantize(Decimal('0.01'))
         cost = holding.cost_basis
         gain = value - cost
         funding = []

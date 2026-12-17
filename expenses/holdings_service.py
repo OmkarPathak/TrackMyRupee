@@ -300,6 +300,19 @@ def _check_units_never_negative(holding, *, replace=None, drop_id=None, add=None
             raise HoldingError(_('You cannot sell more units than you hold on that date.'))
 
 
+def opening_notes():
+    """'Opening position' in every language the app speaks: the note is saved in the language that was active when the
+    row was made, so a row is recognised whatever language is active now."""
+    from django.conf import settings
+    from django.utils import translation
+
+    notes = set()
+    for code, _name in settings.LANGUAGES:
+        with translation.override(code):
+            notes.add(str(_('Opening position')))
+    return notes
+
+
 def ensure_opening(holding):
     """Give a holding that has units but no purchase rows one opening purchase from what it holds now."""
     from .models import HoldingTransaction
@@ -778,19 +791,17 @@ def apply_fund_splits(recurring, rows):
 
 
 def _sip_transfers(recurring):
+    """The transfers this schedule has posted (linked when it posts them)."""
     from .models import Transfer
 
-    if recurring.transaction_type != 'TRANSFER' or not (recurring.from_account_id and recurring.to_account_id):
+    if recurring.transaction_type != 'TRANSFER' or not recurring.pk:
         return Transfer.objects.none()
-    return Transfer.objects.filter(user_id=recurring.user_id, from_account_id=recurring.from_account_id,
-                                   to_account_id=recurring.to_account_id, amount=recurring.amount,
-                                   date__gte=recurring.start_date)
+    return Transfer.objects.filter(recurring_schedule_id=recurring.pk)
 
 
 def sip_instalments(recurring, limit=5):
     """The latest instalments a recurring transfer into a fund account has posted, newest first: [{'transfer', 'purchases'}],
-    where the purchases are what each fund bought (units, or waiting for its NAV). Matched by the accounts, the amount and the
-    date the schedule started, since a posted instalment is an ordinary transfer."""
+    where the purchases are what each fund bought (units, or waiting for its NAV)."""
     transfers = (_sip_transfers(recurring).select_related('from_account')
                  .prefetch_related('holding_allocations__holding').order_by('-date', '-id')[:limit])
     return [{'transfer': t, 'purchases': sorted(t.holding_allocations.all(), key=lambda p: p.holding.instrument_name)}

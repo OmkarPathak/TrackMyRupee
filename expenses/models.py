@@ -1546,6 +1546,8 @@ class Transfer(models.Model):
     exchange_rate = models.DecimalField(max_digits=15, decimal_places=6, default=1.0, verbose_name=_('Exchange Rate'))
     converted_amount = models.DecimalField(max_digits=15, decimal_places=2, default=0.0, verbose_name=_('Amount in Base Currency'))
     import_batch = models.ForeignKey('ImportBatch', on_delete=models.SET_NULL, null=True, blank=True, related_name='transfers', verbose_name=_('Import'))
+    # the schedule that posted this transfer (an instalment of a SIP), so a schedule's history survives edits to the schedule
+    recurring_schedule = models.ForeignKey('RecurringTransaction', on_delete=models.SET_NULL, null=True, blank=True, related_name='posted_transfers', verbose_name=_('Posted by schedule'))
 
     @property
     def base_amount(self):

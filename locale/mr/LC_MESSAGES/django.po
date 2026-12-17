@@ -27069,3 +27069,265 @@ msgstr[1] "यंदा %(num)s मोठे क्षण"
 #: wrapped
 msgid "Only for you, not shared"
 msgstr "फक्त तुमच्यासाठी, शेअर होत नाही"
+
+# Mutual funds: Invest, Sell, instalments, investment loss (needs a native-speaker read)
+msgid "%(amount)s is less than the %(allocated)s you put into funds from this transfer. Raise the amount, or reduce the purchases listed below first."
+msgstr "या ट्रान्सफरमधून फंडमध्ये घातलेल्या %(allocated)s पेक्षा %(amount)s कमी आहे. रक्कम वाढवा, किंवा आधी खाली दिलेल्या खरेद्या कमी करा."
+
+msgid "%(amount)s moved from %(account)s."
+msgstr "%(account)s मधून %(amount)s हलवले."
+
+msgid "A transfer to"
+msgstr "ट्रान्सफर"
+
+msgid "A transfer to the fund account is added automatically."
+msgstr "फंड खात्यात ट्रान्सफर आपोआप जोडला जातो."
+
+msgid "Add a cash or bank account in this fund's currency to pay from."
+msgstr "पैसे भरण्यासाठी या फंडाच्या चलनातील रोख किंवा बँक खाते जोडा."
+
+msgid "Cash already in %(account)s"
+msgstr "%(account)s मध्ये आधीपासून असलेली रोख"
+
+msgid "Choose a fund."
+msgstr "एक फंड निवडा."
+
+msgid "Choose one of your cash or bank accounts to move the money to."
+msgstr "पैसे हलवण्यासाठी तुमचे एक रोख किंवा बँक खाते निवडा."
+
+msgid "Choose one of your cash or bank accounts to pay from."
+msgstr "पैसे भरण्यासाठी तुमचे एक रोख किंवा बँक खाते निवडा."
+
+msgid "Choose where the money comes from."
+msgstr "पैसे कुठून येणार ते निवडा."
+
+msgid "Choose where to move the money."
+msgstr "पैसे कुठे हलवायचे ते निवडा."
+
+msgid "Delete this sale? The units go back into your Investments, and the profit or loss recorded when you sold is removed."
+msgstr "ही विक्री हटवायची? युनिट्स परत तुमच्या गुंतवणुकीत येतील, आणि विकताना नोंदवलेला नफा किंवा तोटा काढून टाकला जाईल."
+
+msgid "Delete this sale? The units go back to the holding, and the profit or loss recorded when you sold is removed."
+msgstr "ही विक्री हटवायची? युनिट्स परत होल्डिंगमध्ये येतील, आणि विकताना नोंदवलेला नफा किंवा तोटा काढून टाकला जाईल."
+
+msgid "Enter units and price yourself"
+msgstr "युनिट्स आणि भाव स्वतः भरा"
+
+msgid "Every 2 weeks"
+msgstr "दर 2 आठवड्यांनी"
+
+msgid "Every 6 months"
+msgstr "दर 6 महिन्यांनी"
+
+msgid "Every day"
+msgstr "दररोज"
+
+msgid "Every month on day"
+msgstr "दर महिन्याच्या तारखेला"
+
+msgid "Every unit has been sold"
+msgstr "सर्व युनिट्स विकली गेली आहेत"
+
+msgid "Every week"
+msgstr "दर आठवड्याला"
+
+msgid "Gain / Loss"
+msgstr "नफा / तोटा"
+
+msgid "Half"
+msgstr "अर्धे"
+
+msgid "How much"
+msgstr "किती"
+
+msgid "Instalments before today are not added. If you already hold units from this SIP, add them with Add investment on the Investments page."
+msgstr "आजच्या आधीचे हप्ते जोडले जात नाहीत. या SIP ची युनिट्स तुमच्याकडे आधीपासून असतील, तर ती गुंतवणूक पानावरील \"गुंतवणूक जोडा\" मधून जोडा."
+
+msgid "Instalments so far"
+msgstr "आतापर्यंतचे हप्ते"
+
+msgid "Invest in a fund"
+msgstr "फंडमध्ये गुंतवणूक करा"
+
+msgid "Invested %(amount)s in '%(name)s'."
+msgstr "'%(name)s' मध्ये %(amount)s गुंतवले."
+
+msgid "Invested in %(name)s"
+msgstr "%(name)s मध्ये गुंतवणूक"
+
+msgid "Investment loss"
+msgstr "गुंतवणुकीवरील तोटा"
+
+msgid "Investment purchase"
+msgstr "गुंतवणूक खरेदी"
+
+msgid "Investment sale"
+msgstr "गुंतवणूक विक्री"
+
+msgid "Keep the purchases on their current dates"
+msgstr "खरेद्या त्यांच्या सध्याच्या तारखांवरच ठेवा"
+
+msgid "Last sold"
+msgstr "शेवटची विक्री"
+
+msgid "Loss of"
+msgstr "तोटा"
+
+msgid "Money comes from"
+msgstr "पैसे कुठून येतात"
+
+msgid "Move the money to"
+msgstr "पैसे येथे हलवा"
+
+msgid "Move the money to an account in %(currency)s, the currency of this fund."
+msgstr "पैसे %(currency)s मधील खात्यात हलवा, जे या फंडाचे चलन आहे."
+
+msgid "Move the purchases to the new date and price the units again with that day's NAV"
+msgstr "खरेद्या नव्या तारखेला हलवा आणि त्या दिवसाच्या NAV नुसार युनिट्स पुन्हा ठरवा"
+
+msgid "NAV used"
+msgstr "वापरलेला NAV"
+
+msgid "No fund purchase recorded"
+msgstr "फंड खरेदी नोंदलेली नाही"
+
+msgid "Not published yet"
+msgstr "अजून प्रकाशित झालेले नाही"
+
+msgid "Nothing sold out completely"
+msgstr "काहीही पूर्ण विकले गेलेले नाही"
+
+msgid "Nothing sold out completely yet"
+msgstr "अजून काहीही पूर्ण विकले गेलेले नाही"
+
+msgid "On each date"
+msgstr "प्रत्येक तारखेला"
+
+msgid "Only %(left)s is waiting as cash in %(account)s. Choose an account to pay from."
+msgstr "%(account)s मध्ये फक्त %(left)s रोख आहे. पैसे भरण्यासाठी एखादे खाते निवडा."
+
+msgid "Pay from an account in %(currency)s, the currency of this fund."
+msgstr "%(currency)s मधील खात्यातून पैसे भरा, जे या फंडाचे चलन आहे."
+
+msgid "Profit of"
+msgstr "नफा"
+
+msgid "Realised gain / loss"
+msgstr "प्रत्यक्ष नफा / तोटा"
+
+msgid "Received"
+msgstr "मिळाले"
+
+msgid "Received from sales"
+msgstr "विक्रीतून मिळाले"
+
+msgid "Sale deleted."
+msgstr "विक्री हटवली."
+
+msgid "Sale deleted. You hold units of this fund again, so it is back in your Investments."
+msgstr "विक्री हटवली. या फंडाची युनिट्स पुन्हा तुमच्याकडे आहेत, म्हणून तो तुमच्या गुंतवणुकीत परत आला आहे."
+
+msgid "Sale updated."
+msgstr "विक्री अद्ययावत केली."
+
+msgid "See all transfers"
+msgstr "सर्व ट्रान्सफर पहा"
+
+msgid "Sell %(name)s"
+msgstr "%(name)s विका"
+
+msgid "Showing the latest %(shown)s of %(total)s instalments."
+msgstr "%(total)s हप्त्यांपैकी नवीनतम %(shown)s दाखवले आहेत."
+
+msgid "Sold %(name)s"
+msgstr "%(name)s विकले"
+
+msgid "Sold from '%(name)s': %(amount)s moved to %(account)s, and %(result)s."
+msgstr "'%(name)s' मधून विक्री: %(amount)s %(account)s मध्ये हलवले, आणि %(result)s."
+
+msgid "Split each instalment between funds, for example 15,000 into each of three. Every instalment is recorded as a purchase of each fund, priced from its NAV (money reaching the fund before the 3 PM cut-off, less 0.005% stamp duty). What the rows leave out stays as cash in the account."
+msgstr "प्रत्येक हप्ता फंडांमध्ये विभागा, उदा. तिघांत 15,000-15,000. प्रत्येक हप्ता प्रत्येक फंडाची खरेदी म्हणून नोंदवला जातो, आणि युनिट्स त्या फंडाच्या NAV नुसार ठरतात (दुपारी 3 वाजताच्या कट-ऑफपूर्वी फंडात पोहोचलेल्या पैशांवर, 0.005% स्टॅम्प ड्युटी वजा करून). ओळींमध्ये जे राहून जाते ते खात्यात रोख म्हणून राहते."
+
+msgid "That is more than the units you hold."
+msgstr "हे तुमच्याकडे असलेल्या युनिट्सपेक्षा जास्त आहे."
+
+msgid "The NAV for that day is not published yet. The units are added as soon as it is."
+msgstr "त्या दिवसाचा NAV अजून प्रकाशित झालेला नाही. तो प्रकाशित होताच युनिट्स जोडली जातील."
+
+msgid "The units are added as soon as the NAV is published."
+msgstr "NAV प्रकाशित होताच युनिट्स जोडली जातील."
+
+msgid "The units are final once the NAV is published."
+msgstr "NAV प्रकाशित झाल्यावर युनिट्स अंतिम होतात."
+
+msgid "Units you confirmed from your statement keep their units and price; only their date moves."
+msgstr "स्टेटमेंटवरून निश्चित केलेली युनिट्स त्यांचे युनिट्स आणि भाव कायम ठेवतात; फक्त तारीख बदलते."
+
+msgid "Units you get"
+msgstr "तुम्हाला मिळणारी युनिट्स"
+
+msgid "Units: %(units)s at the NAV of %(price)s."
+msgstr "युनिट्स: %(units)s, NAV %(price)s वर."
+
+msgid "Updated. You hold units of this fund again, so it is back in your Investments."
+msgstr "अद्ययावत केले. या फंडाची युनिट्स पुन्हा तुमच्याकडे आहेत, म्हणून तो तुमच्या गुंतवणुकीत परत आला आहे."
+
+msgid "Uses cash already in the account. No transfer is added."
+msgstr "खात्यात आधीपासून असलेली रोख वापरली जाते. कोणताही ट्रान्सफर जोडला जात नाही."
+
+msgid "View all sales"
+msgstr "सर्व विक्री पहा"
+
+msgid "View investment"
+msgstr "गुंतवणूक पहा"
+
+msgid "View investments"
+msgstr "गुंतवणूक पहा"
+
+msgid "You have sold everything you held. See the Sold tab for what you sold."
+msgstr "तुमच्याकडे असलेली सर्व युनिट्स तुम्ही विकली आहेत. काय विकले ते \"विकले\" टॅबमध्ये पहा."
+
+msgid "You have sold part of some holdings. A holding appears here once every unit is sold. Use View all sales to see every sale."
+msgstr "तुम्ही काही होल्डिंग्जचा भाग विकला आहे. होल्डिंगची प्रत्येक युनिट विकली गेल्यावरच ती येथे दिसते. प्रत्येक विक्री पाहण्यासाठी \"सर्व विक्री पहा\" वापरा."
+
+msgid "You hold %(units)s units · average cost %(avg)s"
+msgstr "तुमच्याकडे %(units)s युनिट्स आहेत · सरासरी खर्च %(avg)s"
+
+msgid "You receive"
+msgstr "तुम्हाला मिळतील"
+
+msgid "a loss of %(amount)s is recorded as an investment loss"
+msgstr "%(amount)s चा तोटा गुंतवणुकीवरील तोटा म्हणून नोंदवला जातो"
+
+msgid "after"
+msgstr "नंतर"
+
+msgid "and"
+msgstr "आणि"
+
+msgid "and buys"
+msgstr "आणि खरेदी करतो"
+
+msgid "is added."
+msgstr "साठी जोडला जातो."
+
+msgid "is recorded."
+msgstr "नोंदवला जातो."
+
+msgid "last sold %(date)s"
+msgstr "शेवटची विक्री %(date)s"
+
+msgid "latest NAV"
+msgstr "नवीनतम NAV"
+
+msgid "moves from"
+msgstr "मधून जातो, खात्यातून"
+
+msgid "sold out"
+msgstr "पूर्ण विकले गेले"
+
+msgid "stamp duty"
+msgstr "स्टॅम्प ड्युटी"
+
+msgid "starting"
+msgstr "सुरुवात"

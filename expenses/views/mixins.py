@@ -251,7 +251,7 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None, onl
                             new_transfer = Transfer(
                                 user=user, date=entry_date, amount=rt.amount,
                                 from_account=rt.from_account, to_account=rt.to_account,
-                                description=description
+                                description=description, recurring_schedule=rt
                             )
                             new_transfer.save()
                             posted_successfully = True

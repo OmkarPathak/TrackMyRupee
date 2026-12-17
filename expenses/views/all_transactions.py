@@ -19,6 +19,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.generic import ListView
 
+from .. import holdings_service as hs
 from ..cache_utils import user_cached
 from ..ledger_read_service import LedgerReadService
 from ..models import CAPITAL_INFLOW_SUBTYPES, Account, CapitalEvent, capital_account_sign, Expense, HoldingTransaction, Income, LoanDisbursement, LoanRepayment, Transfer
@@ -115,13 +116,30 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
         #     Not income and not spending, so (like loan amounts received) they never enter the totals. A purchase paid by a
         #     transfer is that transfer's row already, and an opening position is only what the holding started with.
         #     (loan_pk carries the holding to link to)
+        # An account kept in another currency shows its amounts in the user's own, like every other row here.
+        base_currency = getattr(getattr(user, 'profile', None), 'currency', None) or '₹'
+        other_currencies = set(Account.objects.filter(user=user).exclude(currency=base_currency)
+                               .values_list('currency', flat=True).distinct())
+        rate_cases = []
+        for code in other_currencies:
+            try:
+                rate_cases.append(When(holding__account__currency=code, then=Value(get_exchange_rate(code, base_currency))))
+            except Exception:
+                continue            # no rate to be had: that account's rows show their own amounts
+
+        def converted(field):
+            if not rate_cases:
+                return Cast(F(field), output_field=DecimalField(max_digits=15, decimal_places=2))
+            return Cast(F(field) * Case(*rate_cases, default=Value(Decimal('1')), output_field=DecimalField(max_digits=18, decimal_places=8)),
+                        output_field=DecimalField(max_digits=15, decimal_places=2))
+
         def holding_rows(queryset, kind, label):
             return queryset.annotate(
                 uuid_str=Cast(F('id'), output_field=CharField()),
                 type=Cast(Value(kind), output_field=CharField()),
                 cat=Cast(Value(label), output_field=CharField()),
                 acc=Cast(F('holding__account__name'), output_field=CharField()),
-                unified_amount=Cast(F('amount'), output_field=DecimalField(max_digits=15, decimal_places=2)),
+                unified_amount=converted('amount'),
                 tx_description=Cast(Concat(Value('Sold ' if kind == 'INVESTMENT_SALE' else 'Bought '), F('holding__instrument_name'),
                                            output_field=CharField()), output_field=CharField()),
                 loan_pk=Cast(F('holding_id'), output_field=CharField()),
@@ -133,7 +151,7 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
         mine = HoldingTransaction.objects.filter(holding__account__user=user)
         holding_sales = holding_rows(mine.filter(kind=HoldingTransaction.SELL), 'INVESTMENT_SALE', 'Investment sale')
         holding_buys = holding_rows(
-            mine.filter(kind=HoldingTransaction.BUY, transfer__isnull=True).exclude(note=_('Opening position')),
+            mine.filter(kind=HoldingTransaction.BUY, transfer__isnull=True).exclude(note__in=hs.opening_notes()),
             'INVESTMENT_BUY', 'Investment purchase')
 
         # 5. Normalize Capital Events

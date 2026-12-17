@@ -257,6 +257,14 @@ class SellViewTests(Base):
 
 
 class CashSummaryTests(Base):
+    def test_the_fund_page_values_a_fund_with_no_valuation_at_its_cached_nav(self):
+        from expenses.models import FundNAVCache
+        Valuation.objects.filter(holding=self.fund).delete()
+        FundNAVCache.objects.update_or_create(scheme_code='111', defaults={'latest_nav': D('1500')})
+        response = self.client.get(reverse('holding-detail', args=[self.fund.pk]))
+        self.assertEqual(response.context['value'], D('15000.00'))          # 10 units at the cached 1,500, as net worth sees it
+        self.assertEqual(response.context['gain'], D('5000.00'))
+
     def test_uninvested_cash_after_a_sale(self):
         self.sell()
         self.funds.refresh_from_db()
@@ -408,6 +416,25 @@ class SaleOnAllTransactionsTests(Base):
         self.assertEqual(len(self.rows(account=str(self.bank.id))), 0)
         self.assertEqual(len(self.rows(search='alpha')), 1)
         self.assertEqual(len(self.rows(search='zzz')), 0)
+
+    def test_an_opening_position_made_in_another_language_is_still_left_out(self):
+        from django.utils import translation
+        legacy = Holding.objects.create(account=self.funds, instrument_name='Legacy', units=D('5'), avg_cost=D('100'), currency='₹')
+        with translation.override('hi'):
+            hs.ensure_opening(legacy)                         # the note is saved in Hindi
+        self.assertNotEqual(legacy.transactions.get().note, 'Opening position')
+        response = self.client.get(reverse('all-transactions'), {'time_period': 'all'})
+        self.assertEqual([t for t in response.context['transactions'] if t['type'] == 'INVESTMENT_BUY'], [])
+
+    def test_a_sale_in_another_currency_is_shown_in_the_users_currency(self):
+        usd = Account.objects.create(user=self.user, name='US funds', account_type='MUTUAL_FUND', balance=D('0'), currency='$')
+        us_fund = Holding.objects.create(account=usd, instrument_name='US Fund', units=D('10'), avg_cost=D('100'), currency='$')
+        hs.ensure_opening(us_fund)
+        hs.add_sale(us_fund, date=self.today, units='2', amount='300')
+        with patch('expenses.views.all_transactions.get_exchange_rate', return_value=D('80')):
+            response = self.client.get(reverse('all-transactions'), {'time_period': 'all'})
+        (row,) = [t for t in response.context['transactions'] if t['type'] == 'INVESTMENT_SALE']
+        self.assertEqual(row['unified_amount'], D('24000.00'))               # $300 at 80 to the rupee
 
     def test_a_purchase_is_not_listed_as_a_sale(self):
         self.assertEqual(self.rows(), [])
