@@ -267,3 +267,9 @@
 .anx .metric-mini-value.anx-tile-name { font-size: 1.15rem; line-height: 1.9rem; overflow: hidden; text-overflow: ellipsis; }
 .anx .anx-dot--round { border-radius: 50%; }
 .anx .anx-dot--line { height: 0; width: .8rem; border-radius: 0; background: none !important; border-top: 2px dotted var(--color-muted-text); }
+.anx .anx-budget-rows .anx-rank-row { padding: 10px 6px; }
+.anx .anx-budget-rows .anx-rank-bar { height: 3px; }
+.anx .anx-budget-fill { opacity: 1; }
+.anx .anx-budget-fill--good { background: var(--anx-tone-kept); }
+.anx .anx-budget-fill--warn { background: var(--anx-tone-budget); }
+.anx .anx-budget-fill--bad { background: var(--anx-tone-spend); }

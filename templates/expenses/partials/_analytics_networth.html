@@ -88,8 +88,28 @@
     </div>
 </div>
 
-{% if allocation %}
-<div class="card shadow-lg border-0 rounded-4 anx-card mb-3">
+{% if allocation or debt %}
+<div class="row g-3 mb-3">
+    {% if debt %}
+    <div class="{% if allocation %}col-lg-7{% else %}col-12{% endif %}">
+        <div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
+            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
+                <div class="d-inline-flex align-items-center">
+                    <i class="bi bi-credit-card-2-front me-2 text-muted anx-head-icon" aria-hidden="true"></i>
+                    <span class="card-title-text">{% trans "What you owe" %}</span>
+                </div>
+                <span class="small fw-bold anx-delta anx-delta--{{ debt.status.tone }}">{{ debt.status.text }}</span>
+            </div>
+            <div class="card-body px-4">
+                <p class="anx-quiet text-muted mb-2">{% blocktrans with now=debt.now %}{{ now }} owed on loans and cards at the end of the period.{% endblocktrans %}</p>
+                <div class="anx-chart"><canvas id="anx-debt" role="img" aria-label="{% trans 'What you owed at the end of each step' %}"></canvas></div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    {% if allocation %}
+    <div class="{% if debt %}col-lg-5{% else %}col-12{% endif %}">
+        <div class="card shadow-lg border-0 rounded-4 anx-card h-100">
     <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
                 <div class="d-inline-flex align-items-center">
                     <i class="bi bi-pie-chart me-2 text-muted anx-head-icon" aria-hidden="true"></i>
@@ -107,7 +127,11 @@
         </div>
     </div>
 </div>
+    </div>
+    {% endif %}
+</div>
 {% endif %}
 
 {{ series|json_script:"anx-data-nw" }}
+{% if debt %}{{ debt|json_script:"anx-data-debt" }}{% endif %}
 {% endif %}

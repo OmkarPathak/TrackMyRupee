@@ -1,4 +1,7 @@
 {% load i18n digit_filters %}
+{% if not has_spending %}
+    {% include 'expenses/partials/_analytics_empty.html' %}
+{% else %}
 <!-- The top card: the period in one plain sentence, the verdict, and the totals (each opens the transactions behind it) -->
 <div class="card shadow-lg border-0 rounded-4 mb-3 metric-redesign anx-card">
     <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
@@ -18,10 +21,10 @@
     </div>
 </div>
 
-<!-- Spending by day / week / month / quarter, beside the biggest categories over time when there are any -->
+<!-- The cards: the chart and the ranking beside it, then the two trend charts, then budget and weekdays, then what is moving -->
 <div class="row g-3 mb-3">
-    <div class="{% if trend.series %}col-lg-6{% else %}col-12{% endif %}">
-        <div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
+    <div class="{% if categories %}col-xl-8{% else %}col-12{% endif %}">
+<div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
             <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
                 <div class="d-inline-flex align-items-center">
                     <i class="bi bi-bar-chart-line me-2 text-muted anx-head-icon" aria-hidden="true"></i>
@@ -35,30 +38,9 @@
             </div>
         </div>
     </div>
-    {% if trend.series %}
-    <div class="col-lg-6">
-        <div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
-            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
-                <div class="d-inline-flex align-items-center">
-                    <i class="bi bi-bar-chart-steps me-2 text-muted anx-head-icon" aria-hidden="true"></i>
-                    <span class="card-title-text" data-bs-toggle="tooltip" data-bs-placement="top" title="{% trans 'Is something creeping up? Each colour is a category.' %}">{% trans "Biggest categories over time" %}</span>
-                </div>
-            </div>
-            <div class="card-body px-4">
-                <ul class="anx-legend list-unstyled d-flex flex-wrap gap-3 small text-muted mb-2">
-                    {% for name in trend.names %}<li><i class="anx-dot" data-tone="cat{{ forloop.counter0 }}"></i>{{ name }}</li>{% endfor %}
-                </ul>
-                <div class="anx-chart"><canvas id="anx-trend" role="img" aria-label="{% trans 'Biggest categories over time' %}"></canvas></div>
-            </div>
-        </div>
-    </div>
-    {% endif %}
-</div>
-
-<div class="row g-3 mb-3">
-    <!-- Where it went: one row per category, in the colour its line has in the chart beside it -->
-    <div class="col-lg-6">
-        <div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
+    {% if categories %}
+    <div class="col-xl-4">
+<div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
             <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
                 <div class="d-inline-flex align-items-center">
                     <i class="bi bi-list-ol me-2 text-muted anx-head-icon" aria-hidden="true"></i>
@@ -82,10 +64,30 @@
             </div>
         </div>
     </div>
+    {% endif %}
+</div>
 
-    <!-- Spending adding up, against the comparison period -->
-    <div class="col-lg-6">
-        <div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
+<div class="row g-3 mb-3">
+    {% if trend.series %}
+    <div class="col-xl-7">
+<div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
+            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
+                <div class="d-inline-flex align-items-center">
+                    <i class="bi bi-bar-chart-steps me-2 text-muted anx-head-icon" aria-hidden="true"></i>
+                    <span class="card-title-text" data-bs-toggle="tooltip" data-bs-placement="top" title="{% trans 'Is something creeping up? Each colour is a category.' %}">{% trans "Biggest categories over time" %}</span>
+                </div>
+            </div>
+            <div class="card-body px-4">
+                <ul class="anx-legend list-unstyled d-flex flex-wrap gap-3 small text-muted mb-2">
+                    {% for name in trend.names %}<li><i class="anx-dot" data-tone="cat{{ forloop.counter0 }}"></i>{{ name }}</li>{% endfor %}
+                </ul>
+                <div class="anx-chart"><canvas id="anx-trend" role="img" aria-label="{% trans 'Biggest categories over time' %}"></canvas></div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    <div class="{% if trend.series %}col-xl-5{% else %}col-12{% endif %}">
+<div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
             <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
                 <div class="d-inline-flex align-items-center">
                     <i class="bi bi-graph-up me-2 text-muted anx-head-icon" aria-hidden="true"></i>
@@ -111,44 +113,49 @@
     </div>
 </div>
 
-{% if changes or weekdays %}
+{% if budget or weekdays %}
 <div class="row g-3 mb-3">
-    {% if changes %}
-    <!-- What changed: the categories that grew and shrank most against the comparison period -->
-    <div class="{% if weekdays %}col-lg-6{% else %}col-12{% endif %}">
-        <div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
-            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
-                <div class="d-inline-flex align-items-center">
-                    <i class="bi bi-arrow-left-right me-2 text-muted anx-head-icon" aria-hidden="true"></i>
-                    <span class="card-title-text">{% trans "What changed" %}</span>
-                </div>
-                <span class="small text-muted fw-normal">{% trans "against" %} {{ changes.compare }}</span>
-            </div>
-            <div class="card-body px-4">
-                {% if changes.grew %}
-                <div class="small fw-bold text-muted mb-1">{% trans "Grew the most" %}</div>
-                <div class="anx-rank mb-3">
-                    {% for row in changes.grew %}
-                    <a href="{{ row.href }}" class="anx-rank-row anx-rank-row--plain text-body"><span class="anx-rank-name">{{ row.name }}</span><span class="anx-rank-amount anx-delta--bad">▲ {{ row.amount }}</span></a>
-                    {% endfor %}
-                </div>
-                {% endif %}
-                {% if changes.shrank %}
-                <div class="small fw-bold text-muted mb-1">{% trans "Shrank the most" %}</div>
-                <div class="anx-rank">
-                    {% for row in changes.shrank %}
-                    <a href="{{ row.href }}" class="anx-rank-row anx-rank-row--plain text-body"><span class="anx-rank-name">{{ row.name }}</span><span class="anx-rank-amount anx-delta--good">▼ {{ row.amount }}</span></a>
-                    {% endfor %}
-                </div>
-                {% endif %}
-            </div>
+    {% if budget %}
+    <div class="{% if weekdays %}col-xl-7{% else %}col-12{% endif %}">
+<div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
+    <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
+        <div class="d-inline-flex align-items-center">
+            <i class="bi bi-speedometer2 me-2 text-muted anx-head-icon" aria-hidden="true"></i>
+            <span class="card-title-text">{% trans "Budget against actual" %}</span>
         </div>
+        {% if budget.none_set %}
+        {% elif budget.over %}<span class="header-chip bg-danger bg-opacity-10 text-danger border-danger border-opacity-10">{% blocktrans count n=budget.over %}{{ n }} over its limit{% plural %}{{ n }} over their limits{% endblocktrans %}</span>
+        {% elif budget.near %}<span class="header-chip bg-warning bg-opacity-10 text-warning border-warning border-opacity-10">{% blocktrans count n=budget.near %}{{ n }} close to its limit{% plural %}{{ n }} close to their limits{% endblocktrans %}</span>
+        {% else %}<span class="header-chip bg-success bg-opacity-10 text-success border-success border-opacity-10">{% trans "All within limits" %}</span>{% endif %}
+    </div>
+    <div class="card-body px-4">
+        {% if budget.none_set %}
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <p class="text-muted mb-0">{% trans "Set a monthly limit for a category and this card will show how you are doing against it." %}</p>
+            <a href="{{ budget.href }}" class="btn btn-action-outline flex-shrink-0">{% trans "Set a budget" %}</a>
+        </div>
+        {% else %}
+        <div class="anx-rank anx-budget-rows">
+            {% for row in budget.rows %}
+            <a href="{{ row.href }}" class="anx-rank-row text-body">
+                <span class="anx-rank-name">{{ row.name }}<span class="anx-rank-pct">{{ row.pct_text }}</span></span>
+                <span class="anx-rank-amount">{{ row.text }}</span>
+                <span class="anx-rank-bar"><i class="anx-budget-fill anx-budget-fill--{{ row.tone }}" style="width: {{ row.width|floatformat:1 }}%"></i></span>
+            </a>
+            {% endfor %}
+        </div>
+        <p class="anx-quiet text-muted mb-0 mt-2">
+            {% if budget.more %}{% blocktrans count n=budget.more %}And {{ n }} more category within its limit.{% plural %}And {{ n }} more categories within their limits.{% endblocktrans %}{% endif %}
+            {% if budget.partial %}{% trans "Each month is judged against its own limit, and only months that had a limit count." %}{% else %}{% trans "Judged against this month's limits." %}{% endif %} <a href="{{ budget.href }}">{% trans "Edit budgets" %}</a>
+        </p>
+        {% endif %}
+    </div>
+</div>
     </div>
     {% endif %}
     {% if weekdays %}
-    <!-- Which days of the week cost the most -->
-    <div class="{% if changes %}col-lg-6{% else %}col-12{% endif %}">
-        <div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
+    <div class="{% if budget %}col-xl-5{% else %}col-12{% endif %}">
+<div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
             <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
                 <div class="d-inline-flex align-items-center">
                     <i class="bi bi-calendar-week me-2 text-muted anx-head-icon" aria-hidden="true"></i>
@@ -174,21 +181,48 @@
 </div>
 {% endif %}
 
-{% if rising %}
-<!-- Categories rising three full months in a row -->
+{% if changes or rising %}
+<!-- What is moving: what grew and shrank against the comparison, and what has been rising for three months -->
 <div class="card shadow-lg border-0 rounded-4 mb-3 anx-card">
     <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
         <div class="d-inline-flex align-items-center">
-            <i class="bi bi-arrow-up-right-circle me-2 text-muted anx-head-icon" aria-hidden="true"></i>
-            <span class="card-title-text">{% trans "Categories creeping up" %}</span>
+            <i class="bi bi-arrow-left-right me-2 text-muted anx-head-icon" aria-hidden="true"></i>
+            <span class="card-title-text">{% trans "What is moving" %}</span>
         </div>
-        <span class="small text-muted fw-normal d-none d-sm-inline">{% trans "Rising three full months in a row" %}</span>
+        {% if changes %}<span class="small text-muted fw-normal">{% trans "against" %} {{ changes.compare }}</span>{% endif %}
     </div>
     <div class="card-body px-4">
-        <div class="anx-flows">
-            {% for row in rising %}
-            <a href="{{ row.href }}" class="anx-flow-row text-body"><span class="anx-flow-name">{{ row.name }}</span><span class="anx-flow-amount"><small class="anx-delta anx-delta--{{ row.tone }}">{% blocktrans with pct=row.pct %}+{{ pct }} a month{% endblocktrans %}</small></span></a>
-            {% endfor %}
+        <div class="row g-4">
+            {% if changes.grew %}
+            <div class="col-md">
+                <div class="small fw-bold text-muted mb-1">{% trans "Grew the most" %}</div>
+                <div class="anx-rank">
+                    {% for row in changes.grew %}
+                    <a href="{{ row.href }}" class="anx-rank-row anx-rank-row--plain text-body"><span class="anx-rank-name">{{ row.name }}</span><span class="anx-rank-amount anx-delta--bad">▲ {{ row.amount }}</span></a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            {% if changes.shrank %}
+            <div class="col-md">
+                <div class="small fw-bold text-muted mb-1">{% trans "Shrank the most" %}</div>
+                <div class="anx-rank">
+                    {% for row in changes.shrank %}
+                    <a href="{{ row.href }}" class="anx-rank-row anx-rank-row--plain text-body"><span class="anx-rank-name">{{ row.name }}</span><span class="anx-rank-amount anx-delta--good">▼ {{ row.amount }}</span></a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            {% if rising %}
+            <div class="col-md">
+                <div class="small fw-bold text-muted mb-1">{% trans "Rising three months in a row" %}</div>
+                <div class="anx-rank">
+                    {% for row in rising %}
+                    <a href="{{ row.href }}" class="anx-rank-row anx-rank-row--plain text-body"><span class="anx-rank-name">{{ row.name }}</span><span class="anx-rank-amount"><small class="anx-delta anx-delta--{{ row.tone }}">{% blocktrans with pct=row.pct %}+{{ pct }} a month{% endblocktrans %}</small></span></a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
         </div>
     </div>
 </div>
@@ -207,4 +241,5 @@
         <div class="skeleton-block" style="height: 9rem; width: 100%;"></div>
     </div>
 </div>
+{% endif %}
 {% endif %}

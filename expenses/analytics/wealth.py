@@ -131,6 +131,40 @@ def moved(page: Page, start, change_amount) -> str:
     return found[0].message if found else ''
 
 
+def debt_chart(page: Page, series_data: dict) -> dict | None:
+    """What you owed at the end of each step, as one line. None when nothing was ever owed in the period (a card of
+    zeros would only be noise: the top card already says ``What you owe  0``). When it was owed and is now cleared,
+    the card says so."""
+    group = next((g for g in series_data['groups'] if g['key'] == 'g_debt'), None)
+    if group is None:
+        return None
+    owed = [abs(v) for v in group['data']]
+    if not any(owed):
+        return None
+    money = page.money
+    first, last = owed[0], owed[-1]
+    diff = last - first
+    if last == 0:
+        status = {'tone': 'good', 'text': _('Debt-free')}
+    elif diff < 0:
+        status = {'tone': 'good', 'text': '▼ ' + money.full(abs(diff))}
+    elif diff > 0:
+        status = {'tone': 'bad', 'text': '▲ ' + money.full(diff)}
+    else:
+        status = {'tone': 'flat', 'text': _('No change')}
+    tips = []
+    for i, tip in enumerate(series_data['tips']):
+        lines = [{'k': _('Owed'), 'v': money.full(owed[i]), 'c': 'g_debt'}]
+        if i:
+            step = owed[i] - owed[i - 1]
+            if step:
+                lines.append({'k': _('Since the step before'), 'v': ('▲ ' if step > 0 else '▼ ') + money.full(abs(step)), 'c': 'muted'})
+        tips.append({'title': tip['title'], 'lines': lines, 'cta': _('See accounts'), 'href': page.links.accounts(
+            _codes('Short-Term Credit', 'Long-Term Loans'))})
+    return {'labels': series_data['labels'], 'values': owed, 'tips': tips, 'now': money.full(last), 'status': status,
+            'href': page.links.accounts(_codes('Short-Term Credit', 'Long-Term Loans'))}
+
+
 def tiles(page: Page, first, last, change_amount) -> list[dict]:
     """Net worth now, how far it moved, what you own and what you owe, at the end of the period."""
     if last is None:
@@ -198,6 +232,7 @@ def build(page: Page) -> dict:
                      else {'status': 'needs_attention', 'label': _('Shrinking')} if change_amount < 0 else {}),
         'tiles': tiles(page, first, last, change_amount),
         'bridge': bridge(page, start, first, last, change_amount),
+        'debt': debt_chart(page, s),
         'series': {k: v for k, v in s.items() if k not in ('first', 'last')},
         'net_worth': money.full(last.total) if last else money.full(0),
         'change': {'text': ('▲ ' if change_amount >= 0 else '▼ ') + money.full(abs(change_amount)),

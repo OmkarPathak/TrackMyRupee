@@ -1,4 +1,7 @@
 {% load i18n digit_filters %}
+{% if not has_flow %}
+    {% include 'expenses/partials/_analytics_empty.html' %}
+{% else %}
 <!-- The top card: the verdict and the totals (each opens the transactions behind it) -->
 <div class="card shadow-lg border-0 rounded-4 mb-3 metric-redesign anx-card">
     <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
@@ -17,9 +20,6 @@
     </div>
 </div>
 
-{% if not has_flow %}
-    {% include 'expenses/partials/_analytics_empty.html' %}
-{% else %}
 <!-- Where income went: a Sankey you can click -->
 <div class="card shadow-lg border-0 rounded-4 mb-3 anx-card">
     <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">

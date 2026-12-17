@@ -285,6 +285,13 @@
       labels: s.labels,
       datasets: [line('net worth', s.total, tone('income'), { fill: true, backgroundColor: tone('income') + '26', borderWidth: 2.5, pointRadius: 3 })]
     }, s.tips, { y: { beginAtZero: false } });
+    var debt = data('anx-data-debt');
+    if (debt) {
+      makeChart('anx-debt', 'line', {
+        labels: debt.labels,
+        datasets: [line('owed', debt.values, tone('g_debt'), { fill: true, backgroundColor: soft(tone('g_debt'), 0.12), borderWidth: 2, pointRadius: 2.5 })]
+      }, debt.tips, { y: { beginAtZero: true } });
+    }
     var groups = s.groups.map(function (g) { return col(g.label, g.data, tone(g.key)); });
     makeChart('anx-mix', 'bar', { labels: s.labels, datasets: groups }, s.tips, { x: { stacked: true }, y: { stacked: true } });
   }

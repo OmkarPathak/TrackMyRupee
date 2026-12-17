@@ -176,3 +176,111 @@ class SpendingTilesTests(PageCase):
         self.assertEqual(tiles['spending']['value'], '₹40,000')
         self.assertEqual(tiles['top']['value'], 'Rent')
         self.assertEqual(tiles['peak']['value'], '₹30,000')
+
+
+class BudgetAgainstActualTests(PageCase):
+    def limit(self, category, amount, month=None):
+        from expenses.models import BudgetLimitVersion, Category
+        Category.objects.get_or_create(user=self.user, name=category)
+        BudgetLimitVersion.objects.create(user=self.user, category_name=category.lower(), amount=amount,
+                                          effective_from=month or datetime.date(LAST_YEAR, 1, 1))
+
+    def card(self, **params):
+        from expenses.analytics import spending
+        return spending.budget_vs_actual(self.page('spend', **{**LAST_YEAR_RANGE, **params}))
+
+    def test_nothing_spent_means_no_card(self):
+        self.assertIsNone(self.card())
+
+    def test_spending_with_no_limits_set_points_to_the_budgets_page(self):
+        self.expense(100, when=datetime.date(LAST_YEAR, 3, 5), category='Food')
+        card = self.card()
+        self.assertTrue(card['none_set'])
+        self.assertIn('/budget/', card['href'])
+
+    def test_limits_are_scaled_to_the_period_and_the_worst_category_comes_first(self):
+        self.limit('Food', 1000)
+        self.limit('Rent', 10000)
+        self.expense(24000, when=datetime.date(LAST_YEAR, 3, 5), category='Food')        # a year's limit is 12 000
+        self.expense(30000, when=datetime.date(LAST_YEAR, 3, 6), category='Rent')        # a year's limit is 120 000
+        card = self.card()
+        self.assertEqual([r['name'] for r in card['rows']], ['Food', 'Rent'])
+        self.assertEqual((card['rows'][0]['status'], card['rows'][1]['status']), ('over', 'ontrack'))
+        self.assertEqual(card['rows'][0]['text'], '₹24,000 of ₹12,000')
+        self.assertEqual(card['rows'][0]['width'], 100.0)                                 # the bar stops at the limit
+        self.assertEqual(card['over'], 1)
+
+    def test_a_budgeted_category_with_no_spending_is_within_its_limit(self):
+        self.limit('Food', 1000)
+        self.expense(100, when=datetime.date(LAST_YEAR, 3, 5), category='Rent')
+        card = self.card()
+        self.assertEqual(card['rows'][0]['status'], 'ontrack')
+        self.assertEqual(card['over'], 0)
+
+    def test_an_account_filter_hides_it_because_limits_belong_to_categories(self):
+        self.limit('Food', 1000)
+        self.expense(100, when=datetime.date(LAST_YEAR, 3, 5), category='Food')
+        self.assertIsNone(self.card(account=[self.bank.pk]))
+
+    def test_a_category_filter_narrows_it_to_those_categories(self):
+        self.limit('Food', 1000)
+        self.limit('Rent', 1000)
+        self.expense(100, when=datetime.date(LAST_YEAR, 3, 5), category='Food')
+        self.expense(100, when=datetime.date(LAST_YEAR, 3, 6), category='Rent')
+        self.assertEqual([r['name'] for r in self.card(category=['Food'])['rows']], ['Food'])
+
+    def test_extra_categories_are_counted_not_listed(self):
+        for i in range(8):
+            self.limit(f'Cat{i}', 1000)
+            self.expense(10, when=datetime.date(LAST_YEAR, 3, 5), category=f'Cat{i}')
+        card = self.card()
+        self.assertEqual((len(card['rows']), card['more']), (6, 2))
+
+
+    def test_only_months_that_had_a_limit_count_against_it(self):
+        """A limit that starts in November must not be judged against a whole year's spending."""
+        self.limit('Food', 1000, month=datetime.date(LAST_YEAR, 11, 1))
+        self.expense(50000, when=datetime.date(LAST_YEAR, 3, 5), category='Food')        # before the limit existed
+        self.expense(800, when=datetime.date(LAST_YEAR, 11, 5), category='Food')
+        row = self.card()['rows'][0]
+        self.assertEqual(row['text'], '₹800 of ₹2,000')                                  # November and December only
+        self.assertEqual(row['status'], 'ontrack')
+
+
+class DebtChartTests(PageCase):
+    def chart(self):
+        from expenses.analytics import wealth
+        return wealth.build(self.page('networth', time_period='last_3_months'))['debt']
+
+    def test_no_loans_or_cards_means_no_card(self):
+        from expenses.models import Account
+        Account.objects.filter(user=self.user).delete()
+        Account.objects.create(user=self.user, name='Bank', account_type='SAVINGS_ACCOUNT', balance=100, currency='₹')
+        self.assertIsNone(self.chart())
+
+    def test_what_you_owe_is_one_positive_line_that_ends_at_the_current_figure(self):
+        from expenses.models import Account
+        Account.objects.create(user=self.user, name='Card', account_type='CREDIT_CARD', balance=-30000, currency='₹')
+        chart = self.chart()
+        self.assertEqual(chart['values'][-1], 30000.0)
+        self.assertTrue(all(v >= 0 for v in chart['values']))
+        self.assertEqual(chart['now'], '₹30,000')
+
+
+
+class EmptyStateTests(PageCase):
+    def test_a_period_with_nothing_in_it_shows_the_empty_state_and_no_rows_of_zeros(self):
+        self.income(100, when=datetime.date(LAST_YEAR - 3, 3, 5))                 # data exists, just not in this period
+        for name in ('analytics', 'analytics-cashflow'):
+            html = self.tab(name, **LAST_YEAR_RANGE).content.decode()
+            self.assertIn('Nothing to show for this period', html)
+            self.assertNotIn('This period at a glance', html)
+
+    def test_an_account_with_no_transactions_at_all_is_invited_to_add_one(self):
+        from expenses.models import Expense, Income
+        Expense.objects.filter(user=self.user).delete()
+        Income.objects.filter(user=self.user).delete()
+        for name in ('analytics', 'analytics-cashflow'):
+            html = self.tab(name).content.decode()
+            self.assertIn('Nothing to analyse yet', html)
+            self.assertIn('Add an expense', html)

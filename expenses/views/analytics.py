@@ -13,7 +13,7 @@ from django.views.generic import TemplateView
 from ..analytics import cashflow, heatmap, spending, wealth
 from ..analytics.common import Page, cache_key, cache_seconds
 from ..filters.definitions import ANALYTICS_FILTERS
-from ..models import Expense
+from ..models import Expense, Income
 from .mixins import HtmxPartialTemplateMixin
 
 BUILDERS = {'spend': spending.build, 'cashflow': cashflow.build, 'networth': wealth.build}
@@ -57,6 +57,8 @@ class AnalyticsView(HtmxPartialTemplateMixin, LoginRequiredMixin, TemplateView):
             'wrapped_year': page.period.end.year,
             # the Wrapped shortcut is only worth showing for a year that has something to tell
             'heat_url': self._heat_url(page),
+            'nothing_yet': not (Expense.objects.filter(user=self.request.user).exists()
+                                or Income.objects.filter(user=self.request.user).exists()),
             'wrapped_available': Expense.objects.filter(user=self.request.user, date__year=page.period.end.year).exists(),
         })
         return context

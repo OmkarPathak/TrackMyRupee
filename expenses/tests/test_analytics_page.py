@@ -732,7 +732,7 @@ class NetWorthTabTests(PageCase):
         response = self.tab('analytics-networth')
         self.assertFalse(response.context['has_data'])
         self.assertEqual(response.context['allocation'], [])
-        self.assertContains(response, 'Nothing to show for this period')
+        self.assertContains(response, 'Nothing to analyse yet')
 
     def test_categories_rising_three_full_months_in_a_row_are_listed(self):
         for months_back, amount in ((3, 100), (2, 150), (1, 200)):

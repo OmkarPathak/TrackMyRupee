@@ -1,6 +1,7 @@
 /* Compact metric cards, shared by the Dashboard (Spending Pace, Financial Health) and the Analytics tabs. */
 /* Compact redesign for Spending Pace + Financial Health */
-.metric-redesign .header-chip {
+.metric-redesign .header-chip,
+.anx .header-chip {
     font-size: 0.75rem;
     font-weight: 700;
     padding: 4px 10px;

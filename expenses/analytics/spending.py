@@ -1,9 +1,11 @@
 """The Spending tab: income against spending, where it went, how it adds up, and what is growing."""
 from __future__ import annotations
 
+import calendar
 from datetime import date, timedelta
 from decimal import Decimal
 
+from django.urls import reverse
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 
@@ -267,6 +269,74 @@ def rising_categories(page: Page) -> list[dict]:
     return rising(page)
 
 
+BUDGET_ROWS = 6
+
+
+def budget_vs_actual(page: Page) -> dict | None:
+    """Each budgeted category's spending against its limit for the period (the limits of every month the period
+    touches, in proportion), worst first, using the Budget page's own status rule.
+
+    None when there is nothing to say: no spending in the period, or an account filter (a budget belongs to a
+    category, not to an account, so a narrowed spend would look like a good month). When the person has set no limits
+    at all it is ``{'none_set': True}``, so the tab can point them to the Budgets page instead of showing a blank."""
+    if page.account_ids or not page.summary.spending:
+        return None
+    from ..budget_resolver import effective_limits_range_by_name, month_weights_for_range, plan_allowed_categories
+    from ..budgets import AT_LIMIT, OVER, budget_status, has_limit, normalize_category
+    start, end = page.period.range
+    link = reverse('budget')
+    weights = month_weights_for_range(start, end)
+    if not weights:
+        return None
+    allowed = {normalize_category(c.name) for c in plan_allowed_categories(page.user)}
+    by_month = effective_limits_range_by_name(page.user, weights[0][0], weights[-1][0])
+    # A limit is set from some month on, so a long period is judged month by month: only the months that had a limit
+    # count, each against that month's limit (prorated for a part month). Judging a year of spending against the two
+    # months a limit has existed would call everything over.
+    budgeted: dict[str, Decimal] = {}
+    used: dict[str, Decimal] = {}
+    partial = False
+    for month, weight in weights:
+        first, last = max(start, month), min(end, date(month.year, month.month, calendar.monthrange(month.year, month.month)[1]))
+        month_spend = page.facts.summarize(first, last).categories
+        limits = by_month.get(month) or {}
+        for name in allowed | set(month_spend):
+            limit = limits.get(name) if name in allowed else None
+            if has_limit(limit):
+                budgeted[name] = budgeted.get(name, ZERO) + Decimal(str(limit)) * Decimal(str(weight))
+                used[name] = used.get(name, ZERO) + month_spend.get(name, ZERO)
+            elif month_spend.get(name, ZERO) > 0 and name in allowed and name in budgeted:
+                partial = True                                  # spent in a month before / after its limit
+    if not budgeted:
+        return {'none_set': True, 'href': link}
+    spent = used
+    wanted = set(page.summary.categories) if page.filters_active else set(budgeted)    # a category filter narrows it
+    rows = []
+    for name, limit in budgeted.items():
+        if name not in wanted:
+            continue
+        amount = spent.get(name, ZERO)
+        status = budget_status(amount, limit)
+        rows.append({'name': page.category_name(name), 'status': status, 'used': amount, 'limit': limit,
+                     'pct': float(amount / limit * 100),
+                     'href': page.links.transactions(start, end, (EXPENSE, CAPITAL_EVENT),
+                                                     category=page.facts.names.get(name, name))})
+    if not rows:
+        return None
+    rows.sort(key=lambda r: r['pct'], reverse=True)
+    over = sum(1 for r in rows if r['status'] == OVER)
+    near = sum(1 for r in rows if r['status'] == AT_LIMIT)
+    shown = rows[:BUDGET_ROWS]
+    money = page.money
+    for r in shown:
+        r['text'] = _('%(spent)s of %(limit)s') % {'spent': money.full(r['used']), 'limit': money.full(r['limit'])}
+        r['pct_text'] = percent(r['pct'])
+        r['width'] = min(r['pct'], 100.0)
+        r['tone'] = 'bad' if r['status'] == OVER else 'warn' if r['status'] == AT_LIMIT else 'good'
+    return {'rows': shown, 'more': max(0, len(rows) - len(shown)), 'over': over, 'near': near, 'total': len(rows),
+            'href': link, 'partial': partial or len(weights) > 1}
+
+
 def tiles(page: Page) -> list[dict]:
     """The Spending tab's own four figures (income and the savings rate live on the Cashflow tab): what was spent, what
     an ordinary day cost, the biggest category, and the costliest single day."""
@@ -310,6 +380,7 @@ def build(page: Page) -> dict:
         'changes': what_changed(page),
         'weekdays': weekday_pattern(page),
         'rising': rising_categories(page),
+        'budget': budget_vs_actual(page),
         'tiles': tiles(page),
         'counting_loan_payments': page.summary.savings.count_loan_payments,
         'in_out': in_out_chart(page),
