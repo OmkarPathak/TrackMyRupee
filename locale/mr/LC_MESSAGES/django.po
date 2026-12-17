@@ -27340,3 +27340,14 @@ msgstr "फंड खरेदी करणारी SIP आज किंवा 
 
 msgid "Date the contribution or deposit plan begins. A SIP that buys funds cannot start in the past: to record units you already hold, use Add investment on the Investments page and enter your units and average NAV."
 msgstr "योगदान किंवा ठेव योजना ज्या तारखेला सुरू होते ती तारीख. फंड खरेदी करणारी SIP मागील तारखेपासून सुरू करता येत नाही: तुमच्याकडे आधीपासून असलेली युनिट्स नोंदवण्यासाठी गुंतवणूक पानावर \"गुंतवणूक जोडा\" वापरा आणि तुमची युनिट्स व सरासरी NAV भरा."
+
+#, python-format
+msgid "%(account)s only had %(left)s available on %(date)s, so %(amount)s cannot be moved out of it on that day."
+msgstr "%(date)s रोजी %(account)s मध्ये फक्त %(left)s उपलब्ध होते, त्यामुळे त्या दिवशी त्यातून %(amount)s काढता येत नाहीत."
+
+#, python-format
+msgid "%(account)s has only %(left)s available, so %(amount)s cannot be moved out of it."
+msgstr "%(account)s मध्ये फक्त %(left)s उपलब्ध आहेत, त्यामुळे त्यातून %(amount)s काढता येत नाहीत."
+
+msgid "A scheduled transfer is waiting for money"
+msgstr "ठरलेल्या ट्रान्सफरला पैशांची प्रतीक्षा आहे"

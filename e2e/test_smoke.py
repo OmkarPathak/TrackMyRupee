@@ -43,7 +43,7 @@ def build_world(user):
     from expenses.models import Category, Expense, Income, Loan, SavingsGoal, Transfer
     today = timezone.localdate()
     salary = make_account(user, 'Salary account', 'SALARY_ACCOUNT', 150000)
-    savings = make_account(user, 'Savings account', 'SAVINGS_ACCOUNT', 40000)
+    savings = make_account(user, 'Savings account', 'SAVINGS_ACCOUNT', 90000)
     fd = make_account(user, 'ICICI FD', 'FD', 100000, deposit_maturity_date=today + timedelta(days=3))
     make_account(user, 'Credit card', 'CREDIT_CARD', -12000)
     for days_ago, category, amount in ((1, 'Food', 450), (3, 'Shopping', 2300), (6, 'Bills', 1800), (9, 'Food', 320)):
