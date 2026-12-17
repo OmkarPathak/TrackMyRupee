@@ -60,7 +60,7 @@ class SipRdFlowForm(FlowFieldLabels, UniqueAccountNameMixin, forms.Form):
         required=False,
         label=_('Start date'),
         widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
-        help_text=_('Date the contribution or deposit plan begins.'),
+        help_text=_('Date the contribution or deposit plan begins. Instalments before today are not added. If you already hold units from a SIP, add them with Add investment on the Investments page.'),
     )
     deposit_principal = forms.DecimalField(
         required=False,

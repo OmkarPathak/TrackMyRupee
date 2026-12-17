@@ -338,10 +338,11 @@
                                     <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
                                         <div>
                                             <div class="fw-bold">{% trans "Buy funds each time (SIP)" %} <span class="text-muted fw-normal small">({% trans "optional" %})</span></div>
-                                            <div class="small text-muted">{% trans "Split each instalment between funds, for example 15,000 into each of three. Every instalment is recorded as a purchase of each fund, priced from its NAV (money reaching the fund before the 3 PM cut-off, less 0.005% stamp duty). What the rows leave out stays as cash in the account. New instalments only: past transfers are left as they are." %}</div>
+                                            <div class="small text-muted">{% trans "Split each instalment between funds, for example 15,000 into each of three. Every instalment is recorded as a purchase of each fund, priced from its NAV (money reaching the fund before the 3 PM cut-off, less 0.005% stamp duty). What the rows leave out stays as cash in the account." %}</div>
                                         </div>
                                         <button type="button" class="btn btn-action-outline btn-sm text-nowrap" id="splitAdd"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{% trans "Add fund" %}</button>
                                     </div>
+                                    <div class="alert alert-info small py-2 mb-2" role="note">{% trans "Instalments before today are not added. If you already hold units from this SIP, add them with Add investment on the Investments page." %}</div>
                                     {{ form.fund_splits }}
                                     <div id="splitRows"></div>
                                     <div class="small text-muted mt-2 d-none" id="splitSummary"></div>

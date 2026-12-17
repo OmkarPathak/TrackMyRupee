@@ -143,6 +143,18 @@
                                     </li>
                                     {% endfor %}
                                 </ul>
+                                <div class="border rounded-3 p-3 mb-3 d-none" id="datePurchasesBox" data-original="{{ form.instance.date|date:'Y-m-d' }}">
+                                    <div class="fw-semibold small mb-2">{% blocktrans count counter=existing_allocations|length %}This transfer paid for {{ counter }} fund purchase{% plural %}This transfer paid for {{ counter }} fund purchases{% endblocktrans %}</div>
+                                    <div class="form-check mb-1">
+                                        <input class="form-check-input" type="radio" name="purchase_dates" id="purchaseDatesMove" value="move" checked>
+                                        <label class="form-check-label small" for="purchaseDatesMove">{% trans "Move the purchases to the new date and price the units again with that day's NAV" %}</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="purchase_dates" id="purchaseDatesKeep" value="keep">
+                                        <label class="form-check-label small" for="purchaseDatesKeep">{% trans "Keep the purchases on their current dates" %}</label>
+                                    </div>
+                                    <div class="form-text small">{% trans "Units you confirmed from your statement keep their units and price; only their date moves." %}</div>
+                                </div>
                                 {% endif %}
                                 <div id="allocRows"></div>
                                 <div class="mt-2 d-none" id="allocCutoffBox">
@@ -550,5 +562,16 @@ document.addEventListener('DOMContentLoaded', function() {
     document.getElementById('allocCutoff').addEventListener('change', refresh);
     if (form) form.addEventListener('submit', refresh);
 })();
+
+    // Editing the date of a transfer that paid for fund purchases: ask what to do with them
+    (function () {
+        const box = document.getElementById('datePurchasesBox');
+        const dateInput = document.getElementById('{{ form.date.id_for_label }}');
+        if (!box || !dateInput) return;
+        const sync = () => box.classList.toggle('d-none', dateInput.value === box.dataset.original);
+        dateInput.addEventListener('change', sync);
+        dateInput.addEventListener('input', sync);
+        sync();
+    })();
 </script>
 {% endblock %}

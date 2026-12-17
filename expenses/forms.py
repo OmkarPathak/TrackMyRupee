@@ -1911,7 +1911,9 @@ class TransferForm(SearchableSelectFormMixin, forms.ModelForm):
             if to_account is not None and to_account.pk != self.instance.to_account_id:
                 raise forms.ValidationError(_("This transfer is allocated to funds. Remove those purchases before changing the account it went into."))
             if amount is not None and amount < allocated:
-                raise forms.ValidationError(_("This transfer is allocated to funds for more than that amount. Remove or reduce those purchases first."))
+                raise forms.ValidationError(_("%(amount)s is less than the %(allocated)s you put into funds from this transfer. Raise the amount, or reduce the purchases listed below first.") % {
+                    'amount': f'{from_account.currency}{amount:,.2f}' if from_account else f'{amount:,.2f}',
+                    'allocated': f'{from_account.currency}{allocated:,.2f}' if from_account else f'{allocated:,.2f}'})
         raw = cleaned_data.get('allocations')
         if not raw or not self.user or from_account is None or to_account is None or amount is None:
             return

@@ -435,8 +435,8 @@ class SoldOutHoldingTests(Base):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Realised gain / loss')
         self.assertContains(response, 'Every unit has been sold')
-        self.assertNotContains(response, 'Buy more</span>')                 # no way to buy, sell or edit a fund that is gone
-        self.assertNotContains(response, 'Purchase actions')
+        self.assertNotContains(response, 'Buy more</span>')                 # no way to buy or sell a fund that is gone
+        self.assertContains(response, 'Purchase actions')                   # but a sale can still be corrected or deleted
 
     def test_it_cannot_be_changed_through_the_action_urls(self):
         self.assertEqual(self.client.post(reverse('holding-sell', args=[self.fund.pk]), {'units': '1', 'amount': '1'}).status_code, 404)

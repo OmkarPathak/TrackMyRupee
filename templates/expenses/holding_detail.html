@@ -144,7 +144,7 @@
                         </div>
                         <div class="text-end d-flex align-items-center gap-2">
                             <div class="fw-bold {% if tx.kind == 'SELL' %}text-danger{% else %}text-body-emphasis{% endif %}">{% if tx.kind == 'SELL' %}&minus;{% endif %}{{ holding.currency }}{{ tx.amount|ind_comma:holding.currency|translate_digits }}</div>
-                            {% if not sold_out %}{% include 'expenses/partials/_holding_purchase_actions.html' %}{% endif %}
+                            {% include 'expenses/partials/_holding_purchase_actions.html' %}
                         </div>
                     </div>
                 </div>

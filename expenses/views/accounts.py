@@ -1182,8 +1182,18 @@ class TransferUpdateView(TransferAllocationMixin, LoginRequiredMixin, UUIDOrIntL
 
     def form_valid(self, form):
         from ..holdings_service import HoldingError
+        from .. import holdings_service as hs
         try:
-            response = self.save_with_allocations(form, lambda: super(TransferUpdateView, self).form_valid(form))
+            old_date = Transfer.objects.filter(pk=self.object.pk).values_list('date', flat=True).first()
+            move = (self.request.POST.get('purchase_dates', 'move') != 'keep'
+                    and old_date is not None and form.cleaned_data.get('date') != old_date)
+            with transaction.atomic():
+                response = self.save_with_allocations(form, lambda: super(TransferUpdateView, self).form_valid(form))
+                moved = hs.move_purchases_to_date(self.object, self.object.date) if move else 0
+            if moved:
+                messages.info(self.request, ngettext(
+                    "%(n)d fund purchase moved to %(date)s.", "%(n)d fund purchases moved to %(date)s.", moved
+                ) % {'n': moved, 'date': self.object.date.strftime('%d %b %Y')})
             messages.success(self.request, _("Transfer updated successfully!"))
             ph_capture(self.request.user, 'transfer_updated', {})
             return response
@@ -2381,6 +2391,16 @@ def _holding_for(request, pk, include_sold=False):
     return get_object_or_404(holdings, pk=pk)
 
 
+def _own_entries(request, *related):
+    """The person's purchases and sales, those of a sold-out holding included (a removed holding's stay gone)."""
+    from ..models import HoldingTransaction
+
+    return (HoldingTransaction.objects.select_related(*related)
+            .filter(holding__account__user=request.user)
+            .filter(Q(holding__is_active=True) | Q(holding__units__lte=0, holding__transactions__kind='SELL'))
+            .distinct())
+
+
 def _holding_detail_url(holding):
     return reverse('holding-detail', args=[holding.pk])
 
@@ -2518,14 +2538,17 @@ def holding_purchase_edit_view(request, pk):
     from .. import holdings_service as hs
     from ..models import HoldingTransaction
 
-    tx = get_object_or_404(HoldingTransaction.objects.select_related('holding__account', 'transfer__from_account'),
-                           pk=pk, holding__account__user=request.user, holding__is_active=True)
+    tx = get_object_or_404(_own_entries(request, 'holding__account', 'transfer__from_account'), pk=pk)
+    was_sold_out = not tx.holding.is_active
     try:
         hs.update_purchase(tx, note=request.POST.get('note', '').strip(), **_post_purchase_fields(request, keep_cutoff=True))
     except hs.HoldingError as exc:
         messages.error(request, str(exc))
     else:
-        messages.success(request, _("Purchase updated."))
+        if was_sold_out and hs.reopen_if_sold_out(tx.holding_id):
+            messages.success(request, _("Updated. You hold units of this fund again, so it is back in your Investments."))
+        else:
+            messages.success(request, _("Sale updated.") if tx.kind == 'SELL' else _("Purchase updated."))
     return redirect(_holding_detail_url(tx.holding))
 
 
@@ -2539,15 +2562,17 @@ def holding_purchase_delete_view(request, pk):
     from .. import holdings_service as hs
     from ..models import HoldingTransaction
 
-    tx = get_object_or_404(HoldingTransaction.objects.select_related('holding__account'),
-                           pk=pk, holding__account__user=request.user, holding__is_active=True)
-    holding = tx.holding
+    tx = get_object_or_404(_own_entries(request, 'holding__account'), pk=pk)
+    holding, kind, was_sold_out = tx.holding, tx.kind, not tx.holding.is_active
     try:
         hs.delete_purchase(tx)
     except hs.HoldingError as exc:
         messages.error(request, str(exc))
     else:
-        messages.success(request, _("Purchase removed."))
+        if was_sold_out and hs.reopen_if_sold_out(holding.pk):
+            messages.success(request, _("Sale deleted. You hold units of this fund again, so it is back in your Investments."))
+        else:
+            messages.success(request, _("Sale deleted.") if kind == 'SELL' else _("Purchase removed."))
     return redirect(_holding_detail_url(holding))
 
 

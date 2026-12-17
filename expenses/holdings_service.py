@@ -199,6 +199,20 @@ def recompute(holding_id, removed=False):
     invalidate_dashboard_cache(user_id=holding.account.user_id)
 
 
+def reopen_if_sold_out(holding_id):
+    """A sold-out holding whose sale was deleted or reduced holds units again: bring it back to the list. Call it only
+    for a holding that was sold out before the change (a holding the person removed stays removed)."""
+    from .models import Holding
+    from .signals import invalidate_dashboard_cache
+
+    holding = Holding.objects.select_related('account').filter(pk=holding_id, is_active=False, units__gt=0).first()
+    if holding is None:
+        return False
+    Holding.objects.filter(pk=holding_id).update(is_active=True, updated_at=timezone.now())
+    invalidate_dashboard_cache(user_id=holding.account.user_id)
+    return True
+
+
 def _sync_realized(holding, row, realized):
     """Make the account's ledger carry the profit or loss of one sale: Investment Returns income for a profit, a
     capital event for a loss, nothing for break-even. What already exists is updated, never duplicated."""
@@ -422,6 +436,22 @@ def add_sale(holding, *, date=None, units=None, price=None, amount=None, note=''
             holding=holding, kind='SELL', date=date, units=u, price=p, amount=a, note=(note or '')[:120])
 
 
+def move_purchases_to_date(transfer, new_date):
+    """A transfer was moved to another day: move the fund purchases it paid for with it. A purchase still waiting on
+    the NAV, or priced from it (Estimated), is priced again with that day's NAV; one whose units you confirmed from your
+    statement keeps its units and price and only changes its date. Returns how many purchases moved."""
+    moved = 0
+    for tx in list(transfer.holding_allocations.select_related('holding__account', 'transfer__from_account')):
+        if tx.date == new_date:
+            continue
+        if tx.status == 'CONFIRMED' and tx.units is not None:
+            update_purchase(tx, date=new_date, units=tx.units, amount=tx.amount)
+        else:
+            update_purchase(tx, date=new_date, amount=tx.amount)
+        moved += 1
+    return moved
+
+
 def delete_purchase(tx):
     """Remove one purchase. A holding keeps at least one; to drop the holding itself, remove the holding."""
     if tx.holding.transactions.count() <= 1:
@@ -521,7 +551,8 @@ def parse_allocations(raw, *, user, to_account, from_currency, transfer_amount, 
     if transfer is not None and transfer.pk:
         already -= transfer.holding_allocations.aggregate(t=Sum('amount'))['t'] or Decimal('0')
     if total > already:
-        raise HoldingError(_('The funds add up to more than the transfer (%(total)s of %(left)s).') % {
+        raise HoldingError(_('The funds add up to %(total)s, but only %(left)s of this transfer is not already in a fund. '
+                             'Lower an amount, or raise the transfer amount.') % {
             'total': f'{to_account.currency}{total:,.2f}', 'left': f'{to_account.currency}{already:,.2f}'})
     return rows
 
@@ -614,7 +645,8 @@ def parse_fund_splits(raw, *, user, from_account, to_account, amount, recurring=
         total += part
         rows.append({'holding': holding, 'name': name, 'scheme_code': code, 'amount': part})
     if total > amount:
-        raise HoldingError(_('The funds add up to more than the transfer (%(total)s of %(left)s).') % {
+        raise HoldingError(_('The funds add up to %(total)s, more than the %(left)s each instalment moves. '
+                             'Lower an amount, or raise the SIP amount.') % {
             'total': f'{to_account.currency}{total:,.2f}', 'left': f'{to_account.currency}{amount:,.2f}'})
     return rows
 
