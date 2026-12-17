@@ -2494,6 +2494,81 @@ def holding_buy_view(request, pk):
     return redirect(_holding_detail_url(holding))
 
 
+def _invest_inputs(request, data):
+    """(holding, amount, date, source account or None) from an Invest request; HoldingError says what is wrong."""
+    from django.shortcuts import get_object_or_404
+
+    from .. import holdings_service as hs
+
+    try:
+        holding = _holding_for(request, int(data.get('holding') or 0))
+    except (TypeError, ValueError):
+        raise hs.HoldingError(_('Choose a fund.')) from None
+    ref = (data.get('source') or '').strip()
+    source = None
+    if ref.startswith('account:'):
+        try:
+            source = get_object_or_404(Account, pk=int(ref.split(':', 1)[1]), user=request.user)
+        except ValueError:
+            raise hs.HoldingError(_('Choose where the money comes from.')) from None
+    elif ref != 'cash':
+        raise hs.HoldingError(_('Choose where the money comes from.'))
+    return holding, data.get('amount'), parse_date((data.get('date') or '').strip() or ''), source
+
+
+@require_POST
+def holding_invest_view(request):
+    """Put money into a fund in one step: records the transfer from the paying account (when there is one) and buys the units."""
+    if not request.user.is_authenticated:
+        return redirect('account_login')
+
+    from .. import holdings_service as hs
+
+    try:
+        holding, amount, date, source = _invest_inputs(request, request.POST)
+        purchase, transfer = hs.invest(holding, amount=amount, date=date, source=source,
+                                       before_cutoff=request.POST.get('cutoff') != 'after')
+    except hs.HoldingError as exc:
+        messages.error(request, str(exc))
+        return redirect('holding-list')
+    cur = holding.account.currency
+    parts = [_("Invested %(amount)s in '%(name)s'.") % {'amount': f'{cur}{purchase.amount:,.2f}', 'name': holding.instrument_name}]
+    if transfer:
+        parts.append(_('%(amount)s moved from %(account)s.') % {'amount': f'{cur}{purchase.amount:,.2f}',
+                                                              'account': transfer.from_account.name})
+    parts.append(_('Units: %(units)s at the NAV of %(price)s.') % {'units': f'{purchase.units:,.3f}', 'price': f'{cur}{purchase.price:,.2f}'}
+                 if purchase.units is not None else _('The units are added as soon as the NAV is published.'))
+    messages.success(request, ' '.join(parts))
+    ph_capture(request.user, 'holding_invested', {'from_transfer': bool(transfer)})
+    return redirect(_holding_detail_url(holding))
+
+
+def holding_invest_preview_view(request):
+    """What the Invest dialog would buy: the NAV used, the stamp duty and the units, without saving anything."""
+    if not request.user.is_authenticated:
+        return JsonResponse({'ok': False}, status=401)
+
+    from .. import holdings_service as hs
+
+    try:
+        holding = _holding_for(request, int(request.GET.get('holding') or 0))
+        amount = hs._positive(request.GET.get('amount'), _('Amount'))
+        if amount is None:
+            return JsonResponse({'ok': False, 'error': ''})
+        date = hs._check_date(parse_date((request.GET.get('date') or '').strip() or ''))
+        terms = hs.estimate_purchase_terms(holding.scheme_code, holding.instrument_name, date, amount,
+                                           request.GET.get('cutoff') != 'after')
+    except (hs.HoldingError, TypeError, ValueError) as exc:
+        return JsonResponse({'ok': False, 'error': str(exc) if isinstance(exc, hs.HoldingError) else ''})
+    cur = holding.account.currency
+    return JsonResponse({
+        'ok': True, 'pending': terms['status'] == 'PENDING',
+        'nav': f"{cur}{terms['price']:,.2f}" if terms['price'] is not None else '',
+        'nav_date': terms['nav_date'].strftime('%d %b'), 'units': f"{terms['units']:,.3f}" if terms['units'] is not None else '',
+        'duty': f"{cur}{terms['stamp_duty']:,.2f}",
+    })
+
+
 @require_POST
 def holding_sell_view(request, pk):
     """Sell units of a holding: the money stays in the account as cash, the profit or loss goes in its ledger."""
@@ -2699,4 +2774,23 @@ class HoldingsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
             is_active=True,
             account_type__in=holdings_codes(),
         ).order_by('name')
+        context['invest_funds'], context['invest_sources'] = self._invest_options()
         return context
+
+    def _invest_options(self):
+        """The funds the Invest dialog offers (tracked funds with a NAV) and, per account, where the money can come from."""
+        from .. import holdings_service as hs
+
+        accounts, state = self.filtered_accounts()
+        funds = Holding.objects.filter(account__user=self.request.user, is_active=True).exclude(scheme_code='')
+        if state['filters']:                  # the page, the Invest dialog included, follows the filter
+            funds = funds.filter(account__in=accounts)
+        funds = list(funds.select_related('account').order_by('instrument_name'))
+        sources, options = {}, []
+        for h in funds:
+            if h.account_id not in sources:
+                sources[h.account_id] = [{'value': r['value'], 'label': r['label'], 'balance': str(r['balance']),
+                                          'currency': h.account.currency} for r in hs.invest_sources(h)]
+            options.append({'id': h.pk, 'name': h.instrument_name, 'account': h.account.name,
+                            'account_id': h.account_id, 'currency': h.account.currency})
+        return options, {str(k): v for k, v in sources.items()}

@@ -324,4 +324,12 @@
         });
     })();
 </script>
+<script>
+    // "Enter units and price yourself" on the Invest dialog lands here with #buy: open the Buy more form
+    document.addEventListener('DOMContentLoaded', function () {
+        if (window.location.hash !== '#buy') return;
+        var button = document.querySelector('button[data-bs-target="#purchaseModal"][data-mode="add"]');
+        if (button) button.click();
+    });
+</script>
 {% endblock %}

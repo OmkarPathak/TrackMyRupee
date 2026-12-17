@@ -436,6 +436,69 @@ def add_sale(holding, *, date=None, units=None, price=None, amount=None, note=''
             holding=holding, kind='SELL', date=date, units=u, price=p, amount=a, note=(note or '')[:120])
 
 
+def invest_sources(holding):
+    """Where the money for buying a holding can come from: the cash accounts in the holding's currency, and the cash
+    already waiting in its own account. [{'value': 'cash' | 'account:<id>', 'label', 'balance'}], the waiting cash first."""
+    from .account_types import available_cash_codes
+    from .account_valuation import holdings_cash_summary
+    from .ledger_read_service import LedgerReadService
+    from .models import Account
+
+    account = holding.account
+    out = []
+    waiting = holdings_cash_summary([account]).get(account.id, {}).get('uninvested', Decimal('0'))
+    if waiting > 0:
+        out.append({'value': 'cash', 'label': _('Cash already in %(account)s') % {'account': account.name},
+                    'balance': waiting})
+    cash = list(Account.objects.filter(user_id=account.user_id, is_active=True, currency=account.currency,
+                                       account_type__in=available_cash_codes()).exclude(pk=account.pk).order_by('name'))
+    balances = LedgerReadService.get_account_balances(cash) if cash else {}
+    for a in cash:
+        out.append({'value': f'account:{a.pk}', 'label': a.name, 'balance': Decimal(str(balances.get(a.id, a.balance)))})
+    return out
+
+
+def invest(holding, *, amount, date, source=None, before_cutoff=True):
+    """Put an amount into a fund in one step: when the money comes from another account the transfer is recorded too,
+    and the units are worked out from the NAV. ``source`` is the paying account, or None to use the cash already waiting
+    in the fund's account. Returns (purchase, transfer or None)."""
+    from django.core.exceptions import ValidationError
+
+    from .account_types import available_cash_codes
+    from .account_valuation import holdings_cash_summary
+    from .models import Transfer
+
+    account = holding.account
+    a = _positive(amount, _('Amount'))
+    if a is None:
+        raise HoldingError(_('Enter the amount.'))
+    a = a.quantize(D2)
+    date = _check_date(date)
+    estimate = estimate_purchase_terms(holding.scheme_code, holding.instrument_name, date, a, before_cutoff)
+    if source is None:
+        waiting = holdings_cash_summary([account]).get(account.id, {}).get('uninvested', Decimal('0'))
+        if a > waiting:
+            raise HoldingError(_('Only %(left)s is waiting as cash in %(account)s. Choose an account to pay from.') % {
+                'left': f'{account.currency}{waiting:,.2f}', 'account': account.name})
+    elif (source.user_id != account.user_id or not source.is_active or source.pk == account.pk
+          or source.account_type not in available_cash_codes()):
+        raise HoldingError(_('Choose one of your cash or bank accounts to pay from.'))
+    elif source.currency != account.currency:
+        raise HoldingError(_('Pay from an account in %(currency)s, the currency of this fund.') % {'currency': account.currency})
+    with transaction.atomic():
+        transfer = None
+        if source is not None:
+            try:
+                transfer = Transfer.objects.create(
+                    user_id=account.user_id, from_account=source, to_account=account, amount=a, date=date,
+                    description=_('Invested in %(name)s') % {'name': holding.instrument_name})
+            except ValidationError as exc:
+                raise HoldingError('; '.join(exc.messages)) from None
+        purchase = add_purchase(holding, date=date, amount=a, transfer=transfer, estimate=estimate,
+                                before_cutoff=before_cutoff)
+    return purchase, transfer
+
+
 def move_purchases_to_date(transfer, new_date):
     """A transfer was moved to another day: move the fund purchases it paid for with it. A purchase still waiting on
     the NAV, or priced from it (Estimated), is priced again with that day's NAV; one whose units you confirmed from your
