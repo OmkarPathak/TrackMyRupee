@@ -202,12 +202,12 @@ class SellViewTests(Base):
     def test_selling_through_the_page(self):
         response = self.post()
         self.assertRedirects(response, reverse('holding-detail', args=[self.fund.pk]), fetch_redirect_response=False)
-        self.assertTrue(any('profit of ₹800.00' in m and '₹4,800.00 is now cash in Funds' in m for m in self.messages(response)),
+        self.assertTrue(any('profit of ₹800 ' in m and '₹4,800 is now cash in Funds' in m for m in self.messages(response)),
                         self.messages(response))
 
     def test_a_loss_message(self):
         response = self.post(amount='3200')
-        self.assertTrue(any('loss of ₹800.00' in m for m in self.messages(response)))
+        self.assertTrue(any('loss of ₹800 ' in m for m in self.messages(response)))
 
     def test_selling_everything_goes_back_to_the_list(self):
         response = self.post(units='10', amount='12000')

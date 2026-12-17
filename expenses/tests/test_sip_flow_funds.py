@@ -126,7 +126,7 @@ class FormTests(Base):
     def test_funds_adding_up_to_more_than_the_instalment_are_refused_on_the_form(self):
         form = self.form(funds=[dict(NIFTY, amount='10000'), dict(FLEXI, amount='6000')])
         self.assertFalse(form.is_valid())
-        self.assertIn('more than the ₹15,000.00 each instalment', str(form.errors['fund_splits']))
+        self.assertIn('more than the ₹15,000 each instalment', str(form.errors['fund_splits']))
 
     def test_the_same_fund_twice_is_refused(self):
         form = self.form(funds=[NIFTY, dict(NIFTY, amount='1000')])

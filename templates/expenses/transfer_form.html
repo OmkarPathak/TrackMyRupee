@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load i18n %}
 {% block title %}{% if form.instance.pk %}{% trans "Edit transfer" %}{% else %}{% trans "Add transfer" %}{% endif %} · TrackMyRupee{% endblock %}
-{% load i18n %}
+{% load i18n digit_filters %}
 
 {% block content %}
 <div class="row justify-content-center fade-in">
@@ -139,7 +139,7 @@
                                     {% for tx in existing_allocations %}
                                     <li class="d-flex justify-content-between border-bottom py-1">
                                         <a href="{% url 'holding-detail' tx.holding_id %}" class="text-decoration-none text-truncate me-2">{{ tx.holding.instrument_name }}</a>
-                                        <span class="text-nowrap">{{ tx.holding.currency }}{{ tx.amount }} &middot; {{ tx.units }} {% trans "units" %}</span>
+                                        <span class="text-nowrap">{{ tx.amount|money_exact:tx.holding.currency }} &middot; {{ tx.units }} {% trans "units" %}</span>
                                     </li>
                                     {% endfor %}
                                 </ul>

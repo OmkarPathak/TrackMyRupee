@@ -114,7 +114,7 @@ class PreviewTests(InvestBase):
     def test_it_shows_the_units_the_nav_and_the_duty(self):
         data = self.get()
         self.assertTrue(data['ok'])
-        self.assertEqual((data['units'], data['nav'], data['duty']), ('79.996', '₹125.00', '₹0.50'))
+        self.assertEqual((data['units'], data['nav'], data['duty']), ('79.996', '₹125', '₹0.50'))
 
     def test_it_saves_nothing(self):
         count = (Transfer.objects.count(), HoldingTransaction.objects.count())
@@ -150,3 +150,23 @@ class PageTests(InvestBase):
 
     def test_the_buy_more_form_can_be_reached_from_the_dialog_link(self):
         self.assertContains(self.client.get(reverse('holding-detail', args=[self.fund.pk])), "'#buy'")
+
+
+class GroupingTests(InvestBase):
+    """Amounts in messages follow the currency: lakhs for rupees, thousands for the rest."""
+
+    def test_a_big_purchase_message_is_grouped_the_indian_way(self):
+        self.bank.balance = D('9000000')
+        self.bank.save()
+        response = self.post(amount='1234567')
+        self.assertContains(response, '₹12,34,567')
+
+    def test_the_preview_groups_the_duty_and_the_nav_the_same_way(self):
+        data = self.client.get(reverse('holding-invest-preview'),
+                               {'holding': self.fund.pk, 'amount': '5000000', 'date': self.day.isoformat()}).json()
+        self.assertEqual(data['duty'], '₹250')
+
+    def test_other_currencies_use_thousands(self):
+        from expenses.holdings_service import money
+        self.assertEqual(money(D('1234567.5'), '₹'), '₹12,34,567.50')
+        self.assertEqual(money(D('1234567.5'), '$'), '$1,234,567.50')

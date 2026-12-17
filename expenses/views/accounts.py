@@ -2534,11 +2534,11 @@ def holding_invest_view(request):
         messages.error(request, str(exc))
         return redirect('holding-list')
     cur = holding.account.currency
-    parts = [_("Invested %(amount)s in '%(name)s'.") % {'amount': f'{cur}{purchase.amount:,.2f}', 'name': holding.instrument_name}]
+    parts = [_("Invested %(amount)s in '%(name)s'.") % {'amount': hs.money(purchase.amount, cur), 'name': holding.instrument_name}]
     if transfer:
-        parts.append(_('%(amount)s moved from %(account)s.') % {'amount': f'{cur}{purchase.amount:,.2f}',
+        parts.append(_('%(amount)s moved from %(account)s.') % {'amount': hs.money(purchase.amount, cur),
                                                               'account': transfer.from_account.name})
-    parts.append(_('Units: %(units)s at the NAV of %(price)s.') % {'units': f'{purchase.units:,.3f}', 'price': f'{cur}{purchase.price:,.2f}'}
+    parts.append(_('Units: %(units)s at the NAV of %(price)s.') % {'units': f'{purchase.units:,.3f}', 'price': hs.money(purchase.price, cur)}
                  if purchase.units is not None else _('The units are added as soon as the NAV is published.'))
     messages.success(request, ' '.join(parts))
     ph_capture(request.user, 'holding_invested', {'from_transfer': bool(transfer)})
@@ -2565,9 +2565,9 @@ def holding_invest_preview_view(request):
     cur = holding.account.currency
     return JsonResponse({
         'ok': True, 'pending': terms['status'] == 'PENDING',
-        'nav': f"{cur}{terms['price']:,.2f}" if terms['price'] is not None else '',
+        'nav': hs.money(terms['price'], cur) if terms['price'] is not None else '',
         'nav_date': terms['nav_date'].strftime('%d %b'), 'units': f"{terms['units']:,.3f}" if terms['units'] is not None else '',
-        'duty': f"{cur}{terms['stamp_duty']:,.2f}",
+        'duty': hs.money(terms['stamp_duty'], cur),
     })
 
 
@@ -2600,18 +2600,18 @@ def holding_sell_view(request, pk):
     cur = holding.currency
     if tx.realized_income_id:
         result = _("a profit of %(amount)s is recorded as Investment Returns income") % {
-            'amount': f'{cur}{tx.realized_income.amount:,.2f}'}
+            'amount': hs.money(tx.realized_income.amount, cur)}
     elif tx.realized_loss_id:
-        result = _("a loss of %(amount)s is recorded as a big purchase") % {'amount': f'{cur}{tx.realized_loss.amount:,.2f}'}
+        result = _("a loss of %(amount)s is recorded as a big purchase") % {'amount': hs.money(tx.realized_loss.amount, cur)}
     else:
         result = _("it sold at your average cost, so no profit or loss is recorded")
     if transfer is None:
         text = _("Sold from '%(name)s': %(amount)s is now cash in %(account)s, and %(result)s.") % {
-            'name': holding.instrument_name, 'amount': f'{cur}{tx.amount:,.2f}', 'account': holding.account.name,
+            'name': holding.instrument_name, 'amount': hs.money(tx.amount, cur), 'account': holding.account.name,
             'result': result}
     else:
         text = _("Sold from '%(name)s': %(amount)s moved to %(account)s, and %(result)s.") % {
-            'name': holding.instrument_name, 'amount': f'{cur}{tx.amount:,.2f}', 'account': transfer.to_account.name,
+            'name': holding.instrument_name, 'amount': hs.money(tx.amount, cur), 'account': transfer.to_account.name,
             'result': result}
     messages.success(request, text)
     ph_capture(request.user, 'holding_sold', {'moved': transfer is not None})

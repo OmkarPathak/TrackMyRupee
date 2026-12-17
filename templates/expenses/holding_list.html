@@ -309,6 +309,8 @@
             box = document.getElementById('investPreview'), noSource = document.getElementById('investNoSource'),
             submit = document.getElementById('investSubmit'), manual = document.getElementById('investManual'),
             previewUrl = '{% url "holding-invest-preview" %}', timer = null, seq = 0;
+        // amounts are grouped the way the currency is written: 1,23,456 for rupees, 123,456 for the rest
+        function localeFor(sym) { return (sym === '₹' || String(sym).toUpperCase() === 'INR') ? 'en-IN' : 'en-US'; }
         function fund() { return funds.filter(function (f) { return String(f.id) === fundEl.value; })[0]; }
         function amount() { return (amountEl.value || '').replace(/,/g, '').trim(); }
         function fillSources() {
@@ -317,7 +319,7 @@
             list.forEach(function (s) {
                 var o = document.createElement('option');
                 o.value = s.value;
-                o.textContent = s.label + ' (' + s.currency + Number(s.balance).toLocaleString('en-IN', {maximumFractionDigits: 2}) + ')';
+                o.textContent = s.label + ' (' + s.currency + Number(s.balance).toLocaleString(localeFor(s.currency), {maximumFractionDigits: 2}) + ')';
                 sourceEl.appendChild(o);
             });
             pickSource(list);
@@ -335,7 +337,7 @@
         }
         function label() {
             var f = fund(), a = parseFloat(amount());
-            submit.textContent = (f && a > 0) ? submit.dataset.label + ' ' + f.currency + a.toLocaleString('en-IN', {maximumFractionDigits: 2}) : submit.dataset.label;
+            submit.textContent = (f && a > 0) ? submit.dataset.label + ' ' + f.currency + a.toLocaleString(localeFor(f.currency), {maximumFractionDigits: 2}) : submit.dataset.label;
         }
         function preview() {
             label();

@@ -128,6 +128,13 @@ def resolve_scheme_code(name, instrument_type):
     return ''
 
 
+def money(value, currency):
+    """An amount for a sentence, grouped the way the currency is written (₹1,23,456.50, $123,456.50)."""
+    from .templatetags.digit_filters import _exact_money
+
+    return _exact_money(value, currency)
+
+
 def _check_date(date):
     if date is None:
         return timezone.localdate()
@@ -154,7 +161,7 @@ def _check_transfer(holding, transfer, amount, exclude_id=None):
         raise HoldingError(_('A transfer between accounts in different currencies cannot be allocated to funds.'))
     if amount > unallocated_amount(transfer, exclude_id):
         raise HoldingError(_('Only %(left)s of that transfer is left to allocate.') % {
-            'left': f'{account.currency}{unallocated_amount(transfer, exclude_id):,.2f}'})
+            'left': money(unallocated_amount(transfer, exclude_id), account.currency)})
 
 
 def recompute(holding_id, removed=False):
@@ -479,7 +486,7 @@ def invest(holding, *, amount, date, source=None, before_cutoff=True):
         waiting = holdings_cash_summary([account]).get(account.id, {}).get('uninvested', Decimal('0'))
         if a > waiting:
             raise HoldingError(_('Only %(left)s is waiting as cash in %(account)s. Choose an account to pay from.') % {
-                'left': f'{account.currency}{waiting:,.2f}', 'account': account.name})
+                'left': money(waiting, account.currency), 'account': account.name})
     elif (source.user_id != account.user_id or not source.is_active or source.pk == account.pk
           or source.account_type not in available_cash_codes()):
         raise HoldingError(_('Choose one of your cash or bank accounts to pay from.'))
@@ -660,7 +667,7 @@ def parse_allocations(raw, *, user, to_account, from_currency, transfer_amount, 
     if total > already:
         raise HoldingError(_('The funds add up to %(total)s, but only %(left)s of this transfer is not already in a fund. '
                              'Lower an amount, or raise the transfer amount.') % {
-            'total': f'{to_account.currency}{total:,.2f}', 'left': f'{to_account.currency}{already:,.2f}'})
+            'total': money(total, to_account.currency), 'left': money(already, to_account.currency)})
     return rows
 
 
@@ -754,7 +761,7 @@ def parse_fund_splits(raw, *, user, from_account, to_account, amount, recurring=
     if total > amount:
         raise HoldingError(_('The funds add up to %(total)s, more than the %(left)s each instalment moves. '
                              'Lower an amount, or raise the SIP amount.') % {
-            'total': f'{to_account.currency}{total:,.2f}', 'left': f'{to_account.currency}{amount:,.2f}'})
+            'total': money(total, to_account.currency), 'left': money(amount, to_account.currency)})
     return rows
 
 
@@ -768,6 +775,30 @@ def apply_fund_splits(recurring, rows):
             holding = row['holding'] or create_empty_holding(
                 recurring.to_account, name=row['name'], scheme_code=row['scheme_code'])
             RecurringFundSplit.objects.create(recurring=recurring, holding=holding, amount=row['amount'])
+
+
+def _sip_transfers(recurring):
+    from .models import Transfer
+
+    if recurring.transaction_type != 'TRANSFER' or not (recurring.from_account_id and recurring.to_account_id):
+        return Transfer.objects.none()
+    return Transfer.objects.filter(user_id=recurring.user_id, from_account_id=recurring.from_account_id,
+                                   to_account_id=recurring.to_account_id, amount=recurring.amount,
+                                   date__gte=recurring.start_date)
+
+
+def sip_instalments(recurring, limit=5):
+    """The latest instalments a recurring transfer into a fund account has posted, newest first: [{'transfer', 'purchases'}],
+    where the purchases are what each fund bought (units, or waiting for its NAV). Matched by the accounts, the amount and the
+    date the schedule started, since a posted instalment is an ordinary transfer."""
+    transfers = (_sip_transfers(recurring).select_related('from_account')
+                 .prefetch_related('holding_allocations__holding').order_by('-date', '-id')[:limit])
+    return [{'transfer': t, 'purchases': sorted(t.holding_allocations.all(), key=lambda p: p.holding.instrument_name)}
+            for t in transfers]
+
+
+def sip_instalment_count(recurring):
+    return _sip_transfers(recurring).count()
 
 
 def record_instalment(recurring, transfer):
