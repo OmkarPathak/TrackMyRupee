@@ -223,7 +223,7 @@ class RealPageTests(AnalyticsBase):
         spans.reverse()
         for (first, _last), amount in zip(spans, (100, 150, 200), strict=True):
             self.expense(amount, first + timedelta(days=1), 'Food')
-        rows = self.tab('analytics-networth').context['rising']
+        rows = self.tab('analytics').context['rising']
         self.assertEqual([r['name'] for r in rows], ['Food'])
         self.assertIn('category=Food', rows[0]['href'])
 
@@ -232,15 +232,15 @@ class RealPageTests(AnalyticsBase):
         for months_back, amount in ((3, 100), (2, 150), (1, 200)):
             self.expense(amount, month_start(months_back), category='Food')
             self.expense(amount, month_start(months_back), category='Fun')
-        both = self.tab('analytics-networth').context['rising']
+        both = self.tab('analytics').context['rising']
         self.assertEqual(sorted(r['name'] for r in both), ['Food', 'Fun'])
-        narrowed = self.tab('analytics-networth', category='Food').context['rising']
+        narrowed = self.tab('analytics', category='Food').context['rising']
         self.assertEqual([r['name'] for r in narrowed], ['Food'])
 
     def test_with_the_engine_off_the_old_calendar_month_list_is_kept(self):
         for months_back, amount in ((3, 100), (2, 150), (1, 200)):
             self.expense(amount, month_start(months_back), category='Food')
-        rows = self.tab('analytics-networth').context['rising']
+        rows = self.tab('analytics').context['rising']
         self.assertEqual([r['name'] for r in rows], ['Food'])
 
     @ENGINE_ON
@@ -258,7 +258,7 @@ class RealPageTests(AnalyticsBase):
     def test_the_sentences_still_come_out_with_the_engine_off(self):
         self.income(100000)
         self.expense(40000)
-        self.assertIn('You kept ₹60,000 of ₹1,00,000 (60%).', self.tab('analytics').context['insight'])
+        self.assertIn('You kept ₹60,000 of ₹1,00,000 (60%).', self.tab('analytics-cashflow').context['insight'])
         self.assertTrue(self.tab('analytics-cashflow').context['sankey']['takeaways'])
 
 

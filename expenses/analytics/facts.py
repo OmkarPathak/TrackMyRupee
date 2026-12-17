@@ -247,6 +247,16 @@ class Facts:
             out.append(total)
         return out
 
+    def loan_paid(self, start: date, end: date) -> Decimal:
+        """Loan interest plus EMI principal paid between two dates (whatever the "count loan payments" setting says)."""
+        span = self._span(start, end)
+        return sum((self.interest[i] + self.principal[i] for i in span), ZERO)
+
+    def big_purchases(self, start: date, end: date) -> Decimal:
+        """Big purchases (capital events) dated between two dates, counted in savings or not."""
+        span = self._span(start, end)
+        return sum((self.capital_counted[i] + self.capital_extra[i] for i in span), ZERO)
+
     def daily_expenses(self, start: date, end: date) -> list[Decimal]:
         """Expenses only (no loan interest, no capital events) on each day from start to end: the shape of everyday
         spending, without the lumps."""

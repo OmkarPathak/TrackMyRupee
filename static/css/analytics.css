@@ -138,7 +138,7 @@
 /* ---- Sankey ---- */
 .anx-sankey { width: 100%; }
 .anx-sankey svg { display: block; width: 100%; height: auto; overflow: visible; }
-.anx-sankey .anx-sk-link { fill: none; stroke-opacity: .26; transition: stroke-opacity .15s ease; cursor: pointer; }
+.anx-sankey .anx-sk-link { fill: none; stroke-opacity: .32; transition: stroke-opacity .15s ease; cursor: pointer; }
 .anx-sankey .anx-sk-link:hover, .anx-sankey .anx-sk-link:focus { stroke-opacity: .5; }
 .anx-sankey .anx-sk-node { cursor: pointer; }
 .anx-sankey .anx-sk-node rect { transition: opacity .15s ease; }
@@ -171,6 +171,8 @@
 .hm-legend .hm-c:first-of-type { margin-left: 4px; }
 .hm-legend .hm-c:last-of-type { margin-right: 4px; }
 .anx-heat .card-body, .hm-scroll, .hm-grid { background: inherit; }
+.anx-heat { overflow: hidden; }
+.anx-heat .card-body { border-bottom-left-radius: inherit; border-bottom-right-radius: inherit; }
 .hm-wrap { display: flex; gap: var(--hm-gap); }
 .hm-days { flex: none; width: 32px; display: grid; grid-template-rows: repeat(7, var(--hm-s)); gap: var(--hm-gap); padding-top: calc(14px + var(--hm-gap)); }
 .hm-days .hm-lab { display: flex; align-items: center; }
@@ -207,7 +209,7 @@
 .hm-stat + .hm-stat { border-top: 1px solid rgba(var(--bs-body-color-rgb), .09); }
 .hm-stat-label { display: block; font-size: .85rem; font-weight: 500; color: var(--bs-body-color); }
 .hm-stat small { display: block; font-size: .75rem; color: var(--color-muted-text); }
-.hm-stat b { font-size: 1.25rem; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hm-stat b { font-size: 1.05rem; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hm-tip { position: fixed; z-index: 2100; pointer-events: none; padding: 5px 9px; border-radius: 8px; background: #1E1E1B; color: #fff; font-size: .78rem; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
 [data-bs-theme="dark"] .hm-tip { background: #F4F2EE; color: #151513; }
 
@@ -221,3 +223,55 @@
     .hm-stat { flex: 1; padding: .4rem 0; }
     .hm-stat-label { white-space: nowrap; }
 }
+
+
+/* ---- cards that match the Dashboard's: same title weight, the shared .metric-redesign tiles (static/css/metric_card.css) ---- */
+.anx .card-title-text { font-size: 1.08rem; font-weight: 700; line-height: 1.28; letter-spacing: -.01em; }
+.anx .anx-mini-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 768px) { .anx .anx-mini-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.anx .metric-mini-card { display: block; }
+.anx .metric-mini-text { min-height: 1.25em; }
+.anx .anx-rank-row--plain { padding: 6px 6px; }
+.anx .anx-rank-row--plain .anx-rank-amount { font-weight: 600; }
+
+/* ---- when you spend: seven columns, the busiest day in the app's primary colour ---- */
+.anx-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; align-items: end; }
+.anx-weekday { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.anx-weekday-bar { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 150px; border-bottom: 1px solid var(--bs-border-color); }
+.anx-weekday-bar i { display: block; width: min(100%, 40px); border-radius: 6px 6px 0 0; background: var(--bs-primary); opacity: .4; }
+.anx-weekday.is-peak .anx-weekday-bar i { opacity: 1; }
+.anx-weekday-name { font-size: .8rem; font-weight: 600; color: var(--color-muted-text); }
+.anx-weekday.is-peak .anx-weekday-name { color: var(--bs-body-color); }
+.anx-weekday-amount { font-size: .72rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-muted-text); white-space: nowrap; }
+@media (max-width: 575.98px) { .anx-weekday-amount { font-size: .65rem; } }
+
+/* the sentences above and below a card's figures stay quiet, so the figures lead */
+.anx .anx-quiet { font-size: .82rem; line-height: 1.4; color: var(--color-muted-text); }
+.anx .anx-insight.anx-quiet { color: var(--color-muted-text); }
+.anx .metric-mini-value { font-size: 1.5rem; white-space: nowrap; }
+@media (max-width: 575.98px) { .anx .metric-mini-value { font-size: 1.3rem; } }
+
+/* ---- cashflow: each month's income split into what it paid for; the health check's status words ---- */
+.anx-health-status { display: block; font-size: .72rem; font-weight: 700; text-align: right; }
+.anx-health-status--good { color: var(--color-success-text); }
+.anx-health-status--warn { color: var(--color-warning-text); }
+.anx-health-status--bad { color: var(--color-danger-text); }
+
+/* Cashflow breakdown list: a group opens to show what is inside it */
+.anx .anx-flow-head { display: flex; align-items: center; gap: 2px; }
+.anx .anx-flow-head .anx-flow-row { flex: 1; min-width: 0; }
+.anx .anx-flow-toggle { flex: 0 0 1.9rem; width: 1.9rem; height: 1.9rem; display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--color-muted-text); border-radius: 8px; }
+.anx button.anx-flow-toggle:hover, .anx button.anx-flow-toggle:focus-visible { background: var(--bs-tertiary-bg); }
+.anx .anx-flow-toggle i { transition: transform .15s ease; }
+.anx .anx-flow-toggle:not(.collapsed) i { transform: rotate(180deg); }
+.anx .anx-flow-group .collapse .anx-flow-row--l2 { margin-left: 1.9rem; }
+.anx .anx-head .header-chip { white-space: nowrap; }
+.anx .metric-mini-value.anx-tile-name { font-size: 1.15rem; line-height: 1.9rem; overflow: hidden; text-overflow: ellipsis; }
+.anx .anx-dot--round { border-radius: 50%; }
+.anx .anx-dot--line { height: 0; width: .8rem; border-radius: 0; background: none !important; border-top: 2px dotted var(--color-muted-text); }
+.anx .anx-budget-rows .anx-rank-row { padding: 10px 6px; }
+.anx .anx-budget-rows .anx-rank-bar { height: 3px; }
+.anx .anx-budget-fill { opacity: 1; }
+.anx .anx-budget-fill--good { background: var(--anx-tone-kept); }
+.anx .anx-budget-fill--warn { background: var(--anx-tone-budget); }
+.anx .anx-budget-fill--bad { background: var(--anx-tone-spend); }

@@ -1,20 +1,36 @@
 {% load i18n digit_filters %}
-{% include 'expenses/partials/_analytics_tiles.html' %}
-
 {% if not has_flow %}
     {% include 'expenses/partials/_analytics_empty.html' %}
 {% else %}
-<!-- Where income went: a Sankey you can click -->
-<div class="card border-0 shadow-sm rounded-4 mb-3">
-    <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center fw-bold anx-head">
-            <div class="d-inline-flex align-items-center">
-                <i class="bi bi-diagram-3 me-2 text-muted anx-head-icon" aria-hidden="true"></i>
-                <span class="card-title-text">{% trans "Where your money went" %}</span>
+<!-- The top card: the verdict and the totals (each opens the transactions behind it) -->
+<div class="card shadow-lg border-0 rounded-4 mb-3 metric-redesign anx-card">
+    <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
+                <div class="d-inline-flex align-items-center">
+                    <i class="bi bi-diagram-3 me-2 text-muted anx-head-icon" aria-hidden="true"></i>
+                    <span class="card-title-text">{% trans "This period at a glance" %}</span>
+                </div>
+                {% if headline %}
+                    {% if headline.status == 'excellent' %}<span class="header-chip bg-success bg-opacity-10 text-success border-success border-opacity-10">{{ headline.label }}</span>
+                    {% elif headline.status == 'good' %}<span class="header-chip bg-primary bg-opacity-10 text-primary border-primary border-opacity-10">{{ headline.label }}</span>
+                    {% else %}<span class="header-chip bg-warning bg-opacity-10 text-warning border-warning border-opacity-10">{{ headline.label }}</span>{% endif %}
+                {% endif %}
             </div>
-        </div>
-    <div class="card-body">
+    <div class="card-body px-4 py-3 d-flex flex-column gap-3">
+        {% include 'expenses/partials/_analytics_tiles.html' %}
+    </div>
+</div>
+
+<!-- Where income went: a Sankey you can click -->
+<div class="card shadow-lg border-0 rounded-4 mb-3 anx-card">
+    <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
+                <div class="d-inline-flex align-items-center">
+                    <i class="bi bi-diagram-3 me-2 text-muted anx-head-icon" aria-hidden="true"></i>
+                    <span class="card-title-text">{% trans "Where your money went" %}</span>
+                </div>
+            </div>
+    <div class="card-body px-4">
         {% if sankey.takeaways %}
-        <ul class="anx-takeaways list-unstyled mb-3">
+        <ul class="anx-takeaways anx-quiet list-unstyled mb-3">
             {% for line in sankey.takeaways %}<li>{{ line }}</li>{% endfor %}
         </ul>
         {% endif %}
@@ -22,36 +38,103 @@
         <p class="text-muted small mb-3 mt-2"><span class="hint-click">{% trans "Click a block or a flow to see every transaction behind it." %}</span><span class="hint-tap">{% trans "Tap a block or a flow to see every transaction behind it." %}</span></p>
 
         <div class="anx-flows">
-            {% for node in sankey.rows %}
-            <a href="{{ node.href|default:'#' }}" class="anx-flow-row anx-flow-row--l{{ node.level }} text-body">
-                <span class="anx-flow-name"><i class="anx-dot" data-tone="{{ node.tone }}"></i>{{ node.label }}</span>
-                <span class="anx-flow-amount">{{ node.value_text }}
-                    <small class="text-muted">{{ node.share_text }}</small>
-                    {% if node.delta.text %}<small class="anx-delta anx-delta--{{ node.delta.tone }}">{{ node.delta.text }}</small>{% endif %}
+            {% for group in sankey.groups %}
+            {% with n=group.node %}
+            <div class="anx-flow-group">
+                <div class="anx-flow-head">
+                    {% if group.children %}<button type="button" class="anx-flow-toggle collapsed" data-bs-toggle="collapse" data-bs-target="#anx-flow-{{ forloop.counter }}" aria-expanded="false" aria-controls="anx-flow-{{ forloop.counter }}" aria-label="{% trans 'Show the breakdown' %}"><i class="bi bi-chevron-down" aria-hidden="true"></i></button>{% else %}<span class="anx-flow-toggle" aria-hidden="true"></span>{% endif %}
+                    <a href="{{ n.href|default:'#' }}" class="anx-flow-row anx-flow-row--l{{ n.level }} text-body">
+                <span class="anx-flow-name"><i class="anx-dot" data-tone="{{ n.tone }}"></i>{{ n.label }}</span>
+                <span class="anx-flow-amount">{{ n.value_text }}
+                    <small class="text-muted">{{ n.share_text }}</small>
+                    {% if n.delta.text %}<small class="anx-delta anx-delta--{{ n.delta.tone }}">{{ n.delta.text }}</small>{% endif %}
                 </span>
             </a>
+                </div>
+                {% if group.children %}
+                <div class="collapse" id="anx-flow-{{ forloop.counter }}">
+                    {% for n in group.children %}
+                    <a href="{{ n.href|default:'#' }}" class="anx-flow-row anx-flow-row--l{{ n.level }} text-body">
+                <span class="anx-flow-name"><i class="anx-dot" data-tone="{{ n.tone }}"></i>{{ n.label }}</span>
+                <span class="anx-flow-amount">{{ n.value_text }}
+                    <small class="text-muted">{{ n.share_text }}</small>
+                    {% if n.delta.text %}<small class="anx-delta anx-delta--{{ n.delta.tone }}">{{ n.delta.text }}</small>{% endif %}
+                </span>
+            </a>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            {% endwith %}
             {% endfor %}
         </div>
     </div>
 </div>
 
+{% if rate_months or sources %}
+<!-- The share of each month's income that was kept (the tooltip carries the split), and where the income came from -->
 <div class="row g-3 mb-3">
-    <div class="col-lg-5">
-        <div class="card border-0 shadow-sm rounded-4 h-100">
-            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center fw-bold anx-head">
-            <div class="d-inline-flex align-items-center">
-                <i class="bi bi-heart-pulse me-2 text-muted anx-head-icon" aria-hidden="true"></i>
-                <span class="card-title-text">{% trans "Health check" %}</span>
+    {% if rate_months %}
+    <div class="{% if sources %}col-lg-7{% else %}col-12{% endif %}">
+        <div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
+            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
+                <div class="d-inline-flex align-items-center">
+                    <i class="bi bi-graph-up me-2 text-muted anx-head-icon" aria-hidden="true"></i>
+                    <span class="card-title-text">{% trans "Savings rate, month by month" %}</span>
+                </div>
+                <span class="small text-muted fw-normal">{% trans "whole period" %} {{ rate_months.overall_text }}</span>
+            </div>
+            <div class="card-body px-4">
+                <ul class="anx-legend list-unstyled d-flex flex-wrap gap-3 small text-muted mb-2"><li><i class="anx-dot" data-tone="kept"></i>{% trans "Share of income kept" %}</li>{% if rate_months.has_big %}<li><i class="anx-dot anx-dot--round" data-tone="budget"></i>{% trans "Month with a big purchase" %}</li>{% endif %}<li><i class="anx-dot anx-dot--line" data-tone="muted"></i>{% trans "Whole period" %}</li></ul>
+                <div class="anx-chart"><canvas id="anx-rate" role="img" aria-label="{% trans 'Savings rate of each month' %}"></canvas></div>
             </div>
         </div>
-            <div class="card-body">
-                <p class="text-muted small mb-2">{% trans "Four plain numbers instead of one score." %}</p>
+    </div>
+    {% endif %}
+    {% if sources %}
+    <div class="{% if rate_months %}col-lg-5{% else %}col-12{% endif %}">
+        <div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
+            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
+                <div class="d-inline-flex align-items-center">
+                    <i class="bi bi-wallet2 me-2 text-muted anx-head-icon" aria-hidden="true"></i>
+                    <span class="card-title-text">{% trans "Where your income comes from" %}</span>
+                </div>
+                <span class="small text-muted fw-normal">{{ sources.total }}</span>
+            </div>
+            <div class="card-body px-4">
+                <div class="anx-rank">
+                    {% for row in sources.rows %}
+                    <a href="{{ sources.href }}" class="anx-rank-row text-body">
+                        <span class="anx-rank-name">{{ row.name }}<span class="anx-rank-pct">{{ row.share_text }}</span></span>
+                        <span class="anx-rank-amount">{{ row.amount }}</span>
+                        <span class="anx-rank-bar"><i style="width: {{ row.share|floatformat:1 }}%"></i></span>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-5">
+        <div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
+            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
+                <div class="d-inline-flex align-items-center">
+                    <i class="bi bi-heart-pulse me-2 text-muted anx-head-icon" aria-hidden="true"></i>
+                    <span class="card-title-text">{% trans "Health check" %}</span>
+                </div>
+                {% if attention %}<span class="header-chip bg-warning bg-opacity-10 text-warning border-warning border-opacity-10">{% blocktrans count n=attention %}{{ n }} needs attention{% plural %}{{ n }} need attention{% endblocktrans %}</span>{% endif %}
+            </div>
+            <div class="card-body px-4">
                 <div class="anx-health">
                     {% for row in health %}
                     <a href="{{ row.href }}" class="anx-health-row text-body">
                         <i class="anx-status anx-status--{{ row.tone }}" aria-hidden="true"></i>
-                        <span class="anx-health-text"><strong>{{ row.label }}</strong><small class="text-muted d-block">{{ row.hint }}</small></span>
-                        <span class="anx-health-value">{{ row.value }}</span>
+                        <span class="anx-health-text"><strong>{{ row.label }}</strong><small class="text-muted d-block">{{ row.hint }}{% if row.goal %} {{ row.goal }}{% endif %}</small></span>
+                        <span class="anx-health-value">{{ row.value }}{% if row.status %}<small class="anx-health-status anx-health-status--{{ row.tone }}">{{ row.status }}</small>{% endif %}</span>
                     </a>
                     {% endfor %}
                 </div>
@@ -59,15 +142,14 @@
         </div>
     </div>
     <div class="col-lg-7">
-        <div class="card border-0 shadow-sm rounded-4 h-100">
-            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center fw-bold anx-head">
-            <div class="d-inline-flex align-items-center">
-                <i class="bi bi-arrow-left-right me-2 text-muted anx-head-icon" aria-hidden="true"></i>
-                <span class="card-title-text">{{ comparison.title }}</span>
+        <div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
+            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
+                <div class="d-inline-flex align-items-center">
+                    <i class="bi bi-arrow-left-right me-2 text-muted anx-head-icon" aria-hidden="true"></i>
+                    <span class="card-title-text" data-bs-toggle="tooltip" data-bs-placement="top" title="{{ comparison.hint }}">{{ comparison.title }}</span>
+                </div>
             </div>
-        </div>
-            <div class="card-body">
-                <p class="text-muted small mb-2">{{ comparison.hint }}</p>
+            <div class="card-body px-4">
                 <ul class="anx-legend list-unstyled d-flex flex-wrap gap-3 small text-muted mb-2">
                     <li><i class="anx-dot" data-tone="income"></i>{% trans "This period" %}</li>
                     {% if comparison.compare %}<li><i class="anx-dot" data-tone="muted"></i>{% trans "Comparison" %}</li>{% endif %}
@@ -80,4 +162,5 @@
 
 {{ sankey|json_script:"anx-data-sankey" }}
 {{ comparison|json_script:"anx-data-cmp" }}
+{% if rate_months %}{{ rate_months|json_script:"anx-data-rate" }}{% endif %}
 {% endif %}

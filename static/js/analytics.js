@@ -182,6 +182,34 @@
       barPercentage: 0.8, categoryPercentage: 0.8, maxBarThickness: MAX_WIDTH
     });
   }
+  /* The Spending tab's column style, one for single and stacked bars alike: the same width, a 2px gap in the card's
+     own colour between stacked segments, and only the top segment of each column rounded (its base sits flat on the
+     axis). So a single-series chart and a stacked one read as the same kind of bar. */
+  /* a colour at some opacity (#rrggbb in, #rrggbbaa out) */
+  function soft(color, alpha) {
+    var a = Math.round(alpha * 255).toString(16);
+    return (color && /^#[0-9a-f]{6}$/i.test(color)) ? color + (a.length < 2 ? '0' + a : a) : color;
+  }
+  function col(label, values, color) {
+    var MAX_WIDTH = 40, MAX_RADIUS = 6;
+    function radius(ctx) {
+      var chart = ctx.chart, y = chart.scales && chart.scales.y, value = ctx.parsed && ctx.parsed.y;
+      if (!y || !(value > 0)) return 0;
+      var top = true;
+      for (var i = ctx.datasetIndex + 1; i < chart.data.datasets.length; i++) {
+        var other = chart.data.datasets[i];
+        if (other.type !== 'line' && other.data[ctx.dataIndex] > 0) { top = false; break; }
+      }
+      if (!top) return 0;
+      var height = Math.abs(y.getPixelForValue(value) - y.getPixelForValue(0));
+      var r = Math.min(MAX_RADIUS, Math.max(1, height / 2));
+      return { topLeft: r, topRight: r, bottomLeft: 0, bottomRight: 0 };
+    }
+    return bar(label, values, color, {
+      borderRadius: radius, borderSkipped: false, borderWidth: { top: 2, bottom: 0, left: 0, right: 0 },
+      borderColor: css('--bs-body-bg'), barPercentage: 0.8, categoryPercentage: 0.8, maxBarThickness: MAX_WIDTH
+    });
+  }
   function line(label, values, color, extra) {
     return Object.assign({ label: label, data: values, borderColor: color, backgroundColor: color, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, tension: 0.25, spanGaps: false }, extra || {});
   }
@@ -190,9 +218,9 @@
     var d = data('anx-data-in-out');
     if (d) {
       var sets = [];
-      var pair = { barPercentage: 0.94, categoryPercentage: 0.7, maxBarThickness: 44 };
-      if (d.income) sets.push(bar('income', d.income, tone('income'), pair));
-      sets.push(bar('spending', d.spending, tone('spend'), pair));
+      /* Spending only: income arrives in a few big lumps, which flattened every spending bar beside it. Income and
+         what was kept are still in the tooltip. */
+      sets.push(col('spending', d.spending, tone('spend')));
       makeChart('anx-in-out', 'bar', { labels: d.labels, datasets: sets }, d.tips);
     }
     var c = data('anx-data-cum');
@@ -205,7 +233,7 @@
     var t = data('anx-data-trend');
     if (t && t.series && t.series.length) {
       var palette = ['cat0', 'cat1', 'cat2', 'cat3', 'cat4'];
-      var stacks = t.series.map(function (values, i) { return pill(t.names[i], values, tone(palette[i])); });
+      var stacks = t.series.map(function (values, i) { return col(t.names[i], values, tone(palette[i])); });
       makeChart('anx-trend', 'bar', { labels: t.labels, datasets: stacks }, t.tips, { x: { stacked: true }, y: { stacked: true } });
     }
   }
@@ -216,6 +244,22 @@
       var sets = [line('current', cmp.current, tone('income'), { pointRadius: 3, borderWidth: 2.5 })];
       if (cmp.compare) sets.push(line('compare', cmp.compare, tone('muted'), { borderDash: [5, 4] }));
       makeChart('anx-cmp', 'line', { labels: cmp.labels, datasets: sets }, cmp.tips);
+    }
+    var rate = data('anx-data-rate');
+    if (rate) {
+      /* one colour, one message: the share of each month's income that was kept. A month with a big purchase gets a dot
+         above its bar (so a low month is not read as a change in habit), the dotted line is the whole period, and the
+         split of the month's income is in its tooltip */
+      var reference = { type: 'line', label: 'period', data: rate.labels.map(function () { return rate.overall; }),
+                        borderColor: tone('muted'), borderDash: [2, 5], borderWidth: 1, pointRadius: 0, pointHoverRadius: 0, order: 0 };
+      var marks = { type: 'line', label: 'big purchase', showLine: false, borderWidth: 0, pointRadius: 4, pointHoverRadius: 4,
+                    pointBackgroundColor: tone('budget'), pointBorderColor: css('--bs-body-bg'), pointBorderWidth: 1.5, order: -1,
+                    data: rate.values.map(function (v, i) { return rate.flagged[i] ? 109 : null; }) };
+      var muted = css('--color-muted-text');
+      var rateBars = col('rate', rate.values, tone('kept'));
+      rateBars.maxBarThickness = 24;
+      makeChart('anx-rate', 'bar', { labels: rate.labels, datasets: [rateBars, reference, marks] }, rate.tips,
+        { y: { beginAtZero: true, max: 118, ticks: { color: muted, stepSize: 50, font: { size: 11 }, callback: function (v) { return v <= 100 ? v + '%' : ''; } } } });
     }
     var sk = data('anx-data-sankey');
     var holder = document.getElementById('anx-sankey');
@@ -241,7 +285,14 @@
       labels: s.labels,
       datasets: [line('net worth', s.total, tone('income'), { fill: true, backgroundColor: tone('income') + '26', borderWidth: 2.5, pointRadius: 3 })]
     }, s.tips, { y: { beginAtZero: false } });
-    var groups = s.groups.map(function (g) { return pill(g.label, g.data, tone(g.key)); });
+    var debt = data('anx-data-debt');
+    if (debt) {
+      makeChart('anx-debt', 'line', {
+        labels: debt.labels,
+        datasets: [line('owed', debt.values, tone('g_debt'), { fill: true, backgroundColor: soft(tone('g_debt'), 0.12), borderWidth: 2, pointRadius: 2.5 })]
+      }, debt.tips, { y: { beginAtZero: true } });
+    }
+    var groups = s.groups.map(function (g) { return col(g.label, g.data, tone(g.key)); });
     makeChart('anx-mix', 'bar', { labels: s.labels, datasets: groups }, s.tips, { x: { stacked: true }, y: { stacked: true } });
   }
 
@@ -340,7 +391,7 @@
         var sx = f.source.x + nodeSize, sy = f.source.y + f.sourceOffset, tx = f.target.x, ty = f.target.y + f.targetOffset, xm = (sx + tx) / 2;
         d = 'M' + sx + ',' + sy + ' C' + xm + ',' + sy + ' ' + xm + ',' + ty + ' ' + tx + ',' + ty;
       }
-      var path = svg('path', { d: d, 'class': 'anx-sk-link', 'stroke-width': f.width, stroke: tone(f.target.tone) });
+      var path = svg('path', { d: d, 'class': 'anx-sk-link', 'stroke-width': Math.max(1, f.width - 2), stroke: tone(f.target.tone) });   /* 2px narrower, so ribbons side by side stay apart */
       bindTip(path, {
         title: f.source.label + ' → ' + f.target.label,
         lines: [{ k: model.labels.amount, v: f.value_text, c: f.target.tone }],

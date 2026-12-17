@@ -1,0 +1,70 @@
+/* Compact metric cards, shared by the Dashboard (Spending Pace, Financial Health) and the Analytics tabs. */
+/* Compact redesign for Spending Pace + Financial Health */
+.metric-redesign .header-chip,
+.anx .header-chip {
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+}
+.metric-redesign .metric-main {
+    font-size: clamp(2.1rem, 2.8vw, 2.45rem);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-weight: 800;
+}
+.metric-redesign .metric-subline {
+    font-size: 0.9rem;
+    color: var(--bs-secondary-color);
+    line-height: 1.3;
+}
+.metric-redesign .metric-label-sm {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--bs-secondary-color);
+}
+.metric-redesign .metric-track {
+    height: 8px;
+    border-radius: 999px;
+    background: var(--bs-tertiary-bg);
+    overflow: hidden;
+}
+.metric-redesign .metric-track-bar {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.9s ease;
+}
+.metric-redesign .metric-mini-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+}
+.metric-redesign .metric-mini-card {
+    background: var(--bs-tertiary-bg);
+    border: 1px solid rgba(var(--bs-secondary-rgb), 0.1);
+    border-radius: 0.85rem;
+    padding: 0.7rem 0.75rem;
+}
+.metric-redesign .metric-mini-value {
+    font-size: 1.35rem;
+    line-height: 1.1;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+}
+.metric-redesign .metric-mini-text {
+    font-size: 0.82rem;
+    line-height: 1.25;
+}
+.metric-redesign .metric-help-icon {
+    display: inline-block;
+    font-size: 0.75rem;
+    line-height: 1;
+    vertical-align: middle;
+    transform: translateY(-1px);
+    opacity: 0.5;
+    transition: opacity 0.15s ease;
+}
+.metric-redesign .metric-help-icon:hover {
+    opacity: 0.8;
+}

@@ -122,6 +122,13 @@ def calculate_savings(income=0, cashback_refund=0, operating_expenses=0, loan_in
     )
 
 
+def status_for_rate(rate) -> str:
+    """The plain verdict on a savings rate, shared by the Dashboard's Financial Health card and the Analytics tabs:
+    'excellent' from 20%, 'good' above zero, otherwise 'needs_attention'."""
+    value = float(rate or 0)
+    return 'excellent' if value >= 20 else 'good' if value > 0 else 'needs_attention'
+
+
 def user_counts_loan_payments(user) -> bool:
     """Whether this person asked for all loan payments to count as spending (Settings → Profile)."""
     return bool(getattr(getattr(user, 'profile', None), 'count_loan_payments_as_spending', False))

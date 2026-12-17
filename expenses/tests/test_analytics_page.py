@@ -420,7 +420,7 @@ class SpendingTabTests(PageCase):
     def test_the_tiles_are_formatted_and_link_to_their_transactions(self):
         self.income(5000)
         self.expense(1200)
-        tiles = {t['key']: t for t in self.data()['tiles']}
+        tiles = {t['key']: t for t in cashflow.build(self.page('cashflow'))['tiles']}
         self.assertEqual(tiles['income']['value'], '₹5,000')
         self.assertEqual(tiles['spending']['value'], '₹1,200')
         self.assertEqual(tiles['rate']['value'], '76.0%')
@@ -433,7 +433,7 @@ class SpendingTabTests(PageCase):
         self.expense(100, datetime.date(LAST_YEAR, 3, 3))
         self.income(2000)
         self.expense(300)
-        tiles = {t['key']: t for t in self.data()['tiles']}
+        tiles = {t['key']: t for t in cashflow.build(self.page('cashflow'))['tiles']}
         self.assertEqual((tiles['income']['delta'], tiles['income']['delta_class']), ('▲ 100%', 'good'))
         self.assertEqual((tiles['spending']['delta'], tiles['spending']['delta_class']), ('▲ 200%', 'bad'))
 
@@ -441,13 +441,13 @@ class SpendingTabTests(PageCase):
         self.income(100000)
         self.expense(40000)
         self.make_loan_repayment(principal=5000, interest=10000)
-        text = self.data()['insight']
+        text = cashflow.build(self.page('cashflow'))['insight']
         self.assertIn('₹50,000', text)
         self.assertIn('(50%)', text)
 
     def test_with_no_income_the_sentence_says_so_instead_of_inventing_a_rate(self):
         self.expense(10)
-        self.assertIn('No income', self.data()['insight'])
+        self.assertIn('No income', cashflow.build(self.page('cashflow'))['insight'])
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -732,14 +732,14 @@ class NetWorthTabTests(PageCase):
         response = self.tab('analytics-networth')
         self.assertFalse(response.context['has_data'])
         self.assertEqual(response.context['allocation'], [])
-        self.assertContains(response, 'Nothing to show for this period')
+        self.assertContains(response, 'Nothing to analyse yet')
 
     def test_categories_rising_three_full_months_in_a_row_are_listed(self):
         for months_back, amount in ((3, 100), (2, 150), (1, 200)):
             self.expense(amount, month_start(months_back), category='Food')
         for months_back, amount in ((3, 100), (2, 90), (1, 200)):
             self.expense(amount, month_start(months_back), category='Rent')
-        rows = self.tab('analytics-networth').context['rising']
+        rows = self.tab('analytics').context['rising']
         self.assertEqual([r['name'] for r in rows], ['Food'])
         self.assertIn('category=Food', rows[0]['href'])
 
@@ -747,7 +747,7 @@ class NetWorthTabTests(PageCase):
         for months_back, amount in ((3, 100), (2, 150)):
             self.expense(amount, month_start(months_back), category='Food')
         self.expense(900, today(), category='Food')
-        self.assertEqual(self.tab('analytics-networth').context['rising'], [])
+        self.assertEqual(self.tab('analytics').context['rising'], [])
 
     def test_each_point_links_to_what_changed_up_to_it(self):
         self.expense(10)
@@ -793,7 +793,7 @@ class ClickThroughTests(PageCase):
     def test_an_income_link_does_not_carry_a_category_it_could_never_match(self):
         self.income(500)
         self.expense(100, category='Food')
-        tiles = {t['key']: t for t in spending.build(self.page(category='Food'))['tiles']}
+        tiles = {t['key']: t for t in cashflow.build(self.page('cashflow', category='Food'))['tiles']}
         self.assertNotIn('category=', tiles['income']['href'])
         _r, rows = self.listed(tiles['income']['href'])
         self.assertEqual(len(rows), 1)
@@ -821,9 +821,9 @@ class CacheTests(PageCase):
     def test_a_finished_tab_is_kept_and_a_new_expense_clears_it(self):
         with override_settings(ANALYTICS_CACHE_SECONDS=300):
             self.income(1000)
-            first = self.tab().context['tiles'][0]['value']
+            first = self.tab('analytics-cashflow').context['tiles'][0]['value']
             self.income(500)
-            self.assertEqual(self.tab().context['tiles'][0]['value'], '₹1,500')
+            self.assertEqual(self.tab('analytics-cashflow').context['tiles'][0]['value'], '₹1,500')
             self.assertNotEqual(first, '₹1,500')
 
     def test_a_second_visit_is_served_from_the_cache(self):

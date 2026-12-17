@@ -88,6 +88,12 @@ class GridTests(AnalyticsBase):
         self.assertEqual(heatmap.longest_quiet_run(days, datetime.date(2026, 1, 1), datetime.date(2026, 1, 10)),
                          (8, datetime.date(2026, 1, 2)))
 
+    def test_the_longest_run_of_spending_days_is_found_with_the_day_it_began(self):
+        d = datetime.date
+        days = {d(2026, 1, 1), d(2026, 1, 3), d(2026, 1, 4), d(2026, 1, 5), d(2026, 1, 9)}
+        self.assertEqual(heatmap.longest_spending_run(days, d(2026, 1, 1), d(2026, 1, 10)), (3, d(2026, 1, 3)))
+        self.assertEqual(heatmap.longest_spending_run(set(), d(2026, 1, 1), d(2026, 1, 10)), (0, None))
+
 
 class ViewTests(AnalyticsBase):
     def setUp(self):
