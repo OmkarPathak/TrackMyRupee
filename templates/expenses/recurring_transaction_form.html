@@ -750,7 +750,7 @@
         const money = function (n) {
             const sym = document.querySelector('[name="currency"]') ? document.querySelector('[name="currency"]').value : '';
             const locale = (sym === '₹' || sym.toUpperCase() === 'INR') ? 'en-IN' : 'en-US';     // grouped the way the currency is written
-            return sym + Number(n).toLocaleString(locale, { maximumFractionDigits: 2 });
+            return sym + Number(n).toLocaleString(locale, { minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2, maximumFractionDigits: 2 });
         };
         function describe(rows) {
             if (!sentence) return;
@@ -782,8 +782,8 @@
             summary.classList.toggle('d-none', !rows.length);
             if (rows.length) {
                 const left = instalment - total;
-                summary.textContent = total.toFixed(2) + ' {% trans "of" %} ' + instalment.toFixed(2) + ' {% trans "goes to funds" %} · ' +
-                    (left >= 0 ? left.toFixed(2) + ' {% trans "stays as cash" %}' : '{% trans "more than the transfer" %}');
+                summary.textContent = money(total) + ' {% trans "of" %} ' + money(instalment) + ' {% trans "goes to funds" %} · ' +
+                    (left >= 0 ? money(left) + ' {% trans "stays as cash" %}' : '{% trans "more than the transfer" %}');
                 summary.classList.toggle('text-danger', left < 0);
                 summary.classList.toggle('text-muted', left >= 0);
             }

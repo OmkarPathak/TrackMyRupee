@@ -319,7 +319,7 @@
             list.forEach(function (s) {
                 var o = document.createElement('option');
                 o.value = s.value;
-                o.textContent = s.label + ' (' + s.currency + Number(s.balance).toLocaleString(localeFor(s.currency), {maximumFractionDigits: 2}) + ')';
+                o.textContent = s.label + ' (' + s.currency + Number(s.balance).toLocaleString(localeFor(s.currency), {minimumFractionDigits: Number.isInteger(Number(s.balance)) ? 0 : 2, maximumFractionDigits: 2}) + ')';
                 sourceEl.appendChild(o);
             });
             pickSource(list);
@@ -337,7 +337,7 @@
         }
         function label() {
             var f = fund(), a = parseFloat(amount());
-            submit.textContent = (f && a > 0) ? submit.dataset.label + ' ' + f.currency + a.toLocaleString(localeFor(f.currency), {maximumFractionDigits: 2}) : submit.dataset.label;
+            submit.textContent = (f && a > 0) ? submit.dataset.label + ' ' + f.currency + a.toLocaleString(localeFor(f.currency), {minimumFractionDigits: Number.isInteger(a) ? 0 : 2, maximumFractionDigits: 2}) : submit.dataset.label;
         }
         function preview() {
             label();

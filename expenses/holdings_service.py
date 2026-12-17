@@ -249,7 +249,7 @@ def _sync_realized(holding, row, realized):
         if event is None:
             event = CapitalEvent.objects.create(
                 user_id=account.user_id, date=row['date'], amount=loss, account=account, currency=account.currency,
-                subtype='other', note=_('Loss on selling %(name)s') % {'name': name})
+                subtype='investment_loss', note=_('Loss on selling %(name)s') % {'name': name})
         elif event.amount != loss or event.date != row['date']:
             event.amount, event.date = loss, row['date']
             event.save()

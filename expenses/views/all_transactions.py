@@ -155,7 +155,8 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
             source_account_id=Cast(F('account_id'), output_field=BigIntegerField()),
             target_account_id=Cast(Value(None), output_field=BigIntegerField()),
             # (the one column left empty for a big purchase carries whether it brought money in: a gift received)
-            transfer_kind=Case(When(subtype__in=CAPITAL_INFLOW_SUBTYPES, then=Value('INFLOW')), default=Value(''),
+            transfer_kind=Case(When(subtype__in=CAPITAL_INFLOW_SUBTYPES, then=Value('INFLOW')),
+                               When(subtype='investment_loss', then=Value('INVESTMENT_LOSS')), default=Value(''),
                                output_field=CharField()),
         )
 

@@ -559,7 +559,8 @@ class RecurringTransactionForm(SearchableSelectFormMixin, forms.ModelForm):
         if self.instance and self.instance.pk and self.instance.transaction_type in ('LOAN', 'INSURANCE_PREMIUM'):
             self.fields['transaction_type'].disabled = True
 
-        self.fields['capital_subtype'].choices = [('', '---------')] + CapitalEvent.SUBTYPE_CHOICES
+        # (an investment loss is made by selling a fund, never chosen by hand)
+        self.fields['capital_subtype'].choices = [('', '---------')] + [c for c in CapitalEvent.SUBTYPE_CHOICES if c[0] != 'investment_loss']
         self.fields['capital_subtype'].required = False
 
         from .account_types import holdings_codes
@@ -2491,6 +2492,9 @@ class CapitalEventForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.Mo
         user = kwargs.pop('user', None)
         super().__init__(*args, **kwargs)
         self.fields['date'].initial = timezone.localdate
+        # an investment loss is made by selling a fund, never chosen by hand (the one being edited keeps its type)
+        kept = self.instance.subtype if self.instance and self.instance.pk else None
+        self.fields['subtype'].choices = [c for c in self.fields['subtype'].choices if c[0] != 'investment_loss' or c[0] == kept]
         # Optional category: one of the user's own categories (the ones used in budgets and reports)
         names = []
         if user:

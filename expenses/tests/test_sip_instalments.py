@@ -42,6 +42,11 @@ class InstalmentTests(Base):
         self.assertContains(response, '05 Oct 2026')
         self.assertContains(response, 'Alpha Fund')
 
+    def test_a_sip_split_over_three_funds_counts_as_one_schedule(self):
+        response = self.client.get(reverse('holding-list'))
+        self.assertContains(response, '1 schedule')
+        self.assertNotContains(response, '3 schedules')
+
     def test_a_purchase_waiting_for_its_nav_says_so(self):
         tx = hs.sip_instalments(self.rt)[0]['purchases'][0]
         tx.units, tx.price, tx.status = None, None, 'PENDING'

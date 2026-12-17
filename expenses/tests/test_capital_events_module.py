@@ -93,7 +93,7 @@ class TestCapitalEventModel(CapBase):
 
     def test_subtypes_match_the_guide(self):
         self.assertEqual(SUBTYPES, ['loan_down_payment', 'loan_prepayment', 'large_purchase', 'medical_lump_sum',
-                                    'gift_given', 'gift_received', 'investment_lump_sum', 'other'])
+                                    'gift_given', 'gift_received', 'investment_lump_sum', 'investment_loss', 'other'])
 
     def test_create_debits_the_account(self):
         self.event('2500.50')
@@ -250,7 +250,10 @@ class TestCapitalEventForm(CapBase):
 
     def test_every_subtype_accepted_unknown_rejected(self):
         for subtype in SUBTYPES:
-            self.assertTrue(self.form(subtype=subtype).is_valid(), subtype)
+            if subtype == 'investment_loss':         # made by selling a fund, never chosen by hand
+                self.assertIn('subtype', self.form(subtype=subtype).errors)
+            else:
+                self.assertTrue(self.form(subtype=subtype).is_valid(), subtype)
         self.assertIn('subtype', self.form(subtype='vacation').errors)
 
     def test_currency_must_be_known(self):

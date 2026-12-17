@@ -444,7 +444,7 @@ document.addEventListener('DOMContentLoaded', function() {
         let symbol = '';
         try { symbol = JSON.parse(from.dataset.currencies || '{}')[from.value] || ''; } catch (e) {}
         // grouped the way the amount field groups it: lakhs for rupees, thousands for the rest
-        const shown = new Intl.NumberFormat(symbol === '₹' || !symbol ? 'en-IN' : 'en-US', { maximumFractionDigits: 2 }).format(value);
+        const shown = new Intl.NumberFormat(symbol === '₹' || !symbol ? 'en-IN' : 'en-US', { minimumFractionDigits: Number.isInteger(Number(value)) ? 0 : 2, maximumFractionDigits: 2 }).format(value);
         btn.textContent = btn.dataset.withAmount.replace('{amount}', symbol + shown);
     }
     ['input', 'change', 'blur'].forEach(ev => amount.addEventListener(ev, refresh));
@@ -528,8 +528,12 @@ document.addEventListener('DOMContentLoaded', function() {
         summary.classList.toggle('d-none', !rows.length);
         if (rows.length && acct) {
             const left = transfer - total;
-            summary.textContent = acct.currency + total.toFixed(2) + ' {% trans "allocated of" %} ' + acct.currency + transfer.toFixed(2) +
-                ' · ' + (left >= 0 ? acct.currency + left.toFixed(2) + ' {% trans "stays as cash" %}' : '{% trans "more than the transfer" %}');
+            const fmt = function (n) {
+                const locale = (acct.currency === '₹' || String(acct.currency).toUpperCase() === 'INR') ? 'en-IN' : 'en-US';
+                return acct.currency + Number(n).toLocaleString(locale, { minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2, maximumFractionDigits: 2 });
+            };
+            summary.textContent = fmt(total) + ' {% trans "allocated of" %} ' + fmt(transfer) +
+                ' · ' + (left >= 0 ? fmt(left) + ' {% trans "stays as cash" %}' : '{% trans "more than the transfer" %}');
             summary.classList.toggle('text-danger', left < 0);
             summary.classList.toggle('text-muted', left >= 0);
         }

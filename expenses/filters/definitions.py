@@ -712,6 +712,7 @@ CAPITAL_EVENT_FILTERS = FilterSetConfig(
                 {"value": "gift_given", "label": "Gift Given"},
                 {"value": "gift_received", "label": "Gift Received"},
                 {"value": "investment_lump_sum", "label": "Investment Lump Sum"},
+                {"value": "investment_loss", "label": "Investment loss"},
                 {"value": "other", "label": "Other"},
             ],
             field_name="subtype",

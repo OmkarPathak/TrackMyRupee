@@ -276,6 +276,17 @@ class CashSummaryTests(Base):
         info = holdings_cash_summary([self.funds])[self.funds.id]
         self.assertEqual((info['uninvested'], info['shortfall']), (D('0.00'), D('1000.00')))
 
+    def test_a_paisa_of_rounding_is_not_a_shortfall(self):
+        # cost is units x a six-place average, so it can sit a paisa above the ledger without any transfer missing
+        Transfer.objects.create(user=self.user, from_account=self.bank, to_account=self.funds, amount=D('1000'), date=self.today)
+        Holding.objects.create(account=self.funds, instrument_name='Rounded', units=D('3'), avg_cost=D('333.336667'), currency='₹')
+        self.funds.refresh_from_db()
+        info = holdings_cash_summary([self.funds])[self.funds.id]
+        self.assertEqual(info['shortfall'], D('0.00'))
+        Holding.objects.create(account=self.funds, instrument_name='Unfunded', units=D('1'), avg_cost=D('1'), currency='₹')
+        info = holdings_cash_summary([self.funds])[self.funds.id]
+        self.assertEqual(info['shortfall'], D('1.01'))      # a whole rupee missing is still reported
+
     def test_several_accounts_cost_no_more_queries_than_one(self):
         for i in range(4):
             other = Account.objects.create(user=self.user, name=f'MF{i}', account_type='MUTUAL_FUND', balance=D('0'))

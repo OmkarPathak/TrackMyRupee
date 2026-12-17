@@ -44,6 +44,7 @@ CAPITAL_SUBTYPE_CHOICES = [
     ('gift_given', _('Gift Given')),
     ('gift_received', _('Gift Received')),
     ('investment_lump_sum', _('Investment Lump Sum')),
+    ('investment_loss', _('Investment loss')),     # made by selling a holding for less than it cost; not chosen by hand
     ('other', _('Other')),
 ]
 

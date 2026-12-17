@@ -201,7 +201,7 @@
                                             {% elif tx.type == 'LOAN_RECEIVED' %}{% trans "Loan received" %}
                                             {% elif tx.type == 'INVESTMENT_SALE' %}{% trans "Investment sale" %}
                                             {% elif tx.type == 'INVESTMENT_BUY' %}{% trans "Investment purchase" %}
-                                            {% elif tx.type == 'CAPITAL_EVENT' %}{% trans "Big purchase" %}
+                                            {% elif tx.type == 'CAPITAL_EVENT' %}{% if tx.transfer_kind == 'INVESTMENT_LOSS' %}{% trans "Investment loss" %}{% else %}{% trans "Big purchase" %}{% endif %}
                                             {% elif tx.transfer_kind == 'INVESTMENT' %}{% trans "Investment" %}
                                             {% else %}{% trans "Transfer" %}{% endif %}
                                         </span>
@@ -228,7 +228,7 @@
                                         {% elif tx.type == 'INVESTMENT_BUY' %}
                                             <span class="badge-soft badge-soft-primary text-nowrap"><i class="bi bi-graph-up-arrow me-1"></i>{% trans "Investment purchase" %}</span>
                                         {% elif tx.type == 'CAPITAL_EVENT' %}
-                                            <span class="badge-soft badge-soft-danger text-nowrap d-inline-block text-truncate" style="max-width: 180px;" title="{{ tx.cat }}"><i class="bi bi-flag me-1"></i>{{ tx.cat }}</span>
+                                            <span class="badge-soft badge-soft-danger text-nowrap d-inline-block text-truncate" style="max-width: 180px;" title="{{ tx.cat }}"><i class="bi {% if tx.transfer_kind == 'INVESTMENT_LOSS' %}bi-graph-down-arrow{% else %}bi-flag{% endif %} me-1"></i>{{ tx.cat }}</span>
                                         {% else %}
                                             {% if tx.transfer_kind == 'INVESTMENT' %}<span class="badge-soft badge-soft-primary text-nowrap"><i class="bi bi-graph-up-arrow me-1"></i>{% trans "Investment" %}</span>
                                             {% else %}<span class="badge-soft badge-soft-primary text-nowrap"><i class="bi bi-arrow-left-right me-1"></i>{% trans "Transfer" %}</span>{% endif %}
@@ -316,7 +316,7 @@
                                     {% elif tx.type == 'LOAN_RECEIVED' %}<i class="bi bi-box-arrow-in-down"></i>
                                     {% elif tx.type == 'INVESTMENT_SALE' %}<i class="bi bi-graph-down-arrow"></i>
                                     {% elif tx.type == 'INVESTMENT_BUY' %}<i class="bi bi-graph-up-arrow"></i>
-                                    {% elif tx.type == 'CAPITAL_EVENT' %}<i class="bi bi-flag"></i>
+                                    {% elif tx.type == 'CAPITAL_EVENT' %}<i class="bi {% if tx.transfer_kind == 'INVESTMENT_LOSS' %}bi-graph-down-arrow{% else %}bi-flag{% endif %}"></i>
                                     {% elif tx.transfer_kind == 'INVESTMENT' %}<i class="bi bi-graph-up-arrow"></i>
                                     {% else %}<i class="bi bi-arrow-left-right"></i>{% endif %}
                                 </div>

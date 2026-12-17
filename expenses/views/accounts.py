@@ -2602,7 +2602,7 @@ def holding_sell_view(request, pk):
         result = _("a profit of %(amount)s is recorded as Investment Returns income") % {
             'amount': hs.money(tx.realized_income.amount, cur)}
     elif tx.realized_loss_id:
-        result = _("a loss of %(amount)s is recorded as a big purchase") % {'amount': hs.money(tx.realized_loss.amount, cur)}
+        result = _("a loss of %(amount)s is recorded as an investment loss") % {'amount': hs.money(tx.realized_loss.amount, cur)}
     else:
         result = _("it sold at your average cost, so no profit or loss is recorded")
     if transfer is None:

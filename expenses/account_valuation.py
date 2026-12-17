@@ -536,8 +536,10 @@ def holdings_cash_summary(accounts) -> dict:
     for a in accounts:
         bal = Decimal(str(ledger.get(a.id, a.balance)))
         gap = bal - cost[a.id]
-        out[a.id] = {'ledger': bal, 'cost': cost[a.id], 'uninvested': max(Decimal('0.00'), gap),
-                     'shortfall': max(Decimal('0.00'), -gap)}
+        # Cost is units x an average cost kept to six places, so a sale can leave a paisa or two of drift against the
+        # ledger. That is rounding, not a missing transfer, so only a gap of half a unit or more is called a shortfall.
+        shortfall = -gap if -gap >= Decimal('0.50') else Decimal('0.00')
+        out[a.id] = {'ledger': bal, 'cost': cost[a.id], 'uninvested': max(Decimal('0.00'), gap), 'shortfall': shortfall}
     return out
 
 
