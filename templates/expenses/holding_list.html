@@ -80,9 +80,9 @@
             <p class="page-sub">{% trans "All your investments in one place." %}</p>
         </div>
         <div class="iv-head-actions d-flex flex-nowrap align-items-center gap-2 flex-shrink-0 justify-content-md-end">
-            <a href="{% url 'portfolio-summary' %}" class="header-action-btn d-inline-flex align-items-center gap-1 text-nowrap" id="investments-print-report">
-                <i class="bi bi-printer" aria-hidden="true"></i>
-                <span>{% trans "Print report" %}</span>
+            <a href="{% url 'portfolio-summary' %}" class="header-action-btn d-inline-flex align-items-center gap-1 text-nowrap" id="investments-print-report" title="{% trans 'Investments and liabilities summary, to print or save as a PDF' %}" aria-label="{% trans 'Summary report' %}">
+                <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
+                <span class="d-none d-sm-inline">{% trans "Summary report" %}</span>
             </a>
             {% if invest_funds or user_accounts %}
             <div class="dropdown">
