@@ -27459,3 +27459,63 @@ msgstr "तुमच्या एखाद्या खात्यातून 
 #: templates/expenses/holding_list.html
 msgid "Record something you already own; no money moves"
 msgstr "तुमच्याकडे आधीपासून असलेली गोष्ट नोंदवा; पैशांची हालचाल नाही"
+
+#: sentence case of "No Loans Found"
+msgid "No loans found"
+msgstr "कोणतेही कर्ज सापडले नाही"
+
+#: sentence case of "No Savings Goals Yet"
+msgid "No savings goals yet"
+msgstr "अजून कोणतेही बचत उद्दिष्ट नाही"
+
+#: sentence case of "No Transfers Yet"
+msgid "No transfers yet"
+msgstr "अजून कोणतेही हस्तांतरण नाही"
+
+#: sentence case of "Create Your First Goal"
+msgid "Create your first goal"
+msgstr "तुमचे पहिले उद्दिष्ट तयार करा"
+
+#: sentence case of "Add Your First Loan"
+msgid "Add your first loan"
+msgstr "तुमचे पहिले कर्ज जोडा"
+
+#: sentence case of "Savings Goals"
+msgid "Savings goals"
+msgstr "बचत उद्दिष्टे"
+
+#: sentence case of "Loans & Liabilities"
+msgid "Loans & liabilities"
+msgstr "कर्जे आणि देणी"
+
+#: sentence case of "Add New Account"
+msgid "Add new account"
+msgstr "नवीन अकाउंट जोडा"
+
+#: sentence case of "Default Currency"
+msgid "Default currency"
+msgstr "डिफॉल्ट चलन"
+
+#: sentence case of "Language Preference"
+msgid "Language preference"
+msgstr "भाषा पसंती"
+
+#: sentence case of "Payment History"
+msgid "Payment history"
+msgstr "पेमेंट इतिहास"
+
+#: sentence case of "Add New Loan"
+msgid "Add new loan"
+msgstr "नवीन लोन जोडा"
+
+#: sentence case of "New Category"
+msgid "New category"
+msgstr "नवीन श्रेणी"
+
+#: sentence case of "Your Active Goals"
+msgid "Your active goals"
+msgstr "तुमची सक्रिय उद्दिष्टे"
+
+#: sentence case of "Total Saved"
+msgid "Total saved"
+msgstr "एकूण बचत"

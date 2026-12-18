@@ -175,7 +175,7 @@
                 <i class="bi bi-x-circle me-2"></i>{% trans "Clear Filters" %}
             </button>
         {% else %}
-            <div class="h4 fw-bold text-body-emphasis">{% trans "No Transfers Yet" %}</div>
+            <div class="h4 fw-bold text-body-emphasis">{% trans "No transfers yet" %}</div>
             <p class="text-muted mb-4">{% trans "Start moving money between your accounts to see them here." %}</p>
             <a href="{% url 'transfer-create' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> {% trans "Make a Transfer" %}</a>
             <p class="small mt-3 mb-0">{% trans "How transfers work" as how_label %}{% docs_help '06-transfers/' how_label 'transfers-empty' %}</p>

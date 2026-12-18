@@ -13,11 +13,11 @@
             </h1>
             <div class="d-flex align-items-center gap-2">
                 {% if is_limit_reached %}
-                    <button type="button" class="header-action-btn btn-primary d-inline-flex align-items-center" data-bs-toggle="modal" data-bs-target="#limitReachedModal" title="{% trans 'Add Subscription' %}" aria-label="{% trans 'Add Subscription' %}">
+                    <button type="button" class="header-action-btn btn-primary d-inline-flex align-items-center" data-bs-toggle="modal" data-bs-target="#limitReachedModal" title="{% trans 'Add subscription' %}" aria-label="{% trans 'Add subscription' %}">
                         <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> {% trans 'Add' %}
                     </button>
                 {% else %}
-                    <a href="{% url 'recurring-create' %}" class="header-action-btn btn-primary d-inline-flex align-items-center" title="{% trans 'Add' %}" aria-label="{% trans 'Add Subscription' %}">
+                    <a href="{% url 'recurring-create' %}" class="header-action-btn btn-primary d-inline-flex align-items-center" title="{% trans 'Add' %}" aria-label="{% trans 'Add subscription' %}">
                         <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> {% trans 'Add' %}
                     </a>
                 {% endif %}
@@ -55,11 +55,11 @@
             <div class="d-flex align-items-center gap-2">
                 {% if is_limit_reached %}
                     <button type="button" class="header-action-btn btn-primary" data-bs-toggle="modal" data-bs-target="#limitReachedModal">
-                        <i class="bi bi-plus-lg me-1"></i> {% trans "Add Subscription" %}
+                        <i class="bi bi-plus-lg me-1"></i> {% trans "Add subscription" %}
                     </button>
                 {% else %}
                     <a href="{% url 'recurring-create' %}" class="header-action-btn btn-primary">
-                        <i class="bi bi-plus-lg me-1"></i> {% trans "Add Subscription" %}
+                        <i class="bi bi-plus-lg me-1"></i> {% trans "Add subscription" %}
                     </a>
                 {% endif %}
             </div>

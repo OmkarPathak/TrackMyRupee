@@ -55,7 +55,7 @@
                     <i class="bi bi-download"></i>
                 </a>
                 <a href="{% url 'expense-create' %}" class="header-action-btn btn-primary d-inline-flex align-items-center text-nowrap">
-                    <i class="bi bi-plus-lg me-1"></i> {% trans "Add Expense" %}
+                    <i class="bi bi-plus-lg me-1"></i> {% trans "Add expense" %}
                 </a>
             </div>
         </div>
@@ -607,7 +607,7 @@
                     </p>
                     <div class="d-flex flex-column flex-sm-row justify-content-center align-items-center gap-2">
                         <a href="{% url 'expense-create' %}" class="btn btn-primary fw-bold px-4 rounded-pill text-nowrap">
-                            <i class="bi bi-plus-lg me-1"></i> {% trans "Add Expense" %}
+                            <i class="bi bi-plus-lg me-1"></i> {% trans "Add expense" %}
                         </a>
                         {% if request.GET.search or request.GET.start_date or request.GET.end_date or request.GET.category or request.GET.year or request.GET.month or request.GET.payment_method or request.GET.account %}
                             <a href="{% url 'expense-list' %}" class="btn btn-outline-secondary fw-bold px-4 rounded-pill text-nowrap" hx-get="{% url 'expense-list' %}" hx-target="#expense-list-shell" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#global-progress-bar">
