@@ -43,7 +43,7 @@
 }
 
 /* ---- header (same rules as the Budget page header) ---- */
-.anx-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.anx-header { display: flex; flex-wrap: nowrap; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
 .anx-header .header-action-btn { height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px !important; transition: all .2s ease; border: 1px solid var(--bs-border-color); background: transparent; text-decoration: none; padding: 0 .75rem; font-size: .875rem; color: var(--bs-body-color); cursor: pointer; }
 .anx-header .header-action-btn:hover { opacity: .9; }
 .anx-header .header-action-btn.btn-primary, [data-bs-theme="dark"] .anx-header .header-action-btn.btn-primary { background-color: var(--color-secondary, #0F7657) !important; border-color: var(--color-secondary, #0F7657) !important; color: #fff !important; }

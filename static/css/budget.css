@@ -38,7 +38,7 @@
 }
 
 /* ---- header ---- */
-.bdx-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.bdx-header { display: flex; flex-wrap: nowrap; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
 .bdx-title { font-size: min(calc(1.3rem + .6vw), 1.75rem); font-weight: 700; letter-spacing: normal; margin: 0; }
 .bdx-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .bdx-month { display: inline-flex; align-items: center; gap: 4px; }
@@ -169,7 +169,6 @@
     .bdx-amount { font-size: 2rem; }
     .bdx-grid--2, .bdx-grid--3 { grid-template-columns: 1fr; gap: 12px; }
     .bdx-cat { padding: 14px; }
-    .bdx-header { align-items: center; }
     .bdx-controls { width: 100%; }
         .bdx-chips { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; }
     .bdx-chip { white-space: nowrap; }

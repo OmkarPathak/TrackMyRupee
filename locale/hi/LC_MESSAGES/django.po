@@ -27455,3 +27455,11 @@ msgstr "आपके सक्रिय लक्ष्य"
 #: sentence case of "Total Saved"
 msgid "Total saved"
 msgstr "कुल बचत"
+
+#: page subtitle
+msgid "New alerts, reminders and updates about your accounts."
+msgstr "आपके खातों के बारे में नए अलर्ट, रिमाइंडर और अपडेट।"
+
+#: page subtitle
+msgid "Move money between your own accounts. It is not counted as spending."
+msgstr "अपने ही खातों के बीच पैसे भेजें। इसे खर्च नहीं गिना जाता।"

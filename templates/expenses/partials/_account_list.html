@@ -6,12 +6,12 @@
     .acx { --acx-surface: var(--bs-card-bg, var(--bs-body-bg)); --acx-soft: var(--bs-tertiary-bg); --acx-line: rgba(26,26,24,.10); --acx-muted: var(--color-muted-text, #595855); --acx-green: var(--color-success-text, #0F7657); --acx-amber: var(--color-warning-text, #9C5400); --acx-red: var(--color-danger-text, #B93822); --acx-blue: var(--color-info-text, #165A9E); }
     [data-bs-theme="dark"] .acx { --acx-line: rgba(255,255,255,.10); }
     .acx *, .acx *::before, .acx *::after { box-sizing: border-box; }
-    .acx-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; flex-wrap: wrap; }
+    .acx-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; flex-wrap: nowrap; }
     .acx-title { display: flex; align-items: baseline; gap: .6rem; min-width: 0; }
     .acx-title h1 { font-size: min(calc(1.3rem + .6vw), 1.75rem); font-weight: 700; letter-spacing: normal; margin: 0; color: var(--bs-body-color); }
     .acx-count { color: var(--acx-muted); font-size: .85rem; font-weight: 500; white-space: nowrap; }
     @media (max-width: 767.98px) {
-        .acx-head { flex-wrap: wrap; row-gap: .6rem; }
+        .acx-head { flex-wrap: nowrap; }
         .acx-title { flex-direction: column; gap: 0; flex: 1 1 auto; }
         .acx-head-actions { gap: .4rem; }
         .acx-btn-icon, .acx-head-actions .acx-btn { height: 38px; min-width: 38px; }
@@ -278,7 +278,7 @@
         </a>
     </div>
 </div>
-<p class="text-muted small mb-3 d-none d-md-block">{% trans "Your bank accounts, cards, loans and investments, and what they add up to." %}</p>
+<p class="page-sub mb-3">{% trans "Your bank accounts, cards, loans and investments, and what they add up to." %}</p>
 
 {% if filter_config %}
 <div id="acx-toolbar" class="acx-toolbar">

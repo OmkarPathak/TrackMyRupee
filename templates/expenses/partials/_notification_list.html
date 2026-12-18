@@ -1,12 +1,15 @@
 {% load static i18n digit_filters %}
 
 <div id="notification-list-shell">
-    <div class="d-flex align-items-center justify-content-between mb-4">
-        <h1 class="h3 fw-bold mb-0">{% trans "Notifications" %}</h1>
+    <div class="page-head">
+        <div class="min-w-0">
+            <h1 class="h3 fw-bold mb-1">{% trans "Notifications" %}</h1>
+            <p class="page-sub">{% trans "New alerts, reminders and updates about your accounts." %}</p>
+        </div>
         {% if unread_count > 0 %}
-        <form action="{% url 'mark-all-read' %}" method="post">
+        <form action="{% url 'mark-all-read' %}" method="post" class="flex-shrink-0">
             {% csrf_token %}
-            <button type="submit" class="btn btn-outline-primary btn-sm">
+            <button type="submit" class="btn btn-outline-primary btn-sm text-nowrap">
                 <i class="bi bi-check-all me-1"></i> {% trans "Mark all as read" %}
             </button>
         </form>
