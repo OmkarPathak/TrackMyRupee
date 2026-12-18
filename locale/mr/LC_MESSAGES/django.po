@@ -27351,3 +27351,111 @@ msgstr "%(account)s मध्ये फक्त %(left)s उपलब्ध आ
 
 msgid "A scheduled transfer is waiting for money"
 msgstr "ठरलेल्या ट्रान्सफरला पैशांची प्रतीक्षा आहे"
+
+#: templates/expenses/holding_list.html
+msgid "Buy from an account"
+msgstr "खात्यातून खरेदी करा"
+
+#: templates/expenses/holding_list.html
+msgid "Add existing holding"
+msgstr "आधीची गुंतवणूक जोडा"
+
+#: templates/expenses/holding_list.html
+msgid "Record something you already own, without using money from an account"
+msgstr "तुमच्याकडे आधीपासून असलेली गोष्ट नोंदवा, खात्यातून पैसे न वापरता"
+
+#: templates/expenses/holding_list.html
+msgid "Buy an investment using money from one of your accounts"
+msgstr "तुमच्या एखाद्या खात्यातील पैशांनी गुंतवणूक खरेदी करा"
+
+#: expenses/investments_sort.py
+msgid "Amount, highest"
+msgstr "रक्कम, सर्वाधिक"
+
+#: expenses/investments_sort.py
+msgid "Amount, lowest"
+msgstr "रक्कम, सर्वात कमी"
+
+#: expenses/investments_sort.py
+msgid "Current value, highest"
+msgstr "सध्याचे मूल्य, सर्वाधिक"
+
+#: expenses/investments_sort.py
+msgid "Current value, lowest"
+msgstr "सध्याचे मूल्य, सर्वात कमी"
+
+#: expenses/investments_sort.py
+msgid "Gain, highest"
+msgstr "नफा, सर्वाधिक"
+
+#: expenses/investments_sort.py
+msgid "Gain, lowest"
+msgstr "नफा, सर्वात कमी"
+
+#: expenses/investments_sort.py
+msgid "Invested, highest"
+msgstr "गुंतवणूक, सर्वाधिक"
+
+#: expenses/investments_sort.py
+msgid "Invested, lowest"
+msgstr "गुंतवणूक, सर्वात कमी"
+
+#: expenses/investments_sort.py
+msgid "Last sold, earliest"
+msgstr "शेवटची विक्री, सर्वात जुनी"
+
+#: expenses/investments_sort.py
+msgid "Last sold, latest"
+msgstr "शेवटची विक्री, सर्वात नवी"
+
+#: expenses/investments_sort.py
+msgid "Matures, soonest"
+msgstr "परिपक्वता, सर्वात लवकर"
+
+#: expenses/investments_sort.py
+msgid "Name, A to Z"
+msgstr "नाव, A ते Z"
+
+#: expenses/investments_sort.py
+msgid "Name, Z to A"
+msgstr "नाव, Z ते A"
+
+#: expenses/investments_sort.py
+msgid "Next date, soonest"
+msgstr "पुढील तारीख, सर्वात लवकर"
+
+#: expenses/investments_sort.py
+msgid "Order added"
+msgstr "जोडल्याचा क्रम"
+
+#: expenses/investments_sort.py
+msgid "Rate, highest"
+msgstr "दर, सर्वाधिक"
+
+#: expenses/investments_sort.py
+msgid "Received, highest"
+msgstr "मिळालेले, सर्वाधिक"
+
+#: expenses/investments_sort.py
+msgid "Received, lowest"
+msgstr "मिळालेले, सर्वात कमी"
+
+#: expenses/investments_sort.py
+msgid "Value today, highest"
+msgstr "आजचे मूल्य, सर्वाधिक"
+
+#: expenses/investments_sort.py
+msgid "Value today, lowest"
+msgstr "आजचे मूल्य, सर्वात कमी"
+
+#: expenses/investments_sort.py
+msgid "Sort"
+msgstr "क्रमवारी लावा"
+
+#: templates/expenses/holding_list.html
+msgid "Pay from one of your accounts and record the purchase"
+msgstr "तुमच्या एखाद्या खात्यातून पैसे द्या आणि खरेदी नोंदवा"
+
+#: templates/expenses/holding_list.html
+msgid "Record something you already own; no money moves"
+msgstr "तुमच्याकडे आधीपासून असलेली गोष्ट नोंदवा; पैशांची हालचाल नाही"

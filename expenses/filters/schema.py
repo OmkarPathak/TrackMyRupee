@@ -77,6 +77,8 @@ class FilterSetConfig:
     filters: List[FilterDef]
     sort_options: List[Dict[str, str]] = field(default_factory=list)
     default_sort: str = 'date_desc'
+    # A page whose sort choices depend on a tab that is open: a function giving {tab: [{key, label}, ...]} (the first is the default)
+    sort_groups: Optional[Any] = None
     default_time_range: str = 'this_month'
     supports_search: bool = True
     search_placeholder: str = 'Search description...'
@@ -109,6 +111,7 @@ class FilterSetConfig:
             'default_time_range': self.default_time_range,
             'default_sort': self.default_sort,
             'sort_options': self.sort_options,
+            'sort_groups': self.sort_groups() if callable(self.sort_groups) else self.sort_groups,
             'filters': [f.to_dict() for f in self.filters],
         }
 

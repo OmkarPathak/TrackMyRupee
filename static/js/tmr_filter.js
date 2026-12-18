@@ -46,6 +46,7 @@ class TMRFilterSystem {
   destroy() {
     document.removeEventListener('click', this._onDocumentClick);
     document.removeEventListener('keydown', this._onDocumentKeydown);
+    if (this._onTabShown) document.removeEventListener('shown.bs.tab', this._onTabShown);
     if (this._onTabKeydown) {
       document.removeEventListener('keydown', this._onTabKeydown);
     }
@@ -397,6 +398,13 @@ class TMRFilterSystem {
         e.stopPropagation();
         this.toggleSortPopover(sortBtn);
       });
+    }
+
+    // The Sort label follows the tab that is open (a page with sort groups)
+    if (this.config.sort_groups) {
+      this.refreshSortLabel();
+      this._onTabShown = () => this.refreshSortLabel();
+      document.addEventListener('shown.bs.tab', this._onTabShown);
     }
 
     // Document Outside Click & Escape Key
@@ -1429,15 +1437,62 @@ class TMRFilterSystem {
   }
 
   // --- Popover 4: Sort Menu ---
+  // A page with sort groups (Investments) offers the choices of the tab that is open, and keeps one choice per tab in
+  // the single sort value ("market.gain_desc,sold.name_asc"); the first choice of a tab is its default.
+  sortGroupName() {
+    const groups = this.config.sort_groups || {};
+    const active = document.querySelector('#investmentTabs .active');
+    const name = active && active.id ? active.id.replace('iv-tab-', '') : '';
+    return groups[name] ? name : Object.keys(groups)[0];
+  }
+
+  sortGroupChoices() {
+    const groups = this.config.sort_groups || {};
+    return groups[this.sortGroupName()] || [];
+  }
+
+  sortGroupMap() {
+    const map = {};
+    String(this.state.sort || '').split(',').forEach(token => {
+      const parts = token.trim().split('.');
+      if (parts.length === 2 && parts[0] && parts[1]) map[parts[0]] = parts[1];
+    });
+    return map;
+  }
+
+  currentSortKey() {
+    if (!this.config.sort_groups) return this.state.sort || 'date_desc';
+    const choices = this.sortGroupChoices();
+    const chosen = this.sortGroupMap()[this.sortGroupName()];
+    return choices.some(c => c.key === chosen) ? chosen : (choices[0] ? choices[0].key : '');
+  }
+
+  chooseSort(key) {
+    if (!this.config.sort_groups) { this.state.sort = key; return; }
+    const map = this.sortGroupMap();
+    const choices = this.sortGroupChoices();
+    if (choices[0] && key === choices[0].key) delete map[this.sortGroupName()]; else map[this.sortGroupName()] = key;
+    const text = Object.keys(map).map(tab => tab + '.' + map[tab]).join(',');
+    this.state.sort = text || this.config.default_sort || 'date_desc';      // (nothing chosen = the default, left out of the address)
+  }
+
+  refreshSortLabel() {
+    const labelSpan = this.container.querySelector('.tmr-sort-label');
+    if (!labelSpan || !this.config.sort_groups) return;
+    const key = this.currentSortKey();
+    const match = this.sortGroupChoices().find(o => o.key === key);
+    if (match) labelSpan.textContent = match.label;
+  }
+
   toggleSortPopover(anchorEl) {
-    const sortOptions = this.config.sort_options || [
+    const sortOptions = this.config.sort_groups ? this.sortGroupChoices() : (this.config.sort_options || [
       { key: 'date_desc', label: 'Date, newest' },
       { key: 'date_asc', label: 'Date, oldest' },
       { key: 'amount_desc', label: gettext('Amount, highest') },
       { key: 'amount_asc', label: gettext('Amount, lowest') },
-    ];
+    ]);
 
-    const currentKey = this.state.sort || 'date_desc';
+    const currentKey = this.currentSortKey();
     const html = `
       <ul class="tmr-popover-list">
         ${sortOptions.map(opt => `
@@ -1454,7 +1509,7 @@ class TMRFilterSystem {
           e.stopPropagation();
           const key = item.dataset.sortKey;
           this.trackFilterEvent('filter_sort_selected', { sort: key });
-          this.state.sort = key;
+          this.chooseSort(key);
 
           const labelSpan = this.container.querySelector('.tmr-sort-label');
           if (labelSpan) {

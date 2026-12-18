@@ -720,7 +720,7 @@ class AccountListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
             'needs_update': self._query_url(pinned='', needs_update='1'),
         }
 
-        # The flat list: needs-update first, then balance, unless another order was picked
+        # The flat list: highest balance first, unless another order was picked
         # Every account is rendered; the ones outside the current view are only hidden. That lets the
         # tiles and tabs switch the list instantly in the browser instead of asking the server again.
         shown_ids = {a.id for a in accounts}
@@ -2772,6 +2772,14 @@ class HoldingsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
         market_total = sum((b['total'] for b in overview['holding_blocks']), Decimal('0.00'))
         context['user_currency'] = user_currency
         context['sold_holdings'] = self._sold_holdings(accounts, state=applied_state)
+        # Each tab in the order the person chose in the Sort menu (its own default when they chose nothing)
+        from .. import investments_sort
+        sort_value = applied_state.get('sort', '')
+        context['holdings'] = holdings = investments_sort.apply(holdings, 'market', sort_value, to_user_currency)
+        overview['deposits'] = investments_sort.apply(overview['deposits'], 'deposits', sort_value)
+        overview['schemes'] = investments_sort.apply(overview['schemes'], 'schemes', sort_value)
+        overview['sip_schedules'] = investments_sort.apply(overview['sip_schedules'], 'sips', sort_value)
+        context['sold_holdings'] = investments_sort.apply(context['sold_holdings'], 'sold', sort_value, to_user_currency)
         # (the totals add up the ones in the person's own currency; a fund in another currency is only listed)
         own = [r for r in context['sold_holdings'] if r['holding'].currency == user_currency]
         context['sold_totals'] = {'received': sum((r['received'] for r in own), Decimal('0')),

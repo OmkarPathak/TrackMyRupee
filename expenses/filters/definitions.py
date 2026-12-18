@@ -4,6 +4,7 @@ from django.core.cache import cache
 from django.db.models import Q, QuerySet
 
 from .schema import FilterDef, FilterSetConfig
+from ..investments_sort import sort_groups as investments_sort_groups
 
 
 # --- Dynamic Option Providers ---
@@ -530,8 +531,8 @@ ACCOUNT_LIST_FILTERS = FilterSetConfig(
     sort_options=[
         {"key": "balance_desc", "label": "Balance, highest"},
         {"key": "balance_asc", "label": "Balance, lowest"},
-        {"key": "name_asc", "label": "Name, A to Z"},
         {"key": "attention", "label": "Needs update first"},
+        {"key": "name_asc", "label": "Name, A to Z"},
         {"key": "name_desc", "label": "Name, Z to A"},
     ],
     default_sort="balance_desc",
@@ -558,6 +559,7 @@ INVESTMENT_FILTERS = FilterSetConfig(
     ],
     sort_options=[],
     default_sort="",
+    sort_groups=investments_sort_groups,
     supports_time_period=False,
     supports_search=False,
     supports_sort=False,
