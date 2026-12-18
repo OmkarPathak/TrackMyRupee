@@ -2283,7 +2283,8 @@ def holding_create_view(request, pk=None):
     account_id = pk or request.POST.get('account_id')
 
     if not account_id:
-        messages.error(request, _("Please select an investment account."))
+        if request.method == 'POST':      # (opening this address directly is not an error, there is just nothing to add)
+            messages.error(request, _("Please select an investment account."))
         return redirect(next_url)
 
     account = get_object_by_uuid_or_pk(Account, account_id, user=request.user)
