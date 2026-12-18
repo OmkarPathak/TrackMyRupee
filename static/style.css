@@ -1291,13 +1291,11 @@ html[data-bs-theme="dark"],
   --bs-warning-rgb: 244, 180, 78;
 }
 
-[data-bs-theme="dark"] a {
-  color: var(--color-success-text, #5DCAA5);
-}
-
-[data-bs-theme="dark"] a:hover {
-  color: #8CE2C2;
-}
+/* The colour of a plain link (an <a> that has no colour of its own) comes from these two variables, set once per theme.
+   It used to be a rule `[data-bs-theme="dark"] a { color }` whose specificity beat every component rule (.dropdown-item,
+   .nav-link ...), so in the dark theme every menu item and link turned green while the light theme left them alone. */
+:root { --tmr-link-color: var(--color-primary); --tmr-link-hover: var(--color-secondary, #0F7657); }
+[data-bs-theme="dark"] { --tmr-link-color: var(--color-success-text, #5DCAA5); --tmr-link-hover: #8CE2C2; }
 
 [data-bs-theme="dark"] .btn-outline-primary,
 [data-bs-theme="dark"] .btn-outline-success {
@@ -1534,12 +1532,12 @@ footer {
 
 /* Links */
 a {
-  color: var(--color-primary);
+  color: var(--tmr-link-color);
   text-decoration: none;
   transition: color 0.2s ease;
 }
 a:hover {
-  color: var(--color-secondary, #0F7657);
+  color: var(--tmr-link-hover);
 }
 
 /* Keep anchor buttons readable: global link colors should not override button text. */
