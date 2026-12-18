@@ -208,8 +208,8 @@ class ListTests(Base):
     def test_a_person_with_no_loans_is_invited_to_add_one(self):
         page = self.new_page(self.user)
         self.open(page, reverse('loan-list'))
-        self.assertIn('Add Your First Loan', page.inner_text('body'))
-        page.click('a:has-text("Add Your First Loan")')
+        self.assertIn('Add your first loan', page.inner_text('body'))
+        page.click('a:has-text("Add your first loan")')
         page.wait_for_url(lambda url: '/flows/loan' in url)
 
     def test_a_card_shows_what_is_left_and_what_is_paid(self):
