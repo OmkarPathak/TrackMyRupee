@@ -406,7 +406,7 @@ class AccountListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
             group['icon_bg'] = p['icon_bg']
 
         # Apply sort to grouped accounts
-        sort_by = self.request.GET.get('sort', 'attention')
+        sort_by = self.request.GET.get('sort', 'balance_desc')
         for group in grouped_accounts:
             if sort_by == 'balance_asc':
                 group['accounts'] = sorted(group['accounts'], key=lambda a: float(a.base_value))
@@ -486,7 +486,7 @@ class AccountListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
         """
         params = self.request.GET.copy()
         params.pop('page', None)
-        params['sort'] = params.get('sort') or 'attention'
+        params['sort'] = params.get('sort') or 'balance_desc'
         if (params.get('status') or 'active') == 'active':
             params.pop('status', None)
         for key, value in changes.items():
@@ -773,7 +773,7 @@ class AccountListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
         tile_types = {t['type'] for t in tiles}
         type_values = [t for t in request.GET.getlist('type') if t]
         custom_type = bool(type_values) and not (len(type_values) == 1 and type_values[0] in tile_types)
-        context['filters_active'] = bool(custom_type or current_status != 'active' or sort_by != 'attention')
+        context['filters_active'] = bool(custom_type or current_status != 'active' or sort_by != 'balance_desc')
 
 
 
