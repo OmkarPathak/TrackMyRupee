@@ -1002,6 +1002,18 @@ html[data-bs-theme="dark"],
     background: rgba(var(--bs-primary-rgb), 0.02);
   }
 
+  /* Settings overview on a computer: small tiles (icon beside the text, four to a row) so every option is visible at once */
+  @media (min-width: 768px) {
+    .settings-grid { margin-bottom: 1.25rem !important; }
+    .settings-card-hover > .card-body { display: flex; align-items: center; gap: .85rem; padding: .85rem 1rem !important; }
+    .settings-card-hover > .card-body > div:first-child { width: 38px !important; height: 38px !important; margin-bottom: 0 !important; flex: none; }
+    .settings-card-hover > .card-body > div:first-child .bi { font-size: 1.05rem !important; }
+    .settings-card-hover .settings-tile-text { min-width: 0; }
+    .settings-card-hover .settings-tile-text h6 { font-size: .92rem; margin-bottom: .1rem !important; }
+    .settings-card-hover .settings-tile-text p { font-size: .8rem; line-height: 1.35; }
+    .settings-card-hover:hover { transform: translateY(-2px); }
+  }
+
   .no-scrollbar::-webkit-scrollbar,
   .scrollable-tabs::-webkit-scrollbar,
   .hide-scrollbar::-webkit-scrollbar {
