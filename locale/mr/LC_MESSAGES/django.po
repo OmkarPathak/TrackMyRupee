@@ -27527,3 +27527,7 @@ msgstr "तुमच्या खात्यांबद्दल नवीन 
 #: page subtitle
 msgid "Move money between your own accounts. It is not counted as spending."
 msgstr "तुमच्याच खात्यांदरम्यान पैसे हलवा. हे खर्च म्हणून मोजले जात नाही."
+
+#: page subtitle
+msgid "All your investments in one place."
+msgstr "तुमची सर्व गुंतवणूक एकाच ठिकाणी."

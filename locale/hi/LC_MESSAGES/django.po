@@ -27463,3 +27463,7 @@ msgstr "आपके खातों के बारे में नए अल
 #: page subtitle
 msgid "Move money between your own accounts. It is not counted as spending."
 msgstr "अपने ही खातों के बीच पैसे भेजें। इसे खर्च नहीं गिना जाता।"
+
+#: page subtitle
+msgid "All your investments in one place."
+msgstr "आपके सारे निवेश एक जगह।"
