@@ -8,15 +8,13 @@
     <title>{% block title %}TrackMyRupee{% endblock %}</title>
     
     <!-- Favicon -->
-    <link rel="icon" type="image/svg+xml" href="{% static 'icon.svg' %}">
-    <link rel="icon" type="image/png" href="{% static 'icon.png' %}">
+    {% include 'components/head_icons.html' %}
     
     <!-- PWA -->
     <meta name="theme-color" content="#0F7657">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="TrackMyRupee">
-    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'img/pwa-icon-512.png' %}">
 
     
     <!-- Bootstrap, its icons and the fonts come from this site: no third-party connection before first paint -->
