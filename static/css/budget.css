@@ -39,7 +39,7 @@
 
 /* ---- header ---- */
 .bdx-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
-.bdx-title { font-size: 1.5rem; font-weight: 700; letter-spacing: -.02em; margin: 0; }
+.bdx-title { font-size: min(calc(1.3rem + .6vw), 1.75rem); font-weight: 700; letter-spacing: normal; margin: 0; }
 .bdx-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .bdx-month { display: inline-flex; align-items: center; gap: 4px; }
 .bdx-iconbtn {
@@ -164,7 +164,6 @@
 @media (max-width: 767.98px) {
     .bdx-ctl, .bdx-btn, .bdx-setchip { min-height: 44px; }
     .bdx-iconbtn { width: 44px; height: 44px; }
-    .bdx-title { font-size: 1.35rem; }
     .bdx-hero { grid-template-columns: 1fr; padding: 16px; gap: 0; }
     .bdx-ring { display: none; }
     .bdx-amount { font-size: 2rem; }

@@ -8,7 +8,7 @@
     .acx *, .acx *::before, .acx *::after { box-sizing: border-box; }
     .acx-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; flex-wrap: wrap; }
     .acx-title { display: flex; align-items: baseline; gap: .6rem; min-width: 0; }
-    .acx-title h1 { font-size: clamp(1.5rem, 4.5vw, 2rem); font-weight: 800; letter-spacing: -.03em; margin: 0; color: var(--bs-body-color); }
+    .acx-title h1 { font-size: min(calc(1.3rem + .6vw), 1.75rem); font-weight: 700; letter-spacing: normal; margin: 0; color: var(--bs-body-color); }
     .acx-count { color: var(--acx-muted); font-size: .85rem; font-weight: 500; white-space: nowrap; }
     @media (max-width: 767.98px) {
         .acx-head { flex-wrap: wrap; row-gap: .6rem; }

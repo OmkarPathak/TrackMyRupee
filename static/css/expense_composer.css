@@ -39,7 +39,7 @@
   gap: 14px;
   margin-bottom: 1.25rem;
 }
-.tmr-c__title { margin: 0; font-size: 1.6rem; line-height: 1.2; }
+.tmr-c__title { margin: 0; font-size: 1.5rem; line-height: 1.2; }
 .tmr-c__sub { margin: 2px 0 0; color: var(--color-muted-text, var(--bs-secondary-color)); font-size: 0.95rem; }
 @media (max-width: 575.98px) {
   .tmr-c__title { font-size: 1.35rem; }
@@ -467,7 +467,7 @@
   .tmr-c__foot .btn-action-outline { padding-left: 1rem !important; padding-right: 1rem !important; }
 }
 
-.tmr-c__title { font-size: 1.65rem; line-height: 1.25; }
+.tmr-c__title { font-size: 1.5rem; line-height: 1.25; }
 @media (max-width: 575.98px) {
   .tmr-c__foot .tmr-btn { font-size: 0.85rem !important; }
 }

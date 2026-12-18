@@ -10,7 +10,7 @@
 
         <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
             <div>
-                <h1 class="h2 mb-0 fw-bold d-flex align-items-center gap-3 mb-1">
+                <h1 class="h3 mb-0 fw-bold d-flex align-items-center gap-3 mb-1">
                     {% if prev_month_url %}
                         <button type="button" class="btn btn-sm d-flex align-items-center justify-content-center p-0" title="{% trans 'Previous Month' %}" aria-label="{% trans 'Previous Month' %}" hx-get="{{ prev_month_url }}" hx-target="#expense-list-shell" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#global-progress-bar">
                             <i class="bi bi-chevron-left fs-5" aria-hidden="true"></i>
@@ -63,7 +63,7 @@
 
     <div class="bg-transparent d-md-none pt-1 pb-3">
         <div class="d-flex justify-content-between align-items-start gap-2">
-            <h1 class="h2 mb-0 fw-bold d-flex align-items-center gap-3">
+            <h1 class="h3 mb-0 fw-bold d-flex align-items-center gap-3">
                 {% if prev_month_url %}
                     <button type="button" class="btn btn-sm d-flex align-items-center justify-content-center p-0" title="{% trans 'Previous Month' %}" aria-label="{% trans 'Previous Month' %}" hx-get="{{ prev_month_url }}" hx-target="#expense-list-shell" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#global-progress-bar">
                         <i class="bi bi-chevron-left fs-5" aria-hidden="true"></i>
