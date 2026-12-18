@@ -406,7 +406,7 @@ class AccountListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
             group['icon_bg'] = p['icon_bg']
 
         # Apply sort to grouped accounts
-        sort_by = self.request.GET.get('sort', 'attention')
+        sort_by = self.request.GET.get('sort', 'balance_desc')
         for group in grouped_accounts:
             if sort_by == 'balance_asc':
                 group['accounts'] = sorted(group['accounts'], key=lambda a: float(a.base_value))
@@ -486,7 +486,7 @@ class AccountListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
         """
         params = self.request.GET.copy()
         params.pop('page', None)
-        params['sort'] = params.get('sort') or 'attention'
+        params['sort'] = params.get('sort') or 'balance_desc'
         if (params.get('status') or 'active') == 'active':
             params.pop('status', None)
         for key, value in changes.items():
@@ -720,7 +720,7 @@ class AccountListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
             'needs_update': self._query_url(pinned='', needs_update='1'),
         }
 
-        # The flat list: needs-update first, then balance, unless another order was picked
+        # The flat list: highest balance first, unless another order was picked
         # Every account is rendered; the ones outside the current view are only hidden. That lets the
         # tiles and tabs switch the list instantly in the browser instead of asking the server again.
         shown_ids = {a.id for a in accounts}
@@ -773,7 +773,7 @@ class AccountListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
         tile_types = {t['type'] for t in tiles}
         type_values = [t for t in request.GET.getlist('type') if t]
         custom_type = bool(type_values) and not (len(type_values) == 1 and type_values[0] in tile_types)
-        context['filters_active'] = bool(custom_type or current_status != 'active' or sort_by != 'attention')
+        context['filters_active'] = bool(custom_type or current_status != 'active' or sort_by != 'balance_desc')
 
 
 
@@ -2283,7 +2283,8 @@ def holding_create_view(request, pk=None):
     account_id = pk or request.POST.get('account_id')
 
     if not account_id:
-        messages.error(request, _("Please select an investment account."))
+        if request.method == 'POST':      # (opening this address directly is not an error, there is just nothing to add)
+            messages.error(request, _("Please select an investment account."))
         return redirect(next_url)
 
     account = get_object_by_uuid_or_pk(Account, account_id, user=request.user)
@@ -2772,6 +2773,14 @@ class HoldingsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
         market_total = sum((b['total'] for b in overview['holding_blocks']), Decimal('0.00'))
         context['user_currency'] = user_currency
         context['sold_holdings'] = self._sold_holdings(accounts, state=applied_state)
+        # Each tab in the order the person chose in the Sort menu (its own default when they chose nothing)
+        from .. import investments_sort
+        sort_value = applied_state.get('sort', '')
+        context['holdings'] = holdings = investments_sort.apply(holdings, 'market', sort_value, to_user_currency)
+        overview['deposits'] = investments_sort.apply(overview['deposits'], 'deposits', sort_value)
+        overview['schemes'] = investments_sort.apply(overview['schemes'], 'schemes', sort_value)
+        overview['sip_schedules'] = investments_sort.apply(overview['sip_schedules'], 'sips', sort_value)
+        context['sold_holdings'] = investments_sort.apply(context['sold_holdings'], 'sold', sort_value, to_user_currency)
         # (the totals add up the ones in the person's own currency; a fund in another currency is only listed)
         own = [r for r in context['sold_holdings'] if r['holding'].currency == user_currency]
         context['sold_totals'] = {'received': sum((r['received'] for r in own), Decimal('0')),

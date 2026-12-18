@@ -38,8 +38,8 @@
 }
 
 /* ---- header ---- */
-.bdx-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
-.bdx-title { font-size: 1.5rem; font-weight: 700; letter-spacing: -.02em; margin: 0; }
+.bdx-header { display: flex; flex-wrap: nowrap; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.bdx-title { font-size: min(calc(1.3rem + .6vw), 1.75rem); font-weight: 700; letter-spacing: normal; margin: 0; }
 .bdx-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .bdx-month { display: inline-flex; align-items: center; gap: 4px; }
 .bdx-iconbtn {
@@ -164,13 +164,11 @@
 @media (max-width: 767.98px) {
     .bdx-ctl, .bdx-btn, .bdx-setchip { min-height: 44px; }
     .bdx-iconbtn { width: 44px; height: 44px; }
-    .bdx-title { font-size: 1.35rem; }
     .bdx-hero { grid-template-columns: 1fr; padding: 16px; gap: 0; }
     .bdx-ring { display: none; }
     .bdx-amount { font-size: 2rem; }
     .bdx-grid--2, .bdx-grid--3 { grid-template-columns: 1fr; gap: 12px; }
     .bdx-cat { padding: 14px; }
-    .bdx-header { align-items: center; }
     .bdx-controls { width: 100%; }
         .bdx-chips { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; }
     .bdx-chip { white-space: nowrap; }
@@ -265,9 +263,9 @@
    white cards, generous space, quiet actions. Overrides the denser rules above.
    ====================================================================================== */
 .bdx { --bdx-gap: 32px; }
-.bdx-header { margin-bottom: 20px; }
+.bdx-header { margin-bottom: 1rem; }
 /* where a sub heading follows the title (tablet and up), sit it as close as on the other pages */
-@media (min-width: 768px) { .bdx-header { margin-bottom: .25rem; } }
+
 .bdx-h2 { margin: var(--bdx-gap) 0 12px; font-size: 1rem; font-weight: 600; }
 .bdx-h2-row { align-items: center; }
 

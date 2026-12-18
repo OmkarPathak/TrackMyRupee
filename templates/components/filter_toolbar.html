@@ -87,16 +87,12 @@
       </div>
 
       <!-- Zone 4: Display & Sort -->
-      {% if filter_config.supports_sort is not False and filter_config.sort_options %}
+      {% if filter_config.sort_groups or filter_config.supports_sort is not False and filter_config.sort_options %}
       <div class="tmr-toolbar-zone ms-md-auto">
         <button type="button" class="tmr-toolbar-btn tmr-sort-btn" id="tmr-sort-dropdown-btn" aria-haspopup="true" aria-expanded="false" title="{% trans 'Sort order' %}">
           <i class="bi bi-arrow-down-up tmr-btn-icon"></i>
           <span class="tmr-sort-label">
-            {% for opt in filter_config.sort_options %}
-              {% if opt.key == applied_state.sort %}{% trans opt.label %}{% endif %}
-            {% empty %}
-              {% trans "Date, newest" %}
-            {% endfor %}
+            {% if filter_config.sort_groups %}{% trans "Sort" %}{% else %}{% for opt in filter_config.sort_options %}{% if opt.key == applied_state.sort %}{% trans opt.label %}{% endif %}{% empty %}{% trans "Date, newest" %}{% endfor %}{% endif %}
           </span>
           <i class="bi bi-chevron-down tmr-chevron-icon"></i>
         </button>

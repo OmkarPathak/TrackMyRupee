@@ -28,21 +28,22 @@
 
 
 <div id="transfer-list-shell">
-    <div class="pt-1 pb-3">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
-            <div>
+    <div class="pt-1 pb-0">
+        <div class="page-head">
+            <div class="min-w-0">
                 <div class="d-flex align-items-center gap-2 gap-md-3">
-                    <h1 class="h4 mb-0 fw-bold text-nowrap">{% trans "Move Money" %}</h1>
+                    <h1 class="h3 mb-0 fw-bold text-nowrap">{% trans "Move Money" %}</h1>
                     <button class="info-hint" data-bs-toggle="collapse" data-bs-target="#guideTransfers" aria-expanded="false" aria-controls="guideTransfers" aria-label="{% trans 'About transfers' %}">
                         <i class="bi bi-info-circle" aria-hidden="true"></i>
                     </button>
                 </div>
+                <p class="page-sub mt-1">{% trans "Move money between your own accounts. It is not counted as spending." %}</p>
                 <p class="mb-0 mt-2 fw-medium" style="font-size: 0.95rem;">
                     <span class="fw-bold text-primary">{{ filtered_count|translate_digits }}</span> {% blocktrans count counter=filtered_count %}transfer{% plural %}transfers{% endblocktrans %} &middot;
                     <span class="fw-bold text-primary">{{ user.profile.currency }}{{ filtered_amount|compact_amount:user.profile.currency|translate_digits }}</span> {% trans "moved" %}
                 </p>
             </div>
-            <a href="{% url 'transfer-create' %}" class="header-action-btn btn-primary d-inline-flex align-items-center text-nowrap">
+            <a href="{% url 'transfer-create' %}" class="header-action-btn btn-primary d-inline-flex align-items-center text-nowrap flex-shrink-0">
                 <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> {% trans "Add" %}
             </a>
         </div>
@@ -175,7 +176,7 @@
                 <i class="bi bi-x-circle me-2"></i>{% trans "Clear Filters" %}
             </button>
         {% else %}
-            <div class="h4 fw-bold text-body-emphasis">{% trans "No Transfers Yet" %}</div>
+            <div class="h4 fw-bold text-body-emphasis">{% trans "No transfers yet" %}</div>
             <p class="text-muted mb-4">{% trans "Start moving money between your accounts to see them here." %}</p>
             <a href="{% url 'transfer-create' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> {% trans "Make a Transfer" %}</a>
             <p class="small mt-3 mb-0">{% trans "How transfers work" as how_label %}{% docs_help '06-transfers/' how_label 'transfers-empty' %}</p>

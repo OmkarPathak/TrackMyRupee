@@ -6,11 +6,11 @@
         border-bottom: 0 !important;
     }
 </style>
-    <div class="bg-transparent d-none d-md-block pt-1 pb-3">
+    <div class="bg-transparent d-none d-md-block pt-1 pb-0">
 
-        <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+        <div class="page-head">
             <div>
-                <h1 class="h2 mb-0 fw-bold d-flex align-items-center gap-3 mb-1">
+                <h1 class="h3 mb-0 fw-bold d-flex align-items-center gap-3 mb-1">
                     {% if prev_month_url %}
                         <button type="button" class="btn btn-sm d-flex align-items-center justify-content-center p-0" title="{% trans 'Previous Month' %}" aria-label="{% trans 'Previous Month' %}" hx-get="{{ prev_month_url }}" hx-target="#expense-list-shell" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#global-progress-bar">
                             <i class="bi bi-chevron-left fs-5" aria-hidden="true"></i>
@@ -29,7 +29,7 @@
                         </button>
                     {% endif %}
                 </h1>
-                <p class="text-muted small mb-1 d-none d-md-block">{% trans "Everything you have spent, with search and filters." %}</p>
+                <p class="page-sub">{% trans "Everything you have spent, with search and filters." %}</p>
                 <p class="text-muted small mb-0 fw-medium">
                     <span class="fw-bold text-primary">{{ filtered_count|translate_digits }}</span> {% trans "expenses" %} &middot;
                     <span class="fw-bold text-primary">₹{{ filtered_amount|compact_amount:'₹'|translate_digits }}</span> {% trans "spent" %}
@@ -55,15 +55,16 @@
                     <i class="bi bi-download"></i>
                 </a>
                 <a href="{% url 'expense-create' %}" class="header-action-btn btn-primary d-inline-flex align-items-center text-nowrap">
-                    <i class="bi bi-plus-lg me-1"></i> {% trans "Add Expense" %}
+                    <i class="bi bi-plus-lg me-1"></i> {% trans "Add expense" %}
                 </a>
             </div>
         </div>
     </div>
 
-    <div class="bg-transparent d-md-none pt-1 pb-3">
-        <div class="d-flex justify-content-between align-items-start gap-2">
-            <h1 class="h2 mb-0 fw-bold d-flex align-items-center gap-3">
+    <div class="bg-transparent d-md-none pt-1 pb-2">
+        <div class="page-head">
+            <div>
+            <h1 class="h3 mb-0 fw-bold d-flex align-items-center gap-3">
                 {% if prev_month_url %}
                     <button type="button" class="btn btn-sm d-flex align-items-center justify-content-center p-0" title="{% trans 'Previous Month' %}" aria-label="{% trans 'Previous Month' %}" hx-get="{{ prev_month_url }}" hx-target="#expense-list-shell" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#global-progress-bar">
                         <i class="bi bi-chevron-left fs-5" aria-hidden="true"></i>
@@ -82,6 +83,8 @@
                     </button>
                 {% endif %}
             </h1>
+            <p class="page-sub">{% trans "Everything you have spent, with search and filters." %}</p>
+            </div>
             <div class="d-flex align-items-center gap-2">
                 <a href="{% url 'export-expenses' %}?{{ request.GET.urlencode }}" class="header-icon-btn no-loader" title="{% trans 'Export' %}">
                     <i class="bi bi-download"></i>
@@ -91,7 +94,7 @@
                 </a>
             </div>
         </div>
-        <p class="text-muted text-center small mb-0 mt-2 fw-medium py-1 lh-base">
+        <p class="text-muted small mb-0 mt-2 fw-medium py-1 lh-base">
             <span class="fw-bold text-primary">{{ filtered_count|translate_digits }}</span> {% trans "expenses" %} &middot;
             <span class="fw-bold text-primary">₹{{ filtered_amount|compact_amount:'₹'|translate_digits }}</span> {% trans "spent" %}
             {% if days_left is not None %}
@@ -607,7 +610,7 @@
                     </p>
                     <div class="d-flex flex-column flex-sm-row justify-content-center align-items-center gap-2">
                         <a href="{% url 'expense-create' %}" class="btn btn-primary fw-bold px-4 rounded-pill text-nowrap">
-                            <i class="bi bi-plus-lg me-1"></i> {% trans "Add Expense" %}
+                            <i class="bi bi-plus-lg me-1"></i> {% trans "Add expense" %}
                         </a>
                         {% if request.GET.search or request.GET.start_date or request.GET.end_date or request.GET.category or request.GET.year or request.GET.month or request.GET.payment_method or request.GET.account %}
                             <a href="{% url 'expense-list' %}" class="btn btn-outline-secondary fw-bold px-4 rounded-pill text-nowrap" hx-get="{% url 'expense-list' %}" hx-target="#expense-list-shell" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#global-progress-bar">

@@ -49,7 +49,7 @@
 
     {% if show_year_in_review and user.username != 'demo' %}
     <section class="sdx-card" id="simple-yir"><div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
-        <span><strong>{% blocktrans with year=year_in_review_year %}Your {{ year }} in review is ready{% endblocktrans %}</strong></span>
+        <span>{% blocktrans with year=year_in_review_year %}Your {{ year }} in review is ready{% endblocktrans %}</span>
         <a class="sdx-link" href="{% url 'year_in_review' year_in_review_year %}">{% trans "View it" %} →</a>
     </div></section>
     {% endif %}

@@ -11,6 +11,7 @@
 
     <!-- Header: title, month picker, sort, + New budget -->
     <header class="bdx-header">
+        <div style="min-width:0">
         <div class="d-flex align-items-center gap-1">
             <h1 class="bdx-title">{% trans "Budget" %}</h1>
             <button class="info-hint" data-bs-toggle="collapse" data-bs-target="#guideBudgets" aria-expanded="false"
@@ -18,10 +19,12 @@
                 <i class="bi bi-info-circle" aria-hidden="true"></i>
             </button>
         </div>
+        <p class="page-sub">{% trans "How much you plan to spend in each category, and how this month is going." %}</p>
+        </div>
         {% if new_budget_possible %}
             <button type="button" class="header-action-btn btn-primary d-inline-flex align-items-center gap-1 text-nowrap" data-bdx-new>
                 <i class="bi bi-plus-lg" aria-hidden="true"></i>
-                <span>{% trans "New" %}<span class="d-none d-sm-inline"> {% trans "budget" %}</span></span>
+                <span>{% trans "Add" %}<span class="d-none d-sm-inline"> {% trans "budget" %}</span></span>
             </button>
         {% else %}
             <a class="header-action-btn btn-primary d-inline-flex align-items-center gap-1 text-nowrap" href="{% url 'pricing' %}">
@@ -29,7 +32,6 @@
             </a>
         {% endif %}
     </header>
-    <p class="text-muted small mb-3 d-none d-md-block">{% trans "How much you plan to spend in each category, and how this month is going." %}</p>
 
     {% render_filter_toolbar filter_config applied_state %}
 

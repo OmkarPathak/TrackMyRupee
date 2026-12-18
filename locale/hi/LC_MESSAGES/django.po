@@ -27287,3 +27287,183 @@ msgstr "%(account)s में केवल %(left)s उपलब्ध है, �
 
 msgid "A scheduled transfer is waiting for money"
 msgstr "निर्धारित ट्रांसफ़र को पैसों का इंतज़ार है"
+
+#: templates/expenses/holding_list.html
+msgid "Buy from an account"
+msgstr "खाते से खरीदें"
+
+#: templates/expenses/holding_list.html
+msgid "Add existing holding"
+msgstr "मौजूदा निवेश जोड़ें"
+
+#: templates/expenses/holding_list.html
+msgid "Record something you already own, without using money from an account"
+msgstr "जो आपके पास पहले से है उसे दर्ज करें, खाते से पैसे लिए बिना"
+
+#: templates/expenses/holding_list.html
+msgid "Buy an investment using money from one of your accounts"
+msgstr "अपने किसी खाते के पैसों से निवेश खरीदें"
+
+#: expenses/investments_sort.py
+msgid "Amount, highest"
+msgstr "राशि, सबसे अधिक"
+
+#: expenses/investments_sort.py
+msgid "Amount, lowest"
+msgstr "राशि, सबसे कम"
+
+#: expenses/investments_sort.py
+msgid "Current value, highest"
+msgstr "वर्तमान मूल्य, सबसे अधिक"
+
+#: expenses/investments_sort.py
+msgid "Current value, lowest"
+msgstr "वर्तमान मूल्य, सबसे कम"
+
+#: expenses/investments_sort.py
+msgid "Gain, highest"
+msgstr "लाभ, सबसे अधिक"
+
+#: expenses/investments_sort.py
+msgid "Gain, lowest"
+msgstr "लाभ, सबसे कम"
+
+#: expenses/investments_sort.py
+msgid "Invested, highest"
+msgstr "निवेश, सबसे अधिक"
+
+#: expenses/investments_sort.py
+msgid "Invested, lowest"
+msgstr "निवेश, सबसे कम"
+
+#: expenses/investments_sort.py
+msgid "Last sold, earliest"
+msgstr "अंतिम बिक्री, सबसे पुरानी"
+
+#: expenses/investments_sort.py
+msgid "Last sold, latest"
+msgstr "अंतिम बिक्री, सबसे नई"
+
+#: expenses/investments_sort.py
+msgid "Matures, soonest"
+msgstr "परिपक्वता, सबसे जल्दी"
+
+#: expenses/investments_sort.py
+msgid "Name, A to Z"
+msgstr "नाम, A से Z"
+
+#: expenses/investments_sort.py
+msgid "Name, Z to A"
+msgstr "नाम, Z से A"
+
+#: expenses/investments_sort.py
+msgid "Next date, soonest"
+msgstr "अगली तारीख, सबसे जल्दी"
+
+#: expenses/investments_sort.py
+msgid "Order added"
+msgstr "जोड़ने का क्रम"
+
+#: expenses/investments_sort.py
+msgid "Rate, highest"
+msgstr "दर, सबसे अधिक"
+
+#: expenses/investments_sort.py
+msgid "Received, highest"
+msgstr "प्राप्त, सबसे अधिक"
+
+#: expenses/investments_sort.py
+msgid "Received, lowest"
+msgstr "प्राप्त, सबसे कम"
+
+#: expenses/investments_sort.py
+msgid "Value today, highest"
+msgstr "आज का मूल्य, सबसे अधिक"
+
+#: expenses/investments_sort.py
+msgid "Value today, lowest"
+msgstr "आज का मूल्य, सबसे कम"
+
+#: expenses/investments_sort.py
+msgid "Sort"
+msgstr "क्रमबद्ध करें"
+
+#: templates/expenses/holding_list.html
+msgid "Pay from one of your accounts and record the purchase"
+msgstr "अपने किसी खाते से भुगतान करें और खरीद दर्ज करें"
+
+#: templates/expenses/holding_list.html
+msgid "Record something you already own; no money moves"
+msgstr "जो आपके पास पहले से है उसे दर्ज करें; कोई पैसा नहीं हिलता"
+
+#: sentence case of "No Loans Found"
+msgid "No loans found"
+msgstr "कोई लोन नहीं मिला"
+
+#: sentence case of "No Savings Goals Yet"
+msgid "No savings goals yet"
+msgstr "अभी कोई बचत लक्ष्य नहीं"
+
+#: sentence case of "No Transfers Yet"
+msgid "No transfers yet"
+msgstr "अभी तक कोई ट्रांसफ़र नहीं"
+
+#: sentence case of "Create Your First Goal"
+msgid "Create your first goal"
+msgstr "अपना पहला लक्ष्य बनाएँ"
+
+#: sentence case of "Add Your First Loan"
+msgid "Add your first loan"
+msgstr "अपना पहला लोन जोड़ें"
+
+#: sentence case of "Savings Goals"
+msgid "Savings goals"
+msgstr "बचत लक्ष्य"
+
+#: sentence case of "Loans & Liabilities"
+msgid "Loans & liabilities"
+msgstr "लोन और देनदारियाँ"
+
+#: sentence case of "Add New Account"
+msgid "Add new account"
+msgstr "नया अकाउंट जोड़ें"
+
+#: sentence case of "Default Currency"
+msgid "Default currency"
+msgstr "डिफ़ॉल्ट मुद्रा"
+
+#: sentence case of "Language Preference"
+msgid "Language preference"
+msgstr "भाषा प्राथमिकता"
+
+#: sentence case of "Payment History"
+msgid "Payment history"
+msgstr "भुगतान इतिहास"
+
+#: sentence case of "Add New Loan"
+msgid "Add new loan"
+msgstr "नया लोन जोड़ें"
+
+#: sentence case of "New Category"
+msgid "New category"
+msgstr "नई श्रेणी"
+
+#: sentence case of "Your Active Goals"
+msgid "Your active goals"
+msgstr "आपके सक्रिय लक्ष्य"
+
+#: sentence case of "Total Saved"
+msgid "Total saved"
+msgstr "कुल बचत"
+
+#: page subtitle
+msgid "New alerts, reminders and updates about your accounts."
+msgstr "आपके खातों के बारे में नए अलर्ट, रिमाइंडर और अपडेट।"
+
+#: page subtitle
+msgid "Move money between your own accounts. It is not counted as spending."
+msgstr "अपने ही खातों के बीच पैसे भेजें। इसे खर्च नहीं गिना जाता।"
+
+#: page subtitle
+msgid "All your investments in one place."
+msgstr "आपके सारे निवेश एक जगह।"

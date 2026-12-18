@@ -46,8 +46,7 @@
     <link rel="preload" href="{% static 'vendor/fonts/dm-sans-normal-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="{% static 'vendor/bootstrap-icons/fonts/bootstrap-icons.woff2' %}" as="font" type="font/woff2" crossorigin>
 
-    <link rel="icon" type="image/svg+xml" href="{% static 'icon.svg' %}">
-    <link rel="icon" type="image/png" href="{% static 'icon.png' %}">
+    {% include 'components/head_icons.html' %}
     <script>
         const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
         document.cookie = "django_timezone=" + tz + "; path=/; SameSite=Lax";
@@ -309,7 +308,6 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     {# No black-translucent: iOS 26 blurs the top ~40pt of a page running under the status bar. Default style starts the page below an opaque bar. Only applies to apps (re)added to the Home Screen. #}
     <meta name="apple-mobile-web-app-title" content="TrackMyRupee">
-    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'img/pwa-icon-512.png' %}">
     <link rel="apple-touch-startup-image" href="{% static 'img/pwa-icon-512.png' %}">
     <script>
         // Pass hashed static URL to iOS splash generator
@@ -532,8 +530,8 @@
 
     {% load static %}
     <!-- Preload critical local stylesheet so the browser fetches it in parallel -->
-    <link rel="preload" href="{% static 'style.css' %}?v=10.19" as="style">
-    <link rel="stylesheet" href="{% static 'style.css' %}?v=10.19">
+    <link rel="preload" href="{% static 'style.css' %}?v=10.20" as="style">
+    <link rel="stylesheet" href="{% static 'style.css' %}?v=10.20">
     <link rel="stylesheet" href="{% static 'skeleton-loader.css' %}?v=1.6">
     <style>
         /* Bootstrap Multiselect Premium Customization */

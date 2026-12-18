@@ -2,11 +2,14 @@
 {% load i18n digit_filters humanize expense_extras filter_tags %}
     <!-- Mobile Header -->
 
-    <div class="card-header bg-transparent d-md-none pt-1 pb-3">
-        <div class="d-flex justify-content-between align-items-center">
+    <div class="card-header bg-transparent d-md-none pt-1 pb-2">
+        <div class="page-head">
+            <div>
             <h1 class="h3 mb-0 fw-bold">
                 <span class="h4 mb-0">{% trans "Income" %}</span>
             </h1>
+            <p class="page-sub">{% trans "Your salary and any other money coming in." %}</p>
+            </div>
             <div class="d-flex align-items-center gap-2">
                 <a href="{% url 'income-create' %}" class="header-action-btn btn-primary d-inline-flex align-items-center">
                     <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> {% trans "Add" %}
@@ -15,20 +18,20 @@
         </div>
         
         <!-- Stats Line (Mobile View) -->
-        <p class="text-muted text-center small mb-0 mt-2 fw-medium py-1 lh-base">
+        <p class="text-muted small mb-0 mt-2 fw-medium py-1 lh-base">
             <span class="fw-bold text-primary">{{ filtered_count|translate_digits }}</span> {% trans "records" %} &middot; 
             <span class="fw-bold text-primary">{{ user.profile.currency }}{{ filtered_amount|compact_amount:user.profile.currency|translate_digits }}</span> {% trans "received" %}
         </p>
     </div>
 
     <!-- Desktop Header -->
-    <div class="card-header bg-transparent d-none d-md-block pt-1 pb-3">
-        <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+    <div class="card-header bg-transparent d-none d-md-block pt-1 pb-0">
+        <div class="page-head">
             <div>
-                <h1 class="h2 mb-0 fw-bold d-flex align-items-center gap-3 mb-1">
+                <h1 class="h3 mb-0 fw-bold d-flex align-items-center gap-3 mb-1">
                     <span class="h3 mb-0">{% trans "Income" %}</span>
                 </h1>
-                <p class="text-muted small mb-1 d-none d-md-block">{% trans "Your salary and any other money coming in." %}</p>
+                <p class="page-sub">{% trans "Your salary and any other money coming in." %}</p>
                 <p class="text-muted small mb-0 fw-medium">
                     <span class="fw-bold text-primary">{{ filtered_count|translate_digits }}</span> {% trans "records" %} &middot; 
                     <span class="fw-bold text-primary">{{ user.profile.currency }}{{ filtered_amount|compact_amount:user.profile.currency|translate_digits }}</span> {% trans "received" %}
@@ -37,7 +40,7 @@
 
             <div class="d-flex align-items-center gap-2">
                 <a href="{% url 'income-create' %}" class="header-action-btn btn-primary d-inline-flex align-items-center text-nowrap">
-                    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> {% trans "Add Income" %}
+                    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> {% trans "Add income" %}
                 </a>
             </div>
         </div>
@@ -312,7 +315,7 @@
                             </p>
                             <div class="d-flex justify-content-center gap-2">
                                 <a href="{% url 'income-create' %}" class="btn btn-primary">
-                                    <i class="bi bi-plus-lg me-1"></i> {% trans "Add Income" %}
+                                    <i class="bi bi-plus-lg me-1"></i> {% trans "Add income" %}
                                 </a>
                                 {% if filter_form.date_from or filter_form.date_to or filter_form.source %}
                                     <a href="{% url 'income-list' %}" class="btn btn-outline-secondary" hx-get="{% url 'income-list' %}" hx-params="none" hx-target="#income-list-shell" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#global-progress-bar">

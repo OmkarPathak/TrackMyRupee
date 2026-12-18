@@ -4,11 +4,7 @@
 {% block title %}{% trans "Notifications" %} · TrackMyRupee{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-lg-8">
-        {% include 'expenses/partials/_notification_list.html' %}
-    </div>
-</div>
+{% include 'expenses/partials/_notification_list.html' %}
 
 <style>
 @media (max-width: 767.98px) {

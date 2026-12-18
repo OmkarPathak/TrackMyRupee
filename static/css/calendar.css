@@ -18,7 +18,7 @@
 }
 
 /* ── Header ─────────────────────────────────────────────────────────── */
-.cal-title { font-weight: 800; letter-spacing: -0.02em; margin: 0; font-size: clamp(1.35rem, 2.6vw, 1.9rem); white-space: nowrap; }
+.cal-title { font-weight: 700; letter-spacing: normal; margin: 0; font-size: min(calc(1.3rem + .6vw), 1.75rem); white-space: nowrap; }
 
 /* The month grid fills the screen below the page header (the detail panel is under the fold). */
 .cal-main { display: flex; flex-direction: column; height: calc(100dvh - 7.5rem); min-height: 30rem; }

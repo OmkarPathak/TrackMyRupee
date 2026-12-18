@@ -5,14 +5,11 @@
 
 {% block extra_head %}
     <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=2.8">
-    <script src="{% static 'js/tmr_filter.js' %}?v=2.1" defer></script>
+    <script src="{% static 'js/tmr_filter.js' %}?v=2.2" defer></script>
 {% endblock %}
 
 {% block content %}
 <style>
-    .table-responsive {
-        -webkit-overflow-scrolling: touch;
-    }
     .table-responsive .dropdown-menu {
         z-index: 1065 !important;
     }
@@ -77,26 +74,32 @@
 </style>
 <div>
     <!-- Header Row -->
-    <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3 mb-4">
+    <div class="page-head">
         <div>
             <h1 class="h3 fw-bold mb-1">{% trans "Investments" %}</h1>
-            <p class="text-muted small mb-0">{% trans "Everything you have invested, in one place: market holdings, deposits, schemes and SIPs." %}</p>
+            <p class="page-sub">{% trans "All your investments in one place." %}</p>
         </div>
-        <div class="d-flex flex-wrap gap-2">
-            <a href="{% url 'portfolio-summary' %}" class="btn-action-outline text-decoration-none" id="investments-print-report">
-                <i class="bi bi-printer me-1" aria-hidden="true"></i>{% trans "Print report" %}
+        <div class="iv-head-actions d-flex flex-nowrap align-items-center gap-2 flex-shrink-0 justify-content-md-end">
+            <a href="{% url 'portfolio-summary' %}" class="header-action-btn d-inline-flex align-items-center gap-1 text-nowrap" id="investments-print-report" title="{% trans 'Investments and liabilities summary, to print or save as a PDF' %}" aria-label="{% trans 'Summary report' %}">
+                <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
+                <span class="d-none d-sm-inline">{% trans "Summary report" %}</span>
             </a>
-            {% if invest_funds %}
-            <button type="button" class="btn btn-primary rounded-pill px-3.5 py-2 fw-semibold d-flex align-items-center gap-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#investModal" id="investOpen">
-                <i class="bi bi-plus-lg" aria-hidden="true"></i>
-                <span>{% trans "Invest" %}</span>
-            </button>
-            {% endif %}
-            {% if user_accounts %}
-            <button type="button" class="{% if invest_funds %}btn-action-outline d-flex align-items-center gap-2{% else %}btn btn-primary rounded-pill px-3.5 py-2 fw-semibold d-flex align-items-center gap-2 shadow-sm{% endif %}" data-bs-toggle="modal" data-bs-target="#addHoldingModal" aria-label="{% trans 'Add investment' %}">
-                <i class="bi bi-plus-lg" aria-hidden="true"></i>
-                <span>{% trans "Add investment" %}</span>
-            </button>
+            {% if invest_funds or user_accounts %}
+            <div class="dropdown">
+                <button class="header-action-btn btn-primary d-inline-flex align-items-center gap-1 text-nowrap no-caret" type="button" id="investAddMenu" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                    <span>{% trans "Add" %}</span>
+                    <i class="bi bi-chevron-down small" aria-hidden="true"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow border-0" style="min-width: 19rem;" aria-labelledby="investAddMenu">
+                    {% if invest_funds %}
+                    <li><button type="button" class="dropdown-item d-flex align-items-center gap-2 py-2 text-wrap" data-bs-toggle="modal" data-bs-target="#investModal" id="investOpen"><i class="bi bi-bag-plus text-primary" aria-hidden="true"></i><span><span class="d-block">{% trans "Buy from an account" %}</span><small class="d-block text-muted">{% trans "Pay from one of your accounts and record the purchase" %}</small></span></button></li>
+                    {% endif %}
+                    {% if user_accounts %}
+                    <li><button type="button" class="dropdown-item d-flex align-items-center gap-2 py-2 text-wrap" data-bs-toggle="modal" data-bs-target="#addHoldingModal"><i class="bi bi-journal-plus text-primary" aria-hidden="true"></i><span><span class="d-block">{% trans "Add existing holding" %}</span><small class="d-block text-muted">{% trans "Record something you already own; no money moves" %}</small></span></button></li>
+                    {% endif %}
+                </ul>
+            </div>
             {% endif %}
         </div>
     </div>

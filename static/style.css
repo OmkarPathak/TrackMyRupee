@@ -1002,6 +1002,18 @@ html[data-bs-theme="dark"],
     background: rgba(var(--bs-primary-rgb), 0.02);
   }
 
+  /* Settings overview on a computer: small tiles (icon beside the text, four to a row) so every option is visible at once */
+  @media (min-width: 768px) {
+    .settings-grid { margin-bottom: 1.25rem !important; }
+    .settings-card-hover > .card-body { display: flex; align-items: center; gap: .85rem; padding: .85rem 1rem !important; }
+    .settings-card-hover > .card-body > div:first-child { width: 38px !important; height: 38px !important; margin-bottom: 0 !important; flex: none; }
+    .settings-card-hover > .card-body > div:first-child .bi { font-size: 1.05rem !important; }
+    .settings-card-hover .settings-tile-text { min-width: 0; }
+    .settings-card-hover .settings-tile-text h6 { font-size: .92rem; margin-bottom: .1rem !important; }
+    .settings-card-hover .settings-tile-text p { font-size: .8rem; line-height: 1.35; }
+    .settings-card-hover:hover { transform: translateY(-2px); }
+  }
+
   .no-scrollbar::-webkit-scrollbar,
   .scrollable-tabs::-webkit-scrollbar,
   .hide-scrollbar::-webkit-scrollbar {
@@ -1279,13 +1291,11 @@ html[data-bs-theme="dark"],
   --bs-warning-rgb: 244, 180, 78;
 }
 
-[data-bs-theme="dark"] a {
-  color: var(--color-success-text, #5DCAA5);
-}
-
-[data-bs-theme="dark"] a:hover {
-  color: #8CE2C2;
-}
+/* The colour of a plain link (an <a> that has no colour of its own) comes from these two variables, set once per theme.
+   It used to be a rule `[data-bs-theme="dark"] a { color }` whose specificity beat every component rule (.dropdown-item,
+   .nav-link ...), so in the dark theme every menu item and link turned green while the light theme left them alone. */
+:root { --tmr-link-color: var(--color-primary); --tmr-link-hover: var(--color-secondary, #0F7657); }
+[data-bs-theme="dark"] { --tmr-link-color: var(--color-success-text, #5DCAA5); --tmr-link-hover: #8CE2C2; }
 
 [data-bs-theme="dark"] .btn-outline-primary,
 [data-bs-theme="dark"] .btn-outline-success {
@@ -1522,12 +1532,12 @@ footer {
 
 /* Links */
 a {
-  color: var(--color-primary);
+  color: var(--tmr-link-color);
   text-decoration: none;
   transition: color 0.2s ease;
 }
 a:hover {
-  color: var(--color-secondary, #0F7657);
+  color: var(--tmr-link-hover);
 }
 
 /* Keep anchor buttons readable: global link colors should not override button text. */
@@ -5152,3 +5162,25 @@ ul.errorlist {
   inset: -6px;
 }
 .driver-popover-footer button { min-height: 36px; }
+
+/* Page-header action buttons (Add expense, Print report ...): one look on every page. Pages used to carry their own copy of
+   this rule, and the ones that did not (Loans, Goals, Categories) fell back to Bootstrap's different button. */
+.header-action-btn { height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px !important; transition: all .2s ease; border: 1px solid var(--bs-border-color); background: transparent; text-decoration: none; padding: 0 .75rem; font-size: .875rem; color: var(--bs-body-color); cursor: pointer; }
+.header-action-btn:hover { opacity: .9; color: var(--bs-body-color); }
+.header-action-btn.btn-primary { background-color: var(--color-secondary, #0F7657) !important; border-color: var(--color-secondary, #0F7657) !important; color: #fff !important; }
+.header-action-btn.btn-primary:hover { color: #fff !important; }
+.header-action-btn.disabled, .header-action-btn:disabled { opacity: .55; pointer-events: none; }
+
+/* The one-line description under a page title: the same muted size on every page and at every width. The
+   header's action buttons never wrap onto their own line, however long that description is. */
+.page-sub { color: var(--bs-secondary-color) !important; font-size: .875rem; font-weight: 400; line-height: 1.4; margin: .25rem 0 0; }
+.header-action-btn { white-space: nowrap; flex-shrink: 0; }
+.min-w-0 { min-width: 0; }
+
+/* The header of every main page: the title, its one-line description and any stats on the left, the action buttons on the right,
+   always on the same row, and the same gap before the filters or content that follow. */
+.page-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: nowrap; gap: .75rem 1rem; margin-bottom: 1rem; }
+.page-head + .page-stats, .page-head ~ .tmr-filter-bar { margin-top: 0; }
+.page-head > :first-child { flex: 1 1 auto; min-width: 0; }
+.page-head > :not(:first-child) { flex: 0 0 auto; }
+.page-head h1, .anx-header h1 { margin-bottom: 0 !important; }

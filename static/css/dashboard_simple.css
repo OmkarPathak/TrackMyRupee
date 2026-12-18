@@ -18,6 +18,8 @@
 [data-bs-theme="dark"] { --sdx-green: #4cc9a0; }
 .sdx-good { color: var(--sdx-green); }
 .sdx-warn { color: var(--bs-warning-text-emphasis, var(--bs-warning)); }
+.sdx-acct { color: inherit; text-decoration: none; }
+.sdx-acct:hover, .sdx-acct:focus-visible { color: var(--sdx-green); text-decoration: underline; }
 .sdx-link { font-size: 0.78rem; color: var(--sdx-green); text-decoration: none; white-space: nowrap; }
 .sdx-link:hover { text-decoration: underline; }
 

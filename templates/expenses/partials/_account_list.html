@@ -6,12 +6,12 @@
     .acx { --acx-surface: var(--bs-card-bg, var(--bs-body-bg)); --acx-soft: var(--bs-tertiary-bg); --acx-line: rgba(26,26,24,.10); --acx-muted: var(--color-muted-text, #595855); --acx-green: var(--color-success-text, #0F7657); --acx-amber: var(--color-warning-text, #9C5400); --acx-red: var(--color-danger-text, #B93822); --acx-blue: var(--color-info-text, #165A9E); }
     [data-bs-theme="dark"] .acx { --acx-line: rgba(255,255,255,.10); }
     .acx *, .acx *::before, .acx *::after { box-sizing: border-box; }
-    .acx-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; flex-wrap: wrap; }
+    .acx-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; margin-bottom: .25rem; flex-wrap: nowrap; }
     .acx-title { display: flex; align-items: baseline; gap: .6rem; min-width: 0; }
-    .acx-title h1 { font-size: clamp(1.5rem, 4.5vw, 2rem); font-weight: 800; letter-spacing: -.03em; margin: 0; color: var(--bs-body-color); }
+    .acx-title h1 { font-size: min(calc(1.3rem + .6vw), 1.75rem); font-weight: 700; letter-spacing: normal; margin: 0; color: var(--bs-body-color); }
     .acx-count { color: var(--acx-muted); font-size: .85rem; font-weight: 500; white-space: nowrap; }
     @media (max-width: 767.98px) {
-        .acx-head { flex-wrap: wrap; row-gap: .6rem; }
+        .acx-head { flex-wrap: nowrap; }
         .acx-title { flex-direction: column; gap: 0; flex: 1 1 auto; }
         .acx-head-actions { gap: .4rem; }
         .acx-btn-icon, .acx-head-actions .acx-btn { height: 38px; min-width: 38px; }
@@ -143,6 +143,7 @@
        Insurance shows the policy number; Fixed income the rate and maturity; Cards the limit, use and next bill.
        The "All" view and every other group keep just Last updated and Balance. */
     .acx-x { display: none; }
+    .acx-x-limit { white-space: nowrap; }
     @media (min-width: 768px) {
         .acx[data-view-type="INSURANCE"] .acx-list-head, .acx[data-view-type="INSURANCE"] .acx-row { grid-template-columns: minmax(0, 1fr) 170px 190px 170px 32px; }
         .acx[data-view-type="INSURANCE"] .acx-x-policy { display: block; }
@@ -151,7 +152,7 @@
         .acx[data-view-type="FIXED_INCOME"] .acx-list-head, .acx[data-view-type="FIXED_INCOME"] .acx-row { grid-template-columns: minmax(0, 1fr) 80px 130px 160px 150px 32px; }
         .acx[data-view-type="FIXED_INCOME"] .acx-x-rate, .acx[data-view-type="FIXED_INCOME"] .acx-x-maturity { display: block; }
         .acx[data-view-type="FIXED_INCOME"] .acx-sub-rate, .acx[data-view-type="FIXED_INCOME"] .acx-sub-maturity { display: none; }
-        .acx[data-view-type="SHORT_TERM_CREDIT"] .acx-list-head, .acx[data-view-type="SHORT_TERM_CREDIT"] .acx-row { grid-template-columns: minmax(0, 1fr) 100px 130px 80px 150px 140px 32px; }
+        .acx[data-view-type="SHORT_TERM_CREDIT"] .acx-list-head, .acx[data-view-type="SHORT_TERM_CREDIT"] .acx-row { grid-template-columns: minmax(0, 1fr) 150px 130px 80px 150px 140px 32px; }
         .acx[data-view-type="SHORT_TERM_CREDIT"] .acx-x-limit, .acx[data-view-type="SHORT_TERM_CREDIT"] .acx-x-used, .acx[data-view-type="SHORT_TERM_CREDIT"] .acx-x-bill { display: block; }
         .acx[data-view-type="SHORT_TERM_CREDIT"] .acx-credit, .acx[data-view-type="SHORT_TERM_CREDIT"] .acx-sub-bill { display: none; }
     }
@@ -206,6 +207,13 @@
     .acx-name { font-size: 15px; }
     .acx-sub, .acx-updated { font-size: 13px; }
     .acx-balance { font-size: 15px; font-weight: 600; }
+    /* On a computer the figures beside the name (limit, used, next bill, rate, matures, updated, balance) read a little larger. */
+    @media (min-width: 992px) {
+        .acx-x, .acx-policy, .acx-updated { font-size: 14px; }
+        .acx-util span { font-size: .82rem; }
+        .acx-balance { font-size: 16px; }
+        .acx-balance small { font-size: .8rem; }
+    }
     .acx-more { border-top: 1px solid rgba(0,0,0,.04); }
     [data-bs-theme="dark"] .acx-more { border-top-color: rgba(255,255,255,.05); }
     .acx-empty { text-align: center; padding: 3rem 1rem; }
@@ -247,6 +255,7 @@
 
 <!-- HEADER -->
 <div class="acx-head">
+  <div style="min-width:0">
     <div class="acx-title">
         <h1>{% if current_status == 'inactive' %}{% trans "Inactive Accounts" %}{% else %}{% trans "Accounts" %}{% endif %}</h1>
         <span class="acx-count" id="acx-count" data-total="{{ overall_count }}"
@@ -255,6 +264,8 @@
             {% else %}{{ overall_count|translate_digits }} {% if overall_count == 1 %}{% trans "account" %}{% else %}{% trans "accounts" %}{% endif %}{% endif %}
         </span>
     </div>
+    <p class="page-sub">{% trans "Your bank accounts, cards, loans and investments, and what they add up to." %}</p>
+  </div>
     <div class="acx-head-actions">
         <a href="{% url 'transfer-list' %}" class="header-action-btn d-inline-flex align-items-center gap-1 text-nowrap">
             <i class="bi bi-clock-history" aria-hidden="true"></i>
@@ -270,7 +281,7 @@
         </a>
     </div>
 </div>
-<p class="text-muted small mb-3 d-none d-md-block">{% trans "Your bank accounts, cards, loans and investments, and what they add up to." %}</p>
+<div class="mb-3"></div>
 
 {% if filter_config %}
 <div id="acx-toolbar" class="acx-toolbar">
@@ -526,7 +537,7 @@
             {% if show_credit_columns %}
             <div class="acx-x acx-x-limit">
                 {% if account.has_credit_limit %}{{ account.currency }}{{ account.credit_limit|compact_amount:account.currency|translate_digits }}
-                {% elif account.account_type == 'CREDIT_CARD' %}{% trans "Not set" %}{% if not account.is_locked and account.is_active %} <a href="{% url 'account-edit' account.uuid %}">{% trans "Set limit" %}</a>{% endif %}
+                {% elif account.account_type == 'CREDIT_CARD' %}{% trans "Not set" %}{% if not account.is_locked and account.is_active %} <a href="{% url 'account-edit' account.uuid %}" class="text-body text-decoration-underline">{% trans "Set limit" %}</a>{% endif %}
                 {% else %}&mdash;{% endif %}
             </div>
             <div class="acx-x acx-x-used">
@@ -759,7 +770,7 @@
         try {
             var url = new URL(window.location.href);
             ['type', 'pinned', 'needs_update'].forEach(function (k) { url.searchParams.delete(k); });
-            url.searchParams.set('sort', shell.dataset.sort || 'attention');
+            url.searchParams.set('sort', shell.dataset.sort || 'balance_desc');
             if ((shell.dataset.status || 'active') !== 'active') url.searchParams.set('status', shell.dataset.status);
             else url.searchParams.delete('status');
             if (state.type) url.searchParams.set('type', state.type);

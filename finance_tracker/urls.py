@@ -89,6 +89,14 @@ def security_txt(request):
     return HttpResponse(SECURITY_TXT, content_type="text/plain; charset=utf-8")
 
 
+def favicon(request):
+    """The tab icon at the address browsers ask for by default (/favicon.ico), so even a page without icon links shows the current logo."""
+    from django.http import FileResponse
+    response = FileResponse(open(settings.BASE_DIR / 'static' / 'favicon.ico', 'rb'), content_type='image/x-icon')
+    response['Cache-Control'] = 'public, max-age=86400'
+    return response
+
+
 from django.conf.urls.static import static
 from django.urls import include, path, re_path
 from django.views.generic import RedirectView, TemplateView
@@ -103,7 +111,8 @@ urlpatterns = [
     path('robots.txt', robots_txt, name='robots_txt'),
     path('llms.txt', llms_txt),
     path('.well-known/security.txt', security_txt, name='security-txt'),
-    re_path(r'^(?:favicon\.ico|apple-touch-icon.*\.png)$', RedirectView.as_view(url='/static/img/pwa-icon-512.png')),
+    path('favicon.ico', favicon, name='favicon'),
+    re_path(r'^apple-touch-icon.*\.png$', RedirectView.as_view(url='/static/img/pwa-icon-512.png')),
     path('blog/', include('blog.urls')),
     path('', include('expenses.urls')),
     # PWA
