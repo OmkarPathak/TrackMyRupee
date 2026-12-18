@@ -6,7 +6,7 @@
     .acx { --acx-surface: var(--bs-card-bg, var(--bs-body-bg)); --acx-soft: var(--bs-tertiary-bg); --acx-line: rgba(26,26,24,.10); --acx-muted: var(--color-muted-text, #595855); --acx-green: var(--color-success-text, #0F7657); --acx-amber: var(--color-warning-text, #9C5400); --acx-red: var(--color-danger-text, #B93822); --acx-blue: var(--color-info-text, #165A9E); }
     [data-bs-theme="dark"] .acx { --acx-line: rgba(255,255,255,.10); }
     .acx *, .acx *::before, .acx *::after { box-sizing: border-box; }
-    .acx-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; flex-wrap: nowrap; }
+    .acx-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; margin-bottom: .25rem; flex-wrap: nowrap; }
     .acx-title { display: flex; align-items: baseline; gap: .6rem; min-width: 0; }
     .acx-title h1 { font-size: min(calc(1.3rem + .6vw), 1.75rem); font-weight: 700; letter-spacing: normal; margin: 0; color: var(--bs-body-color); }
     .acx-count { color: var(--acx-muted); font-size: .85rem; font-weight: 500; white-space: nowrap; }
@@ -255,6 +255,7 @@
 
 <!-- HEADER -->
 <div class="acx-head">
+  <div style="min-width:0">
     <div class="acx-title">
         <h1>{% if current_status == 'inactive' %}{% trans "Inactive Accounts" %}{% else %}{% trans "Accounts" %}{% endif %}</h1>
         <span class="acx-count" id="acx-count" data-total="{{ overall_count }}"
@@ -263,6 +264,8 @@
             {% else %}{{ overall_count|translate_digits }} {% if overall_count == 1 %}{% trans "account" %}{% else %}{% trans "accounts" %}{% endif %}{% endif %}
         </span>
     </div>
+    <p class="page-sub">{% trans "Your bank accounts, cards, loans and investments, and what they add up to." %}</p>
+  </div>
     <div class="acx-head-actions">
         <a href="{% url 'transfer-list' %}" class="header-action-btn d-inline-flex align-items-center gap-1 text-nowrap">
             <i class="bi bi-clock-history" aria-hidden="true"></i>
@@ -278,7 +281,7 @@
         </a>
     </div>
 </div>
-<p class="page-sub mb-3">{% trans "Your bank accounts, cards, loans and investments, and what they add up to." %}</p>
+<div class="mb-3"></div>
 
 {% if filter_config %}
 <div id="acx-toolbar" class="acx-toolbar">

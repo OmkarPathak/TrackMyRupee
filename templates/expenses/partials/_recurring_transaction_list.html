@@ -28,7 +28,7 @@
         </div>
         
         <!-- Stats Line (Mobile View) -->
-        <p class="text-muted text-center small mb-0 mt-2 fw-medium py-1 lh-base">
+        <p class="text-muted small mb-0 mt-2 fw-medium py-1 lh-base">
             <span class="fw-bold text-primary">{{ active_subs|length|translate_digits }}</span> {% trans "subscriptions" %} &middot; 
             <span class="fw-bold text-primary">{{ currency_symbol }}{{ total_monthly_cost|compact_amount:currency_symbol|translate_digits }}</span> {% trans "monthly" %} &middot; 
             <span class="fw-bold text-primary">{{ currency_symbol }}{{ total_daily_cost|compact_amount:currency_symbol|translate_digits }}</span> {% trans "daily" %} &middot; 
@@ -40,7 +40,7 @@
     <div class="card-header bg-transparent d-none d-md-block pt-1 pb-0">
         <div class="page-head">
             <div class="min-w-0">
-                <div class="d-flex align-items-center gap-2 mb-1">
+                <div class="d-flex align-items-center gap-2">
                     <h1 class="h3 mb-0 fw-bold">{% trans "Subscriptions" %}</h1>
                     <button class="info-hint" data-bs-toggle="collapse" data-bs-target="#guideRecurring" aria-expanded="false" title="{% trans 'How it works' %}" aria-label="{% trans 'How it works' %}">
                         <i class="bi bi-info-circle" aria-hidden="true"></i>

@@ -5173,7 +5173,7 @@ ul.errorlist {
 
 /* The one-line description under a page title: the same muted size on every page and at every width. The
    header's action buttons never wrap onto their own line, however long that description is. */
-.page-sub { color: var(--bs-secondary-color) !important; font-size: .875rem; font-weight: 400; line-height: 1.4; margin: 0 0 .25rem; }
+.page-sub { color: var(--bs-secondary-color) !important; font-size: .875rem; font-weight: 400; line-height: 1.4; margin: .25rem 0 0; }
 .header-action-btn { white-space: nowrap; flex-shrink: 0; }
 .min-w-0 { min-width: 0; }
 
@@ -5183,4 +5183,4 @@ ul.errorlist {
 .page-head + .page-stats, .page-head ~ .tmr-filter-bar { margin-top: 0; }
 .page-head > :first-child { flex: 1 1 auto; min-width: 0; }
 .page-head > :not(:first-child) { flex: 0 0 auto; }
-.page-head h1 { margin-bottom: .25rem; }
+.page-head h1, .anx-header h1 { margin-bottom: 0 !important; }

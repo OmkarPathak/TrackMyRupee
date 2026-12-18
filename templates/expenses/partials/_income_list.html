@@ -18,7 +18,7 @@
         </div>
         
         <!-- Stats Line (Mobile View) -->
-        <p class="text-muted text-center small mb-0 mt-2 fw-medium py-1 lh-base">
+        <p class="text-muted small mb-0 mt-2 fw-medium py-1 lh-base">
             <span class="fw-bold text-primary">{{ filtered_count|translate_digits }}</span> {% trans "records" %} &middot; 
             <span class="fw-bold text-primary">{{ user.profile.currency }}{{ filtered_amount|compact_amount:user.profile.currency|translate_digits }}</span> {% trans "received" %}
         </p>
