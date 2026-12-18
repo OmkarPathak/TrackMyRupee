@@ -1,36 +1,27 @@
 {% extends 'base.html' %}
 {% load i18n %}
-{% block title %}{% trans "Savings Goals" %} · TrackMyRupee{% endblock %}
+{% block title %}{% trans "Savings goals" %} · TrackMyRupee{% endblock %}
 {% load i18n digit_filters humanize %}
 {% load help_tags %}
 
 {% block content %}
 <div class="fade-in">
-    <div class="row align-items-center mb-3">
-        <div class="col-md-6 mb-3 mb-md-0">
-            <h1 class="h3 fw-bold mb-1">{% trans "Savings Goals" %}</h1>
+    <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+        <div>
+            <h1 class="h3 fw-bold mb-1">{% trans "Savings goals" %}</h1>
             <p class="text-muted mb-0">{% trans "Track your progress towards your financial dreams." %}</p>
         </div>
-        <div class="col-md-6 text-md-end">
-            <div class="bg-body-tertiary p-3 rounded d-inline-block text-start shadow-sm border">
-                <p class="text-muted small mb-1">{% trans "Total Saved" %}</p>
-                <div class="h4 mb-0 fw-bold text-success">{{ user.profile.currency }}{{ total_saved|compact_amount:user.profile.currency|translate_digits }}</div>
-            </div>
-        </div>
+        <a href="{% url 'goal-create' %}" class="header-action-btn btn-primary d-inline-flex align-items-center gap-1 text-nowrap flex-shrink-0{% if not can_create_goal %} disabled{% endif %}" onclick="window.showLoader()"{% if not can_create_goal %} aria-disabled="true"{% endif %}>
+            <i class="bi bi-plus-lg" aria-hidden="true"></i><span>{% trans "Add goal" %}</span>
+        </a>
     </div>
 
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2 class="h5 fw-bold mb-0">{% trans "Your Active Goals" %}</h2>
-        {% if can_create_goal %}
-        <a href="{% url 'goal-create' %}" class="btn btn-primary shadow-sm" onclick="window.showLoader()">
-            <i class="bi bi-plus-lg me-1"></i> {% trans "New Goal" %}
-        </a>
-        {% else %}
-        <a href="{% url 'goal-create' %}" class="btn btn-primary shadow-sm disabled" onclick="window.showLoader()">
-            <i class="bi bi-plus-lg me-1"></i> {% trans "New Goal" %}
-        </a>
-        {% endif %}
+    <div class="bg-body-tertiary p-3 rounded d-inline-block text-start shadow-sm border mb-4">
+        <p class="text-muted small mb-1">{% trans "Total saved" %}</p>
+        <div class="h4 mb-0 fw-bold text-success">{{ user.profile.currency }}{{ total_saved|compact_amount:user.profile.currency|translate_digits }}</div>
     </div>
+
+    <h2 class="h5 fw-bold mb-3">{% trans "Your active goals" %}</h2>
 
     {% include 'components/upgrade_nudge.html' %}
 
@@ -155,10 +146,10 @@
             <div class="mb-4">
                 {% include 'illustrations/empty_goals.svg' %}
             </div>
-            <div class="h4 fw-bold">{% trans "No Savings Goals Yet" %}</div>
+            <div class="h4 fw-bold">{% trans "No savings goals yet" %}</div>
             <p class="text-muted mb-4">{% trans "Set up a goal to track your savings for a vacation, emergency fund, or a new gadget." %}</p>
             {% if can_create_goal %}
-            <a href="{% url 'goal-create' %}" class="btn btn-primary shadow">{% trans "Create Your First Goal" %}</a>
+            <a href="{% url 'goal-create' %}" class="btn btn-primary shadow">{% trans "Create your first goal" %}</a>
             {% else %}
             <a href="{% url 'pricing' %}" class="btn btn-warning shadow">{% trans "Upgrade to Create More Goals" %}</a>
             {% endif %}

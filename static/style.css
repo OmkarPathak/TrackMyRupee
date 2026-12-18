@@ -5162,3 +5162,11 @@ ul.errorlist {
   inset: -6px;
 }
 .driver-popover-footer button { min-height: 36px; }
+
+/* Page-header action buttons (Add expense, Print report ...): one look on every page. Pages used to carry their own copy of
+   this rule, and the ones that did not (Loans, Goals, Categories) fell back to Bootstrap's different button. */
+.header-action-btn { height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px !important; transition: all .2s ease; border: 1px solid var(--bs-border-color); background: transparent; text-decoration: none; padding: 0 .75rem; font-size: .875rem; color: var(--bs-body-color); cursor: pointer; }
+.header-action-btn:hover { opacity: .9; color: var(--bs-body-color); }
+.header-action-btn.btn-primary { background-color: var(--color-secondary, #0F7657) !important; border-color: var(--color-secondary, #0F7657) !important; color: #fff !important; }
+.header-action-btn.btn-primary:hover { color: #fff !important; }
+.header-action-btn.disabled, .header-action-btn:disabled { opacity: .55; pointer-events: none; }

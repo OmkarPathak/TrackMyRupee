@@ -10,8 +10,8 @@
                     <i class="bi bi-info-circle" aria-hidden="true"></i>
                 </button>
             </h1>
-            <a href="{% url 'loan-create' %}" class="btn btn-sm btn-primary fw-bold rounded-3 px-3 shadow-sm d-flex align-items-center gap-1" onclick="window.showLoader()">
-                <i class="bi bi-plus-lg"></i>{% trans "Add" %}
+            <a href="{% url 'loan-create' %}" class="header-action-btn btn-primary d-inline-flex align-items-center gap-1 text-nowrap" onclick="window.showLoader()">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i><span>{% trans "Add" %}</span>
             </a>
         </div>
         
@@ -27,14 +27,21 @@
         <div class="row align-items-center mb-3">
             <div class="col-md-6 mb-3 mb-md-0">
                 <div class="d-flex align-items-center gap-2 mb-1">
-                    <h1 class="h3 mb-0 fw-bold">{% trans "Loans & Liabilities" %}</h1>
+                    <h1 class="h3 mb-0 fw-bold">{% trans "Loans & liabilities" %}</h1>
                     <button class="info-hint" data-bs-toggle="collapse" data-bs-target="#guideLoans" aria-expanded="false" title="{% trans 'How it works' %}">
                         <i class="bi bi-info-circle" aria-hidden="true"></i>
                     </button>
                 </div>
                 <p class="text-muted mb-0">{% trans "Track your borrowings and repayment progress." %}</p>
             </div>
-            <div class="col-md-6 text-md-end">
+            <div class="col-md-6 text-md-end align-self-start">
+                <a href="{% url 'loan-create' %}" class="header-action-btn btn-primary d-inline-flex align-items-center gap-1 text-nowrap" onclick="window.showLoader()">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i><span>{% trans "Add loan" %}</span>
+                </a>
+            </div>
+        </div>
+        <div class="mb-3">
+            <div>
                 <div class="bg-body-tertiary p-3 rounded d-inline-block text-start shadow-sm border">
                     {% if status_filter == 'inactive' %}
                     <p class="text-muted small mb-1">{% trans "Remaining Debt (Paid Off)" %}</p>
@@ -88,9 +95,6 @@
         </div>
         {% endif %}
 
-        <a href="{% url 'loan-create' %}" class="btn btn-primary shadow-sm rounded-3 text-nowrap ms-sm-auto d-none d-md-inline-flex align-items-center gap-1" onclick="window.showLoader()">
-            <i class="bi bi-plus-lg me-1"></i> {% trans "New Loan" %}
-        </a>
     </div>
     {% endwith %}
 
@@ -268,9 +272,9 @@
             <h2 class="h4 fw-bold">{% trans "No Paid Off Loans" %}</h2>
             <p class="text-muted mb-4">{% trans "Loans will automatically move here once they are 100% paid off." %}</p>
             {% else %}
-            <h2 class="h4 fw-bold">{% trans "No Loans Found" %}</h2>
+            <h2 class="h4 fw-bold">{% trans "No loans found" %}</h2>
             <p class="text-muted mb-4">{% trans "Add your loans to see your accurate net worth and track repayment progress." %}</p>
-            <a href="{% url 'loan-create' %}" class="btn btn-primary shadow">{% trans "Add Your First Loan" %}</a>
+            <a href="{% url 'loan-create' %}" class="btn btn-primary shadow">{% trans "Add your first loan" %}</a>
             {% endif %}
         </div>
         {% endfor %}
