@@ -27467,3 +27467,69 @@ msgstr "अपने ही खातों के बीच पैसे भे
 #: page subtitle
 msgid "All your investments in one place."
 msgstr "आपके सारे निवेश एक जगह।"
+
+#: simple dashboard
+msgid "Jump to"
+msgstr "यहाँ जाएँ"
+
+#: simple dashboard
+msgid "All pages"
+msgstr "सभी पेज"
+
+#: simple dashboard hero
+msgid "Over budget this month"
+msgstr "इस महीने बजट से अधिक"
+
+#: simple dashboard hero
+msgid "%(amount)s over"
+msgstr "%(amount)s अधिक"
+
+#: simple dashboard hero
+msgid "Spent %(spent)s of %(budget)s, with %(days)s day to go. Keep new spending to essentials."
+msgid_plural "Spent %(spent)s of %(budget)s, with %(days)s days to go. Keep new spending to essentials."
+msgstr[0] "%(budget)s में से %(spent)s खर्च हुए, %(days)s दिन बाकी। नया खर्च ज़रूरी चीज़ों तक सीमित रखें।"
+msgstr[1] "%(budget)s में से %(spent)s खर्च हुए, %(days)s दिन बाकी। नया खर्च ज़रूरी चीज़ों तक सीमित रखें।"
+
+#: dashboard top categories
+msgid "Amount spent and share of all spending"
+msgstr "खर्च की गई राशि और कुल खर्च में हिस्सा"
+
+#: dashboard top categories
+msgid "of %(currency_symbol)s%(limit)s budget"
+msgstr "%(currency_symbol)s%(limit)s बजट में से"
+
+#: dashboard top categories
+msgid "Each category's share of all spending"
+msgstr "हर श्रेणी का कुल खर्च में हिस्सा"
+
+#: dashboard top categories
+msgid "Spent against each category's budget"
+msgstr "हर श्रेणी के बजट के मुकाबले खर्च"
+
+#: dashboard top categories
+msgid "Share of total"
+msgstr "कुल में हिस्सा"
+
+#: dashboard top categories
+msgid "No budget set"
+msgstr "बजट तय नहीं"
+
+#: dashboard top categories
+msgid "of %(currency_symbol)s%(limit)s"
+msgstr "%(currency_symbol)s%(limit)s में से"
+
+#: dashboard top categories
+msgid "Share of spending"
+msgstr "खर्च में हिस्सा"
+
+#: dashboard top categories
+msgid "Show each category as a share of all spending"
+msgstr "हर श्रेणी को कुल खर्च के हिस्से के रूप में दिखाएँ"
+
+#: dashboard top categories
+msgid "Spend share"
+msgstr "खर्च का हिस्सा"
+
+#: dashboard top categories
+msgid "How to show each category"
+msgstr "हर श्रेणी कैसे दिखाएँ"

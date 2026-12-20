@@ -55,6 +55,8 @@ class Block:
     options: dict = field(default_factory=dict)
     # the cards that can be hidden when they have nothing to show
     hideable_when_empty: bool = False
+    # a card that is not worth a place on the page while it has nothing to say, whatever the person's hide-empty choice
+    quiet_when_empty: bool = False
 
 
 # the links in the Shortcuts card: key -> (words, icon, url name, query string, who it is for), in the standard order
@@ -77,6 +79,9 @@ SHORTCUTS = {
     'settings': (_('Settings'), 'gear', 'settings-home', '', ''),
 }
 
+# the few links shown until the person picks their own; the rest are one tap away in the All pages sheet on a phone
+DEFAULT_SHORTCUTS = ('transactions', 'budgets', 'accounts', 'investments', 'goals')
+
 COUNTS = (3, 4, 6, 8)
 ROWS = choice(4, COUNTS, _('How many'), {n: str(n) for n in COUNTS})
 
@@ -85,7 +90,7 @@ BLOCKS = {b.id: b for b in (
         'tiles': ordered(('income', 'spent', 'saved'), ('income', 'spent', 'saved'), _('Which figures, and in what order'),
                          {'income': _('Income'), 'spent': _('Spent'), 'saved': _('Saved')}),
     }),
-    Block('coming_up', HALF, _('Coming up'), _('Bills, EMIs and subscriptions due soon.'), hideable_when_empty=True, options={
+    Block('coming_up', HALF, _('Coming up'), _('Bills, EMIs and subscriptions due soon.'), hideable_when_empty=True, quiet_when_empty=True, options={
         'days': choice(7, (7, 14, 30), _('Look ahead'), {7: _('7 days'), 14: _('14 days'), 30: _('30 days')}),
         'limit': ROWS,
         'sort': choice('date', ('date', 'amount'), _('Order'), {'date': _('Soonest first'), 'amount': _('Biggest first')}),
@@ -116,7 +121,7 @@ BLOCKS = {b.id: b for b in (
     }),
     Block('insight', FULL, _('One insight'), _('A calm observation about your money.')),
     Block('shortcuts', FULL, _('Shortcuts'), _('Links to the rest of the app.'), options={
-        'links': ordered(tuple(SHORTCUTS), tuple(SHORTCUTS), _('Which links, and in what order'), {k: v[0] for k, v in SHORTCUTS.items()}),
+        'links': ordered(DEFAULT_SHORTCUTS, tuple(SHORTCUTS), _('Which links, and in what order'), {k: v[0] for k, v in SHORTCUTS.items()}),
     }),
 )}
 DEFAULT_ORDER = tuple(BLOCKS)
@@ -211,7 +216,7 @@ def arrange(layout: Layout, *, empty=frozenset(), insights_on: bool = True) -> l
     for b in layout.blocks:
         if not b.on or (b.id == 'insight' and not insights_on):
             continue
-        if layout.hide_empty and b.id in empty and BLOCKS[b.id].hideable_when_empty:
+        if b.id in empty and (BLOCKS[b.id].quiet_when_empty or (layout.hide_empty and BLOCKS[b.id].hideable_when_empty)):
             continue
         shown.append(b)
 

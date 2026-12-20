@@ -27531,3 +27531,69 @@ msgstr "तुमच्याच खात्यांदरम्यान प�
 #: page subtitle
 msgid "All your investments in one place."
 msgstr "तुमची सर्व गुंतवणूक एकाच ठिकाणी."
+
+#: simple dashboard
+msgid "Jump to"
+msgstr "येथे जा"
+
+#: simple dashboard
+msgid "All pages"
+msgstr "सर्व पाने"
+
+#: simple dashboard hero
+msgid "Over budget this month"
+msgstr "या महिन्यात बजेटपेक्षा जास्त"
+
+#: simple dashboard hero
+msgid "%(amount)s over"
+msgstr "%(amount)s जास्त"
+
+#: simple dashboard hero
+msgid "Spent %(spent)s of %(budget)s, with %(days)s day to go. Keep new spending to essentials."
+msgid_plural "Spent %(spent)s of %(budget)s, with %(days)s days to go. Keep new spending to essentials."
+msgstr[0] "%(budget)s पैकी %(spent)s खर्च झाले, %(days)s दिवस बाकी. नवीन खर्च आवश्यक गोष्टींपुरता ठेवा."
+msgstr[1] "%(budget)s पैकी %(spent)s खर्च झाले, %(days)s दिवस बाकी. नवीन खर्च आवश्यक गोष्टींपुरता ठेवा."
+
+#: dashboard top categories
+msgid "Amount spent and share of all spending"
+msgstr "खर्च केलेली रक्कम आणि एकूण खर्चातील वाटा"
+
+#: dashboard top categories
+msgid "of %(currency_symbol)s%(limit)s budget"
+msgstr "%(currency_symbol)s%(limit)s बजेटपैकी"
+
+#: dashboard top categories
+msgid "Each category's share of all spending"
+msgstr "प्रत्येक श्रेणीचा एकूण खर्चातील वाटा"
+
+#: dashboard top categories
+msgid "Spent against each category's budget"
+msgstr "प्रत्येक श्रेणीच्या बजेटच्या तुलनेत खर्च"
+
+#: dashboard top categories
+msgid "Share of total"
+msgstr "एकूणातील वाटा"
+
+#: dashboard top categories
+msgid "No budget set"
+msgstr "बजेट ठरवलेले नाही"
+
+#: dashboard top categories
+msgid "of %(currency_symbol)s%(limit)s"
+msgstr "%(currency_symbol)s%(limit)s पैकी"
+
+#: dashboard top categories
+msgid "Share of spending"
+msgstr "खर्चातील वाटा"
+
+#: dashboard top categories
+msgid "Show each category as a share of all spending"
+msgstr "प्रत्येक श्रेणी एकूण खर्चाचा वाटा म्हणून दाखवा"
+
+#: dashboard top categories
+msgid "Spend share"
+msgstr "खर्चाचा वाटा"
+
+#: dashboard top categories
+msgid "How to show each category"
+msgstr "प्रत्येक श्रेणी कशी दाखवायची"

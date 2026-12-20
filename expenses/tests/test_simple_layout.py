@@ -108,6 +108,10 @@ class ArrangeTests(Base):
 
 
 class PageTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.schedule('Rent', 100, 3)          # Coming up only appears while something is scheduled
+
     def set_layout(self, layout):
         UserProfile.objects.filter(user=self.user).update(simple_layout=layout)
 
@@ -116,6 +120,13 @@ class PageTests(Base):
 
     def positions(self, html, *card_ids):
         return [html.index(f'id="{c}"') for c in card_ids]
+
+    def test_coming_up_is_left_out_while_nothing_is_scheduled(self):
+        from expenses.models import RecurringTransaction
+        RecurringTransaction.objects.filter(user=self.user).delete()
+        self.assertNotIn('id="simple-coming-up"', self.html())
+        self.schedule('Rent', 100, 3)
+        self.assertIn('id="simple-coming-up"', self.html())
 
     def test_a_new_account_has_the_standard_layout_saved_as_nothing(self):
         self.assertEqual(UserProfile.objects.get(user=self.user).simple_layout, {})

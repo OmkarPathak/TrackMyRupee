@@ -15,12 +15,12 @@
     --anx-tone-cat2: #BF7210;
     --anx-tone-cat3: var(--color-danger);
     --anx-tone-cat4: var(--color-muted-text);
-    --anx-tone-g_cash: #BF7210;
-    --anx-tone-g_fixed: var(--color-info-text);
-    --anx-tone-g_invest: var(--color-success);
-    --anx-tone-g_property: var(--color-muted-text);
-    --anx-tone-g_other: var(--bs-secondary-color);
-    --anx-tone-g_debt: var(--color-danger);
+    --anx-tone-g_cash: var(--asset-cash);
+    --anx-tone-g_fixed: var(--asset-deposit);
+    --anx-tone-g_invest: var(--asset-invest);
+    --anx-tone-g_property: var(--asset-property);
+    --anx-tone-g_other: var(--asset-other);
+    --anx-tone-g_debt: var(--asset-debt);
     --anx-on-tone: #fff;
     --anx-track: rgba(var(--bs-body-color-rgb), .09);
     position: relative;
@@ -33,12 +33,12 @@
    gold, violet, green and stone in that order. Every colour stays above 5:1 against the card, except the darker stone
    used for "Other", which is above 3.4:1. */
 [data-bs-theme="dark"] .anx {
-    --anx-tone-income: #4FB08E; --anx-tone-kept: #4FB08E; --anx-tone-g_invest: #4FB08E;
-    --anx-tone-spend: #E4806E; --anx-tone-shortfall: #E4806E; --anx-tone-cat: #E4806E; --anx-tone-g_debt: #E4806E;
-    --anx-tone-interest: #E2B04F; --anx-tone-budget: #E2B04F; --anx-tone-g_cash: #E2B04F;
-    --anx-tone-invest: #6B9BE2; --anx-tone-g_fixed: #6B9BE2;
-    --anx-tone-muted: #A09B8F; --anx-tone-g_property: #A09B8F;
-    --anx-tone-g_other: #7C7870;
+    --anx-tone-income: #4FB08E; --anx-tone-kept: #4FB08E; --anx-tone-g_invest: var(--asset-invest);
+    --anx-tone-spend: #E4806E; --anx-tone-shortfall: #E4806E; --anx-tone-cat: #E4806E; --anx-tone-g_debt: var(--asset-debt);
+    --anx-tone-interest: #E2B04F; --anx-tone-budget: #E2B04F; --anx-tone-g_cash: var(--asset-cash);
+    --anx-tone-invest: #6B9BE2; --anx-tone-g_fixed: var(--asset-deposit);
+    --anx-tone-muted: #A09B8F; --anx-tone-g_property: var(--asset-property);
+    --anx-tone-g_other: var(--asset-other);
     --anx-tone-cat0: #6B9BE2; --anx-tone-cat1: #E2B04F; --anx-tone-cat2: #9C8BE3; --anx-tone-cat3: #4FB08E; --anx-tone-cat4: #A09B8F;
 }
 

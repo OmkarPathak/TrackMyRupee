@@ -71,13 +71,13 @@
     ─────────────────────────────────────────────────────────── */
     :root,
     [data-bs-theme="dark"] {
-        --alloc-cash:        #137959;  /* Forest Green  – Cash & Bank (app primary)  */
-        --alloc-fixed:       #09738A;  /* Deep Teal     – Fixed-Income / Deposits    */
-        --alloc-invest:      #3D72B4;  /* Steel Blue    – Investments / Equity       */
-        --alloc-credit:      #4C7085;  /* Slate Blue    – Credit / Retirement / PF   */
-        --alloc-loan:        #9E7220;  /* Gold          – Loans / Gold / Commodities */
-        --alloc-physical:    #99593D;  /* Terracotta    – Physical / Real Estate     */
-        --alloc-other:       #6E5F99;  /* Muted Purple  – Legacy / Alternative       */
+        --alloc-cash:        var(--asset-cash);      /* Cash & Bank              */
+        --alloc-fixed:       var(--asset-deposit);   /* Fixed-income / Deposits  */
+        --alloc-invest:      var(--asset-invest);    /* Investments / Equity     */
+        --alloc-credit:      var(--asset-debt);      /* Credit cards             */
+        --alloc-loan:        var(--asset-debt);      /* Loans                    */
+        --alloc-physical:    var(--asset-property);  /* Physical / Real Estate   */
+        --alloc-other:       var(--asset-other);     /* Legacy / Alternative     */
     }
 
     /* SVG Gauge Styles */
@@ -1788,7 +1788,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     <!-- Category Summary List -->
     <div class="col-md-6">
-        <div class="card shadow-lg border-0 h-100 rounded-4">
+        <div class="card shadow-lg border-0 h-100 rounded-4" id="topCategoriesCard" data-mode="share">
             <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center fw-bold">
                 <div class="mb-0 d-inline-flex align-items-center">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="me-1 text-muted flex-shrink-0"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z" class="anim-tag"/><line x1="7" y1="7" x2="7.01" y2="7" class="anim-tag"/></svg> 
@@ -1801,6 +1801,14 @@ document.addEventListener('DOMContentLoaded', function() {
             </div>
             <div class="card-body p-0 d-flex flex-column">
                 <div class="d-flex flex-column flex-grow-1">
+                    {% if category_limits %}
+                    <div class="px-3 pt-2 pb-0" style="border-bottom: 1px solid var(--bs-border-color);">
+                        <ul class="nav spending-pace-tabs mb-0" id="topCatsTabs" role="tablist" style="gap: 2px;" aria-label="{% trans 'How to show each category' %}">
+                            <li class="nav-item" role="presentation"><button class="spending-pace-tab-btn active" type="button" role="tab" data-set="share" aria-selected="true">{% trans "Spend share" %}</button></li>
+                            <li class="nav-item" role="presentation"><button class="spending-pace-tab-btn" type="button" role="tab" data-set="budget" aria-selected="false">{% trans "Budget used" %}</button></li>
+                        </ul>
+                    </div>
+                    {% endif %}
                     {% for item in category_limits|slice:":5" %}
                     <div class="list-group-item border-0 d-flex align-items-center py-2 px-4 hover-bg-light position-relative" style="cursor: pointer;" onclick="filterByCategory('{{ item.name|escapejs }}')">
                         <!-- Left: Name -->
@@ -1822,32 +1830,32 @@ document.addEventListener('DOMContentLoaded', function() {
                         <!-- Middle: Amount & Progress -->
                         <div class="d-flex flex-column align-items-end flex-grow-1">
                             <div class="d-flex justify-content-between w-100 mb-1 small">
-                                <span class="fw-bold">{{ currency_symbol }}{{ item.total|compact_amount:currency_symbol|translate_digits }}</span>
-                                {% if item.limit %}
-                                    <span class="text-muted">{{ currency_symbol }}{{ item.limit|compact_amount:currency_symbol|translate_digits }}</span>
-                                {% endif %}
+                                <span class="text-nowrap"><span class="fw-bold">{{ currency_symbol }}{{ item.total|compact_amount:currency_symbol|translate_digits }}</span>
+                                    <span class="text-muted tc-share">· {{ item.share_percent|floatformat:0|translate_digits }}%</span>
+                                    <span class="text-muted tc-budget">{% if item.limit %}{% blocktrans with limit=item.limit|compact_amount:currency_symbol|translate_digits %}of {{ currency_symbol }}{{ limit }}{% endblocktrans %}{% else %}· {% trans "No budget set" %}{% endif %}</span></span>
                             </div>
-                            
-                            <!-- Progress Bar -->
-                            {% if item.limit %}
-                            <div class="progress w-100 progress-thin progress-animate">
-                                <div class="progress-bar {% if item.status == 'over' %}progress-gradient-danger{% elif item.status == 'limit' %}progress-gradient-warning{% else %}progress-gradient-success{% endif %}" 
-                                     role="progressbar" 
-                                     style="--progress-width: {{ item.used_percent }}%; width: {{ item.used_percent }}%" 
-                                     aria-valuenow="{{ item.used_percent }}" 
-                                     aria-valuemin="0" 
+
+                            <!-- Progress bar: the share of all spending, or how much of the budget is used; its colour shows how the budget is going -->
+                            <div class="progress w-100 progress-thin tc-share">
+                                <div class="progress-bar {% if item.status == 'over' %}progress-gradient-danger{% elif item.status == 'limit' %}progress-gradient-warning{% elif item.limit %}progress-gradient-success{% else %}progress-gradient-info{% endif %}"
+                                     role="progressbar"
+                                     style="--progress-width: {{ item.share_percent|stringformat:'s' }}%; width: {{ item.share_percent|stringformat:'s' }}%"
+                                     aria-valuenow="{{ item.share_percent|floatformat:0 }}"
+                                     aria-valuemin="0"
                                      aria-valuemax="100"
                                      aria-label="{{ item.name }}"></div>
                             </div>
-                            {% else %}
-                            <div class="progress w-100 progress-thin progress-animate">
-                                <div class="progress-bar progress-gradient-info" 
-                                     role="progressbar" 
-                                     style="--progress-width: 100%; width: 100%; opacity: 0.5;" 
-                                     title="{% trans 'No limit set' %}"
-                                     aria-label="{{ item.name }} - {% trans 'No limit set' %}"></div>
+                            <div class="progress w-100 progress-thin tc-budget">
+                                {% if item.limit %}
+                                <div class="progress-bar {% if item.status == 'over' %}progress-gradient-danger{% elif item.status == 'limit' %}progress-gradient-warning{% else %}progress-gradient-success{% endif %}"
+                                     role="progressbar"
+                                     style="--progress-width: {% if item.used_percent > 100 %}100{% else %}{{ item.used_percent|stringformat:'s' }}{% endif %}%; width: {% if item.used_percent > 100 %}100{% else %}{{ item.used_percent|stringformat:'s' }}{% endif %}%"
+                                     aria-valuenow="{{ item.used_percent|floatformat:0 }}"
+                                     aria-valuemin="0"
+                                     aria-valuemax="100"
+                                     aria-label="{{ item.name }}"></div>
+                                {% endif %}
                             </div>
-                            {% endif %}
                         </div>
                     </div>
                     {% empty %}
@@ -1864,6 +1872,31 @@ document.addEventListener('DOMContentLoaded', function() {
         </div>
     </div>
 </div>
+
+<script>
+(function () {
+    var card = document.getElementById('topCategoriesCard');
+    if (!card) return;
+    var tabs = card.querySelectorAll('#topCatsTabs [data-set]');
+    function apply(mode) {
+        card.setAttribute('data-mode', mode);
+        tabs.forEach(function (t) {
+            var on = t.getAttribute('data-set') === mode;
+            t.classList.toggle('active', on);
+            t.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+    }
+    var saved = null;
+    try { saved = localStorage.getItem('tmr.topCategories.mode'); } catch (e) {}
+    apply(saved === 'budget' ? 'budget' : 'share');
+    tabs.forEach(function (t) {
+        t.addEventListener('click', function () {
+            apply(t.getAttribute('data-set'));
+            try { localStorage.setItem('tmr.topCategories.mode', t.getAttribute('data-set')); } catch (e) {}
+        });
+    });
+})();
+</script>
 
 <!-- Charts Row 3: Category Distribution + Top Categories -->
 <div class="row g-4 mb-4 fade-in" style="animation-delay: 0.8s;">

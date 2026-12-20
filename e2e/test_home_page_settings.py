@@ -14,6 +14,18 @@ class HomePageSettingsTests(E2ETestCase):
         self.user = make_user('homemaker')
         UserProfile.objects.filter(user=self.user).update(dashboard_view='SIMPLE')
 
+    def schedule_something(self):
+        """Coming up only appears on the page while something is due, so give the person a bill."""
+        from datetime import timedelta
+        from decimal import Decimal as D
+        from django.utils import timezone
+        from expenses.models import Account, RecurringTransaction
+        account = Account.objects.create(user=self.user, name='Bank', account_type='SAVINGS_ACCOUNT', balance=D('0'), currency='₹')
+        due = timezone.localdate() + timedelta(days=3)
+        RecurringTransaction.objects.create(user=self.user, description='Rent', amount=D('100'), base_amount=D('100'), currency='₹',
+                                            account=account, transaction_type='EXPENSE', category='Bills', frequency='MONTHLY',
+                                            start_date=due, next_due_date=due, is_active=True)
+
     def layout(self):
         from expenses.models import UserProfile
         return UserProfile.objects.get(user=self.user).simple_layout
@@ -75,6 +87,7 @@ class HomePageSettingsTests(E2ETestCase):
         self.assertFalse(page.is_visible('#hp-opts-goals'))
 
     def test_dragging_a_card_by_its_handle_moves_it_and_the_dashboard_follows(self):
+        self.schedule_something()
         page = self.open_tab()
         page.set_viewport_size({'width': 1200, 'height': 1800})            # the whole list on screen, so the mouse can reach it
         self.drag(page, 'goals', 'recent')                                  # Goals above Recent (and Net worth)
@@ -91,6 +104,7 @@ class HomePageSettingsTests(E2ETestCase):
         self.assertEqual([b['id'] for b in self.layout()['blocks']][:5], ['stats', 'coming_up', 'goals', 'recent', 'net_worth'])
 
     def test_chips_set_how_many_and_how_far_ahead(self):
+        self.schedule_something()
         page = self.open_tab()
         self.expand(page, 'coming_up')
         self.expand(page, 'recent')
@@ -100,7 +114,7 @@ class HomePageSettingsTests(E2ETestCase):
         saved = {b['id']: b['opts'] for b in self.layout()['blocks']}
         self.assertEqual((saved['coming_up']['days'], saved['recent']['limit']), (14, 8))
         self.open(page, reverse('home'))
-        self.assertIn('Nothing scheduled in the next 14 days.', page.inner_text('#simple-coming-up'))
+        self.assertTrue(page.is_visible('#simple-coming-up'))               # the bill is due in 3 days, inside the 14
         # and the tab shows them chosen when it opens again
         self.open(page, reverse('profile-settings') + '#home')
         self.assertTrue(page.is_checked('#opt__coming_up__days__14'))
@@ -154,15 +168,16 @@ class HomePageSettingsTests(E2ETestCase):
         for key in ('transactions', 'expenses', 'income', 'budgets', 'subscriptions', 'calendar', 'investments', 'big_purchases',
                     'analytics', 'guided_setup', 'detailed', 'family', 'loans'):
             page.uncheck(f'#opt__shortcuts__links__{key}')
+        page.check('#opt__shortcuts__links__settings')                      # Settings is not one of the five standard links
         page.focus('.hp-subitem:has(#opt__shortcuts__links__settings) [data-hp-grip]')
-        for _ in range(3):
+        for _ in range(12):                                                 # up past every link, to above Goals
             page.keyboard.press('ArrowUp')
         self.save(page)
         links = self.layout()['blocks'][-1]['opts']['links']
         self.assertEqual(sorted(links), sorted(['accounts', 'goals', 'settings']))
         self.assertLess(links.index('settings'), links.index('goals'))
         self.open(page, reverse('home'))
-        labels = page.eval_on_selector_all('.sdx-links .sdx-chip-link', 'els => els.map(e => e.textContent.trim())')
+        labels = page.eval_on_selector_all('.sdx-links a.sdx-chip-link', 'els => els.map(e => e.textContent.trim())')
         self.assertEqual(sorted(labels), ['Accounts', 'Goals', 'Settings'])
         self.assertLess(labels.index('Settings'), labels.index('Goals'))
 

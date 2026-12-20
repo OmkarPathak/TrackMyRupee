@@ -605,6 +605,8 @@ def home_view(request):
 
     # Compute limits and usage per category for chart display
     category_limits = []
+    # each category's share of everything spent in the period, for the Top categories card
+    spent_in_categories = sum(float(item['total']) for item in category_data) or 0.0
 
     is_current_month_view = (len(selected_months) == 1 and str(now.month) in selected_months and str(now.year) in selected_years)
 
@@ -628,6 +630,7 @@ def home_view(request):
         category_limits.append({
             'name': cat_name,
             'total': item['total'],
+            'share_percent': round(float(item['total']) / spent_in_categories * 100, 1) if spent_in_categories else 0,
             'limit': limit,
             'monthly_limit': raw_limit,
             'used_percent': used_percent,

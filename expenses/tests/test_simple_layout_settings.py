@@ -242,10 +242,12 @@ class EffectTests(Base):
         self.assertEqual(dashboard_simple.coming_up(self.user, today()), [])
         self.assertEqual(len(dashboard_simple.coming_up(self.user, today(), days=30)), 1)
 
-    def test_the_empty_note_names_the_chosen_number_of_days(self):
-        self.assertIn('Nothing scheduled in the next 7 days.', self.html())
+    def test_nothing_scheduled_in_the_chosen_days_means_no_card(self):
+        self.assertNotIn('id="simple-coming-up"', self.html())
         self.lay(dict(id='coming_up', opts={'days': 14}))
-        self.assertIn('Nothing scheduled in the next 14 days.', self.html())
+        self.assertNotIn('id="simple-coming-up"', self.html())
+        self.schedule('Insurance', 12000, 10)
+        self.assertIn('id="simple-coming-up"', self.html())      # inside 14 days, so the card appears
 
     # recent
     def test_transfers_can_be_left_out_of_recent(self):
