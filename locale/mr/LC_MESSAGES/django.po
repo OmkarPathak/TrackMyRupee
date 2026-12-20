@@ -27577,3 +27577,7 @@ msgstr "एकूणातील वाटा"
 #: dashboard top categories
 msgid "No budget set"
 msgstr "बजेट ठरवलेले नाही"
+
+#: dashboard top categories
+msgid "of %(currency_symbol)s%(limit)s"
+msgstr "%(currency_symbol)s%(limit)s पैकी"

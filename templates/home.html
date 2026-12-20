@@ -1833,11 +1833,11 @@ document.addEventListener('DOMContentLoaded', function() {
                             <div class="d-flex justify-content-between w-100 mb-1 small">
                                 <span class="text-nowrap"><span class="fw-bold">{{ currency_symbol }}{{ item.total|compact_amount:currency_symbol|translate_digits }}</span>
                                     <span class="text-muted tc-share">· {{ item.share_percent|floatformat:0|translate_digits }}%</span>
-                                    <span class="text-muted tc-budget">· {% if item.limit %}{{ item.used_percent|floatformat:0|translate_digits }}%{% else %}{% trans "No budget set" %}{% endif %}</span></span>
+                                    <span class="text-muted tc-budget">{% if item.limit %}{% blocktrans with limit=item.limit|compact_amount:currency_symbol|translate_digits %}of {{ currency_symbol }}{{ limit }}{% endblocktrans %}{% else %}· {% trans "No budget set" %}{% endif %}</span></span>
                             </div>
 
                             <!-- Progress bar: the share of all spending, or how much of the budget is used; its colour shows how the budget is going -->
-                            <div class="progress w-100 progress-thin progress-animate tc-share">
+                            <div class="progress w-100 progress-thin tc-share">
                                 <div class="progress-bar {% if item.status == 'over' %}progress-gradient-danger{% elif item.status == 'limit' %}progress-gradient-warning{% elif item.limit %}progress-gradient-success{% else %}progress-gradient-info{% endif %}"
                                      role="progressbar"
                                      style="--progress-width: {{ item.share_percent|stringformat:'s' }}%; width: {{ item.share_percent|stringformat:'s' }}%"
@@ -1846,7 +1846,7 @@ document.addEventListener('DOMContentLoaded', function() {
                                      aria-valuemax="100"
                                      aria-label="{{ item.name }}"></div>
                             </div>
-                            <div class="progress w-100 progress-thin progress-animate tc-budget">
+                            <div class="progress w-100 progress-thin tc-budget">
                                 {% if item.limit %}
                                 <div class="progress-bar {% if item.status == 'over' %}progress-gradient-danger{% elif item.status == 'limit' %}progress-gradient-warning{% else %}progress-gradient-success{% endif %}"
                                      role="progressbar"
@@ -1857,9 +1857,6 @@ document.addEventListener('DOMContentLoaded', function() {
                                      aria-label="{{ item.name }}"></div>
                                 {% endif %}
                             </div>
-                            {% if item.limit %}
-                            <span class="text-muted mt-1 tc-budget" style="font-size: 0.75rem;">{% blocktrans with limit=item.limit|compact_amount:currency_symbol|translate_digits %}of {{ currency_symbol }}{{ limit }} budget{% endblocktrans %}</span>
-                            {% endif %}
                         </div>
                     </div>
                     {% empty %}
