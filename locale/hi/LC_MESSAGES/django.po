@@ -27517,3 +27517,15 @@ msgstr "बजट तय नहीं"
 #: dashboard top categories
 msgid "of %(currency_symbol)s%(limit)s"
 msgstr "%(currency_symbol)s%(limit)s में से"
+
+#: dashboard top categories
+msgid "Share of spending"
+msgstr "खर्च में हिस्सा"
+
+#: dashboard top categories
+msgid "Show each category as a share of all spending"
+msgstr "हर श्रेणी को कुल खर्च के हिस्से के रूप में दिखाएँ"
+
+#: dashboard top categories
+msgid "Spend share"
+msgstr "खर्च का हिस्सा"

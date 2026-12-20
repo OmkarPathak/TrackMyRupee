@@ -27581,3 +27581,15 @@ msgstr "बजेट ठरवलेले नाही"
 #: dashboard top categories
 msgid "of %(currency_symbol)s%(limit)s"
 msgstr "%(currency_symbol)s%(limit)s पैकी"
+
+#: dashboard top categories
+msgid "Share of spending"
+msgstr "खर्चातील वाटा"
+
+#: dashboard top categories
+msgid "Show each category as a share of all spending"
+msgstr "प्रत्येक श्रेणी एकूण खर्चाचा वाटा म्हणून दाखवा"
+
+#: dashboard top categories
+msgid "Spend share"
+msgstr "खर्चाचा वाटा"

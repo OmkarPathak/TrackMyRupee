@@ -5191,3 +5191,8 @@ ul.errorlist {
 
 /* The Top categories card shows either each category's share of spending or how much of its budget is used (the switch in its header). */
 #topCategoriesCard[data-mode="share"] .tc-budget, #topCategoriesCard[data-mode="budget"] .tc-share { display: none !important; }
+.tc-switch-label { background: none; border: 0; padding: 0; font: inherit; color: var(--bs-secondary-color); white-space: nowrap; cursor: pointer; }
+#topCategoriesCard[data-mode="share"] .tc-switch-label[data-set="share"], #topCategoriesCard[data-mode="budget"] .tc-switch-label[data-set="budget"] { color: var(--bs-body-color); font-weight: 600; }
+.tc-switch { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: .6rem; }
+.tc-switch .tc-switch-label[data-set="budget"] { justify-self: end; }
+.tc-switch .tc-switch-label[data-set="share"] { justify-self: start; }

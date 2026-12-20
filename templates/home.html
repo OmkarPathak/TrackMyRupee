@@ -1802,12 +1802,12 @@ document.addEventListener('DOMContentLoaded', function() {
             <div class="card-body p-0 d-flex flex-column">
                 <div class="d-flex flex-column flex-grow-1">
                     {% if category_limits %}
-                    <div class="d-flex justify-content-between align-items-center gap-3 px-4 pt-2">
-                        <p class="text-muted small mb-0"><span class="tc-share">{% trans "Each category's share of all spending" %}</span><span class="tc-budget">{% trans "Spent against each category's budget" %}</span></p>
-                        <div class="form-check form-switch mb-0 flex-shrink-0">
-                            <input class="form-check-input" type="checkbox" role="switch" id="topCatsShareSwitch" checked>
-                            <label class="form-check-label small text-muted" for="topCatsShareSwitch">{% trans "Share of total" %}</label>
+                    <div class="tc-switch px-3 pt-3 pb-1 small">
+                        <button type="button" class="tc-switch-label" data-set="budget">{% trans "Budget used" %}</button>
+                        <div class="form-check form-switch mb-0 min-height-0">
+                            <input class="form-check-input m-0" type="checkbox" role="switch" id="topCatsShareSwitch" checked aria-label="{% trans 'Show each category as a share of all spending' %}">
                         </div>
+                        <button type="button" class="tc-switch-label" data-set="share">{% trans "Spend share" %}</button>
                     </div>
                     {% endif %}
                     {% for item in category_limits|slice:":5" %}
@@ -1882,6 +1882,9 @@ document.addEventListener('DOMContentLoaded', function() {
     var saved = null;
     try { saved = localStorage.getItem('tmr.topCategories.share'); } catch (e) {}
     apply(saved !== '0');
+    card.querySelectorAll('.tc-switch-label').forEach(function (b) {
+        b.addEventListener('click', function () { sw.checked = b.getAttribute('data-set') === 'share'; sw.dispatchEvent(new Event('change')); });
+    });
     sw.addEventListener('change', function () {
         apply(sw.checked);
         try { localStorage.setItem('tmr.topCategories.share', sw.checked ? '1' : '0'); } catch (e) {}
