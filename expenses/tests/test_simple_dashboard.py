@@ -85,10 +85,9 @@ class DispatchTests(Base):
     def test_the_simple_page_links_to_the_detailed_one_for_that_visit_only(self):
         html = self.page().content.decode()
         link = f'href="{reverse("home")}?view=detailed"'
-        self.assertIn('id="simple-detailed-link"', html)
         self.assertIn('id="simple-hero-detailed-link"', html)
         self.assertLess(html.index('id="tour-hero-card"'), html.index('id="simple-hero-detailed-link"'))    # in the main card
-        self.assertGreaterEqual(html.count(link), 3)                     # the card's icon, the chip and the line at the foot
+        self.assertGreaterEqual(html.count(link), 2)                     # the card's icon and the line at the foot
         response = self.page(view='detailed')
         self.assertTemplateUsed(response, 'home.html')
         self.assertEqual(UserProfile.objects.get(user=self.user).dashboard_view, 'SIMPLE')     # the setting is untouched
@@ -306,6 +305,7 @@ class PageTests(Base):
 
     def test_every_block_is_there(self):
         self.spend(100)
+        self.schedule('Rent', 100, 3)
         html = self.page().content.decode()
         for block in ('id="simple-coming-up"', 'id="simple-recent"', 'id="bento-card-networth"', 'id="simple-goals"',
                       'id="simple-switch-nudge"', 'sdx-links'):
@@ -327,9 +327,18 @@ class PageTests(Base):
         self.spend(1500)
         html = self.page().content.decode()
         hero = html.split('id="tour-hero-card"')[1].split('</section>')[0]
-        self.assertIn('over budget', hero)
-        self.assertIn('sdx-chip-warn', hero)
+        self.assertIn('Over budget this month', hero)
+        self.assertIn('₹500 over', hero)             # how far over, not a percentage
+        self.assertIn('Keep new spending to essentials', hero)
+        self.assertNotIn('sdx-chip-warn', hero)      # the chip would only repeat it
         self.assertNotIn('danger', hero)
+
+    def test_the_hero_amounts_follow_the_lakh_rule_of_the_tiles(self):
+        self.budget(300000)
+        self.spend(125450)
+        hero = self.page().content.decode().split('id="tour-hero-card"')[1].split('</section>')[0]
+        self.assertIn('₹1.25L', hero)
+        self.assertNotIn('125,450', hero)
 
     def test_a_new_account_is_invited_to_add_a_first_expense(self):
         html = self.page().content.decode()
