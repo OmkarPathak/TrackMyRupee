@@ -5191,3 +5191,4 @@ ul.errorlist {
 
 /* The Top categories card shows either each category's share of spending or how much of its budget is used (the tabs under its header). */
 #topCategoriesCard[data-mode="share"] .tc-budget, #topCategoriesCard[data-mode="budget"] .tc-share { display: none !important; }
+.tc-tabs .spending-pace-tab-btn { width: 100%; justify-content: center; }

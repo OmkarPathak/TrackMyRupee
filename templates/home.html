@@ -1803,9 +1803,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 <div class="d-flex flex-column flex-grow-1">
                     {% if category_limits %}
                     <div class="px-3 pt-2 pb-0" style="border-bottom: 1px solid var(--bs-border-color);">
-                        <ul class="nav spending-pace-tabs justify-content-center mb-0" id="topCatsTabs" role="tablist" style="gap: 2px;" aria-label="{% trans 'How to show each category' %}">
-                            <li class="nav-item" role="presentation"><button class="spending-pace-tab-btn active" type="button" role="tab" data-set="share" aria-selected="true">{% trans "Spend share" %}</button></li>
-                            <li class="nav-item" role="presentation"><button class="spending-pace-tab-btn" type="button" role="tab" data-set="budget" aria-selected="false">{% trans "Budget used" %}</button></li>
+                        <ul class="nav spending-pace-tabs tc-tabs mb-0" id="topCatsTabs" role="tablist" style="gap: 2px;" aria-label="{% trans 'How to show each category' %}">
+                            <li class="nav-item flex-fill" role="presentation"><button class="spending-pace-tab-btn active" type="button" role="tab" data-set="share" aria-selected="true">{% trans "Spend share" %}</button></li>
+                            <li class="nav-item flex-fill" role="presentation"><button class="spending-pace-tab-btn" type="button" role="tab" data-set="budget" aria-selected="false">{% trans "Budget used" %}</button></li>
                         </ul>
                     </div>
                     {% endif %}
