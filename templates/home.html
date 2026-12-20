@@ -1802,12 +1802,11 @@ document.addEventListener('DOMContentLoaded', function() {
             <div class="card-body p-0 d-flex flex-column">
                 <div class="d-flex flex-column flex-grow-1">
                     {% if category_limits %}
-                    <div class="tc-switch px-3 pt-3 pb-1 small">
-                        <button type="button" class="tc-switch-label" data-set="budget">{% trans "Budget used" %}</button>
-                        <div class="form-check form-switch mb-0 min-height-0">
-                            <input class="form-check-input m-0" type="checkbox" role="switch" id="topCatsShareSwitch" checked aria-label="{% trans 'Show each category as a share of all spending' %}">
-                        </div>
-                        <button type="button" class="tc-switch-label" data-set="share">{% trans "Spend share" %}</button>
+                    <div class="px-3 pt-2 pb-0" style="border-bottom: 1px solid var(--bs-border-color);">
+                        <ul class="nav spending-pace-tabs justify-content-center mb-0" id="topCatsTabs" role="tablist" style="gap: 2px;" aria-label="{% trans 'How to show each category' %}">
+                            <li class="nav-item" role="presentation"><button class="spending-pace-tab-btn active" type="button" role="tab" data-set="share" aria-selected="true">{% trans "Spend share" %}</button></li>
+                            <li class="nav-item" role="presentation"><button class="spending-pace-tab-btn" type="button" role="tab" data-set="budget" aria-selected="false">{% trans "Budget used" %}</button></li>
+                        </ul>
                     </div>
                     {% endif %}
                     {% for item in category_limits|slice:":5" %}
@@ -1876,18 +1875,25 @@ document.addEventListener('DOMContentLoaded', function() {
 
 <script>
 (function () {
-    var card = document.getElementById('topCategoriesCard'), sw = document.getElementById('topCatsShareSwitch');
-    if (!card || !sw) return;
-    function apply(share) { card.setAttribute('data-mode', share ? 'share' : 'budget'); sw.checked = share; }
+    var card = document.getElementById('topCategoriesCard');
+    if (!card) return;
+    var tabs = card.querySelectorAll('#topCatsTabs [data-set]');
+    function apply(mode) {
+        card.setAttribute('data-mode', mode);
+        tabs.forEach(function (t) {
+            var on = t.getAttribute('data-set') === mode;
+            t.classList.toggle('active', on);
+            t.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+    }
     var saved = null;
-    try { saved = localStorage.getItem('tmr.topCategories.share'); } catch (e) {}
-    apply(saved !== '0');
-    card.querySelectorAll('.tc-switch-label').forEach(function (b) {
-        b.addEventListener('click', function () { sw.checked = b.getAttribute('data-set') === 'share'; sw.dispatchEvent(new Event('change')); });
-    });
-    sw.addEventListener('change', function () {
-        apply(sw.checked);
-        try { localStorage.setItem('tmr.topCategories.share', sw.checked ? '1' : '0'); } catch (e) {}
+    try { saved = localStorage.getItem('tmr.topCategories.mode'); } catch (e) {}
+    apply(saved === 'budget' ? 'budget' : 'share');
+    tabs.forEach(function (t) {
+        t.addEventListener('click', function () {
+            apply(t.getAttribute('data-set'));
+            try { localStorage.setItem('tmr.topCategories.mode', t.getAttribute('data-set')); } catch (e) {}
+        });
     });
 })();
 </script>

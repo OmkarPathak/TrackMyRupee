@@ -5189,10 +5189,5 @@ ul.errorlist {
 :root { --asset-cash: #137959; --asset-invest: #3D72B4; --asset-deposit: #B7791F; --asset-property: #99593D; --asset-debt: #B5483F; --asset-other: #6E5F99; }
 [data-bs-theme="dark"] { --asset-cash: #4FB08E; --asset-invest: #6B9BE2; --asset-deposit: #E2B04F; --asset-property: #D08A6B; --asset-debt: #E4806E; --asset-other: #9C8BE3; }
 
-/* The Top categories card shows either each category's share of spending or how much of its budget is used (the switch in its header). */
+/* The Top categories card shows either each category's share of spending or how much of its budget is used (the tabs under its header). */
 #topCategoriesCard[data-mode="share"] .tc-budget, #topCategoriesCard[data-mode="budget"] .tc-share { display: none !important; }
-.tc-switch-label { background: none; border: 0; padding: 0; font: inherit; color: var(--bs-secondary-color); white-space: nowrap; cursor: pointer; }
-#topCategoriesCard[data-mode="share"] .tc-switch-label[data-set="share"], #topCategoriesCard[data-mode="budget"] .tc-switch-label[data-set="budget"] { color: var(--bs-body-color); font-weight: 600; }
-.tc-switch { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: .6rem; }
-.tc-switch .tc-switch-label[data-set="budget"] { justify-self: end; }
-.tc-switch .tc-switch-label[data-set="share"] { justify-self: start; }

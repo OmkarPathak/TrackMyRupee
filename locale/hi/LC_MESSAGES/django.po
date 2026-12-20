@@ -27529,3 +27529,7 @@ msgstr "हर श्रेणी को कुल खर्च के हिस
 #: dashboard top categories
 msgid "Spend share"
 msgstr "खर्च का हिस्सा"
+
+#: dashboard top categories
+msgid "How to show each category"
+msgstr "हर श्रेणी कैसे दिखाएँ"
