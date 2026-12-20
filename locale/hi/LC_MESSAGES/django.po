@@ -27467,3 +27467,11 @@ msgstr "अपने ही खातों के बीच पैसे भे
 #: page subtitle
 msgid "All your investments in one place."
 msgstr "आपके सारे निवेश एक जगह।"
+
+#: simple dashboard
+msgid "Jump to"
+msgstr "यहाँ जाएँ"
+
+#: simple dashboard
+msgid "All pages"
+msgstr "सभी पेज"

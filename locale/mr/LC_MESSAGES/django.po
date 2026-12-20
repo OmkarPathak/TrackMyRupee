@@ -27531,3 +27531,11 @@ msgstr "तुमच्याच खात्यांदरम्यान प�
 #: page subtitle
 msgid "All your investments in one place."
 msgstr "तुमची सर्व गुंतवणूक एकाच ठिकाणी."
+
+#: simple dashboard
+msgid "Jump to"
+msgstr "येथे जा"
+
+#: simple dashboard
+msgid "All pages"
+msgstr "सर्व पाने"

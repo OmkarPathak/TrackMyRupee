@@ -88,6 +88,8 @@
 [data-bs-theme="dark"] .sdx-chip-link { background-color: var(--color-surface, #1e1e2d); }
 .sdx-chip-link i { color: var(--bs-secondary-color) !important; font-size: 1rem; }
 .sdx-chip-link:hover { border-color: var(--color-secondary, #0F7657); }
+button.sdx-chip-link { font: inherit; font-size: 0.84rem; cursor: pointer; width: 100%; }
+.sdx-all-pages { border-style: dashed; }
 .sdx-foot { text-align: center; font-size: 0.84rem; color: var(--bs-secondary-color); margin: 1.5rem 0 0; }
 .sdx-foot-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 1.6rem; }
 .sdx-foot-actions .btn { display: inline-flex; align-items: center; gap: 0.4rem; text-decoration: none; font-weight: 500; font-size: 0.8rem;
