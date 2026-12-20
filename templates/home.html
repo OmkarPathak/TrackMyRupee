@@ -71,13 +71,13 @@
     ─────────────────────────────────────────────────────────── */
     :root,
     [data-bs-theme="dark"] {
-        --alloc-cash:        #137959;  /* Forest Green  – Cash & Bank (app primary)  */
-        --alloc-fixed:       #09738A;  /* Deep Teal     – Fixed-Income / Deposits    */
-        --alloc-invest:      #3D72B4;  /* Steel Blue    – Investments / Equity       */
-        --alloc-credit:      #4C7085;  /* Slate Blue    – Credit / Retirement / PF   */
-        --alloc-loan:        #9E7220;  /* Gold          – Loans / Gold / Commodities */
-        --alloc-physical:    #99593D;  /* Terracotta    – Physical / Real Estate     */
-        --alloc-other:       #6E5F99;  /* Muted Purple  – Legacy / Alternative       */
+        --alloc-cash:        var(--asset-cash);      /* Cash & Bank              */
+        --alloc-fixed:       var(--asset-deposit);   /* Fixed-income / Deposits  */
+        --alloc-invest:      var(--asset-invest);    /* Investments / Equity     */
+        --alloc-credit:      var(--asset-debt);      /* Credit cards             */
+        --alloc-loan:        var(--asset-debt);      /* Loans                    */
+        --alloc-physical:    var(--asset-property);  /* Physical / Real Estate   */
+        --alloc-other:       var(--asset-other);     /* Legacy / Alternative     */
     }
 
     /* SVG Gauge Styles */

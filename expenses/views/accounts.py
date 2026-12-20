@@ -28,6 +28,7 @@ from finance_tracker.plans import get_limit
 
 from .. import transfer_kinds
 from ..account_types import STRATEGY, deposit_codes, holdings_codes, strategy_for
+from ..asset_colors import asset_color
 from ..available_cash import available_cash
 from ..account_valuation import (
     get_baseline,
@@ -400,7 +401,7 @@ class AccountListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
             else:
                 p = category_palette[idx % len(category_palette)]
 
-            group['color'] = p['color']
+            group['color'] = p['color'] if gtype == 'PINNED' else asset_color(gtype)
             group['dot_class'] = p['dot_class']
             group['icon'] = p['icon']
             group['icon_bg'] = p['icon_bg']
@@ -605,12 +606,6 @@ class AccountListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
     def _overview_groups(all_accounts):
         """Account groups with totals in the user's currency, share of what is held, and a colour."""
         import re
-        palette = {
-            'CASH': '#3b82f6', 'BANK': '#3b82f6', 'DEPOSIT': '#d97706', 'FIXED': '#d97706',
-            'INVEST': '#8b5cf6', 'MARKET': '#8b5cf6', 'EQUITY': '#8b5cf6', 'CREDIT': '#ec4899',
-            'LOAN': '#ef4444', 'LIABIL': '#ef4444', 'PHYSICAL': '#14b8a6', 'INSURANCE': '#64748b',
-        }
-        fallback = ['#3b82f6', '#d97706', '#8b5cf6', '#14b8a6', '#64748b']
         groups, seen = [], set()
         for group_name, choices in Account.ACCOUNT_TYPES:
             codes = {val for val, _label in choices}
@@ -623,7 +618,7 @@ class AccountListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
                 a.group_type = gtype_for_rows
             total = sum((a.base_value for a in members), Decimal('0.00')).quantize(Decimal('0.01'))
             gtype = re.sub(r'[^A-Z0-9_]', '_', group_name.upper())
-            color = next((c for token, c in palette.items() if token in gtype), fallback[len(groups) % len(fallback)])
+            color = asset_color(gtype)
             groups.append({'type': gtype, 'label': group_name, 'accounts': members, 'count': len(members),
                            'total': total, 'owed': abs(total), 'color': color})
         held = float(sum((g['total'] for g in groups if g['total'] > 0), Decimal('0.00')))

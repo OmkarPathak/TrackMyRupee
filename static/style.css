@@ -5184,3 +5184,7 @@ ul.errorlist {
 .page-head > :first-child { flex: 1 1 auto; min-width: 0; }
 .page-head > :not(:first-child) { flex: 0 0 auto; }
 .page-head h1, .anx-header h1 { margin-bottom: 0 !important; }
+
+/* One colour for each kind of holding, used on Home, Accounts and Net worth (see expenses/asset_colors.py). */
+:root { --asset-cash: #137959; --asset-invest: #3D72B4; --asset-deposit: #B7791F; --asset-property: #99593D; --asset-debt: #B5483F; --asset-other: #6E5F99; }
+[data-bs-theme="dark"] { --asset-cash: #4FB08E; --asset-invest: #6B9BE2; --asset-deposit: #E2B04F; --asset-property: #D08A6B; --asset-debt: #E4806E; --asset-other: #9C8BE3; }
