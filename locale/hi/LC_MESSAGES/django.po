@@ -27475,3 +27475,17 @@ msgstr "यहाँ जाएँ"
 #: simple dashboard
 msgid "All pages"
 msgstr "सभी पेज"
+
+#: simple dashboard hero
+msgid "Over budget this month"
+msgstr "इस महीने बजट से अधिक"
+
+#: simple dashboard hero
+msgid "%(amount)s over"
+msgstr "%(amount)s अधिक"
+
+#: simple dashboard hero
+msgid "Spent %(spent)s of %(budget)s, with %(days)s day to go. Keep new spending to essentials."
+msgid_plural "Spent %(spent)s of %(budget)s, with %(days)s days to go. Keep new spending to essentials."
+msgstr[0] "%(budget)s में से %(spent)s खर्च हुए, %(days)s दिन बाकी। नया खर्च ज़रूरी चीज़ों तक सीमित रखें।"
+msgstr[1] "%(budget)s में से %(spent)s खर्च हुए, %(days)s दिन बाकी। नया खर्च ज़रूरी चीज़ों तक सीमित रखें।"
