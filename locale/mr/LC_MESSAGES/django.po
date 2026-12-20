@@ -27553,3 +27553,11 @@ msgid "Spent %(spent)s of %(budget)s, with %(days)s day to go. Keep new spending
 msgid_plural "Spent %(spent)s of %(budget)s, with %(days)s days to go. Keep new spending to essentials."
 msgstr[0] "%(budget)s पैकी %(spent)s खर्च झाले, %(days)s दिवस बाकी. नवीन खर्च आवश्यक गोष्टींपुरता ठेवा."
 msgstr[1] "%(budget)s पैकी %(spent)s खर्च झाले, %(days)s दिवस बाकी. नवीन खर्च आवश्यक गोष्टींपुरता ठेवा."
+
+#: dashboard top categories
+msgid "Amount spent and share of all spending"
+msgstr "खर्च केलेली रक्कम आणि एकूण खर्चातील वाटा"
+
+#: dashboard top categories
+msgid "of %(currency_symbol)s%(limit)s budget"
+msgstr "%(currency_symbol)s%(limit)s बजेटपैकी"
