@@ -27561,3 +27561,19 @@ msgstr "खर्च केलेली रक्कम आणि एकूण �
 #: dashboard top categories
 msgid "of %(currency_symbol)s%(limit)s budget"
 msgstr "%(currency_symbol)s%(limit)s बजेटपैकी"
+
+#: dashboard top categories
+msgid "Each category's share of all spending"
+msgstr "प्रत्येक श्रेणीचा एकूण खर्चातील वाटा"
+
+#: dashboard top categories
+msgid "Spent against each category's budget"
+msgstr "प्रत्येक श्रेणीच्या बजेटच्या तुलनेत खर्च"
+
+#: dashboard top categories
+msgid "Share of total"
+msgstr "एकूणातील वाटा"
+
+#: dashboard top categories
+msgid "No budget set"
+msgstr "बजेट ठरवलेले नाही"

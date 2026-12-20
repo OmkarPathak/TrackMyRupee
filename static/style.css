@@ -5188,3 +5188,6 @@ ul.errorlist {
 /* One colour for each kind of holding, used on Home, Accounts and Net worth (see expenses/asset_colors.py). */
 :root { --asset-cash: #137959; --asset-invest: #3D72B4; --asset-deposit: #B7791F; --asset-property: #99593D; --asset-debt: #B5483F; --asset-other: #6E5F99; }
 [data-bs-theme="dark"] { --asset-cash: #4FB08E; --asset-invest: #6B9BE2; --asset-deposit: #E2B04F; --asset-property: #D08A6B; --asset-debt: #E4806E; --asset-other: #9C8BE3; }
+
+/* The Top categories card shows either each category's share of spending or how much of its budget is used (the switch in its header). */
+#topCategoriesCard[data-mode="share"] .tc-budget, #topCategoriesCard[data-mode="budget"] .tc-share { display: none !important; }

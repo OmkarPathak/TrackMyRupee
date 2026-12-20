@@ -1788,7 +1788,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     <!-- Category Summary List -->
     <div class="col-md-6">
-        <div class="card shadow-lg border-0 h-100 rounded-4">
+        <div class="card shadow-lg border-0 h-100 rounded-4" id="topCategoriesCard" data-mode="share">
             <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center fw-bold">
                 <div class="mb-0 d-inline-flex align-items-center">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="me-1 text-muted flex-shrink-0"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z" class="anim-tag"/><line x1="7" y1="7" x2="7.01" y2="7" class="anim-tag"/></svg> 
@@ -1801,7 +1801,15 @@ document.addEventListener('DOMContentLoaded', function() {
             </div>
             <div class="card-body p-0 d-flex flex-column">
                 <div class="d-flex flex-column flex-grow-1">
-                    {% if category_limits %}<p class="text-muted small mb-0 px-4 pt-2">{% trans "Amount spent and share of all spending" %}</p>{% endif %}
+                    {% if category_limits %}
+                    <div class="d-flex justify-content-between align-items-center gap-3 px-4 pt-2">
+                        <p class="text-muted small mb-0"><span class="tc-share">{% trans "Each category's share of all spending" %}</span><span class="tc-budget">{% trans "Spent against each category's budget" %}</span></p>
+                        <div class="form-check form-switch mb-0 flex-shrink-0">
+                            <input class="form-check-input" type="checkbox" role="switch" id="topCatsShareSwitch" checked>
+                            <label class="form-check-label small text-muted" for="topCatsShareSwitch">{% trans "Share of total" %}</label>
+                        </div>
+                    </div>
+                    {% endif %}
                     {% for item in category_limits|slice:":5" %}
                     <div class="list-group-item border-0 d-flex align-items-center py-2 px-4 hover-bg-light position-relative" style="cursor: pointer;" onclick="filterByCategory('{{ item.name|escapejs }}')">
                         <!-- Left: Name -->
@@ -1823,11 +1831,13 @@ document.addEventListener('DOMContentLoaded', function() {
                         <!-- Middle: Amount & Progress -->
                         <div class="d-flex flex-column align-items-end flex-grow-1">
                             <div class="d-flex justify-content-between w-100 mb-1 small">
-                                <span class="text-nowrap"><span class="fw-bold">{{ currency_symbol }}{{ item.total|compact_amount:currency_symbol|translate_digits }}</span> <span class="text-muted">· {{ item.share_percent|floatformat:0|translate_digits }}%</span></span>
+                                <span class="text-nowrap"><span class="fw-bold">{{ currency_symbol }}{{ item.total|compact_amount:currency_symbol|translate_digits }}</span>
+                                    <span class="text-muted tc-share">· {{ item.share_percent|floatformat:0|translate_digits }}%</span>
+                                    <span class="text-muted tc-budget">· {% if item.limit %}{{ item.used_percent|floatformat:0|translate_digits }}%{% else %}{% trans "No budget set" %}{% endif %}</span></span>
                             </div>
-                            
-                            <!-- Progress Bar: the share of all spending; its colour shows how the budget is going -->
-                            <div class="progress w-100 progress-thin progress-animate">
+
+                            <!-- Progress bar: the share of all spending, or how much of the budget is used; its colour shows how the budget is going -->
+                            <div class="progress w-100 progress-thin progress-animate tc-share">
                                 <div class="progress-bar {% if item.status == 'over' %}progress-gradient-danger{% elif item.status == 'limit' %}progress-gradient-warning{% elif item.limit %}progress-gradient-success{% else %}progress-gradient-info{% endif %}"
                                      role="progressbar"
                                      style="--progress-width: {{ item.share_percent|stringformat:'s' }}%; width: {{ item.share_percent|stringformat:'s' }}%"
@@ -1836,8 +1846,19 @@ document.addEventListener('DOMContentLoaded', function() {
                                      aria-valuemax="100"
                                      aria-label="{{ item.name }}"></div>
                             </div>
+                            <div class="progress w-100 progress-thin progress-animate tc-budget">
+                                {% if item.limit %}
+                                <div class="progress-bar {% if item.status == 'over' %}progress-gradient-danger{% elif item.status == 'limit' %}progress-gradient-warning{% else %}progress-gradient-success{% endif %}"
+                                     role="progressbar"
+                                     style="--progress-width: {% if item.used_percent > 100 %}100{% else %}{{ item.used_percent|stringformat:'s' }}{% endif %}%; width: {% if item.used_percent > 100 %}100{% else %}{{ item.used_percent|stringformat:'s' }}{% endif %}%"
+                                     aria-valuenow="{{ item.used_percent|floatformat:0 }}"
+                                     aria-valuemin="0"
+                                     aria-valuemax="100"
+                                     aria-label="{{ item.name }}"></div>
+                                {% endif %}
+                            </div>
                             {% if item.limit %}
-                            <span class="text-muted mt-1" style="font-size: 0.75rem;">{% blocktrans with limit=item.limit|compact_amount:currency_symbol|translate_digits %}of {{ currency_symbol }}{{ limit }} budget{% endblocktrans %}</span>
+                            <span class="text-muted mt-1 tc-budget" style="font-size: 0.75rem;">{% blocktrans with limit=item.limit|compact_amount:currency_symbol|translate_digits %}of {{ currency_symbol }}{{ limit }} budget{% endblocktrans %}</span>
                             {% endif %}
                         </div>
                     </div>
@@ -1855,6 +1876,21 @@ document.addEventListener('DOMContentLoaded', function() {
         </div>
     </div>
 </div>
+
+<script>
+(function () {
+    var card = document.getElementById('topCategoriesCard'), sw = document.getElementById('topCatsShareSwitch');
+    if (!card || !sw) return;
+    function apply(share) { card.setAttribute('data-mode', share ? 'share' : 'budget'); sw.checked = share; }
+    var saved = null;
+    try { saved = localStorage.getItem('tmr.topCategories.share'); } catch (e) {}
+    apply(saved !== '0');
+    sw.addEventListener('change', function () {
+        apply(sw.checked);
+        try { localStorage.setItem('tmr.topCategories.share', sw.checked ? '1' : '0'); } catch (e) {}
+    });
+})();
+</script>
 
 <!-- Charts Row 3: Category Distribution + Top Categories -->
 <div class="row g-4 mb-4 fade-in" style="animation-delay: 0.8s;">
