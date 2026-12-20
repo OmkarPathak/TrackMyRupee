@@ -119,7 +119,7 @@ class TransferDateTests(Base):
         self.assertEqual(tx.date, self.old)
 
     def test_moving_a_purchase_after_a_later_sale_is_refused_and_nothing_changes(self):
-        self.sell(units='4', amount='4800', date=self.today - timedelta(days=25))
+        self.sell(units='4', amount='4800', date=self.new - timedelta(days=2))     # a sale just before the new purchase date, whatever day today is
         response = self.edit()                                          # the buy would come after the sale
         self.assertEqual(response.status_code, 200)
         self.transfer.refresh_from_db()
