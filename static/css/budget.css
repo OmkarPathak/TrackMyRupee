@@ -209,7 +209,7 @@
 }
 .bdx-sheet-head { display: flex; align-items: center; gap: 12px; padding: 20px 22px 4px; }
 .bdx-sheet-titles { flex: 1; min-width: 0; }
-.bdx-sheet-title { margin: 0; font-size: 1.15rem; font-weight: 700; line-height: 1.25; }
+.bdx-sheet-title { margin: 0; font-size: 1.25rem; font-weight: 700; line-height: 1.25; }
 .bdx-sheet-sub { margin: 2px 0 0; color: var(--color-muted-text, var(--bs-secondary-color)); font-size: .85rem; }
 .bdx-sheet-body { padding: 14px 22px 4px; }
 .bdx-sheet-foot { display: flex; align-items: center; justify-content: flex-end; gap: .5rem; padding: 16px 22px 20px; }

@@ -530,8 +530,8 @@
 
     {% load static %}
     <!-- Preload critical local stylesheet so the browser fetches it in parallel -->
-    <link rel="preload" href="{% static 'style.css' %}?v=10.36" as="style">
-    <link rel="stylesheet" href="{% static 'style.css' %}?v=10.36">
+    <link rel="preload" href="{% static 'style.css' %}?v=10.45" as="style">
+    <link rel="stylesheet" href="{% static 'style.css' %}?v=10.45">
     <link rel="stylesheet" href="{% static 'skeleton-loader.css' %}?v=1.6">
     <style>
         /* Bootstrap Multiselect Premium Customization */
@@ -1094,6 +1094,7 @@
 
     <!-- Bootstrap JS -->
     <script defer src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+    <script defer src="{% static 'js/form_required.js' %}?v=2"></script>
 
 
 

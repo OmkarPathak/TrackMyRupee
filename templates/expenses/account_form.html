@@ -139,7 +139,7 @@
     .type-card {
         display: flex; align-items: center; gap: .85rem; width: 100%; min-height: 72px; padding: .75rem 1rem;
         text-align: left; background: var(--bs-body-bg); color: var(--bs-body-color);
-        border: 1.5px solid var(--bs-border-color); border-radius: 14px; cursor: pointer;
+        border: 1.5px solid var(--bs-border-color); border-radius: var(--r-md); cursor: pointer;
         transition: border-color .15s, background-color .15s;
     }
     .type-card:hover, .type-card:focus-visible { border-color: #0F7657; background: rgba(15, 118, 87, .06); outline: none; }
@@ -336,16 +336,16 @@
 </script>
 
 <div class="row fade-in justify-content-center" x-data="accountFormSetup()">
-    <div class="col-md-8 col-lg-7">
-        <div class="card shadow-lg border-0">
+    <div class="col-md-8 col-lg-7 tmr-form-col">
+        <div class="card shadow-lg border-0 tmr-form">
             <div class="card-header bg-transparent py-3">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h1 class="h4 fw-bold mb-0">
                             {% if form.instance.pk %}
-                                {% trans "Edit Account" %}
+                                {% trans "Edit account" %}
                             {% else %}
-                                {% trans "Add new account" %}
+                                {% trans "Add account" %}
                             {% endif %}
                         </h1>
                         <p class="text-muted small mb-0">{% trans "Wallets, Bank Accounts, Deposits, or Portfolios" %}</p>
@@ -904,7 +904,7 @@
 
                     {% if type_chooser %}<p class="small fw-semibold text-success mt-3 mb-0 d-none" id="nextHint">{% trans "Pick one to continue." %}</p>{% endif %}
                     <!-- WIZARD NAVIGATION FOOTER -->
-                    <div class="mt-4 pt-3 border-top d-flex justify-content-between align-items-center gap-2">
+                    <div class="tmr-form-actions justify-content-between">
                         <button type="button" id="prevBtn" class="btn btn-action-cancel text-nowrap d-none" onclick="changeStep(-1)">
                             <i class="bi bi-arrow-left me-1"></i> {% trans "Back" %}
                         </button>
@@ -916,7 +916,7 @@
                             </button>
 
                             <button type="submit" id="submitBtn" class="btn btn-action-primary d-none">
-                                {% if object %}{% trans "Edit" %}{% else %}{% trans "Add" %}{% endif %}
+                                {% if object %}{% trans "Save changes" %}{% else %}{% trans "Add" %}{% endif %}
                             </button>
                         </div>
                     </div>

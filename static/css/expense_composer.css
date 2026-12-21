@@ -396,7 +396,7 @@
 #tmr-cat-inline { grid-column: 1 / -1; }
 .tmr-inline__actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.75rem; }
 
-/* ── Footer: sits under the card, right-aligned, like the Edit Expense form ───────── */
+/* ── Footer: inside the card, right-aligned, like every other add/edit form ───────── */
 .tmr-c__foot {
   display: flex;
   flex-wrap: wrap;
@@ -404,10 +404,10 @@
   justify-content: flex-end;
   gap: 0.5rem;
   margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--bs-border-color-translucent);
 }
 .tmr-c__foot[hidden] { display: none; }
-/* Cancel sits at the left edge; the add buttons stay right-aligned. */
-.tmr-c__foot .tmr-btn--cancel { margin-right: auto; }
 
 @media (prefers-reduced-motion: reduce) {
   .tmr-mic.is-listening { animation: none !important; }
@@ -440,7 +440,10 @@
   .tmr-long { display: none; }
   .tmr-short { display: inline; }
   .tmr-c__foot { flex-wrap: nowrap; gap: 0.4rem; }
-  .tmr-c__foot .tmr-btn { padding-left: 1rem !important; padding-right: 1rem !important; white-space: nowrap; }
+  .tmr-c__foot .tmr-btn { padding-left: 0.8rem !important; padding-right: 0.8rem !important; white-space: nowrap; }
+  /* Cancel is quiet text on the left so the two real actions get the row. */
+  .tmr-c__foot { justify-content: flex-end; }
+  .tmr-c__foot .tmr-btn--cancel { background: none !important; border-color: transparent !important; color: var(--bs-secondary-color) !important; padding-left: 0.4rem !important; padding-right: 0.4rem !important; margin-right: auto; }
 }
 
 /* ── Phones: fit the whole form (title to buttons) on one screen ─────────────── */
@@ -484,3 +487,10 @@
 
 /* Category with nothing chosen: the placeholder reads as hint text, not as a value. */
 .searchable-select-btn.tmr-placeholder { color: var(--bs-secondary-color); }
+
+/* Very narrow phones (320px): a touch smaller so Cancel and both buttons stay inside the card. */
+@media (max-width: 340px) {
+  .tmr-c__foot { gap: 0.25rem; }
+  .tmr-c__foot .tmr-btn { font-size: 0.78rem !important; padding-left: 0.6rem !important; padding-right: 0.6rem !important; }
+  .tmr-c__foot .tmr-btn--cancel { padding-left: 0.2rem !important; padding-right: 0.2rem !important; }
+}

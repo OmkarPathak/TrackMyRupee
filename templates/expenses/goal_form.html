@@ -4,8 +4,9 @@
 {% load i18n crispy_forms_tags %}
 
 {% block content %}
-<div class="container fade-in py-4 max-w-md mx-auto" style="max-width: 600px;">
-    <div class="card border-0 shadow-lg">
+<div class="row justify-content-center fade-in">
+<div class="col-md-6 tmr-form-col">
+    <div class="card border-0 shadow-lg tmr-form">
         <div class="card-header bg-transparent py-3">
             <div class="d-flex justify-content-between align-items-center">
                 <h1 class="h4 mb-0 fw-bold">
@@ -55,15 +56,16 @@
                     </div>
                 </div>
 
-                <div class="d-flex justify-content-end gap-2 mt-3">
+                <div class="tmr-form-actions">
                     <a href="{% url 'goal-list' %}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
                     <button type="submit" class="btn btn-action-primary">
-                        {% if object %}{% trans "Edit" %}{% else %}{% trans "Add" %}{% endif %}
+                        {% if object %}{% trans "Save changes" %}{% else %}{% trans "Add" %}{% endif %}
                     </button>
                 </div>
             </form>
         </div>
     </div>
+</div>
 </div>
 
 <script>

@@ -2445,19 +2445,19 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 }
 
 .form-card .form-label {
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 600;
-  color: var(--text-muted);
-  margin-bottom: 0.25rem;
+  color: var(--bs-body-color);
+  margin-bottom: 0.375rem;
 }
 
 .form-card .form-control, 
 .form-card .form-select {
   border-radius: var(--r-sm);
-  padding: 0.5rem 0.8rem;
-  font-size: 0.9rem;
-  border: 1.5px solid rgba(0,0,0,0.05);
-  background-color: #fcfdfe;
+  padding: 0.375rem 0.75rem;
+  font-size: 1rem;
+  border: 1px solid var(--bs-border-color);
+  background-color: var(--bs-body-bg);
 }
 
 .form-card .form-control:focus,
@@ -2521,13 +2521,13 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   }
 
   .form-card .form-label {
-    font-size: 0.75rem;
-    margin-bottom: 0.25rem;
+    font-size: 0.875rem;
+    margin-bottom: 0.375rem;
   }
 
   .form-card .form-control, 
   .form-card .form-select {
-    padding: 0.5rem 0.75rem;
+    padding: 0.375rem 0.75rem;
     font-size: 16px; /* Prevents iOS/Mobile zoom on focus */
     border-radius: var(--r-sm);
   }
@@ -4705,11 +4705,11 @@ input[data-money-ready] { font-variant-numeric: tabular-nums; }
 
 /* Inside a .form-card the inputs are the page's own size (0.9rem text, 0.5rem padding, 16px text on phones), so the joined
    amount + currency control takes that height instead of Bootstrap's default: it lines up with the fields around it. */
-.form-card .tmr-money-group, .form-card .tmr-money-group.input-group-lg { --tmr-money-box: calc(1.35rem + 1rem + 2px); }
-@media (max-width: 767.98px) { .form-card .tmr-money-group, .form-card .tmr-money-group.input-group-lg { --tmr-money-box: calc(1.5rem + 1rem + 2px); } }
+.form-card .tmr-money-group, .form-card .tmr-money-group.input-group-lg { --tmr-money-box: calc(1.5rem + .75rem + 2px); }
+
 /* Edit/Add forms (.form-card): the segment takes the same 10px corners and 1.5px edge as the inputs beside it, and sits
    flush against the amount box, so the pair reads as one control with no seam. */
-.form-card .tmr-money-group > .tmr-money-cur { border-width: 1.5px !important; border-radius: var(--r-sm) 0 0 var(--r-sm); }
+.form-card .tmr-money-group > .tmr-money-cur { border-width: 1px !important; border-radius: var(--r-sm) 0 0 var(--r-sm); }
 .form-card .tmr-money-group > .form-control, .form-card .tmr-money-group > .form-control:not(:first-child) { margin-left: 0 !important; border-radius: 0 var(--r-sm) var(--r-sm) 0 !important; border-left: 0 !important; }
 .form-card .tmr-money-group > .form-control:focus { box-shadow: none; border-color: var(--tmr-money-fill); }
 .form-card .tmr-money-group:focus-within { border-radius: var(--r-sm); box-shadow: 0 0 0 .2rem rgba(var(--bs-primary-rgb, 15, 118, 87), .2); }
@@ -5252,3 +5252,27 @@ ul.errorlist {
     corner-shape: squircle;
   }
 }
+
+/* Add and edit forms: one spec. Every full-page form shares the same width, label, field and spacing, so moving between them feels like one app.
+   The form card (or its wrapper) carries .tmr-form and its column carries .tmr-form-col. */
+.row > .tmr-form-col { flex: 0 0 auto; width: min(100%, 540px); max-width: 100%; }
+.tmr-form .form-label, .modal .form-label { font-size: .875rem !important; font-weight: 600 !important; color: var(--bs-body-color) !important; margin-bottom: .375rem !important; }
+
+/* Every modal, however it was written, is a card-radius surface (some carried .rounded-4 and some fell back to Bootstrap's 8px) */
+.modal-content { border-radius: var(--r-lg); }
+
+/* Form cards take the Dashboard cards' edge: the same theme-aware hairline (the one a plain .card gets), no drop shadow. The Expense
+   section cards carried a fainter edge and a soft shadow that deepened on hover. */
+.tmr-form .form-card, .tmr-c__card.form-card {
+  background-color: var(--color-surface, var(--bs-card-bg, var(--bs-body-bg)));
+  border: 1px solid var(--bs-border-color-translucent) !important;
+  box-shadow: none !important;
+}
+.tmr-form .form-card:hover, .tmr-c__card.form-card:hover { box-shadow: none !important; border-color: var(--bs-border-color-translucent) !important; }
+
+/* The action row at the foot of every add/edit form: a hairline above Cancel and the primary button, then the same gap each side of the buttons. */
+.tmr-form-actions { display: flex; align-items: center; justify-content: flex-end; gap: .5rem; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--bs-border-color-translucent); }
+
+/* A narrow dropdown at the right edge of a form row (Category beside Date on a phone) opens leftwards so the panel stays on screen. */
+.tmr-form .col-5 > .searchable-select-wrapper > .searchable-select-dropdown { left: auto; right: 0; }
+
