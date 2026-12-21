@@ -5191,3 +5191,29 @@ ul.errorlist {
 
 /* The Top categories card shows either each category's share of spending or how much of its budget is used (the tabs under its header). */
 #topCategoriesCard[data-mode="share"] .tc-budget, #topCategoriesCard[data-mode="budget"] .tc-share { display: none !important; }
+
+/* ==========================================================================
+   Radius scale: every rounded shape takes one of these (see docs/private/radius-audit.md)
+     --r-xs   small marks: checkbox, kbd, count badges
+     --r-sm   controls: inputs, buttons, toolbar and icon buttons, list rows
+     --r-md   menus, popovers, tiles
+     --r-lg   cards and modals
+     --r-xl   bottom sheets, toasts, floating bars
+     --r-pill primary action buttons and chips (half their height)
+   A shape nested inside another one takes the outer radius minus the gap between them, so the two curves stay parallel:
+     border-radius: calc(var(--r-lg) - var(--pad));
+   ========================================================================== */
+:root {
+  --r-xs: 4px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --r-xl: 28px;
+  --r-pill: 999px;
+}
+
+/* Modals: the same radius as cards. The modal's own header and footer corners follow it (Bootstrap derives them from its 8px default, so
+   a header with a fill showed square-ish corners inside a 16px modal); these modals have no border, so the inner radius is the full radius. */
+.modal-content.rounded-4 { border-radius: var(--r-lg) !important; }
+.modal-content.border-0 { --bs-modal-inner-border-radius: var(--r-lg); }
+.modal-content:not(.border-0) { --bs-modal-inner-border-radius: calc(var(--r-lg) - var(--bs-modal-border-width, 1px)); }
