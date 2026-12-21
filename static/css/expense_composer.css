@@ -25,11 +25,11 @@
 .tmr-c__card {
   color: var(--bs-body-color);
   padding: 1.5rem;
-  border-radius: 24px;
+  border-radius: var(--r-lg);
   box-shadow: 0 8px 30px rgba(15, 40, 30, 0.07);
 }
 @media (max-width: 575.98px) {
-  .tmr-c__card { padding: 1rem; border-radius: 20px; }
+  .tmr-c__card { padding: 1rem; border-radius: var(--r-lg); }
 }
 
 /* ── Page header: title and a one-line subtitle ───────────────────────────── */
@@ -87,7 +87,7 @@
   height: 2.56rem;                 /* the same height as every other .form-control in the form card */
   padding: 0 4px 0 0.8rem;
   border: 1.5px solid color-mix(in srgb, var(--color-success, #0F7657) 40%, var(--bs-border-color));
-  border-radius: 10px;
+  border-radius: var(--r-md);
   background: var(--bs-body-bg);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-success, #0F7657) 10%, transparent);
 }
@@ -141,7 +141,7 @@
   height: 30px;
   padding: 0 14px;
   border: 0;
-  border-radius: 8px;
+  border-radius: calc(var(--r-md) - 5.5px);
   background: var(--color-secondary, #0F7657);
   color: #fff;
   font-weight: 700;
@@ -416,7 +416,7 @@
 
 /* Phones: the quick-add row matches the 43px fields of the edit form. */
 @media (max-width: 576px) {
-  .tmr-quick { height: 43px; border-radius: 10px; }
+  .tmr-quick { height: 43px; border-radius: var(--r-md); }
   .tmr-mic, .tmr-go { height: 34px; }
   .tmr-mic { width: 34px; }
 }

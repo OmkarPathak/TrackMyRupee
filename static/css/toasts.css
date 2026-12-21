@@ -11,7 +11,7 @@
   --tmr-toast-ink: #1a1a18;
   --tmr-toast-muted: #595855;
   --tmr-toast-shadow: 0 10px 34px rgba(26, 26, 24, 0.16), 0 2px 8px rgba(26, 26, 24, 0.06);
-  --tmr-toast-radius: 28px;          /* half the one-line height, so one line is a pill and taller ones keep the same corners */
+  --tmr-toast-radius: var(--r-xl);          /* half the one-line height, so one line is a pill and taller ones keep the same corners */
   --tmr-tone-success: #0f7657;
   --tmr-tone-danger: #b93822;
   --tmr-tone-warning: #8a4b00;
