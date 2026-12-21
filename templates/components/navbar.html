@@ -314,17 +314,6 @@
     </div>
     <div class="offcanvas-body p-3 pt-0">
         <div class="d-flex flex-column gap-1">
-            <a href="{% url 'expense-create' %}?next={{ request.path }}" class="drawer-action-item">
-                <div class="drawer-icon-badge bg-danger bg-opacity-10 text-danger">
-                    <i class="bi bi-receipt-cutoff"></i>
-                </div>
-                <div class="flex-grow-1">
-                    <div class="fw-semibold">{% trans "Add expense" %}</div>
-                    <small class="text-muted" style="font-size: 0.75rem;">{% trans "Record a daily spend or payment" %}</small>
-                </div>
-                <i class="bi bi-chevron-right text-muted opacity-50 small"></i>
-            </a>
-
             <a href="{% url 'recurring-create' %}?next={{ request.path }}" class="drawer-action-item">
                 <div class="drawer-icon-badge bg-primary bg-opacity-10 text-primary">
                     <i class="bi bi-calendar2-check"></i>
@@ -381,6 +370,17 @@
                 <div class="flex-grow-1">
                     <div class="fw-semibold">{% trans "Set up a loan, SIP or salary" %}</div>
                     <small class="text-muted" style="font-size: 0.75rem;">{% trans "Step by step, in about a minute" %}</small>
+                </div>
+                <i class="bi bi-chevron-right text-muted opacity-50 small"></i>
+            </a>
+
+            <a href="{% url 'expense-create' %}?next={{ request.path }}" class="drawer-action-item">
+                <div class="drawer-icon-badge bg-danger bg-opacity-10 text-danger">
+                    <i class="bi bi-receipt-cutoff"></i>
+                </div>
+                <div class="flex-grow-1">
+                    <div class="fw-semibold">{% trans "Add expense" %}</div>
+                    <small class="text-muted" style="font-size: 0.75rem;">{% trans "Record a daily spend or payment" %}</small>
                 </div>
                 <i class="bi bi-chevron-right text-muted opacity-50 small"></i>
             </a>
