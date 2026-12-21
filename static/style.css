@@ -2808,7 +2808,8 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 
 /* Very narrow phones (320px): four names plus the + button need a little less room each */
 @media (max-width: 340px) {
-  .mobile-nav-label { font-size: 0.72rem; letter-spacing: -0.02em; padding: 0; }
+  .mobile-nav-label { font-size: 0.65rem; letter-spacing: -0.03em; padding: 0; }
+  .mobile-nav-capsule { padding: 0 2px; }
 }
 
 /* The sheet hands focus back to this button when it closes, which drew the global focus ring as a green
@@ -5276,3 +5277,25 @@ ul.errorlist {
 /* A narrow dropdown at the right edge of a form row (Category beside Date on a phone) opens leftwards so the panel stays on screen. */
 .tmr-form .col-5 > .searchable-select-wrapper > .searchable-select-dropdown { left: auto; right: 0; }
 
+
+/* Close buttons, header bands and the sheet logo sit inside a modal or sheet, so their corners follow its 18px curve (outer radius minus the gap).
+   The X stays centred on the title row, which matters more than equal insets because it has no visible background. */
+.modal-content .btn-close { border-radius: calc(var(--r-lg) - 8px); }
+.modal-content .rounded-top:first-child { border-top-left-radius: var(--r-lg) !important; border-top-right-radius: var(--r-lg) !important; }
+.mobile-bottom-sheet .offcanvas-header img { border-radius: calc(var(--r-lg) - 7px) !important; }
+
+/* The automatic required-field asterisk (static/js/form_required.js) has its own class, so it is never mistaken for a validation message. */
+.tmr-req { color: var(--bs-danger); }
+
+/* After a tap or click the focus ring stays hidden on buttons and links (see the tmr-pointer script in app_base.js); the keyboard still gets it. */
+html.tmr-pointer a:focus-visible,
+html.tmr-pointer button:focus-visible,
+html.tmr-pointer .btn:focus-visible,
+html.tmr-pointer [data-bs-theme="dark"] a:focus-visible,
+html.tmr-pointer[data-bs-theme="dark"] a:focus-visible,
+html.tmr-pointer[data-bs-theme="dark"] button:focus-visible,
+html.tmr-pointer[data-bs-theme="dark"] .btn:focus-visible { outline: none !important; }
+
+/* A page title keeps the heading's bold weight: the inner .h3/.h4 span (month switcher, info button layouts) would otherwise reset it to Bootstrap's 500,
+   which made Expenses, Income and All Transactions look lighter than Subscriptions and the other primary pages. */
+h1.fw-bold > .h1, h1.fw-bold > .h2, h1.fw-bold > .h3, h1.fw-bold > .h4 { font-weight: inherit; }

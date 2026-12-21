@@ -114,7 +114,15 @@
                     
                     // Full Skeleton (only on click to avoid multiple triggers on touch-scroll)
                     if (e.type === 'click') {
-                        window.showLoader(destinationUrl);
+                        // A bottom-bar tab keeps the current page on screen while the highlight glides across, so the next page can swap in
+                        // smoothly; the skeleton only steps in if the server is slow (the timer dies with this page when the next one arrives).
+                        const inTabBar = clickable.closest && clickable.closest('.mobile-nav-capsule');
+                        const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                        if (inTabBar && !calm && window.matchMedia && window.matchMedia('(max-width: 991.98px)').matches) {
+                            setTimeout(function () { window.showLoader(destinationUrl); }, 900);
+                        } else {
+                            window.showLoader(destinationUrl);
+                        }
                         e._loaderTriggered = true;
                     }
                 }
@@ -1233,4 +1241,37 @@
         try { localStorage.setItem(key(el), '1'); } catch (err) { /* private mode */ }
     });
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+
+/* Bottom bar: the tapped tab turns active (filled icon, green label) the instant it is tapped, so there is feedback while the next page loads.
+   Plain navigation is untouched; this only restyles the tabs, and the next page draws the same state. */
+(function () {
+    var SWAP = { 'bi-bank': 'bi-bank2', 'bi-bank2': 'bi-bank' };
+    function flip(item, toActive) {
+        var ic = item.querySelector(':scope > i.bi');
+        if (!ic) return;
+        var cls = Array.prototype.slice.call(ic.classList).filter(function (x) { return x.indexOf('bi-') === 0; })[0];
+        if (!cls) return;
+        var next = SWAP[cls] || (/-fill$/.test(cls) ? cls.replace(/-fill$/, '') : cls + '-fill');
+        // only flip when the icon is not already in the wanted state
+        var isFilled = /-fill$/.test(cls) || cls === 'bi-bank2';
+        if (isFilled === toActive) return;
+        ic.classList.remove(cls); ic.classList.add(next);
+    }
+    document.addEventListener('click', function (e) {
+        var a = e.target.closest && e.target.closest('.mobile-nav-capsule a.mobile-nav-item');
+        if (!a || a.classList.contains('active') || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;
+        var cur = a.closest('.mobile-nav-capsule').querySelector('.mobile-nav-item.active');
+        if (cur) { cur.classList.remove('active'); flip(cur, false); }
+        a.classList.add('active'); flip(a, true);
+    });
+})();
+
+/* Focus ring only for the keyboard: the ring (a WCAG requirement) is for people who tab through the page. After a tap or a click,
+   Bootstrap hands focus back to the button that opened a sheet or menu, which drew the ring around it (very bright in dark mode).
+   The class is set on the first pointer press and cleared on the first key press, so keyboard users always see the ring. */
+(function () {
+    var root = document.documentElement;
+    document.addEventListener('pointerdown', function () { root.classList.add('tmr-pointer'); }, true);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Tab' || e.key.indexOf('Arrow') === 0) root.classList.remove('tmr-pointer'); }, true);
 })();

@@ -7,7 +7,7 @@
       var field = document.getElementById(label.getAttribute('for'));
       if (!field || !field.required || field.type === 'hidden') return;
       var star = document.createElement('span');
-      star.className = 'tmr-req text-danger';
+      star.className = 'tmr-req';   // not text-danger: pages read that class as "this step has an error" (the account form's step jump)
       star.setAttribute('aria-hidden', 'true');
       star.textContent = '*';
       label.appendChild(document.createTextNode(' '));
