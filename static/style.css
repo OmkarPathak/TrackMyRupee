@@ -4969,7 +4969,7 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 @media (min-width: 768px) { .ld-page .ld-hero-actions .btn { flex: 0 0 auto; } }
 .ld-page .ld-row, .ld-page .ld-mini { border-radius: 12px; }
 /* Loan page: quiet buttons (smaller, flat, no glow) */
-.ld-page .btn-action-outline, .ld-page .btn-action-primary { box-shadow: none !important; border-radius: 10px; font-size: .84rem; font-weight: 600; padding: .38rem .8rem; min-height: 0; }
+.ld-page .btn-action-outline, .ld-page .btn-action-primary { box-shadow: none !important; border-radius: var(--r-pill); font-size: .84rem; font-weight: 600; padding: .38rem .8rem; min-height: 0; }
 .ld-page .btn-action-primary:hover, .ld-page .btn-action-outline:hover { box-shadow: none !important; transform: none; }
 .ld-page .ld-fold .ld-sec-head { justify-content: flex-start; }
 .ld-page .ld-fold .ld-sec-actions { width: 100%; }
