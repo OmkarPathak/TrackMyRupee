@@ -5,11 +5,11 @@
 
 {% block content %}
 <div class="row justify-content-center fade-in">
-    <div class="col-md-6 col-lg-6">
-        <div class="card shadow-lg border-0">
+    <div class="col-md-6 col-lg-6 tmr-form-col">
+        <div class="card shadow-lg border-0 tmr-form">
             <div class="card-header bg-transparent py-3">
                 <div class="d-flex align-items-center justify-content-between">
-                    <h1 class="h4 mb-0 fw-bold">{% if form.instance.pk %}{% trans "Edit Transfer" %}{% else %}{% trans "Move Money" %}{% endif %}</h1>
+                    <h1 class="h4 mb-0 fw-bold">{% if form.instance.pk %}{% trans "Edit transfer" %}{% else %}{% trans "Move Money" %}{% endif %}</h1>
                     {% if form.has_two_accounts %}
                     <button type="button" class="btn btn-link btn-sm text-decoration-none p-0 tmr-ic" data-bs-toggle="modal" data-bs-target="#quickAddAccountModal">
                         <i class="bi bi-plus-lg"></i>{% trans "Add Account" %}
@@ -176,12 +176,12 @@
                         </div>
                     </div>
 
-                    <div class="d-flex justify-content-end gap-2 mt-4">
+                    <div class="tmr-form-actions">
                         <a href="{% if request.GET.next %}{{ request.GET.next }}{% else %}{% url 'transfer-list' %}{% endif %}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
                         {% if form.instance.pk %}
-                        <button type="submit" class="btn btn-action-primary flex-grow-1 flex-sm-grow-0">{% trans "Edit" %}</button>
+                        <button type="submit" class="btn btn-action-primary">{% trans "Save changes" %}</button>
                         {% else %}
-                        <button type="submit" class="btn btn-action-primary flex-grow-1 flex-sm-grow-0" id="moveMoneySubmit" data-with-amount="{% trans 'Move {amount}' %}">{% trans "Move Money" %}</button>
+                        <button type="submit" class="btn btn-action-primary" id="moveMoneySubmit" data-with-amount="{% trans 'Move {amount}' %}">{% trans "Add transfer" %}</button>
                         {% endif %}
                     </div>
                 </form>

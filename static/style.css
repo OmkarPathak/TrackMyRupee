@@ -2432,7 +2432,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 .form-card {
   background: var(--surface-color);
   border: 1px solid rgba(0,0,0,0.08);
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   padding: 1rem;
   box-shadow: 0 4px 20px rgba(0,0,0,0.04);
   transition: all 0.3s ease;
@@ -2445,19 +2445,19 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 }
 
 .form-card .form-label {
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 600;
-  color: var(--text-muted);
-  margin-bottom: 0.25rem;
+  color: var(--bs-body-color);
+  margin-bottom: 0.375rem;
 }
 
 .form-card .form-control, 
 .form-card .form-select {
-  border-radius: 10px;
-  padding: 0.5rem 0.8rem;
-  font-size: 0.9rem;
-  border: 1.5px solid rgba(0,0,0,0.05);
-  background-color: #fcfdfe;
+  border-radius: var(--r-sm);
+  padding: 0.375rem 0.75rem;
+  font-size: 1rem;
+  border: 1px solid var(--bs-border-color);
+  background-color: var(--bs-body-bg);
 }
 
 .form-card .form-control:focus,
@@ -2521,15 +2521,15 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   }
 
   .form-card .form-label {
-    font-size: 0.75rem;
-    margin-bottom: 0.25rem;
+    font-size: 0.875rem;
+    margin-bottom: 0.375rem;
   }
 
   .form-card .form-control, 
   .form-card .form-select {
-    padding: 0.5rem 0.75rem;
+    padding: 0.375rem 0.75rem;
     font-size: 16px; /* Prevents iOS/Mobile zoom on focus */
-    border-radius: 10px;
+    border-radius: var(--r-sm);
   }
 
   .remove-item-btn {
@@ -2732,7 +2732,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   background: rgba(255, 255, 255, 0.38);
   -webkit-backdrop-filter: blur(24px) saturate(200%);
   backdrop-filter: blur(24px) saturate(200%);
-  border-radius: 30px;
+  border-radius: var(--r-pill);
   display: flex;
   align-items: center;
   justify-content: space-around;
@@ -2808,7 +2808,8 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 
 /* Very narrow phones (320px): four names plus the + button need a little less room each */
 @media (max-width: 340px) {
-  .mobile-nav-label { font-size: 0.72rem; letter-spacing: -0.02em; padding: 0; }
+  .mobile-nav-label { font-size: 0.65rem; letter-spacing: -0.03em; padding: 0; }
+  .mobile-nav-capsule { padding: 0 2px; }
 }
 
 /* The sheet hands focus back to this button when it closes, which drew the global focus ring as a green
@@ -2847,7 +2848,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   min-width: 60px;
   height: 60px;
   background-color: #0F7657;
-  border-radius: 30px;
+  border-radius: var(--r-pill);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2893,7 +2894,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   max-height: calc(82vh - (76px + env(safe-area-inset-bottom, 0px)));
   margin-bottom: 0 !important;
   padding: 0 0 0.5rem 0 !important;
-  border-radius: 28px !important;
+  border-radius: var(--r-xl) !important;
   background: rgba(var(--bs-body-bg-rgb), 0.98) !important;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -4705,14 +4706,14 @@ input[data-money-ready] { font-variant-numeric: tabular-nums; }
 
 /* Inside a .form-card the inputs are the page's own size (0.9rem text, 0.5rem padding, 16px text on phones), so the joined
    amount + currency control takes that height instead of Bootstrap's default: it lines up with the fields around it. */
-.form-card .tmr-money-group, .form-card .tmr-money-group.input-group-lg { --tmr-money-box: calc(1.35rem + 1rem + 2px); }
-@media (max-width: 767.98px) { .form-card .tmr-money-group, .form-card .tmr-money-group.input-group-lg { --tmr-money-box: calc(1.5rem + 1rem + 2px); } }
+.form-card .tmr-money-group, .form-card .tmr-money-group.input-group-lg { --tmr-money-box: calc(1.5rem + .75rem + 2px); }
+
 /* Edit/Add forms (.form-card): the segment takes the same 10px corners and 1.5px edge as the inputs beside it, and sits
    flush against the amount box, so the pair reads as one control with no seam. */
-.form-card .tmr-money-group > .tmr-money-cur { border-width: 1.5px !important; border-radius: 10px 0 0 10px; }
-.form-card .tmr-money-group > .form-control, .form-card .tmr-money-group > .form-control:not(:first-child) { margin-left: 0 !important; border-radius: 0 10px 10px 0 !important; border-left: 0 !important; }
+.form-card .tmr-money-group > .tmr-money-cur { border-width: 1px !important; border-radius: var(--r-sm) 0 0 var(--r-sm); }
+.form-card .tmr-money-group > .form-control, .form-card .tmr-money-group > .form-control:not(:first-child) { margin-left: 0 !important; border-radius: 0 var(--r-sm) var(--r-sm) 0 !important; border-left: 0 !important; }
 .form-card .tmr-money-group > .form-control:focus { box-shadow: none; border-color: var(--tmr-money-fill); }
-.form-card .tmr-money-group:focus-within { border-radius: 10px; box-shadow: 0 0 0 .2rem rgba(var(--bs-primary-rgb, 15, 118, 87), .2); }
+.form-card .tmr-money-group:focus-within { border-radius: var(--r-sm); box-shadow: 0 0 0 .2rem rgba(var(--bs-primary-rgb, 15, 118, 87), .2); }
 .form-card .tmr-money-cur:focus-within { box-shadow: none; }
 
 /* Subtle focus for text fields, everywhere: a tinted border and a faint glow instead of a solid outline + dark border.
@@ -4958,7 +4959,7 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 .ld-page { --ld-line: rgba(26,26,24,.10); }
 [data-bs-theme="dark"] .ld-page { --ld-line: rgba(255,255,255,.10); }
 .ld-page h1 { font-size: clamp(1.5rem, 4.5vw, 2rem); font-weight: 800; letter-spacing: -.03em; }
-.ld-page .card, .ld-page .ld-stat { background: var(--bs-card-bg, var(--bs-body-bg)); border: 1px solid var(--ld-line) !important; border-radius: 20px !important; box-shadow: none !important; }
+.ld-page .card, .ld-page .ld-stat { background: var(--bs-card-bg, var(--bs-body-bg)); border: 1px solid var(--ld-line) !important; border-radius: var(--r-lg) !important; box-shadow: none !important; }
 .ld-page .ld-stat--bare { border: 0 !important; border-radius: 0 !important; background: none; }
 .ld-page .ld-stat small { font-size: .85rem; font-weight: 500; }
 .ld-page .ld-kpis .ld-stat small { font-size: .78rem; }
@@ -4969,7 +4970,7 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 @media (min-width: 768px) { .ld-page .ld-hero-actions .btn { flex: 0 0 auto; } }
 .ld-page .ld-row, .ld-page .ld-mini { border-radius: 12px; }
 /* Loan page: quiet buttons (smaller, flat, no glow) */
-.ld-page .btn-action-outline, .ld-page .btn-action-primary { box-shadow: none !important; border-radius: 10px; font-size: .84rem; font-weight: 600; padding: .38rem .8rem; min-height: 0; }
+.ld-page .btn-action-outline, .ld-page .btn-action-primary { box-shadow: none !important; border-radius: var(--r-pill); font-size: .84rem; font-weight: 600; padding: .38rem .8rem; min-height: 0; }
 .ld-page .btn-action-primary:hover, .ld-page .btn-action-outline:hover { box-shadow: none !important; transform: none; }
 .ld-page .ld-fold .ld-sec-head { justify-content: flex-start; }
 .ld-page .ld-fold .ld-sec-actions { width: 100%; }
@@ -5191,3 +5192,110 @@ ul.errorlist {
 
 /* The Top categories card shows either each category's share of spending or how much of its budget is used (the tabs under its header). */
 #topCategoriesCard[data-mode="share"] .tc-budget, #topCategoriesCard[data-mode="budget"] .tc-share { display: none !important; }
+
+/* ==========================================================================
+   Radius scale: every rounded shape takes one of these (see docs/private/radius-audit.md)
+     --r-xs   small marks: checkbox, kbd, count badges
+     --r-sm   controls: inputs, buttons, toolbar and icon buttons, list rows
+     --r-md   menus, popovers, tiles
+     --r-lg   cards and modals
+     --r-xl   bottom sheets, toasts, floating bars
+     --r-pill primary action buttons and chips (half their height)
+   A shape nested inside another one takes the outer radius minus the gap between them, so the two curves stay parallel:
+     border-radius: calc(var(--r-lg) - var(--pad));
+   ========================================================================== */
+:root {
+  --r-xs: 4px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --r-xl: 28px;
+  --r-pill: 999px;
+}
+
+/* Modals: the same radius as cards. The modal's own header and footer corners follow it (Bootstrap derives them from its 8px default, so
+   a header with a fill showed square-ish corners inside a 16px modal); these modals have no border, so the inner radius is the full radius. */
+.modal-content.rounded-4 { border-radius: var(--r-lg) !important; }
+.modal-content.border-0 { --bs-modal-inner-border-radius: var(--r-lg); }
+.modal-content:not(.border-0) { --bs-modal-inner-border-radius: calc(var(--r-lg) - var(--bs-modal-border-width, 1px)); }
+
+/* Dropdown menus: one radius (they were 6, 8 and 12px). Menus whose items run to the edge clip them to the curve, so a hovered first
+   or last item cannot show a square corner. */
+.dropdown-menu {
+  --bs-dropdown-border-radius: var(--r-md);
+  --bs-dropdown-inner-border-radius: calc(var(--r-md) - var(--bs-dropdown-border-width, 0px));
+}
+.dropdown-menu.rounded-3 { border-radius: var(--r-md) !important; }
+.dropdown-menu.p-0 { overflow: hidden; }
+
+/* Modal footers: the buttons sit the same distance from the content above, from the modal's bottom edge and from its right edge (one
+   inset, 16px). They were 12px from the content, 20px from the bottom and 12 or 16px from the side, depending on the modal. A footer with
+   a visible divider keeps the same inset above its buttons. */
+.modal-body:has(+ .modal-footer) { padding-bottom: var(--modal-inset) !important; }
+.modal-footer { --modal-inset: 1rem; gap: .5rem; padding: 0 var(--modal-inset) var(--modal-inset) !important; }
+.modal-footer.border-top { padding-top: var(--modal-inset) !important; }
+.modal-footer > * { margin: 0 !important; }
+:root { --modal-inset: 1rem; }
+.modal-body:has(+ .modal-footer) > :last-child,
+.modal-body:has(+ .modal-footer) > form > :last-child { margin-bottom: 0 !important; }
+
+/* Inputs: one radius for every text field, select and input-group segment (they were 6, 8 and 10px). Set through Bootstrap's own variable so
+   the squared inner edges of input groups keep working. */
+.form-control, .form-select, .input-group-text { --bs-border-radius: var(--r-sm); }
+
+/* Continuous ("squircle") corners, the curve Apple uses: it eases into the straight edge instead of meeting it at a hard angle, so large
+   rounded shapes look softer and more finished. Chromium 139+ and other engines that support corner-shape; anything older keeps the
+   plain round corner at the same radius. Pills and circles stay round: a squircle on them would flatten the ends. */
+@supports (corner-shape: squircle) {
+  .card, .tmr-edge, .modal-content, .dropdown-menu, .offcanvas-bottom.mobile-bottom-sheet,
+  .bdx-card, .acx-card, .sdx-card, .pf-card, .metric-mini-card, .anx-tile, .tmr-c__card,
+  .form-control, .form-select, .input-group-text, .tmr-search-input, .tmr-toolbar-btn, .tmr-add-filter-btn {
+    corner-shape: squircle;
+  }
+}
+
+/* Add and edit forms: one spec. Every full-page form shares the same width, label, field and spacing, so moving between them feels like one app.
+   The form card (or its wrapper) carries .tmr-form and its column carries .tmr-form-col. */
+.row > .tmr-form-col { flex: 0 0 auto; width: min(100%, 540px); max-width: 100%; }
+.tmr-form .form-label, .modal .form-label { font-size: .875rem !important; font-weight: 600 !important; color: var(--bs-body-color) !important; margin-bottom: .375rem !important; }
+
+/* Every modal, however it was written, is a card-radius surface (some carried .rounded-4 and some fell back to Bootstrap's 8px) */
+.modal-content { border-radius: var(--r-lg); }
+
+/* Form cards take the Dashboard cards' edge: the same theme-aware hairline (the one a plain .card gets), no drop shadow. The Expense
+   section cards carried a fainter edge and a soft shadow that deepened on hover. */
+.tmr-form .form-card, .tmr-c__card.form-card {
+  background-color: var(--color-surface, var(--bs-card-bg, var(--bs-body-bg)));
+  border: 1px solid var(--bs-border-color-translucent) !important;
+  box-shadow: none !important;
+}
+.tmr-form .form-card:hover, .tmr-c__card.form-card:hover { box-shadow: none !important; border-color: var(--bs-border-color-translucent) !important; }
+
+/* The action row at the foot of every add/edit form: a hairline above Cancel and the primary button, then the same gap each side of the buttons. */
+.tmr-form-actions { display: flex; align-items: center; justify-content: flex-end; gap: .5rem; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--bs-border-color-translucent); }
+
+/* A narrow dropdown at the right edge of a form row (Category beside Date on a phone) opens leftwards so the panel stays on screen. */
+.tmr-form .col-5 > .searchable-select-wrapper > .searchable-select-dropdown { left: auto; right: 0; }
+
+
+/* Close buttons, header bands and the sheet logo sit inside a modal or sheet, so their corners follow its 18px curve (outer radius minus the gap).
+   The X stays centred on the title row, which matters more than equal insets because it has no visible background. */
+.modal-content .btn-close { border-radius: calc(var(--r-lg) - 8px); }
+.modal-content .rounded-top:first-child { border-top-left-radius: var(--r-lg) !important; border-top-right-radius: var(--r-lg) !important; }
+.mobile-bottom-sheet .offcanvas-header img { border-radius: calc(var(--r-lg) - 7px) !important; }
+
+/* The automatic required-field asterisk (static/js/form_required.js) has its own class, so it is never mistaken for a validation message. */
+.tmr-req { color: var(--bs-danger); }
+
+/* After a tap or click the focus ring stays hidden on buttons and links (see the tmr-pointer script in app_base.js); the keyboard still gets it. */
+html.tmr-pointer a:focus-visible,
+html.tmr-pointer button:focus-visible,
+html.tmr-pointer .btn:focus-visible,
+html.tmr-pointer [data-bs-theme="dark"] a:focus-visible,
+html.tmr-pointer[data-bs-theme="dark"] a:focus-visible,
+html.tmr-pointer[data-bs-theme="dark"] button:focus-visible,
+html.tmr-pointer[data-bs-theme="dark"] .btn:focus-visible { outline: none !important; }
+
+/* A page title keeps the heading's bold weight: the inner .h3/.h4 span (month switcher, info button layouts) would otherwise reset it to Bootstrap's 500,
+   which made Expenses, Income and All Transactions look lighter than Subscriptions and the other primary pages. */
+h1.fw-bold > .h1, h1.fw-bold > .h2, h1.fw-bold > .h3, h1.fw-bold > .h4 { font-weight: inherit; }

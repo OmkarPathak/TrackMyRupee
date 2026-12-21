@@ -5,11 +5,11 @@
 
 {% block settings_content %}
 <div class="row justify-content-center fade-in">
-    <div class="col-md-6">
-        <div class="card shadow-lg border-0">
+    <div class="col-md-6 tmr-form-col">
+        <div class="card shadow-lg border-0 tmr-form">
             <div class="card-header bg-transparent py-3">
                 <div class="d-flex justify-content-between align-items-center">
-                    <h1 class="h4 mb-0 fw-bold">{% if object %}{% trans "Edit Category" %}{% else %}{% trans "New category" %}{% endif %}</h1>
+                    <h1 class="h4 mb-0 fw-bold">{% if object %}{% trans "Edit category" %}{% else %}{% trans "Add category" %}{% endif %}</h1>
                 </div>
             </div>
             <div class="card-body p-4">
@@ -160,7 +160,7 @@
                     </div>
                     {% endfor %}
 
-                    <div class="d-flex justify-content-end gap-2 mt-4">
+                    <div class="tmr-form-actions">
                         <input type="hidden" name="next" value="{{ next_url }}">
                         <a href="{{ next_url|default:'/category/list/' }}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
 
@@ -170,7 +170,7 @@
                             </button>
                         {% else %}
                             <button type="submit" class="btn btn-action-primary">
-                                {% if object %}{% trans "Edit" %}{% else %}{% trans "Add" %}{% endif %}
+                                {% if object %}{% trans "Save changes" %}{% else %}{% trans "Add" %}{% endif %}
                             </button>
                         {% endif %}
                     </div>

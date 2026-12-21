@@ -134,7 +134,9 @@
     } else {
       fill(list, items, false);
     }
-    title.textContent = which ? which + ' · ' + category.title : category.title;
+    title.textContent = '';
+    if (which) { var w = document.createElement('span'); w.className = 'type-which'; w.textContent = which; title.appendChild(w); }
+    var cat = document.createElement('span'); cat.className = 'type-which-cat'; cat.textContent = (which ? ' \u00b7 ' : '') + category.title; title.appendChild(cat);
     stage('types');
     title.focus();
   }

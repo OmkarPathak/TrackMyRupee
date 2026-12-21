@@ -5,15 +5,15 @@
 
 {% block content %}
 <div class="row justify-content-center fade-in">
-    <div class="col-md-6">
-        <div class="card border-0 shadow-lg">
+    <div class="col-md-6 tmr-form-col">
+        <div class="card border-0 shadow-lg tmr-form">
             <div class="card-header bg-transparent py-3">
                 <div class="d-flex align-items-center justify-content-between">
                     <h1 class="h4 mb-0 fw-bold">
                         {% if form.instance.pk %}
-                            {% trans "Edit Loan" %}
+                            {% trans "Edit loan" %}
                         {% else %}
-                            {% trans "Add new loan" %}
+                            {% trans "Add loan" %}
                         {% endif %}
                     </h1>
                 </div>
@@ -184,10 +184,10 @@
                     </div>
                     {% endif %}
 
-                    <div class="d-flex justify-content-end gap-2 mt-4">
+                    <div class="tmr-form-actions">
                         <a href="{% url 'loan-list' %}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
                         <button type="submit" class="btn btn-action-primary">
-                            {% if form.instance.pk %}{% trans "Edit" %}{% else %}{% trans "Add" %}{% endif %}
+                            {% if form.instance.pk %}{% trans "Save changes" %}{% else %}{% trans "Add" %}{% endif %}
                         </button>
                     </div>
                 </form>

@@ -6,7 +6,7 @@
 .sdx-card {
     background-color: var(--color-surface, var(--bs-card-bg, var(--bs-body-bg)));
     border: 1px solid var(--border-color, var(--bs-border-color));
-    border-radius: 1rem; padding: 0.9rem 1.1rem; margin-bottom: 0.9rem;
+    border-radius: var(--r-lg); padding: 0.9rem 1.1rem; margin-bottom: 0.9rem;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 [data-bs-theme="dark"] .sdx-card { background-color: var(--color-surface, #1e1e2d); border-color: rgba(255, 255, 255, 0.08); }
@@ -52,7 +52,7 @@
 .sdx-stat {
     display: block; text-decoration: none; color: var(--bs-body-color) !important; padding: 0.7rem 0.9rem; min-width: 0;
     background-color: var(--color-surface, var(--bs-card-bg, var(--bs-body-bg)));
-    border: 1px solid var(--border-color, var(--bs-border-color)); border-radius: 1rem;
+    border: 1px solid var(--border-color, var(--bs-border-color)); border-radius: var(--r-lg);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 [data-bs-theme="dark"] .sdx-stat { background-color: var(--color-surface, #1e1e2d); border-color: rgba(255, 255, 255, 0.08); }

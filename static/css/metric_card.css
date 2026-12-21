@@ -43,7 +43,7 @@
 .metric-redesign .metric-mini-card {
     background: var(--bs-tertiary-bg);
     border: 1px solid rgba(var(--bs-secondary-rgb), 0.1);
-    border-radius: 0.85rem;
+    border-radius: var(--r-md);
     padding: 0.7rem 0.75rem;
 }
 .metric-redesign .metric-mini-value {

@@ -512,7 +512,7 @@ class StyleTests(TestCase):
         css = pathlib.Path('static/css/dashboard_simple.css').read_text()
         stat = css.split('.sdx-stat {')[1].split('}')[0]
         card = css.split('.sdx-card {')[1].split('}')[0]
-        for rule in ('background-color: var(--color-surface', 'border: 1px solid var(--border-color', 'border-radius: 1rem', 'box-shadow'):
+        for rule in ('background-color: var(--color-surface', 'border: 1px solid var(--border-color', 'border-radius: var(--r-lg)', 'box-shadow'):
             self.assertIn(rule, stat)
             self.assertIn(rule, card)
         self.assertIn('[data-bs-theme="dark"] { --sdx-green: #4cc9a0; }', css)         # one green for text, lighter on dark

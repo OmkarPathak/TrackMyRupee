@@ -4,7 +4,7 @@
 {% load static i18n digit_filters currency_filters expense_extras filter_tags %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=2.8">
+    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=2.9">
     <script src="{% static 'js/tmr_filter.js' %}?v=2.2" defer></script>
 {% endblock %}
 
@@ -712,10 +712,9 @@ document.addEventListener('DOMContentLoaded', function() {
                         {{ form.date }}
                         {{ form.date.errors }}
                     </div>
-                    <div class="col-12 d-grid mt-2">
-                        <button type="submit" class="btn btn-primary fw-bold">
-                            <i class="bi bi-check2-circle me-1"></i> {% trans "Save Contribution" %}
-                        </button>
+                    <div class="col-12 d-flex justify-content-end gap-2 mt-2">
+                        <button type="button" class="btn btn-action-cancel" data-bs-dismiss="modal">{% trans "Cancel" %}</button>
+                        <button type="submit" class="btn btn-action-primary">{% trans "Save Contribution" %}</button>
                     </div>
                 </form>
             </div>

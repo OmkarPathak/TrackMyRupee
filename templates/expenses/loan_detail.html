@@ -591,7 +591,7 @@
                 </div>
                 <form action="{% url 'loan-repayment-create' loan.uuid %}" method="post">
                     {% csrf_token %}
-                    <div class="modal-body p-4">
+                    <div class="modal-body">
                         <div class="mb-3">
                             <label for="{{ repayment_form.from_account.id_for_label }}" class="form-label fw-bold small text-muted">{% trans "Funding Account" %} <span class="text-danger">*</span></label>
                             {{ repayment_form.from_account }}
@@ -649,7 +649,7 @@
                 </div>
                 <form action="{% url 'loan-topup-create' loan.uuid %}" method="post">
                     {% csrf_token %}
-                    <div class="modal-body p-4">
+                    <div class="modal-body">
                         <p class="text-muted small">{% trans "More borrowed on this loan. It is added to what you owe from the date you give." %}</p>
                         <div class="row g-3">
                             <div class="col-7">
@@ -702,7 +702,7 @@
                 </div>
                 <form action="{% url 'loan-disbursement-create' loan.uuid %}" method="post">
                     {% csrf_token %}
-                    <div class="modal-body p-4">
+                    <div class="modal-body">
                         <p class="text-muted small">{% trans "The money the lender paid out. It is added to the account you choose, and is not counted as income." %}</p>
                         <div class="mb-3">
                             <label for="{{ disbursement_form.account.id_for_label }}" class="form-label fw-bold small text-muted">{% trans "Received in account" %} <span class="text-danger">*</span></label>
@@ -740,7 +740,7 @@
                 </div>
                 <form action="{% url 'loan-pre-emi-setup' loan.uuid %}" method="post">
                     {% csrf_token %}
-                    <div class="modal-body p-4">
+                    <div class="modal-body">
                         <p class="text-muted small">{% trans "Until the full EMI starts you pay interest only, on the money paid out so far. Record each payout under Money received." %}</p>
                         <div class="mb-3">
                             <label class="form-label fw-bold small text-muted" for="{{ pre_emi_setup_form.emi_start_date.id_for_label }}">{% trans "Full EMI starts on" %}</label>
@@ -789,7 +789,7 @@
                 <form action="{% url 'loan-pre-emi-record' loan.uuid %}" method="post">
                     {% csrf_token %}
                     {{ pre_emi_record_form.period_end }}
-                    <div class="modal-body p-4">
+                    <div class="modal-body">
                         <p class="text-muted small">{% trans "Enter what the bank charged for this month. If the month was already added, it is replaced." %}</p>
                         <div class="mb-3">
                             <label class="form-label fw-bold small text-muted" for="{{ pre_emi_record_form.amount.id_for_label }}">{% trans "Interest charged" %}</label>
@@ -909,7 +909,7 @@
                 </div>
                 <form action="{% url 'loan-rate-update' loan.uuid %}" method="post">
                     {% csrf_token %}
-                    <div class="modal-body p-4">
+                    <div class="modal-body">
                         <p class="text-muted small mb-4">{% trans "Changing the rate updates the amortization schedule from the date it takes effect." %}</p>
                         <div class="mb-3">
                             <label for="{{ rate_form.interest_rate.id_for_label }}" class="form-label fw-bold small text-muted">{% trans "New Annual Rate (%)" %}</label>

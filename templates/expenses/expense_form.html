@@ -10,10 +10,10 @@
 
 {% block content %}
 <div class="row justify-content-center ">
-    <div class="col-md-6">
-        <div>
+    <div class="col-md-6 tmr-form-col">
+        <div class="tmr-form">
             <div class="mb-4">
-                <h1 class="h4 mb-0 fw-bold">{% trans "Edit Expense" %}</h1>
+                <h1 class="h4 mb-0 fw-bold">{% trans "Edit expense" %}</h1>
             </div>
 
             <div id="manual-form-container">
@@ -32,16 +32,16 @@
                         {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
 
                         <div class="row g-2 mb-3">
-                            <div class="col-12 col-md-6">
+                            <div class="col-12">
                                 <label class="form-label fw-semibold" for="{{ form.amount.id_for_label }}">{% trans "Amount" %}</label>
                                 <input type="number" data-money data-money-primary name="{{ form.amount.name }}" class="form-control expense-amount-input"
                                     value="{{ form.amount.value|default:'' }}" required id="{{ form.amount.id_for_label }}" step="0.01" placeholder="0.00" inputmode="decimal">
                                 {% if form.amount.errors %}<div class="text-danger small mt-1">{{ form.amount.errors.0 }}</div>{% endif %}
                             </div>
-                            <div class="col-12 col-md-6">
-                                <label class="form-label fw-semibold" for="{{ form.category.id_for_label }}">{% trans "Category" %}</label>
-                                {{ form.category }}
-                                {% if form.category.errors %}<div class="text-danger small mt-1">{{ form.category.errors.0 }}</div>{% endif %}
+                            <div class="col-12">
+                                <label class="form-label" for="{{ form.currency.id_for_label }}">{% trans "Currency" %}</label>
+                                {{ form.currency }}
+                                {% if form.currency.errors %}<div class="text-danger small mt-1">{{ form.currency.errors.0 }}</div>{% endif %}
                             </div>
                             <div class="col-12">
                                 <div id="currency-change-hint" class="form-text text-warning-emphasis small mt-0 tmr-ic" data-initial="{{ object.currency }}" hidden>
@@ -51,31 +51,31 @@
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label" for="{{ form.description.id_for_label }}">{% trans "Description" %}</label>
-                            <input type="text" name="{{ form.description.name }}" class="form-control"
-                                value="{{ form.description.value|default:'' }}" id="{{ form.description.id_for_label }}" placeholder="{% trans 'What did you spend on?' %}">
-                            {% if form.description.errors %}<div class="text-danger small mt-1">{{ form.description.errors.0 }}</div>{% endif %}
-                        </div>
-
-                        <div class="mb-3">
                             <label class="form-label" for="{{ form.account.id_for_label }}">{% trans "Account" %} <span class="text-danger">*</span></label>
                             {{ form.account }}
                             {% if form.account.errors %}<div class="text-danger small mt-1">{{ form.account.errors.0 }}</div>{% endif %}
                         </div>
 
                         <div class="row g-2 mb-3">
-                            <div class="col-6">
+                            <div class="col-7 col-sm-6">
                                 <label class="form-label" for="{{ form.date.id_for_label }}">{% trans "Date" %}</label>
                                 <input type="date" name="{{ form.date.name }}" class="form-control"
                                     value="{{ form.date.value|date:'Y-m-d'|default:form.date.value }}" required id="{{ form.date.id_for_label }}">
                                 <div class="form-text" id="expenseDateEcho" aria-live="polite"></div>
                                 {% if form.date.errors %}<div class="text-danger small mt-1">{{ form.date.errors.0 }}</div>{% endif %}
                             </div>
-                            <div class="col-6">
-                                <label class="form-label" for="{{ form.currency.id_for_label }}">{% trans "Currency" %}</label>
-                                {{ form.currency }}
-                                {% if form.currency.errors %}<div class="text-danger small mt-1">{{ form.currency.errors.0 }}</div>{% endif %}
+                            <div class="col-5 col-sm-6">
+                                <label class="form-label" for="{{ form.category.id_for_label }}">{% trans "Category" %}</label>
+                                {{ form.category }}
+                                {% if form.category.errors %}<div class="text-danger small mt-1">{{ form.category.errors.0 }}</div>{% endif %}
                             </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="{{ form.description.id_for_label }}">{% trans "Description" %}</label>
+                            <input type="text" name="{{ form.description.name }}" class="form-control"
+                                value="{{ form.description.value|default:'' }}" id="{{ form.description.id_for_label }}" placeholder="{% trans 'What did you spend on?' %}">
+                            {% if form.description.errors %}<div class="text-danger small mt-1">{{ form.description.errors.0 }}</div>{% endif %}
                         </div>
 
                         <div class="mb-0">
@@ -107,10 +107,7 @@
                             </div>
                             {% if form.payment_method.errors %}<div class="text-danger small mt-1">{{ form.payment_method.errors.0 }}</div>{% endif %}
                         </div>
-                    </div>
-
-                    <div class="mt-4 mb-5 pb-5">
-                        <div class="d-flex justify-content-end gap-2">
+                        <div class="tmr-form-actions">
                             <input type="hidden" name="next" value="{{ next_url }}">
                             <a href="{% if next_url %}{{ next_url }}{% else %}{% url 'expense-list' %}{% endif %}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
                             <button type="submit" class="btn btn-action-primary">{% trans "Save changes" %}</button>

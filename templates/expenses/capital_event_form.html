@@ -4,9 +4,9 @@
 {% block title %}{% if event %}{% trans "Edit big purchase" %}{% else %}{% trans "Add big purchase" %}{% endif %} · TrackMyRupee{% endblock %}
 
 {% block content %}
-<div class="fade-in">
+<div class="fade-in tmr-form">
     <div class="row justify-content-center mb-4">
-        <div class="col-lg-8">
+        <div class="col-lg-8 tmr-form-col">
             <div class="d-flex align-items-center gap-3">
                 <div>
                     <h1 class="h4 fw-bold mb-0">
@@ -21,7 +21,7 @@
     <!-- What is a Capital Event? explainer -->
     {% if not event %}
     <div class="row justify-content-center">
-        <div class="col-lg-8">
+        <div class="col-lg-8 tmr-form-col">
             <details class="tmr-explainer alert alert-info border-0 rounded-4 mb-4">
                 <summary><i class="bi bi-info-circle-fill me-2" aria-hidden="true"></i><strong>{% trans "What is a big purchase?" %}</strong></summary>
                 <p class="mb-0 mt-2">
@@ -44,7 +44,7 @@
     {% endif %}
 
     <div class="row justify-content-center">
-        <div class="col-lg-8">
+        <div class="col-lg-8 tmr-form-col">
             <div class="card border-0 shadow-lg">
                 <div class="card-body p-4">
                     <form method="post">
@@ -163,10 +163,10 @@
                         </div>
                         {% endif %}
 
-                        <div class="d-flex gap-2 justify-content-end">
+                        <div class="tmr-form-actions">
                             <a href="{% if next_url %}{{ next_url }}{% else %}{% url 'capital-event-list' %}{% endif %}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
                             <button type="submit" class="btn btn-action-primary">
-                                {% if event %}{% trans "Edit" %}{% else %}{% trans "Add" %}{% endif %}
+                                {% if event %}{% trans "Save changes" %}{% else %}{% trans "Add" %}{% endif %}
                             </button>
                         </div>
                     </form>
