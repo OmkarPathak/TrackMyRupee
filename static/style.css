@@ -2453,7 +2453,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 
 .form-card .form-control, 
 .form-card .form-select {
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   padding: 0.5rem 0.8rem;
   font-size: 0.9rem;
   border: 1.5px solid rgba(0,0,0,0.05);
@@ -2529,7 +2529,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   .form-card .form-select {
     padding: 0.5rem 0.75rem;
     font-size: 16px; /* Prevents iOS/Mobile zoom on focus */
-    border-radius: 10px;
+    border-radius: var(--r-sm);
   }
 
   .remove-item-btn {
@@ -4709,10 +4709,10 @@ input[data-money-ready] { font-variant-numeric: tabular-nums; }
 @media (max-width: 767.98px) { .form-card .tmr-money-group, .form-card .tmr-money-group.input-group-lg { --tmr-money-box: calc(1.5rem + 1rem + 2px); } }
 /* Edit/Add forms (.form-card): the segment takes the same 10px corners and 1.5px edge as the inputs beside it, and sits
    flush against the amount box, so the pair reads as one control with no seam. */
-.form-card .tmr-money-group > .tmr-money-cur { border-width: 1.5px !important; border-radius: 10px 0 0 10px; }
-.form-card .tmr-money-group > .form-control, .form-card .tmr-money-group > .form-control:not(:first-child) { margin-left: 0 !important; border-radius: 0 10px 10px 0 !important; border-left: 0 !important; }
+.form-card .tmr-money-group > .tmr-money-cur { border-width: 1.5px !important; border-radius: var(--r-sm) 0 0 var(--r-sm); }
+.form-card .tmr-money-group > .form-control, .form-card .tmr-money-group > .form-control:not(:first-child) { margin-left: 0 !important; border-radius: 0 var(--r-sm) var(--r-sm) 0 !important; border-left: 0 !important; }
 .form-card .tmr-money-group > .form-control:focus { box-shadow: none; border-color: var(--tmr-money-fill); }
-.form-card .tmr-money-group:focus-within { border-radius: 10px; box-shadow: 0 0 0 .2rem rgba(var(--bs-primary-rgb, 15, 118, 87), .2); }
+.form-card .tmr-money-group:focus-within { border-radius: var(--r-sm); box-shadow: 0 0 0 .2rem rgba(var(--bs-primary-rgb, 15, 118, 87), .2); }
 .form-card .tmr-money-cur:focus-within { box-shadow: none; }
 
 /* Subtle focus for text fields, everywhere: a tinted border and a faint glow instead of a solid outline + dark border.
@@ -5237,3 +5237,18 @@ ul.errorlist {
 :root { --modal-inset: 1rem; }
 .modal-body:has(+ .modal-footer) > :last-child,
 .modal-body:has(+ .modal-footer) > form > :last-child { margin-bottom: 0 !important; }
+
+/* Inputs: one radius for every text field, select and input-group segment (they were 6, 8 and 10px). Set through Bootstrap's own variable so
+   the squared inner edges of input groups keep working. */
+.form-control, .form-select, .input-group-text { --bs-border-radius: var(--r-sm); }
+
+/* Continuous ("squircle") corners, the curve Apple uses: it eases into the straight edge instead of meeting it at a hard angle, so large
+   rounded shapes look softer and more finished. Chromium 139+ and other engines that support corner-shape; anything older keeps the
+   plain round corner at the same radius. Pills and circles stay round: a squircle on them would flatten the ends. */
+@supports (corner-shape: squircle) {
+  .card, .tmr-edge, .modal-content, .dropdown-menu, .offcanvas-bottom.mobile-bottom-sheet,
+  .bdx-card, .acx-card, .sdx-card, .pf-card, .metric-mini-card, .anx-tile, .tmr-c__card,
+  .form-control, .form-select, .input-group-text, .tmr-search-input, .tmr-toolbar-btn, .tmr-add-filter-btn {
+    corner-shape: squircle;
+  }
+}

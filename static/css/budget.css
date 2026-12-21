@@ -154,7 +154,7 @@
 @media (prefers-reduced-motion: reduce) { .bdx-skel-block { animation: none; } .bdx-bar-fill { transition: none; } }
 
 /* ---- sheet / dialog ---- */
-.bdx-sheet { border: 0; border-radius: 24px; background: var(--bs-body-bg); color: var(--bs-body-color); box-shadow: 0 8px 30px rgba(15, 40, 30, .12); }
+.modal-content.bdx-sheet { border: 0; border-radius: var(--r-lg); background: var(--bs-body-bg); color: var(--bs-body-color); box-shadow: 0 8px 30px rgba(15, 40, 30, .12); }
 .bdx-bulk-rows { display: grid; gap: 10px; }
 .bdx-bulk-row { display: grid; grid-template-columns: 1fr 160px; gap: 12px; align-items: center; }
 
@@ -215,7 +215,7 @@
 .bdx-sheet-foot { display: flex; align-items: center; justify-content: flex-end; gap: .5rem; padding: 16px 22px 20px; }
 .bdx-sheet-foot .bdx-linkbtn { margin-right: auto; }
 .bdx-modal .form-label { font-size: .75rem; font-weight: 600; color: var(--color-muted-text, var(--bs-secondary-color)); margin: 14px 0 4px; padding: 0; }
-.bdx-modal .form-select { border-radius: 10px; font-size: .9rem; min-height: var(--bdx-ctl-h); border: 1.5px solid var(--bs-border-color); }
+.bdx-modal .form-select { border-radius: var(--r-sm); font-size: .9rem; min-height: var(--bdx-ctl-h); border: 1.5px solid var(--bs-border-color); }
 .bdx-tag { display: inline-flex; align-items: center; padding: 1px 8px; margin-left: 4px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; background: var(--bdx-tint); color: var(--color-success-text, #0F7657); }
 .bdx-tag:empty { display: none; }
 
