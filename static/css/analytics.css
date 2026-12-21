@@ -53,7 +53,7 @@
                 }
 
 /* ---- totals tiles: the figure is as big as the Accounts page's net worth, sized by the tile's own width ---- */
-.anx-tile { container-type: inline-size; border-radius: 20px; transition: transform .12s ease; }
+.anx-tile { container-type: inline-size; border-radius: var(--r-lg); transition: transform .12s ease; }
 .anx-tile:hover { transform: translateY(-1px); }
 .anx-tile-label { font-size: .85rem; font-weight: 500; color: var(--color-muted-text); }
 .anx-tile-amount { font-size: clamp(1.1rem, 8.5cqw, 1.6rem); font-weight: 800; letter-spacing: -.04em; line-height: 1.05; font-variant-numeric: tabular-nums; color: var(--bs-body-color); margin: .2rem 0 .35rem; white-space: nowrap; }

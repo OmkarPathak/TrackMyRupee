@@ -12,7 +12,7 @@
 .pf-card {
     background-color: var(--color-surface, var(--bs-card-bg, var(--bs-body-bg)));
     border: 1px solid var(--border-color, var(--bs-border-color));
-    border-radius: 1rem; padding: 0.25rem 1.1rem; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    border-radius: var(--r-lg); padding: 0.25rem 1.1rem; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 [data-bs-theme="dark"] .pf-card { background-color: var(--color-surface, #1e1e2d); border-color: rgba(255, 255, 255, 0.08); }
 

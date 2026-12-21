@@ -4958,7 +4958,7 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 .ld-page { --ld-line: rgba(26,26,24,.10); }
 [data-bs-theme="dark"] .ld-page { --ld-line: rgba(255,255,255,.10); }
 .ld-page h1 { font-size: clamp(1.5rem, 4.5vw, 2rem); font-weight: 800; letter-spacing: -.03em; }
-.ld-page .card, .ld-page .ld-stat { background: var(--bs-card-bg, var(--bs-body-bg)); border: 1px solid var(--ld-line) !important; border-radius: 20px !important; box-shadow: none !important; }
+.ld-page .card, .ld-page .ld-stat { background: var(--bs-card-bg, var(--bs-body-bg)); border: 1px solid var(--ld-line) !important; border-radius: var(--r-lg) !important; box-shadow: none !important; }
 .ld-page .ld-stat--bare { border: 0 !important; border-radius: 0 !important; background: none; }
 .ld-page .ld-stat small { font-size: .85rem; font-weight: 500; }
 .ld-page .ld-kpis .ld-stat small { font-size: .78rem; }
@@ -5226,3 +5226,14 @@ ul.errorlist {
 }
 .dropdown-menu.rounded-3 { border-radius: var(--r-md) !important; }
 .dropdown-menu.p-0 { overflow: hidden; }
+
+/* Modal footers: the buttons sit the same distance from the content above, from the modal's bottom edge and from its right edge (one
+   inset, 16px). They were 12px from the content, 20px from the bottom and 12 or 16px from the side, depending on the modal. A footer with
+   a visible divider keeps the same inset above its buttons. */
+.modal-body:has(+ .modal-footer) { padding-bottom: var(--modal-inset) !important; }
+.modal-footer { --modal-inset: 1rem; gap: .5rem; padding: 0 var(--modal-inset) var(--modal-inset) !important; }
+.modal-footer.border-top { padding-top: var(--modal-inset) !important; }
+.modal-footer > * { margin: 0 !important; }
+:root { --modal-inset: 1rem; }
+.modal-body:has(+ .modal-footer) > :last-child,
+.modal-body:has(+ .modal-footer) > form > :last-child { margin-bottom: 0 !important; }

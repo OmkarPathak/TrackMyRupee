@@ -17,7 +17,7 @@
     --bdx-chip: #eeece6;
     --bdx-track: #e8e5de;
     --bdx-dark: #1a1a18;
-    --bdx-radius: 20px;
+    --bdx-radius: var(--r-lg);
     color: var(--bdx-ink);
 }
 .bdx { position: relative; }
