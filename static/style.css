@@ -5217,3 +5217,12 @@ ul.errorlist {
 .modal-content.rounded-4 { border-radius: var(--r-lg) !important; }
 .modal-content.border-0 { --bs-modal-inner-border-radius: var(--r-lg); }
 .modal-content:not(.border-0) { --bs-modal-inner-border-radius: calc(var(--r-lg) - var(--bs-modal-border-width, 1px)); }
+
+/* Dropdown menus: one radius (they were 6, 8 and 12px). Menus whose items run to the edge clip them to the curve, so a hovered first
+   or last item cannot show a square corner. */
+.dropdown-menu {
+  --bs-dropdown-border-radius: var(--r-md);
+  --bs-dropdown-inner-border-radius: calc(var(--r-md) - var(--bs-dropdown-border-width, 0px));
+}
+.dropdown-menu.rounded-3 { border-radius: var(--r-md) !important; }
+.dropdown-menu.p-0 { overflow: hidden; }
