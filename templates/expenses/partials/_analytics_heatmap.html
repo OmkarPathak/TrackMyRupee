@@ -25,7 +25,7 @@
           <div class="hm-left">
             <div class="hm-wrap">
             <div class="hm-days" aria-hidden="true">{% for label, show in heat.weekdays %}<span class="hm-lab">{{ label }}</span>{% endfor %}</div>
-            <div class="hm-scroll">
+            <div class="hm-scroll" tabindex="0" role="region" aria-label="{% trans 'Spending heatmap, scrolls sideways' %}">
                 <div class="hm-grid" role="img" aria-label="{{ heat.summary }}" style="--hm-weeks: {{ heat.weeks }}">
                     {% for col in heat.columns %}<span class="hm-lab hm-mo">{{ col.month }}</span>{% for c in col.cells %}{% if c.kind == 'day' %}<span class="hm-c" data-l="{{ c.l }}" data-e="{{ c.e }}" data-d="{{ c.date }}" data-t="{{ c.tip }}"></span>{% elif c.kind == 'future' %}<span class="hm-c hm-f"></span>{% else %}<span class="hm-c hm-x"></span>{% endif %}{% endfor %}{% endfor %}
                 </div>

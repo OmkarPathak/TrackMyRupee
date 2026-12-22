@@ -174,7 +174,7 @@ def with_exact_tip(text, value, currency='', whole_amount=False):
     if not isinstance(exact, str):
         return text
     return format_html(
-        '<span class="tmr-amt" data-exact="{0}" aria-label="{0}" tabindex="0" role="button">{1}</span>', exact, text)
+        '<span class="tmr-amt" data-exact="{0}" aria-label="{1} ({0})" tabindex="0" role="button">{1}</span>', exact, text)
 
 
 def compact_amount_tip(value, currency=''):
@@ -197,7 +197,7 @@ def short_money_tip(value, currency='₹'):
     exact = _exact_money(value, currency)
     if not isinstance(exact, str):
         return text
-    return format_html('<span class="tmr-amt" data-exact="{0}" aria-label="{0}" tabindex="0" role="button">{1}</span>', exact, text)
+    return format_html('<span class="tmr-amt" data-exact="{0}" aria-label="{1} ({0})" tabindex="0" role="button">{1}</span>', exact, text)
 
 
 def ind_comma_tip(value, currency_symbol='₹'):

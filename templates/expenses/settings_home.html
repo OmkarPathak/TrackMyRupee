@@ -51,7 +51,7 @@
         <div class="card-body p-3">
             <div class="d-flex align-items-center justify-content-between">
                 <div>
-                    <h6 class="fw-bold mb-1">{% trans "Auto-renewal" %}</h6>
+                    <h3 class="h6 fw-bold mb-1">{% trans "Auto-renewal" %}</h3>
                     <p class="small mb-0 text-muted">
                         {% if user.profile.cancel_at_cycle_end %}
                             {% blocktrans with date=user.profile.subscription_end_date|date:"M d, Y" %}
@@ -84,7 +84,7 @@
                     </div>
                 </div>
                 <div>
-                    <h6 class="fw-bold mb-1 text-primary">{% trans "Subscription Expired" %}</h6>
+                    <h3 class="h6 fw-bold mb-1 text-primary">{% trans "Subscription Expired" %}</h3>
                     <p class="small mb-2 text-muted">
                         {% blocktrans with tier=user.profile.last_tier_display date=user.profile.subscription_end_date|date:"M d, Y" %}
                         Your <strong>{{ tier }}</strong> subscription ended on <strong>{{ date }}</strong>. You have been downgraded to the <strong>FREE</strong> plan.
@@ -240,7 +240,7 @@
         </div>
     </div>
     <!-- Section: Subscription & Billing -->
-    <h6 class="text-muted fw-bold mb-3 mt-4" style="font-size: 0.75rem; ">{% trans "Subscription & Billing" %}</h6>
+    <h2 class="h6 text-muted fw-bold mb-3 mt-4" style="font-size: 0.75rem; ">{% trans "Subscription & Billing" %}</h2>
     <div class="row g-3 mb-5 settings-grid">
         <div class="col-md-6 col-lg-4 col-xl-3">
             <a href="{% url 'pricing' %}" class="card h-100 border-0 shadow-sm rounded-4 text-decoration-none settings-card-hover">
@@ -249,7 +249,7 @@
                         <i class="bi bi-star-fill fs-5"></i>
                     </div>
                     <div class="settings-tile-text">
-                        <h6 class="fw-bold mb-1">{% trans "Current Plan" %}</h6>
+                        <h3 class="h6 fw-bold mb-1">{% trans "Current Plan" %}</h3>
                         <p class="text-muted smaller mb-0">{% trans "Upgrade or change your subscription plan." %}</p>
                     </div>
                 </div>
@@ -262,7 +262,7 @@
                         <i class="bi bi-clock-history fs-5"></i>
                     </div>
                     <div class="settings-tile-text">
-                        <h6 class="fw-bold mb-1">{% trans "Payment history" %}</h6>
+                        <h3 class="h6 fw-bold mb-1">{% trans "Payment history" %}</h3>
                         <p class="text-muted smaller mb-0">{% trans "View and download your past payment receipts." %}</p>
                     </div>
                 </div>
@@ -273,7 +273,7 @@
     {% include 'expenses/partials/_plan_unlocks.html' %}
 
     <!-- Section: Data & Tools -->
-    <h6 class="text-muted fw-bold mb-3 mt-4" style="font-size: 0.75rem; ">{% trans "Data & Tools" %}</h6>
+    <h2 class="h6 text-muted fw-bold mb-3 mt-4" style="font-size: 0.75rem; ">{% trans "Data & Tools" %}</h2>
     <div class="row g-3 mb-5 settings-grid">
 
 
@@ -284,7 +284,7 @@
                         <i class="bi bi-tags fs-5"></i>
                     </div>
                     <div class="settings-tile-text">
-                        <h6 class="fw-bold mb-1">{% trans "Categories" %}</h6>
+                        <h3 class="h6 fw-bold mb-1">{% trans "Categories" %}</h3>
                         <p class="text-muted smaller mb-0">{% trans "Customize your expense and income categories." %}</p>
                     </div>
                 </div>
@@ -297,7 +297,7 @@
                         <i class="bi bi-cloud-arrow-up fs-5"></i>
                     </div>
                     <div class="settings-tile-text">
-                        <h6 class="fw-bold mb-1">{% trans "Import" %}</h6>
+                        <h3 class="h6 fw-bold mb-1">{% trans "Import" %}</h3>
                         <p class="text-muted smaller mb-0">{% trans "Import your transactions from CSV or Excel files." %}</p>
                     </div>
                 </div>
@@ -310,7 +310,7 @@
                         <i class="bi bi-download fs-5"></i>
                     </div>
                     <div class="settings-tile-text">
-                        <h6 class="fw-bold mb-1">{% trans "Export Data" %}</h6>
+                        <h3 class="h6 fw-bold mb-1">{% trans "Export Data" %}</h3>
                         <p class="text-muted smaller mb-0">{% trans "Backup your financial records for offline use." %}</p>
                     </div>
                 </div>
@@ -319,7 +319,7 @@
     </div>
 
     <!-- Section: App Preferences -->
-    <h6 class="text-muted fw-bold mb-3 mt-4" style="font-size: 0.75rem; ">{% trans "App Preferences" %}</h6>
+    <h2 class="h6 text-muted fw-bold mb-3 mt-4" style="font-size: 0.75rem; ">{% trans "App Preferences" %}</h2>
     <div class="row g-3">
         <div class="col-md-6 col-lg-4 col-xl-3">
             <a href="{% url 'profile-settings' %}" class="card h-100 border-0 shadow-sm rounded-4 text-decoration-none settings-card-hover">
@@ -328,7 +328,7 @@
                         <i class="bi bi-person-badge fs-5"></i>
                     </div>
                     <div class="settings-tile-text">
-                        <h6 class="fw-bold mb-1">{% trans "Profile" %}</h6>
+                        <h3 class="h6 fw-bold mb-1">{% trans "Profile" %}</h3>
                         <p class="text-muted smaller mb-0">{% trans "Update your personal details and avatar." %}</p>
                     </div>
                 </div>
@@ -341,7 +341,7 @@
                         <i class="bi bi-coin fs-5"></i>
                     </div>
                     <div class="settings-tile-text">
-                        <h6 class="fw-bold mb-1">{% trans "Currency" %}</h6>
+                        <h3 class="h6 fw-bold mb-1">{% trans "Currency" %}</h3>
                         <p class="text-muted smaller mb-0">{% trans "Change your primary currency and viewing options." %}</p>
                     </div>
                 </div>
@@ -354,7 +354,7 @@
                         <i class="bi bi-translate fs-5"></i>
                     </div>
                     <div class="settings-tile-text">
-                        <h6 class="fw-bold mb-1">{% trans "Language" %}</h6>
+                        <h3 class="h6 fw-bold mb-1">{% trans "Language" %}</h3>
                         <p class="text-muted smaller mb-0">{% trans "Select your preferred language for the interface." %}</p>
                     </div>
                 </div>
@@ -363,7 +363,7 @@
     </div>
 
     <!-- Section: Support & Help -->
-    <h6 class="text-muted fw-bold mb-3 mt-5" style="font-size: 0.75rem; ">{% trans "Support & Help" %}</h6>
+    <h2 class="h6 text-muted fw-bold mb-3 mt-5" style="font-size: 0.75rem; ">{% trans "Support & Help" %}</h2>
     <div class="row g-3 mb-5 settings-grid">
         <div class="col-md-6 col-lg-4 col-xl-3">
             <a href="{% url 'home' %}?tour=true" class="card h-100 border-0 shadow-sm rounded-4 text-decoration-none settings-card-hover">
@@ -372,7 +372,7 @@
                         <i class="bi bi-question-circle fs-5"></i>
                     </div>
                     <div class="settings-tile-text">
-                        <h6 class="fw-bold mb-1">{% trans "Tutorial" %}</h6>
+                        <h3 class="h6 fw-bold mb-1">{% trans "Tutorial" %}</h3>
                         <p class="text-muted smaller mb-0">{% trans "Start the guided tour to learn how to use the app." %}</p>
                     </div>
                 </div>
@@ -385,7 +385,7 @@
                         <i class="bi bi-envelope fs-5"></i>
                     </div>
                     <div class="settings-tile-text">
-                        <h6 class="fw-bold mb-1">{% trans "Contact Support" %}</h6>
+                        <h3 class="h6 fw-bold mb-1">{% trans "Contact Support" %}</h3>
                         <p class="text-muted smaller mb-0">{% trans "Get help with any issues or suggest new features." %}</p>
                     </div>
                 </div>
@@ -394,7 +394,7 @@
     </div>
 
     <!-- Section: Privacy & Data Rights (DPDPA) -->
-    <h6 class="text-muted fw-bold mb-3 mt-5" style="font-size: 0.75rem; ">{% trans "Privacy & Data Rights (DPDPA)" %}</h6>
+    <h2 class="h6 text-muted fw-bold mb-3 mt-5" style="font-size: 0.75rem; ">{% trans "Privacy & Data Rights (DPDPA)" %}</h2>
     <div class="row g-3 mb-5 settings-grid">
         <div class="col-md-6 col-lg-4 col-xl-3">
             <a href="#" class="card h-100 border-0 shadow-sm rounded-4 text-decoration-none settings-card-hover" data-bs-toggle="modal" data-bs-target="#dataSummaryModal">
@@ -403,7 +403,7 @@
                         <i class="bi bi-shield-lock fs-5"></i>
                     </div>
                     <div class="settings-tile-text">
-                        <h6 class="fw-bold mb-1">{% trans "Data Summary" %}</h6>
+                        <h3 class="h6 fw-bold mb-1">{% trans "Data Summary" %}</h3>
                         <p class="text-muted smaller mb-0">{% trans "View a summary of the personal and account data we process." %}</p>
                     </div>
                 </div>
@@ -416,7 +416,7 @@
                         <i class="bi bi-pencil-square fs-5"></i>
                     </div>
                     <div class="settings-tile-text">
-                        <h6 class="fw-bold mb-1">{% trans "Correct My Data" %}</h6>
+                        <h3 class="h6 fw-bold mb-1">{% trans "Correct My Data" %}</h3>
                         <p class="text-muted smaller mb-0">{% trans "Update your profile details, currency, language, and settings." %}</p>
                     </div>
                 </div>
@@ -429,7 +429,7 @@
                         <i class="bi bi-download fs-5"></i>
                     </div>
                     <div class="settings-tile-text">
-                        <h6 class="fw-bold mb-1">{% trans "Export My Data" %}</h6>
+                        <h3 class="h6 fw-bold mb-1">{% trans "Export My Data" %}</h3>
                         <p class="text-muted smaller mb-0">{% trans "Download all your transaction, budget, and account records." %}</p>
                     </div>
                 </div>
@@ -438,7 +438,7 @@
     </div>
 
     <!-- Section: Danger Zone -->
-    <h6 class="text-danger fw-bold mb-3 mt-5 opacity-75" style="font-size: 0.75rem; ">{% trans "Danger Zone" %}</h6>
+    <h2 class="h6 text-danger fw-bold mb-3 mt-5 opacity-75" style="font-size: 0.75rem; ">{% trans "Danger Zone" %}</h2>
     <div class="row g-3">
         <div class="col-md-6 col-lg-4 col-xl-3">
             <a href="{% url 'withdraw-consent' %}" class="card h-100 border-0 shadow-sm rounded-4 text-decoration-none settings-card-hover border-start border-danger border-4">
@@ -447,7 +447,7 @@
                         <i class="bi bi-shield-x fs-5"></i>
                     </div>
                     <div class="settings-tile-text">
-                        <h6 class="fw-bold mb-1 text-danger">{% trans "Withdraw Consent" %}</h6>
+                        <h3 class="h6 fw-bold mb-1 text-danger">{% trans "Withdraw Consent" %}</h3>
                         <p class="text-muted smaller mb-0">{% trans "Withdraw your data consent and request permanent account/data deletion." %}</p>
                     </div>
                 </div>
@@ -460,7 +460,7 @@
                         <i class="bi bi-person-x fs-5"></i>
                     </div>
                     <div class="settings-tile-text">
-                        <h6 class="fw-bold mb-1 text-danger">{% trans "Delete Account" %}</h6>
+                        <h3 class="h6 fw-bold mb-1 text-danger">{% trans "Delete Account" %}</h3>
                         <p class="text-muted smaller mb-0">{% trans "Delete your account and your data. See the Privacy Policy for what we keep." %}</p>
                     </div>
                 </div>

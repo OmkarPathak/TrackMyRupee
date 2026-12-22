@@ -49,9 +49,10 @@
                             <colgroup><col style="width: 64px"><col><col style="width: 200px"><col style="width: 92px"></colgroup>
                             <thead>
                                 <tr>
-                                    <th class="ps-4" style="width: 40px;">
+                                    <th class="ps-4" style="width: 40px;" scope="col">
+                                        <span class="visually-hidden">{% trans "Select" %}</span>
                                         <div class="form-check">
-                                            <input class="form-check-input" type="checkbox" id="selectAll">
+                                            <input class="form-check-input" type="checkbox" id="selectAll" aria-label="{% trans 'Select all categories' %}">
                                         </div>
                                     </th>
                                     <th>{% trans "Name" %}</th>
@@ -64,7 +65,7 @@
                                 <tr>
                                     <td class="ps-4">
                                         <div class="form-check">
-                                            <input class="form-check-input category-checkbox" type="checkbox" name="category_ids" value="{{ category.pk }}">
+                                            <input class="form-check-input category-checkbox" type="checkbox" name="category_ids" value="{{ category.pk }}" aria-label="{% blocktrans with name=category.name %}Select {{ name }}{% endblocktrans %}">
                                         </div>
                                     </td>
                                     <td>
@@ -82,8 +83,8 @@
                                     </td>
                                     <td class="text-end pe-4 text-nowrap">
                                         <div class="dropdown hstack gap-3 justify-content-end">
-                                            <button class="btn btn-sm btn-link text-decoration-none p-0 d-inline-flex align-items-center dropdown-toggle no-caret" type="button" data-bs-toggle="dropdown" aria-expanded="false" data-bs-popper-config='{"strategy":"fixed"}'>
-                                                <i class="bi bi-three-dots-vertical text-muted"></i>
+                                            <button class="btn btn-sm btn-link text-decoration-none p-0 d-inline-flex align-items-center dropdown-toggle no-caret" type="button" data-bs-toggle="dropdown" aria-expanded="false" data-bs-popper-config='{"strategy":"fixed"}' aria-label="{% blocktrans with name=category.name %}Actions for {{ name }}{% endblocktrans %}">
+                                                <i class="bi bi-three-dots-vertical text-muted" aria-hidden="true"></i>
                                             </button>
                                             <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
                                                 <li>
@@ -130,7 +131,7 @@
                         <div class="card-body px-3" style="padding-top: 1.25rem; padding-bottom: 1.25rem;">
                             <div class="mobile-card-inner">
                                 <div class="form-check mb-0 z-2 position-relative flex-shrink-0">
-                                    <input class="form-check-input category-checkbox" type="checkbox" name="category_ids" value="{{ category.pk }}" style="width: 17px; height: 17px; cursor: pointer;">
+                                    <input class="form-check-input category-checkbox" type="checkbox" name="category_ids" value="{{ category.pk }}" style="width: 17px; height: 17px; cursor: pointer;" aria-label="{% blocktrans with name=category.name %}Select {{ name }}{% endblocktrans %}">
                                 </div>
 
                                 <div class="category-icon-container" title="{{ category.name }}">
@@ -158,8 +159,8 @@
                                 </div>
 
                                 <div class="dropdown flex-shrink-0">
-                                    <button class="btn btn-link text-decoration-none p-1 no-caret" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" data-bs-boundary="viewport">
-                                        <i class="bi bi-three-dots-vertical text-body-secondary opacity-50"></i>
+                                    <button class="btn btn-link text-decoration-none p-1 no-caret" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" data-bs-boundary="viewport" aria-label="{% blocktrans with name=category.name %}Actions for {{ name }}{% endblocktrans %}">
+                                        <i class="bi bi-three-dots-vertical text-body-secondary opacity-50" aria-hidden="true"></i>
                                     </button>
                                     <ul class="dropdown-menu dropdown-menu-end shadow border-0" style="border-radius: 12px;">
                                         <li>

@@ -75,8 +75,8 @@
                  role="button" tabindex="0" data-date="{{ d.iso }}"
                  hx-get="{% url 'calendar-day' current_year current_month d.day %}"
                  hx-target="#cal-day-panel" hx-swap="innerHTML" hx-include="#calendar-search-input"
-                 hx-trigger="click, keyup[key=='Enter']"
-                 aria-label="{{ d.day }} {{ month_name }}{% if d.total_count %}, {{ d.total_count }} {% trans 'transactions' %}{% endif %}{% if d.pending %}, {% trans 'scheduled' %}: {{ d.pending|length }}{% endif %}">
+                 hx-trigger="click, keyup[key=='Enter']">
+                <span class="visually-hidden">{{ d.day }} {{ month_name }}{% if d.total_count %}, {{ d.total_count }} {% trans 'transactions' %}{% endif %}{% if d.pending %}, {% trans 'scheduled' %}: {{ d.pending|length }}{% endif %}. </span>
                 <div class="cal-cell-head">
                     <span>
                         <span class="cal-daynum">{{ d.day|translate_digits }}</span>{% if d.is_salary_day %}<i class="bi bi-star-fill cal-star" title="{% trans 'Salary day' %}" aria-hidden="true"></i>{% endif %}

@@ -176,3 +176,10 @@
   .cal-empty { font-size: .8rem; padding: .5rem 0 .25rem; }
   .cal { padding-bottom: 5.5rem; }   /* clears the bottom navigation */
 }
+
+/* Accessibility: amounts on the heat tints stay at 4.5:1 or better (WCAG 1.4.3) */
+[data-bs-theme="light"] .cal-cell .cal-in { color: color-mix(in srgb, var(--cal-in) 70%, black); }
+[data-bs-theme="light"] .cal-cell .cal-out { color: color-mix(in srgb, var(--cal-out) 70%, black); }
+[data-bs-theme="light"] .cal-cell .cal-invest { color: color-mix(in srgb, var(--cal-invest) 70%, black); }
+[data-bs-theme="dark"] .cal-heat-3 { background-color: rgba(var(--bs-success-rgb), 0.16); }
+[data-bs-theme="dark"] .cal-heat-4 { background-color: rgba(var(--bs-success-rgb), 0.21); }

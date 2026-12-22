@@ -361,7 +361,7 @@
       var i = 0; n.inn.forEach(function (f) { f.targetOffset = i + f.width / 2; i += f.width; });
     });
 
-    var root = svg('svg', { viewBox: '0 0 ' + width + ' ' + height, width: width, height: height, 'aria-hidden': 'true' });
+    var root = svg('svg', { viewBox: '0 0 ' + width + ' ' + height, width: width, height: height });   /* not aria-hidden: its blocks and flows are focusable links with their own labels */
     var linkLayer = svg('g'), nodeLayer = svg('g');
     root.appendChild(linkLayer);
     root.appendChild(nodeLayer);

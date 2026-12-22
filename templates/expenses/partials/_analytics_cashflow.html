@@ -34,7 +34,7 @@
             {% for line in sankey.takeaways %}<li>{{ line }}</li>{% endfor %}
         </ul>
         {% endif %}
-        <div class="anx-sankey" id="anx-sankey" role="img" aria-label="{% trans 'Income flowing into spending, interest, investing and savings' %}"></div>
+        <div class="anx-sankey" id="anx-sankey" role="group" aria-label="{% trans 'Income flowing into spending, interest, investing and savings' %}"></div>
         <p class="text-muted small mb-3 mt-2"><span class="hint-click">{% trans "Click a block or a flow to see every transaction behind it." %}</span><span class="hint-tap">{% trans "Tap a block or a flow to see every transaction behind it." %}</span></p>
 
         <div class="anx-flows">
