@@ -19,7 +19,7 @@
     {# phones: the progress sits here, because the side panels are hidden below the cards #}
     <div class="tmr-flow-progress d-md-none" role="status">
         <div class="tmr-flow-progress-text">{% blocktrans %}{{ configured_count }} of {{ total_count }} set up{% endblocktrans %}</div>
-        <div class="progress" role="progressbar" aria-valuenow="{{ pct_configured }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width: {{ pct_configured }}%"></div></div>
+        <div class="progress" role="progressbar" aria-label="{% trans 'Set-up progress' %}" aria-valuenow="{{ pct_configured }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width: {{ pct_configured }}%"></div></div>
     </div>
 
     <!-- Category filter buttons -->
@@ -53,7 +53,7 @@
                     {# phones: the whole row is one tap target (the button and tags are hidden there) #}
                     <a href="{{ flow.setup_url }}" class="gcard-tap stretched-link d-md-none" aria-label="{{ flow.title }}"></a>
                     <div class="gicon"><i class="bi {{ flow.icon }}"></i></div>
-                    <h3>{{ flow.title }}{% if flow.is_suggested %} <span class="gstart d-md-none">{% trans "Start here" %}</span>{% endif %}</h3>
+                    <h3 aria-level="2">{{ flow.title }}{% if flow.is_suggested %} <span class="gstart d-md-none">{% trans "Start here" %}</span>{% endif %}</h3>
                     <p>{{ flow.description }}</p>
                     <i class="bi bi-chevron-right gchev d-md-none" aria-hidden="true"></i>
                     <div class="tags">
@@ -73,7 +73,7 @@
                 <!-- Request a flow: a card on larger screens, a line of text on a phone -->
                 <p class="d-md-none text-center small text-muted mb-0">{% trans "Don't see your situation?" %} <a href="mailto:support@trackmyrupee.com?subject=Flow%20Request" class="fw-semibold">{% trans "Request a flow" %}</a></p>
                 <div class="reqcard d-none d-md-flex">
-                    <h3>{% trans "Don't see your situation?" %}</h3>
+                    <h3 aria-level="2">{% trans "Don't see your situation?" %}</h3>
                     <p>{% trans "Tell us what you're trying to set up and we'll build the flow." %}</p>
                     <a href="mailto:support@trackmyrupee.com?subject=Flow%20Request" class="gbtn secondary" style="align-self: flex-start;">{% trans "Request a flow" %}</a>
                 </div>
@@ -104,7 +104,7 @@
                          @focus="selectFlow('{{ flow.key }}')"
                          x-transition>
                         <div class="gicon"><i class="bi {{ flow.icon }}"></i></div>
-                        <h3>{{ flow.title }}</h3>
+                        <h3 aria-level="2">{{ flow.title }}</h3>
                         <p>{{ flow.description }}</p>
                         <div class="tags">
                             {% for tag in flow.tags %}
@@ -133,7 +133,7 @@
                 <div class="ring" style="--pct: {{ pct_configured }}%;">
                     <span id="pctLabel">{{ configured_count }}/{{ total_count }}</span>
                 </div>
-                <h4>{% trans "Your setup" %}</h4>
+                <h4 aria-level="2">{% trans "Your setup" %}</h4>
                 <p class="hint">{% trans "The more you add, the sharper your insights." %}</p>
 
                 <div class="checklist">
@@ -177,7 +177,7 @@
             <!-- Panel 2: What one form creates (Dark Panel) -->
             <div class="dark-panel" id="whatCreates">
                 <div class="eyebrow">{% trans "What one form creates" %}</div>
-                <h4 x-text="selectedFlow().title || '{{ flows.0.title }}'">{{ flows.0.title }}</h4>
+                <h4 aria-level="2" x-text="selectedFlow().title || '{{ flows.0.title }}'">{{ flows.0.title }}</h4>
                 <ul>
                     <template x-for="(item, idx) in (selectedFlow().creates || [])" :key="idx">
                         <li x-text="item"></li>

@@ -6,8 +6,8 @@
     --anx-tone-spend: var(--color-danger);
     --anx-tone-shortfall: var(--color-danger);
     --anx-tone-cat: var(--color-danger);
-    --anx-tone-interest: #BF7210;
-    --anx-tone-budget: #BF7210;
+    --anx-tone-interest: #A8600C;
+    --anx-tone-budget: #A8600C;
     --anx-tone-invest: var(--color-info-text);
     --anx-tone-muted: var(--color-muted-text);
     --anx-tone-cat0: var(--color-success);
@@ -60,6 +60,7 @@
 .anx-delta { font-size: .78rem; }
 .anx-delta--good { color: var(--color-success-text); }
 .anx-delta--bad { color: var(--color-danger-text); }
+[data-bs-theme="light"] .anx-delta--bad { color: color-mix(in srgb, var(--color-danger-text) 82%, black); }   /* a parent fades it slightly; this keeps it above 4.5:1 */
 .anx-delta--warn { color: var(--color-warning-text); }
 .anx-delta--flat { color: var(--color-muted-text); }
 .anx-insight { color: var(--bs-body-color); }

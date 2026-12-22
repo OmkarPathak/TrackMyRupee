@@ -58,7 +58,7 @@
     .acx-bar { display: flex; gap: 2px; height: 10px; border-radius: 99px; overflow: hidden; }
     .acx-bar span { display: block; height: 100%; border-radius: 99px; flex-shrink: 0; }
     .acx-legend { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin-top: .6rem; font-size: .8rem; }
-    .acx-legend a { display: inline-flex; align-items: center; gap: .35rem; text-decoration: none; color: var(--acx-muted); }
+    .acx-legend a { min-height: 24px; display: inline-flex; align-items: center; gap: .35rem; text-decoration: none; color: var(--acx-muted); }
     .acx-legend a b { color: var(--bs-body-color); font-weight: 700; }
     .acx-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
     .acx-foot { font-size: .8rem; color: var(--acx-muted); }
@@ -267,7 +267,7 @@
     <p class="page-sub">{% trans "Your bank accounts, cards, loans and investments, and what they add up to." %}</p>
   </div>
     <div class="acx-head-actions">
-        <a href="{% url 'transfer-list' %}" class="header-action-btn d-inline-flex align-items-center gap-1 text-nowrap">
+        <a href="{% url 'transfer-list' %}" class="header-action-btn d-inline-flex align-items-center gap-1 text-nowrap" aria-label="{% trans 'History' %}">
             <i class="bi bi-clock-history" aria-hidden="true"></i>
             <span class="d-none d-sm-inline">{% trans "History" %}</span>
         </a>
@@ -423,7 +423,7 @@
 <nav class="acx-tiles" aria-label="{% trans 'Account groups' %}">
     {% for tile in tiles %}
         <a class="acx-tile no-loader {% if tile.selected %}is-selected{% endif %}" href="{{ tile.url }}" data-acx-type="{{ tile.type }}"
-           aria-pressed="{% if tile.selected %}true{% else %}false{% endif %}"
+           {% if tile.selected %}aria-current="true"{% endif %}
            title="{% if tile.selected %}{% trans 'Show all accounts' %}{% else %}{% trans 'Show only these accounts' %}{% endif %}">
             <span class="acx-tile-label"><span class="acx-dot" style="background-color: {{ tile.color }};"></span>{{ tile.label }}</span>
             <div class="acx-tile-amount {% if tile.is_liability and tile.total < 0 %}is-owed{% endif %}">{% if tile.total < 0 %}&minus;{% endif %}{{ total_balance_currency }}{{ tile.owed|ind_comma:total_balance_currency|translate_digits }}</div>

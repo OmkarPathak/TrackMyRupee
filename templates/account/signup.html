@@ -14,7 +14,7 @@
 {% block auth_content %}
 <div class="d-flex align-items-center justify-content-between mb-4">
     <div>
-        <h2 class="fw-bold mb-1" style="letter-spacing: -0.02em;">{% trans "Create account" %}</h2>
+        <h1 class="h2 fw-bold mb-1" style="letter-spacing: -0.02em;">{% trans "Create account" %}</h1>
         <p class="text-muted small mb-0">
             {% trans "Already have an account?" %} <a href="{{ login_url }}" class="text-decoration-none fw-medium">{% trans "Log in." %}</a>
         </p>
@@ -70,7 +70,7 @@
                         {% endif %}
                     </div>
                     {% if field.help_text %}
-                    <div class="form-text mt-1 small opacity-75" style="font-size: 0.75rem;">
+                    <div class="form-text mt-1 small" style="font-size: 0.75rem;">
                         {{ field.help_text|safe }}
                     </div>
                     {% endif %}

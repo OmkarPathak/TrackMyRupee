@@ -152,7 +152,8 @@
 @media (max-width: 575.98px) {
   .tmr-quick { padding-left: 0.7rem; }
   .tmr-go { min-width: 36px; padding: 0 10px; }
-  .tmr-go span { display: none; }       /* the arrow alone on a narrow phone */
+  /* the arrow alone on a narrow phone; the word stays for screen readers (display:none would leave the button nameless) */
+  .tmr-go span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 
 .tmr-datenote {

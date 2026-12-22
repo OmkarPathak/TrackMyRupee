@@ -22,7 +22,7 @@
     <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
     <link rel="stylesheet" href="{% static 'vendor/fonts.css' %}">
     
-    <link rel="stylesheet" href="{% static 'style.css' %}?v=1.9">
+    <link rel="stylesheet" href="{% static 'style.css' %}?v=10.68">
     
     <script>
         // Force Light Theme for Auth Pages (Login / Signup)
@@ -43,6 +43,11 @@
         .auth-container {
             min-height: 100vh;
         }
+
+        /* Skip link: hidden until a keyboard user tabs to it */
+        .auth-skip-link { position: absolute; left: 8px; top: -60px; z-index: 2000; background: #0F7657; color: #fff; padding: 8px 14px; border-radius: 8px; font-weight: 600; text-decoration: none; }
+        .auth-skip-link:focus { top: 8px; color: #fff; }
+        .auth-form-side:focus { outline: none; }
 
         .auth-marketing-side {
             background-color: #1a1a18;
@@ -308,16 +313,17 @@
 </head>
 <body>
 {% include 'partials/clear_saved_filters.html' %}
+    <a class="auth-skip-link" href="#main">{% trans "Skip to main content" %}</a>
     <div class="container-fluid p-0 auth-container">
         <div class="row g-0">
             <!-- Left Side: Marketing (Desktop Only: d-none d-lg-flex) -->
-            <div class="col-lg-6 auth-marketing-side d-none d-lg-flex">
+            <aside class="col-lg-6 auth-marketing-side d-none d-lg-flex" aria-label="{% trans 'About TrackMyRupee' %}">
                 <a href="/" class="text-decoration-none">
                     <img src="{% static 'img/logo.svg' %}" alt="TrackMyRupee" class="auth-logo shadow-lg">
                 </a>
-                <h1 class="marketing-headline">
+                <p class="marketing-headline">
                     {% block marketing_headline %}{% trans "Never worry about money again." %}{% endblock %}
-                </h1>
+                </p>
                 <p class="marketing-subheadline">
                     {% block marketing_subheadline %}
                     {% trans "Turn your transactions into a clear financial story. Track exactly where every rupee goes." %}
@@ -332,10 +338,10 @@
                 <div class="mt-3 d-flex align-items-center gap-3 opacity-75">
                     <span class="small fw-medium">{% trans "Trusted by 500+ professionals across India" %}</span>
                 </div>
-            </div>
+            </aside>
 
             <!-- Right Side: Form (Full width on Mobile, 50% on Desktop) -->
-            <div class="col-lg-6 auth-form-side position-relative">
+            <main id="main" class="col-lg-6 auth-form-side position-relative">
                 <!-- Desktop Back Button -->
                 <div class="position-absolute top-0 start-0 p-4 d-none d-lg-block">
                     <a href="/" class="text-decoration-none text-muted small fw-medium d-flex align-items-center gap-2 back-link">
@@ -357,7 +363,7 @@
                     {% endif %}
                     {% block auth_content %}{% endblock %}
                 </div>
-            </div>
+            </main>
         </div>
     </div>
 

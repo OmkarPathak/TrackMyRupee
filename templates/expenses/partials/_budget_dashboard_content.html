@@ -119,9 +119,9 @@
                 {% endif %}
 
                 {% if page.phase != 'future' %}
-                <div class="bdx-pace" role="img"
-                     aria-label="{% blocktrans with pct=page.percent|default:0|floatformat:0|translate_digits %}{{ pct }}% of the budget used{% endblocktrans %}">
-                    <div class="bdx-pace-track">
+                <div class="bdx-pace">
+                    <div class="bdx-pace-track" role="img"
+                         aria-label="{% blocktrans with pct=page.percent|default:0|floatformat:0|translate_digits %}{{ pct }}% of the budget used{% endblocktrans %}">
                         <div class="bdx-pace-fill {% if page.state == 'over_budget' %}is-over{% endif %}" style="width: {% if page.percent > 100 %}100{% else %}{{ page.percent|default:0|stringformat:'.1f' }}{% endif %}%"></div>
                         {% if page.phase == 'current' and page.expected_pace is not None %}
                             <div class="bdx-pace-marker" style="left: {{ pace_marker_pct|stringformat:'.1f' }}%" title="{% trans 'Expected pace' %}"></div>
@@ -260,8 +260,7 @@
             <div class="bdx-chiprow">
                 {% for c in no_limit %}
                 <button type="button" class="bdx-setchip" data-bdx-cat data-bdx-edit data-scope="every_month" data-id="{{ c.id }}"
-                        data-name="{{ c.name }}" data-limit="" data-spent="{{ c.spent }}" data-source="{{ c.limit_source }}"
-                        aria-label="{% blocktrans with name=c.name %}Set a limit for {{ name }}{% endblocktrans %}">
+                        data-name="{{ c.name }}" data-limit="" data-spent="{{ c.spent }}" data-source="{{ c.limit_source }}">
                     {{ c.name }} <span class="bdx-setchip-plus"><i class="bi bi-plus" aria-hidden="true"></i>{% trans "Set limit" %}</span>
                 </button>
                 {% endfor %}

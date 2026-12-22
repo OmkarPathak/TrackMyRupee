@@ -25,7 +25,7 @@ def render(source, **context):
 
 
 def tip(exact, shown):
-    return (f'<span class="tmr-amt" data-exact="{exact}" aria-label="{exact}" tabindex="0" role="button">{shown}</span>')
+    return (f'<span class="tmr-amt" data-exact="{exact}" aria-label="{shown} ({exact})" tabindex="0" role="button">{shown}</span>')
 
 
 class FilterTests(SimpleTestCase):
@@ -89,7 +89,7 @@ class DigitTests(SimpleTestCase):
         with translation.override('hi'):
             html = render('{{ v|compact_amount:"₹"|translate_digits }}', v=231233)
         self.assertIn('data-exact="₹2,31,233"', html)
-        self.assertIn('aria-label="₹2,31,233"', html)
+        self.assertIn('aria-label="2.31 लाख (₹2,31,233)"', html)
         self.assertIn('>2.31 लाख</span>', html)
         self.assertIn('tabindex="0"', html)                      # (the markup keeps its own digits)
         self.assertIn('class="tmr-amt"', html)

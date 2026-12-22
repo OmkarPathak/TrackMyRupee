@@ -218,7 +218,7 @@
 .tp-sim .ab{padding:14px 16px}
 .tp-sim .ush{margin:12px 0 6px;font-size:12px;font-weight:700;color:var(--teal-800)}
 .tp-sim .hint{margin-top:10px;font-size:11.5px;color:var(--ink-600)}
-.tp-sim .hint kbd{font:inherit;font-size:10.5px;border:1px solid var(--surface-3);border-radius:5px;padding:1px 7px;background:var(--surface-1)}
+.tp-sim .hint kbd{font:inherit;font-size:10.5px;border:1px solid var(--surface-3);border-radius:5px;padding:1px 7px;background:var(--surface-1);color:var(--ink-900)}
 .tp-sim .manual{margin-top:12px;border-top:1px solid var(--surface-2);padding-top:10px;color:var(--teal-800);font-weight:600;font-size:12.5px}
 .tp-sim .manual .bi{font-size:10px;margin-left:3px}
 .tp-sim .fnote{font-size:11.5px;color:var(--ink-600);margin-bottom:8px}

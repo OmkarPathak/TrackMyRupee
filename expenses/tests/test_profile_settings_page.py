@@ -30,7 +30,7 @@ class StructureTests(Base):
     def test_the_cards_are_in_the_planned_order(self):
         html = self.page()
         titles = ['About you', 'Your money month', 'Your dashboard', 'Reminders']
-        positions = [html.index(f'class="pf-title">{title}</h3>') for title in titles]
+        positions = [html.index(f'class="pf-title">{title}</h2>') for title in titles]
         self.assertEqual(positions, sorted(positions))
 
     def test_the_title_and_intro(self):

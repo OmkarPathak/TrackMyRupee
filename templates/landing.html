@@ -169,7 +169,7 @@
     <noscript><style>#tp-box:not(.tp-on){visibility:visible}</style></noscript>
     <!-- The product tour is below the fold: its stylesheet and script are fetched only once the page has loaded and the
          tour is close to the screen (see the loader at the end of the page), so they never compete with the first paint -->
-    <noscript><link rel="stylesheet" href="{% static 'css/landing_tour.css' %}"></noscript>
+    <noscript><link rel="stylesheet" href="{% static 'css/landing_tour.css' %}?v=2"></noscript>
     <!-- Bootstrap Icons: non-blocking; all icons appear below-the-fold -->
     <link rel="preload" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <noscript><link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}"></noscript>
@@ -1762,7 +1762,7 @@
             started = true;
             var link = document.createElement('link');
             link.rel = 'stylesheet';
-            link.href = "{% static 'css/landing_tour.css' %}";
+            link.href = "{% static 'css/landing_tour.css' %}?v=2";
             link.onload = function () {
                 var script = document.createElement('script');
                 script.src = "{% static 'js/landing_tour.js' %}";

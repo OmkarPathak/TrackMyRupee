@@ -1173,7 +1173,7 @@ html[data-bs-theme="dark"],
 
 [data-bs-theme="dark"] .badge-soft-danger {
   background-color: rgba(248, 113, 113, 0.18);
-  color: #f87171;
+  color: #fca5a5;
   border: 1px solid rgba(248, 113, 113, 0.25);
 }
 
@@ -2762,7 +2762,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: #718096;
+  color: #5c6675;
   text-decoration: none;
   flex: 1;
   height: 100%;
@@ -3171,35 +3171,37 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0;
   margin-top: 1rem;
 }
 
 .indicator-dot {
   position: relative;
-  width: 8px;
-  height: 8px;
+  width: 24px;               /* WCAG 2.5.8: the button itself is 24px, the visible dot is drawn inside it */
+  height: 24px;
   border-radius: 50%;
-  background: var(--bs-border-color);
-  transition: all 0.3s ease;
+  background: transparent;
   cursor: pointer;
   border: none;
   padding: 0;
 }
 
-/* 24px minimum touch target size for WCAG 2.5.8 */
-.indicator-dot::after {
+.indicator-dot::before {
   content: '';
   position: absolute;
   top: 50%;
   left: 50%;
-  transform: translate(-50%, -50%);
-  width: 24px;
-  height: 24px;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: var(--bs-border-color);
+  transition: all 0.3s ease;
 }
 
-.indicator-dot.active {
+.indicator-dot.active::before {
   width: 20px;
+  margin-left: -10px;
   border-radius: 10px;
   background: var(--bs-primary);
 }
@@ -4141,7 +4143,7 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
     font-size: 0.75rem;
     font-weight: 500;
     letter-spacing: .01em;
-    color: var(--bs-tertiary-color, #8a8782);
+    color: var(--color-muted-text, #595855);
     display: inline-flex;
     align-items: center;                  /* the clock and the words share one centre line */
     line-height: 1;
@@ -5299,3 +5301,17 @@ html.tmr-pointer[data-bs-theme="dark"] .btn:focus-visible { outline: none !impor
 /* A page title keeps the heading's bold weight: the inner .h3/.h4 span (month switcher, info button layouts) would otherwise reset it to Bootstrap's 500,
    which made Expenses, Income and All Transactions look lighter than Subscriptions and the other primary pages. */
 h1.fw-bold > .h1, h1.fw-bold > .h2, h1.fw-bold > .h3, h1.fw-bold > .h4 { font-weight: inherit; }
+
+/* Dashboard allocation bar (phone): each segment is a link, so it is at least 24px wide (WCAG 2.5.8),
+   and its percentage text is chosen for contrast on the segment colour in each theme */
+.allocation-bar-seg { min-width: 24px; }
+.allocation-bar-pct { color: #fff; }
+.allocation-bar-seg[style*="--alloc-fixed"] .allocation-bar-pct { color: #1b1204; }
+[data-bs-theme="dark"] .allocation-bar-pct { color: #0b1510; }
+
+/* Accessibility: text contrast (WCAG 1.4.3) */
+[data-bs-theme="dark"] .psetup, [data-bs-theme="dark"] .pdone, [data-bs-theme="dark"] .tmr-help-link { color: #5DCAA5; }
+[data-bs-theme="dark"] .psetup:hover { color: #9FE1CB; }
+/* The insight sentence is built in Python (expenses/views/dashboard.py) with its second half at opacity-50,
+   which put the green amount at 3.8:1. Same muted look through the secondary text colour, full strength for the amount. */
+.lh-base > span.small.opacity-50 { opacity: 1 !important; color: var(--bs-secondary-color); }

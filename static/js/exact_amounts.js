@@ -63,6 +63,21 @@
     toggle(el);
   });
 
+  /* An amount inside a link, button or card is not its own tab stop (a control may not hold another control):
+     a click or tap still shows the exact amount, the surrounding control stays the one keyboard target. */
+  function flatten(root) {
+    var list = (root && root.querySelectorAll ? root : document).querySelectorAll('.tmr-amt[tabindex]');
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      if (el.parentElement && el.parentElement.closest('a[href], button, [role="button"], [role="link"]')) {
+        el.removeAttribute('tabindex'); el.removeAttribute('role'); el.removeAttribute('aria-label');
+      }
+    }
+  }
+  flatten(document);
+  document.addEventListener('DOMContentLoaded', function () { flatten(document); });
+  document.addEventListener('htmx:afterSwap', function (e) { flatten(e.target); });
+
   window.addEventListener('scroll', close, true);
   window.addEventListener('resize', close);
   document.addEventListener('htmx:beforeSwap', close);
