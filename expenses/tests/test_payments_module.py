@@ -253,6 +253,12 @@ class ExpiryTests(CheckoutBase):
         self.set_plan('FREE', None)
         self.assertEqual(self.client.post(reverse('start-trial')).status_code, 400)  # already used
 
+    def test_the_pricing_page_defines_the_function_its_trial_button_calls(self):
+        # pricing.html sits on marketing_base.html, which has none of base.html's scripts
+        page = self.client.get(reverse('pricing'))
+        self.assertContains(page, 'onclick="startTrial()"')
+        self.assertContains(page, 'window.startTrial = function')
+
     def test_a_paying_user_cannot_start_a_trial(self):
         self.set_plan('PLUS', timezone.now() + timedelta(days=30))
         self.assertEqual(self.client.post(reverse('start-trial')).status_code, 400)

@@ -1055,40 +1055,7 @@
     <script defer src="{% static 'vendor/htmx/htmx-2.0.4.min.js' %}"></script>
     <script defer src="{% static 'vendor/alpine/alpine-3.14.9.min.js' %}"></script>
 
-    <script>
-        // Start 7-Day Pro Trial
-        window.startTrial = function() {
-            if (!confirm('{% trans "Start your 7-Day Pro Free Trial? No credit card required." %}')) return;
-            
-            showLoader();
-            fetch("{% url 'start-trial' %}", {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRFToken': '{{ csrf_token }}'
-                }
-            })
-            .then(response => response.json())
-            .then(data => {
-                hideLoader();
-                if (data.success) {
-                    // Only capture analytics events when the visitor has given cookie consent.
-                    if (typeof posthog !== 'undefined' && localStorage.getItem('cookieConsent') === 'accepted') {
-                        posthog.capture('trial_started', {});
-                    }
-                    alert(data.message);
-                    window.location.reload();
-                } else {
-                    alert('Error: ' + data.error);
-                }
-            })
-            .catch(error => {
-                hideLoader();
-                console.error('Error:', error);
-                alert('{% trans "Something went wrong. Please try again." %}');
-            });
-        };
-    </script>
+    {% include 'components/start_trial_js.html' %}
 
 
 

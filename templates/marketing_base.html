@@ -64,6 +64,12 @@
     <!-- Bootstrap 5 Bundle with Popper -->
     <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
 
+    {% if user.is_authenticated %}
+        {# The sidebar is included above: its collapse button and page search need the same script as on app pages #}
+        <script src="{% url 'tmr-javascript-catalog' %}?l={{ request.LANGUAGE_CODE|default:'en' }}"></script>
+        <script defer src="{% static 'js/sidebar.js' %}?v=1.3"></script>
+    {% endif %}
+
     <!-- Razorpay Checkout -->
     <script defer src="https://checkout.razorpay.com/v1/checkout.js"></script>
 

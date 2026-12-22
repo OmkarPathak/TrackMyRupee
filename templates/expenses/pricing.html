@@ -525,6 +525,7 @@
     </div>
 </div>
 
+{% if user.is_authenticated %}{% include 'components/start_trial_js.html' %}{% endif %}
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script>
 // Track current billing duration
