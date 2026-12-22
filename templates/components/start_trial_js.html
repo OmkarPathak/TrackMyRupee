@@ -1,0 +1,41 @@
+{% load i18n %}
+{% comment %}
+    startTrial() for every "Start free trial" button. Included by base.html and by pricing.html, which
+    sits on marketing_base.html and so gets none of base.html's scripts. showLoader/hideLoader come from
+    app_base.js and are only there on app pages.
+{% endcomment %}
+{% trans "Start your 7-Day Pro Free Trial? No credit card required." as trial_confirm %}
+{% trans "Something went wrong. Please try again." as trial_failed %}
+<script>
+    window.startTrial = function () {
+        if (!confirm('{{ trial_confirm|escapejs }}')) return;
+
+        if (window.showLoader) window.showLoader();
+        fetch("{% url 'start-trial' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (window.hideLoader) window.hideLoader();
+            if (data.success) {
+                // Only capture analytics events when the visitor has given cookie consent.
+                if (typeof posthog !== 'undefined' && localStorage.getItem('cookieConsent') === 'accepted') {
+                    posthog.capture('trial_started', {});
+                }
+                alert(data.message);
+                window.location.reload();
+            } else {
+                alert('Error: ' + data.error);
+            }
+        })
+        .catch(error => {
+            if (window.hideLoader) window.hideLoader();
+            console.error('Error:', error);
+            alert('{{ trial_failed|escapejs }}');
+        });
+    };
+</script>
