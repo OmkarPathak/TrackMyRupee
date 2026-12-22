@@ -4,7 +4,7 @@
 {% load static currency_filters i18n digit_filters expense_extras humanize filter_tags bento_tags %}{% load help_tags %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=2.9">
+    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=3.1">
     <link rel="stylesheet" href="{% static 'css/metric_card.css' %}?v=2.1">
     <script src="{% static 'js/tmr_filter.js' %}?v=2.2" defer></script>
     {% if show_tutorial %}
@@ -267,7 +267,7 @@
     .bento-metric-card {
         background-color: var(--color-surface, var(--bs-card-bg, #ffffff)) !important;
         border: 1px solid var(--border-color, var(--bs-border-color, rgba(0,0,0,0.08))) !important;
-        border-radius: 1rem;
+        border-radius: var(--r-lg);
         padding: 0.9rem 1rem 0;
         display: flex;
         flex-direction: column;
@@ -624,7 +624,7 @@
 
         #onboarding-checklist-card {
             padding: 14px 14px !important;
-            border-radius: 16px !important;
+            border-radius: var(--r-lg) !important;
         }
         .onboarding-checklist-items {
             display: grid !important;

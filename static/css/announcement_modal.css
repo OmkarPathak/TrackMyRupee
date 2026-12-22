@@ -11,7 +11,7 @@ body:has(.announce-modal.show) .modal-backdrop { backdrop-filter: blur(3px); -we
     max-height: calc(100vh - 2rem);
     background-color: var(--color-surface, var(--bs-card-bg, var(--bs-body-bg)));
     color: var(--bs-body-color);
-    border: 1px solid var(--bs-border-color) !important; border-radius: 1.5rem;
+    border: 1px solid var(--bs-border-color) !important; border-radius: var(--r-lg);
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18);
 }
 [data-bs-theme="dark"] .announce-card { border-color: rgba(255, 255, 255, 0.08) !important; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6); }
@@ -30,7 +30,7 @@ body:has(.announce-modal.show) .modal-backdrop { backdrop-filter: blur(3px); -we
 .announce-hero { background: rgba(var(--bs-primary-rgb), 0.08); padding: 3rem 1.5rem 1.5rem; }
 .announce-hero img {
     display: block; width: 100%; height: auto; max-height: 270px; object-fit: contain;
-    border-radius: 1rem; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.10);
+    border-radius: var(--r-lg); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.10);
 }
 [data-bs-theme="dark"] .announce-hero img { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); filter: brightness(0.9); }   /* a bright picture is a little softer on a dark card */
 .announce-hero-plain { display: grid; place-items: center; padding: 3.25rem 1.5rem 1.75rem; font-size: 3rem; color: var(--color-secondary, #0F7657); }

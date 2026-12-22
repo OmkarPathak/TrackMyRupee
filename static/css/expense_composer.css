@@ -3,7 +3,7 @@
    variables, so light and dark themes follow automatically. */
 
 .tmr-c {
-  --tmr-radius: var(--r-sm);
+  --tmr-radius: var(--r-input);
   --tmr-tint-success: rgba(15, 118, 87, 0.08);
   --tmr-tint-warning: rgba(212, 131, 26, 0.16);
   --tmr-control-h: 38px;

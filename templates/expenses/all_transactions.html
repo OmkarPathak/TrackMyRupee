@@ -4,7 +4,7 @@
 {% load static i18n digit_filters expense_extras humanize %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=2.9">
+    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=3.1">
     <script src="{% static 'js/tmr_filter.js' %}?v=2.2" defer></script>
 {% endblock %}
 
@@ -64,7 +64,7 @@
     }
 
     .expense-card {
-        border-radius: 16px !important;
+        border-radius: var(--r-lg) !important;
         border: 1px solid #8A7C65 !important;
         background-color: var(--bs-body-bg);
     }
@@ -138,7 +138,7 @@
         justify-content: center;
         text-align: center;
         padding: 4rem 2rem;
-        border-radius: 20px;
+        border-radius: var(--r-lg);
         margin: 2rem 0;
     }
 

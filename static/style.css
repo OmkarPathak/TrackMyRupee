@@ -76,8 +76,8 @@ body {
   box-shadow: none !important;
   /* box-shadow: 0 0 0 0.03rem rgba(15, 118, 87, 0.15) !important; */
   border: 0.1px solid var(--bs-border-color-translucent) !important;
-  border-radius: 18px !important;
-  --bs-card-border-radius: 18px;
+  border-radius: var(--r-lg) !important;
+  --bs-card-border-radius: var(--r-lg);
 }
 
 .glass-card {
@@ -117,7 +117,7 @@ body {
 /* --- Authenticated Sidebar Page Table Container Refinements --- */
 body.has-sidebar .table-responsive {
   background-color: #fcfbfa !important;
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   border: 1px solid rgba(0, 0, 0, 0.05) !important;
   overflow-x: auto;
 }
@@ -2279,7 +2279,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   justify-content: center;
   padding: 16px 8px;
   border: none;
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   cursor: pointer;
   background: transparent;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -2294,7 +2294,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 .payment-method-item .icon-wrapper {
   width: 52px;
   height: 52px;
-  border-radius: 14px;
+  border-radius: var(--r-sm);
   background: #f0f2f5;
   display: flex;
   align-items: center;
@@ -2453,7 +2453,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 
 .form-card .form-control, 
 .form-card .form-select {
-  border-radius: var(--r-sm);
+  border-radius: var(--r-input);
   padding: 0.375rem 0.75rem;
   font-size: 1rem;
   border: 1px solid var(--bs-border-color);
@@ -2517,7 +2517,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 
   .form-card {
     padding: 1rem;
-    border-radius: 16px;
+    border-radius: var(--r-lg);
   }
 
   .form-card .form-label {
@@ -2529,7 +2529,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   .form-card .form-select {
     padding: 0.375rem 0.75rem;
     font-size: 16px; /* Prevents iOS/Mobile zoom on focus */
-    border-radius: var(--r-sm);
+    border-radius: var(--r-input);
   }
 
   .remove-item-btn {
@@ -2962,7 +2962,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   align-items: center;
   gap: 14px;
   padding: 12px 14px;
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   text-decoration: none;
   color: var(--bs-body-color);
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
@@ -2978,7 +2978,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 .drawer-icon-badge {
   width: 44px;
   height: 44px;
-  border-radius: 14px;
+  border-radius: var(--r-sm);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3709,7 +3709,7 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
   .tmr-chip-select .tmr-chip[data-chip-extra].d-none { display: inline-flex !important; }
   .tmr-chip-select .tmr-chip-more { display: none !important; }
 }
-.tmr-stage { border-radius: 18px !important; }
+.tmr-stage { border-radius: var(--r-lg) !important; }
 .tmr-addon-fields {
   display: grid;
   grid-template-rows: 0fr;
@@ -3861,7 +3861,7 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
 .gcard {
   background: var(--bs-card-bg, #ffffff);
   border: 1px solid rgba(0, 0, 0, 0.08) !important;
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -4000,7 +4000,7 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
 .reqcard {
   background: var(--bs-tertiary-bg, #faf8f5);
   border: 1.5px dashed var(--bs-border-color, rgba(0,0,0,0.2));
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -4177,7 +4177,7 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
 .panel {
   background: var(--bs-card-bg, #ffffff);
   border: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   padding: 20px;
 }
 [data-bs-theme="dark"] .panel {
@@ -4259,7 +4259,7 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
 .dark-panel {
   background: var(--color-dark-panel, #15241d);
   color: var(--color-dark-panel-text, #d6efe3);
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   padding: 18px;
 }
 .dark-panel .eyebrow {
@@ -4660,8 +4660,8 @@ html body.has-sidebar .table-responsive .tmr-table.table > tbody > tr > td.tmr-a
 .tmr-money-group { --tmr-money-box: calc(1.5rem + .75rem + 2px); --tmr-money-fill: var(--bs-primary, #0F7657); --tmr-money-ink: #fff; flex-wrap: nowrap; }
 .tmr-money-group.input-group-lg { --tmr-money-box: calc(1.875rem + 1rem + 2px); }
 .tmr-money-group.input-group-sm { --tmr-money-box: calc(1.5rem + .5rem + 2px); }
-.tmr-money-cur { position: relative; flex: 0 0 var(--tmr-money-box); width: var(--tmr-money-box); height: var(--tmr-money-box); display: flex; background: var(--tmr-money-fill); border: 1px solid var(--tmr-money-fill); border-radius: var(--bs-border-radius, .375rem) 0 0 var(--bs-border-radius, .375rem); transition: box-shadow .15s ease; }
-.input-group-lg > .tmr-money-cur { border-radius: var(--bs-border-radius-lg, .5rem) 0 0 var(--bs-border-radius-lg, .5rem); }
+.tmr-money-cur { position: relative; flex: 0 0 var(--tmr-money-box); width: var(--tmr-money-box); height: var(--tmr-money-box); display: flex; background: var(--tmr-money-fill); border: 1px solid var(--tmr-money-fill); border-radius: var(--r-input) 0 0 var(--r-input); transition: box-shadow .15s ease; }
+.input-group-lg > .tmr-money-cur { border-radius: var(--r-input) 0 0 var(--r-input); }
 /* hover feedback belongs to the segment's own button, never the whole control: the dropdown panel opens inside it */
 .tmr-money-group .tmr-money-cur:not(.is-static):not(.is-disabled) .searchable-select-btn:hover:not(:disabled), .tmr-money-group .tmr-money-cur:not(.is-static):not(.is-disabled) > select:hover { background: rgba(0, 0, 0, .1) !important; }
 .tmr-money-cur.is-static { cursor: default; }
@@ -4712,10 +4712,10 @@ input[data-money-ready] { font-variant-numeric: tabular-nums; }
 
 /* Edit/Add forms (.form-card): the segment takes the same 10px corners and 1.5px edge as the inputs beside it, and sits
    flush against the amount box, so the pair reads as one control with no seam. */
-.form-card .tmr-money-group > .tmr-money-cur { border-width: 1px !important; border-radius: var(--r-sm) 0 0 var(--r-sm); }
-.form-card .tmr-money-group > .form-control, .form-card .tmr-money-group > .form-control:not(:first-child) { margin-left: 0 !important; border-radius: 0 var(--r-sm) var(--r-sm) 0 !important; border-left: 0 !important; }
+.form-card .tmr-money-group > .tmr-money-cur { border-width: 1px !important; border-radius: var(--r-input) 0 0 var(--r-input); }
+.form-card .tmr-money-group > .form-control, .form-card .tmr-money-group > .form-control:not(:first-child) { margin-left: 0 !important; border-radius: 0 var(--r-input) var(--r-input) 0 !important; border-left: 0 !important; }
 .form-card .tmr-money-group > .form-control:focus { box-shadow: none; border-color: var(--tmr-money-fill); }
-.form-card .tmr-money-group:focus-within { border-radius: var(--r-sm); box-shadow: 0 0 0 .2rem rgba(var(--bs-primary-rgb, 15, 118, 87), .2); }
+.form-card .tmr-money-group:focus-within { border-radius: var(--r-input); box-shadow: 0 0 0 .2rem rgba(var(--bs-primary-rgb, 15, 118, 87), .2); }
 .form-card .tmr-money-cur:focus-within { box-shadow: none; }
 
 /* Subtle focus for text fields, everywhere: a tinted border and a faint glow instead of a solid outline + dark border.
@@ -4781,7 +4781,7 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 .tmr-invest-note.d-none { display: none !important; }
 
 /* The "When it matures" card on a deposit's page */
-.tmr-maturity { border: 1px solid var(--bs-border-color); border-radius: 1rem; background: var(--bs-body-bg); padding: 0 1rem; }
+.tmr-maturity { border: 1px solid var(--bs-border-color); border-radius: var(--r-lg); background: var(--bs-body-bg); padding: 0 1rem; }
 .tmr-maturity[open] { border-color: color-mix(in srgb, var(--color-warning, #D4831A) 45%, var(--bs-border-color)); }
 .tmr-maturity > summary { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .8rem 0; cursor: pointer; list-style: none; font-weight: 600; font-size: .92rem; }
 .tmr-maturity > summary::-webkit-details-marker { display: none; }
@@ -4866,7 +4866,7 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 .tmr-stat-note { font-size: 0.75rem; color: var(--bs-secondary-color); line-height: 1.2; }
 
 /* ── A Recurring Deposit's installments (the account page): paid, still to come, and the maturity value ── */
-.tmr-installments { border: 1px solid var(--bs-border-color); border-radius: 1rem; background: var(--bs-body-bg); padding: 1rem 1.1rem; }
+.tmr-installments { border: 1px solid var(--bs-border-color); border-radius: var(--r-lg); background: var(--bs-body-bg); padding: 1rem 1.1rem; }
 .tmr-installments__head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
 .tmr-installments__title { margin: 0; font-size: .95rem; font-weight: 700; }
 .tmr-installments__title .bi { color: var(--color-secondary, #0F7657); margin-right: .35rem; }
@@ -4921,7 +4921,7 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 .ld-warn { color: var(--color-warning-text); }
 .ld-info { color: var(--color-info-text); }
 .ld-muted { color: var(--color-muted-text, var(--bs-secondary-color)); }
-.ld-stat { padding: .8rem 1rem; border-radius: 16px; height: 100%; background: var(--color-surface, var(--bs-card-bg)); border: 1px solid var(--color-border, var(--bs-border-color)); }
+.ld-stat { padding: .8rem 1rem; border-radius: var(--r-lg); height: 100%; background: var(--color-surface, var(--bs-card-bg)); border: 1px solid var(--color-border, var(--bs-border-color)); }
 .ld-stat small { display: block; font-size: .78rem; color: var(--color-muted-text, var(--bs-secondary-color)); margin-bottom: .15rem; }
 .ld-stat b { font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ld-progress { height: 6px; border-radius: 999px; background: var(--color-surface-2, var(--bs-tertiary-bg)); overflow: hidden; margin-bottom: .75rem; }
@@ -4967,7 +4967,7 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 .ld-page .ld-kpis .ld-stat small { font-size: .78rem; }
 .ld-page .ld-stat b { font-weight: 700; letter-spacing: -.02em; }
 .ld-page .ld-hero-amt { font-size: clamp(2rem, 6.5vw, 3rem) !important; font-weight: 800; letter-spacing: -.04em; line-height: 1.05; color: var(--bs-body-color); }
-.ld-page .ld-next { border-radius: 14px; }
+.ld-page .ld-next { border-radius: var(--r-lg); }
 .ld-page .ld-hero-actions .btn { flex: 1 1 0; }
 @media (min-width: 768px) { .ld-page .ld-hero-actions .btn { flex: 0 0 auto; } }
 .ld-page .ld-row, .ld-page .ld-mini { border-radius: 12px; }
@@ -5107,7 +5107,7 @@ table th, table td { vertical-align: middle; }
 /* Phone: the actions float above the bottom bar, so ticking rows never pushes the list down */
 @media (max-width: 767.98px) {
   .tmr-bulk-bar.d-flex { position: fixed; left: 12px; right: 12px; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); z-index: 1040; gap: .5rem;
-    background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: 1rem; padding: .6rem .75rem; box-shadow: 0 6px 24px rgba(0,0,0,.14); }
+    background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: var(--r-lg); padding: .6rem .75rem; box-shadow: 0 6px 24px rgba(0,0,0,.14); }
   .tmr-bulk-banner--bar { display: block; background: none; padding: 0; margin: 0; }
   .tmr-bulk-banner--bar[hidden] { display: none !important; }
   #mobileGridView.selection-mode { padding-bottom: 9rem; }
@@ -5198,7 +5198,8 @@ ul.errorlist {
 /* ==========================================================================
    Radius scale: every rounded shape takes one of these (see docs/private/radius-audit.md)
      --r-xs   small marks: checkbox, kbd, count badges
-     --r-sm   controls: inputs, buttons, toolbar and icon buttons, list rows
+     --r-sm   controls: buttons and icon buttons, list rows
+     --r-input  text fields, textareas, dropdowns, search and toolbar controls
      --r-md   menus, popovers, tiles
      --r-lg   cards and modals
      --r-xl   bottom sheets, toasts, floating bars
@@ -5209,8 +5210,10 @@ ul.errorlist {
 :root {
   --r-xs: 4px;
   --r-sm: 8px;
+  --r-input: 10px;   /* text fields, textareas, dropdowns, and the toolbar controls that share their row */
   --r-md: 12px;
-  --r-lg: 18px;
+  --r-lg: 16px;
+  --bs-border-radius-xl: var(--r-lg);   /* Bootstrap .rounded-4 */
   --r-xl: 28px;
   --r-pill: 999px;
 }
@@ -5243,18 +5246,8 @@ ul.errorlist {
 
 /* Inputs: one radius for every text field, select and input-group segment (they were 6, 8 and 10px). Set through Bootstrap's own variable so
    the squared inner edges of input groups keep working. */
-.form-control, .form-select, .input-group-text { --bs-border-radius: var(--r-sm); }
-
-/* Continuous ("squircle") corners, the curve Apple uses: it eases into the straight edge instead of meeting it at a hard angle, so large
-   rounded shapes look softer and more finished. Chromium 139+ and other engines that support corner-shape; anything older keeps the
-   plain round corner at the same radius. Pills and circles stay round: a squircle on them would flatten the ends. */
-@supports (corner-shape: squircle) {
-  .card, .tmr-edge, .modal-content, .dropdown-menu, .offcanvas-bottom.mobile-bottom-sheet,
-  .bdx-card, .acx-card, .sdx-card, .pf-card, .metric-mini-card, .anx-tile, .tmr-c__card,
-  .form-control, .form-select, .input-group-text, .tmr-search-input, .tmr-toolbar-btn, .tmr-add-filter-btn {
-    corner-shape: squircle;
-  }
-}
+.form-control, .form-select, .input-group-text { --bs-border-radius: var(--r-input); }
+.form-control.form-control-xl { border-radius: var(--r-input) !important; }
 
 /* Add and edit forms: one spec. Every full-page form shares the same width, label, field and spacing, so moving between them feels like one app.
    The form card (or its wrapper) carries .tmr-form and its column carries .tmr-form-col. */
@@ -5280,7 +5273,7 @@ ul.errorlist {
 .tmr-form .col-5 > .searchable-select-wrapper > .searchable-select-dropdown { left: auto; right: 0; }
 
 
-/* Close buttons, header bands and the sheet logo sit inside a modal or sheet, so their corners follow its 18px curve (outer radius minus the gap).
+/* Close buttons, header bands and the sheet logo sit inside a modal or sheet, so their corners follow its curve (outer radius minus the gap).
    The X stays centred on the title row, which matters more than equal insets because it has no visible background. */
 .modal-content .btn-close { border-radius: calc(var(--r-lg) - 8px); }
 .modal-content .rounded-top:first-child { border-top-left-radius: var(--r-lg) !important; border-top-right-radius: var(--r-lg) !important; }

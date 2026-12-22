@@ -188,7 +188,7 @@
 .bdx .info-hint::after { content: ''; position: absolute; inset: -8px; }
 
 /* ---- smart suggestion ---- */
-.bdx-suggest { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 12px 14px; border-radius: 16px; background: var(--bdx-green-soft); color: var(--bdx-ink); }
+.bdx-suggest { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 12px 14px; border-radius: var(--r-lg); background: var(--bdx-green-soft); color: var(--bdx-ink); }
 .bdx-suggest > i { color: var(--bdx-green-text); font-size: 1.1rem; }
 .bdx-suggest p { margin: 0; flex: 1; font-size: .82rem; line-height: 1.45; }
 .bdx-suggest strong { color: var(--bdx-green-text); }
@@ -215,7 +215,7 @@
 .bdx-sheet-foot { display: flex; align-items: center; justify-content: flex-end; gap: .5rem; padding: 16px 22px 20px; }
 .bdx-sheet-foot .bdx-linkbtn { margin-right: auto; }
 .bdx-modal .form-label { font-size: .75rem; font-weight: 600; color: var(--color-muted-text, var(--bs-secondary-color)); margin: 14px 0 4px; padding: 0; }
-.bdx-modal .form-select { border-radius: var(--r-sm); font-size: .9rem; min-height: var(--bdx-ctl-h); border: 1.5px solid var(--bs-border-color); }
+.bdx-modal .form-select { border-radius: var(--r-input); font-size: .9rem; min-height: var(--bdx-ctl-h); border: 1.5px solid var(--bs-border-color); }
 .bdx-tag { display: inline-flex; align-items: center; padding: 1px 8px; margin-left: 4px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; background: var(--bdx-tint); color: var(--color-success-text, #0F7657); }
 .bdx-tag:empty { display: none; }
 
