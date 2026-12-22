@@ -4,7 +4,7 @@
 {% load static i18n digit_filters expense_extras %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=2.9">
+    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=3.1">
     <script src="{% static 'js/tmr_filter.js' %}?v=2.2" defer></script>
     <script src="{% static 'js/bulk_select.js' %}?v=1.1" defer></script>
 {% endblock %}
@@ -47,7 +47,7 @@
             background-color: rgba(var(--bs-danger-rgb), 0.08);
         }
         .category-card {
-            border-radius: 16px !important;
+            border-radius: var(--r-lg) !important;
             border: 1px solid var(--bs-border-color-translucent) !important;
             background-color: var(--bs-body-bg);
         }

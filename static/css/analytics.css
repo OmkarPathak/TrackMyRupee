@@ -205,7 +205,7 @@
 .hm-seg-btn.active { background: #fff; color: var(--bs-body-color); box-shadow: 0 1px 3px rgba(0,0,0,.14); }
 [data-bs-theme="dark"] .hm-seg-btn.active { background: rgba(255,255,255,.14); box-shadow: none; }
 .hm-seg-btn:focus-visible { outline: 2px solid var(--color-secondary, #0F7657); outline-offset: 1px; }
-.hm-stats { margin-top: 14px; background: rgba(var(--bs-body-color-rgb), .045); border-radius: 16px; padding: .25rem 1.1rem; }
+.hm-stats { margin-top: 14px; background: rgba(var(--bs-body-color-rgb), .045); border-radius: var(--r-lg); padding: .25rem 1.1rem; }
 .hm-stat { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: .7rem 0; }
 .hm-stat + .hm-stat { border-top: 1px solid rgba(var(--bs-body-color-rgb), .09); }
 .hm-stat-label { display: block; font-size: .85rem; font-weight: 500; color: var(--bs-body-color); }

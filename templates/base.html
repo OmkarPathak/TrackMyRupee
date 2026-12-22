@@ -530,8 +530,8 @@
 
     {% load static %}
     <!-- Preload critical local stylesheet so the browser fetches it in parallel -->
-    <link rel="preload" href="{% static 'style.css' %}?v=10.68" as="style">
-    <link rel="stylesheet" href="{% static 'style.css' %}?v=10.68">
+    <link rel="preload" href="{% static 'style.css' %}?v=10.70" as="style">
+    <link rel="stylesheet" href="{% static 'style.css' %}?v=10.70">
     <link rel="stylesheet" href="{% static 'skeleton-loader.css' %}?v=1.6">
     <style>
         /* Bootstrap Multiselect Premium Customization */
@@ -1437,7 +1437,7 @@
     <!-- Mobile Filter Drawer -->
 
 {% if active_announcement %}
-<link rel="stylesheet" href="{% static 'css/announcement_modal.css' %}">
+<link rel="stylesheet" href="{% static 'css/announcement_modal.css' %}?v=2">
 
 <!-- Feature Announcement Modal (styles in static/css/announcement_modal.css) -->
 <div class="modal fade announce-modal" id="announcementModal" tabindex="-1" aria-labelledby="announcementModalLabel" aria-hidden="true">

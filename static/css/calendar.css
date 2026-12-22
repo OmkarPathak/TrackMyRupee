@@ -14,7 +14,7 @@
   --cal-cell: var(--bs-body-bg);
   --cal-line: var(--bs-border-color-translucent);
   --cal-gap: 0.75rem;
-  --cal-radius: 1rem;
+  --cal-radius: var(--r-lg);
 }
 
 /* ── Header ─────────────────────────────────────────────────────────── */
@@ -162,7 +162,7 @@
   .cal-cell.is-due { border-width: 2px; }
   .cal-legend { font-size: 0.75rem; gap: .5rem 1rem; margin-bottom: 1rem; }
   .cal-heat-below { justify-content: center; margin: 1rem 0 0; font-size: 0.75rem; gap: .4rem; color: var(--bs-secondary-color); }
-  .cal-panel { border-radius: 1.25rem 1.25rem .75rem .75rem; padding: 1.1rem 1.15rem; margin-top: 1.5rem; }
+  .cal-panel { border-radius: var(--r-lg) var(--r-lg) .75rem .75rem; padding: 1.1rem 1.15rem; margin-top: 1.5rem; }
   .cal-panel-head { margin-bottom: .6rem; gap: .25rem .75rem; flex-wrap: nowrap; }
   .cal-panel-title { font-size: 1rem; white-space: nowrap; }
   .cal-today-pill { font-size: 0.75rem; padding: .1rem .4rem; margin-left: .3rem; }

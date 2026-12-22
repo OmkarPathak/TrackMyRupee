@@ -94,7 +94,7 @@
 .tmr-toolbar-btn {
   height: 38px;
   padding: 0 14px;
-  border-radius: var(--r-sm);
+  border-radius: var(--r-input);
   border: 1px solid var(--bs-border-color);
   background-color: var(--bs-body-bg);
   font-size: 0.875rem;
@@ -124,7 +124,7 @@
 
 .tmr-add-filter-btn {
   border: 1.5px dashed var(--bs-border-color);
-  border-radius: var(--r-sm);
+  border-radius: var(--r-input);
   background-color: transparent;
   color: var(--bs-body-color);
   font-weight: 600;
@@ -165,7 +165,7 @@
   height: 38px;
   padding-left: 36px;
   padding-right: 34px;
-  border-radius: var(--r-sm);
+  border-radius: var(--r-input);
   border: 1px solid var(--bs-border-color);
   background: var(--bs-body-bg);
   font-size: 0.875rem;
@@ -359,7 +359,7 @@
   position: absolute;
   z-index: 1050;
   background: var(--bs-body-bg);
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   border: 1px solid var(--bs-border-color);
   box-shadow: var(--tmr-filter-popover-shadow);
   min-width: 240px;
@@ -513,7 +513,7 @@
   min-width: 320px;
   max-width: 360px;
   padding: 8px 10px 12px;
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   max-height: calc(90vh - 80px);
@@ -945,7 +945,7 @@
     overflow-y: auto !important;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
-    border-radius: 20px !important;
+    border-radius: var(--r-lg) !important;
     box-shadow: 0 16px 45px rgba(0, 0, 0, 0.22), 0 4px 15px rgba(0, 0, 0, 0.12) !important;
     animation: tmrSlideUp 0.18s ease-out;
     /* Must sit cleanly above bottom navigation and back/forward browser controls */

@@ -21,7 +21,7 @@ variables, the same way the Accounts page does, so nothing here is a new colour.
     @media (max-width: 575.98px) { .fam-card { padding: 1rem; } }
 
     /* The plan banner: green when family view is on, amber when a plan is ending, blue when it is paused */
-    .fam-banner { display: flex; gap: .7rem; align-items: center; padding: .8rem 1rem; border-radius: 14px; font-size: .9rem; line-height: 1.45; border: 1px solid transparent; margin-bottom: 1rem; }
+    .fam-banner { display: flex; gap: .7rem; align-items: center; padding: .8rem 1rem; border-radius: var(--r-lg); font-size: .9rem; line-height: 1.45; border: 1px solid transparent; margin-bottom: 1rem; }
     .fam-banner i { font-size: 1.1rem; line-height: 1; flex-shrink: 0; }
     .fam-banner.is-ok { background: rgba(15,118,87,.09); border-color: rgba(15,118,87,.22); color: var(--fam-green); }
     .fam-banner.is-warning { background: rgba(212,131,26,.12); border-color: rgba(212,131,26,.28); color: var(--fam-amber); }
@@ -49,13 +49,13 @@ variables, the same way the Accounts page does, so nothing here is a new colour.
     @media (max-width: 575.98px) { .fam-form-row .btn { flex: 1 1 100%; } }
 
     /* The link of a new invitation, shown once */
-    .fam-link { border: 1px dashed var(--fam-line); border-radius: 14px; padding: .8rem 1rem; background: var(--fam-soft); margin-bottom: 1rem; }
+    .fam-link { border: 1px dashed var(--fam-line); border-radius: var(--r-lg); padding: .8rem 1rem; background: var(--fam-soft); margin-bottom: 1rem; }
     .fam-link .fam-form-row { margin-top: .5rem; }
 
     /* The two panels: what is shown, and what is never shown */
     .fam-panels { display: grid; gap: .8rem; grid-template-columns: minmax(0, 1fr); margin-top: .75rem; }
     @media (min-width: 768px) { .fam-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    .fam-panel { border-radius: 14px; padding: .9rem 1.1rem; font-size: .88rem; }
+    .fam-panel { border-radius: var(--r-lg); padding: .9rem 1.1rem; font-size: .88rem; }
     .fam-panel b { display: block; margin-bottom: .35rem; }
     .fam-panel ul { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: .25rem; }
     .fam-panel.is-can { background: rgba(15,118,87,.08); }
@@ -136,7 +136,7 @@ variables, the same way the Accounts page does, so nothing here is a new colour.
     .fam-chips button { border: 1px solid var(--fam-line); background: transparent; color: var(--bs-body-color); border-radius: 999px; padding: .15rem .7rem; font-size: .8rem; }
 
     /* The preview bar and the "only you see this" note */
-    .fam-pvbar { background: var(--bs-emphasis-color); color: var(--bs-body-bg); border-radius: 14px; padding: .8rem 1rem; display: flex; gap: .8rem; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 1rem; }
+    .fam-pvbar { background: var(--bs-emphasis-color); color: var(--bs-body-bg); border-radius: var(--r-lg); padding: .8rem 1rem; display: flex; gap: .8rem; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 1rem; }
     .fam-pvbar a, .fam-pvbar .btn { color: inherit; border: 1px solid currentColor; background: transparent; font-size: .85rem; padding: .25rem .8rem; border-radius: 999px; text-decoration: none; opacity: .9; }
     .fam-pvbar .fam-actions { gap: .4rem; }
     .fam-hidden { background: rgba(212,131,26,.12); border: 1px solid rgba(212,131,26,.28); color: var(--fam-amber); }
@@ -154,7 +154,7 @@ variables, the same way the Accounts page does, so nothing here is a new colour.
     .fam-stat { font-size: clamp(2rem, 7vw, 3rem); font-weight: 800; letter-spacing: -.04em; line-height: 1.05; font-variant-numeric: tabular-nums; color: var(--bs-body-color); }
     .fam-stat.is-neg { color: var(--fam-red); }
     .fam-tiles { display: grid; gap: .75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 1rem 0; }
-    .fam-tile { background: var(--fam-soft); border-radius: 14px; padding: .75rem 1rem; }
+    .fam-tile { background: var(--fam-soft); border-radius: var(--r-lg); padding: .75rem 1rem; }
     .fam-tile .fam-amt { font-size: 1.2rem; display: block; }
     .fam-chips-r { display: flex; gap: .4rem; }
     .fam-chip { padding: .25rem .8rem; border-radius: 999px; border: 1px solid var(--fam-line); font-size: .82rem; font-weight: 600; text-decoration: none; color: var(--fam-muted); }
@@ -184,7 +184,7 @@ variables, the same way the Accounts page does, so nothing here is a new colour.
     .fam-table .none { color: var(--fam-muted); font-weight: 400; }
     .fam-who { display: inline-flex; align-items: center; gap: .45rem; white-space: nowrap; }
     .fam-scroll { overflow-x: auto; }
-    .fam-cc { border: 1px solid var(--fam-line); border-radius: 14px; padding: .85rem 1rem; display: flex; flex-direction: column; gap: .35rem; }
+    .fam-cc { border: 1px solid var(--fam-line); border-radius: var(--r-lg); padding: .85rem 1rem; display: flex; flex-direction: column; gap: .35rem; }
     .fam-cc + .fam-cc { margin-top: .6rem; }
     .fam-cc .kv { display: flex; justify-content: space-between; gap: .75rem; font-size: .88rem; color: var(--fam-muted); }
     .fam-cc .kv b, .fam-cc .kv .v { color: var(--bs-body-color); text-align: right; }
