@@ -63,9 +63,10 @@
                                {% if field.field.required %}required{% endif %}>
                         
                         {% if 'password' in field.name %}
-                        <button type="button" class="btn position-absolute top-50 end-0 translate-middle-y pe-3 text-muted small border-0" onclick="togglePassword(this)">
-                            <i class="bi bi-eye"></i>
-                        </button>
+                        <button type="button" class="btn position-absolute top-50 end-0 translate-middle-y px-3 py-2 text-muted small border-0" data-pw-toggle aria-pressed="false"
+                    data-show="{% trans 'Show' %}" data-hide="{% trans 'Hide' %}" data-show-label="{% trans 'Show password' %}" data-hide-label="{% trans 'Hide password' %}" aria-label="{% trans 'Show password' %}">
+                <i class="bi bi-eye" aria-hidden="true"></i> <span class="pw-toggle-label">{% trans "Show" %}</span>
+            </button>
                         {% endif %}
                     </div>
                     {% if field.help_text %}
@@ -241,21 +242,5 @@
     });
 </script>
 
-<script>
-    function togglePassword(btn) {
-        const input = btn.parentElement.querySelector('input');
-        const icon = btn.querySelector('i');
-        const text = btn.lastChild;
-        
-        if (input.type === 'password') {
-            input.type = 'text';
-            icon.classList.replace('bi-eye', 'bi-eye-slash');
-            text.textContent = ' {% trans "Hide" %}';
-        } else {
-            input.type = 'password';
-            icon.classList.replace('bi-eye-slash', 'bi-eye');
-            text.textContent = ' {% trans "Show" %}';
-        }
-    }
-</script>
+<script src="{% static 'js/password_toggle.js' %}?v=3"></script>
 {% endblock %}
