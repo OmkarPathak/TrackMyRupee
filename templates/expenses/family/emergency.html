@@ -43,7 +43,7 @@
 <form method="post" action="{% url 'family-emergency-save' %}" class="fam-stack" id="fam-em-form">
     {% csrf_token %}
     <section aria-labelledby="fam-inc-h">
-        {% if not groups %}<p class="fam-note">{% trans "You have no accounts yet. Add one on the Accounts page, then come back." %}</p>{% endif %}
+        {% if not groups %}<p class="fam-note">{% trans "You have no accounts yet. Add one on the Accounts page, then come back." %}</p><a href="{% url 'account-create' %}" class="btn btn-action-primary mt-2">{% trans "Add an account" %}</a>{% endif %}
         {% if groups|length > 1 %}<div class="fam-gtools"><button type="button" class="btn btn-link btn-sm p-0" data-fam-expand-all>{% trans "Expand all" %}</button><span aria-hidden="true">·</span><button type="button" class="btn btn-link btn-sm p-0" data-fam-collapse-all>{% trans "Collapse all" %}</button></div>{% endif %}
         {% for key, label, rows in groups %}
         <div class="card fam-card fam-gcard" data-fam-group data-fam-collapsible="{{ key }}">

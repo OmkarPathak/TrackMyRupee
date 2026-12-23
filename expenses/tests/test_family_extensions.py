@@ -379,6 +379,12 @@ class ChecklistTests(FamilyTestCase):
         self.assertEqual(page.count('class="fam-chip fam-chip--more"'), 1)
         self.assertIn('+3 more', page)
 
+    def test_with_no_accounts_both_pages_link_to_adding_one(self):
+        self.client.force_login(self.owner)
+        for name in ('family-emergency', 'family-share'):
+            page = self.client.get(reverse(name)).content.decode()
+            self.assertIn(f'href="{reverse("account-create")}" class="btn btn-action-primary mt-2"', page, name)
+
     def test_account_groups_can_be_folded_on_both_pages(self):
         add_account(self.owner, 'Savings', 'SAVINGS_ACCOUNT')
         add_account(self.owner, 'Term Plan', 'LIFE_INSURANCE')

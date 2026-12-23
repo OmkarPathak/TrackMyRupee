@@ -434,7 +434,7 @@
                 <i class="bi bi-bank fs-1 opacity-50 mb-3 d-block" aria-hidden="true"></i>
                 <div class="h5">{% trans "No deposits yet" %}</div>
                 <p class="mb-3 small">{% trans "Fixed and recurring deposits you add as accounts show up here with their rate, maturity and value." %}</p>
-                <a href="{% url 'account-create' %}" class="btn btn-sm btn-primary rounded-pill px-4">{% trans "Add a deposit" %}</a>
+                <a href="{% url 'flow-detail' 'fd' %}" class="btn btn-sm btn-primary rounded-pill px-4">{% trans "Add a deposit" %}</a>
             </div>
             {% endif %}
            </div>
@@ -488,7 +488,7 @@
                 <i class="bi bi-piggy-bank fs-1 opacity-50 mb-3 d-block" aria-hidden="true"></i>
                 <div class="h5">{% trans "No schemes yet" %}</div>
                 <p class="mb-3 small">{% trans "PPF, EPF, NPS, Sukanya Samriddhi and similar schemes you add as accounts show up here with their balance." %}</p>
-                <a href="{% url 'account-create' %}" class="btn btn-sm btn-primary rounded-pill px-4">{% trans "Add a scheme" %}</a>
+                <a href="{% url 'flow-detail' 'ppfepfnps' %}" class="btn btn-sm btn-primary rounded-pill px-4">{% trans "Add a scheme" %}</a>
             </div>
             {% endif %}
            </div>
@@ -553,7 +553,7 @@
                 <i class="bi bi-arrow-repeat fs-1 opacity-50 mb-3 d-block" aria-hidden="true"></i>
                 <div class="h5">{% trans "No SIPs yet" %}</div>
                 <p class="mb-3 small">{% trans "A recurring transfer into an investment account shows up here with its amount and next date." %}</p>
-                <a href="{% url 'recurring-create' %}" class="btn btn-sm btn-primary rounded-pill px-4">{% trans "Set up a SIP" %}</a>
+                <a href="{% url 'flow-detail' 'sip' %}" class="btn btn-sm btn-primary rounded-pill px-4">{% trans "Set up a SIP" %}</a>
             </div>
             {% endif %}
            </div>
