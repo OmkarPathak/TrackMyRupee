@@ -29,6 +29,7 @@ import contextvars
 import hashlib
 import hmac
 import logging
+import threading
 from typing import Any
 
 from django.conf import settings
@@ -36,6 +37,7 @@ from django.conf import settings
 logger = logging.getLogger(__name__)
 
 _client = None
+_client_lock = threading.Lock()
 
 # Set per request by AnalyticsConsentMiddleware. Defaults to "no consent".
 _analytics_consent = contextvars.ContextVar('tmr_analytics_consent', default=False)
@@ -81,19 +83,27 @@ def _get_client():
     if not api_key:
         return None
 
+    with _client_lock:
+        if _client is None:
+            _client = _build_client(api_key)
+    return _client
+
+
+def _build_client(api_key):
     try:
         import posthog as _ph
-
-        _ph.api_key = api_key
-        _ph.host = getattr(settings, 'POSTHOG_HOST', 'https://us.i.posthog.com')
-        # Disable the noisy startup log from the SDK
-        _ph.disabled = False
-        _client = _ph
     except ImportError:
         logger.debug('posthog package is not installed. Server-side events will be skipped.')
-        _client = False  # falsy sentinel so we don't retry
+        return False  # falsy sentinel so we don't retry
 
-    return _client
+    _ph.api_key = api_key
+    _ph.host = getattr(settings, 'POSTHOG_HOST', 'https://us.i.posthog.com')
+    _ph.disabled = False
+    # The SDK builds its shared client on first use, without a lock: two threads arriving together would each build one
+    # ("Multiple active PostHog clients"). So it is built here, once, before any thread can send.
+    if hasattr(_ph, 'setup'):
+        _ph.setup()
+    return _ph
 
 
 def ph_capture(user, event: str, properties: dict[str, Any] | None = None):
