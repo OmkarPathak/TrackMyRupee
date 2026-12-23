@@ -54,7 +54,7 @@
                 <a href="{% url 'export-expenses' %}?{{ request.GET.urlencode }}" class="header-icon-btn no-loader" title="{% trans 'Export' %}">
                     <i class="bi bi-download"></i>
                 </a>
-                <a href="{% url 'expense-create' %}" class="header-action-btn btn-primary d-inline-flex align-items-center text-nowrap">
+                <a href="{% url 'expense-create' %}" class="header-action-btn btn-primary d-inline-flex align-items-center text-nowrap no-loader" data-day-drawer="add" data-entry="page_button">
                     <i class="bi bi-plus-lg me-1"></i> {% trans "Add expense" %}
                 </a>
             </div>
@@ -89,7 +89,7 @@
                 <a href="{% url 'export-expenses' %}?{{ request.GET.urlencode }}" class="header-icon-btn no-loader" title="{% trans 'Export' %}">
                     <i class="bi bi-download"></i>
                 </a>
-                <a href="{% url 'expense-create' %}" class="header-action-btn btn-primary d-inline-flex align-items-center">
+                <a href="{% url 'expense-create' %}" class="header-action-btn btn-primary d-inline-flex align-items-center no-loader" data-day-drawer="add" data-entry="page_button">
                     <i class="bi bi-plus-lg me-1"></i> {% trans "Add" %}
                 </a>
             </div>
@@ -609,7 +609,7 @@
                         {% endif %}
                     </p>
                     <div class="d-flex flex-column flex-sm-row justify-content-center align-items-center gap-2">
-                        <a href="{% url 'expense-create' %}" class="btn btn-primary fw-bold px-4 rounded-pill text-nowrap">
+                        <a href="{% url 'expense-create' %}" class="btn btn-primary fw-bold px-4 rounded-pill text-nowrap no-loader" data-day-drawer="add" data-entry="empty_state">
                             <i class="bi bi-plus-lg me-1"></i> {% trans "Add expense" %}
                         </a>
                         {% if request.GET.search or request.GET.start_date or request.GET.end_date or request.GET.category or request.GET.year or request.GET.month or request.GET.payment_method or request.GET.account %}

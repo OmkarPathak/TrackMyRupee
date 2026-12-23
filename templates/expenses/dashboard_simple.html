@@ -76,7 +76,7 @@
             <p class="sdx-label" id="sdx-hero-label">{% trans "Safe to spend today" %}</p>
             <p class="sdx-hero-text">{% trans "Add your first expense and this page starts working for you." %}</p>
             <div class="d-flex flex-wrap gap-2 mt-2">
-                <a id="hero-expense-btn" class="btn btn-sm btn-action-add" href="{% url 'expense-create' %}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{% trans "Add expense" %}</a>
+                <a id="hero-expense-btn" class="btn btn-sm btn-action-add no-loader" href="{% url 'expense-create' %}" data-day-drawer="add" data-entry="empty_state"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{% trans "Add expense" %}</a>
                 <a id="hero-income-btn" class="btn btn-sm btn-action-cancel" href="{% url 'income-create' %}">{% trans "Add income" %}</a>
             </div>
         {% elif hero.status == 'no_budget' %}

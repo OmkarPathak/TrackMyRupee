@@ -50,7 +50,7 @@
     <p class="cal-ask-text" data-ask-open>{% trans "Did you spend nothing?" %}</p>
     <div class="cal-ask-actions" data-ask-open>
         <button type="button" class="btn btn-sm btn-action-primary" data-ask-nothing>{% trans "Yes, nothing" %}</button>
-        <a class="btn btn-sm btn-action-cancel" href="{% url 'expense-create' %}?date={{ date|date:'Y-m-d' }}&next={% url 'calendar-month' date.year date.month %}">{% trans "Add one" %}</a>
+        <a class="btn btn-sm btn-action-cancel no-loader" data-day-drawer="add" data-entry="day_check" data-day="{{ date|date:'Y-m-d' }}" href="{% url 'expense-create' %}?date={{ date|date:'Y-m-d' }}&next={% url 'calendar-month' date.year date.month %}">{% trans "Add one" %}</a>
     </div>
     <p class="cal-ask-text cal-ask-done" data-ask-done hidden><i class="cal-coin is-nothing bi tmr-leaf" aria-hidden="true"></i> {% trans "You spent nothing on this day." %} <button type="button" class="btn btn-link btn-sm p-0" data-ask-undo>{% trans "Undo" %}</button></p>
 </div>

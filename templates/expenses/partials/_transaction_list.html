@@ -82,7 +82,7 @@
                         <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> {% trans "Add" %}
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end shadow border-0">
-                        <li><a class="dropdown-item py-2 d-flex align-items-center" href="{% url 'expense-create' %}"><span class="add-menu-ico text-danger me-2"><i class="bi bi-receipt-cutoff"></i></span>{% trans "Add expense" %}</a></li>
+                        <li><a class="dropdown-item py-2 d-flex align-items-center no-loader" href="{% url 'expense-create' %}" data-day-drawer="add" data-entry="page_button"><span class="add-menu-ico text-danger me-2"><i class="bi bi-receipt-cutoff"></i></span>{% trans "Add expense" %}</a></li>
                         <li><a class="dropdown-item py-2 d-flex align-items-center" href="{% url 'income-create' %}"><span class="add-menu-ico text-success me-2"><i class="bi bi-wallet2"></i></span>{% trans "Add income" %}</a></li>
                         <li><a class="dropdown-item py-2 d-flex align-items-center" href="{% url 'transfer-create' %}"><span class="add-menu-ico text-info me-2"><i class="bi bi-arrow-left-right"></i></span>{% trans "Add Transfer" %}</a></li>
                     </ul>
@@ -395,7 +395,7 @@
                     <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-4 w-100 w-sm-auto text-nowrap" hx-get="{% url 'all-transactions' %}" hx-target="#transactions-shell" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#global-progress-bar">
                         <i class="bi bi-x-circle me-2"></i>{% trans "Clear Filters" %}
                     </button>
-                    <a href="{% url 'expense-create' %}?next={{ request.get_full_path|urlencode }}" class="btn btn-primary btn-sm rounded-pill px-4 w-100 w-sm-auto text-nowrap">
+                    <a href="{% url 'expense-create' %}?next={{ request.get_full_path|urlencode }}" class="btn btn-primary btn-sm rounded-pill px-4 w-100 w-sm-auto text-nowrap no-loader" data-day-drawer="add" data-entry="empty_state">
                         <i class="bi bi-plus-lg me-2"></i>{% trans "Add expense" %}
                     </a>
                 </div>
