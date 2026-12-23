@@ -27597,3 +27597,33 @@ msgstr "खर्चाचा वाटा"
 #: dashboard top categories
 msgid "How to show each category"
 msgstr "प्रत्येक श्रेणी कशी दाखवायची"
+
+msgid "Did you spend nothing?"
+msgstr "त्या दिवशी काहीच खर्च झाला नाही का?"
+
+msgid "Yes, nothing"
+msgstr "हो, काहीच नाही"
+
+msgid "Add one"
+msgstr "खर्च जोडा"
+
+msgid "Logged"
+msgstr "नोंदवले आहे"
+
+msgid "Spent nothing"
+msgstr "खर्च नाही"
+
+msgid "Blank"
+msgstr "रिकामा"
+
+msgid "Earned this month"
+msgstr "या महिन्यातील कमाई"
+
+msgid "%(month)s so far"
+msgstr "%(month)s आतापर्यंत"
+
+msgid "Money out"
+msgstr "पैसे गेले"
+
+msgid "You spent nothing on this day."
+msgstr "या दिवशी तुम्ही काहीच खर्च केला नाही."

@@ -953,6 +953,9 @@
   S.entry = { pwa: 'pwa_shortcut', share: 'share_target' }[root.dataset.entry] || (prefill ? 'prefill_link' : 'deep_link');
   S.openedAt = Date.now();
   resetCard(false);
+  // ?date=2026-12-21 (a blank day on the Calendar): start on that day, as if it were the last date used
+  var onDay = new URLSearchParams(window.location.search).get('date');
+  if (validISO(onDay) && onDay <= todayISO()) { S.stickyDate = onDay; applyDefaults(true); updateDateNote(); }
   el.quick.focus();
   ensureData().catch(function () { showLoadError(); });
   sendEvent('expense_form_opened', { entry: S.entry });

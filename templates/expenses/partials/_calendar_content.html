@@ -1,8 +1,8 @@
 {% load i18n digit_filters expense_extras %}
 
-<div id="calendar-shell" class="cal">
-  <div class="cal-main">
-    <!-- Header: back, month, search on one row -->
+<div id="calendar-shell" class="cal" data-user="{{ user.pk|stringformat:'d' }}" data-today="{{ today|date:'Y-m-d' }}" data-joined="{{ user.date_joined|date:'Y-m-d' }}"
+     data-currency="{{ currency_symbol }}" data-month-name="{{ month_name }}"{% if search_query %} data-searching="1"{% endif %}>
+    <!-- Header: month, how much of it is filled in, search (static/js/day_log.js fills the card in) -->
     <div class="cal-head">
 
         <div class="cal-nav">
@@ -20,6 +20,15 @@
                 <i class="bi bi-chevron-right" aria-hidden="true"></i>
             </button>
         </div>
+
+        {# While searching, the grid holds only the matches, so the card that is already on the page is kept as it is. #}
+        <section class="cal-card cal-days" id="cal-days-{{ current_year|stringformat:'d' }}-{{ current_month|stringformat:'d' }}"{% if search_query %} hx-preserve="true" hidden{% endif %} data-days aria-live="polite">
+            <div>
+                <p class="cal-days-title" data-days-title>&nbsp;</p>
+                <p class="cal-days-sub" data-days-sub>&nbsp;</p>
+            </div>
+            <button type="button" class="btn btn-action-primary btn-sm" data-days-fill hidden></button>
+        </section>
 
         <form method="get"
               action="{% url 'calendar-month' current_year current_month %}"
@@ -43,24 +52,9 @@
         </form>
     </div>
 
-    <!-- Insights about the week ahead: one compact line each -->
-    {% if INSIGHTS_ON %}<div hx-get="{% url 'insights-panel' %}?surface=module&modules=calendar&strip=1" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}
-
-    <!-- Legend -->
-    <div class="cal-legend" aria-label="{% trans 'Legend' %}">
-        <span><span class="dot in"></span>{% trans "Income" %}</span>
-        <span><span class="dot out"></span>{% trans "Expense" %}</span>
-        <span><span class="dot invest"></span>{% trans "Investments" %}</span>
-        <span><span class="dot pending"></span>{% trans "Pending" %}</span>
-        <span><i class="bi bi-star-fill star" aria-hidden="true"></i>{% trans "Salary day" %}</span>
-        <span><span class="ring"></span>{% trans "Upcoming sub (3 days)" %}</span>
-        <span class="cal-heat-scale d-none d-md-inline-flex" title="{% trans 'Shade shows how much money moved that day (income + expenses + investments)' %}" data-bs-toggle="tooltip">
-            {% trans "Low" %}
-            <span class="cal-heat-swatch cal-heat-0"></span><span class="cal-heat-swatch cal-heat-1"></span><span class="cal-heat-swatch cal-heat-2"></span><span class="cal-heat-swatch cal-heat-3"></span><span class="cal-heat-swatch cal-heat-4"></span>
-            {% trans "High activity" %}
-        </span>
-    </div>
-
+    <div class="cal-body">
+  <div class="cal-main">
+    <div class="cal-month">
     <!-- Grid -->
     <div class="cal-weekdays" aria-hidden="true">
         <div>{% trans "Sun" %}</div><div>{% trans "Mon" %}</div><div>{% trans "Tue" %}</div><div>{% trans "Wed" %}</div><div>{% trans "Thu" %}</div><div>{% trans "Fri" %}</div><div>{% trans "Sat" %}</div>
@@ -73,27 +67,32 @@
             {% if d %}
             <div class="cal-cell cal-heat-{{ d.intensity }}{% if d.is_today %} is-today{% endif %}{% if d.due_soon %} is-due{% endif %}{% if d.iso == selected_iso %} is-selected{% endif %}"
                  role="button" tabindex="0" data-date="{{ d.iso }}"
+                 data-count="{{ d.total_count|stringformat:'d' }}" data-income="{{ d.income|stringformat:'s' }}" data-income-count="{{ d.income_count|stringformat:'d' }}"
+                 data-expense="{{ d.expense|stringformat:'s' }}" data-expense-count="{{ d.expense_count|stringformat:'d' }}"
+                 data-invested="{{ d.investment|stringformat:'s' }}" data-invested-count="{{ d.investment_count|stringformat:'d' }}"
+                 data-pending="{{ d.pending_out|stringformat:'s' }}" data-pending-count="{% for p in d.pending %}{% if p.kind != 'in' %}1{% endif %}{% endfor %}"{% if d.is_salary_day %} data-payday="1"{% endif %}
                  hx-get="{% url 'calendar-day' current_year current_month d.day %}"
                  hx-target="#cal-day-panel" hx-swap="innerHTML" hx-include="#calendar-search-input"
                  hx-trigger="click, keyup[key=='Enter']">
-                <span class="visually-hidden">{{ d.day }} {{ month_name }}{% if d.total_count %}, {{ d.total_count }} {% trans 'transactions' %}{% endif %}{% if d.pending %}, {% trans 'scheduled' %}: {{ d.pending|length }}{% endif %}. </span>
+                <span class="visually-hidden">{{ d.day }} {{ month_name }}{% if d.total_count %}, {{ d.total_count }} {% trans 'transactions' %}{% endif %}{% if d.pending %}, {% trans 'scheduled' %}: {{ d.pending|length }}{% endif %}<span data-coin-text></span>. </span>
                 <div class="cal-cell-head">
-                    <span>
-                        <span class="cal-daynum">{{ d.day|translate_digits }}</span>{% if d.is_salary_day %}<i class="bi bi-star-fill cal-star" title="{% trans 'Salary day' %}" aria-hidden="true"></i>{% endif %}
-                    </span>
+                    <span class="cal-daynum">{{ d.day|translate_digits }}</span>
+                    {% if not search_query %}<i class="cal-coin{% if d.total_count and d.date <= today %} is-logged bi bi-check-lg{% endif %}" data-coin aria-hidden="true"></i>{% endif %}
+                    {% if d.is_salary_day %}<i class="bi bi-star-fill cal-star" title="{% trans 'Salary day' %}" aria-hidden="true"></i>{% endif %}
                     {% if d.due_soon %}<span class="cal-due-tag">{% trans "Due soon" %}</span>{% endif %}
                 </div>
 
                 <div class="cal-lines">
                     {% if d.income > 0 %}
-                    <div class="cal-line"><b class="cal-in">+{{ currency_symbol }}{{ d.income|compact_amount:currency_symbol|translate_digits }}</b><small>{% blocktrans count n=d.income_count %}{{ n }} txn{% plural %}{{ n }} txns{% endblocktrans %}</small></div>
+                    <div class="cal-line"><b class="cal-in">+{{ currency_symbol }}{{ d.income|compact_amount:currency_symbol|translate_digits }}</b></div>
                     {% endif %}
                     {% if d.expense > 0 %}
-                    <div class="cal-line"><b class="cal-out">&minus;{{ currency_symbol }}{{ d.expense|compact_amount:currency_symbol|translate_digits }}</b><small>{% blocktrans count n=d.expense_count %}{{ n }} txn{% plural %}{{ n }} txns{% endblocktrans %}</small></div>
+                    <div class="cal-line"><b class="cal-out">&minus;{{ currency_symbol }}{{ d.expense|compact_amount:currency_symbol|translate_digits }}</b></div>
                     {% endif %}
                     {% if d.investment > 0 %}
-                    <div class="cal-line"><b class="cal-invest">{{ currency_symbol }}{{ d.investment|compact_amount:currency_symbol|translate_digits }}</b><small>{% blocktrans count n=d.investment_count %}{{ n }} txn{% plural %}{{ n }} txns{% endblocktrans %}</small></div>
+                    <div class="cal-line"><b class="cal-invest">{{ currency_symbol }}{{ d.investment|compact_amount:currency_symbol|translate_digits }}</b></div>
                     {% endif %}
+                    {% if d.total_count %}<div class="cal-line"><small>{% blocktrans count n=d.total_count %}{{ n }} txn{% plural %}{{ n }} txns{% endblocktrans %}</small></div>{% endif %}
                     {% if d.pending %}
                     <div class="cal-pend-list">
                         {% for p in d.pending|slice:":2" %}
@@ -118,18 +117,59 @@
     </div>
     {% endfor %}
     </div>
-    <div class="cal-heat-scale cal-heat-below d-md-none" title="{% trans 'Shade shows how much money moved that day (income + expenses + investments)' %}">
-        {% trans "Low" %}
-        <span class="cal-heat-swatch cal-heat-0"></span><span class="cal-heat-swatch cal-heat-1"></span><span class="cal-heat-swatch cal-heat-2"></span><span class="cal-heat-swatch cal-heat-3"></span><span class="cal-heat-swatch cal-heat-4"></span>
-        {% trans "High activity" %}
+    <!-- Legend -->
+    <div class="cal-legend" aria-label="{% trans 'Legend' %}">
+        {% if not search_query %}
+        <span><i class="cal-coin is-logged bi bi-check-lg" aria-hidden="true"></i>{% trans "Logged" %}</span>
+        <span><i class="cal-coin is-nothing bi tmr-leaf" aria-hidden="true"></i>{% trans "Spent nothing" %}</span>
+        <span><i class="cal-coin is-blank" aria-hidden="true"></i>{% trans "Blank" %}</span>
+        {% endif %}
+        <span><span class="dot in"></span>{% trans "Income" %}</span>
+        <span><span class="dot out"></span>{% trans "Expense" %}</span>
+        <span><span class="dot invest"></span>{% trans "Investments" %}</span>
+        <span><span class="dot pending"></span>{% trans "Pending" %}</span>
+        <span><i class="bi bi-star-fill star" aria-hidden="true"></i>{% trans "Salary day" %}</span>
+        <span><span class="ring"></span>{% trans "Upcoming sub (3 days)" %}</span>
+        <span class="cal-heat-scale" title="{% trans 'Shade shows how much money moved that day (income + expenses + investments)' %}" data-bs-toggle="tooltip">
+            {% trans "Low" %}
+            <span class="cal-heat-swatch cal-heat-0"></span><span class="cal-heat-swatch cal-heat-1"></span><span class="cal-heat-swatch cal-heat-2"></span><span class="cal-heat-swatch cal-heat-3"></span><span class="cal-heat-swatch cal-heat-4"></span>
+            {% trans "High activity" %}
+        </span>
     </div>
-  </div><!-- /cal-main -->
+    </div><!-- /cal-month -->
 
-    <!-- Selected day -->
+    <!-- The day that was tapped, under the grid -->
     <section id="cal-day-panel" class="cal-panel" aria-live="polite"
              {% if selected_iso %}hx-get="{% url 'calendar-day' today.year today.month today.day %}" hx-trigger="load" hx-swap="innerHTML" hx-include="#calendar-search-input"{% endif %}>
-        {% if not selected_iso %}<div class="cal-empty">{% trans "Pick a day to see what happened and what is coming up." %}</div>{% endif %}
+        {% if not selected_iso %}<div class="cal-card"><div class="cal-empty">{% trans "Pick a day to see what happened and what is coming up." %}</div></div>{% endif %}
     </section>
+  </div><!-- /cal-main -->
+
+  <div class="cal-side">
+    <!-- What is coming up after the day that was tapped: _calendar_day.html sends it along with the day -->
+    <div id="cal-coming-up"></div>
+
+    <!-- Insights about the week ahead: one compact line each -->
+    {% if INSIGHTS_ON %}<div hx-get="{% url 'insights-panel' %}?surface=module&modules=calendar&strip=1" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}
+
+    {% if not search_query %}
+    <section class="cal-card" data-earned aria-labelledby="cal-earned-title" hidden>
+        <h2 class="cal-card-title" id="cal-earned-title">{% trans "Earned this month" %}</h2>
+        <ul class="cal-earned" data-earned-list></ul>
+    </section>
+
+    <section class="cal-card" data-sofar aria-labelledby="cal-sofar-title" hidden>
+        <h2 class="cal-card-title" id="cal-sofar-title">{% blocktrans with month=month_name %}{{ month }} so far{% endblocktrans %}</h2>
+        <dl class="cal-figures">
+            <div><dt>{% trans "Money in" %}</dt><dd class="cal-in" data-figure="income"></dd></div>
+            <div><dt>{% trans "Money out" %}</dt><dd class="cal-out" data-figure="expense"></dd></div>
+            <div><dt>{% trans "Invested" %}</dt><dd class="cal-invest" data-figure="invested"></dd></div>
+            <div><dt>{% trans "Scheduled" %}</dt><dd data-figure="pending"></dd></div>
+        </dl>
+    </section>
+    {% endif %}
+  </div><!-- /cal-side -->
+    </div>
 
     <script>
     (function () {
@@ -161,6 +201,7 @@
         }
         var shell = document.getElementById('calendar-shell');
         bind(shell);
+        if (window.TMRDays) { window.TMRDays.calendar(shell); }      // (on the first load day_log.js starts itself)
         if (window.bootstrap) { tooltips(shell); }
         else { document.addEventListener('DOMContentLoaded', function () { tooltips(shell); }); }
 
@@ -170,7 +211,8 @@
                 var target = evt.detail.target;
                 if (!target || target.id !== 'cal-day-panel' || !window.__calScrollToDay) return;
                 window.__calScrollToDay = false;
-                // a tap on a day: glide down to its detail
+                // a tap on a day: glide down to its detail (on a wide screen just far enough to see it, so the grid stays in view)
+                if (window.matchMedia('(min-width: 1200px)').matches) { target.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
                 target.scrollIntoView({ behavior: 'smooth', block: 'start' });
             });
         }

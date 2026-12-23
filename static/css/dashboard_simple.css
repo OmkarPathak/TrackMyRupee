@@ -1,7 +1,13 @@
 /* The Simple dashboard. Every colour is a theme variable or one the Detailed dashboard already uses (its card surface and
    dark border, the app's green and its dark-mode green link), so both themes look like the rest of the app. */
-.sdx { max-width: 960px; margin: 0 auto; padding-bottom: 5rem; color: var(--bs-body-color); }
-.sdx-date { color: var(--bs-secondary-color); font-size: 0.85rem; margin: 0 0 1rem; }
+.sdx { max-width: 1100px; margin: 0 auto; padding-bottom: 5rem; color: var(--bs-body-color); }
+.sdx-hello { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1rem; }
+.sdx-hello-text { min-width: 0; }
+.sdx-date { color: var(--bs-secondary-color); font-size: 0.85rem; margin: 0; }
+.sdx-greeting { font-family: 'DM Sans', 'Inter', sans-serif; font-size: 1.35rem; font-weight: 700; letter-spacing: -0.3px; line-height: 1.25; margin: 0.1rem 0 0; overflow-wrap: anywhere; }
+.sdx-bell { position: relative; flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; font-size: 1.1rem; text-decoration: none; color: var(--bs-body-color) !important; background: var(--color-surface, var(--bs-card-bg, var(--bs-body-bg))); border: 1px solid var(--border-color, var(--bs-border-color)); }
+[data-bs-theme="dark"] .sdx-bell { border-color: rgba(255, 255, 255, 0.08); }
+.sdx-bell-count { position: absolute; top: -0.35rem; right: -0.35rem; font-size: 0.75rem; line-height: 1; padding: 0.25em 0.5em; }
 
 .sdx-card {
     background-color: var(--color-surface, var(--bs-card-bg, var(--bs-body-bg)));
@@ -36,42 +42,68 @@
 .sdx-hero-top { padding-right: calc(var(--sdx-pill-h) + 0.5rem); }
 .sdx-hero .sdx-chip { min-height: var(--sdx-pill-h); }
 .sdx-hero-number, .sdx-stat-number, .sdx-nw-number { font-family: 'DM Sans', 'Inter', sans-serif; color: var(--bs-body-color); }
-.sdx-hero-number { font-size: clamp(2rem, 7vw, 2.75rem); font-weight: 700; letter-spacing: -1px; line-height: 1.1; margin: 0.1rem 0 0; }
+.sdx-hero-number { font-size: clamp(2.75rem, 13vw, 4rem); font-weight: 700; letter-spacing: -1px; line-height: 1.1; margin: 0.25rem 0 0; }
 .sdx-hero-text { font-size: 0.88rem; color: var(--bs-secondary-color); margin: 0.6rem 0; }
 .sdx-chip { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; padding: 0.25rem 0.65rem; border-radius: 999px; white-space: nowrap; }
 .sdx-chip-good { background: rgba(var(--bs-success-rgb), 0.12); color: var(--sdx-green); }
 .sdx-chip-warn { background: rgba(var(--bs-warning-rgb), 0.16); color: var(--bs-warning-text-emphasis, var(--bs-warning)); }
 
-.sdx-bar { position: relative; height: 8px; border-radius: 999px; background: var(--bs-tertiary-bg); }
+.sdx-bar { position: relative; height: 10px; border-radius: 999px; background: rgba(var(--bs-body-color-rgb), 0.08); }
 .sdx-bar-sm { height: 6px; margin-top: 0.25rem; }
 .sdx-bar-fill { height: 100%; border-radius: 999px; background: var(--color-secondary, var(--bs-success)); }
 .sdx-bar-fill.sdx-bar-warn { background: var(--bs-warning); }
-.sdx-bar-pace { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--bs-secondary-color); opacity: 0.6; }
+.sdx-bar-pace { position: absolute; top: -3px; width: 2px; height: 16px; background: var(--bs-secondary-color); opacity: 0.6; }
 
-.sdx-stats { display: grid; grid-template-columns: repeat(var(--sdx-tiles, 3), minmax(0, 1fr)); gap: 0.7rem; margin-bottom: 0.9rem; }
-.sdx-stat {
-    display: block; text-decoration: none; color: var(--bs-body-color) !important; padding: 0.7rem 0.9rem; min-width: 0;
+/* the three figures share one card */
+.sdx-stats {
+    display: grid; grid-template-columns: repeat(var(--sdx-tiles, 3), minmax(0, 1fr)); gap: 0.75rem; padding: 0.9rem 1.1rem; margin-bottom: 0.9rem;
     background-color: var(--color-surface, var(--bs-card-bg, var(--bs-body-bg)));
     border: 1px solid var(--border-color, var(--bs-border-color)); border-radius: var(--r-lg);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
-[data-bs-theme="dark"] .sdx-stat { background-color: var(--color-surface, #1e1e2d); border-color: rgba(255, 255, 255, 0.08); }
-.sdx-stat:hover { border-color: var(--color-secondary, #0F7657); }
+[data-bs-theme="dark"] .sdx-stats { background-color: var(--color-surface, #1e1e2d); border-color: rgba(255, 255, 255, 0.08); }
+.sdx-stat { display: block; min-width: 0; text-decoration: none; color: var(--bs-body-color) !important; }
+.sdx-stat:hover .sdx-stat-number { color: var(--sdx-green); }
 .sdx-stat-number { display: block; font-size: 1.25rem; font-weight: 700; margin-top: 0.1rem; }
-.sdx-rate { font-size: 0.75rem; font-weight: 400; color: var(--sdx-green); }
-/* The line under each number is for a phone, where the tiles are narrow: the rate moves from beside the amount to its own line, so the three tiles are the same height */
-.sdx-sub { display: none; }
-@media (max-width: 575.98px) {
-    .sdx-sub { display: block; margin-top: 0.35rem; font-size: 0.75rem; line-height: 1.25; color: var(--bs-secondary-color); }
-    .sdx-sub-good { color: var(--sdx-green); }
-    .sdx-rate { display: none; }
-}
+.sdx-sub { display: block; margin-top: 0.15rem; font-size: 0.75rem; line-height: 1.25; color: var(--bs-secondary-color); }
+.sdx-sub-good { color: var(--sdx-green); }
+
+/* The top of the page: the main card, and beside it on a wide screen the figures and the week */
+.sdx-top { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 0.9rem; }
+@media (min-width: 992px) { .sdx-top:not(.sdx-top-one) .sdx-hero-number { font-size: 5rem; letter-spacing: -2px; } }
+.sdx-top .sdx-hero-number.sdx-hero-words { font-size: clamp(2rem, 7vw, 2.75rem); letter-spacing: -1px; }   /* an amount and a word */
+.sdx-top-one { grid-template-columns: minmax(0, 1fr); }
+.sdx-side { display: flex; flex-direction: column; min-width: 0; }
+.sdx-side > #simple-calendar { flex: 1 1 auto; }
+.sdx-top > .sdx-hero { display: flex; flex-direction: column; }
+.sdx-top > .sdx-hero > .sdx-bar { margin-top: auto; }
+.sdx-top > .sdx-hero > * { flex-shrink: 0; }
+
+/* The week: one coin a day. Green has something in it, amber is a day with nothing spent, dashed is blank. */
+.sdx-week { list-style: none; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.25rem; margin: 0.8rem 0 0; padding: 0; text-align: center; }
+.sdx-day-name { display: block; font-size: 0.75rem; color: var(--bs-secondary-color); margin-bottom: 0.35rem; }
+.sdx-day-coin { display: inline-grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%; font-size: 0.8rem; font-weight: 600; color: var(--bs-secondary-color); background: rgba(var(--bs-body-color-rgb), 0.06); }
+.sdx-day-coin .bi { font-size: 1rem; line-height: 1; }
+.is-logged .sdx-day-coin { color: var(--bs-white); background: var(--color-secondary, var(--bs-success)); }     /* the app's green, in both themes */
+.is-nothing .sdx-day-coin { color: var(--bs-body-bg); background: var(--color-warning); }
+.is-blank .sdx-day-coin, .is-today .sdx-day-coin { background: transparent; border: 2px dashed var(--bs-secondary-color); }
+.is-now .sdx-day-coin { box-shadow: 0 0 0 2px var(--color-surface, var(--bs-body-bg)), 0 0 0 4px var(--bs-body-color); }
+/* the leaf on a day with nothing spent (Bootstrap Icons has none): takes the text colour, like an icon */
+.tmr-leaf::before { content: ""; display: block; width: 1em; height: 1em; background: currentColor; -webkit-mask: var(--tmr-leaf) center / contain no-repeat; mask: var(--tmr-leaf) center / contain no-repeat; }
+.sdx { --tmr-leaf: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 19C4 9 10 4 20 4c0 10-5 16-15 15zM5 19l8-8'/%3E%3C/svg%3E"); }
+.sdx-ask { margin-top: 0.9rem; padding: 0.75rem 0.9rem; border-radius: var(--r-md); background: rgba(var(--bs-body-color-rgb), 0.04); }
+.sdx-ask-text { font-size: 0.86rem; margin: 0 0 0.6rem; }
+.sdx-ask-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
 
 .sdx-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem; }
 .sdx-cols-one { grid-template-columns: minmax(0, 1fr); }   /* a half-width card with no partner fills its row */
 .sdx-list { list-style: none; margin: 0.4rem 0 0; padding: 0; }
 .sdx-row { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.45rem 0; border-top: 1px solid var(--bs-border-color); font-size: 0.86rem; min-width: 0; }
 .sdx-row:first-child { border-top: 0; }
+.sdx-row-text { flex: 1 1 auto; min-width: 0; }
+.sdx-row-title { display: block; font-size: 0.88rem; font-weight: 500; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sdx-row-sub { display: block; font-size: 0.78rem; line-height: 1.3; color: var(--bs-secondary-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sdx-row-amount { flex: none; font-size: 0.88rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sdx-empty { font-size: 0.85rem; color: var(--bs-secondary-color); padding: 0.4rem 0; }
 
 .sdx-nw-number { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.5px; line-height: 1.1; margin: 0; }
@@ -79,7 +111,7 @@
 .sdx-spark { color: var(--sdx-green); flex-shrink: 0; }
 
 .sdx-links-wrap { margin-top: 1.4rem; }
-.sdx-links { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; margin-top: 0.5rem; }
+.sdx-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.5rem; margin-top: 0.5rem; }
 .sdx-chip-link {
     display: flex; align-items: center; gap: 0.5rem; padding: 0.55rem 0.65rem; min-width: 0;
     border: 1px solid var(--bs-border-color); border-radius: 0.7rem; font-size: 0.84rem;
@@ -100,6 +132,9 @@ button.sdx-chip-link { font: inherit; font-size: 0.84rem; cursor: pointer; width
 .sdx-foot-hint a { color: var(--bs-secondary-color); text-decoration: underline; text-underline-offset: 2px; }
 .sdx-foot-hint a:hover { color: var(--sdx-green); }
 
+@media (max-width: 991.98px) {
+    .sdx-top { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 767.98px) {
     .sdx-cols { grid-template-columns: minmax(0, 1fr); gap: 0; }
     .sdx-links { grid-template-columns: repeat(3, minmax(0, 1fr)); }

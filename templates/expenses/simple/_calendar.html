@@ -1,0 +1,15 @@
+{% load i18n %}{# The week so far and how much of the month is filled in. static/js/day_log.js reads the days from the Calendar page. #}
+<section class="sdx-card" id="simple-calendar" aria-labelledby="sdx-cal-title" aria-busy="true"
+         data-user="{{ user.pk|stringformat:'d' }}" data-today="{{ today|date:'Y-m-d' }}" data-joined="{{ user.date_joined|date:'Y-m-d' }}" data-calendar="{% url 'calendar' %}">
+    <div class="d-flex justify-content-between align-items-baseline gap-2"><h2 class="sdx-card-title" id="sdx-cal-title" data-filled aria-live="polite">{% trans "Calendar" %}</h2><a class="sdx-link" href="{% url 'calendar' %}">{% trans "Calendar" %} →</a></div>
+    <ul class="sdx-week" data-week>
+        {% for i in '1234567' %}<li class="sdx-day is-future"><span class="sdx-day-name">&nbsp;</span><span class="sdx-day-coin"></span></li>{% endfor %}
+    </ul>
+    <div class="sdx-ask" data-ask hidden>
+        <p class="sdx-ask-text"><strong data-ask-day></strong> {% trans "Did you spend nothing?" %}</p>
+        <div class="sdx-ask-actions">
+            <button type="button" class="btn btn-sm btn-action-primary" data-ask-nothing>{% trans "Yes, nothing" %}</button>
+            <a class="btn btn-sm btn-action-cancel" data-ask-add data-url="{% url 'expense-create' %}" href="{% url 'expense-create' %}">{% trans "Add one" %}</a>
+        </div>
+    </div>
+</section>

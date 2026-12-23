@@ -443,3 +443,65 @@ msgstr "होम आपका सारांश है, लेन-देन �
 
 msgid "Step %s of %s"
 msgstr "चरण %s / %s"
+
+msgid "%s of %s day filled"
+msgid_plural "%s of %s days filled"
+msgstr[0] "%s / %s दिन भरा"
+msgstr[1] "%s / %s दिन भरे"
+
+msgid "%s is blank."
+msgstr "%s खाली है।"
+
+msgid "Logged"
+msgstr "दर्ज है"
+
+msgid "Spent nothing"
+msgstr "कोई खर्च नहीं"
+
+msgid "Blank"
+msgstr "खाली"
+
+msgid "Nothing added yet"
+msgstr "अभी कुछ नहीं जोड़ा"
+
+msgid "Nothing spent on %s of them."
+msgstr "इनमें से %s दिन कोई खर्च नहीं।"
+
+msgid "%s is complete."
+msgstr "%s पूरा हुआ।"
+
+msgid "Fill all %s to complete %s."
+msgstr "सभी %s दिन भरें और %s पूरा करें।"
+
+msgid "Fill in today"
+msgstr "आज का भरें"
+
+msgid "Fill in %s"
+msgstr "%s भरें"
+
+msgid "%s day with nothing spent"
+msgid_plural "%s days with nothing spent"
+msgstr[0] "%s दिन कोई खर्च नहीं"
+msgstr[1] "%s दिन कोई खर्च नहीं"
+
+msgid "%s quiet days in a row"
+msgstr "लगातार %s शांत दिन"
+
+msgid "%s payday"
+msgid_plural "%s paydays"
+msgstr[0] "%s वेतन दिवस"
+msgstr[1] "%s वेतन दिवस"
+
+msgid "Biggest investment"
+msgstr "सबसे बड़ा निवेश"
+
+msgid "%s entry"
+msgid_plural "%s entries"
+msgstr[0] "%s प्रविष्टि"
+msgstr[1] "%s प्रविष्टियाँ"
+
+msgid "%s still to go out"
+msgstr "%s अभी जाने बाकी"
+
+msgid "Nothing to come"
+msgstr "आगे कुछ नहीं"

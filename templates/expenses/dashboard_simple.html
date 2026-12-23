@@ -4,7 +4,8 @@
 {% load static i18n digit_filters currency_filters expense_extras humanize %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/dashboard_simple.css' %}?v=1.8">
+    <link rel="stylesheet" href="{% static 'css/dashboard_simple.css' %}?v=2.1">
+    <script defer src="{% static 'js/day_log.js' %}?v=1.1"></script>
     {% if show_tutorial %}
     {# Product tour assets only ship when the tour will actually start (new users / ?tour=true). #}
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.css" />
@@ -28,7 +29,17 @@
 {% block content %}
 <div class="sdx fade-in" id="simple-dashboard">
     <h1 class="visually-hidden">{% trans "Home" %}</h1>
-    <p class="sdx-date">{{ today|date:"l j F" }} <span aria-hidden="true">·</span> {% blocktrans with start=cycle_start|date:"j M" end=cycle_end|date:"j M" %}salary cycle {{ start }} to {{ end }}{% endblocktrans %}</p>
+    <div class="sdx-hello">
+        <div class="sdx-hello-text">
+            <p class="sdx-date">{{ today|date:"l j F" }} <span class="d-none d-sm-inline"><span aria-hidden="true">·</span> {% blocktrans with start=cycle_start|date:"j M" end=cycle_end|date:"j M" %}salary cycle {{ start }} to {{ end }}{% endblocktrans %}</span></p>
+            {# The top bar says this, and holds the bell, on a wide screen; a phone has no top bar. #}
+            <p class="sdx-greeting d-lg-none">{{ personalized_greeting }}, {{ greeting_user_name }}</p>
+        </div>
+        <a class="sdx-bell d-lg-none" id="simple-bell" href="{% url 'notification-list' %}" aria-label="{% trans 'Notifications' %}{% if has_unread_notifications %}: {{ unread_notifications_count }} {% trans 'New alerts' %}{% endif %}">
+            <i class="bi bi-bell" aria-hidden="true"></i>
+            {% if has_unread_notifications %}<span class="badge rounded-pill bg-danger sdx-bell-count" aria-hidden="true">{% if unread_notifications_count > 9 %}9+{% else %}{{ unread_notifications_count }}{% endif %}</span>{% endif %}
+        </a>
+    </div>
 
     {% if show_reminder_card %}{% include 'components/reminder_optin.html' with variant='card' %}{% endif %}
 
@@ -56,6 +67,9 @@
 
     {% include 'components/tour_offer.html' %}
 
+    {# The figures go beside the main card while they are the first card of the person's order; anywhere else they keep their place. #}
+    {% with first=rows.0.blocks.0 %}
+    <div class="sdx-top{% if is_new_user %} sdx-top-one{% endif %}">
     <section class="sdx-card sdx-hero" id="tour-hero-card" aria-labelledby="sdx-hero-label">
         <a class="sdx-hero-detail" id="simple-hero-detailed-link" href="{% url 'home' %}?view=detailed" title="{% trans 'Open the Detailed dashboard' %}" aria-label="{% trans 'Open the Detailed dashboard' %}"><i class="bi bi-speedometer2" aria-hidden="true"></i></a>
         {% if is_new_user %}
@@ -75,7 +89,7 @@
                 <div>
                     {% if hero.status == 'over' and hero.over_by > 0 %}
                     <p class="sdx-label" id="sdx-hero-label">{% trans "Over budget this month" %}</p>
-                    <p class="sdx-hero-number">{% blocktrans with amount=hero.over_by|compact_money:currency_symbol|translate_digits %}{{ amount }} over{% endblocktrans %}</p>
+                    <p class="sdx-hero-number sdx-hero-words">{% blocktrans with amount=hero.over_by|compact_money:currency_symbol|translate_digits %}{{ amount }} over{% endblocktrans %}</p>
                     {% else %}
                     <p class="sdx-label" id="sdx-hero-label">{% trans "Safe to spend today" %}</p>
                     <p class="sdx-hero-number">{{ hero.safe_today|compact_money:currency_symbol|translate_digits }}</p>
@@ -102,15 +116,24 @@
         {% endif %}
     </section>
 
+    {% if not is_new_user %}
+    <div class="sdx-side">
+        {% if first.id == 'stats' %}{% include first.template %}{% endif %}
+        {% include 'expenses/simple/_calendar.html' %}
+    </div>
+    {% endif %}
+    </div>
+
     {% for row in rows %}
         {% if row.kind == 'full' %}
-            {% for block in row.blocks %}{% include block.template %}{% endfor %}
+            {% for block in row.blocks %}{% if is_new_user or not forloop.parentloop.first or block.id != 'stats' %}{% include block.template %}{% endif %}{% endfor %}
         {% else %}
     <div class="sdx-cols{% if row.kind == 'single' %} sdx-cols-one{% endif %}">
         {% for block in row.blocks %}{% include block.template %}{% endfor %}
     </div>
         {% endif %}
     {% endfor %}
+    {% endwith %}
 
     <div class="sdx-foot-actions">
         <a class="btn btn-action-outline btn-sm" id="simple-customise-link" href="{% url 'profile-settings' %}#home"><i class="bi bi-sliders" aria-hidden="true"></i> {% trans "Customise this page" %}</a>

@@ -443,3 +443,65 @@ msgstr "होम तुमचा सारांश आहे, व्यवह�
 
 msgid "Step %s of %s"
 msgstr "पायरी %s / %s"
+
+msgid "%s of %s day filled"
+msgid_plural "%s of %s days filled"
+msgstr[0] "%s / %s दिवस भरला"
+msgstr[1] "%s / %s दिवस भरले"
+
+msgid "%s is blank."
+msgstr "%s रिकामा आहे."
+
+msgid "Logged"
+msgstr "नोंदवले आहे"
+
+msgid "Spent nothing"
+msgstr "खर्च नाही"
+
+msgid "Blank"
+msgstr "रिकामा"
+
+msgid "Nothing added yet"
+msgstr "अजून काही जोडलेले नाही"
+
+msgid "Nothing spent on %s of them."
+msgstr "त्यापैकी %s दिवस खर्च नाही."
+
+msgid "%s is complete."
+msgstr "%s पूर्ण झाला."
+
+msgid "Fill all %s to complete %s."
+msgstr "सर्व %s दिवस भरा आणि %s पूर्ण करा."
+
+msgid "Fill in today"
+msgstr "आजचा दिवस भरा"
+
+msgid "Fill in %s"
+msgstr "%s भरा"
+
+msgid "%s day with nothing spent"
+msgid_plural "%s days with nothing spent"
+msgstr[0] "%s दिवस खर्च नाही"
+msgstr[1] "%s दिवस खर्च नाही"
+
+msgid "%s quiet days in a row"
+msgstr "सलग %s शांत दिवस"
+
+msgid "%s payday"
+msgid_plural "%s paydays"
+msgstr[0] "%s पगाराचा दिवस"
+msgstr[1] "%s पगाराचे दिवस"
+
+msgid "Biggest investment"
+msgstr "सर्वात मोठी गुंतवणूक"
+
+msgid "%s entry"
+msgid_plural "%s entries"
+msgstr[0] "%s नोंद"
+msgstr[1] "%s नोंदी"
+
+msgid "%s still to go out"
+msgstr "%s अजून जायचे बाकी"
+
+msgid "Nothing to come"
+msgstr "पुढे काही नाही"
