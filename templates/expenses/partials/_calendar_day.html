@@ -1,4 +1,5 @@
 {% load i18n digit_filters expense_extras %}
+<div class="cal-card">
 <div class="cal-panel-head">
     <h2 class="cal-panel-title">{{ date|date:"D, j M" }}{% if is_today %}<span class="cal-today-pill">{% trans "Today" %}</span>{% endif %}</h2>
     <a class="small fw-semibold text-decoration-none" href="{% url 'all-transactions' %}?time_period=custom&start_date={{ date|date:'Y-m-d' }}&end_date={{ date|date:'Y-m-d' }}">{% trans "View in transactions" %} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
@@ -43,16 +44,29 @@
 {% if not items and not pending %}
 <div class="cal-empty">{% if search_query %}{% trans "Nothing on this day matches your search." %}{% else %}{% trans "No activity on this day." %}{% endif %}</div>
 {% endif %}
+{% if not items and not search_query %}
+{# Shown by static/js/day_log.js on a past day with nothing in it. The answer is kept in this browser. #}
+<div class="cal-ask" data-day-ask="{{ date|date:'Y-m-d' }}" hidden>
+    <p class="cal-ask-text" data-ask-open>{% trans "Did you spend nothing?" %}</p>
+    <div class="cal-ask-actions" data-ask-open>
+        <button type="button" class="btn btn-sm btn-action-primary" data-ask-nothing>{% trans "Yes, nothing" %}</button>
+        <a class="btn btn-sm btn-action-cancel" href="{% url 'expense-create' %}?date={{ date|date:'Y-m-d' }}&next={% url 'calendar-month' date.year date.month %}">{% trans "Add one" %}</a>
+    </div>
+    <p class="cal-ask-text cal-ask-done" data-ask-done hidden><i class="cal-coin is-nothing bi tmr-leaf" aria-hidden="true"></i> {% trans "You spent nothing on this day." %} <button type="button" class="btn btn-link btn-sm p-0" data-ask-undo>{% trans "Undo" %}</button></p>
+</div>
+{% endif %}
+</div>
 
-{% if coming_up %}
-<div class="cal-section">{% trans "Coming up" %}</div>
+{# Goes to its own place on the page: beside the grid on a wide screen, after the day on a phone. #}
+<div id="cal-coming-up" hx-swap-oob="innerHTML">{% if coming_up %}<div class="cal-card">
+<h2 class="cal-card-title">{% trans "Coming up" %}</h2>
 {% for c in coming_up %}
 <div class="cal-row">
     <span class="cal-row-main">
-        <span class="cal-row-dot {% if c.kind == 'in' %}in{% elif c.kind == 'invest' %}invest{% endif %}"></span>
+        <span class="cal-date" aria-hidden="true"><b>{{ c.date|date:"j"|translate_digits }}</b>{{ c.date|date:"M" }}</span>
         <span class="cal-row-text"><span class="cal-row-title d-block">{{ c.title }}</span><span class="cal-row-sub">{{ c.date|date:"D j M" }} · {% trans "Pending" %}</span></span>
     </span>
-    <span class="cal-row-amount">{{ currency_symbol }}{{ c.amount|compact_amount:currency_symbol|translate_digits }}</span>
+    <span class="cal-row-amount{% if c.kind == 'in' %} cal-in{% endif %}">{{ currency_symbol }}{{ c.amount|compact_amount:currency_symbol|translate_digits }}</span>
 </div>
 {% endfor %}
-{% endif %}
+</div>{% endif %}</div>

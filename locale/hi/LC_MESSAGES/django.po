@@ -27542,3 +27542,24 @@ msgstr "हाँ, कुछ नहीं"
 
 msgid "Add one"
 msgstr "खर्च जोड़ें"
+
+msgid "Logged"
+msgstr "दर्ज है"
+
+msgid "Spent nothing"
+msgstr "कोई खर्च नहीं"
+
+msgid "Blank"
+msgstr "खाली"
+
+msgid "Earned this month"
+msgstr "इस महीने की कमाई"
+
+msgid "%(month)s so far"
+msgstr "%(month)s अब तक"
+
+msgid "Money out"
+msgstr "पैसा गया"
+
+msgid "You spent nothing on this day."
+msgstr "इस दिन आपने कुछ खर्च नहीं किया।"
