@@ -2,6 +2,7 @@
 
 The pricing page's "Start 7-Day Free Trial" was broken that way for weeks after it moved to another base template.
 """
+from django.test import override_settings
 from django.urls import reverse
 
 from e2e.base import E2ETestCase, make_account, make_user
@@ -49,6 +50,7 @@ def make_free_user(name):
     return type(user).objects.get(pk=user.pk)
 
 
+@override_settings(FAMILY_ENABLED=True)      # off by default, and /family/ is a 404 then
 class InlineHandlerTests(E2ETestCase):
     def check(self, user, names):
         page = self.new_page(user)
@@ -94,6 +96,7 @@ class PricingSidebarTests(E2ETestCase):
         page.wait_for_selector('#sidebar.collapsed')
 
 
+@override_settings(FAMILY_ENABLED=True)      # off by default, and /family/ is a 404 then
 class StartTrialButtonTests(E2ETestCase):
     def start_trial_from(self, path):
         from expenses.models import UserProfile

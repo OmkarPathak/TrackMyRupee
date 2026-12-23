@@ -185,7 +185,10 @@ class EmptyTabsTests(Base):
         response = self.page()
         self.assertContains(response, 'id="iv-deposits-empty"')
         self.assertContains(response, 'id="iv-schemes-empty"')
-        self.assertContains(response, reverse('account-create'))
+        html = response.content.decode()
+        for box, flow in (('iv-deposits-empty', 'fd'), ('iv-schemes-empty', 'ppfepfnps')):
+            empty = html[html.index(f'id="{box}"'):][:700]
+            self.assertIn(reverse('flow-detail', args=[flow]), empty, box)      # their own Guided Setup
 
     def test_no_coming_up_card_without_maturities(self):
         self.assertNotContains(self.page(), 'id="investments-upcoming"')
@@ -239,8 +242,9 @@ class SipTabTests(WithInvestments):
 class EmptySipTests(Base):
     def test_no_sips_invites_setting_one_up(self):
         response = self.page()
-        self.assertContains(response, 'id="iv-sips-empty"')
-        self.assertContains(response, reverse('recurring-create'))
+        html = response.content.decode()
+        empty = html[html.index('id="iv-sips-empty"'):][:600]
+        self.assertIn(reverse('flow-detail', args=['sip']), empty)      # Guided Setup, not the bare recurring form
 
 
 class AnalyticsAndGuideTests(WithInvestments):
