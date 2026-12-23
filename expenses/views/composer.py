@@ -36,7 +36,7 @@ COMPOSER_FIELDS = {'amount', 'currency', 'date', 'description', 'category', 'acc
 COMPOSER_ENTRIES = {
     'fab', 'shortcut_key', 'sidebar', 'navbar', 'mobile_sheet',
     'deep_link', 'pwa_shortcut', 'empty_state', 'other',
-    'share_target', 'prefill_link',
+    'share_target', 'prefill_link', 'day_check',
 }
 COMPOSER_LANGS = {'en', 'hi', 'mr'}
 

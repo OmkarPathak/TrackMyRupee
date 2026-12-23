@@ -374,7 +374,7 @@
                 <i class="bi bi-chevron-right text-muted opacity-50 small"></i>
             </a>
 
-            <a href="{% url 'expense-create' %}?next={{ request.path }}" class="drawer-action-item">
+            <a href="{% url 'expense-create' %}?next={{ request.path }}" class="drawer-action-item no-loader" data-day-drawer="add" data-entry="mobile_sheet">
                 <div class="drawer-icon-badge bg-danger bg-opacity-10 text-danger">
                     <i class="bi bi-receipt-cutoff"></i>
                 </div>

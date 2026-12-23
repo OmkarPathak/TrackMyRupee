@@ -1248,6 +1248,21 @@ class BudgetSuggestionDismissal(models.Model):
             cls.objects.filter(pk__in=extra).delete()
 
 
+class NothingSpentDay(models.Model):
+    """A day this person told us they spent nothing on. It fills the day like an entry does, and stops that day's reminder.
+
+    A note about the day, not money: an expense added to the same day later simply counts instead."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='nothing_spent_days')
+    date = models.DateField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['user', 'date'], name='unique_nothing_spent_day')]
+
+    def __str__(self):
+        return f'{self.user_id}: {self.date}'
+
+
 class ExpenseKeywordHint(models.Model):
     """What a user usually picks for a merchant/keyword ("swiggy" -> Food, SBI, UPI).
 
@@ -2128,6 +2143,7 @@ class UserProfile(models.Model):
     last_drip_email_day = models.IntegerField(default=0)
     expiry_reminder_sent = models.BooleanField(default=False)
     daily_reminder = models.BooleanField(default=True, verbose_name=_('Daily Expense Reminder'))
+    reminder_amounts = models.BooleanField(default=True, verbose_name=_('Show amounts in the reminder'))
     
     # Which dashboard this person sees: a calm one with what is needed each day, or the one with every chart.
     # Existing accounts keep the detailed one; the first-time setup offers both.

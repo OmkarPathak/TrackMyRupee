@@ -1,0 +1,53 @@
+{% load i18n static %}{% comment %}
+The day drawer: "How was today?", the New Expense form, and "Today is filled". A sheet from the bottom on a phone, a dialog on
+a wide screen. Fetched and driven by static/js/day_drawer.js the first time it is opened; every number in it comes from
+expenses/day_log.py.
+{% endcomment %}
+<div class="offcanvas offcanvas-bottom dayd" id="tmr-day-drawer" tabindex="-1" aria-labelledby="dayd-ask-title"
+     data-css="{% static 'css/expense_composer.css' %}?v=6.3 {% static 'css/day_drawer.css' %}?v=1.0"
+     data-js="{% static 'js/expense_composer.js' %}?v=5.0">
+  <div class="drawer-handle-pill" aria-hidden="true"></div>
+  <button type="button" class="btn-close-drawer dayd-close" data-bs-dismiss="offcanvas" aria-label="{% trans 'Close' %}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+  <div class="offcanvas-body dayd-body">
+
+    <section data-view="ask" hidden>
+      <p class="dayd-date" data-day></p>
+      <h2 class="dayd-title" id="dayd-ask-title" data-question></h2>
+      <ul class="dayd-week" data-week></ul>
+      <p class="dayd-text">{% trans "Nothing logged yet. A day with nothing spent counts too." %}</p>
+      <div class="dayd-two">
+        <button type="button" class="btn-action-primary tmr-btn" data-nothing>{% trans "Spent nothing" %}</button>
+        <button type="button" class="btn-action-cancel tmr-btn" data-add>{% trans "Add one" %}</button>
+      </div>
+    </section>
+
+    <section data-view="add" hidden>
+      <div class="dayd-note" data-added role="status" hidden><span data-added-text></span><button type="button" class="tmr-linkbtn tmr-linkbtn--small" data-added-undo>{% trans "Undo" %}</button></div>
+      {% include 'components/expense_composer_card.html' with drawer=True %}
+    </section>
+
+    <section data-view="done" hidden>
+      <div class="dayd-done">
+        <span class="dayd-coin" data-medal aria-hidden="true"><i class="bi"></i></span>
+        <div>
+          <h2 class="dayd-title" id="dayd-done-title" tabindex="-1" data-done-title></h2>
+          <p class="dayd-text" data-done-note></p>
+        </div>
+      </div>
+      <p class="dayd-tomorrow" data-tomorrow-row hidden><span>{% trans "Safe to spend tomorrow" %}</span><strong data-tomorrow></strong></p>
+      <ul class="dayd-week" data-week></ul>
+      <div class="dayd-blank" data-blank hidden>
+        <p><strong data-blank-text></strong> {% trans "Did you spend nothing?" %}</p>
+        <div class="dayd-two">
+          <button type="button" class="btn btn-sm btn-action-cancel" data-blank-nothing>{% trans "Yes, nothing" %}</button>
+          <button type="button" class="btn btn-sm btn-action-cancel" data-blank-add>{% trans "Add one" %}</button>
+        </div>
+      </div>
+      <div class="dayd-two" data-done-foot>
+        <button type="button" class="btn-action-cancel tmr-btn" data-undo>{% trans "Undo" %}</button>
+        <button type="button" class="btn-action-primary tmr-btn" data-bs-dismiss="offcanvas">{% trans "Done" %}</button>
+      </div>
+    </section>
+  </div>
+  <span hidden data-word="cancel">{% trans "Cancel" %}</span><span hidden data-word="done">{% trans "Done" %}</span>
+</div>

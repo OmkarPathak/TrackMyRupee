@@ -3,11 +3,13 @@
   Shared pieces of the New Expense flow, mounted from base.html for signed-in users: the
   translated strings/URLs the script reads (the "Added ... Undo / Edit" toast is shown in the
   shared toast region of base.html, on whichever page the user lands on after adding). The form itself is
-  expense_composer_card.html, rendered on /expenses/add/ only.
+  expense_composer_card.html, rendered on /expenses/add/ and in the day drawer (static/js/day_drawer.js), which is
+  fetched when it is first opened.
 {% endcomment %}
 
 <div id="tmr-c-i18n" hidden
      data-add-path="{% url 'expense-create' %}"
+     data-drawer-url="{% url 'day-check-drawer' %}" data-status-url="{% url 'day-check-status' %}" data-mark-url="{% url 'day-check-mark' %}"
      data-csrf="{{ csrf_token }}">
   <span data-k="addedToast">{% trans "Added {summary}" %}</span>
   <span data-k="undo">{% trans "Undo" %}</span>

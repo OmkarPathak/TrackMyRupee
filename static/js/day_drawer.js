@@ -1,0 +1,261 @@
+/* The day drawer: "How was today?", adding an expense without leaving the page, and "Today is filled".
+
+   Loaded on every signed-in page, so it only holds what opens the drawer; the drawer itself (and the New Expense form in it)
+   is fetched the first time. It opens from
+     - a link with data-day-drawer (+ > Add expense on a phone, "Add one" on Home). data-day names the day. If the drawer
+       cannot be loaded the link is simply followed, so an expense can always be added;
+     - ?checkin=2026-12-24 in the address, which is where the 9 pm reminder leads (&add=1 goes straight to the form).
+   Markup: templates/components/day_drawer.html   Numbers and wording: expenses/day_log.py */
+(function () {
+  'use strict';
+
+  var T = window.TMRToast;
+  if (!T || !document.body) return;
+  var URLS = T.URLS;
+  var LANG = (document.documentElement.lang || 'en').slice(0, 2);
+  var LOCALE = ({ hi: 'hi-IN', mr: 'mr-IN' }[LANG] || 'en-IN') + '-u-nu-latn';
+  var ICON = { logged: 'bi-check-lg', nothing: 'tmr-leaf' };
+
+  function t(text) { return window.gettext ? window.gettext(text) : text; }
+  function tn(one, many, n) { return (window.ngettext ? window.ngettext(one, many, n) : (n === 1 ? one : many)).replace('%s', n); }
+  function json(r) { if (!r.ok || r.redirected) throw new Error(r.url + ' ' + r.status); return r.json(); }
+
+  // ── The server's side of a day ────────────────────────────────────────────
+  function status(day, full) {
+    return fetch(URLS.status + '?day=' + (day || '') + (full ? '&full=1' : ''), { credentials: 'same-origin' }).then(json);
+  }
+  function post(body) {
+    return fetch(URLS.mark, {
+      method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': T.CSRF }, body: JSON.stringify(body)
+    }).then(json);
+  }
+  function failed() { T.showToast({ plain: t("We couldn't save that. Please try again."), tone: 'danger' }, 5000); }
+
+  // Say (or take back) that nothing was spent on a day; the answer is the new status
+  function mark(day, on, full) { return post({ day: day, on: on, full: !!full }); }
+
+  // Days said to have nothing spent used to be kept in the browser only: hand them over once, then forget them here
+  function handOver(user) {
+    var key = 'tmr_nothing_spent:' + user, days;
+    try { days = JSON.parse(localStorage.getItem(key)); } catch (e) { return Promise.resolve(false); }
+    if (!days || !days.length) return Promise.resolve(false);
+    return post({ import: days }).then(function () { localStorage.removeItem(key); return true; }).catch(function () { return false; });
+  }
+
+  // The coins of a week, in the markup of the page that shows them: name, then coin with a tick, a leaf or the date
+  function paintWeek(list, week, names) {
+    list.textContent = '';
+    week.forEach(function (d) {
+      var item = document.createElement('li'), name = document.createElement('span'), coin = document.createElement(names ? 'span' : 'b'), label = document.createElement('span');
+      item.className = (names ? names.day + ' ' : '') + 'is-' + d.state + (d.now ? ' is-now' : '');
+      if (names) { name.className = names.name; coin.className = names.coin; }
+      name.textContent = d.name;
+      if (ICON[d.state]) {
+        var icon = document.createElement('i');
+        icon.className = 'bi ' + ICON[d.state]; icon.setAttribute('aria-hidden', 'true');
+        coin.appendChild(icon);
+      } else { coin.textContent = d.num; }
+      label.className = 'visually-hidden';
+      label.textContent = (ICON[d.state] ? d.num : '') + ' ' + d.label;
+      coin.appendChild(label); item.appendChild(name); item.appendChild(coin); list.appendChild(item);
+    });
+  }
+
+  // ── Loading the drawer ────────────────────────────────────────────────────
+  var box, canvas, loading;
+  function find(name) { return box.querySelector('[data-' + name + ']'); }
+
+  function asset(tag, props) {
+    return new Promise(function (resolve, reject) {
+      var node = Object.assign(document.createElement(tag), props);
+      node.onload = resolve; node.onerror = reject;
+      document.head.appendChild(node);
+    });
+  }
+  function load() {
+    if (loading) return loading;
+    loading = fetch(URLS.drawer, { credentials: 'same-origin' }).then(function (r) {
+      if (!r.ok || r.redirected) throw new Error('drawer ' + r.status);
+      return r.text();
+    }).then(function (html) {
+      box = new DOMParser().parseFromString(html, 'text/html').getElementById('tmr-day-drawer');
+      return Promise.all(box.dataset.css.split(' ').map(function (href) { return asset('link', { rel: 'stylesheet', href: href }); }));
+    }).then(function () {
+      document.body.appendChild(box);
+      if (window.initSearchableSelects) window.initSearchableSelects(box);
+      return asset('script', { src: box.dataset.js });
+    }).then(function () {
+      canvas = new window.bootstrap.Offcanvas(box);
+      wire();
+    }).catch(function (e) {
+      loading = null; if (box && box.parentNode) box.parentNode.removeChild(box);
+      throw e;
+    });
+    return loading;
+  }
+
+  // ── The drawer ────────────────────────────────────────────────────────────
+  // S.added: what was saved since it opened, newest last. S.changed: the page behind needs drawing again.
+  var S = { shown: false, asking: null, added: [], changed: false, undo: null, info: null };
+
+  function view(name) {
+    box.querySelectorAll('[data-view]').forEach(function (v) { v.hidden = v.dataset.view !== name; });
+    box.setAttribute('aria-labelledby', { ask: 'dayd-ask-title', add: 'tmr-c-title', done: 'dayd-done-title' }[name]);
+    box.querySelector('.dayd-body').scrollTop = 0;
+  }
+  function busy(on) { box.querySelectorAll('[data-view="ask"] button, [data-view="done"] button, [data-added-undo]').forEach(function (b) { b.disabled = on; }); }
+  function show() { S.shown = true; canvas.show(); }
+  // The page behind shows amounts and days: draw it again rather than leave old ones on it
+  function refresh(toast) {
+    if (toast) { try { sessionStorage.setItem(T.TOAST_KEY, JSON.stringify({ toast: toast, until: Date.now() + T.TOAST_MS })); } catch (e) { /* private mode */ } }
+    window.location.replace(window.location.pathname + window.location.search);
+  }
+
+  function ask(info) {
+    S.info = info; S.asking = info.day;
+    find('day').textContent = info.day_text;
+    find('question').textContent = info.question;
+    paintWeek(box.querySelector('[data-view="ask"] [data-week]'), info.week);
+    view('ask');
+  }
+
+  // `undo` takes back what filled the day: {day} for "spent nothing", {url} for an expense
+  function done(info, undo) {
+    var whole = info.filled === info.total, week = box.querySelector('[data-view="done"] [data-week]'), medal = find('medal');
+    S.info = info; S.undo = undo;
+    medal.className = 'dayd-coin is-' + info.done_state;
+    medal.firstElementChild.className = 'bi ' + (ICON[info.done_state] || ICON.logged);
+    find('done-title').textContent = info.done_title;
+    find('done-note').textContent = info.done_note;
+    find('tomorrow-row').hidden = !info.tomorrow; find('tomorrow').textContent = info.tomorrow;
+    week.hidden = !whole; if (whole) paintWeek(week, info.week);
+    find('blank').hidden = !info.blank; find('blank-text').textContent = info.blank ? info.blank.text : '';
+    find('undo').hidden = !undo; find('done-foot').style.gridTemplateColumns = undo ? '' : '1fr';
+    view('done');
+    if (S.shown) find('done-title').focus();
+  }
+
+  function add(day, entry) {
+    S.added = []; paintAdded();
+    view('add');
+    window.TMRComposer.start({
+      entry: entry, day: day,
+      onDay: function (iso) {
+        var text = /^\d{4}-\d\d-\d\d$/.test(iso || '') ? new Date(iso + 'T00:00:00').toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+        find('add-day').textContent = text;
+      },
+      onSaved: saved, onLeave: leaveForm
+    });
+    // A phone's keyboard would cover "Your usual", so there it waits for a tap
+    if (S.shown && window.matchMedia('(pointer: fine)').matches) window.TMRComposer.focus();
+  }
+  function paintAdded() {
+    var n = S.added.length;
+    find('added').hidden = !n;
+    find('added-text').textContent = n ? tn('%s expense added. Add the next one.', '%s expenses added. Add the next one.', n) : '';
+    box.querySelectorAll('[data-cancel]').forEach(function (b) { b.textContent = box.querySelector('[data-word="' + (n ? 'done' : 'cancel') + '"]').textContent; });
+  }
+
+  function saved(j, toast, another) {
+    S.changed = true;
+    S.added.push({ day: j.expense.date, url: j.undo_url, toast: toast });
+    if (!S.shown) { refresh(toast); return; }          // closed while it was saving
+    if (another) { paintAdded(); if (window.matchMedia('(pointer: fine)').matches) window.TMRComposer.focus(); return; }
+    finishAdding();
+  }
+  /* Only the entry that filled a day of the last week gets "Today is filled". Adding to a day that already had something is
+     everyday work: the drawer closes, and the page says what was added, as it always has. */
+  function finishAdding() {
+    var last = S.added[S.added.length - 1], same = S.added.filter(function (a) { return a.day === last.day; }).length;
+    status(last.day, true).then(function (info) {
+      if (info.day === last.day && info.entries <= same && S.shown) done(info, { url: last.url });
+      else refresh(last.toast);
+    }).catch(function () { refresh(last.toast); });
+  }
+  function leaveForm() {
+    if (S.added.length) finishAdding();
+    else if (S.asking) view('ask');
+    else canvas.hide();
+  }
+
+  function answer(day) {
+    busy(true);
+    mark(day, true, true).then(function (info) { S.changed = true; done(info, { day: day }); }).catch(failed).then(function () { busy(false); });
+  }
+  function takeBack() {
+    var undo = S.undo;
+    busy(true);
+    (undo.day ? mark(undo.day, false) : removeExpense(undo.url).then(function () { return status(S.info.day); })).then(function (info) {
+      S.changed = true;
+      if (info.is_open) ask(info); else status(info.day, true).then(function (full) { done(full, null); });
+    }).catch(failed).then(function () { busy(false); });
+  }
+  function removeExpense(url) { return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRFToken': T.CSRF } }).then(json); }
+
+  function wire() {
+    find('nothing').addEventListener('click', function () { answer(S.info.day); });
+    find('add').addEventListener('click', function () { add(S.info.day, 'day_check'); });
+    find('blank-nothing').addEventListener('click', function () { answer(S.info.blank.iso); });
+    find('blank-add').addEventListener('click', function () { S.asking = null; add(S.info.blank.iso, 'day_check'); });
+    find('undo').addEventListener('click', takeBack);
+    find('added-undo').addEventListener('click', function () {
+      var last = S.added[S.added.length - 1];
+      busy(true);
+      removeExpense(last.url).then(function () { S.added.pop(); paintAdded(); }).catch(failed).then(function () { busy(false); });
+    });
+    // Escape closes an open list in the form first, and the drawer only on the next press
+    var listOpen = false;
+    box.addEventListener('keydown', function () { listOpen = !!box.querySelector('.searchable-select-dropdown.show'); }, true);
+    box.querySelector('.dayd-body').addEventListener('keydown', function (e) { if (e.key === 'Escape' && listOpen) e.stopPropagation(); });
+    box.addEventListener('shown.bs.offcanvas', function () {
+      if (!box.querySelector('[data-view="add"]').hidden && window.matchMedia('(pointer: fine)').matches) window.TMRComposer.focus();
+    });
+    box.addEventListener('hidden.bs.offcanvas', function () { S.shown = false; if (S.changed) refresh(); });
+  }
+
+  /* opts.view: 'ask' or 'add'; opts.day: the day it is about (today when left out); opts.entry: for the form's analytics */
+  function open(opts) {
+    return load().then(function () {
+      S.asking = null; S.added = []; S.changed = false; S.undo = null;
+      if (opts.view === 'add') { add(opts.day, opts.entry); show(); return null; }
+      return status(opts.day, true).then(function (info) {
+        if (info.is_open) ask(info); else done(info, null);
+        show();
+      });
+    });
+  }
+
+  window.TMRDay = { open: open, status: status, mark: mark, failed: failed, handOver: handOver, paintWeek: paintWeek };
+
+  // ── What opens it ─────────────────────────────────────────────────────────
+  document.addEventListener('click', function (e) {
+    var link = e.target.closest ? e.target.closest('[data-day-drawer]') : null;
+    if (!link || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    if (document.getElementById('tmr-composer') && !box) return;        // already on the New Expense page
+    e.preventDefault();
+    if (link.getAttribute('aria-busy')) return;
+    link.setAttribute('aria-busy', 'true');
+    var sheet = link.closest('.offcanvas.show'), menu = sheet && window.bootstrap.Offcanvas.getInstance(sheet);
+    load().then(function () {
+      // one sheet at a time: the + menu has to be gone before this one opens
+      return menu && new Promise(function (resolve) { sheet.addEventListener('hidden.bs.offcanvas', resolve, { once: true }); menu.hide(); });
+    }).then(function () { return open({ view: link.dataset.dayDrawer, day: link.dataset.day, entry: link.dataset.entry }); })
+      .catch(function () { if (window.showLoader) window.showLoader(link.href); window.location.assign(link.href); })
+      .then(function () { link.removeAttribute('aria-busy'); });
+  });
+
+  // Opening the + menu on a phone fetches the drawer in the background, so the next tap does not wait for it
+  document.addEventListener('show.bs.offcanvas', function (e) {
+    if (e.target.querySelector('[data-day-drawer]')) load().catch(function () { /* tried again on the tap */ });
+  });
+
+  function boot() {
+    var url = new URL(window.location.href), day = url.searchParams.get('checkin');
+    if (!day) return;
+    var view = url.searchParams.get('add') ? 'add' : 'ask';
+    ['checkin', 'add'].forEach(function (k) { url.searchParams.delete(k); });
+    history.replaceState(history.state, '', url.pathname + url.search + url.hash);      // a refresh does not ask again
+    open({ view: view, day: day, entry: 'day_check' }).catch(function () { /* the page they are on is Home: its week card asks too */ });
+  }
+  if (document.readyState === 'complete') boot(); else document.addEventListener('DOMContentLoaded', boot);
+})();

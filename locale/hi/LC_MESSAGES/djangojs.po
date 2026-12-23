@@ -505,3 +505,12 @@ msgstr "%s अभी जाने बाकी"
 
 msgid "Nothing to come"
 msgstr "आगे कुछ नहीं"
+
+msgid "We couldn't save that. Please try again."
+msgstr "हम इसे सेव नहीं कर पाए। कृपया फिर से कोशिश करें।"
+
+#, python-format
+msgid "%s expense added. Add the next one."
+msgid_plural "%s expenses added. Add the next one."
+msgstr[0] "%s खर्च जुड़ गया। अगला जोड़ें।"
+msgstr[1] "%s खर्च जुड़ गए। अगला जोड़ें।"

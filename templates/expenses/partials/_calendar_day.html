@@ -45,7 +45,7 @@
 <div class="cal-empty">{% if search_query %}{% trans "Nothing on this day matches your search." %}{% else %}{% trans "No activity on this day." %}{% endif %}</div>
 {% endif %}
 {% if not items and not search_query %}
-{# Shown by static/js/day_log.js on a past day with nothing in it. The answer is kept in this browser. #}
+{# Shown by static/js/day_log.js on a past day with nothing in it. The answer is kept with the account (NothingSpentDay). #}
 <div class="cal-ask" data-day-ask="{{ date|date:'Y-m-d' }}" hidden>
     <p class="cal-ask-text" data-ask-open>{% trans "Did you spend nothing?" %}</p>
     <div class="cal-ask-actions" data-ask-open>

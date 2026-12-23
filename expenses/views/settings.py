@@ -535,6 +535,10 @@ class ProfileUpdateView(LoginRequiredMixin, UpdateView):
         context['show_year_in_review'] = flags['show_year_in_review']
         context['year_in_review_year'] = flags['year_in_review_year']
 
+        from .. import day_log
+        context['reminder_text'] = day_log.question_text(day_log.spend_tomorrow(user, timezone.localdate()))
+        context['reminder_text_private'] = day_log.question_text('')
+
         profile = user.profile
         if profile.dashboard_view == profile.SIMPLE_DASHBOARD:
             from .. import simple_layout

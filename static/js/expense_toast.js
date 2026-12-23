@@ -1,6 +1,6 @@
 /* Global bits of the New Expense flow, loaded on every signed-in page (kept small):
  * the "Added ... Undo / Edit" toast (also restored after the post-add redirect) and the N shortcut.
- * The form itself is expense_composer.js, loaded only on /expenses/add/.
+ * The form itself is expense_composer.js, loaded on /expenses/add/ and by the day drawer (day_drawer.js).
  */
 (function () {
   'use strict';
@@ -18,7 +18,7 @@
     return s;
   }
 
-  var URLS = { addPath: meta.dataset.addPath };
+  var URLS = { addPath: meta.dataset.addPath, drawer: meta.dataset.drawerUrl, status: meta.dataset.statusUrl, mark: meta.dataset.markUrl };
   var CSRF = meta.dataset.csrf;
   var TOAST_KEY = 'tmr_composer_toast';
   var TOAST_MS = 6000;

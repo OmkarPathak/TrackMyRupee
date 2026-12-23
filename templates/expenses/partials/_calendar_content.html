@@ -1,7 +1,7 @@
 {% load i18n digit_filters expense_extras %}
 
 <div id="calendar-shell" class="cal" data-user="{{ user.pk|stringformat:'d' }}" data-today="{{ today|date:'Y-m-d' }}" data-joined="{{ user.date_joined|date:'Y-m-d' }}"
-     data-currency="{{ currency_symbol }}" data-month-name="{{ month_name }}"{% if search_query %} data-searching="1"{% endif %}>
+     data-nothing="{{ nothing_days }}" data-currency="{{ currency_symbol }}" data-month-name="{{ month_name }}"{% if search_query %} data-searching="1"{% endif %}>
     <!-- Header: month, how much of it is filled in, search (static/js/day_log.js fills the card in) -->
     <div class="cal-head">
 
