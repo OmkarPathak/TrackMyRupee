@@ -6,6 +6,7 @@ from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q, Sum
+from django.http import JsonResponse
 from django.utils import timezone
 from django.utils.cache import patch_vary_headers
 
@@ -29,6 +30,15 @@ from ..utils import get_exchange_rate
 from .utils import get_object_by_uuid_or_pk, redirect_to_uuid_url_if_needed
 
 logger = logging.getLogger(__name__)
+
+
+class FilterSheetCountMixin:
+    """?count_only=1: how many rows the choices made in the phone's filter sheet would show."""
+
+    def get(self, request, *args, **kwargs):
+        if request.GET.get('count_only'):
+            return JsonResponse({'count': self.get_queryset().count()})
+        return super().get(request, *args, **kwargs)
 
 
 class HtmxPartialTemplateMixin:

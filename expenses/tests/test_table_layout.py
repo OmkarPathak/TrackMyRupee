@@ -77,7 +77,8 @@ class TableLayoutTests(TestCase):
     def test_income_mobile_card_shows_account_name(self):
         html = self._html('income-list')
         card = html[html.index('id="mobileGridView"'):]
-        self.assertIn('Employer &middot; Main Account', card)
+        self.assertIn('Employer &middot;', card)
+        self.assertIn('<span class="tmr-account-name">Main Account</span>', card)
 
 
 class EveryListTableTests(TestCase):

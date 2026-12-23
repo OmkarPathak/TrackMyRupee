@@ -516,3 +516,23 @@ msgstr[1] "%s दिन भरने बाकी"
 
 msgid "All caught up"
 msgstr "सब भरा हुआ है"
+
+msgid "Show all"
+msgstr "सभी दिखाएँ"
+
+msgid "Show results"
+msgstr "नतीजे दिखाएँ"
+
+msgid "Filter"
+msgstr "फ़िल्टर"
+
+msgid "Close"
+msgstr "बंद करें"
+
+msgid "Show %s result"
+msgid_plural "Show %s results"
+msgstr[0] "%s नतीजा दिखाएँ"
+msgstr[1] "%s नतीजे दिखाएँ"
+
+msgid "Sort by"
+msgstr "क्रम चुनें"

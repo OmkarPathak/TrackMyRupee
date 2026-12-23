@@ -22,6 +22,7 @@ from ..posthog_utils import ph_capture
 from ..savings import LINKED_REFUND
 from ..services_recurring import RecurringService
 from .mixins import (
+    FilterSheetCountMixin,
     HtmxPartialTemplateMixin,
     RecurringTransactionMixin,
     UUIDOrIntLookupMixin,
@@ -30,7 +31,7 @@ from ..filters import INCOME_FILTERS, apply_filter_config
 from .utils import apply_date_filters
 
 
-class IncomeListView(HtmxPartialTemplateMixin, LoginRequiredMixin, RecurringTransactionMixin, ListView):
+class IncomeListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequiredMixin, RecurringTransactionMixin, ListView):
     model = Income
     template_name = 'expenses/income_list.html'
     htmx_template_name = 'expenses/partials/_income_list.html'

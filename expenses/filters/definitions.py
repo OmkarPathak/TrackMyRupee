@@ -303,6 +303,7 @@ def filter_recurring_accounts(queryset: QuerySet, values: List[str]) -> QuerySet
 
 EXPENSE_FILTERS = FilterSetConfig(
     page_key="expenses",
+    phone_sheet=True,
     filters=[
         FilterDef(
             key="category",
@@ -368,6 +369,7 @@ EXPENSE_FILTERS = FilterSetConfig(
 
 INCOME_FILTERS = FilterSetConfig(
     page_key="income",
+    phone_sheet=True,
     filters=[
         FilterDef(
             key="source_type",
@@ -431,6 +433,7 @@ INCOME_FILTERS = FilterSetConfig(
 
 ALL_TRANSACTIONS_FILTERS = FilterSetConfig(
     page_key="transactions",
+    phone_sheet=True,
     filters=[
         FilterDef(
             key="type",

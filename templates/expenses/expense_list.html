@@ -5,8 +5,8 @@
 
 {% block extra_head %}
     <script src="{% static 'js/bulk_select.js' %}?v=1.1" defer></script>
-    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=3.1">
-    <script src="{% static 'js/tmr_filter.js' %}?v=2.2" defer></script>
+    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=4.1">
+    <script src="{% static 'js/tmr_filter.js' %}?v=2.9" defer></script>
 {% endblock %}
 
 {% block content %}
@@ -75,7 +75,7 @@
 
         #mobileGridView .expense-card .card-body > .mobile-card-inner {
             display: grid !important;
-            grid-template-columns: 0 38px minmax(0, 1fr) 95px 30px !important;
+            grid-template-columns: 0 38px minmax(0, 1fr) auto 30px !important;
             grid-template-areas: "check icon info amount menu" !important;
             align-items: center !important;
             gap: 0 !important;
@@ -83,7 +83,7 @@
         }
 
         #mobileGridView.selection-mode .expense-card .card-body > .mobile-card-inner {
-            grid-template-columns: 32px 38px minmax(0, 1fr) 95px 30px !important;
+            grid-template-columns: 32px 38px minmax(0, 1fr) auto 30px !important;
         }
 
         #mobileGridView .expense-card .form-check {

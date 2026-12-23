@@ -27761,3 +27761,15 @@ msgid "%(filled)s of %(total)s day in %(month)s"
 msgid_plural "%(filled)s of %(total)s days in %(month)s"
 msgstr[0] "%(month)s मध्ये %(filled)s / %(total)s दिवस"
 msgstr[1] "%(month)s मध्ये %(filled)s / %(total)s दिवस"
+
+msgid "Saved in goals"
+msgstr "ध्येयांमधील बचत"
+
+msgid "Search all time instead"
+msgstr "सर्व काळात शोधा"
+
+#, python-format
+msgid "%(num)s result"
+msgid_plural "%(num)s results"
+msgstr[0] "%(num)s निकाल"
+msgstr[1] "%(num)s निकाल"

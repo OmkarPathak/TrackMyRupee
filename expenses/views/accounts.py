@@ -647,7 +647,18 @@ class AccountListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
             linked_loan_ids = {a.linked_loan_id for a in all_accounts
                                if strategy_for(a.account_type) == STRATEGY.LOAN_OUTSTANDING and a.linked_loan_id}
             unlinked_loans_owed = LedgerReadService._loans_outstanding_base(request.user, user_currency, exclude_ids=linked_loan_ids)
-        context['overall_total'] = (sum((a.base_value for a in all_accounts), Decimal('0.00')) - unlinked_loans_owed).quantize(Decimal('0.01'))
+        # Money saved towards a goal has left its account but is still theirs: net worth counts it, as the Dashboard does
+        goal_savings = LedgerReadService._goal_reserves_base(request.user, user_currency) if current_status == 'active' else Decimal('0.00')
+        held_in_accounts = float(sum((g['total'] for g in groups if g['total'] > 0), Decimal('0.00')))
+        context['goal_savings'] = goal_savings
+        context['goal_savings_pct'] = 0
+        if goal_savings > 0:
+            held = held_in_accounts + float(goal_savings)
+            for group in groups:
+                group['pct'] = round(float(group['total']) / held * 100, 1) if group['total'] > 0 else 0
+                group['pct_int'] = int(round(group['pct']))
+            context['goal_savings_pct'] = round(float(goal_savings) / held * 100, 1)
+        context['overall_total'] = (sum((a.base_value for a in all_accounts), Decimal('0.00')) + goal_savings - unlinked_loans_owed).quantize(Decimal('0.01'))
         context['overall_count'] = len(all_accounts)
         # What can be spent today: cash and bank accounts not set aside (net worth, above, is a different figure)
         context['available_cash'] = available_cash(all_accounts, lambda account: account.base_value) if current_status == 'active' else None
@@ -680,6 +691,7 @@ class AccountListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
         # Allocation summary: what is held vs. what is owed
         assets_total = sum((g['total'] for g in groups if g['total'] > 0), Decimal('0.00'))
         owed_total = sum((g['owed'] for g in groups if g['total'] < 0), Decimal('0.00')) + unlinked_loans_owed
+        assets_total += goal_savings
         context['assets_total'] = assets_total.quantize(Decimal('0.01'))
         context['owed_total'] = owed_total.quantize(Decimal('0.01'))
         context['owed_label'] = _('cards and loans') if (unlinked_loans_owed > 0 or any('LOAN' in g['type'] and g['total'] < 0 for g in groups)) \

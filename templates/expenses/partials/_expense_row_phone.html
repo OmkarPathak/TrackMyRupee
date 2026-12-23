@@ -1,0 +1,71 @@
+{% load i18n digit_filters expense_extras %}{% comment %}
+  One expense on a phone (_expense_list.html), laid out like a row of All Transactions: the three dots and the rest of the row open its
+  actions (.tmr-tx-menu); the account link and the selection box sit above that. With show_date (sorted by amount) the row says its date.
+{% endcomment %}
+<div class="tmr-edge card expense-card rounded-4 position-relative mb-2">
+    <div class="card-body">
+        <div class="mobile-card-inner">
+            <div class="form-check mb-0 z-2 position-relative flex-shrink-0">
+                <input class="form-check-input expense-checkbox" type="checkbox" name="expense_ids" value="{{ expense.pk }}" id="mobile-expense-check-{{ expense.pk }}" style="width: 17px; height: 17px; cursor: pointer;" aria-label="{% trans 'Select expense' %} {{ expense.description|default:expense.category }}">
+                <label class="visually-hidden" for="mobile-expense-check-{{ expense.pk }}">{% trans "Select expense" %} {{ expense.description|default:expense.category }}</label>
+            </div>
+            <div class="category-icon-container" title="{{ expense.category }}">
+                <i class="bi {% category_icon expense.category user %}"></i>
+            </div>
+            <div class="flex-grow-1 min-width-0 px-1">
+                <div class="fw-semibold text-body-emphasis tmr-tx-title">{{ expense.description }}</div>
+                <div class="text-muted tmr-tx-meta">
+                    {% if show_date %}<span>{{ expense.date|date:"j M"|translate_digits }} &middot;</span>{% endif %}
+                    <span class="text-truncate">{{ expense.category|truncatechars:18 }}{% if expense.account %} &middot;{% endif %}</span>
+                    {% if expense.account %}<span class="text-muted tmr-tx-accounts"><a class="tmr-account-link" href="{% url 'account-detail' expense.account.uuid %}"><span class="tmr-account-name">{{ expense.account.name }}</span></a></span>{% endif %}
+                    {% if expense.refunded_base %}<span class="flex-shrink-0 fw-semibold text-success text-nowrap tmr-ic" style="line-height: 1;" title="{% trans 'Paid back to you against this expense' %}"><i class="bi bi-arrow-return-left" style="line-height: 1;" aria-hidden="true"></i> {% trans "Net" %} {{ user.profile.currency }}{{ expense.net_base_amount|compact_amount:user.profile.currency|translate_digits }}</span>{% endif %}
+                </div>
+            </div>
+            <div class="flex-shrink-0 text-end d-flex flex-column align-items-end gap-1">
+                <div class="fw-bold amount-outflow" style="line-height: 1.2;">
+                    –{{ user.profile.currency }}{{ expense.base_amount|compact_amount:user.profile.currency|translate_digits }}
+                    {% if expense.currency != user.profile.currency %}
+                    <div class="text-body-secondary fw-normal" style="font-size: 0.75rem;">({{ expense.currency }}{{ expense.amount|compact_amount:expense.currency|translate_digits }})</div>
+                    {% endif %}
+                </div>
+                <span class="payment-badge pay-{{ expense.payment_method|lower|slugify }}">{{ expense.payment_method }}</span>
+            </div>
+            <div class="dropdown flex-shrink-0">
+                <button class="tmr-tx-menu no-caret" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" data-bs-boundary="viewport" aria-label="{% trans 'Expense actions' %}" title="{% trans 'Expense actions' %}">
+                    <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                    <span class="visually-hidden">{% trans "Actions for" %} {{ expense.description|default:expense.category }}</span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                    <li>
+                        <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'expense-edit' expense.uuid %}?next={{ request.get_full_path|urlencode }}">
+                            <i class="bi bi-pencil-square text-primary"></i>
+                            <span>{% trans "Edit" %}</span>
+                        </a>
+                    </li>
+                    {% include 'components/make_recurring_item.html' with kind='expense' pk=expense.uuid desc=expense.description %}
+                    <li>
+                        <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'income-create' %}?refund_for_expense={{ expense.uuid }}&next={{ request.get_full_path|urlencode }}">
+                            <i class="bi bi-arrow-return-left text-success"></i>
+                            <span>{% trans "Add refund" %}</span>
+                        </a>
+                    </li>
+                    <li>
+                         <form method="post" action="{% url 'expense-convert' expense.uuid %}?next={{ request.get_full_path|urlencode }}">
+                            {% csrf_token %}
+                            <button type="submit" class="dropdown-item d-flex align-items-center gap-2 py-2 text-secondary btn-convert-capital" data-confirm-message="{% trans 'Are you sure you want to convert this expense into a big purchase?' %}">
+                                <i class="bi bi-flag"></i>
+                                <span>{% trans "Convert to big purchase" %}</span>
+                            </button>
+                        </form>
+                    </li>
+                    <li>
+                        <button class="dropdown-item d-flex align-items-center gap-2 py-2 text-danger delete-btn-card" type="button" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'expense-delete' expense.uuid %}?{{ request.GET.urlencode }}" data-message="{% trans 'Are you sure you want to delete' %} '{{ expense.description }}'?">
+                            <i class="bi bi-trash"></i>
+                            <span>{% trans "Delete" %}</span>
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
