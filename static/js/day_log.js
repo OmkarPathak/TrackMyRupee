@@ -67,7 +67,6 @@
     return out;
   }
 
-  function filledText(sum) { return fill(tn('%s of %s day filled', '%s of %s days filled', sum.total), [sum.filled, sum.total]); }
 
   var STATE_ICON = { logged: 'bi-check-lg', nothing: 'tmr-leaf' };
   function stateText(state) {
@@ -147,15 +146,12 @@
     if (!card) return;
     card.hidden = !sum.total;                  // a month ahead has no days to fill yet
     if (!sum.total) return;
-    var parts = [];
-    if (sum.nothing) parts.push(fill(t('Nothing spent on %s of them.'), [sum.nothing]));
-    parts.push(sum.filled === sum.goal ? fill(t('%s is complete.'), [shell.dataset.monthName])
-                                       : fill(t('Fill all %s to complete %s.'), [sum.goal, shell.dataset.monthName]));
-    card.querySelector('[data-days-title]').textContent = filledText(sum);
-    card.querySelector('[data-days-sub]').textContent = parts.join(' ');
+    var missed = sum.blank.length + (sum.todayEmpty ? 1 : 0);      // what is left to do, up to today
+    card.querySelector('[data-days-title]').textContent = sum.filled === sum.goal ? fill(t('%s is complete.'), [shell.dataset.monthName])
+      : missed ? fill(tn('%s day to fill', '%s days to fill', missed), [missed]) : t('All caught up');
     var next = sum.blank[sum.blank.length - 1] || (sum.todayEmpty ? ctx.today : ''), button = card.querySelector('[data-days-fill]');
     button.hidden = !next;
-    if (next) button.textContent = next === ctx.today ? t('Fill in today') : fill(t('Fill in %s'), [dayName(next)]);
+    if (next) button.querySelector('[data-days-fill-text]').textContent = next === ctx.today ? t('Fill in today') : fill(t('Fill in %s'), [dayName(next)]);
     button.onclick = function () {
       var cell = document.querySelector('#calendar-shell .cal-cell[data-date="' + next + '"]');
       if (cell) cell.click();

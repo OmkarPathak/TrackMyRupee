@@ -464,14 +464,8 @@ msgstr "रिकामा"
 msgid "Nothing added yet"
 msgstr "अजून काही जोडलेले नाही"
 
-msgid "Nothing spent on %s of them."
-msgstr "त्यापैकी %s दिवस खर्च नाही."
-
 msgid "%s is complete."
 msgstr "%s पूर्ण झाला."
-
-msgid "Fill all %s to complete %s."
-msgstr "सर्व %s दिवस भरा आणि %s पूर्ण करा."
 
 msgid "Fill in today"
 msgstr "आजचा दिवस भरा"
@@ -514,3 +508,11 @@ msgid "%s expense added. Add the next one."
 msgid_plural "%s expenses added. Add the next one."
 msgstr[0] "%s खर्च जोडला. पुढचा जोडा."
 msgstr[1] "%s खर्च जोडले. पुढचा जोडा."
+
+msgid "%s day to fill"
+msgid_plural "%s days to fill"
+msgstr[0] "%s दिवस भरायचा बाकी"
+msgstr[1] "%s दिवस भरायचे बाकी"
+
+msgid "All caught up"
+msgstr "सगळं भरलेलं आहे"
