@@ -206,7 +206,15 @@
     // Escape closes an open list in the form first, and the drawer only on the next press
     var listOpen = false;
     box.addEventListener('keydown', function () { listOpen = !!box.querySelector('.searchable-select-dropdown.show'); }, true);
-    box.querySelector('.dayd-body').addEventListener('keydown', function (e) { if (e.key === 'Escape' && listOpen) e.stopPropagation(); });
+    box.querySelector('.dayd-body').addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || !listOpen) return;
+      e.stopPropagation();                  // the list's own Escape listener is on the document, so it is closed here
+      box.querySelectorAll('.searchable-select-wrapper.open').forEach(function (list) {
+        list.classList.remove('open');
+        list.querySelector('.searchable-select-dropdown').classList.remove('show');
+        list.querySelector('.searchable-select-btn').focus();
+      });
+    });
     box.addEventListener('shown.bs.offcanvas', function () {
       if (!box.querySelector('[data-view="add"]').hidden && window.matchMedia('(pointer: fine)').matches) window.TMRComposer.focus();
     });
