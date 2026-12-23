@@ -205,6 +205,19 @@ class DayDrawerTests(E2ETestCase):
         page.click('#addActionsSheet.show [data-day-drawer]')
         self.view(page, 'add')
 
+    def test_undo_in_the_drawer_puts_the_balance_back_in_the_form(self):
+        page = self.new_page(self.user)
+        self.open(page, f"{reverse('home')}?checkin={self.today.isoformat()}&add=1")
+        self.view(page, 'add')
+        balance = "document.querySelector('.dayd #tmr-account').selectedOptions[0].textContent"
+        self.fill(page, '60', 'Lunch')
+        before = page.evaluate(balance)
+        page.click('.dayd #tmr-add-another')
+        page.wait_for_selector('.dayd [data-added-undo]')
+        page.wait_for_function(f"{balance} !== {before!r}")
+        page.click('.dayd [data-added-undo]')
+        page.wait_for_function(f"{balance} === {before!r}")
+
     def test_add_expense_opens_again_after_the_drawer_has_been_closed(self):
         page = self.new_page(self.user, phone=True)
         self.open(page, reverse('home'))

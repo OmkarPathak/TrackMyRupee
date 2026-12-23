@@ -1,4 +1,9 @@
-"""The daily check-in: the drawer that asks "How was today?" and adds an expense, and the answers it takes."""
+"""The daily check-in: the drawer that asks "How was today?" and adds an expense, and the answers it takes.
+
+Events, for whether the check-in works (only with analytics consent, never with amounts, descriptions or dates):
+``day_reminder_opened`` (the reminder was tapped), ``day_drawer_opened`` and ``day_filled`` (with "expense", sent by
+static/js/day_drawer.js through the composer's event endpoint), ``day_fill_undone`` (Undo on the notification).
+How many reminders went out is in the log of ``send_daily_reminders``: a command has no visitor's consent to send under."""
 import json
 from datetime import date
 
@@ -14,6 +19,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from .. import day_log
 from ..models import NothingSpentDay
+from ..posthog_utils import ph_capture
 
 IMPORT_LIMIT = 366
 
@@ -38,6 +44,7 @@ def _body(request) -> dict:
 def day_check(request):
     """Where the reminder leads: Home, with the check-in open on it (static/js/day_drawer.js reads `checkin`)."""
     day = _day(request.GET.get('day')) or timezone.localdate()
+    ph_capture(request.user, 'day_reminder_opened', {'add': bool(request.GET.get('add'))})
     return redirect(f"{reverse('home')}?checkin={day.isoformat()}{'&add=1' if request.GET.get('add') else ''}")
 
 
@@ -76,6 +83,8 @@ def day_check_mark(request):
     on = bool(data.get('on', True))
     if not is_demo:
         day_log.mark(user, day, on)
+        if on:
+            ph_capture(user, 'day_filled', {'how': 'nothing', 'via': 'app', 'today': day == today})
     return JsonResponse({'success': True, **day_log.status(
         user, today, day, hour=timezone.localtime().hour, extra=[day] if is_demo and on else (), tomorrow=bool(data.get('full')))})
 
@@ -91,5 +100,10 @@ def day_check_answer(request):
         return JsonResponse({'success': False}, status=403)
     day, today, on = found[1], timezone.localdate(), bool(data.get('on', True))
     day_log.mark(user, day, on)
+    # the service worker's request carries the person's cookies, so their analytics choice applies here too
+    if on:
+        ph_capture(user, 'day_filled', {'how': 'nothing', 'via': 'notification', 'today': day == today})
+    else:
+        ph_capture(user, 'day_fill_undone', {'via': 'notification'})
     with translation.override(user.profile.language or 'en'):
         return JsonResponse({'success': True, 'notification': (day_log.answered if on else day_log.asked)(user, day, today, found[2])})

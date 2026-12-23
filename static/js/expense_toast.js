@@ -18,7 +18,7 @@
     return s;
   }
 
-  var URLS = { addPath: meta.dataset.addPath, drawer: meta.dataset.drawerUrl, status: meta.dataset.statusUrl, mark: meta.dataset.markUrl, user: meta.dataset.user };
+  var URLS = { addPath: meta.dataset.addPath, drawer: meta.dataset.drawerUrl, status: meta.dataset.statusUrl, mark: meta.dataset.markUrl, user: meta.dataset.user, event: meta.dataset.eventUrl };
   var CSRF = meta.dataset.csrf;
   var TOAST_KEY = 'tmr_composer_toast';
   var TOAST_MS = 6000;

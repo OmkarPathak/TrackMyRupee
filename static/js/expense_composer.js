@@ -338,6 +338,14 @@
     });
   }
 
+  // Fetch balances and "Your usual" again (after an Undo). What they have typed or chosen is left as it is.
+  function reload() {
+    return fetch(URLS.data, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+      .then(function (r) { if (!r.ok) throw new Error('data ' + r.status); return r.json(); })
+      .then(function (j) { S.data = j.data; populateSelects(); applyDefaults(true); renderUsual(); paint(); })
+      .catch(function () { /* the old figures stay until the page is loaded again */ });
+  }
+
   function resetCard(keepDate) {
     S.v = { amount: '', currency: S.data ? S.data.default_currency : '₹', date: '', description: '', category: '', accountId: '', payment: 'Cash' };
     S.origin = {}; S.tag = {}; S.edited = {}; S.usedParse = false;
@@ -970,7 +978,8 @@
   if (drawer) {
     window.TMRComposer = {
       start: function (opts) { Object.assign(drawer, opts); start(opts.entry, opts.day); },
-      focus: function () { el.quick.focus(); }
+      focus: function () { el.quick.focus(); },
+      reload: reload
     };
     return;
   }

@@ -29,6 +29,13 @@
       method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': T.CSRF }, body: JSON.stringify(body)
     }).then(json);
   }
+  // For whether the check-in works; the server sends it on only with analytics consent
+  function track(event, props) {
+    fetch(URLS.event, {
+      method: 'POST', credentials: 'same-origin', keepalive: true,
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': T.CSRF }, body: JSON.stringify({ event: event, props: props })
+    }).catch(function () { /* never in the way */ });
+  }
   function failed() { T.showToast({ plain: t("We couldn't save that. Please try again."), tone: 'danger' }, 5000); }
 
   // Say (or take back) that nothing was spent on a day; the answer is the new status
@@ -175,8 +182,10 @@
   function finishAdding() {
     var last = S.added[S.added.length - 1], same = S.added.filter(function (a) { return a.day === last.day; }).length;
     status(last.day, true).then(function (info) {
-      if (info.day === last.day && info.entries <= same && S.shown) done(info, { url: last.url });
-      else refresh(last.toast);
+      if (info.day === last.day && info.entries <= same && S.shown) {
+        track('day_filled', { today: info.day === new Date().toLocaleDateString('en-CA') });
+        done(info, { url: last.url });
+      } else refresh(last.toast);
     }).catch(function () { refresh(last.toast); });
   }
   function leaveForm() {
@@ -197,7 +206,11 @@
       if (info.is_open) ask(info); else status(info.day, true).then(function (full) { done(full, null); });
     }).catch(failed).then(function () { busy(false); });
   }
-  function removeExpense(url) { return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRFToken': T.CSRF } }).then(json); }
+  // The form stays in the page, so it has to hear that the balance and "Your usual" have changed back
+  function removeExpense(url) {
+    return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRFToken': T.CSRF } }).then(json)
+      .then(function (j) { window.TMRComposer.reload(); return j; });
+  }
 
   function wire() {
     find('nothing').addEventListener('click', function () { answer(S.info.day); });
@@ -232,6 +245,7 @@
   function open(opts) {
     return load().then(function () {
       S.asking = null; S.added = []; S.changed = false; S.undo = null;
+      track('day_drawer_opened', { view: opts.view === 'add' ? 'add' : 'ask', entry: opts.entry });
       if (opts.view === 'add') { add(opts.day, opts.entry); show(); return null; }
       return status(opts.day, true).then(function (info) {
         if (info.is_open) ask(info); else done(info, null);

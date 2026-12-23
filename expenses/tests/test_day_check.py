@@ -336,3 +336,36 @@ class AuditFixTests(DayCheckCase):
             self.assertEqual(day_log.read_answer_token(reply)[2], issued)
         with patch('time.time', return_value=1_000_000 + day_log.ANSWER_MAX_AGE + 60):
             self.assertIsNone(day_log.read_answer_token(reply))
+
+
+class CheckInEventTests(DayCheckCase):
+    def setUp(self):
+        super().setUp()
+        self.client = Client()
+        self.client.force_login(self.user)
+
+    def post(self, name, body):
+        return self.client.post(reverse(name), json.dumps(body), content_type='application/json')
+
+    def test_the_reminder_and_its_answers_are_counted(self):
+        with patch('expenses.views.day_check.ph_capture') as sent:
+            self.client.get(reverse('day-check'), {'day': TODAY.isoformat()})
+            token = day_log.answer_token(self.user, TODAY)
+            self.post('day-check-answer', {'token': token, 'on': True})
+            self.post('day-check-answer', {'token': token, 'on': False})
+            self.post('day-check-mark', {'day': TODAY.isoformat()})
+        self.assertEqual([c.args[1:] for c in sent.call_args_list], [
+            ('day_reminder_opened', {'add': False}),
+            ('day_filled', {'how': 'nothing', 'via': 'notification', 'today': True}),
+            ('day_fill_undone', {'via': 'notification'}),
+            ('day_filled', {'how': 'nothing', 'via': 'app', 'today': True}),
+        ])
+
+    def test_the_drawer_events_keep_only_what_is_allowed(self):
+        with patch('expenses.views.composer.ph_capture') as sent:
+            self.post('expense-composer-event', {'event': 'day_drawer_opened', 'props': {'view': 'x', 'entry': 'y', 'day': '2026-12-24'}})
+            self.post('expense-composer-event', {'event': 'day_filled', 'props': {'today': 1, 'how': 'z', 'amount': '50'}})
+        self.assertEqual([c.args[1:] for c in sent.call_args_list], [
+            ('day_drawer_opened', {'view': 'ask', 'entry': 'other'}),
+            ('day_filled', {'how': 'expense', 'via': 'app', 'today': True}),
+        ])
