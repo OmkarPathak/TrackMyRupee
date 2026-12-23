@@ -309,3 +309,30 @@ class ReminderSettingsTests(DayCheckCase):
         for extra, wanted in (({}, False), ({'reminder_amounts': 'on'}, True)):
             self.client.post(reverse('profile-settings'), {**data, **extra})
             self.assertEqual(UserProfile.objects.get(user=self.user).reminder_amounts, wanted)
+
+
+class AuditFixTests(DayCheckCase):
+    def test_something_else_on_the_day_counts_as_filling_it(self):
+        self.assertEqual(day_log.status(self.user, TODAY)['entries'], 0)
+        Income.objects.create(user=self.user, date=TODAY, amount=Decimal('5'), base_amount=Decimal('5'), source='Salary')
+        self.spend(TODAY)
+        self.assertEqual(day_log.status(self.user, TODAY)['entries'], 2)      # so one new expense did not fill it
+
+    def test_a_day_of_last_month_is_counted_against_last_month(self):
+        user = self.make_user('old', joined=date(2026, 11, 1))
+        today = date(2026, 12, 2)
+        self.nothing(date(2026, 11, 30), user=user)
+        info = day_log.status(user, today, date(2026, 11, 30))
+        self.assertEqual(info['done_note'], '1 of 30 days in November')
+        self.assertFalse(info['done_whole'])
+        self.assertIn('1 of 30 days in November.', day_log.answered(user, date(2026, 11, 30), today)['body'])
+
+    def test_answering_does_not_make_the_token_last_longer(self):
+        with patch('time.time', return_value=1_000_000):
+            first = day_log.answer_token(self.user, TODAY)
+            issued = day_log.read_answer_token(first)[2]
+        with patch('time.time', return_value=1_000_000 + day_log.ANSWER_MAX_AGE - 60):
+            reply = day_log.answered(self.user, TODAY, TODAY, issued)['day_check']['token']
+            self.assertEqual(day_log.read_answer_token(reply)[2], issued)
+        with patch('time.time', return_value=1_000_000 + day_log.ANSWER_MAX_AGE + 60):
+            self.assertIsNone(day_log.read_answer_token(reply))

@@ -8,7 +8,7 @@
 {% endcomment %}
 
 <div id="tmr-c-i18n" hidden
-     data-add-path="{% url 'expense-create' %}"
+     data-add-path="{% url 'expense-create' %}" data-user="{{ user.pk|stringformat:'d' }}"
      data-drawer-url="{% url 'day-check-drawer' %}" data-status-url="{% url 'day-check-status' %}" data-mark-url="{% url 'day-check-mark' %}"
      data-csrf="{{ csrf_token }}">
   <span data-k="addedToast">{% trans "Added {summary}" %}</span>

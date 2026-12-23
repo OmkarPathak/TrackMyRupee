@@ -93,7 +93,7 @@
         }).catch(window.TMRDay.failed).then(function () { yes.disabled = false; });
       };
     }
-    window.TMRDay.handOver(card.dataset.user).then(function () { return window.TMRDay.status(); }).then(function (info) {
+    window.TMRDay.handOver().then(function () { return window.TMRDay.status(); }).then(function (info) {
       paint(info);
       card.removeAttribute('aria-busy');
     }).catch(function () { card.hidden = true; });     // the calendar is a link away: no half-drawn card
@@ -232,7 +232,7 @@
     if (strip) bootWeek(strip);
     if (!shell) return;
     calendar(shell);
-    window.TMRDay.handOver(shell.dataset.user).then(function (moved) { if (moved) window.location.reload(); });
+    window.TMRDay.handOver().then(function (moved) { if (moved) window.location.reload(); });
     document.body.addEventListener('htmx:afterSwap', function (e) {
       if (e.detail.target && e.detail.target.id === 'cal-day-panel') dayCard(e.detail.target);
     });

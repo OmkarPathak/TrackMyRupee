@@ -188,6 +188,49 @@ class DayDrawerTests(E2ETestCase):
         page.keyboard.press('Escape')
         page.wait_for_selector('#tmr-day-drawer', state='hidden')
 
+    def test_closing_the_plus_menu_while_the_drawer_loads_leaves_the_link_working(self):
+        page = self.new_page(self.user, phone=True)
+        self.open(page, reverse('home'))
+        held = []
+        page.route('**/day-check/drawer/', lambda route: held.append(route))
+        with page.expect_request('**/day-check/drawer/'):
+            page.click('#global-fab')
+        page.click('#addActionsSheet.show [data-day-drawer]')
+        page.locator('.offcanvas-backdrop').click(position={'x': 10, 'y': 10})
+        page.wait_for_selector('#addActionsSheet', state='hidden')
+        held[0].continue_()
+        page.wait_for_function("!document.querySelector('[data-day-drawer][aria-busy]')")
+        self.assertFalse(page.is_visible('#tmr-day-drawer'))
+        page.click('#global-fab')
+        page.click('#addActionsSheet.show [data-day-drawer]')
+        self.view(page, 'add')
+
+    def test_add_expense_opens_again_after_the_drawer_has_been_closed(self):
+        page = self.new_page(self.user, phone=True)
+        self.open(page, reverse('home'))
+        for _ in range(2):
+            page.click('#global-fab')
+            page.click('#addActionsSheet.show [data-day-drawer]')      # fails if a backdrop covers the menu
+            self.view(page, 'add')
+            page.click('.dayd .btn-close-drawer')
+            page.wait_for_selector('#tmr-day-drawer', state='hidden')
+            page.wait_for_selector('.offcanvas-backdrop', state='detached')
+
+    def test_a_save_that_fails_after_the_drawer_closed_is_still_reported(self):
+        page = self.new_page(self.user)
+        self.open(page, f"{reverse('home')}?checkin={self.today.isoformat()}&add=1")
+        self.view(page, 'add')
+        self.fill(page, '60', 'Lunch')
+        held = []
+        page.route('**/api/expense-composer/save/', lambda route: held.append(route))
+        with page.expect_request('**/api/expense-composer/save/'):
+            page.click('.dayd #tmr-add')
+        page.click('.dayd .btn-close-drawer')
+        page.wait_for_selector('#tmr-day-drawer', state='hidden')
+        held[0].abort()
+        page.wait_for_selector('.tmr-toast--danger')
+        self.assertFalse(self.expenses(self.today).exists())
+
     def test_if_the_drawer_cannot_load_the_page_form_opens(self):
         page = self.new_page(self.user, phone=True)
         self.open(page, reverse('home'))

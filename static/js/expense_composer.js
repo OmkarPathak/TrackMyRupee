@@ -762,6 +762,12 @@
         add_another: !!another, duration_ms: Date.now() - S.openedAt
       }
     };
+    // In the drawer the form can be closed, or opened afresh, before the answer comes: then the page has to say it failed
+    function unseen(reason) {
+      if (!drawer || (S.key === body.key && drawer.isShown())) return false;
+      drawer.onFailed(reason);
+      return true;
+    }
     fetch(URLS.save, {
       method: 'POST', credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
@@ -774,6 +780,7 @@
         if (!leaving) setBusy(false);
         if (res.j && res.j.success) return onSaved(res.j, another);
         var j = res.j || {};
+        if (unseen(j.code === 'limit' ? j.error : null)) return;
         if (j.code === 'limit') {
           showError(j.error, [{ label: t('upgrade'), href: j.upgrade_url || URLS.pricing }]);
         } else {
@@ -786,6 +793,7 @@
         }
       })
       .catch(function () {
+        if (unseen(null)) { if (S.key === body.key) setBusy(false); return; }
         setBusy(false);
         showError(t('saveFailed'), [{ label: t('retry'), onClick: function () { save(S.lastAnother); } }]);
       });

@@ -7,7 +7,8 @@
   z-index: 1100;                                      /* over the bottom navigation and the + button */
   border: 0; border-radius: var(--r-xl) var(--r-xl) 0 0; background: var(--color-surface, var(--bs-body-bg)); color: var(--bs-body-color);
 }
-.dayd ~ .offcanvas-backdrop { z-index: 1095; }
+/* only while the drawer is up: it stays in the page, and a later sheet's backdrop would otherwise cover that sheet */
+.dayd:is(.showing, .show, .hiding) ~ .offcanvas-backdrop { z-index: 1095; }
 .dayd-body { padding: 0.75rem 1.1rem calc(1.25rem + env(safe-area-inset-bottom, 0px)); overscroll-behavior: contain; }
 .dayd-close { position: absolute; top: 1rem; right: 1rem; z-index: 2; }
 .dayd [hidden] { display: none !important; }

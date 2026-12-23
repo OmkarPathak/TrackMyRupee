@@ -7,6 +7,7 @@ rule to the month the Calendar page has already drawn.)
 from __future__ import annotations
 
 import calendar
+import time
 from datetime import date, timedelta
 
 from django.core import signing
@@ -93,22 +94,33 @@ def _state_label(state: str) -> str:
     return {'logged': _('Logged'), 'nothing': _('Spent nothing'), 'blank': _('Blank'), 'today': _('Nothing added yet')}.get(state, '')
 
 
-def _filled_text(filled: int, total: int) -> str:
-    return ngettext('%(filled)s of %(total)s day this month', '%(filled)s of %(total)s days this month', total) % {
-        'filled': filled, 'total': total}
+def _filled_text(tally: dict, day: date, today: date) -> str:
+    """How much of `day`'s month is filled, naming the month when it is not this one."""
+    filled, total = tally['filled'], tally['total']
+    if (day.year, day.month) == (today.year, today.month):
+        return ngettext('%(filled)s of %(total)s day this month', '%(filled)s of %(total)s days this month', total) % {
+            'filled': filled, 'total': total}
+    return ngettext('%(filled)s of %(total)s day in %(month)s', '%(filled)s of %(total)s days in %(month)s', total) % {
+        'filled': filled, 'total': total, 'month': date_format(day, 'F')}
 
 
 def _done_text(tally: dict, day: date, today: date) -> tuple[str, str]:
-    """The title and the line under it once a day is filled."""
-    filled, total, goal, month = tally['filled'], tally['total'], tally['goal'], date_format(today, 'F')
+    """The title and the line under it once a day is filled. `tally` is that of `day`'s month."""
+    filled, total, goal, month = tally['filled'], tally['total'], tally['goal'], date_format(day, 'F')
     if filled < total:
         title = _('Today is filled') if day == today else _('%s is filled') % _weekday(day)
-        return title, _filled_text(filled, total)
+        return title, _filled_text(tally, day, today)
     if filled == goal:
         return _('Every day is filled'), _('%s is complete.') % month
     left = goal - filled
     more = ngettext('%(n)s more day completes %(month)s.', '%(n)s more days complete %(month)s.', left) % {'n': left, 'month': month}
     return _('Every day is filled'), _('%(filled)s of %(total)s.') % {'filled': filled, 'total': total} + ' ' + more
+
+
+def _fillers(user, day: date) -> int:
+    """Each expense on the day, and one more if anything else fills it (other entries, or "spent nothing")."""
+    other = bool(logged_days(user, day, day, expenses=False)) or NothingSpentDay.objects.filter(user=user, date=day).exists()
+    return Expense.objects.filter(user=user, date=day).count() + int(other)
 
 
 def status(user, today: date, day: date | None = None, *, hour: int = 0, extra=(), tomorrow: bool = False) -> dict:
@@ -132,7 +144,10 @@ def status(user, today: date, day: date | None = None, *, hour: int = 0, extra=(
     elif blank:
         ask = {'iso': blank.isoformat(), 'text': _('%s is blank.') % date_format(blank, 'D, j M')}
 
-    title, note = _done_text(tally, day, today)
+    # a day of last month is reported against last month
+    same_month = (day.year, day.month) == (today.year, today.month)
+    of_day = tally if same_month else counts(month_days(user, day, today, extra), today)
+    title, note = _done_text(of_day, day, today)
     return {
         'day': day.isoformat(), 'day_text': date_format(day, 'l j F'), 'is_open': days.get(day) not in FILLED,
         'question': _('How was today?') if day == today else _('How was %s?') % _weekday(day),
@@ -140,9 +155,9 @@ def status(user, today: date, day: date | None = None, *, hour: int = 0, extra=(
         'filled_text': ngettext('%(filled)s of %(total)s day filled', '%(filled)s of %(total)s days filled', tally['total']) % tally,
         'ask': ask,
         'blank': {'iso': blank.isoformat(), 'text': _('%s is still blank.') % date_format(blank, 'D, j M')} if blank else None,
-        # expenses on that day: tells the drawer whether what was just added is what filled it
-        'entries': Expense.objects.filter(user=user, date=day).count(),
-        'done_title': title, 'done_note': note, 'done_state': days.get(day, ''),
+        # how many things fill that day: tells the drawer whether what was just added is what filled it
+        'entries': _fillers(user, day),
+        'done_title': title, 'done_note': note, 'done_state': days.get(day, ''), 'done_whole': of_day['filled'] == of_day['total'],
         'tomorrow': spend_tomorrow(user, today) if tomorrow and days[today] in FILLED else '',
     }
 
@@ -166,21 +181,26 @@ def nights_unanswered(user, today: date) -> int:
     return (today - max(timezone.localdate(when) for when in (*latest, user.date_joined) if when)).days
 
 
-def answer_token(user, day: date) -> str:
+def answer_token(user, day: date, issued: int | None = None) -> str:
     """Lets the notification answer for this one person and day. Its buttons work from the service worker, where there is no
-    page to take a CSRF token from, and have to work when the person has been signed out too."""
-    return signing.dumps({'u': user.pk, 'd': day.isoformat()}, salt=ANSWER_SALT, compress=True)
+    page to take a CSRF token from, and have to work when the person has been signed out too.
+
+    `issued` is when the reminder was sent. A reply's token carries it over, so answering cannot keep one alive."""
+    return signing.dumps({'u': user.pk, 'd': day.isoformat(), 't': issued or int(time.time())}, salt=ANSWER_SALT, compress=True)
 
 
-def read_answer_token(token: str) -> tuple[int, date] | None:
+def read_answer_token(token: str) -> tuple[int, date, int] | None:
     try:
         data = signing.loads(token, salt=ANSWER_SALT, max_age=ANSWER_MAX_AGE)
-        return int(data['u']), date.fromisoformat(data['d'])
+        issued = int(data['t'])
+        if time.time() - issued > ANSWER_MAX_AGE:
+            return None
+        return int(data['u']), date.fromisoformat(data['d']), issued
     except (signing.BadSignature, KeyError, TypeError, ValueError):
         return None
 
 
-def _notification(user, day: date, head: str, body: str, actions=()) -> dict:
+def _notification(user, day: date, head: str, body: str, actions=(), issued=None) -> dict:
     """What the service worker shows. `day_check` is what it needs to answer from the notification itself."""
     url = f"{reverse('day-check')}?day={day.isoformat()}"
     payload = {'head': translate_digits(head), 'body': translate_digits(body), 'url': url, 'tag': f'day-check-{day.isoformat()}'}
@@ -188,7 +208,7 @@ def _notification(user, day: date, head: str, body: str, actions=()) -> dict:
         labels = {'nothing': _('Spent nothing'), 'add': _('Add one'), 'undo': _('Undo')}
         payload['actions'] = [{'action': a, 'title': labels[a]} for a in actions]
         payload['day_check'] = {
-            'answer_url': reverse('day-check-answer'), 'token': answer_token(user, day), 'add_url': f'{url}&add=1',
+            'answer_url': reverse('day-check-answer'), 'token': answer_token(user, day, issued), 'add_url': f'{url}&add=1',
             'failed': {'head': _("We couldn't save that"), 'body': _('Tap to open the app and answer there.')}}
     return payload
 
@@ -231,17 +251,17 @@ def reminder(user, today: date) -> dict | None:
     return asked(user, today, today)
 
 
-def asked(user, day: date, today: date) -> dict:
+def asked(user, day: date, today: date, issued: int | None = None) -> dict:
     """The question itself: most nights, and again after an Undo."""
     head = _('How was today?') if day == today else _('How was %s?') % _weekday(day)
-    return _notification(user, day, head, question_text(_amount_shown(user, day, today)), ('nothing', 'add'))
+    return _notification(user, day, head, question_text(_amount_shown(user, day, today)), ('nothing', 'add'), issued)
 
 
-def answered(user, day: date, today: date) -> dict:
+def answered(user, day: date, today: date, issued: int | None = None) -> dict:
     """What replaces the reminder once "Spent nothing" was tapped on it."""
     tally = counts(month_days(user, day, today), today)
-    body = _filled_text(tally['filled'], tally['total']) + '.'
+    body = _filled_text(tally, day, today) + '.'
     amount = _amount_shown(user, day, today)
     if amount:
         body += ' ' + _('You can spend %s tomorrow.') % amount
-    return _notification(user, day, _('%s is filled') % _weekday(day), body, ('undo',))
+    return _notification(user, day, _('%s is filled') % _weekday(day), body, ('undo',), issued)

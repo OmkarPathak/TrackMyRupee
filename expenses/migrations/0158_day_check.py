@@ -5,6 +5,11 @@ from django.conf import settings
 from django.db import migrations, models
 
 
+def keep_amounts_off_for_existing(apps, schema_editor):
+    """People who already had an account did not choose to have figures on their lock screen: theirs starts off."""
+    apps.get_model("expenses", "UserProfile").objects.update(reminder_amounts=False)
+
+
 class Migration(migrations.Migration):
 
     dependencies = [
@@ -20,6 +25,7 @@ class Migration(migrations.Migration):
                 default=True, verbose_name="Show amounts in the reminder"
             ),
         ),
+        migrations.RunPython(keep_amounts_off_for_existing, migrations.RunPython.noop),
         migrations.CreateModel(
             name="NothingSpentDay",
             fields=[

@@ -92,4 +92,4 @@ def day_check_answer(request):
     day, today, on = found[1], timezone.localdate(), bool(data.get('on', True))
     day_log.mark(user, day, on)
     with translation.override(user.profile.language or 'en'):
-        return JsonResponse({'success': True, 'notification': (day_log.answered if on else day_log.asked)(user, day, today)})
+        return JsonResponse({'success': True, 'notification': (day_log.answered if on else day_log.asked)(user, day, today, found[2])})

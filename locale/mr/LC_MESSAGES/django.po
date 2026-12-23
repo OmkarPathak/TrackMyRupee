@@ -27755,3 +27755,9 @@ msgstr "तुम्हाला हे दिसेल"
 #, python-format
 msgid "You can spend %s tomorrow."
 msgstr "उद्या तुम्ही %s खर्च करू शकता."
+
+#, python-format
+msgid "%(filled)s of %(total)s day in %(month)s"
+msgid_plural "%(filled)s of %(total)s days in %(month)s"
+msgstr[0] "%(month)s मध्ये %(filled)s / %(total)s दिवस"
+msgstr[1] "%(month)s मध्ये %(filled)s / %(total)s दिवस"

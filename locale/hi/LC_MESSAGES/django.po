@@ -27691,3 +27691,9 @@ msgstr "आपको यह दिखेगा"
 #, python-format
 msgid "You can spend %s tomorrow."
 msgstr "कल आप %s खर्च कर सकते हैं।"
+
+#, python-format
+msgid "%(filled)s of %(total)s day in %(month)s"
+msgid_plural "%(filled)s of %(total)s days in %(month)s"
+msgstr[0] "%(month)s में %(filled)s / %(total)s दिन"
+msgstr[1] "%(month)s में %(filled)s / %(total)s दिन"

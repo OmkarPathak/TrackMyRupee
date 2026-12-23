@@ -35,7 +35,9 @@
   function mark(day, on, full) { return post({ day: day, on: on, full: !!full }); }
 
   // Days said to have nothing spent used to be kept in the browser only: hand them over once, then forget them here
-  function handOver(user) {
+  var handing;
+  function handOver() { return handing || (handing = sendMarks(URLS.user)); }
+  function sendMarks(user) {
     var key = 'tmr_nothing_spent:' + user, days;
     try { days = JSON.parse(localStorage.getItem(key)); } catch (e) { return Promise.resolve(false); }
     if (!days || !days.length) return Promise.resolve(false);
@@ -121,7 +123,7 @@
 
   // `undo` takes back what filled the day: {day} for "spent nothing", {url} for an expense
   function done(info, undo) {
-    var whole = info.filled === info.total, week = box.querySelector('[data-view="done"] [data-week]'), medal = find('medal');
+    var whole = info.done_whole, week = box.querySelector('[data-view="done"] [data-week]'), medal = find('medal');
     S.info = info; S.undo = undo;
     medal.className = 'dayd-coin is-' + info.done_state;
     medal.firstElementChild.className = 'bi ' + (ICON[info.done_state] || ICON.logged);
@@ -144,7 +146,7 @@
         var text = /^\d{4}-\d\d-\d\d$/.test(iso || '') ? new Date(iso + 'T00:00:00').toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }) : '';
         find('add-day').textContent = text;
       },
-      onSaved: saved, onLeave: leaveForm
+      onSaved: saved, onLeave: leaveForm, onFailed: saveFailed, isShown: function () { return S.shown; }
     });
     // A phone's keyboard would cover "Your usual", so there it waits for a tap
     if (S.shown && window.matchMedia('(pointer: fine)').matches) window.TMRComposer.focus();
@@ -162,6 +164,11 @@
     if (!S.shown) { refresh(toast); return; }          // closed while it was saving
     if (another) { paintAdded(); if (window.matchMedia('(pointer: fine)').matches) window.TMRComposer.focus(); return; }
     finishAdding();
+  }
+  // The form is no longer there to say so (closed, or opened afresh): say it on the page
+  function saveFailed(reason) {
+    if (reason) T.showToast({ plain: reason, tone: 'danger' }, 8000);
+    else failed();
   }
   /* Only the entry that filled a day of the last week gets "Today is filled". Adding to a day that already had something is
      everyday work: the drawer closes, and the page says what was added, as it always has. */
@@ -244,12 +251,21 @@
     if (link.getAttribute('aria-busy')) return;
     link.setAttribute('aria-busy', 'true');
     var sheet = link.closest('.offcanvas.show'), menu = sheet && window.bootstrap.Offcanvas.getInstance(sheet);
+    // Closing the + menu while the drawer is on its way means "never mind"
+    var dismissed = false;
+    function dismiss() { dismissed = true; }
+    if (sheet) sheet.addEventListener('hide.bs.offcanvas', dismiss);
     load().then(function () {
+      if (sheet) sheet.removeEventListener('hide.bs.offcanvas', dismiss);
+      if (dismissed) return null;
       // one sheet at a time: the + menu has to be gone before this one opens
-      return menu && new Promise(function (resolve) { sheet.addEventListener('hidden.bs.offcanvas', resolve, { once: true }); menu.hide(); });
-    }).then(function () { return open({ view: link.dataset.dayDrawer, day: link.dataset.day, entry: link.dataset.entry }); })
-      .catch(function () { if (window.showLoader) window.showLoader(link.href); window.location.assign(link.href); })
-      .then(function () { link.removeAttribute('aria-busy'); });
+      return Promise.resolve(menu && new Promise(function (resolve) { sheet.addEventListener('hidden.bs.offcanvas', resolve, { once: true }); menu.hide(); }))
+        .then(function () { return open({ view: link.dataset.dayDrawer, day: link.dataset.day, entry: link.dataset.entry }); });
+    }).catch(function () {
+      if (dismissed) return;
+      if (window.showLoader) window.showLoader(link.href);
+      window.location.assign(link.href);
+    }).then(function () { link.removeAttribute('aria-busy'); });
   });
 
   // Opening the + menu on a phone fetches the drawer in the background, so the next tap does not wait for it
@@ -258,12 +274,13 @@
   });
 
   function boot() {
+    var moved = handOver();
     var url = new URL(window.location.href), day = url.searchParams.get('checkin');
     if (!day) return;
     var view = url.searchParams.get('add') ? 'add' : 'ask';
     ['checkin', 'add'].forEach(function (k) { url.searchParams.delete(k); });
     history.replaceState(history.state, '', url.pathname + url.search + url.hash);      // a refresh does not ask again
-    open({ view: view, day: day, entry: 'day_check' }).catch(function () { /* the page they are on is Home: its week card asks too */ });
+    moved.then(function () { return open({ view: view, day: day, entry: 'day_check' }); }).catch(function () { /* the page they are on is Home: its week card asks too */ });
   }
   if (document.readyState === 'complete') boot(); else document.addEventListener('DOMContentLoaded', boot);
 })();
