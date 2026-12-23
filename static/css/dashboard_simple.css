@@ -88,6 +88,8 @@
 .is-nothing .sdx-day-coin { color: var(--bs-body-bg); background: var(--color-warning); }
 .is-blank .sdx-day-coin, .is-today .sdx-day-coin { background: transparent; border: 2px dashed var(--bs-secondary-color); }
 .is-now .sdx-day-coin { box-shadow: 0 0 0 2px var(--color-surface, var(--bs-body-bg)), 0 0 0 4px var(--bs-body-color); }
+/* today, still blank: one ring says both (a second one around the dashes looked like a mistake) */
+.is-now.is-today .sdx-day-coin { border-color: var(--bs-body-color); box-shadow: none; }
 /* the leaf on a day with nothing spent (Bootstrap Icons has none): takes the text colour, like an icon */
 .tmr-leaf::before { content: ""; display: block; width: 1em; height: 1em; background: currentColor; -webkit-mask: var(--tmr-leaf) center / contain no-repeat; mask: var(--tmr-leaf) center / contain no-repeat; }
 .sdx { --tmr-leaf: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 19C4 9 10 4 20 4c0 10-5 16-15 15zM5 19l8-8'/%3E%3C/svg%3E"); }

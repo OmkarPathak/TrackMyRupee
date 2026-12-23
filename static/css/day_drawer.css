@@ -29,6 +29,7 @@
 .dayd .is-nothing > b, .dayd-coin.is-nothing { color: var(--bs-body-bg); background: var(--color-warning); }
 .dayd .is-blank > b, .dayd .is-today > b { background: transparent; border: 2px dashed var(--bs-secondary-color); }
 .dayd .is-now > b { box-shadow: 0 0 0 2px var(--color-surface, var(--bs-body-bg)), 0 0 0 4px var(--bs-body-color); }
+.dayd .is-now.is-today > b { border-color: var(--bs-body-color); box-shadow: none; }
 .dayd .tmr-leaf::before { content: ""; display: block; width: 1em; height: 1em; background: currentColor; -webkit-mask: var(--tmr-leaf) center / contain no-repeat; mask: var(--tmr-leaf) center / contain no-repeat; }
 
 /* A day is filled */
