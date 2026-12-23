@@ -5,8 +5,9 @@ from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
+from expenses.fund_search import display_scheme_name, fund_name_matches, fund_search_words, fund_word_variants
+from expenses.holdings_service import resolve_scheme_code
 from expenses.models import AMFIScheme
-from expenses.views.accounts import fund_name_matches, fund_search_words, fund_word_variants
 
 ICICI = 'ICICI Prudential Large & Mid Cap Fund - Direct Plan - Growth'
 
@@ -69,3 +70,36 @@ class SearchViewTests(TestCase):
         with mock.patch('requests.get', return_value=Reply):
             AMFIScheme.objects.all().delete()
             self.assertEqual(self.search('large and midcap'), ['120596'])
+
+
+HEALTH = 'ICICI Prudential Healthcare Fund - Direct Plan - '
+
+
+class GrowthOptionTests(TestCase):
+    """Apps write "Direct Growth"; AMFI writes "Cumulative", "Growth Option" or no option at all."""
+
+    def setUp(self):
+        self.client.force_login(User.objects.create_user('grower', password='pw'))
+        for code, name in (('143874', HEALTH + 'Cumulative'), ('143876', HEALTH + 'IDCW'),
+                           ('135320', 'UTI Nifty 50 ETF - Direct Plan'), ('2', 'UTI Nifty 50 ETF - Direct Plan - IDCW')):
+            AMFIScheme.objects.create(scheme_code=code, scheme_name=name)
+
+    def search(self, q):
+        return self.client.get(reverse('search-amfi-schemes'), {'q': q}).json()['results']
+
+    def test_the_name_an_app_shows_finds_the_cumulative_scheme_and_calls_it_growth(self):
+        results = self.search('ICICI Prudential Healthcare Fund Direct Growth')
+        self.assertEqual([(r['scheme_code'], r['scheme_name']) for r in results], [('143874', HEALTH + 'Growth')])
+
+    def test_a_scheme_that_names_no_option_is_a_growth_one(self):
+        self.assertEqual([r['scheme_code'] for r in self.search('uti nifty 50 etf direct growth')], ['135320'])
+
+    def test_asking_for_idcw_still_finds_the_payout_option(self):
+        self.assertEqual([r['scheme_code'] for r in self.search('icici healthcare direct idcw')], ['143876'])
+
+    def test_an_imported_name_is_linked_when_only_one_scheme_fits(self):
+        self.assertEqual(resolve_scheme_code('ICICI Prudential Healthcare Fund Direct Growth', 'MF'), '143874')
+
+    def test_only_a_trailing_cumulative_option_is_renamed(self):
+        self.assertEqual(display_scheme_name('X Cumulative Return Fund - Direct Plan'), 'X Cumulative Return Fund - Direct Plan')
+        self.assertTrue(fund_name_matches('Nippon India ETF Gold BeES', fund_search_words('nippon gold bees growth')))

@@ -26,6 +26,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from .account_types import holdings_codes
+from .fund_search import fund_name_filter, fund_search_words
 
 D2 = Decimal('0.01')
 D6 = Decimal('0.000001')
@@ -110,6 +111,14 @@ def resolve_scheme_code(name, instrument_type):
         return known[0].scheme_code
     if known:
         return ''                      # (several: not for the network to guess between either)
+    # Written the way investment apps write it ("X Fund Direct Growth"), which is not how AMFI does
+    words = fund_search_words(name)
+    if 'direct' in words or 'regular' in words:
+        worded = list(AMFIScheme.objects.filter(fund_name_filter(words))[:2])
+        if len(worded) == 1:
+            return worded[0].scheme_code
+        if worded:
+            return ''
     try:
         import urllib.parse
 
