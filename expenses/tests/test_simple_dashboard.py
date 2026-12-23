@@ -506,14 +506,63 @@ class StyleTests(TestCase):
         css = pathlib.Path('static/css/dashboard_simple.css').read_text()
         self.assertIn('[data-bs-theme="dark"] .sdx-card', css)
         self.assertIn('[data-bs-theme="dark"] .sdx-chip-link', css)
-        self.assertIn('[data-bs-theme="dark"] .sdx-stat', css)
+        self.assertIn('[data-bs-theme="dark"] .sdx-stats', css)
 
     def test_the_three_totals_look_like_the_other_cards(self):
         css = pathlib.Path('static/css/dashboard_simple.css').read_text()
-        stat = css.split('.sdx-stat {')[1].split('}')[0]
+        stat = css.split('.sdx-stats {')[1].split('}')[0]           # one card holds the three
         card = css.split('.sdx-card {')[1].split('}')[0]
         for rule in ('background-color: var(--color-surface', 'border: 1px solid var(--border-color', 'border-radius: var(--r-lg)', 'box-shadow'):
             self.assertIn(rule, stat)
             self.assertIn(rule, card)
         self.assertIn('[data-bs-theme="dark"] { --sdx-green: #4cc9a0; }', css)         # one green for text, lighter on dark
         self.assertIn('.sdx-link { font-size: 0.78rem; color: var(--sdx-green)', css)
+
+
+class CalendarStripTests(Base):
+    """The week card under the figures. The days themselves are read from the Calendar page by static/js/day_log.js."""
+
+    def test_it_comes_after_the_figures_and_before_the_other_cards(self):
+        self.earn(100000)
+        html = self.page().content.decode()
+        order = [html.index(m) for m in ('id="tour-hero-card"', 'class="sdx-stats"', 'id="simple-calendar"', 'id="simple-recent"')]
+        self.assertEqual(order, sorted(order))
+        self.assertEqual(html.count('class="sdx-stats"'), 1)
+
+    def test_figures_moved_down_keep_their_place(self):
+        self.earn(100000)
+        profile = self.user.profile
+        profile.simple_layout = {'blocks': [{'id': 'recent', 'on': True}, {'id': 'stats', 'on': True}]}
+        profile.save()
+        html = self.page().content.decode()
+        order = [html.index(m) for m in ('id="tour-hero-card"', 'id="simple-calendar"', 'id="simple-recent"', 'class="sdx-stats"')]
+        self.assertEqual(order, sorted(order))
+        self.assertEqual(html.count('class="sdx-stats"'), 1)
+
+    def test_an_empty_account_is_not_asked_about_blank_days(self):
+        html = self.page().content.decode()
+        self.assertNotIn('id="simple-calendar"', html)
+        self.assertEqual(html.count('class="sdx-stats"'), 1)
+
+    def test_the_calendar_gives_each_day_its_numbers_for_the_script(self):
+        self.spend(250)
+        html = self.client.get(reverse('calendar'), HTTP_HX_REQUEST='true').content.decode()
+        self.assertRegex(html, r'data-count="1"[^>]*data-expense="250(\.0+)?" data-expense-count="1"')
+
+
+class GreetingTests(Base):
+    """A phone has no top bar, so the page itself greets the person and holds the way to their notifications."""
+
+    def test_the_greeting_and_the_bell_are_on_the_page_for_a_phone(self):
+        html = self.page().content.decode()
+        self.assertRegex(html, r'class="sdx-greeting d-lg-none">[^<]+, Riya</p>')
+        bell = html[html.index('id="simple-bell"'):html.index('</a>', html.index('id="simple-bell"'))]
+        self.assertIn(f'href="{reverse("notification-list")}"', bell)
+
+    def test_the_count_shows_only_when_something_is_unread(self):
+        from expenses.models import Notification
+        Notification.objects.filter(user=self.user).delete()
+        self.assertNotIn('sdx-bell-count', self.page().content.decode())
+        Notification.objects.create(user=self.user, title='Rent is due', message='Tomorrow')
+        cache.clear()
+        self.assertRegex(self.page().content.decode(), r'sdx-bell-count" aria-hidden="true">1<')

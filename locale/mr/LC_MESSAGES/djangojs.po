@@ -443,3 +443,23 @@ msgstr "होम तुमचा सारांश आहे, व्यवह�
 
 msgid "Step %s of %s"
 msgstr "पायरी %s / %s"
+
+msgid "%s of %s day filled"
+msgid_plural "%s of %s days filled"
+msgstr[0] "%s / %s दिवस भरला"
+msgstr[1] "%s / %s दिवस भरले"
+
+msgid "%s is blank."
+msgstr "%s रिकामा आहे."
+
+msgid "Logged"
+msgstr "नोंदवले आहे"
+
+msgid "Spent nothing"
+msgstr "खर्च नाही"
+
+msgid "Blank"
+msgstr "रिकामा"
+
+msgid "Nothing added yet"
+msgstr "अजून काही जोडलेले नाही"

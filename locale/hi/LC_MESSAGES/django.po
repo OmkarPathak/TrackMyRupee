@@ -27533,3 +27533,12 @@ msgstr "खर्च का हिस्सा"
 #: dashboard top categories
 msgid "How to show each category"
 msgstr "हर श्रेणी कैसे दिखाएँ"
+
+msgid "Did you spend nothing?"
+msgstr "क्या उस दिन कोई खर्च नहीं हुआ?"
+
+msgid "Yes, nothing"
+msgstr "हाँ, कुछ नहीं"
+
+msgid "Add one"
+msgstr "खर्च जोड़ें"

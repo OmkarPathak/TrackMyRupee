@@ -443,3 +443,23 @@ msgstr "होम आपका सारांश है, लेन-देन �
 
 msgid "Step %s of %s"
 msgstr "चरण %s / %s"
+
+msgid "%s of %s day filled"
+msgid_plural "%s of %s days filled"
+msgstr[0] "%s / %s दिन भरा"
+msgstr[1] "%s / %s दिन भरे"
+
+msgid "%s is blank."
+msgstr "%s खाली है।"
+
+msgid "Logged"
+msgstr "दर्ज है"
+
+msgid "Spent nothing"
+msgstr "कोई खर्च नहीं"
+
+msgid "Blank"
+msgstr "खाली"
+
+msgid "Nothing added yet"
+msgstr "अभी कुछ नहीं जोड़ा"

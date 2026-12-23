@@ -27597,3 +27597,12 @@ msgstr "खर्चाचा वाटा"
 #: dashboard top categories
 msgid "How to show each category"
 msgstr "प्रत्येक श्रेणी कशी दाखवायची"
+
+msgid "Did you spend nothing?"
+msgstr "त्या दिवशी काहीच खर्च झाला नाही का?"
+
+msgid "Yes, nothing"
+msgstr "हो, काहीच नाही"
+
+msgid "Add one"
+msgstr "खर्च जोडा"
