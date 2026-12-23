@@ -464,14 +464,8 @@ msgstr "खाली"
 msgid "Nothing added yet"
 msgstr "अभी कुछ नहीं जोड़ा"
 
-msgid "Nothing spent on %s of them."
-msgstr "इनमें से %s दिन कोई खर्च नहीं।"
-
 msgid "%s is complete."
 msgstr "%s पूरा हुआ।"
-
-msgid "Fill all %s to complete %s."
-msgstr "सभी %s दिन भरें और %s पूरा करें।"
 
 msgid "Fill in today"
 msgstr "आज का भरें"
@@ -505,3 +499,40 @@ msgstr "%s अभी जाने बाकी"
 
 msgid "Nothing to come"
 msgstr "आगे कुछ नहीं"
+
+msgid "We couldn't save that. Please try again."
+msgstr "हम इसे सेव नहीं कर पाए। कृपया फिर से कोशिश करें।"
+
+#, python-format
+msgid "%s expense added. Add the next one."
+msgid_plural "%s expenses added. Add the next one."
+msgstr[0] "%s खर्च जुड़ गया। अगला जोड़ें।"
+msgstr[1] "%s खर्च जुड़ गए। अगला जोड़ें।"
+
+msgid "%s day to fill"
+msgid_plural "%s days to fill"
+msgstr[0] "%s दिन भरना बाकी"
+msgstr[1] "%s दिन भरने बाकी"
+
+msgid "All caught up"
+msgstr "सब भरा हुआ है"
+
+msgid "Show all"
+msgstr "सभी दिखाएँ"
+
+msgid "Show results"
+msgstr "नतीजे दिखाएँ"
+
+msgid "Filter"
+msgstr "फ़िल्टर"
+
+msgid "Close"
+msgstr "बंद करें"
+
+msgid "Show %s result"
+msgid_plural "Show %s results"
+msgstr[0] "%s नतीजा दिखाएँ"
+msgstr[1] "%s नतीजे दिखाएँ"
+
+msgid "Sort by"
+msgstr "क्रम चुनें"

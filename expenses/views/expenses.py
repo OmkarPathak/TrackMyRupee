@@ -17,6 +17,7 @@ from ..models import Account, CapitalEvent, Category, Expense, Income
 from ..posthog_utils import ph_capture
 from ..refunds import net_sum
 from .mixins import (
+    FilterSheetCountMixin,
     HtmxPartialTemplateMixin,
     RecurringTransactionMixin,
     UUIDOrIntLookupMixin,
@@ -27,7 +28,7 @@ from ..filters.definitions import get_user_categories
 from .utils import apply_date_filters, bulk_problem_message, bulk_target_ids, get_object_by_uuid_or_pk
 
 
-class ExpenseListView(HtmxPartialTemplateMixin, LoginRequiredMixin, RecurringTransactionMixin, ListView):
+class ExpenseListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequiredMixin, RecurringTransactionMixin, ListView):
     model = Expense
     template_name = 'expenses/expense_list.html'
     htmx_template_name = 'expenses/partials/_expense_list.html'

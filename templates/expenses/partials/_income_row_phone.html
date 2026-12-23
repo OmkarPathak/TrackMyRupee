@@ -1,0 +1,64 @@
+{% load i18n digit_filters expense_extras %}{% comment %}
+  One income on a phone (_income_list.html), laid out like a row of All Transactions: the three dots and the rest of the row open its
+  actions (.tmr-tx-menu); the account link sits above that. With show_date (sorted by amount) the row says its date.
+{% endcomment %}
+<div class="tmr-edge card expense-card rounded-4 position-relative mb-2">
+    <div class="card-body">
+        <div class="mobile-card-inner">
+            <!-- Left-Mid: Icon -->
+            <div class="category-icon-container me-3" title="{{ income.source_type }}">
+                <i class="bi bi-wallet2 text-success"></i>
+            </div>
+            <!-- Center: Description & Source -->
+            <div class="flex-grow-1 min-width-0">
+                <div class="fw-semibold tmr-tx-title">{{ income.description|default:income.source }}</div>
+                <div class="text-muted tmr-tx-meta">
+                    {% if show_date %}<span>{{ income.date|date:"j M"|translate_digits }} &middot;</span>{% endif %}
+                    <span class="text-truncate">{{ income.source }}{% if income.account %} &middot;{% endif %}</span>
+                    {% if income.account %}<span class="text-muted tmr-tx-accounts"><a class="tmr-account-link" href="{% url 'account-detail' income.account.uuid %}"><span class="tmr-account-name">{{ income.account.name }}</span></a></span>{% endif %}
+                </div>
+                {% if income.refund_for_capital_event_id %}<p class="text-muted small mb-0 tmr-ic" style="font-size: 0.75rem; min-width: 0;"><i class="bi bi-arrow-return-left"></i><span class="text-truncate">{% trans "Pays back" %}: {{ income.refund_for_capital_event.report_category }}</span></p>{% endif %}{% if income.refund_for_expense_id %}<p class="text-muted small mb-0 tmr-ic" style="font-size: 0.75rem; min-width: 0;"><i class="bi bi-arrow-return-left"></i><span class="text-truncate">{% trans "Pays back" %}: {{ income.refund_for_expense.description }}</span></p>{% endif %}
+            </div>
+            <!-- Right: Amount -->
+            <div class="flex-shrink-0 text-end">
+                <span class="fw-bold amount-income">
+                    +{{ user.profile.currency }}{{ income.base_amount|compact_amount:user.profile.currency|translate_digits }}
+                </span>
+            </div>
+            <!-- Dropdown actions -->
+            <div class="dropdown ms-2">
+                <button class="tmr-tx-menu no-caret" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="{% trans 'Income actions' %}" title="{% trans 'Income actions' %}">
+                    <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                    <span class="visually-hidden">{% trans "Income actions" %}</span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                    <li>
+                        <button type="button" class="dropdown-item py-2" 
+                                data-bs-toggle="modal" data-bs-target="#editIncomeModal"
+                                data-url="{% url 'income-edit' income.uuid %}"
+                                data-date="{{ income.date|date:'Y-m-d' }}"
+                                data-source="{{ income.source }}"
+                                data-source-type="{{ income.source_type }}"
+                                data-description="{{ income.description|default_if_none:'' }}"
+                                data-amount="{{ income.amount }}"
+                                data-currency="{{ income.currency }}"
+                                data-account="{{ income.account.pk }}"
+                                data-is-recurring="{% if income.source in recurring_data %}true{% else %}false{% endif %}"
+                                data-frequency="{{ recurring_data|get_dict_item:income.source }}">
+                            <i class="bi bi-pencil-square me-2 text-primary"></i>{% trans "Edit" %}
+                        </button>
+                    </li>
+                    {% include 'components/make_recurring_item.html' with kind='income' pk=income.uuid desc=income.description %}
+                    <li>
+                        <button type="button" class="dropdown-item py-2 text-danger" 
+                                data-bs-toggle="modal" data-bs-target="#deleteModal" 
+                                data-url="{% url 'income-delete' income.uuid %}"
+                                data-message="{% blocktrans with source=income.source_type %}Are you sure you want to delete '{{ source }}'?{% endblocktrans %}">
+                            <i class="bi bi-trash me-2"></i>{% trans "Delete" %}
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>

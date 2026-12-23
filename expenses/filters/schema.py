@@ -92,6 +92,8 @@ class FilterSetConfig:
     time_periods: Optional[List[str]] = None
     date_field: Optional[str] = 'date'
     calendar_months_only: bool = False
+    # On a phone, "+ Filter" opens one sheet with every filter in it, instead of picking a filter and then its values
+    phone_sheet: bool = False
 
     def get_filter(self, key: str) -> Optional[FilterDef]:
         for f in self.filters:
@@ -102,6 +104,7 @@ class FilterSetConfig:
     def to_dict(self) -> Dict[str, Any]:
         return {
             'page_key': self.page_key,
+            'phone_sheet': self.phone_sheet,
             'supports_search': self.supports_search,
             'search_placeholder': self.search_placeholder,
             'supports_time_period': self.supports_time_period,

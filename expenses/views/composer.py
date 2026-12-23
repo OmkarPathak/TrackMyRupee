@@ -36,7 +36,7 @@ COMPOSER_FIELDS = {'amount', 'currency', 'date', 'description', 'category', 'acc
 COMPOSER_ENTRIES = {
     'fab', 'shortcut_key', 'sidebar', 'navbar', 'mobile_sheet',
     'deep_link', 'pwa_shortcut', 'empty_state', 'other',
-    'share_target', 'prefill_link',
+    'share_target', 'prefill_link', 'day_check', 'page_button',
 }
 COMPOSER_LANGS = {'en', 'hi', 'mr'}
 
@@ -250,6 +250,11 @@ def expense_composer_event(request):
         props['field'] = field
     elif name == 'voice_used':
         props['lang'] = raw.get('lang') if raw.get('lang') in COMPOSER_LANGS else 'en'
+    elif name == 'day_drawer_opened':                 # the daily check-in (views/day_check.py)
+        props['view'] = 'add' if raw.get('view') == 'add' else 'ask'
+        props['entry'] = raw.get('entry') if raw.get('entry') in COMPOSER_ENTRIES else 'other'
+    elif name == 'day_filled':
+        props.update(how='expense', via='app', today=bool(raw.get('today')))
     elif name == 'your_usual_chip_used':
         pass
     elif name == 'paste_used':

@@ -29,11 +29,11 @@ from ..transfer_kinds import investing, kind_annotation
 from ..utils import get_exchange_rate
 from ..filters.definitions import ALL_TRANSACTIONS_FILTERS
 from ..periods import get_cycle_context, resolve_period
-from .mixins import HtmxPartialTemplateMixin
+from .mixins import FilterSheetCountMixin, HtmxPartialTemplateMixin
 from .utils import apply_date_filters
 
 
-class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
+class AllTransactionsListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
     template_name = 'expenses/all_transactions.html'
     htmx_template_name = 'expenses/partials/_transaction_list.html'
     context_object_name = 'transactions'

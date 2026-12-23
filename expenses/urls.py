@@ -217,6 +217,12 @@ urlpatterns = [
     path('api/expense-composer/save/', views.expense_composer_save, name='expense-composer-save'),
     path('api/expense-composer/event/', views.expense_composer_event, name='expense-composer-event'),
     path('expenses/<uuid:pk>/undo/', views.expense_composer_undo, name='expense-composer-undo'),
+    # The daily check-in, "How was today?" (expenses/day_log.py)
+    path('day-check/', views.day_check, name='day-check'),
+    path('day-check/drawer/', views.day_check_drawer, name='day-check-drawer'),
+    path('api/day-check/', views.day_check_status, name='day-check-status'),
+    path('api/day-check/nothing/', views.day_check_mark, name='day-check-mark'),
+    path('api/day-check/answer/', views.day_check_answer, name='day-check-answer'),
     path('api/start-trial/', views_payment.start_trial, name='start-trial'),
     path('api/update-pwa-login/', views.UpdatePWALoginView.as_view(), name='update-pwa-login'),
     path('api/prompts/', views.PromptStateView.as_view(), name='prompt-state'),

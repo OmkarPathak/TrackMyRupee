@@ -29,10 +29,10 @@
 .cal-card { padding: 1.1rem 1.25rem; border-radius: var(--cal-radius); background: var(--color-surface, var(--cal-cell)); border: 1px solid var(--cal-line); }
 .cal-card-title { font-size: 1rem; font-weight: 700; margin: 0 0 .5rem; }
 .cal-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 22rem); grid-template-areas: "nav search" "days days"; align-items: center; gap: .9rem .75rem; margin-bottom: 1rem; }
-.cal-days { grid-area: days; display: flex; align-items: center; justify-content: space-between; gap: .75rem 1rem; }
-.cal-days-title { font-family: 'DM Sans', 'Inter', sans-serif; font-size: 1.5rem; font-weight: 700; letter-spacing: -.5px; line-height: 1.2; margin: 0; }
-.cal-days-sub { font-size: .88rem; color: var(--bs-secondary-color); margin: .15rem 0 0; }
-.cal-days .btn { flex: none; }
+.cal-days { grid-area: days; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; }
+.cal-card.cal-days { padding-block: 0; }   /* one row, as tall as an insight strip (beats the phone padding of .cal-card) */
+.cal-days-title { font-size: .95rem; font-weight: 700; margin: 0; padding-block: .6rem; }
+.cal-days-fill { flex: none; margin: -2px 0 -2px auto; padding: 0; font-weight: 600; text-decoration: none; }
 .cal-nav { grid-area: nav; display: flex; align-items: center; gap: .6rem; }
 .cal-search-form { grid-area: search; margin: 0; min-width: 0; }
 .cal-search-form .tmr-search-box { max-width: none; width: 100%; min-width: 0; }   /* the shared search box (tmr_filter.css), sized by this row */
@@ -198,7 +198,6 @@
 @media (max-width: 767.98px) {
   .cal { --cal-gap: .45rem; --cal-radius: .85rem; }
   .cal-head { grid-template-columns: minmax(0, 1fr); grid-template-areas: "nav" "days" "search"; row-gap: .85rem; margin-bottom: .9rem; }
-  .cal-days { flex-wrap: wrap; }
   .cal-nav { width: 100%; justify-content: center; }
   .cal-weekdays { font-size: 0.75rem; padding-bottom: .55rem; margin-bottom: .75rem; }
   .cal-cell { padding: .3rem; align-items: center; }

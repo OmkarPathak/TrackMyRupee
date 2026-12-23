@@ -46,6 +46,28 @@ class Base(TestCase):
             posthog_utils.ph_identify(self.user, {'signup_method': 'email'})
 
 
+class OneClientTests(TestCase):
+    def test_threads_arriving_together_build_one_client(self):
+        import threading
+        import time
+
+        built = []
+
+        def slow_build(api_key):
+            time.sleep(0.05)
+            built.append(api_key)
+            return NewSdk()
+
+        with self.settings(POSTHOG_API_KEY='phc_test'), patch.object(posthog_utils, '_client', None), \
+                patch.object(posthog_utils, '_build_client', slow_build):
+            threads = [threading.Thread(target=posthog_utils._get_client) for _ in range(8)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join()
+        self.assertEqual(built, ['phc_test'])
+
+
 class SignatureTests(Base):
     def test_an_older_sdk_receives_the_event_and_the_person_properties(self):
         client = OldSdk()

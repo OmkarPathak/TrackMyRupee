@@ -1,0 +1,78 @@
+{% load i18n digit_filters expense_extras %}{% comment %}
+  One transaction on a phone (_transaction_list.html). The three dots open its actions, and so does the rest of the row (.tmr-tx-menu); the
+  account links sit above it. With show_date (a list sorted by amount has no day headings) the row says its date.
+{% endcomment %}
+<div class="tmr-edge card expense-card rounded-4 border-0 mb-2">
+    <div class="card-body">
+        <div class="d-flex align-items-center gap-3">
+            <div class="category-icon-container">
+                {% if tx.type == 'EXPENSE' %}<i class="bi {% category_icon tx.cat user %}"></i>
+                {% elif tx.type == 'INCOME' %}<i class="bi bi-plus-circle"></i>
+                {% elif tx.type == 'LOAN' %}<i class="bi bi-shield-lock"></i>
+                {% elif tx.type == 'LOAN_RECEIVED' %}<i class="bi bi-box-arrow-in-down"></i>
+                {% elif tx.type == 'INVESTMENT_SALE' %}<i class="bi bi-graph-down-arrow"></i>
+                {% elif tx.type == 'INVESTMENT_BUY' %}<i class="bi bi-graph-up-arrow"></i>
+                {% elif tx.type == 'CAPITAL_EVENT' %}<i class="bi {% if tx.transfer_kind == 'INVESTMENT_LOSS' %}bi-graph-down-arrow{% else %}bi-flag{% endif %}"></i>
+                {% elif tx.transfer_kind == 'INVESTMENT' %}<i class="bi bi-graph-up-arrow"></i>
+                {% else %}<i class="bi bi-arrow-left-right"></i>{% endif %}
+            </div>
+            <div class="flex-grow-1 min-width-0">
+                <div class="fw-semibold tmr-tx-title">{{ tx.tx_description|default:tx.cat }}</div>
+                <div class="text-muted tmr-tx-meta">
+                    {% if show_date %}<span>{{ tx.date|date:"j M"|translate_digits }} &middot;</span>{% endif %}
+                    {% if tx.tx_description and tx.cat and tx.type == 'EXPENSE' or tx.tx_description and tx.cat and tx.type == 'INCOME' %}<span>{{ tx.cat }} &middot;</span>{% endif %}
+                    <span class="text-muted tmr-tx-accounts">{% include 'expenses/partials/_tx_account.html' %}</span>
+                </div>
+                {% if tx.cc_balance_after_payment is not None %}
+                    <div class="text-muted mt-1" style="font-size: 0.75rem;">
+                        {{ tx.to_account_name }} · {% trans "Balance after payment" %}: {{ tx.to_account_currency }}{{ tx.cc_balance_after_payment|compact_amount:tx.to_account_currency|translate_digits }}
+                    </div>
+                {% endif %}
+            </div>
+            <div class="text-end d-flex align-items-center gap-2">
+                <div class="fw-bold amount-{{ tx.type|lower }} signed-amount">
+                    {% if tx.type == 'CAPITAL_EVENT' and tx.transfer_kind == 'INFLOW' %}+{% elif tx.type == 'EXPENSE' or tx.type == 'LOAN' or tx.type == 'CAPITAL_EVENT' %}&minus;{% elif tx.type == 'INCOME' or tx.type == 'LOAN_RECEIVED' or tx.type == 'INVESTMENT_SALE' %}+{% endif %}
+                    {{ user.profile.currency }}{{ tx.unified_amount|compact_amount:user.profile.currency|translate_digits }}
+                </div>
+                <div class="dropdown">
+                    <button class="tmr-tx-menu no-caret" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-label="{% trans 'Actions for' %} {{ tx.tx_description|default:tx.cat }}"><i class="bi bi-three-dots-vertical" aria-hidden="true"></i></button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                        {% if tx.type == 'EXPENSE' %}
+                            <li><a class="dropdown-item py-2" href="{% url 'expense-edit' tx.pk %}?next={{ request.get_full_path|urlencode }}"><i class="bi bi-pencil-square me-2 text-primary"></i>{% trans "Edit" %}</a></li>
+                            {% include 'components/make_recurring_item.html' with kind='expense' pk=tx.pk desc=tx.tx_description %}
+                            <li>
+                                <form method="post" action="{% url 'expense-convert' tx.pk %}?next={{ request.get_full_path|urlencode }}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="dropdown-item py-2 text-secondary btn-convert-capital" onclick="return confirm('{% trans 'Are you sure you want to convert this expense into a big purchase?' %}')">
+                                        <i class="bi bi-flag me-2"></i>{% trans "Convert to big purchase" %}
+                                    </button>
+                                </form>
+                            </li>
+                            <li><button class="dropdown-item py-2 text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'expense-delete' tx.pk %}?next={{ request.get_full_path|urlencode }}" data-message="{% trans 'Are you sure you want to delete this expense?' %}"><i class="bi bi-trash me-2"></i>{% trans "Delete" %}</button></li>
+                        {% elif tx.type == 'INCOME' %}
+                            <li><a class="dropdown-item py-2" href="{% url 'income-edit' tx.pk %}?next={{ request.get_full_path|urlencode }}"><i class="bi bi-pencil-square me-2 text-primary"></i>{% trans "Edit" %}</a></li>
+                            {% include 'components/make_recurring_item.html' with kind='income' pk=tx.pk desc=tx.tx_description %}
+                            <li><button class="dropdown-item py-2 text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'income-delete' tx.pk %}?next={{ request.get_full_path|urlencode }}" data-message="{% trans 'Are you sure you want to delete this income?' %}"><i class="bi bi-trash me-2"></i>{% trans "Delete" %}</button></li>
+                        {% elif tx.type == 'LOAN' %}
+                            <li><a class="dropdown-item py-2" href="{% url 'loan-detail' tx.loan_pk %}"><i class="bi bi-eye me-2 text-primary"></i>{% trans "View Loan" %}</a></li>
+                            <li><button class="dropdown-item py-2 text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'loan-repayment-delete' tx.pk %}?next={{ request.get_full_path|urlencode }}" data-message="{% trans 'Are you sure you want to delete this loan repayment?' %}"><i class="bi bi-trash me-2"></i>{% trans "Delete" %}</button></li>
+                        {% elif tx.type == 'LOAN_RECEIVED' %}
+                            <li><a class="dropdown-item py-2" href="{% url 'loan-detail' tx.loan_pk %}"><i class="bi bi-eye me-2 text-primary"></i>{% trans "View Loan" %}</a></li>
+                            <li><button class="dropdown-item py-2 text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'loan-disbursement-delete' tx.pk %}?next={{ request.get_full_path|urlencode }}" data-message="{% trans 'Are you sure you want to delete this? The amount will be taken out of your account balance again.' %}"><i class="bi bi-trash me-2"></i>{% trans "Delete" %}</button></li>
+                        {% elif tx.type == 'INVESTMENT_SALE' or tx.type == 'INVESTMENT_BUY' %}
+                                {% if tx.loan_pk %}<li><a class="dropdown-item py-2" href="{% url 'holding-detail' tx.loan_pk %}"><i class="bi bi-eye me-2 text-primary"></i>{% trans "View investment" %}</a></li>{% else %}<li><a class="dropdown-item py-2" href="{% url 'holding-list' %}"><i class="bi bi-eye me-2 text-primary"></i>{% trans "View investments" %}</a></li>{% endif %}
+                            {% elif tx.type == 'CAPITAL_EVENT' %}
+                            <li><a class="dropdown-item py-2" href="{% url 'capital-event-edit' tx.pk %}?next={{ request.get_full_path|urlencode }}"><i class="bi bi-pencil-square me-2 text-primary"></i>{% trans "Edit" %}</a></li>
+                            {% if not tx.loan_pk %}{% include 'components/make_recurring_item.html' with kind='capital_event' pk=tx.pk desc=tx.tx_description %}{% endif %}
+                            <li><button class="dropdown-item py-2 text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'capital-event-delete' tx.pk %}?next={{ request.get_full_path|urlencode }}" data-message="{% trans 'Are you sure you want to delete this big purchase?' %}"><i class="bi bi-trash me-2"></i>{% trans "Delete" %}</button></li>
+                        {% else %}
+                            <li><a class="dropdown-item py-2" href="{% url 'transfer-edit' tx.pk %}?next={{ request.get_full_path|urlencode }}"><i class="bi bi-pencil-square me-2 text-primary"></i>{% trans "Edit" %}</a></li>
+                            {% include 'components/make_recurring_item.html' with kind='transfer' pk=tx.pk desc=tx.tx_description %}
+                            <li><button class="dropdown-item py-2 text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'transfer-delete' tx.pk %}?next={{ request.get_full_path|urlencode }}" data-message="{% trans 'Are you sure you want to delete this transfer?' %}"><i class="bi bi-trash me-2"></i>{% trans "Delete" %}</button></li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -5,8 +5,19 @@
     .insight-link { color: var(--color-secondary, #0F7657); } [data-bs-theme="dark"] .insight-link { color: #4cc9a0; } .insight-link:hover { text-decoration: underline !important; }
     .insight-title { font-weight: 400; }                                         /* regular on a phone, where the line is the whole row */
     @media (min-width: 768px) { .insight-title { font-weight: 600; } }
+    /* Spacing: the same gap above and below as the page leaves between its own cards. Most pages already leave that gap
+       under the element above, so the strip adds only the one below it. */
+    .insight-strip { margin: 0 0 1rem; }
+    @media (min-width: 768px) { .insight-strip { margin-bottom: 1.25rem; } }    /* list pages: under the toolbar */
+    .insight-strip:has(+ .tmr-tabs), .insight-strip:has(+ .row.g-4) { margin-bottom: 1.5rem; }    /* Investments, Goals */
+    .acx .insight-strip { margin-bottom: 17px; }                                 /* Accounts (the tiles below add 3px) */
+    @media (min-width: 768px) { .acx .insight-strip { margin-bottom: 1.5rem; } }
+    .bdx-body .insight-strip { margin: 1rem 0; }                                 /* Budgets: nothing is left above it */
+    .cal-side .insight-strip { margin: 0; }                                      /* Calendar: the column's gap spaces it */
+    .sdx-insight .insight-strip { margin: 0 0 0.9rem; }                          /* Simple dashboard: its cards' gap */
+    .sdx-insight:has([data-insight]) + .sdx-links-wrap { margin-top: 0; }
 </style>
-<section class="insight-strip card shadow-sm border-0 rounded-4 mt-3 mb-3 overflow-hidden" aria-label="{% trans 'Insights' %}">
+<section class="insight-strip card shadow-sm border-0 rounded-4 overflow-hidden" aria-label="{% trans 'Insights' %}">
     {% for p in items %}{% with i=p.insight %}
     <div data-insight id="insight-{{ p.state_uuid }}"{% if not forloop.first %} class="border-top"{% endif %}>
         <button type="button" class="insight-row btn btn-link d-flex align-items-baseline gap-2 w-100 text-start text-decoration-none text-body px-3 py-2 rounded-0 collapsed"

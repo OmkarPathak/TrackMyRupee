@@ -6,7 +6,7 @@
 {% load insights_tags %}
 
 {% block settings_content %}
-<link rel="stylesheet" href="{% static 'css/profile_page.css' %}?v=2.0">
+<link rel="stylesheet" href="{% static 'css/profile_page.css' %}?v=2.1">
 <link rel="stylesheet" href="{% static 'css/dashboard_view.css' %}">
 <div class="fade-in pf-page">
     <h1 class="h4 mb-1 fw-bold">{% trans "Profile" %}</h1>
@@ -123,12 +123,27 @@
                 <div class="pf-row-block pt-3 pb-3">
                     <div class="d-flex align-items-center justify-content-between gap-3">
                         <div class="pf-text">
-                            <label class="pf-row-title d-block" for="{{ form.daily_reminder.id_for_label }}">{% trans "Daily expense reminder" %}</label>
-                            <p class="pf-help">{% trans "Get a push notification at 9 pm on days you haven't logged any expense. Works in your browser; on iPhone, add the app to your Home Screen first." %}</p>
+                            <label class="pf-row-title d-block" for="{{ form.daily_reminder.id_for_label }}">{% trans "Daily reminder" %}</label>
+                            <p class="pf-help">{% trans "At 9 pm, only on days you haven't filled in. On iPhone, add the app to your Home Screen first." %}</p>
                         </div>
                         <div class="form-check form-switch p-0 m-0 flex-shrink-0">{{ form.daily_reminder }}</div>
                     </div>
                     {% include 'components/reminder_optin.html' with variant='settings' %}
+                    <div id="reminder-details"{% if not form.daily_reminder.value %} hidden{% endif %}>
+                        <div class="d-flex align-items-center justify-content-between gap-3 pt-3 mt-3 border-top">
+                            <div class="pf-text">
+                                <label class="pf-row-title d-block" for="{{ form.reminder_amounts.id_for_label }}">{% trans "Show amounts" %}</label>
+                                <p class="pf-help">{% trans "Off keeps figures away from your lock screen." %}</p>
+                            </div>
+                            <div class="form-check form-switch p-0 m-0 flex-shrink-0">{{ form.reminder_amounts }}</div>
+                        </div>
+                        <p class="pf-help mt-3 mb-2">{% trans "What you'll see" %}</p>
+                        <div class="pf-notice" role="img" aria-labelledby="reminder-preview">
+                            <img src="{% static 'img/logo.svg' %}" alt="" width="20" height="20"><span>TrackMyRupee</span><span class="ms-auto">{% trans "9 pm" %}</span>
+                            <div id="reminder-preview"><strong>{% trans "How was today?" %}</strong>
+                            <span data-reminder-text="on"{% if not form.reminder_amounts.value %} hidden{% endif %}>{{ reminder_text }}</span><span data-reminder-text="off"{% if form.reminder_amounts.value %} hidden{% endif %}>{{ reminder_text_private }}</span></div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -180,6 +195,14 @@ document.addEventListener('DOMContentLoaded', function() {
     document.querySelectorAll('[data-pf-toggle]').forEach(function(button) {
         button.addEventListener('click', function() { setOpen(button, button.getAttribute('aria-expanded') !== 'true'); });
     });
+    // Reminders: what tonight's one would say, with and without amounts
+    var daily = document.getElementById('{{ form.daily_reminder.id_for_label }}'), amounts = document.getElementById('{{ form.reminder_amounts.id_for_label }}');
+    function showReminder() {
+        document.getElementById('reminder-details').hidden = !daily.checked;
+        document.querySelectorAll('[data-reminder-text]').forEach(function(el) { el.hidden = (el.getAttribute('data-reminder-text') === 'on') !== amounts.checked; });
+    }
+    [daily, amounts].forEach(function(box) { box.addEventListener('change', showReminder); });
+    document.getElementById('pf-discard').addEventListener('click', function() { setTimeout(showReminder, 0); });
     // the two tabs: the address names the open one (#insights), so a link or a redirect lands on it
     var tabs = document.querySelectorAll('[data-set-tab]');
     function openTab(name) {

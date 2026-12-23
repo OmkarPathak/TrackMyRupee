@@ -1,5 +1,6 @@
 {% load i18n %}
-{% comment %}New Expense form: one card with the quick-add line and the six reviewable fields. Driven by static/js/expense_composer.js.{% endcomment %}
+{% comment %}New Expense form: one card with the quick-add line and the six reviewable fields. Driven by static/js/expense_composer.js.
+With drawer=True it sits in the day drawer (day_drawer.html): the day it is for above the title, and a Cancel in both steps.{% endcomment %}
 <div id="tmr-c-i18n-page" hidden
      data-parse-url="{% url 'parse-expense' %}"
      data-data-url="{% url 'expense-composer-data' %}"
@@ -55,11 +56,16 @@
   <span data-k="ex3">{% trans "swiggy 320" %}</span>
   <span data-k="ex4">{% trans "uber 150" %}</span>
 </div>
-<div id="tmr-composer" class="tmr-c" data-next="{{ next_url }}" data-entry="{{ entry }}" data-prefill="{{ prefill_text }}">
+<div id="tmr-composer" class="tmr-c"{% if drawer %} data-drawer{% endif %} data-next="{{ next_url }}" data-entry="{{ entry }}" data-prefill="{{ prefill_text }}">
   <header class="tmr-c__head">
     <div>
+      {% if drawer %}
+      <p class="dayd-date" data-add-day></p>
+      <h2 class="dayd-title" id="tmr-c-title">{% trans "Add an expense" %}</h2>
+      {% else %}
       <h1 class="tmr-c__title fw-bold" id="tmr-c-title">{% trans "Add a new expense" %}</h1>
       <p class="tmr-c__sub">{% trans "Type it, say it, or tap one of your usuals." %}</p>
+      {% endif %}
     </div>
   </header>
 
@@ -97,9 +103,12 @@
         </div>
         <p class="tmr-help"><span class="hint-click">{% trans "Press" %} <kbd class="tmr-kbd">{% trans "Enter" %}</kbd> {% trans "to fill the details. You can edit everything before adding." %}</span><span class="hint-tap">{% trans "You can edit everything before adding." %}</span></p>
         <hr class="tmr-sep">
-        <button type="button" class="tmr-linkbtn" id="tmr-manual">
-          {% trans "Enter details manually" %} <i class="bi bi-chevron-down" aria-hidden="true"></i>
-        </button>
+        <div class="d-flex align-items-center justify-content-between gap-2">
+          <button type="button" class="tmr-linkbtn" id="tmr-manual">
+            {% trans "Enter details manually" %} <i class="bi bi-chevron-down" aria-hidden="true"></i>
+          </button>
+          {% if drawer %}<button type="button" class="btn-action-cancel tmr-btn" data-cancel>{% trans "Cancel" %}</button>{% endif %}
+        </div>
       </section>
 
       <!-- State B: review -->
@@ -202,7 +211,7 @@
 
     <div class="visually-hidden" id="tmr-live" aria-live="polite" aria-atomic="true"></div>
     <div class="tmr-c__foot" id="tmr-foot" hidden>
-      <button type="button" class="btn-action-cancel tmr-btn tmr-btn--cancel" id="tmr-cancel">{% trans "Cancel" %}</button>
+      <button type="button" class="btn-action-cancel tmr-btn tmr-btn--cancel" id="tmr-cancel" data-cancel>{% trans "Cancel" %}</button>
       <button type="button" class="btn-action-outline tmr-btn tmr-btn--another" id="tmr-add-another">{% trans "Save and add another" %}</button>
       <button type="button" class="btn-action-primary tmr-btn tmr-btn--add" id="tmr-add"><span class="tmr-long">{% trans "Add expense" %}</span><span class="tmr-short">{% trans "Add" %}</span></button>
     </div>

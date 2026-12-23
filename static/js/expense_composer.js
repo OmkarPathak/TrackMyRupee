@@ -1,6 +1,8 @@
 /* New Expense form: type one line, review six fields, add.
  * Markup: templates/components/expense_composer_card.html   Styles: static/css/expense_composer.css
- * Loaded only on /expenses/add/ (the toast and the N shortcut are expense_toast.js, loaded everywhere).
+ * Loaded on /expenses/add/, and by the day drawer (day_drawer.js) the first time it opens on any other page. There the
+ * drawer decides what happens around the form: it calls TMRComposer.start(), and is told when an expense is saved or left.
+ * (The toast and the N shortcut are expense_toast.js, loaded everywhere.)
  * Endpoints: parse-expense (dry run), expense-composer-{data,save,event}, expense-composer-undo.
  */
 (function () {
@@ -10,6 +12,7 @@
   var root = document.getElementById('tmr-composer');
   var meta = document.getElementById('tmr-c-i18n-page');
   if (!T || !root || !meta) return;
+  var drawer = root.hasAttribute('data-drawer') ? {} : null;   // the drawer's callbacks: onSaved, onLeave, onDay
 
   var $ = function (id) { return document.getElementById(id); };
   meta.querySelectorAll('[data-k]').forEach(function (el) { T.I[el.dataset.k] = el.textContent; });
@@ -43,7 +46,7 @@
     if (!input || !window.matchMedia) return;
     var mq = window.matchMedia('(max-width: 575.98px)');
     function apply() {
-      input.placeholder = (mq.matches ? input.dataset.placeholderShort : input.dataset.placeholderLong) || input.placeholder;
+      input.placeholder = (mq.matches || drawer ? input.dataset.placeholderShort : input.dataset.placeholderLong) || input.placeholder;
     }
     apply();
     if (mq.addEventListener) mq.addEventListener('change', apply); else if (mq.addListener) mq.addListener(apply);
@@ -214,6 +217,7 @@
     var future = iso > todayISO();
     el.dateMsg.hidden = !future;
     el.dateMsg.textContent = future ? t('futureDate') : '';
+    if (drawer && drawer.onDay) drawer.onDay(iso);
   }
 
   function paint() {
@@ -334,6 +338,14 @@
     });
   }
 
+  // Fetch balances and "Your usual" again (after an Undo). What they have typed or chosen is left as it is.
+  function reload() {
+    return fetch(URLS.data, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+      .then(function (r) { if (!r.ok) throw new Error('data ' + r.status); return r.json(); })
+      .then(function (j) { S.data = j.data; populateSelects(); applyDefaults(true); renderUsual(); paint(); })
+      .catch(function () { /* the old figures stay until the page is loaded again */ });
+  }
+
   function resetCard(keepDate) {
     S.v = { amount: '', currency: S.data ? S.data.default_currency : '₹', date: '', description: '', category: '', accountId: '', payment: 'Cash' };
     S.origin = {}; S.tag = {}; S.edited = {}; S.usedParse = false;
@@ -343,7 +355,7 @@
     el.quick.value = '';
     hideMessages();
     S.view = 'A';
-    show(el.stateA, true); show(el.stateB, false); show(el.foot, false);
+    show(el.quickBlock, true); show(el.stateA, true); show(el.stateB, false); show(el.foot, false);
     setBusy(false);
     renderUsual();
     paint();
@@ -758,6 +770,12 @@
         add_another: !!another, duration_ms: Date.now() - S.openedAt
       }
     };
+    // In the drawer the form can be closed, or opened afresh, before the answer comes: then the page has to say it failed
+    function unseen(reason) {
+      if (!drawer || (S.key === body.key && drawer.isShown())) return false;
+      drawer.onFailed(reason);
+      return true;
+    }
     fetch(URLS.save, {
       method: 'POST', credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
@@ -770,6 +788,7 @@
         if (!leaving) setBusy(false);
         if (res.j && res.j.success) return onSaved(res.j, another);
         var j = res.j || {};
+        if (unseen(j.code === 'limit' ? j.error : null)) return;
         if (j.code === 'limit') {
           showError(j.error, [{ label: t('upgrade'), href: j.upgrade_url || URLS.pricing }]);
         } else {
@@ -782,6 +801,7 @@
         }
       })
       .catch(function () {
+        if (unseen(null)) { if (S.key === body.key) setBusy(false); return; }
         setBusy(false);
         showError(t('saveFailed'), [{ label: t('retry'), onClick: function () { save(S.lastAnother); } }]);
       });
@@ -801,8 +821,11 @@
     if (another) {
       S.stickyDate = S.v.date !== todayISO() ? S.v.date : null;
       resetCard(true);
+      if (drawer) { drawer.onSaved(j, toast, true); return; }
       showToast(toast, TOAST_MS);
       el.quick.focus();
+    } else if (drawer) {
+      drawer.onSaved(j, toast, false);
     } else {
       finish(toast);
     }
@@ -816,12 +839,12 @@
 
   // ── Page lifecycle ────────────────────────────────────────────────────────
   // New Expense is an ordinary page: Cancel / Close / a finished add go back to where the user came from.
-  function leave() { window.location.assign(S.nextUrl); }
+  function leave() { if (drawer) drawer.onLeave(); else window.location.assign(S.nextUrl); }
   // Coming back with the browser's Back button restores this page as it was left: undo the busy state.
   window.addEventListener('pageshow', function (e) { if (e.persisted && S.saving) setBusy(false); });
 
 
-  el.cancel.addEventListener('click', function () { if (!S.saving) leave(); });
+  root.querySelectorAll('[data-cancel]').forEach(function (b) { b.addEventListener('click', function () { if (!S.saving) leave(); }); });
   el.go.addEventListener('click', parse);
   el.manual.addEventListener('click', enterManual);
   el.add.addEventListener('click', function () { attemptAdd(false); });
@@ -861,7 +884,9 @@
   });
 
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); attemptAdd(false); return; }
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && root.getClientRects().length) {   // (not while the drawer is closed)
+      e.preventDefault(); attemptAdd(false);
+    }
   });
 
   // ── Voice ─────────────────────────────────────────────────────────────────
@@ -941,6 +966,23 @@
   }
 
   // ── Start ─────────────────────────────────────────────────────────────────
+  /* `day` (a blank day): start on it, as if it were the last date used. Used by the drawer each time it opens the form. */
+  function start(entry, day) {
+    S.entry = entry;
+    S.openedAt = Date.now();
+    resetCard(false);
+    if (validISO(day) && day <= todayISO()) { S.stickyDate = day; applyDefaults(true); paint(); }
+    ensureData().catch(function () { showLoadError(); });
+    sendEvent('expense_form_opened', { entry: S.entry });
+  }
+  if (drawer) {
+    window.TMRComposer = {
+      start: function (opts) { Object.assign(drawer, opts); start(opts.entry, opts.day); },
+      focus: function () { el.quick.focus(); },
+      reload: reload
+    };
+    return;
+  }
   S.nextUrl = root.dataset.next || '/expenses/';
   hooks.nextUrl = function () { return S.nextUrl; };
   hooks.afterUndo = function (j) {
@@ -950,15 +992,10 @@
     }
   };
   var prefill = cleanLine(root.dataset.prefill);
-  S.entry = { pwa: 'pwa_shortcut', share: 'share_target' }[root.dataset.entry] || (prefill ? 'prefill_link' : 'deep_link');
-  S.openedAt = Date.now();
-  resetCard(false);
-  // ?date=2026-12-21 (a blank day on the Calendar): start on that day, as if it were the last date used
-  var onDay = new URLSearchParams(window.location.search).get('date');
-  if (validISO(onDay) && onDay <= todayISO()) { S.stickyDate = onDay; applyDefaults(true); updateDateNote(); }
+  // ?date=2026-12-21: a blank day on the Calendar
+  start({ pwa: 'pwa_shortcut', share: 'share_target' }[root.dataset.entry] || (prefill ? 'prefill_link' : 'deep_link'),
+        new URLSearchParams(window.location.search).get('date'));
   el.quick.focus();
-  ensureData().catch(function () { showLoadError(); });
-  sendEvent('expense_form_opened', { entry: S.entry });
   if (prefill) {
     // Typed and read for them, never saved: they check the details and tap Add. The text is taken out of the
     // address so a refresh, or the back button, does not bring it back (and it stays out of the history).

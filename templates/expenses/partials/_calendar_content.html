@@ -1,7 +1,7 @@
 {% load i18n digit_filters expense_extras %}
 
 <div id="calendar-shell" class="cal" data-user="{{ user.pk|stringformat:'d' }}" data-today="{{ today|date:'Y-m-d' }}" data-joined="{{ user.date_joined|date:'Y-m-d' }}"
-     data-currency="{{ currency_symbol }}" data-month-name="{{ month_name }}"{% if search_query %} data-searching="1"{% endif %}>
+     data-nothing="{{ nothing_days }}" data-currency="{{ currency_symbol }}" data-month-name="{{ month_name }}"{% if search_query %} data-searching="1"{% endif %}>
     <!-- Header: month, how much of it is filled in, search (static/js/day_log.js fills the card in) -->
     <div class="cal-head">
 
@@ -23,11 +23,8 @@
 
         {# While searching, the grid holds only the matches, so the card that is already on the page is kept as it is. #}
         <section class="cal-card cal-days" id="cal-days-{{ current_year|stringformat:'d' }}-{{ current_month|stringformat:'d' }}"{% if search_query %} hx-preserve="true" hidden{% endif %} data-days aria-live="polite">
-            <div>
-                <p class="cal-days-title" data-days-title>&nbsp;</p>
-                <p class="cal-days-sub" data-days-sub>&nbsp;</p>
-            </div>
-            <button type="button" class="btn btn-action-primary btn-sm" data-days-fill hidden></button>
+            <p class="cal-days-title" data-days-title>&nbsp;</p>
+            <button type="button" class="btn btn-link btn-sm cal-days-fill" data-days-fill hidden><span data-days-fill-text></span> <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
         </section>
 
         <form method="get"

@@ -1262,3 +1262,51 @@
   }
 }
 
+
+/* ── The phone's one filter sheet (pages with phone_sheet). The list scrolls; the title and the buttons stay. ── */
+.tmr-popover-menu.tmr-filter-sheet { overflow: hidden !important; }
+.tmr-filter-sheet .tmr-sheet-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: .25rem 1rem .9rem; }
+.tmr-filter-sheet .tmr-sheet-group { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+.tmr-filter-sheet .tmr-sheet-label { width: 100%; font-size: .78rem; color: var(--bs-secondary-color); }
+/* the pills of the Subscriptions page: fully round, quiet until chosen, then solid green */
+.tmr-filter-sheet .tmr-sheet-chip { height: 32px; min-height: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: .8rem; background: var(--bs-tertiary-bg); color: var(--bs-secondary-color); border: 1px solid var(--bs-border-color-translucent); }
+.tmr-filter-sheet .tmr-sheet-chip[aria-pressed="true"] { background: var(--color-secondary, #0F7657); border-color: var(--color-secondary, #0F7657); color: #fff; }   /* the primary button's green, in both themes */
+.tmr-filter-sheet .tmr-sheet-more { height: 32px; min-height: 0; text-decoration: none; color: var(--color-success-text, #0F7657); }
+.tmr-filter-sheet .tmr-sheet-foot { flex: none; gap: .75rem; padding: .6rem 1.1rem; background: var(--bs-body-bg); }
+
+
+/* ── Every filter, sort and time drawer on a phone: the add-expense drawer's shape, and one text size ── */
+@media (max-width: 767.98px) {
+  .tmr-popover-menu.tmr-drawer, .is-mobile-app .tmr-popover-menu.tmr-drawer {
+    left: 0 !important; right: 0 !important; bottom: 0 !important; max-width: none !important;
+    max-height: calc(100vh - 1.5rem) !important; max-height: calc(100dvh - 1.5rem) !important;
+    border: 0; border-radius: var(--r-xl) var(--r-xl) 0 0 !important; box-shadow: none !important;
+    background: var(--color-surface, var(--bs-body-bg));
+    padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+  }
+  .tmr-drawer-head { position: sticky; top: 0; z-index: 2; flex: none; background: var(--color-surface, var(--bs-body-bg)); }
+  .tmr-drawer-bar { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .4rem 1rem .6rem 1.1rem; }
+  .tmr-drawer .tmr-drawer-title { font-size: 1.25rem !important; font-weight: 700; line-height: 1.3; }
+  .tmr-drawer .btn-close-drawer { flex: none; }
+  /* one size for everything under the title */
+  .tmr-drawer :is(span, div, button, input, label, li, a) { font-size: .9rem !important; }
+  .tmr-drawer .tmr-popover-header, .tmr-drawer .tmr-popover-footer,
+  .tmr-drawer .tmr-popover-section-header, .tmr-drawer .tmr-sheet-body { padding-left: 1.1rem; padding-right: 1.1rem; }
+  .tmr-drawer .tmr-popover-list { max-height: none; }
+  /* one row for every list (time, sort, values): same height, weight and highlight, text in line with the title */
+  .tmr-popover-menu.tmr-drawer { padding-top: 0; padding-left: 0; padding-right: 0; }
+  .tmr-popover-menu.tmr-drawer .tmr-popover-item { display: flex; align-items: center; min-height: 48px; margin: 0 .6rem; padding: 0 .5rem; border-radius: var(--r-md); font-weight: 500; }
+  .tmr-popover-menu.tmr-drawer .tmr-popover-item.selected { font-weight: 700; }
+  .tmr-popover-menu.tmr-drawer .tmr-popover-item :is(.tmr-item-main, .tmr-item-label, .tmr-item-range) { font-weight: inherit; }
+  .tmr-popover-menu.tmr-drawer .tmr-popover-item .tmr-item-main { width: 100%; }
+  .tmr-popover-menu.tmr-drawer.tmr-time-popover .tmr-popover-item :is(.tmr-check-icon, .tmr-check-spacer) { display: none; }   /* the highlight says which; no indent for a tick */
+  .tmr-drawer .tmr-drawer-payday a { display: flex; width: 100%; color: inherit; text-decoration: none; }
+  .tmr-drawer .tmr-drawer-title { margin-right: auto; }
+  /* step 2: the dates on their own */
+  .tmr-drawer.tmr-step-custom .tmr-popover-list { display: none; }
+  .tmr-drawer .tmr-custom-date-container { margin: 0; padding: .25rem 1.1rem 1rem; border: 0; background: none; }
+  .tmr-drawer .tmr-custom-date-input { min-height: 44px; }
+  .tmr-drawer .tmr-custom-date-actions { display: flex; justify-content: flex-end; gap: .5rem; padding-top: .5rem; }
+  /* compact buttons, only as wide as their words (the app's button classes set their own size with !important) */
+  .tmr-drawer .tmr-sheet-foot .btn, .tmr-drawer .tmr-custom-date-actions .btn { min-height: 36px; padding: .35rem 1rem !important; font-size: .875rem !important; }
+}

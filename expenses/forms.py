@@ -822,6 +822,7 @@ class ProfileUpdateForm(SearchableSelectFormMixin, forms.ModelForm):
     first_name = forms.CharField(required=False, widget=forms.TextInput(attrs={'class': 'form-control'}))
     last_name = forms.CharField(required=False, widget=forms.TextInput(attrs={'class': 'form-control'}))
     daily_reminder = forms.BooleanField(required=False, label=_('Daily Expense Reminder'), widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}))
+    reminder_amounts = forms.BooleanField(required=False, label=_('Show amounts in the reminder'), widget=forms.CheckboxInput(attrs={'class': 'form-check-input', 'role': 'switch'}))
     salary_date = forms.ChoiceField(
         choices=SALARY_DATE_CHOICES,
         widget=forms.Select(attrs={'class': 'form-select'}),
@@ -846,6 +847,7 @@ class ProfileUpdateForm(SearchableSelectFormMixin, forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields['auth_email'].initial = self.instance.email
         self.fields['daily_reminder'].initial = self.instance.profile.daily_reminder
+        self.fields['reminder_amounts'].initial = self.instance.profile.reminder_amounts
         self.fields['count_loan_payments_as_spending'].initial = self.instance.profile.count_loan_payments_as_spending
         self.fields['dashboard_view'].initial = self.instance.profile.dashboard_view
         self.fields['salary_date'].initial = self.instance.profile.salary_date
@@ -897,6 +899,7 @@ class ProfileUpdateForm(SearchableSelectFormMixin, forms.ModelForm):
             user.save()
             profile = user.profile
             profile.daily_reminder = self.cleaned_data['daily_reminder']
+            profile.reminder_amounts = self.cleaned_data['reminder_amounts']
             profile.salary_date = int(self.cleaned_data['salary_date'])
             profile.count_loan_payments_as_spending = self.cleaned_data['count_loan_payments_as_spending']
             chosen = self.cleaned_data.get('dashboard_view')

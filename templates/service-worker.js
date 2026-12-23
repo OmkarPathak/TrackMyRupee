@@ -1,6 +1,8 @@
-{% load static %}// Updated: 2026-12-18 (one icon include for every page)
+{% load static %}// Updated: 2026-12-23 (precache the version of app_base.js that pages load)
+// Previously updated: 2026-12-23 (the daily reminder can be answered from the notification)
+// Previously updated: 2026-12-18 (one icon include for every page)
 // Previously updated: 2026-10-10 (navigation preload; precache only what pages actually request, never the dashboard HTML)
-const CACHE_NAME = 'finance-tracker-v76';
+const CACHE_NAME = 'finance-tracker-v78';
 const OFFLINE_URL = '/offline/';
 
 // Precache the offline page and the content-hashed assets every page needs. The pages reference these
@@ -15,7 +17,7 @@ const ASSETS_TO_CACHE = [
   '{% static "icon.svg" %}',
   '{% static "img/logo.svg" %}',
   '{% static "vendor/bootstrap/bootstrap.purged.min.css" %}',
-  '{% static "js/app_base.js" %}?v=1.9',
+  '{% static "js/app_base.js" %}?v=2.4',
   '{% static "vendor/fonts.css" %}',
   '{% static "vendor/bootstrap-icons/bootstrap-icons.min.css" %}',
   '{% static "vendor/bootstrap-icons/fonts/bootstrap-icons.woff2" %}',
@@ -160,6 +162,10 @@ self.addEventListener('push', function (event) {
         payload = { body: String(payload) };
     }
 
+    event.waitUntil(showPayload(payload));
+});
+
+function showPayload(payload) {
     // Browsers require every push to show a notification; an empty one gets the subscription throttled.
     const title = payload.head || 'TrackMyRupee Notification';
     const options = {
@@ -170,13 +176,32 @@ self.addEventListener('push', function (event) {
         vibrate: [100, 50, 100],
         data: {
             url: payload.url || '/',
+            icon: payload.icon,
+            dayCheck: payload.day_check,       // how to answer "How was today?" from the notification itself
             dateOfArrival: Date.now(),
             primaryKey: 1
         }
     };
+    if (payload.tag) options.tag = payload.tag;                // an answer takes the place of the question
+    if (payload.actions) options.actions = payload.actions;    // (iPhone shows no buttons: a tap opens the check-in)
+    return self.registration.showNotification(title, options);
+}
 
-    event.waitUntil(self.registration.showNotification(title, options));
-});
+// "Spent nothing" and "Undo" on the daily reminder: saved without opening the app. The signed token in the reminder says who
+// and which day; the reply is the notification to show next. When it cannot be saved, say so, and lead to the app.
+function answerDayCheck(data, on) {
+    return fetch(resolveNotificationTarget(data.dayCheck.answer_url), {
+        method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: data.dayCheck.token, on: on })
+    }).then(function (response) {
+        if (!response.ok) throw new Error('answer ' + response.status);
+        return response.json();
+    }).then(function (reply) {
+        return showPayload(Object.assign({ icon: data.icon }, reply.notification));
+    }).catch(function () {
+        return showPayload(Object.assign({ icon: data.icon, url: data.url }, data.dayCheck.failed));
+    });
+}
 
 // Only same-origin targets are followed; anything else falls back to the home page.
 function resolveNotificationTarget(rawUrl) {
@@ -192,7 +217,12 @@ function resolveNotificationTarget(rawUrl) {
 // Notification Click Event
 self.addEventListener('notificationclick', function(event) {
     event.notification.close();
-    const targetUrl = resolveNotificationTarget(event.notification.data && event.notification.data.url);
+    const data = event.notification.data || {};
+    if (data.dayCheck && (event.action === 'nothing' || event.action === 'undo')) {
+        event.waitUntil(answerDayCheck(data, event.action === 'nothing'));
+        return;
+    }
+    const targetUrl = resolveNotificationTarget(data.dayCheck && event.action === 'add' ? data.dayCheck.add_url : data.url);
     event.waitUntil(
         clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function(clientList) {
             // Reuse a window already showing this page; otherwise navigate an open window (or open one)

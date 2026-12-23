@@ -16,7 +16,7 @@ from .dashboard_networth import get_net_worth_card
 
 # Anything in the address other than these means the person asked for the Detailed dashboard's filters (a link from
 # elsewhere, an old bookmark): that visit shows the Detailed page, so those links keep working.
-SIMPLE_PARAMS = {'tour'}
+SIMPLE_PARAMS = {'tour', 'checkin', 'add'}         # (checkin, add: the daily check-in, static/js/day_drawer.js)
 
 
 def wants_simple(request) -> bool:

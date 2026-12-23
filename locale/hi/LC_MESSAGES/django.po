@@ -27563,3 +27563,149 @@ msgstr "पैसा गया"
 
 msgid "You spent nothing on this day."
 msgstr "इस दिन आपने कुछ खर्च नहीं किया।"
+
+#, python-format
+msgid "%(filled)s of %(goal)s days are filled. How was today?"
+msgstr "%(goal)s में से %(filled)s दिन भरे हैं। आज का दिन कैसा रहा?"
+
+#, python-format
+msgid "%(filled)s of %(total)s day filled"
+msgid_plural "%(filled)s of %(total)s days filled"
+msgstr[0] "%(filled)s / %(total)s दिन भरा"
+msgstr[1] "%(filled)s / %(total)s दिन भरे"
+
+#, python-format
+msgid "%(filled)s of %(total)s day this month"
+msgid_plural "%(filled)s of %(total)s days this month"
+msgstr[0] "इस महीने %(filled)s / %(total)s दिन"
+msgstr[1] "इस महीने %(filled)s / %(total)s दिन"
+
+#, python-format
+msgid "%(filled)s of %(total)s."
+msgstr "%(filled)s / %(total)s।"
+
+#, python-format
+msgid "%(first)s and %(second)s are blank. It takes a few seconds."
+msgstr "%(first)s और %(second)s खाली हैं। बस कुछ सेकंड लगेंगे।"
+
+#, python-format
+msgid "%(n)s more day completes %(month)s."
+msgid_plural "%(n)s more days complete %(month)s."
+msgstr[0] "%(n)s और दिन में %(month)s पूरा होगा।"
+msgstr[1] "%(n)s और दिनों में %(month)s पूरा होगा।"
+
+#, python-format
+msgid "%s is blank."
+msgstr "%s खाली है।"
+
+#, python-format
+msgid "%s is complete."
+msgstr "%s पूरा हो गया।"
+
+#, python-format
+msgid "%s is filled"
+msgstr "%s भर गया"
+
+#, python-format
+msgid "%s is still blank."
+msgstr "%s अभी भी खाली है।"
+
+#, python-format
+msgid "%s is still here"
+msgstr "%s अभी बाकी है"
+
+#, python-format
+msgid "%s quick days to fill"
+msgstr "भरने के लिए %s दिन"
+
+msgid "9 pm"
+msgstr "रात 9 बजे"
+
+msgid "Add an expense"
+msgstr "खर्च जोड़ें"
+
+msgid "At 9 pm, only on days you haven't filled in. On iPhone, add the app to your Home Screen first."
+msgstr "रात 9 बजे, सिर्फ़ उन दिनों जो आपने भरे नहीं हैं। iPhone पर पहले ऐप को होम स्क्रीन पर जोड़ें।"
+
+msgid "Daily reminder"
+msgstr "रोज़ाना रिमाइंडर"
+
+msgid "Every day is filled"
+msgstr "हर दिन भरा है"
+
+msgid "Fill in what you remember. The rest can stay blank."
+msgstr "जो याद हो वह भर दें। बाकी खाली रह सकता है।"
+
+#, python-format
+msgid "How was %s?"
+msgstr "%s कैसा रहा?"
+
+msgid "How was today?"
+msgstr "आज का दिन कैसा रहा?"
+
+msgid "Nothing added yet"
+msgstr "अभी कुछ नहीं जोड़ा"
+
+msgid "Nothing logged today."
+msgstr "आज कुछ दर्ज नहीं है।"
+
+msgid "Nothing logged yet. A day with nothing spent counts too."
+msgstr "अभी कुछ दर्ज नहीं है। बिना खर्च वाला दिन भी गिना जाता है।"
+
+#, python-format
+msgid "Nothing logged yet. If you spent nothing, you can spend %s tomorrow."
+msgstr "अभी कुछ दर्ज नहीं है। अगर कोई खर्च नहीं हुआ, तो कल आप %s खर्च कर सकते हैं।"
+
+msgid "Off keeps figures away from your lock screen."
+msgstr "बंद रखने पर रकम लॉक स्क्रीन पर नहीं दिखेगी।"
+
+#, python-format
+msgid "One day left to complete %s"
+msgstr "%s पूरा होने में एक दिन बाकी"
+
+msgid "Safe to spend tomorrow"
+msgstr "कल सुरक्षित खर्च"
+
+msgid "Show amounts in the reminder"
+msgstr "रिमाइंडर में रकम दिखाएँ"
+
+msgid "Tap to open the app and answer there."
+msgstr "ऐप खोलने के लिए टैप करें और वहीं जवाब दें।"
+
+#, python-format
+msgid "The last %s days are blank. It takes a few seconds."
+msgstr "पिछले %s दिन खाली हैं। बस कुछ सेकंड लगेंगे।"
+
+msgid "Today is filled"
+msgstr "आज का दिन भर गया"
+
+msgid "Two quick days to fill"
+msgstr "भरने के लिए दो दिन"
+
+msgid "We couldn't save that"
+msgstr "हम इसे सेव नहीं कर पाए"
+
+msgid "What you'll see"
+msgstr "आपको यह दिखेगा"
+
+#, python-format
+msgid "You can spend %s tomorrow."
+msgstr "कल आप %s खर्च कर सकते हैं।"
+
+#, python-format
+msgid "%(filled)s of %(total)s day in %(month)s"
+msgid_plural "%(filled)s of %(total)s days in %(month)s"
+msgstr[0] "%(month)s में %(filled)s / %(total)s दिन"
+msgstr[1] "%(month)s में %(filled)s / %(total)s दिन"
+
+msgid "Saved in goals"
+msgstr "लक्ष्यों में बचत"
+
+msgid "Search all time instead"
+msgstr "पूरे समय में खोजें"
+
+#, python-format
+msgid "%(num)s result"
+msgid_plural "%(num)s results"
+msgstr[0] "%(num)s नतीजा"
+msgstr[1] "%(num)s नतीजे"

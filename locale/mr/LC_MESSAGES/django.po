@@ -27627,3 +27627,149 @@ msgstr "पैसे गेले"
 
 msgid "You spent nothing on this day."
 msgstr "या दिवशी तुम्ही काहीच खर्च केला नाही."
+
+#, python-format
+msgid "%(filled)s of %(goal)s days are filled. How was today?"
+msgstr "%(goal)s पैकी %(filled)s दिवस भरले आहेत. आजचा दिवस कसा गेला?"
+
+#, python-format
+msgid "%(filled)s of %(total)s day filled"
+msgid_plural "%(filled)s of %(total)s days filled"
+msgstr[0] "%(filled)s / %(total)s दिवस भरला"
+msgstr[1] "%(filled)s / %(total)s दिवस भरले"
+
+#, python-format
+msgid "%(filled)s of %(total)s day this month"
+msgid_plural "%(filled)s of %(total)s days this month"
+msgstr[0] "या महिन्यात %(filled)s / %(total)s दिवस"
+msgstr[1] "या महिन्यात %(filled)s / %(total)s दिवस"
+
+#, python-format
+msgid "%(filled)s of %(total)s."
+msgstr "%(filled)s / %(total)s."
+
+#, python-format
+msgid "%(first)s and %(second)s are blank. It takes a few seconds."
+msgstr "%(first)s आणि %(second)s रिकामे आहेत. फक्त काही सेकंद लागतील."
+
+#, python-format
+msgid "%(n)s more day completes %(month)s."
+msgid_plural "%(n)s more days complete %(month)s."
+msgstr[0] "आणखी %(n)s दिवसात %(month)s पूर्ण होईल."
+msgstr[1] "आणखी %(n)s दिवसांत %(month)s पूर्ण होईल."
+
+#, python-format
+msgid "%s is blank."
+msgstr "%s रिकामा आहे."
+
+#, python-format
+msgid "%s is complete."
+msgstr "%s पूर्ण झाला."
+
+#, python-format
+msgid "%s is filled"
+msgstr "%s भरला"
+
+#, python-format
+msgid "%s is still blank."
+msgstr "%s अजूनही रिकामा आहे."
+
+#, python-format
+msgid "%s is still here"
+msgstr "%s अजून संपलेला नाही"
+
+#, python-format
+msgid "%s quick days to fill"
+msgstr "भरायला %s दिवस"
+
+msgid "9 pm"
+msgstr "रात्री 9"
+
+msgid "Add an expense"
+msgstr "खर्च जोडा"
+
+msgid "At 9 pm, only on days you haven't filled in. On iPhone, add the app to your Home Screen first."
+msgstr "रात्री 9 वाजता, फक्त तुम्ही न भरलेल्या दिवशी. iPhone वर आधी ॲप होम स्क्रीनवर जोडा."
+
+msgid "Daily reminder"
+msgstr "रोजचे स्मरणपत्र"
+
+msgid "Every day is filled"
+msgstr "प्रत्येक दिवस भरला आहे"
+
+msgid "Fill in what you remember. The rest can stay blank."
+msgstr "जे आठवते ते भरा. बाकीचे रिकामे राहिले तरी चालेल."
+
+#, python-format
+msgid "How was %s?"
+msgstr "%s कसा गेला?"
+
+msgid "How was today?"
+msgstr "आजचा दिवस कसा गेला?"
+
+msgid "Nothing added yet"
+msgstr "अजून काही जोडलेले नाही"
+
+msgid "Nothing logged today."
+msgstr "आज काहीही नोंदवलेले नाही."
+
+msgid "Nothing logged yet. A day with nothing spent counts too."
+msgstr "अजून काही नोंदवलेले नाही. खर्च नसलेला दिवसही मोजला जातो."
+
+#, python-format
+msgid "Nothing logged yet. If you spent nothing, you can spend %s tomorrow."
+msgstr "अजून काही नोंदवलेले नाही. काहीच खर्च झाला नसेल, तर उद्या तुम्ही %s खर्च करू शकता."
+
+msgid "Off keeps figures away from your lock screen."
+msgstr "बंद ठेवल्यास रक्कम लॉक स्क्रीनवर दिसणार नाही."
+
+#, python-format
+msgid "One day left to complete %s"
+msgstr "%s पूर्ण होण्यास एक दिवस बाकी"
+
+msgid "Safe to spend tomorrow"
+msgstr "उद्या सुरक्षित खर्च"
+
+msgid "Show amounts in the reminder"
+msgstr "स्मरणपत्रात रक्कम दाखवा"
+
+msgid "Tap to open the app and answer there."
+msgstr "ॲप उघडण्यासाठी टॅप करा आणि तिथे उत्तर द्या."
+
+#, python-format
+msgid "The last %s days are blank. It takes a few seconds."
+msgstr "मागील %s दिवस रिकामे आहेत. फक्त काही सेकंद लागतील."
+
+msgid "Today is filled"
+msgstr "आजचा दिवस भरला"
+
+msgid "Two quick days to fill"
+msgstr "भरायला दोन दिवस"
+
+msgid "We couldn't save that"
+msgstr "आम्ही ते सेव्ह करू शकलो नाही"
+
+msgid "What you'll see"
+msgstr "तुम्हाला हे दिसेल"
+
+#, python-format
+msgid "You can spend %s tomorrow."
+msgstr "उद्या तुम्ही %s खर्च करू शकता."
+
+#, python-format
+msgid "%(filled)s of %(total)s day in %(month)s"
+msgid_plural "%(filled)s of %(total)s days in %(month)s"
+msgstr[0] "%(month)s मध्ये %(filled)s / %(total)s दिवस"
+msgstr[1] "%(month)s मध्ये %(filled)s / %(total)s दिवस"
+
+msgid "Saved in goals"
+msgstr "ध्येयांमधील बचत"
+
+msgid "Search all time instead"
+msgstr "सर्व काळात शोधा"
+
+#, python-format
+msgid "%(num)s result"
+msgid_plural "%(num)s results"
+msgstr[0] "%(num)s निकाल"
+msgstr[1] "%(num)s निकाल"

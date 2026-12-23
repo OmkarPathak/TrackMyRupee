@@ -464,14 +464,8 @@ msgstr "रिकामा"
 msgid "Nothing added yet"
 msgstr "अजून काही जोडलेले नाही"
 
-msgid "Nothing spent on %s of them."
-msgstr "त्यापैकी %s दिवस खर्च नाही."
-
 msgid "%s is complete."
 msgstr "%s पूर्ण झाला."
-
-msgid "Fill all %s to complete %s."
-msgstr "सर्व %s दिवस भरा आणि %s पूर्ण करा."
 
 msgid "Fill in today"
 msgstr "आजचा दिवस भरा"
@@ -505,3 +499,40 @@ msgstr "%s अजून जायचे बाकी"
 
 msgid "Nothing to come"
 msgstr "पुढे काही नाही"
+
+msgid "We couldn't save that. Please try again."
+msgstr "आम्ही ते सेव्ह करू शकलो नाही. कृपया पुन्हा प्रयत्न करा."
+
+#, python-format
+msgid "%s expense added. Add the next one."
+msgid_plural "%s expenses added. Add the next one."
+msgstr[0] "%s खर्च जोडला. पुढचा जोडा."
+msgstr[1] "%s खर्च जोडले. पुढचा जोडा."
+
+msgid "%s day to fill"
+msgid_plural "%s days to fill"
+msgstr[0] "%s दिवस भरायचा बाकी"
+msgstr[1] "%s दिवस भरायचे बाकी"
+
+msgid "All caught up"
+msgstr "सगळं भरलेलं आहे"
+
+msgid "Show all"
+msgstr "सगळे दाखवा"
+
+msgid "Show results"
+msgstr "निकाल दाखवा"
+
+msgid "Filter"
+msgstr "फिल्टर"
+
+msgid "Close"
+msgstr "बंद करा"
+
+msgid "Show %s result"
+msgid_plural "Show %s results"
+msgstr[0] "%s निकाल दाखवा"
+msgstr[1] "%s निकाल दाखवा"
+
+msgid "Sort by"
+msgstr "क्रम निवडा"

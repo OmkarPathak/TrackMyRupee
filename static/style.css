@@ -5082,10 +5082,13 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 /* Phase 7: touch targets. The look stays as it is (chips are 31px high like everywhere in the app); an invisible area around
    small controls reaches 44px, and the few controls that are really tiny get a little more size. Phones and tablets only. */
 @media (pointer: coarse) {
-  .tmr-toolbar-btn, .btn-sm, .info-hint, .btn-close, .dashboard-nav-btn, .tmr-chip, .icon-btn, .hero-action-btn, .settings-back-link, .btn-link, .hover-link, .tmr-help-link, .spending-pace-tab-btn, .header-action-btn, .header-icon-btn { position: relative; }
-  .tmr-toolbar-btn::after, .btn-sm::after, .info-hint::after, .btn-close::after, .dashboard-nav-btn::after, .tmr-chip::after, .icon-btn::after, .settings-back-link::after, .btn-link::after, .hover-link::after, .tmr-help-link::after, .spending-pace-tab-btn::after, .header-action-btn::after, .header-icon-btn::after {
+  .tmr-toolbar-btn, .btn-sm, .info-hint, .btn-close, .dashboard-nav-btn, .tmr-chip-value-btn, .tmr-chip-remove-btn, .icon-btn, .hero-action-btn, .settings-back-link, .btn-link, .hover-link, .tmr-help-link, .spending-pace-tab-btn, .header-action-btn, .header-icon-btn { position: relative; }
+  .tmr-toolbar-btn::after, .btn-sm::after, .info-hint::after, .btn-close::after, .dashboard-nav-btn::after, .icon-btn::after, .settings-back-link::after, .btn-link::after, .hover-link::after, .tmr-help-link::after, .spending-pace-tab-btn::after, .header-action-btn::after, .header-icon-btn::after {
     content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
+    border: 0; margin: 0;   /* a dropdown button's caret borders would otherwise be drawn around this invisible area */
   }
+  /* a filter pill holds two buttons: each gets its own taller area (a layer over the whole pill swallowed their taps) */
+  .tmr-chip-value-btn::after, .tmr-chip-remove-btn::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
   .form-check:not(.form-switch):not(.form-check-inline) { padding-left: 2rem; }
   .form-check:not(.form-switch) .form-check-input { width: 1.4rem; height: 1.4rem; margin-top: .1rem; margin-left: -2rem; }
   .form-switch { padding-left: 3.4rem; }
@@ -5308,3 +5311,26 @@ h1.fw-bold > .h1, h1.fw-bold > .h2, h1.fw-bold > .h3, h1.fw-bold > .h4 { font-we
 /* The insight sentence is built in Python (expenses/views/dashboard.py) with its second half at opacity-50,
    which put the green amount at 3.8:1. Same muted look through the secondary text colour, full strength for the amount. */
 .lh-base > span.small.opacity-50 { opacity: 1 !important; color: var(--bs-secondary-color); }
+
+/* ── All Transactions, Expenses and Income on a phone: rows as tall as the Income page's, the whole row opens the three-dot menu ── */
+@media (max-width: 767.98px) {
+  /* the figures line sits close under the subtitle, the same on all three pages ("Details" keeps its tap height without pushing the line down) */
+  .tmr-tx-summary { margin-top: -.5rem !important; min-height: 24px; }
+  .tmr-tx-details { padding: .4rem 0; min-height: 40px; margin: -.5rem 0; font-weight: 600; text-decoration: none; flex: none; }
+  .tmr-tx-details[aria-expanded="true"] .bi { display: inline-block; transform: rotate(180deg); }
+  .tmr-day .expense-card { position: relative; min-height: 80px; justify-content: center; }
+  .tmr-day .expense-card:last-child { margin-bottom: 0 !important; }
+  .tmr-day .card-body { flex: 0 0 auto; padding: .75rem 1rem; }
+  .tmr-day .category-icon-container { width: 32px; height: 32px; font-size: 1rem; }
+  .tmr-day .tmr-tx-title { font-size: .95rem; line-height: 1.3; margin-bottom: .15rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }   /* up to two lines before anything is cut */
+  .tmr-day .tmr-tx-meta { display: flex; flex-wrap: wrap; align-items: center; column-gap: .3rem; font-size: .78rem; }
+  .tmr-day .tmr-tx-accounts { gap: 0 .3rem; }
+  .tmr-day .tmr-amt { position: relative; z-index: 2; }   /* a tap on a rounded amount shows the exact one, not the row's menu */
+  .tmr-day .tmr-tx-accounts .tmr-account-link { position: relative; z-index: 2; padding: .15rem 0; border: 0; background: none; }
+  .tmr-day .dropdown-menu .dropdown-item { font-size: .875rem; min-height: 40px; display: flex; align-items: center; }   /* a step under the row's title */
+  .tmr-day .dropdown { position: static; }   /* so the button's ::before covers the row, not just the dots */
+  .selection-mode .tmr-tx-menu::before { display: none; }   /* while choosing rows, the row is not a menu button */
+  .tmr-day .card-body .dropdown .tmr-tx-menu { line-height: 1; }
+  .tmr-tx-menu { border: 0; background: none; padding: .5rem 0 .5rem .5rem; color: var(--bs-secondary-color); }
+  .tmr-tx-menu::before { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+}

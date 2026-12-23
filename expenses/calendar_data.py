@@ -232,6 +232,21 @@ def build_month(user, year: int, month: int, today: date, search: str = '') -> l
     return weeks
 
 
+def logged_days(user, start: date, end: date, *, expenses: bool = True) -> set[date]:
+    """The days in [start, end] with an entry the month grid counts, in one query (no amounts).
+    `expenses=False` leaves expenses out: the days something else filled."""
+    window = {'date__range': (start, end)}
+    first, *rest = (
+        *([Expense.objects.filter(user=user, **window)] if expenses else []),
+        Income.objects.filter(user=user, **window),
+        LoanRepayment.objects.filter(loan__user=user, **window),
+        CapitalEvent.objects.filter(user=user, **window).exclude(subtype__in=CAPITAL_INFLOW_SUBTYPES),
+        Transfer.objects.filter(user=user, **window).filter(investing()),
+    )
+    dates = first.order_by().values_list('date')
+    return {row[0] for row in dates.union(*[entries.order_by().values_list('date') for entries in rest])}
+
+
 # ── One day ──────────────────────────────────────────────────────────────────────────────────
 
 def day_detail(user, day: date, today: date, search: str = '') -> dict:

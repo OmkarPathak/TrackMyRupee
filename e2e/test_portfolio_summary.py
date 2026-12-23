@@ -54,6 +54,16 @@ class DesktopTests(Base):
 
 
 class PhoneTests(Base):
+    def setUp(self):
+        super().setUp()
+        from expenses.models import Account, Expense, Income
+        bank = Account.objects.get(user=self.user, name='HDFC Savings')
+        today = timezone.localdate()
+        Expense.objects.create(user=self.user, category='Food', amount=Decimal('450'), base_amount=Decimal('450'),
+                               currency='₹', date=today, account=bank, description='Lunch')
+        Income.objects.create(user=self.user, source='Salary', amount=Decimal('50000'), base_amount=Decimal('50000'),
+                              currency='₹', date=today, account=bank)
+
     def test_the_report_is_one_column_and_does_not_scroll_sideways(self):
         page = self.new_page(self.user, phone=True)
         self.open(page, reverse('portfolio-summary'))
@@ -62,32 +72,33 @@ class PhoneTests(Base):
         self.assertGreater(right['y'], left['y'] + left['height'] - 5)
         self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), page.viewport_size['width'] + 1)
 
-    def test_all_transactions_shows_its_figures_two_to_a_row(self):
+    def test_all_transactions_keeps_its_figures_behind_details_two_to_a_row(self):
         page = self.new_page(self.user, phone=True)
         self.open(page, reverse('all-transactions'))
         cards = page.locator('.tmr-stat-card:visible')
-        self.assertEqual(cards.count(), 6)
-        boxes = [cards.nth(i).bounding_box() for i in range(6)]
-        self.assertEqual(boxes[0]['y'], boxes[1]['y'])
-        self.assertLess(boxes[0]['x'], boxes[1]['x'])
-        self.assertGreater(boxes[2]['y'], boxes[0]['y'])
-        self.assertEqual(boxes[2]['x'], boxes[0]['x'])
+        self.assertEqual(cards.count(), 0)                     # the list comes first
+        page.click('.tmr-tx-details')
+        page.wait_for_selector('#tx-figures.show')
+        self.assertGreaterEqual(cards.count(), 2)
+        first, second = cards.nth(0).bounding_box(), cards.nth(1).bounding_box()
+        self.assertEqual(first['y'], second['y'])
+        self.assertLess(first['x'], second['x'])
 
-    def test_the_figures_take_less_than_40_percent_of_the_screen(self):
-        page = self.new_page(self.user, phone=True)
-        self.open(page, reverse('all-transactions'))
-        cards = page.locator('.tmr-stat-card:visible')
-        first, last = cards.nth(0).bounding_box(), cards.nth(5).bounding_box()
-        height = last['y'] + last['height'] - first['y']
-        self.assertLess(height, page.viewport_size['height'] * 0.40, f'{height:.0f}px of {page.viewport_size["height"]}px')
-
-    def test_they_stay_under_40_percent_on_a_small_phone_too(self):
+    def test_the_first_transaction_starts_in_the_top_half_of_a_small_phone(self):
         page = self.new_page(self.user, phone=True)
         page.set_viewport_size({'width': 360, 'height': 640})
         self.open(page, reverse('all-transactions'))
-        cards = page.locator('.tmr-stat-card:visible')
-        first, last = cards.nth(0).bounding_box(), cards.nth(5).bounding_box()
-        self.assertLess(last['y'] + last['height'] - first['y'], 640 * 0.40)
+        self.assertLess(page.locator('#mobileGridView .expense-card').first.bounding_box()['y'], 640 * 0.5)
+
+
+    def test_a_filter_pill_opens_and_removes_by_tapping_it(self):
+        page = self.new_page(self.user, phone=True)
+        self.open(page, reverse('all-transactions') + '?type=EXPENSE')
+        page.tap('.tmr-chip-value-btn')                        # Playwright fails the tap if another layer would take it
+        page.wait_for_selector('.tmr-popover-menu')
+        page.keyboard.press('Escape')
+        page.tap('.tmr-chip-remove-btn')
+        page.wait_for_selector('.tmr-chip', state='detached')
 
 
 class PrintTests(Base):

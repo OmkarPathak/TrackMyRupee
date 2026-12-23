@@ -1,14 +1,13 @@
-/* Which days of a month have something in them: the coins on the Calendar and the week strip on the Simple dashboard.
+/* Which days of a month have something in them: the coins on the Calendar and the week card on the Simple dashboard.
 
-   A day is "filled" when it has an entry, or when the person said they spent nothing on it. The entries come from the
-   month grid the Calendar page already renders (data-* on each .cal-cell), so both pages read the same numbers.
-   "Spent nothing" is a note to yourself, not money: it is kept in this browser only (localStorage, per user). */
+   A day is "filled" when it has an entry, or when the person said they spent nothing on it. The week card gets its days from
+   the server (expenses/day_log.py). The Calendar counts the month grid it has already drawn (data-* on each .cal-cell, and
+   data-nothing on the shell), by the same rule. Marking a day goes through static/js/day_drawer.js, which saves it. */
 (function () {
   'use strict';
 
   var LANG = (document.documentElement.lang || 'en').slice(0, 2);
   var LOCALE = ({ hi: 'hi-IN', mr: 'mr-IN' }[LANG] || 'en-IN') + '-u-nu-latn';
-  var ASK_DAYS = 7;          // the dashboard only asks about a blank day of the last week
 
   function t(text) { return window.gettext ? window.gettext(text) : text; }
   function tn(one, many, n) { return window.ngettext ? window.ngettext(one, many, n) : (n === 1 ? one : many); }
@@ -16,21 +15,20 @@
 
   // ── Dates ────────────────────────────────────────────────────────────────
   function dateOf(iso) { return new Date(iso + 'T00:00:00'); }
-  function isoOf(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
-  function addDays(iso, n) { var d = dateOf(iso); d.setDate(d.getDate() + n); return isoOf(d); }
   function say(iso, parts) { return dateOf(iso).toLocaleDateString(LOCALE, parts); }
   function dayName(iso) { return say(iso, { weekday: 'short', day: 'numeric', month: 'short' }); }
   function shortDate(iso) { return say(iso, { day: 'numeric', month: 'short' }); }
 
   // ── "I spent nothing that day" ───────────────────────────────────────────
-  function key(user) { return 'tmr_nothing_spent:' + user; }
-  function marks(user) {
-    try { return JSON.parse(localStorage.getItem(key(user))) || []; } catch (e) { return []; }
-  }
-  function mark(user, iso, on) {
-    var list = marks(user).filter(function (d) { return d !== iso; });
-    if (on) list.push(iso);
-    try { localStorage.setItem(key(user), JSON.stringify(list.sort())); } catch (e) { /* private mode: it lasts until the page is left */ }
+  function marks(shell) { return (shell.dataset.nothing || '').split(',').filter(Boolean); }
+  // Shown at once and saved behind it; put back, with a word about it, when it could not be saved
+  function mark(shell, iso, on, repaint) {
+    function put(value) {
+      shell.dataset.nothing = marks(shell).filter(function (d) { return d !== iso; }).concat(value ? [iso] : []).sort().join(',');
+      repaint();
+    }
+    put(on);
+    return window.TMRDay.mark(iso, on).catch(function () { put(!on); window.TMRDay.failed(); });
   }
 
   // ── Reading a month ──────────────────────────────────────────────────────
@@ -48,7 +46,7 @@
   /* Gives every day a state (logged, nothing, blank, today, future, before) and adds the month up. Empty days before the
      person joined, and before their first entry, are not theirs to fill, so they are left out. */
   function summarise(days, ctx) {
-    var noted = marks(ctx.user), first = null;
+    var noted = ctx.nothing, first = null;
     days.forEach(function (d) { if (!first && (d.count || noted.indexOf(d.iso) >= 0)) first = d.iso; });
     var start = first && first < ctx.joined ? first : ctx.joined;
     var out = { filled: 0, total: 0, goal: 0, nothing: 0, blank: [], todayEmpty: false };
@@ -69,71 +67,33 @@
     return out;
   }
 
-  function filledText(sum) { return fill(tn('%s of %s day filled', '%s of %s days filled', sum.total), [sum.filled, sum.total]); }
 
-  // ── The week strip on the Simple dashboard ───────────────────────────────
   var STATE_ICON = { logged: 'bi-check-lg', nothing: 'tmr-leaf' };
   function stateText(state) {
     return { logged: t('Logged'), nothing: t('Spent nothing'), blank: t('Blank'), today: t('Nothing added yet') }[state] || '';
   }
 
-  function fetchMonth(url) {
-    return fetch(url, { credentials: 'same-origin', headers: { 'HX-Request': 'true' } }).then(function (r) {
-      if (!r.ok || r.redirected) throw new Error('calendar ' + r.status);
-      return r.text();
-    }).then(function (html) { return readDays(new DOMParser().parseFromString(html, 'text/html')); });
-  }
-
-  function bootStrip(card) {
-    var ctx = { user: card.dataset.user, today: card.dataset.today, joined: card.dataset.joined };
-    var week = card.querySelector('[data-week]'), title = card.querySelector('[data-filled]');
-    var ask = card.querySelector('[data-ask]'), askText = card.querySelector('[data-ask-day]');
-    var yes = card.querySelector('[data-ask-nothing]'), add = card.querySelector('[data-ask-add]');
-    var monday = addDays(ctx.today, -((dateOf(ctx.today).getDay() + 6) % 7));
-    var firstNeeded = [monday, addDays(ctx.today, -ASK_DAYS)].sort()[0];
-    function monthUrl(iso) { return card.dataset.calendar + (+iso.slice(0, 4)) + '/' + (+iso.slice(5, 7)) + '/'; }
-
-    function paint(months) {
-      var sum = summarise(months[0], ctx), states = {}, blank = sum.blank.slice();
-      if (months[1]) blank = summarise(months[1], ctx).blank.concat(blank);
-      months.forEach(function (days) { days.forEach(function (d) { states[d.iso] = d.state; }); });
-      title.textContent = filledText(sum);
-
-      week.textContent = '';
-      for (var i = 0; i < 7; i++) {
-        var iso = addDays(monday, i), state = states[iso] || 'future';
-        var item = document.createElement('li'), name = document.createElement('span'), coin = document.createElement('span');
-        item.className = 'sdx-day is-' + state + (iso === ctx.today ? ' is-now' : '');
-        name.className = 'sdx-day-name'; name.textContent = say(iso, { weekday: 'short' });
-        coin.className = 'sdx-day-coin';
-        if (STATE_ICON[state]) {
-          var icon = document.createElement('i');
-          icon.className = 'bi ' + STATE_ICON[state]; icon.setAttribute('aria-hidden', 'true');
-          coin.appendChild(icon);
-        } else { coin.textContent = +iso.slice(8); }
-        var label = document.createElement('span');
-        label.className = 'visually-hidden';
-        label.textContent = (STATE_ICON[state] ? +iso.slice(8) + ' ' : '') + stateText(state);
-        coin.appendChild(label);
-        item.appendChild(name); item.appendChild(coin); week.appendChild(item);
-      }
-
-      var day = blank.filter(function (d) { return d >= addDays(ctx.today, -ASK_DAYS); }).pop();
-      ask.hidden = !day;
-      if (!day) return;
-      askText.textContent = fill(t('%s is blank.'), [dayName(day)]);
-      add.href = add.dataset.url + '?date=' + day + '&next=' + encodeURIComponent(location.pathname);
+  // ── The week card on the Simple dashboard ────────────────────────────────
+  function bootWeek(card) {
+    var ask = card.querySelector('[data-ask]'), yes = card.querySelector('[data-ask-nothing]'), add = card.querySelector('[data-ask-add]');
+    function paint(info) {
+      card.querySelector('[data-filled]').textContent = info.filled_text;
+      window.TMRDay.paintWeek(card.querySelector('[data-week]'), info.week, { day: 'sdx-day', name: 'sdx-day-name', coin: 'sdx-day-coin' });
+      ask.hidden = !info.ask;
+      if (!info.ask) return;
+      card.querySelector('[data-ask-day]').textContent = info.ask.text;
+      add.dataset.day = info.ask.iso;
+      add.href = add.dataset.url + '?date=' + info.ask.iso + '&next=' + encodeURIComponent(location.pathname);   // (if the drawer cannot open)
       yes.onclick = function () {
-        mark(ctx.user, day, true); paint(months);
-        if (ask.hidden) card.querySelector('.sdx-link').focus();
+        yes.disabled = true;
+        window.TMRDay.mark(info.ask.iso, true).then(function (after) {
+          paint(after);
+          if (ask.hidden) card.querySelector('.sdx-link').focus();
+        }).catch(window.TMRDay.failed).then(function () { yes.disabled = false; });
       };
     }
-
-    var urls = [monthUrl(ctx.today)];
-    if (firstNeeded.slice(0, 7) !== ctx.today.slice(0, 7)) urls.push(monthUrl(firstNeeded));
-    Promise.all(urls.map(fetchMonth)).then(function (months) {
-      if (!months[0].length) throw new Error('no days');
-      paint(months);
+    window.TMRDay.handOver().then(function () { return window.TMRDay.status(); }).then(function (info) {
+      paint(info);
       card.removeAttribute('aria-busy');
     }).catch(function () { card.hidden = true; });     // the calendar is a link away: no half-drawn card
   }
@@ -186,15 +146,12 @@
     if (!card) return;
     card.hidden = !sum.total;                  // a month ahead has no days to fill yet
     if (!sum.total) return;
-    var parts = [];
-    if (sum.nothing) parts.push(fill(t('Nothing spent on %s of them.'), [sum.nothing]));
-    parts.push(sum.filled === sum.goal ? fill(t('%s is complete.'), [shell.dataset.monthName])
-                                       : fill(t('Fill all %s to complete %s.'), [sum.goal, shell.dataset.monthName]));
-    card.querySelector('[data-days-title]').textContent = filledText(sum);
-    card.querySelector('[data-days-sub]').textContent = parts.join(' ');
+    var missed = sum.blank.length + (sum.todayEmpty ? 1 : 0);      // what is left to do, up to today
+    card.querySelector('[data-days-title]').textContent = sum.filled === sum.goal ? fill(t('%s is complete.'), [shell.dataset.monthName])
+      : missed ? fill(tn('%s day to fill', '%s days to fill', missed), [missed]) : t('All caught up');
     var next = sum.blank[sum.blank.length - 1] || (sum.todayEmpty ? ctx.today : ''), button = card.querySelector('[data-days-fill]');
     button.hidden = !next;
-    if (next) button.textContent = next === ctx.today ? t('Fill in today') : fill(t('Fill in %s'), [dayName(next)]);
+    if (next) button.querySelector('[data-days-fill-text]').textContent = next === ctx.today ? t('Fill in today') : fill(t('Fill in %s'), [dayName(next)]);
     button.onclick = function () {
       var cell = document.querySelector('#calendar-shell .cal-cell[data-date="' + next + '"]');
       if (cell) cell.click();
@@ -239,7 +196,7 @@
   }
 
   function calendar(shell) {
-    var ctx = { user: shell.dataset.user, today: shell.dataset.today, joined: shell.dataset.joined, currency: shell.dataset.currency };
+    var ctx = { nothing: marks(shell), today: shell.dataset.today, joined: shell.dataset.joined, currency: shell.dataset.currency };
     if (shell.dataset.searching) return;                 // the grid holds only the matches: nothing to count
     var days = readDays(shell), sum = summarise(days, ctx);
     paintCoins(days); paintDaysCard(shell, days, sum, ctx); paintEarned(shell, days, ctx); paintFigures(shell, days, ctx);
@@ -249,32 +206,35 @@
   function dayCard(panel) {
     var ask = panel.querySelector('[data-day-ask]'), shell = document.getElementById('calendar-shell');
     if (!ask || !shell || ask.dataset.dayAsk > shell.dataset.today) return;
-    var iso = ask.dataset.dayAsk, user = shell.dataset.user, empty = panel.querySelector('.cal-empty');
+    var iso = ask.dataset.dayAsk, empty = panel.querySelector('.cal-empty');
     function paint(focus) {
-      var done = marks(user).indexOf(iso) >= 0;
+      var done = marks(shell).indexOf(iso) >= 0;
       ask.hidden = false;
       if (empty) empty.hidden = done;
       ask.querySelectorAll('[data-ask-open]').forEach(function (el) { el.hidden = done; });
       ask.querySelector('[data-ask-done]').hidden = !done;
       if (focus) ask.querySelector(done ? '[data-ask-undo]' : '[data-ask-nothing]').focus();
     }
-    ask.querySelector('[data-ask-nothing]').onclick = function () { mark(user, iso, true); calendar(shell); paint(true); };
-    ask.querySelector('[data-ask-undo]').onclick = function () { mark(user, iso, false); calendar(shell); paint(true); };
+    function repaint() { calendar(shell); if (ask.isConnected) paint(true); }
+    ask.querySelector('[data-ask-nothing]').onclick = function () { mark(shell, iso, true, repaint); };
+    ask.querySelector('[data-ask-undo]').onclick = function () { mark(shell, iso, false, repaint); };
     paint(false);
   }
 
-  window.TMRDays = { marks: marks, mark: mark, readDays: readDays, summarise: summarise, calendar: calendar };
+  window.TMRDays = { calendar: calendar };
 
   function boot() {
     var strip = document.getElementById('simple-calendar'), shell = document.getElementById('calendar-shell');
-    if (strip) bootStrip(strip);
+    if (strip) bootWeek(strip);
     if (!shell) return;
     calendar(shell);
+    window.TMRDay.handOver().then(function (moved) { if (moved) window.location.reload(); });
     document.body.addEventListener('htmx:afterSwap', function (e) {
       if (e.detail.target && e.detail.target.id === 'cal-day-panel') dayCard(e.detail.target);
     });
     var panel = document.getElementById('cal-day-panel');
     if (panel) dayCard(panel);                            // (its request can finish before this script starts)
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+  // (after every deferred script: it needs day_drawer.js)
+  if (document.readyState === 'complete') boot(); else document.addEventListener('DOMContentLoaded', boot);
 })();

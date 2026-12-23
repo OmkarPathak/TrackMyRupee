@@ -17,11 +17,34 @@
             </div>
         </div>
         
-        <!-- Stats Line (Mobile View) -->
-        <p class="text-muted small mb-0 mt-2 fw-medium py-1 lh-base">
-            <span class="fw-bold text-primary">{{ filtered_count|translate_digits }}</span> {% trans "records" %} &middot; 
-            <span class="fw-bold text-primary">{{ user.profile.currency }}{{ filtered_amount|compact_amount:user.profile.currency|translate_digits }}</span> {% trans "received" %}
-        </p>
+        <!-- Phones: one line, with the three kinds of income behind "Details" -->
+        <div class="tmr-tx-summary d-flex justify-content-between align-items-center gap-2 mt-2">
+            <span class="small"><b>{{ filtered_count|translate_digits }}</b> {% trans "records" %} &middot;
+            <b class="amount-income">{{ user.profile.currency }}{{ filtered_amount|compact_amount:user.profile.currency|translate_digits }}</b> {% trans "received" %}</span>
+            {% if earned_total or passive_total or one_off_total %}<button type="button" class="btn btn-link btn-sm tmr-tx-details" data-bs-toggle="collapse" data-bs-target="#income-figures" aria-expanded="false" aria-controls="income-figures">{% trans "Details" %} <i class="bi bi-chevron-down" aria-hidden="true"></i></button>{% endif %}
+        </div>
+        <div class="collapse" id="income-figures">
+            <div class="row row-cols-2 g-2 pt-1">
+                <div class="col{% if not earned_total %} d-none{% endif %}">
+                    <div class="tmr-edge tmr-stat-card card rounded-4 h-100">
+                        <div class="tmr-stat-label"><span class="tmr-stat-dot amount-income" aria-hidden="true"></span>{% trans "Earned" %}</div>
+                        <div class="tmr-stat-value text-truncate">{{ user.profile.currency }}{{ earned_total|compact_amount:user.profile.currency|translate_digits }}</div>
+                    </div>
+                </div>
+                <div class="col{% if not passive_total %} d-none{% endif %}">
+                    <div class="tmr-edge tmr-stat-card card rounded-4 h-100">
+                        <div class="tmr-stat-label"><span class="tmr-stat-dot amount-transfer" aria-hidden="true"></span>{% trans "Passive" %}</div>
+                        <div class="tmr-stat-value text-truncate">{{ user.profile.currency }}{{ passive_total|compact_amount:user.profile.currency|translate_digits }}</div>
+                    </div>
+                </div>
+                <div class="col{% if not one_off_total %} d-none{% endif %}">
+                    <div class="tmr-edge tmr-stat-card card rounded-4 h-100">
+                        <div class="tmr-stat-label"><span class="tmr-stat-dot amount-transfer" aria-hidden="true"></span>{% trans "One-off" %}</div>
+                        <div class="tmr-stat-value text-truncate">{{ user.profile.currency }}{{ one_off_total|compact_amount:user.profile.currency|translate_digits }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- Desktop Header -->
@@ -54,7 +77,7 @@
     {% if INSIGHTS_ON %}<div hx-get="{% url 'insights-panel' %}?surface=module&modules=income&strip=1" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}
 
     <!-- Summary & Sparkline Widget -->
-    <div class="row g-2 mb-3 tmr-income-summary">
+    <div class="row g-2 mb-3 tmr-income-summary d-none d-md-flex">
         <!-- Summary Cards -->
         <div class="col-12 col-md-8">
             <div class="card border-0 shadow-sm rounded-4 p-2 p-md-3 bg-body h-100">
@@ -223,78 +246,24 @@
 
             <!-- 2. Mobile Grid View -->
             <div id="mobileGridView" class="py-2 d-md-none">
+                {% if sort_by == 'amount_desc' or sort_by == 'amount_asc' %}
+                <div class="tmr-day mb-3">
+                    {% for income in incomes %}{% include 'expenses/partials/_income_row_phone.html' with show_date=True %}{% endfor %}
+                </div>
+                {% else %}
                 {% regroup incomes by date as incomes_by_date %}
                 {% for group in incomes_by_date %}
                 <div class="mb-3">
-                    <!-- Day Header -->
                     <div class="d-flex justify-content-between align-items-center px-1 mb-2">
-                        <div class="text-body-secondary fw-semibold" style="font-size: 0.78rem; ">
-                            {{ group.grouper|date:"d M, Y"|translate_digits }}
-                        </div>
+                        <div class="text-body-secondary fw-semibold small">{{ group.grouper|date:"d M, Y"|translate_digits }}</div>
+                        <div class="fw-bold small">+{{ user.profile.currency }}{{ group.list|sum_base_amounts|compact_amount:user.profile.currency|translate_digits }}</div>
                     </div>
-                    <!-- Day's Incomes -->
-                    {% for income in group.list %}
-                    <div class="tmr-edge card expense-card rounded-4 position-relative mb-2">
-                        <div class="card-body p-3">
-                            <div class="mobile-card-inner">
-                                <!-- Left-Mid: Icon -->
-                                <div class="category-icon-container" title="{{ income.source_type }}">
-                                    <i class="bi bi-wallet2 text-success"></i>
-                                </div>
-                                <!-- Center: Description & Source -->
-                                <div class="flex-grow-1 min-width-0 ps-3">
-                                    <div class="mb-0 fw-bold text-truncate" style="font-size: 0.95rem;">{{ income.description|default:income.source }}</div>
-                                    <p class="text-muted small mb-0 mt-1 text-truncate" style="font-size: 0.78rem;" title="{{ income.source }}{% if income.account %} · {{ income.account.name }}{% endif %}">
-                                        {{ income.source }}{% if income.account %} &middot; {{ income.account.name }}{% endif %}
-                                    </p>
-                                    {% if income.refund_for_capital_event_id %}<p class="text-muted small mb-0 tmr-ic" style="font-size: 0.75rem; min-width: 0;"><i class="bi bi-arrow-return-left"></i><span class="text-truncate">{% trans "Pays back" %}: {{ income.refund_for_capital_event.report_category }}</span></p>{% endif %}{% if income.refund_for_expense_id %}<p class="text-muted small mb-0 tmr-ic" style="font-size: 0.75rem; min-width: 0;"><i class="bi bi-arrow-return-left"></i><span class="text-truncate">{% trans "Pays back" %}: {{ income.refund_for_expense.description }}</span></p>{% endif %}
-                                </div>
-                                <!-- Right: Amount -->
-                                <div class="flex-shrink-0 text-end">
-                                    <span class="fw-bold text-success" style="font-size: 0.95rem;">
-                                        +{{ user.profile.currency }}{{ income.base_amount|compact_amount:user.profile.currency|translate_digits }}
-                                    </span>
-                                </div>
-                                <!-- Dropdown actions -->
-                                <div class="dropdown ms-2">
-                                    <button class="btn btn-link btn-sm text-decoration-none p-0 no-caret" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="{% trans 'Income actions' %}" title="{% trans 'Income actions' %}">
-                                        <i class="bi bi-three-dots-vertical text-muted" aria-hidden="true"></i>
-                                        <span class="visually-hidden">{% trans "Income actions" %}</span>
-                                    </button>
-                                    <ul class="dropdown-menu dropdown-menu-end shadow border-0">
-                                        <li>
-                                            <button type="button" class="dropdown-item py-2" 
-                                                    data-bs-toggle="modal" data-bs-target="#editIncomeModal"
-                                                    data-url="{% url 'income-edit' income.uuid %}"
-                                                    data-date="{{ income.date|date:'Y-m-d' }}"
-                                                    data-source="{{ income.source }}"
-                                                    data-source-type="{{ income.source_type }}"
-                                                    data-description="{{ income.description|default_if_none:'' }}"
-                                                    data-amount="{{ income.amount }}"
-                                                    data-currency="{{ income.currency }}"
-                                                    data-account="{{ income.account.pk }}"
-                                                    data-is-recurring="{% if income.source in recurring_data %}true{% else %}false{% endif %}"
-                                                    data-frequency="{{ recurring_data|get_dict_item:income.source }}">
-                                                <i class="bi bi-pencil-square me-2 text-primary"></i>{% trans "Edit" %}
-                                            </button>
-                                        </li>
-                                        {% include 'components/make_recurring_item.html' with kind='income' pk=income.uuid desc=income.description %}
-                                        <li>
-                                            <button type="button" class="dropdown-item py-2 text-danger" 
-                                                    data-bs-toggle="modal" data-bs-target="#deleteModal" 
-                                                    data-url="{% url 'income-delete' income.uuid %}"
-                                                    data-message="{% blocktrans with source=income.source_type %}Are you sure you want to delete '{{ source }}'?{% endblocktrans %}">
-                                                <i class="bi bi-trash me-2"></i>{% trans "Delete" %}
-                                            </button>
-                                        </li>
-                                    </ul>
-                                </div>
-                            </div>
-                        </div>
+                    <div class="tmr-day">
+                    {% for income in group.list %}{% include 'expenses/partials/_income_row_phone.html' %}{% endfor %}
                     </div>
-                    {% endfor %}
                 </div>
                 {% endfor %}
+                {% endif %}
             </div>
         {% else %}
             <!-- Empty State -->
@@ -329,6 +298,12 @@
             </div>
         {% endif %}
     </div>
+
+    {% if applied_state.search and applied_state.time_period != 'all' %}
+    <div class="d-md-none text-center pb-2">
+        <button type="button" class="btn btn-link btn-sm" id="income-search-all" hx-get="{% url 'income-list' %}?{% url_replace time_period='all' page=1 start_date=None end_date=None %}" hx-target="#income-list-shell" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#global-progress-bar">{% trans "Search all time instead" %}</button>
+    </div>
+    {% endif %}
 
     <!-- Pagination -->
     {% if is_paginated %}

@@ -343,6 +343,7 @@
             {% for group in overview_groups %}{% if group.pct > 0 %}
                 <span style="width: {{ group.pct }}%; background-color: {{ group.color }};"></span>
             {% endif %}{% endfor %}
+            {% if goal_savings_pct > 0 %}<span style="width: {{ goal_savings_pct|stringformat:'s' }}%; background-color: #b97412;"></span>{% endif %}
         </div>
         <div class="acx-legend">
             {% for group in overview_groups %}{% if group.pct > 0 %}
@@ -351,6 +352,11 @@
                     <span class="acx-dot" style="background-color: {{ group.color }};"></span>{% if group.label == 'Cash & Bank' %}<span class="acx-long">{{ group.label }}</span><span class="acx-short">{% trans "Cash" %}</span>{% else %}{{ group.label }}{% endif %} <b>{{ group.pct_int|translate_digits }}%</b>
                 </a>
             {% endif %}{% endfor %}
+            {% if goal_savings > 0 %}
+                <a href="{% url 'goal-list' %}" id="acx-goal-savings">
+                    <span class="acx-dot" style="background-color: #b97412;"></span>{% trans "Saved in goals" %} <b>{{ total_balance_currency }}{{ goal_savings|ind_comma:total_balance_currency|translate_digits }}</b>
+                </a>
+            {% endif %}
         </div>
     </div>
     {% endif %}

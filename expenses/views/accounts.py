@@ -26,6 +26,7 @@ from django.views.generic import CreateView, DeleteView, ListView, UpdateView, V
 from expenses.views.utils import get_safe_redirect_url
 from finance_tracker.plans import get_limit
 
+from ..fund_search import display_scheme_name, fund_name_filter, fund_name_matches, fund_search_words
 from .. import transfer_kinds
 from ..account_types import STRATEGY, deposit_codes, holdings_codes, strategy_for
 from ..asset_colors import asset_color
@@ -646,7 +647,18 @@ class AccountListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
             linked_loan_ids = {a.linked_loan_id for a in all_accounts
                                if strategy_for(a.account_type) == STRATEGY.LOAN_OUTSTANDING and a.linked_loan_id}
             unlinked_loans_owed = LedgerReadService._loans_outstanding_base(request.user, user_currency, exclude_ids=linked_loan_ids)
-        context['overall_total'] = (sum((a.base_value for a in all_accounts), Decimal('0.00')) - unlinked_loans_owed).quantize(Decimal('0.01'))
+        # Money saved towards a goal has left its account but is still theirs: net worth counts it, as the Dashboard does
+        goal_savings = LedgerReadService._goal_reserves_base(request.user, user_currency) if current_status == 'active' else Decimal('0.00')
+        held_in_accounts = float(sum((g['total'] for g in groups if g['total'] > 0), Decimal('0.00')))
+        context['goal_savings'] = goal_savings
+        context['goal_savings_pct'] = 0
+        if goal_savings > 0:
+            held = held_in_accounts + float(goal_savings)
+            for group in groups:
+                group['pct'] = round(float(group['total']) / held * 100, 1) if group['total'] > 0 else 0
+                group['pct_int'] = int(round(group['pct']))
+            context['goal_savings_pct'] = round(float(goal_savings) / held * 100, 1)
+        context['overall_total'] = (sum((a.base_value for a in all_accounts), Decimal('0.00')) + goal_savings - unlinked_loans_owed).quantize(Decimal('0.01'))
         context['overall_count'] = len(all_accounts)
         # What can be spent today: cash and bank accounts not set aside (net worth, above, is a different figure)
         context['available_cash'] = available_cash(all_accounts, lambda account: account.base_value) if current_status == 'active' else None
@@ -679,6 +691,7 @@ class AccountListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
         # Allocation summary: what is held vs. what is owed
         assets_total = sum((g['total'] for g in groups if g['total'] > 0), Decimal('0.00'))
         owed_total = sum((g['owed'] for g in groups if g['total'] < 0), Decimal('0.00')) + unlinked_loans_owed
+        assets_total += goal_savings
         context['assets_total'] = assets_total.quantize(Decimal('0.01'))
         context['owed_total'] = owed_total.quantize(Decimal('0.01'))
         context['owed_label'] = _('cards and loans') if (unlinked_loans_owed > 0 or any('LOAN' in g['type'] and g['total'] < 0 for g in groups)) \
@@ -2071,40 +2084,6 @@ class RecordMaturityIncomeView(LoginRequiredMixin, View):
         return redirect(redirect_url)
 
 
-_FUND_FILLER_WORDS = {'and', 'the', 'of', 'fund', 'plan', 'option'}
-_FUND_CAP_WORD = re.compile(r'^(large|mid|small|flexi|multi|micro)-?cap$')
-
-
-def fund_search_words(text, split_caps=False):
-    """The words of a fund search that carry meaning: "&" reads as "and", and filler words ("and", "fund") are dropped
-    because fund names write them differently ("Large & Mid Cap Fund", "Midcap Fund")."""
-    words = []
-    for word in re.split(r'[\s,/]+', text.lower().replace('&', ' and ')):
-        word = word.strip('.')
-        if not word or word in _FUND_FILLER_WORDS:
-            continue
-        match = _FUND_CAP_WORD.match(word)
-        if split_caps and match:
-            words.extend([match.group(1), 'cap'])
-        else:
-            words.append(word)
-    return words
-
-
-def fund_word_variants(word):
-    """Spellings a fund name may use for one typed word: "midcap" is also written "Mid Cap" and "Mid-Cap"."""
-    match = _FUND_CAP_WORD.match(word)
-    if match:
-        prefix = match.group(1)
-        return [f'{prefix}cap', f'{prefix} cap', f'{prefix}-cap']
-    return [word]
-
-
-def fund_name_matches(name, words):
-    lowered = name.lower().replace('&', ' and ')
-    return all(any(variant in lowered for variant in fund_word_variants(word)) for word in words)
-
-
 def search_amfi_schemes(request):
     """
     Search endpoint over local AMFIScheme search mirror with live MFapi fallback (SPEC §3a).
@@ -2122,16 +2101,9 @@ def search_amfi_schemes(request):
 
     # 1. Try local AMFIScheme table first
     query_words = fund_search_words(q) or [w for w in q.split() if w]
-    scheme_filter = Q()
-    for w in query_words:
-        word_filter = Q()
-        for variant in fund_word_variants(w):
-            word_filter |= Q(scheme_name__icontains=variant)
-        scheme_filter &= word_filter
 
-    schemes = list(AMFIScheme.objects.filter(
-        scheme_filter | Q(scheme_code__icontains=q)
-    )[:40])
+    # Ranked below, so take every likely match first: cutting early dropped funds before they could be ranked
+    schemes = list(AMFIScheme.objects.filter(fund_name_filter(query_words) | Q(scheme_code__icontains=q))[:500])
     
     if schemes:
         q_lower = q.lower()
@@ -2150,8 +2122,11 @@ def search_amfi_schemes(request):
                     plan_score = 2
             
             opt_score = 0
-            if not has_opt_preference:
-                if 'growth' in name_lower:
+            says_growth = 'growth' in name_lower or 'cumulative' in name_lower
+            if 'growth' in query_words:
+                opt_score = 0 if says_growth else 1        # a name with no option matches, but ranks below one that says it
+            elif not has_opt_preference:
+                if says_growth:
                     opt_score = 0
                 elif 'idcw' in name_lower or 'dividend' in name_lower:
                     opt_score = 1
@@ -2163,7 +2138,7 @@ def search_amfi_schemes(request):
 
         schemes.sort(key=sort_key)
         results = [
-            {'scheme_code': s.scheme_code, 'scheme_name': s.scheme_name, 'isin': s.isin}
+            {'scheme_code': s.scheme_code, 'scheme_name': display_scheme_name(s.scheme_name), 'isin': s.isin}
             for s in schemes[:15]
         ]
     else:
@@ -2174,7 +2149,8 @@ def search_amfi_schemes(request):
             import requests
             # The remote search matches words literally, so "large and midcap" finds nothing for "Large & Mid Cap".
             # Ask with the words that carry meaning, then keep only names that match every word the person typed.
-            remote_q = ' '.join(fund_search_words(q, split_caps=True)) or q
+            # (not "growth": see fund_search.py. The filter below still leaves out the options that pay out)
+            remote_q = ' '.join(w for w in fund_search_words(q, split_caps=True) if w != 'growth') or q
             encoded_q = urllib.parse.quote(remote_q)
             url = f"https://api.mfapi.in/mf/search?q={encoded_q}"
             resp = requests.get(url, headers={'User-Agent': 'TrackMyRupee/1.0'}, timeout=5)
@@ -2184,7 +2160,7 @@ def search_amfi_schemes(request):
                     code = str(item.get('schemeCode'))
                     name = item.get('schemeName')
                     if code and name and fund_name_matches(name, query_words):
-                        results.append({'scheme_code': code, 'scheme_name': name, 'isin': None})
+                        results.append({'scheme_code': code, 'scheme_name': display_scheme_name(name), 'isin': None})
                     if len(results) >= 15:
                         break
         except Exception:

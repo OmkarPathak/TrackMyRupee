@@ -41,12 +41,214 @@ class DaysFilledTests(E2ETestCase):
         page.wait_for_selector(f'{cell} .cal-coin.is-blank')
         self.assertTrue(page.is_visible('#cal-day-panel [data-ask-nothing]'))
 
-    def test_add_one_opens_new_expense_on_the_blank_day(self):
+    def test_a_mark_kept_in_the_browser_by_the_old_version_moves_to_the_account(self):
+        from expenses.models import NothingSpentDay
         page = self.new_page(self.user)
         self.open(page, reverse('home'))
-        page.wait_for_selector('#simple-calendar [data-ask]:not([hidden])')
-        page.click('#simple-calendar [data-ask-add]')
-        page.wait_for_selector('#tmr-datenote:not([hidden])')
-        self.assertIn(f'date={self.blank.isoformat()}', page.url)
-        page.click('#tmr-datenote-reset')                       # and it can be put back to today
-        page.wait_for_selector('#tmr-datenote', state='hidden')
+        page.evaluate("([key, day]) => localStorage.setItem(key, JSON.stringify([day]))", [f'tmr_nothing_spent:{self.user.pk}', self.blank.isoformat()])
+        self.open(page, reverse('home'))
+        page.wait_for_selector('#simple-calendar:not([aria-busy])')
+        self.assertTrue(NothingSpentDay.objects.filter(user=self.user, date=self.blank).exists())
+        self.assertIsNone(page.evaluate("key => localStorage.getItem(key)", f'tmr_nothing_spent:{self.user.pk}'))
+
+    def test_a_mark_that_cannot_be_saved_is_not_shown_as_saved(self):
+        page = self.new_page(self.user)
+        self.open(page, reverse('calendar-month', args=[self.blank.year, self.blank.month]))
+        page.route('**/api/day-check/nothing/', lambda route: route.abort())
+        cell = f'[data-date="{self.blank.isoformat()}"]'
+        page.click(cell)
+        page.click('#cal-day-panel [data-ask-nothing]')
+        page.wait_for_selector('.tmr-toast--danger')
+        page.wait_for_selector(f'{cell} .cal-coin.is-blank')
+
+
+class DayDrawerTests(E2ETestCase):
+    """The drawer: "How was today?", and adding an expense from Home, the + menu and the reminder."""
+
+    def setUp(self):
+        super().setUp()
+        from expenses.models import Category, Expense, UserProfile
+        self.today = timezone.localdate()
+        self.user = make_user('day-drawer')
+        UserProfile.objects.filter(user=self.user).update(dashboard_view='SIMPLE')
+        type(self.user).objects.filter(pk=self.user.pk).update(date_joined=timezone.now() - timedelta(days=2))
+        self.bank = make_account(self.user, 'HDFC Savings', 'SAVINGS_ACCOUNT', 5000)
+        for name in ('Food', 'Transport'):
+            Category.objects.get_or_create(user=self.user, name=name)
+        self.blank = self.today - timedelta(days=1)
+        Expense.objects.create(user=self.user, category='Food', amount=Decimal('275'), base_amount=Decimal('275'), currency='₹',
+                               date=self.today - timedelta(days=2), account=self.bank, description='Filter coffee')
+
+    def expenses(self, day):
+        from expenses.models import Expense
+        return Expense.objects.filter(user=self.user, date=day)
+
+    def fill(self, page, amount, description):
+        """The whole form, by hand."""
+        page.click('.dayd #tmr-manual')
+        page.wait_for_selector('.dayd #tmr-state-b:not([hidden])')
+        page.fill('.dayd #tmr-amount', amount)
+        page.fill('.dayd #tmr-description', description)
+        self.set_select(page, '#tmr-category', 'Food')
+
+    def view(self, page, name):
+        page.wait_for_selector(f'#tmr-day-drawer.show [data-view="{name}"]:not([hidden])')
+
+    def test_plus_add_expense_on_a_phone_opens_the_drawer_over_the_page(self):
+        page = self.new_page(self.user, phone=True)
+        path = reverse('expense-list')
+        self.open(page, path)
+        page.click('#global-fab')
+        page.click('#addActionsSheet.show [data-day-drawer]')
+        self.view(page, 'add')
+        self.assertFalse(page.is_visible('#addActionsSheet'))
+        self.assertIn(path, page.url)
+        for field in ('amount', 'date', 'description', 'category', 'account', 'payment'):
+            self.assertEqual(page.locator(f'.dayd [data-field="{field}"]').count(), 1)
+        self.fill(page, '240', 'Dinner')
+        page.click('.dayd #tmr-add')
+        self.view(page, 'done')                                         # the day's first entry
+        self.assertEqual(self.expenses(self.today).get().description, 'Dinner')
+        with page.expect_navigation():
+            page.click('.dayd [data-done-foot] [data-bs-dismiss]')
+        self.assertIn(path, page.url)
+        page.locator(':text("Dinner"):visible').first.wait_for()
+
+    def test_adding_to_a_day_that_has_something_closes_with_the_usual_message(self):
+        page = self.new_page(self.user, phone=True)
+        self.open(page, reverse('home'))
+        for description in ('First', 'Second'):
+            page.click('#global-fab')
+            page.click('#addActionsSheet.show [data-day-drawer]')
+            self.view(page, 'add')
+            self.fill(page, '100', description)
+            page.click('.dayd #tmr-add')
+            if description == 'First':
+                self.view(page, 'done')
+                with page.expect_navigation():
+                    page.click('.dayd .btn-close-drawer')
+        page.wait_for_selector('.tmr-toast:has-text("Added")')
+        self.assertFalse(page.is_visible('#tmr-day-drawer'))
+        self.assertEqual(self.expenses(self.today).count(), 2)
+
+    def test_home_add_one_is_for_the_blank_day_and_cancel_leaves_it_alone(self):
+        page = self.new_page(self.user)
+        self.open(page, f"{reverse('home')}?checkin={self.blank.isoformat()}")
+        self.view(page, 'ask')
+        self.assertNotIn('checkin', page.url)
+        page.click('.dayd [data-add]')
+        self.view(page, 'add')
+        page.click('.dayd #tmr-manual')
+        self.assertTrue(page.is_checked('.dayd input[name="tmr-date"][value="yesterday"]'))
+        page.click('.dayd #tmr-cancel')
+        self.view(page, 'ask')
+        self.assertFalse(self.expenses(self.blank).exists())
+
+    def test_save_and_add_another_then_done(self):
+        page = self.new_page(self.user)
+        self.open(page, f"{reverse('home')}?checkin={self.today.isoformat()}&add=1")
+        self.view(page, 'add')
+        self.fill(page, '20', 'Chai')
+        page.click('.dayd #tmr-add-another')
+        page.wait_for_selector('.dayd [data-added]:not([hidden])')
+        self.fill(page, '80', 'Auto')                                   # the quick line and the manual link are both back
+        page.click('.dayd #tmr-add-another')
+        page.wait_for_selector('.dayd [data-added-text]:has-text("2 expenses added")')
+        page.click('.dayd [data-added-undo]')
+        page.wait_for_selector('.dayd [data-added-text]:has-text("1 expense added")')
+        page.click('.dayd #tmr-state-a [data-cancel]')                  # reads Done
+        self.view(page, 'done')
+        self.assertEqual([e.description for e in self.expenses(self.today)], ['Chai'])
+
+    def test_spent_nothing_then_undo_from_the_reminder(self):
+        from expenses.models import NothingSpentDay
+        page = self.new_page(self.user, phone=True)
+        self.open(page, f"{reverse('day-check')}?day={self.today.isoformat()}")
+        self.view(page, 'ask')
+        page.click('.dayd [data-nothing]')
+        self.view(page, 'done')
+        self.assertTrue(NothingSpentDay.objects.filter(user=self.user, date=self.today).exists())
+        page.click('.dayd [data-blank-nothing]')                        # yesterday was blank too
+        page.wait_for_selector('.dayd [data-blank]', state='hidden')
+        self.assertEqual(NothingSpentDay.objects.filter(user=self.user).count(), 2)
+        page.click('.dayd [data-undo]')
+        self.view(page, 'ask')
+        self.assertEqual(NothingSpentDay.objects.filter(user=self.user).count(), 1)
+
+    def test_escape_closes_an_open_list_before_the_drawer(self):
+        page = self.new_page(self.user)
+        self.open(page, f"{reverse('home')}?checkin={self.today.isoformat()}&add=1")
+        self.view(page, 'add')
+        page.click('.dayd #tmr-manual')
+        page.click('.dayd [data-field="category"] .searchable-select-btn')
+        page.wait_for_selector('.dayd .searchable-select-dropdown.show')
+        page.keyboard.press('Escape')
+        page.wait_for_selector('.dayd .searchable-select-dropdown.show', state='hidden')
+        self.view(page, 'add')
+        page.keyboard.press('Escape')
+        page.wait_for_selector('#tmr-day-drawer', state='hidden')
+
+    def test_closing_the_plus_menu_while_the_drawer_loads_leaves_the_link_working(self):
+        page = self.new_page(self.user, phone=True)
+        self.open(page, reverse('home'))
+        held = []
+        page.route('**/day-check/drawer/', lambda route: held.append(route))
+        with page.expect_request('**/day-check/drawer/'):
+            page.click('#global-fab')
+        page.click('#addActionsSheet.show [data-day-drawer]')
+        page.locator('.offcanvas-backdrop').click(position={'x': 10, 'y': 10})
+        page.wait_for_selector('#addActionsSheet', state='hidden')
+        held[0].continue_()
+        page.wait_for_function("!document.querySelector('[data-day-drawer][aria-busy]')")
+        self.assertFalse(page.is_visible('#tmr-day-drawer'))
+        page.click('#global-fab')
+        page.click('#addActionsSheet.show [data-day-drawer]')
+        self.view(page, 'add')
+
+    def test_undo_in_the_drawer_puts_the_balance_back_in_the_form(self):
+        page = self.new_page(self.user)
+        self.open(page, f"{reverse('home')}?checkin={self.today.isoformat()}&add=1")
+        self.view(page, 'add')
+        balance = "document.querySelector('.dayd #tmr-account').selectedOptions[0].textContent"
+        self.fill(page, '60', 'Lunch')
+        before = page.evaluate(balance)
+        page.click('.dayd #tmr-add-another')
+        page.wait_for_selector('.dayd [data-added-undo]')
+        page.wait_for_function(f"{balance} !== {before!r}")
+        page.click('.dayd [data-added-undo]')
+        page.wait_for_function(f"{balance} === {before!r}")
+
+    def test_add_expense_opens_again_after_the_drawer_has_been_closed(self):
+        page = self.new_page(self.user, phone=True)
+        self.open(page, reverse('home'))
+        for _ in range(2):
+            page.click('#global-fab')
+            page.click('#addActionsSheet.show [data-day-drawer]')      # fails if a backdrop covers the menu
+            self.view(page, 'add')
+            page.click('.dayd .btn-close-drawer')
+            page.wait_for_selector('#tmr-day-drawer', state='hidden')
+            page.wait_for_selector('.offcanvas-backdrop', state='detached')
+
+    def test_a_save_that_fails_after_the_drawer_closed_is_still_reported(self):
+        page = self.new_page(self.user)
+        self.open(page, f"{reverse('home')}?checkin={self.today.isoformat()}&add=1")
+        self.view(page, 'add')
+        self.fill(page, '60', 'Lunch')
+        held = []
+        page.route('**/api/expense-composer/save/', lambda route: held.append(route))
+        with page.expect_request('**/api/expense-composer/save/'):
+            page.click('.dayd #tmr-add')
+        page.click('.dayd .btn-close-drawer')
+        page.wait_for_selector('#tmr-day-drawer', state='hidden')
+        held[0].abort()
+        page.wait_for_selector('.tmr-toast--danger')
+        self.assertFalse(self.expenses(self.today).exists())
+
+    def test_if_the_drawer_cannot_load_the_page_form_opens(self):
+        page = self.new_page(self.user, phone=True)
+        self.open(page, reverse('home'))
+        page.route('**/day-check/drawer/', lambda route: route.abort())
+        page.click('#global-fab')
+        page.click('#addActionsSheet.show [data-day-drawer]')
+        page.wait_for_selector('#tmr-composer:not([data-drawer])')
+        self.assertIn(reverse('expense-create'), page.url)
