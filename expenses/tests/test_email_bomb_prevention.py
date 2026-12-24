@@ -113,14 +113,13 @@ class EmailBombPreventionTests(TestCase):
             mock_super_send.assert_not_called()
 
     def test_resend_verification_endpoint_blocks_inactive_user(self):
-        """The resend-verification endpoint must reject inactive users with redirect (302) or 403."""
+        """Nothing is sent to an inactive account (which counts as signed out)."""
         client = Client()
         client.force_login(self.inactive_user)
 
-        response = client.post(reverse('resend-verification'))
-        self.assertIn(response.status_code, [302, 403])
-        if response.status_code == 200:
-            self.assertFalse(response.json()['success'])
+        with patch('allauth.account.models.EmailAddress.send_confirmation') as mock_send:
+            client.post(reverse('resend-verification'), {'email': self.inactive_user.email}, content_type='application/json')
+        mock_send.assert_not_called()
 
     def test_resend_verification_endpoint_respects_db_cooldown(self):
         """The resend-verification endpoint must reject requests if EmailLog has a recent send."""

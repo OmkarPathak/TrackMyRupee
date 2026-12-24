@@ -69,9 +69,11 @@ def panel(request):
     if request.GET.get('note') == '1' and is_filled(request.user, timezone.localdate()):
         # The Simple dashboard: once today is filled, the note the check-in gave takes the place of the insight until midnight
         note = engine.daily_note(request.user, profile=profile)
-        if engine.needs_refresh(profile) and settings.INSIGHTS_REFRESH_IN_BACKGROUND:
-            engine.refresh_in_background(request.user.pk)
-        return HttpResponse(render_to_string('expenses/partials/_daily_note.html', {'note': note}, request=request) if note else '')
+        if note or engine.note_closed(request.user):
+            if engine.needs_refresh(profile) and settings.INSIGHTS_REFRESH_IN_BACKGROUND:
+                engine.refresh_in_background(request.user.pk)
+            return HttpResponse(render_to_string('expenses/partials/_daily_note.html', {'note': note}, request=request) if note else '')
+        # nothing new to say today: the insight stays
     cache_key = None
     if strip:
         cache_key = _strip_key(request.user, surface, request.GET.get('modules', ''), request.GET.get('limit', ''))

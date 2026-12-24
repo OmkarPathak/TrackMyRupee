@@ -1,3 +1,4 @@
+import hashlib
 import json
 import random
 import threading
@@ -590,7 +591,40 @@ class PricingView(TemplateView):
         context['plans'] = context['plans_yearly']
         return context
 
-@login_required
+def _resend_for_visitor(request):
+    """'Resend Email' for someone not signed in (the usual case right after sign-up). The answer is the same whether or
+    not the address has an account, so this cannot be used to find out who has one."""
+    from allauth.account.models import EmailAddress
+    from django.core.cache import cache
+    from django.core.exceptions import ValidationError
+    from django.core.validators import validate_email
+
+    from finance_tracker.client_ip import client_ip
+
+    from expenses.adapters import RETRY_ADDRESS, SEND_FAILED, CustomAccountAdapter
+
+    try:
+        email = str(json.loads(request.body or b'{}').get('email') or '').strip().lower()
+        validate_email(email)
+    except (ValueError, AttributeError, ValidationError):
+        return JsonResponse({'success': False, 'error': _("Please enter a valid email address.")}, status=400)
+
+    ip_key = f'resend_verify_ip_{client_ip(request)}'
+    cache.add(ip_key, 0, 3600)
+    if cache.incr(ip_key) > 10:
+        return JsonResponse({'success': False, 'error': _("Too many requests. Please try again later.")}, status=429)
+    if not cache.add(f'resend_verify_to_{hashlib.sha256(email.encode()).hexdigest()}', True, 900):
+        return JsonResponse({'success': False, 'error': _("Please wait 15 minutes before requesting another email.")}, status=429)
+
+    address = EmailAddress.objects.filter(email__iexact=email, verified=False, user__is_active=True).first()
+    if address and not CustomAccountAdapter().is_email_bomb_risk(address.email, user=address.user)[0]:
+        address.send_confirmation(request, signup=True)
+        # a failure here must not show on the next page: only an address with an account can fail
+        request.session.pop(SEND_FAILED, None)
+        request.session.pop(RETRY_ADDRESS, None)
+    return JsonResponse({'success': True, 'message': _("If that address is waiting to be confirmed, we've sent the email.")})
+
+
 def resend_verification_email(request):
     """
     AJAX view to resend verification email.
@@ -611,6 +645,9 @@ def resend_verification_email(request):
 
     if request.method != 'POST':
         return JsonResponse({'success': False}, status=400)
+
+    if not request.user.is_authenticated:
+        return _resend_for_visitor(request)
 
     user = request.user
 

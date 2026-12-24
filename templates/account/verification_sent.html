@@ -99,7 +99,7 @@
         // Helper to send the API request
         async function sendVerificationRequest(email) {
             const originalText = resendLink.textContent;
-            resendLink.textContent = "Sending...";
+            resendLink.textContent = "{% trans "Sending..." as js_msg %}{{ js_msg|escapejs }}";
             resendLink.setAttribute('data-sending', 'true');
             resendLink.classList.add('text-muted'); 
             
@@ -116,7 +116,7 @@
                 const data = await response.json();
                 
                 if (data.success) {
-                    resendLink.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> Sent!';
+                    resendLink.textContent = data.message || "{% trans "Sent!" as js_msg %}{{ js_msg|escapejs }}";
                     resendLink.classList.remove('text-primary', 'text-muted', 'text-danger');
                     resendLink.classList.add('text-success', 'fw-bold');
                     resendLink.style.pointerEvents = 'none';
