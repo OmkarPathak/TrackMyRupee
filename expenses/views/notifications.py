@@ -241,6 +241,17 @@ def trigger_announcements(request):
 
 @csrf_exempt
 @require_POST
+def trigger_retry_confirmation_emails(request):
+    """
+    HTTP endpoint to send a new confirmation link to people whose last one could not be sent.
+    """
+    if not _cron_authorized(request):
+        return JsonResponse({'error': 'Unauthorized'}, status=403)
+    return _dispatch_cron_command('retry_confirmation_emails', lock_timeout=600)
+
+
+@csrf_exempt
+@require_POST
 def trigger_ledger_retry_view(request):
     """
     HTTP endpoint to retry failed ledger shadow postings via external cron service.

@@ -27930,3 +27930,15 @@ msgstr "पुराने प्रकार"
 
 msgid "{n} selected"
 msgstr "{n} चुने गए"
+
+msgid "We couldn't send the email"
+msgstr "हम ईमेल नहीं भेज सके"
+
+msgid "Your account is created, but the confirmation email did not go out. Please try again."
+msgstr "आपका खाता बन गया है, लेकिन पुष्टि वाला ईमेल नहीं जा सका। कृपया फिर से कोशिश करें।"
+
+msgid "Please try again in a few minutes."
+msgstr "कृपया कुछ मिनट बाद फिर कोशिश करें।"
+
+msgid "We couldn't send the email. Please try again."
+msgstr "हम ईमेल नहीं भेज सके। कृपया फिर से कोशिश करें।"

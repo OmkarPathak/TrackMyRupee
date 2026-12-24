@@ -97,7 +97,7 @@ def send(user, profile, now) -> int:
     except Exception:                    # noqa: BLE001 - give the rows back so a later run can try again
         InsightState.objects.filter(pk__in=[r.pk for _i, r in claimed]).update(email_at=None)
         raise
-    if not EmailLog.objects.filter(user=user, subject=subject, status='SENT').exists():
+    if not EmailLog.objects.filter(user=user, subject=subject).exclude(status='FAILED').exists():
         EmailLog.objects.create(user=user, to_email=user.email, subject=subject, body=subject, html_body='', status='SENT')
     telemetry.event(user, 'delivered', surface='email', count=len(claimed))
     return 1

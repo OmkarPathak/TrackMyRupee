@@ -27994,3 +27994,15 @@ msgstr "जुने प्रकार"
 
 msgid "{n} selected"
 msgstr "{n} निवडले"
+
+msgid "We couldn't send the email"
+msgstr "आम्ही ईमेल पाठवू शकलो नाही"
+
+msgid "Your account is created, but the confirmation email did not go out. Please try again."
+msgstr "तुमचे खाते तयार झाले आहे, पण पुष्टीचा ईमेल गेला नाही. कृपया पुन्हा प्रयत्न करा."
+
+msgid "Please try again in a few minutes."
+msgstr "कृपया काही मिनिटांनी पुन्हा प्रयत्न करा."
+
+msgid "We couldn't send the email. Please try again."
+msgstr "आम्ही ईमेल पाठवू शकलो नाही. कृपया पुन्हा प्रयत्न करा."
