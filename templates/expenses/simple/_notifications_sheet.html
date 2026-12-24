@@ -53,7 +53,7 @@
                     sheet.querySelector('[data-notification-rows]').textContent = '';
                     sheet.querySelector('[data-notification-empty]').classList.remove('d-none');
                     var bell = document.getElementById('simple-bell');
-                    var count = bell.querySelector('.sdx-bell-count');
+                    var count = bell.querySelector('.badge');
                     if (count) count.remove();
                     // the same unread dot on the bottom bar's More and on Notifications inside it
                     document.querySelectorAll('#notification-badge-more, #moreMenuSheet .mmt .bg-danger.rounded-circle').forEach(function (dot) { dot.remove(); });
