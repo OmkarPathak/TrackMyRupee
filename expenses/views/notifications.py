@@ -117,6 +117,8 @@ def mark_notifications_read(request):
         from django.core.cache import cache
         from ..context_processors import global_badge_data_cache_key
         cache.delete(global_badge_data_cache_key(request.user.id))
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':   # the Simple dashboard's bell sheet stays open
+            return JsonResponse({'success': True})
         messages.success(request, _("All notifications marked as read."))
         return redirect('notification-list')
     return redirect('notification-list')

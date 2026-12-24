@@ -1,0 +1,66 @@
+{% load i18n digit_filters %}{% comment %}
+  The bell on the Simple dashboard opens this on a phone, so reading an alert does not leave the page. It lists the unread
+  ones the badge counts (at most nine); the full history stays on the Notifications page. Without JavaScript the bell is
+  still a plain link there.
+{% endcomment %}
+<div class="offcanvas offcanvas-bottom mobile-bottom-sheet d-lg-none" tabindex="-1" id="notificationsSheet" aria-labelledby="notificationsSheetLabel">
+    <div class="drawer-handle-pill"></div>
+    <div class="offcanvas-header border-bottom-0 pt-2 pb-3 px-3 w-100 d-flex align-items-center justify-content-between">
+        <h2 class="offcanvas-title h5 fw-bold mb-0" id="notificationsSheetLabel">{% trans "Notifications" %}</h2>
+        <button type="button" class="btn-close-drawer ms-auto" data-bs-dismiss="offcanvas" aria-label="{% trans 'Close' %}"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="offcanvas-body p-3 pt-0">
+        <div class="d-flex flex-column gap-1" data-notification-rows>
+            {% for notification in notifications %}
+            {% if notification.link %}<a class="drawer-action-item" href="{% url 'notification-redirect' notification.pk %}">{% else %}<div class="drawer-action-item">{% endif %}
+                <div class="drawer-icon-badge bg-primary bg-opacity-10 text-primary">
+                    <i class="bi {% if notification.notification_type == 'RECURRING' %}bi-arrow-repeat{% elif notification.notification_type == 'ANALYTICS' %}bi-lightning-charge{% elif notification.notification_type == 'MILESTONE' %}bi-trophy{% else %}bi-bell{% endif %}" aria-hidden="true"></i>
+                </div>
+                <div class="flex-grow-1 min-width-0">
+                    <div class="fw-semibold">{{ notification.title }}</div>
+                    <small class="text-muted d-block">{{ notification.message }}</small>
+                    <small class="text-body-tertiary d-block" style="font-size: 0.75rem;">{% blocktrans with ago=notification.created_at|timesince|translate_digits %}{{ ago }} ago{% endblocktrans %}</small>
+                </div>
+                {% if notification.link %}<i class="bi bi-chevron-right text-muted opacity-50 small" aria-hidden="true"></i>{% endif %}
+            {% if notification.link %}</a>{% else %}</div>{% endif %}
+            {% endfor %}
+        </div>
+        <p class="text-muted text-center py-4 mb-0{% if notifications %} d-none{% endif %}" data-notification-empty>{% trans "No new notifications" %}</p>
+        <div class="d-flex justify-content-between align-items-center gap-2 mt-3">
+            <a class="btn btn-action-cancel" href="{% url 'notification-list' %}">{% trans "View All" %}</a>
+            {% if notifications %}
+            <form method="post" action="{% url 'mark-all-read' %}" data-notification-read-all>
+                {% csrf_token %}
+                <button type="submit" class="btn btn-action-primary no-loader">{% trans "Mark all as read" %}</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+<script>
+    (function () {
+        var sheet = document.getElementById('notificationsSheet');
+        var form = sheet.querySelector('[data-notification-read-all]');
+        if (!form) return;
+        form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            var button = form.querySelector('button');
+            button.disabled = true;
+            fetch(form.action, { method: 'POST', body: new FormData(form), headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(function (response) {
+                    if (!response.ok) throw new Error(response.status);
+                    sheet.querySelector('[data-notification-rows]').textContent = '';
+                    sheet.querySelector('[data-notification-empty]').classList.remove('d-none');
+                    var bell = document.getElementById('simple-bell');
+                    var count = bell.querySelector('.sdx-bell-count');
+                    if (count) count.remove();
+                    // the same unread dot on the bottom bar's More and on Notifications inside it
+                    document.querySelectorAll('#notification-badge-more, #moreMenuSheet .mmt .bg-danger.rounded-circle').forEach(function (dot) { dot.remove(); });
+                    bell.setAttribute('aria-label', sheet.querySelector('#notificationsSheetLabel').textContent);
+                    form.remove();
+                })
+                .catch(function () { button.disabled = false; form.submit(); });
+        });
+    })();
+</script>

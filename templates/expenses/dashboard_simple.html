@@ -35,7 +35,7 @@
             {# The top bar says this, and holds the bell, on a wide screen; a phone has no top bar. #}
             <p class="sdx-greeting d-lg-none">{{ personalized_greeting }}, {{ greeting_user_name }}</p>
         </div>
-        <a class="sdx-bell d-lg-none" id="simple-bell" href="{% url 'notification-list' %}" aria-label="{% trans 'Notifications' %}{% if has_unread_notifications %}: {{ unread_notifications_count }} {% trans 'New alerts' %}{% endif %}">
+        <a class="sdx-bell d-lg-none no-loader" id="simple-bell" href="{% url 'notification-list' %}" data-bs-toggle="offcanvas" data-bs-target="#notificationsSheet" aria-controls="notificationsSheet" aria-label="{% trans 'Notifications' %}{% if has_unread_notifications %}: {{ unread_notifications_count }} {% trans 'New alerts' %}{% endif %}">
             <i class="bi bi-bell" aria-hidden="true"></i>
             {% if has_unread_notifications %}<span class="badge rounded-pill bg-danger sdx-bell-count" aria-hidden="true">{% if unread_notifications_count > 9 %}9+{% else %}{{ unread_notifications_count }}{% endif %}</span>{% endif %}
         </a>
@@ -142,3 +142,5 @@
     <p class="sdx-foot sdx-foot-hint" id="simple-switch-nudge">{% trans "To make it your default," %} <a href="{% url 'profile-settings' %}#dashboard-view-setting">{% trans "change it in Settings" %}</a>.</p>
 </div>
 {% endblock %}
+
+{% block modals %}{% include 'expenses/simple/_notifications_sheet.html' %}{% endblock %}
