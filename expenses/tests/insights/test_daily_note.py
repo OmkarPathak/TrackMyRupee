@@ -1,6 +1,7 @@
 """Today's note (engine.daily_note, rules/daily.py) and what the check-in may ask about the reminder."""
 import json
 from datetime import timedelta
+from unittest.mock import patch
 
 from django.template.loader import render_to_string
 from django.test import override_settings
@@ -107,6 +108,24 @@ class DailyNoteTests(InsightBase):
         self.assertEqual(self.client.get(status).json()['note'], told)
         self.assertContains(self.client.get(panel), told['text'])
         self.assertNotIn('note', self.client.get(reverse('day-check-status')).json())
+
+    def test_with_no_new_note_the_insight_stays(self):
+        UserProfile.objects.filter(user=self.user).update(dashboard_view='SIMPLE', consent_granted=True)
+        self.client.post(reverse('day-check-mark'), json.dumps({'day': TODAY.isoformat(), 'on': True}),
+                         content_type='application/json')
+        panel = reverse('insights-panel') + '?surface=dashboard&strip=1&limit=1'
+        with patch.object(engine, 'daily_note', return_value=None):
+            self.assertEqual(self.client.get(panel + '&note=1').content, self.client.get(panel).content)
+            with patch.object(engine, 'note_closed', return_value=True):
+                self.assertEqual(self.client.get(panel + '&note=1').content, b'')
+
+    def test_a_full_stop_in_a_name_does_not_end_the_sentence(self):
+        for text, first in (('St. Mary fees are due. Pay them.', 'St. Mary fees are due.'),
+                            ('A. R. Stores had the most. See it.', 'A. R. Stores had the most.'),
+                            ('Misc. items came to 1.5 lakh. More.', 'Misc. items came to 1.5 lakh.'),
+                            ('Food has ₹200 left. It resets soon.', 'Food has ₹200 left.'),
+                            ('No full stop here', 'No full stop here')):
+            self.assertEqual(engine._first_sentence(text), first)
 
     @override_settings(INSIGHTS_ENGINE_MODE='off')
     def test_no_note_while_the_engine_is_off(self):

@@ -28006,3 +28006,21 @@ msgstr "कृपया काही मिनिटांनी पुन्ह
 
 msgid "We couldn't send the email. Please try again."
 msgstr "आम्ही ईमेल पाठवू शकलो नाही. कृपया पुन्हा प्रयत्न करा."
+
+msgid "Please enter a valid email address."
+msgstr "कृपया योग्य ईमेल पत्ता लिहा."
+
+msgid "Too many requests. Please try again later."
+msgstr "खूप जास्त विनंत्या. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा."
+
+msgid "Please wait 15 minutes before requesting another email."
+msgstr "पुढचा ईमेल मागवण्यापूर्वी कृपया 15 मिनिटे थांबा."
+
+msgid "If that address is waiting to be confirmed, we've sent the email."
+msgstr "त्या पत्त्याची पुष्टी बाकी असेल, तर आम्ही ईमेल पाठवला आहे."
+
+msgid "Sending..."
+msgstr "पाठवत आहे..."
+
+msgid "Sent!"
+msgstr "पाठवले!"

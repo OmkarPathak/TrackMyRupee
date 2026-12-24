@@ -27942,3 +27942,21 @@ msgstr "कृपया कुछ मिनट बाद फिर कोशि�
 
 msgid "We couldn't send the email. Please try again."
 msgstr "हम ईमेल नहीं भेज सके। कृपया फिर से कोशिश करें।"
+
+msgid "Please enter a valid email address."
+msgstr "कृपया सही ईमेल पता लिखें।"
+
+msgid "Too many requests. Please try again later."
+msgstr "बहुत अधिक अनुरोध। कृपया थोड़ी देर बाद फिर कोशिश करें।"
+
+msgid "Please wait 15 minutes before requesting another email."
+msgstr "अगला ईमेल मँगाने से पहले कृपया 15 मिनट रुकें।"
+
+msgid "If that address is waiting to be confirmed, we've sent the email."
+msgstr "अगर उस पते की पुष्टि बाकी है, तो हमने ईमेल भेज दिया है।"
+
+msgid "Sending..."
+msgstr "भेजा जा रहा है..."
+
+msgid "Sent!"
+msgstr "भेज दिया!"

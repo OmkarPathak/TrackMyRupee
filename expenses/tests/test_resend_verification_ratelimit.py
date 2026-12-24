@@ -161,9 +161,30 @@ class ResendVerificationRateLimitTests(TestCase):
     # Unauthenticated access
     # ------------------------------------------------------------------
 
-    def test_unauthenticated_is_redirected(self):
-        """Unauthenticated users should be redirected to login."""
-        anon_client = Client()
-        response = anon_client.post(self.url)
-        # Django redirects to login page for unauthenticated requests
-        self.assertIn(response.status_code, [302, 403])
+    def visit(self, email):
+        """A POST from someone who is not signed in."""
+        return Client().post(self.url, {'email': email}, content_type='application/json')
+
+    @patch('allauth.account.models.EmailAddress.send_confirmation')
+    def test_a_new_sign_up_can_resend_without_signing_in(self, mock_send):
+        response = self.visit('TestUser@example.com')
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()['success'])
+        mock_send.assert_called_once()
+
+    @patch('allauth.account.models.EmailAddress.send_confirmation')
+    def test_a_visitor_is_told_the_same_for_an_address_with_no_account(self, mock_send):
+        known = self.visit('testuser@example.com').json()
+        mock_send.reset_mock()
+        self.assertEqual(self.visit('nobody@example.com').json(), known)
+        mock_send.assert_not_called()
+
+    @patch('allauth.account.models.EmailAddress.send_confirmation')
+    def test_a_visitor_has_a_cooldown(self, mock_send):
+        self.visit('testuser@example.com')
+        mock_send.reset_mock()
+        self.assertEqual(self.visit('testuser@example.com').status_code, 429)
+        mock_send.assert_not_called()
+
+    def test_a_visitor_must_give_an_address(self):
+        self.assertEqual(self.visit('not-an-address').status_code, 400)

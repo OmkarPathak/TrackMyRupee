@@ -46,7 +46,9 @@ NOTE_TITLE = frozenset({'goals.milestone', 'goals.projected_finish', 'goals.stal
 # ... and these are not notes: the first two only make sense opened, the third is said better by expenses.vs_last_time
 NOTE_SKIP = frozenset({'loans.track_emi', 'networth.what_moved', 'expenses.category_change'})
 _PERIOD = re.compile(r'(^|:)\d{4}-(\d\d(-\d\d)?|W\d\d|Q\d)$')
-_FIRST_SENTENCE = re.compile(r'.+?[.?।](?=\s|$)', re.DOTALL)
+_SENTENCE_END = re.compile(r'[.?।](?=\s|$)')
+_ABBREVIATIONS = frozenset({'St', 'Dr', 'Mr', 'Mrs', 'Ms', 'Jr', 'Sr', 'No', 'Rs', 'Pvt', 'Ltd', 'Co', 'Mt', 'Prof', 'vs',
+                            'approx', 'e.g', 'i.e', 'डॉ'})
 
 FIELDS = ['payload', 'lang', 'priority', 'valid_until', 'generated_at', 'locked']
 
@@ -489,16 +491,34 @@ def _note_subject(row) -> tuple[str, str]:
     return row.rule_id, _PERIOD.sub('', row.dedupe_key)
 
 
+def _first_sentence(text: str) -> str:
+    """Up to the first full stop that ends a sentence: not one in "St. Mary", "A. R. stores" or "misc. items"."""
+    for end in _SENTENCE_END.finditer(text):
+        word = (text[:end.start()].split() or [''])[-1].lstrip('("\'')
+        if end.group() == '.' and (word in _ABBREVIATIONS or (len(word) == 1 and word.isupper())):
+            continue
+        if text[end.end():].lstrip()[:1].islower():
+            continue
+        return text[:end.end()]
+    return text
+
+
 def _as_note(insight: Insight) -> dict:
     """One sentence, and where to read more."""
     if insight.rule_id in NOTE_TITLE:
         text = insight.title
     else:
-        first = _FIRST_SENTENCE.match(insight.message)
-        text = first.group(0) if first else insight.message
+        text = _first_sentence(insight.message)
     link = insight.action if insight.action and insight.action.url else None
     url = link.url if link else next((e.link for e in insight.evidence if e.link), '')
     return {'text': text, 'url': url, 'link': (link.label if link else _('See more')) if url else ''}
+
+
+def note_closed(user) -> bool:
+    """Whether they closed today's note."""
+    from ..models import InsightState
+
+    return InsightState.objects.filter(user=user, note_on=timezone.localdate(), dismissed_at__isnull=False).exists()
 
 
 def daily_note(user, *, profile=None, now=None) -> dict | None:
