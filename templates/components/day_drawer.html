@@ -4,7 +4,7 @@ a wide screen. Fetched and driven by static/js/day_drawer.js the first time it i
 expenses/day_log.py.
 {% endcomment %}
 <div class="offcanvas offcanvas-bottom dayd" id="tmr-day-drawer" tabindex="-1" aria-labelledby="dayd-ask-title"
-     data-css="{% static 'css/expense_composer.css' %}?v=6.3 {% static 'css/day_drawer.css' %}?v=1.2"
+     data-css="{% static 'css/expense_composer.css' %}?v=6.3 {% static 'css/day_drawer.css' %}?v=1.3"
      data-js="{% static 'js/expense_composer.js' %}?v=5.2">
   <div class="drawer-handle-pill" aria-hidden="true"></div>
   <button type="button" class="btn-close-drawer dayd-close" data-bs-dismiss="offcanvas" aria-label="{% trans 'Close' %}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
@@ -36,6 +36,41 @@ expenses/day_log.py.
       </div>
       <p class="dayd-tomorrow" data-tomorrow-row hidden><span>{% trans "Safe to spend tomorrow" %}</span><strong data-tomorrow></strong></p>
       <ul class="dayd-week" data-week></ul>
+      <section class="dayd-daily" data-daily aria-labelledby="dayd-daily-title" hidden>
+        <div><h3 id="dayd-daily-title">{% trans "Today's note" %}</h3><a class="dayd-link" data-daily-link hidden></a></div>
+        <p data-daily-text></p>
+      </section>
+      {# One box at most: the reminder question goes before a blank day, which Home asks about as well. #}
+      <div class="dayd-blank" data-remind hidden>
+        <div data-remind-when="ask">
+          <p><strong>{% trans "Want a nudge at 9 pm?" %}</strong> {% trans "Only on days you haven't filled in." %}</p>
+          <div class="dayd-two">
+            <button type="button" class="btn btn-sm btn-action-cancel" data-remind-later>{% trans "Not now" %}</button>
+            <button type="button" class="btn btn-sm btn-action-primary" data-remind-on>{% trans "Remind me at 9 pm" %}</button>
+          </div>
+          <p class="dayd-error" data-remind-error role="alert" hidden>{% trans "We couldn't turn reminders on. Please try again in a moment." %}</p>
+        </div>
+        <div data-remind-when="ios-install">
+          <p><strong>{% trans "Want a nudge at 9 pm?" %}</strong> {% trans "On iPhone, first add the app to your Home Screen: tap Share, then Add to Home Screen. Open it from there and turn reminders on." %}</p>
+          <button type="button" class="btn btn-sm btn-action-cancel px-3" data-remind-later>{% trans "Not now" %}</button>
+        </div>
+        <div data-remind-when="on">
+          <p class="dayd-on" role="status"><i class="bi bi-check-lg" aria-hidden="true"></i><strong>{% trans "Reminders are on, at 9 pm" %}</strong></p>
+          <div class="dayd-amounts">
+            <label for="dayd-amounts"><strong>{% trans "Show amounts" %}</strong><span>{% trans "Off keeps figures away from your lock screen." %}</span></label>
+            <div class="form-check form-switch p-0 m-0 flex-shrink-0"><input class="form-check-input m-0" type="checkbox" role="switch" id="dayd-amounts" data-amounts></div>
+          </div>
+        </div>
+        <div data-remind-when="amounts">
+          <p><strong>{% trans "Show amounts in your 9 pm reminder?" %}</strong> <span data-amounts-example></span></p>
+          <div class="dayd-two">
+            <button type="button" class="btn btn-sm btn-action-cancel" data-amounts-no>{% trans "Keep them off" %}</button>
+            <button type="button" class="btn btn-sm btn-action-primary" data-amounts-yes>{% trans "Show amounts" %}</button>
+          </div>
+        </div>
+        <div data-remind-when="amounts-on"><p class="dayd-on" role="status"><i class="bi bi-check-lg" aria-hidden="true"></i><span>{% trans "Your reminder will show amounts. You can change this in Settings." %}</span></p></div>
+        <div data-remind-when="blocked"><p>{% trans "Notifications are blocked for this site, so reminders can't reach you. Allow notifications in your browser's site settings (the lock icon next to the address), then reload this page." %}</p></div>
+      </div>
       <div class="dayd-blank" data-blank hidden>
         <p><strong data-blank-text></strong> {% trans "Did you spend nothing?" %}</p>
         <div class="dayd-two">
@@ -45,9 +80,10 @@ expenses/day_log.py.
       </div>
       <div class="dayd-two" data-done-foot>
         <button type="button" class="btn-action-cancel tmr-btn" data-undo>{% trans "Undo" %}</button>
-        <button type="button" class="btn-action-primary tmr-btn" data-bs-dismiss="offcanvas">{% trans "Done" %}</button>
+        <button type="button" class="btn-action-primary tmr-btn" data-finish data-bs-dismiss="offcanvas">{% trans "Done" %}</button>
       </div>
     </section>
   </div>
+  <span hidden data-word="example">{% trans "It would say \"You can spend %s tomorrow\", also on your lock screen." %}</span>
   <span hidden data-word="cancel">{% trans "Cancel" %}</span><span hidden data-word="done">{% trans "Done" %}</span>
 </div>

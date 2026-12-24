@@ -92,7 +92,7 @@ class HomePageSettingsTests(E2ETestCase):
         page.set_viewport_size({'width': 1200, 'height': 1800})            # the whole list on screen, so the mouse can reach it
         self.drag(page, 'goals', 'recent')                                  # Goals above Recent (and Net worth)
         self.save(page)
-        self.assertEqual([b['id'] for b in self.layout()['blocks']][:5], ['stats', 'coming_up', 'goals', 'recent', 'net_worth'])
+        self.assertEqual([b['id'] for b in self.layout()['blocks']][:6], ['stats', 'insight', 'coming_up', 'goals', 'recent', 'net_worth'])
         self.assertEqual(self.dashboard_order(page), ['simple-coming-up', 'simple-goals', 'simple-recent', 'bento-card-networth'])
 
     def test_the_arrow_keys_on_a_handle_move_a_card_too(self):
@@ -101,7 +101,7 @@ class HomePageSettingsTests(E2ETestCase):
         for _ in range(3):                                                  # past Available cash, Net worth and Recent
             page.keyboard.press('ArrowUp')
         self.save(page)
-        self.assertEqual([b['id'] for b in self.layout()['blocks']][:5], ['stats', 'coming_up', 'goals', 'recent', 'net_worth'])
+        self.assertEqual([b['id'] for b in self.layout()['blocks']][:6], ['stats', 'insight', 'coming_up', 'goals', 'recent', 'net_worth'])
 
     def test_chips_set_how_many_and_how_far_ahead(self):
         self.schedule_something()

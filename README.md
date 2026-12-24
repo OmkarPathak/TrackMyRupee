@@ -83,6 +83,7 @@ Stop being the product. Most "free" finance apps profit by selling your spending
 
 ### 📊 Insights and Analytics
 *   **Insights Engine**: Calm, specific observations from your own entries (a budget about to run out early, a category creeping up, a deposit about to mature, a bill that changed price), each with the numbers behind it. Rule-based and private: no outside AI service, no peer comparison.
+*   **Today's note**: once today is filled in, one short line about your own money, in the check-in drawer and on the Simple dashboard. A new one each day, none repeated within two weeks, on every plan.
 *   **Visual Dashboards**: Deep dives into your spending by category and account, with a health check in four plain numbers.
 *   **Month-over-Month Trends**: Compare your financial habits over time.
 *   **Year in Review**: A wrap-up of your annual spending story.

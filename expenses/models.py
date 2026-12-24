@@ -2433,6 +2433,7 @@ class InsightState(models.Model):
     bell_at = models.DateTimeField(null=True, blank=True)
     push_at = models.DateTimeField(null=True, blank=True)
     email_at = models.DateTimeField(null=True, blank=True)
+    note_on = models.DateField(null=True, blank=True)       # the day it was Today's note
 
     KEEP_DAYS = 60
 

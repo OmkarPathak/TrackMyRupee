@@ -9,6 +9,7 @@ amount or a category name into logs and error reports). One bad rule never break
 from __future__ import annotations
 
 import logging
+import re
 import threading
 from dataclasses import dataclass, field
 from datetime import timedelta
@@ -38,6 +39,14 @@ POOL_WINDOW = timedelta(days=7)  # how long a Free person's weekly observation s
 MIN_REFRESH_GAP = timedelta(minutes=10)
 MAX_AGE = timedelta(hours=1)
 DIRTY_TTL = 6 * 3600
+
+NOTE_GAP = timedelta(days=14)    # Today's note says nothing it said in the last two weeks
+# Read on their own, these need their title (it holds the name): the title is the note
+NOTE_TITLE = frozenset({'goals.milestone', 'goals.projected_finish', 'goals.stalled', 'income.salary_late'})
+# ... and these are not notes: the first two only make sense opened, the third is said better by expenses.vs_last_time
+NOTE_SKIP = frozenset({'loans.track_emi', 'networth.what_moved', 'expenses.category_change'})
+_PERIOD = re.compile(r'(^|:)\d{4}-(\d\d(-\d\d)?|W\d\d|Q\d)$')
+_FIRST_SENTENCE = re.compile(r'.+?[.?।](?=\s|$)', re.DOTALL)
 
 FIELDS = ['payload', 'lang', 'priority', 'valid_until', 'generated_at', 'locked']
 
@@ -471,3 +480,65 @@ def feedback(user, rule_id: str, helpful: bool, *, profile=None) -> bool:
     touch(user.pk)
     telemetry.event(user, 'action', rule_id=rule_id, action='helpful' if helpful else 'not_helpful')
     return True
+
+
+# ---------------------------------------------------------------------------------------------- Today's note
+
+def _note_subject(row) -> tuple[str, str]:
+    """What a note is about, whichever period it speaks of: a new month must not bring the same sentence back."""
+    return row.rule_id, _PERIOD.sub('', row.dedupe_key)
+
+
+def _as_note(insight: Insight) -> dict:
+    """One sentence, and where to read more."""
+    if insight.rule_id in NOTE_TITLE:
+        text = insight.title
+    else:
+        first = _FIRST_SENTENCE.match(insight.message)
+        text = first.group(0) if first else insight.message
+    link = insight.action if insight.action and insight.action.url else None
+    url = link.url if link else next((e.link for e in insight.evidence if e.link), '')
+    return {'text': text, 'url': url, 'link': (link.label if link else _('See more')) if url else ''}
+
+
+def daily_note(user, *, profile=None, now=None) -> dict | None:
+    """Today's note: one sentence about the person's own money, the same all day, and none they had as a note in the last
+    two weeks. None when there is nothing new worth saying. Every plan gets it, from the insights that plan includes."""
+    from ..models import InsightState
+
+    profile = profile if profile is not None else user.profile
+    prefs = prefs_module.get(profile)
+    if not prefs['enabled']:
+        return None
+    now = now or timezone.now()
+    today = timezone.localdate(now)
+    recent = list(InsightState.objects.filter(user=user, note_on__gt=today - NOTE_GAP))
+    for row in (r for r in recent if r.note_on == today):
+        rule = registry.get(row.rule_id)
+        if row.dismissed_at:
+            return None                       # they closed it: today has had its note
+        if row.valid_until >= today and rule and prefs_module.module_on(prefs, rule.module):
+            return _as_note(Insight.from_payload(row.payload))
+
+    # It is chosen once a day, right after the day was filled, so it is worked out from what was just added
+    last = profile.insights_generated_at
+    if (last is None or timezone.localdate(last) != today or profile.insights_stale or cache.get(_dirty_key(user.pk))):
+        try:
+            refresh(user, costs=('light',), profile=profile, today=today)
+        except Exception as exc:              # noqa: BLE001 - choose from what is stored
+            logger.warning('insight refresh failed type=%s', type(exc).__name__)
+    said = {_note_subject(r) for r in recent}
+    lately = {r.rule_id for r in recent if today - r.note_on <= timedelta(days=2)}
+    fresh = [(insight, row) for insight, row in candidates(user, Surface.DASHBOARD, profile=profile, now=now, also=(Surface.NOTE,))
+             if not row.locked and row.rule_id not in NOTE_SKIP and _note_subject(row) not in said]
+    if not fresh:
+        return None
+    # The best one that Home has not shown today already, not the same kind of thing two days running, and good or plain news
+    # before something to look at: it comes as the reward for filling the day (Home, the pages and the bell carry the rest)
+    insight, row = min(fresh, key=lambda pair: (
+        bool(pair[1].last_shown and timezone.localdate(pair[1].last_shown) == today), pair[0].tone == Tone.GENTLE_ATTENTION,
+        pair[1].rule_id in lately, _sort_key(pair[0])))
+    row.note_on, row.first_shown, row.last_shown = today, row.first_shown or now, now
+    row.times_shown += 1
+    row.save(update_fields=['note_on', 'first_shown', 'last_shown', 'times_shown'])
+    return _as_note(insight)

@@ -13,7 +13,7 @@ from expenses.models import Account, SavingsGoal, Transfer, UserProfile
 from expenses.simple_layout import describe, describe_hero, from_form, resolve, to_saved
 from expenses.tests.test_simple_dashboard import Base, today
 
-STANDARD = ['stats', 'coming_up', 'recent', 'net_worth', 'available_cash', 'goals', 'cards', 'insight', 'shortcuts']
+STANDARD = ['stats', 'insight', 'coming_up', 'recent', 'net_worth', 'available_cash', 'goals', 'cards', 'shortcuts']
 
 
 def post(*pairs):

@@ -13,12 +13,14 @@ from django.http import Http404, HttpResponse, HttpResponseBadRequest, JsonRespo
 from django.shortcuts import redirect
 from django.template.loader import render_to_string
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.html import escape
 from django.utils.translation import get_language
 from django.utils.translation import gettext as _
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from ..day_log import is_filled
 from ..models import InsightState
 from ..views.notifications import _cron_authorized, _dispatch_cron_command
 from . import engine, is_engine_on, prefs, registry, version
@@ -64,6 +66,12 @@ def panel(request):
         return HttpResponseBadRequest('unknown surface')
     profile = request.user.profile
     strip = request.GET.get('strip') == '1'
+    if request.GET.get('note') == '1' and is_filled(request.user, timezone.localdate()):
+        # The Simple dashboard: once today is filled, the note the check-in gave takes the place of the insight until midnight
+        note = engine.daily_note(request.user, profile=profile)
+        if engine.needs_refresh(profile) and settings.INSIGHTS_REFRESH_IN_BACKGROUND:
+            engine.refresh_in_background(request.user.pk)
+        return HttpResponse(render_to_string('expenses/partials/_daily_note.html', {'note': note}, request=request) if note else '')
     cache_key = None
     if strip and settings.INSIGHTS_STRIP_CACHE_SECONDS:
         # a page's strip is asked for again every time its list is swapped (filter, search, next page): reuse the

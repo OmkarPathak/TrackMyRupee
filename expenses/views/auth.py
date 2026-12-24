@@ -694,6 +694,8 @@ class PromptStateView(LoginRequiredMixin, View):
             if new is None:
                 return JsonResponse({'status': 'error'}, status=400)
             prompts.save(request.user.pk, new)
+            if data['key'] == 'reminder_amounts' and request.user.username != 'demo':
+                UserProfile.objects.filter(pk=profile.pk).update(reminder_amounts=data['value'] == 'on')
         return JsonResponse({'status': 'success'})
 
 

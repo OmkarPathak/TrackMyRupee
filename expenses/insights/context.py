@@ -233,6 +233,15 @@ class InsightContext:
         from ..models import BudgetSuggestionDismissal
         return frozenset(BudgetSuggestionDismissal.objects.filter(user=self.user).values_list('key', flat=True))
 
+    @property
+    def nothing_days(self) -> int:
+        """How many days of this calendar month the person said they spent nothing on."""
+        return self._get('nothing_days', self._load_nothing_days)
+
+    def _load_nothing_days(self) -> int:
+        from ..models import NothingSpentDay
+        return NothingSpentDay.objects.filter(user=self.user, date__range=(self.today.replace(day=1), self.today)).count()
+
     # ---- recurring payments, loans, cards, cash: loaded only for people who have them (see `inventory`) ----
 
     @property
@@ -246,7 +255,7 @@ class InsightContext:
         from django.db.models import Exists, OuterRef
 
         from ..account_types import deposit_codes
-        from ..models import Account, Holding, Loan, RecurringTransaction, SavingsGoal
+        from ..models import Account, Holding, Loan, NothingSpentDay, RecurringTransaction, SavingsGoal
 
         row = User.objects.filter(pk=self.user.pk).annotate(
             has_loans=Exists(Loan.objects.filter(user=OuterRef('pk'), is_active=True)),
@@ -257,10 +266,11 @@ class InsightContext:
             has_goals=Exists(SavingsGoal.objects.filter(user=OuterRef('pk'))),
             has_holdings=Exists(Holding.objects.filter(account__user=OuterRef('pk'), is_active=True)),
             has_deposits=Exists(Account.objects.filter(user=OuterRef('pk'), is_active=True, account_type__in=deposit_codes())),
-        ).values('has_loans', 'has_cards', 'has_recurring', 'has_goals', 'has_holdings', 'has_deposits').first() or {}
+            has_nothing_days=Exists(NothingSpentDay.objects.filter(user=OuterRef('pk'), date__range=(self.today.replace(day=1), self.today))),
+        ).values('has_loans', 'has_cards', 'has_recurring', 'has_goals', 'has_holdings', 'has_deposits', 'has_nothing_days').first() or {}
         return {'loans': bool(row.get('has_loans')), 'cards': bool(row.get('has_cards')),
                 'recurring': bool(row.get('has_recurring')), 'goals': bool(row.get('has_goals')),
-                'holdings': bool(row.get('has_holdings')),
+                'holdings': bool(row.get('has_holdings')), 'nothing_days': bool(row.get('has_nothing_days')),
                 'investments': bool(row.get('has_holdings') or row.get('has_deposits'))}
 
     @property

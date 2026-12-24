@@ -5348,3 +5348,12 @@ h1.fw-bold > .h1, h1.fw-bold > .h2, h1.fw-bold > .h3, h1.fw-bold > .h4 { font-we
   .tmr-tx-menu::before { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
 }
 .amount-due-soon { color: var(--color-warning-text, #8a5200); }
+
+/* ── What is behind an open sheet, dialog or phone drawer, on a dark page ──
+   The page is nearly as dark as the sheet already, so the light theme's thin veil does not tell them apart: dim the page much
+   further and give the sheet an edge. */
+[data-bs-theme="dark"] .offcanvas-backdrop.show { opacity: 0.68; }
+[data-bs-theme="dark"] .modal-backdrop.show { opacity: 0.74; }
+[data-bs-theme="dark"] :is(.mobile-filter-backdrop, .tmr-popover-backdrop, .why-we-ask-sheet) { background: rgba(0, 0, 0, 0.68); }
+[data-bs-theme="dark"] :is(.modal .modal-content, .offcanvas.offcanvas-bottom) { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 1.5rem 4rem rgba(0, 0, 0, 0.6); }
+@media (max-width: 767.98px) { [data-bs-theme="dark"] .tmr-popover-menu.tmr-drawer { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14) !important; } }

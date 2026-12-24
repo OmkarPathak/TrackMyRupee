@@ -41,13 +41,14 @@ class RefreshTests(StoredBase):
         rows = {r.rule_id: r for r in InsightState.objects.filter(user=self.user)}
         self.assertEqual(set(rows), {'cashflow.pace_vs_usual', 'cashflow.saving_streak', 'cashflow.savings_momentum',
                                      'cashflow.year_pace', 'expenses.category_above_usual', 'expenses.category_change',
-                                     'expenses.spending_timing', 'accounts.idle_cash', 'recurring.looks_recurring'})
+                                     'expenses.spending_timing', 'accounts.idle_cash', 'recurring.looks_recurring',
+                                     'expenses.vs_last_time', 'expenses.top_category'})
         self.assertEqual(first.failed, [])
         uuids = {r.rule_id: r.uuid for r in rows.values()}
         engine.refresh(self.user, today=TODAY)
         again = {r.rule_id: r.uuid for r in InsightState.objects.filter(user=self.user)}
         self.assertEqual(again, uuids)                       # updated in place: no duplicates, the same rows
-        self.assertEqual(InsightState.objects.filter(user=self.user).count(), 10)   # one row per rule here (travel is nothing so far, so no "lower"); looks_recurring speaks twice
+        self.assertEqual(InsightState.objects.filter(user=self.user).count(), 12)   # one row per rule here (travel is nothing so far, so no "lower"); looks_recurring speaks twice
 
     def test_refresh_never_undoes_a_dismissal_or_a_snooze(self):
         self.life()
@@ -91,7 +92,7 @@ class RefreshTests(StoredBase):
         engine.refresh(self.user, today=TODAY)
         self.assertEqual(set(InsightState.objects.filter(user=self.user).values_list('rule_id', flat=True)),
                          {'expenses.category_above_usual', 'expenses.category_change', 'expenses.spending_timing',
-                          'recurring.looks_recurring', 'accounts.idle_cash'})
+                          'recurring.looks_recurring', 'accounts.idle_cash', 'expenses.vs_last_time', 'expenses.top_category'})
 
     def test_old_rows_are_pruned(self):
         self.store('cashflow.test', valid_until=TODAY - timedelta(days=120))

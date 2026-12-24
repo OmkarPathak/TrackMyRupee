@@ -13318,7 +13318,6 @@ msgstr "अपना इतिहास ट्रैक करने के ल�
 msgid "Loans & Liabilities"
 msgstr "लोन और देनदारियाँ"
 
-
 #: templates/expenses/partials/_loan_list_partial.html:21
 msgid "remaining debt"
 msgstr "बकाया कर्ज"
@@ -25362,7 +25361,6 @@ msgstr "दूसरी आवृत्तियों को एक मही�
 msgid "Invested and gain leave out the ones with no starting amount recorded."
 msgstr "जिनकी शुरुआती रकम दर्ज नहीं है, उन्हें निवेश और लाभ में नहीं गिना गया है।"
 
-
 #: simple dashboard and FD form: link to the Detailed dashboard, FD length
 msgid "Detailed dashboard"
 msgstr "विस्तृत डैशबोर्ड"
@@ -27745,3 +27743,79 @@ msgstr[1] "%(num)s आइटम"
 
 msgid "NAV date"
 msgstr "NAV की तारीख"
+
+msgid "Today's note"
+msgstr "आज का नोट"
+
+msgid "One thing about your own money, new each day you fill in."
+msgstr "आपके अपने पैसे के बारे में एक बात, हर उस दिन नई जिसे आप भरते हैं।"
+
+msgid "Want a nudge at 9 pm?"
+msgstr "रात 9 बजे याद दिलाएँ?"
+
+msgid "Only on days you haven't filled in."
+msgstr "केवल उन दिनों जब आपने कुछ नहीं भरा हो।"
+
+msgid "On iPhone, first add the app to your Home Screen: tap Share, then Add to Home Screen. Open it from there and turn reminders on."
+msgstr "iPhone पर पहले ऐप को होम स्क्रीन पर जोड़ें: Share पर टैप करें, फिर Add to Home Screen चुनें। उसे वहाँ से खोलें और रिमाइंडर चालू करें।"
+
+msgid "Reminders are on, at 9 pm"
+msgstr "रिमाइंडर चालू हैं, रात 9 बजे"
+
+msgid "Show amounts in your 9 pm reminder?"
+msgstr "रात 9 बजे के रिमाइंडर में रकम दिखाएँ?"
+
+msgid "Keep them off"
+msgstr "बंद रखें"
+
+msgid "Your reminder will show amounts. You can change this in Settings."
+msgstr "आपके रिमाइंडर में रकम दिखेगी। इसे सेटिंग्स में बदल सकते हैं।"
+
+#, python-format
+msgid "It would say \"You can spend %s tomorrow\", also on your lock screen."
+msgstr "उसमें लिखा होगा \"कल आप %s खर्च कर सकते हैं\", लॉक स्क्रीन पर भी।"
+
+#: expenses/insights
+#, python-format
+msgid "%(category)s is %(amount)s higher than this time last month."
+msgstr "%(category)s पिछले महीने इसी समय से %(amount)s ज़्यादा है।"
+
+#: expenses/insights
+#, python-format
+msgid "%(category)s is %(amount)s lower than this time last month."
+msgstr "%(category)s पिछले महीने इसी समय से %(amount)s कम है।"
+
+#: expenses/insights
+msgid "Where most of it went"
+msgstr "ज़्यादातर पैसा कहाँ गया"
+
+#: expenses/insights
+#, python-format
+msgid "%(category)s is the largest part of your spending so far this month, about %(pct)s."
+msgstr "इस महीने अब तक आपके खर्च का सबसे बड़ा हिस्सा %(category)s है, लगभग %(pct)s।"
+
+#: expenses/insights
+msgid "Room left in a limit"
+msgstr "सीमा में बची गुंजाइश"
+
+#: expenses/insights
+#, python-format
+msgid "%(category)s has %(left)s left for the next %(days)s days."
+msgstr "अगले %(days)s दिनों के लिए %(category)s में %(left)s बचे हैं।"
+
+#: expenses/insights
+msgid "Days with nothing spent"
+msgstr "बिना खर्च वाले दिन"
+
+#: expenses/insights
+#, python-format
+msgid "%(n)s days this month had nothing spent."
+msgstr "इस महीने %(n)s दिन कुछ भी खर्च नहीं हुआ।"
+
+#: expenses/insights
+msgid "See more"
+msgstr "और देखें"
+
+#: expenses/insights
+msgid "Capital events"
+msgstr "पूँजीगत घटनाएँ"

@@ -55,6 +55,10 @@ def month_days(user, day: date, today: date, extra=()) -> dict[date, str]:
     return states
 
 
+def is_filled(user, day: date) -> bool:
+    return bool(logged_days(user, day, day)) or NothingSpentDay.objects.filter(user=user, date=day).exists()
+
+
 def counts(states: dict[date, str], today: date) -> dict:
     """How many days of the month are filled, out of those lived so far (`total`) and of the whole month (`goal`)."""
     lived = [s for d, s in states.items() if d <= today and s != 'before']
