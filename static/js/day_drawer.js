@@ -165,7 +165,7 @@
     find('remind').hidden = !state;
     box.querySelectorAll('[data-remind-when]').forEach(function (v) { v.hidden = v.dataset.remindWhen !== state; });
     find('remind-error').hidden = true;
-    if (state === 'amounts') find('amounts-example').textContent = box.querySelector('[data-word="example"]').textContent.replace('%s', S.info.tomorrow);
+    if (state === 'amounts') find('amounts-example').textContent = box.querySelector('[data-word="example"]').textContent.replace('{amount}', S.info.tomorrow);
     // one green button at a time: the question's while there is one
     finish.classList.toggle('btn-action-primary', !asking); finish.classList.toggle('btn-action-cancel', asking);
   }

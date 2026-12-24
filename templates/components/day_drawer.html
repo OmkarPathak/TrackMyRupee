@@ -4,7 +4,7 @@ a wide screen. Fetched and driven by static/js/day_drawer.js the first time it i
 expenses/day_log.py.
 {% endcomment %}
 <div class="offcanvas offcanvas-bottom dayd" id="tmr-day-drawer" tabindex="-1" aria-labelledby="dayd-ask-title"
-     data-css="{% static 'css/expense_composer.css' %}?v=6.3 {% static 'css/day_drawer.css' %}?v=1.3"
+     data-css="{% static 'css/expense_composer.css' %}?v=6.3 {% static 'css/day_drawer.css' %}?v=1.4"
      data-js="{% static 'js/expense_composer.js' %}?v=5.2">
   <div class="drawer-handle-pill" aria-hidden="true"></div>
   <button type="button" class="btn-close-drawer dayd-close" data-bs-dismiss="offcanvas" aria-label="{% trans 'Close' %}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
@@ -84,6 +84,6 @@ expenses/day_log.py.
       </div>
     </section>
   </div>
-  <span hidden data-word="example">{% trans "It would say \"You can spend %s tomorrow\", also on your lock screen." %}</span>
+  <span hidden data-word="example">{% trans "It would say \"You can spend {amount} tomorrow\", also on your lock screen." %}</span>
   <span hidden data-word="cancel">{% trans "Cancel" %}</span><span hidden data-word="done">{% trans "Done" %}</span>
 </div>

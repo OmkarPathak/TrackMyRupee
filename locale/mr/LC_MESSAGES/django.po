@@ -27835,9 +27835,8 @@ msgstr "बंद ठेवा"
 msgid "Your reminder will show amounts. You can change this in Settings."
 msgstr "तुमच्या स्मरणपत्रात रक्कम दिसेल. हे सेटिंग्जमध्ये बदलता येते."
 
-#, python-format
-msgid "It would say \"You can spend %s tomorrow\", also on your lock screen."
-msgstr "त्यात \"उद्या तुम्ही %s खर्च करू शकता\" असे लिहिलेले असेल, लॉक स्क्रीनवरही."
+msgid "It would say \"You can spend {amount} tomorrow\", also on your lock screen."
+msgstr "त्यात \"उद्या तुम्ही {amount} खर्च करू शकता\" असे लिहिलेले असेल, लॉक स्क्रीनवरही."
 
 #: expenses/insights
 #, python-format

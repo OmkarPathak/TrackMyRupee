@@ -2,6 +2,7 @@
 import json
 from datetime import timedelta
 
+from django.template.loader import render_to_string
 from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone, translation
@@ -143,3 +144,13 @@ class DrawerQuestionTests(InsightBase):
         self.assertEqual(send('off'), 200)
         self.assertFalse(UserProfile.objects.get(user=self.user).reminder_amounts)
         self.assertEqual(send('maybe'), 400)
+
+    def test_the_example_sentence_is_translated_and_keeps_its_placeholder(self):
+        # {% trans %} looks up a "%s" msgid as "%%s", so the amount has a named placeholder instead
+        for language in ('hi', 'mr'):
+            with translation.override(language):
+                html = render_to_string('components/day_drawer.html')
+            example = html.split('data-word="example">')[1].split('</span>')[0]
+            self.assertIn('{amount}', example)
+            self.assertNotIn('It would say', example)
+
