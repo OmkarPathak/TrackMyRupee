@@ -275,7 +275,7 @@
                         <div class="tmr-row">
                             <div class="category-icon-container"><i class="bi bi-piggy-bank text-warning"></i></div>
                             <div class="tmr-row-main">
-                                <div class="fw-semibold tmr-tx-title">{% if contrib.account %}{% trans "From" %} {{ contrib.account.name }}{% else %}{% trans "No source account" %}{% endif %}</div>
+                                <div class="fw-semibold tmr-tx-title">{% if contrib.account %}{% blocktrans with name=contrib.account.name %}From {{ name }}{% endblocktrans %}{% else %}{% trans "No source account" %}{% endif %}</div>
                             </div>
                             <div class="tmr-row-end">
                                 <div class="fw-bold signed-amount text-success">+{{ goal.currency }}{{ contrib.amount|ind_comma:goal.currency|translate_digits }}</div>

@@ -13,12 +13,12 @@
                                 {% else %}<i class="bi bi-flag"></i>{% endif %}
             </div>
             <div class="tmr-row-main">
-                <div class="fw-semibold tmr-tx-title">{% if item.row_kind == 'savings' %}{{ item.goal.name }}{% else %}{{ item.description|default:item.row_label }}{% endif %}</div>
+                <div class="fw-semibold tmr-tx-title">{% if item.row_kind == 'savings' %}{{ item.goal.name }}{% else %}{{ item.description|without_recurring_suffix|default:item.row_label }}{% if item.description|is_recurring_title %} <i class="bi bi-arrow-repeat text-muted" aria-hidden="true"></i><span class="visually-hidden">{% trans "Recurring" %}</span>{% endif %}{% endif %}</div>
                 <div class="text-muted tmr-tx-meta">
                     {% if show_date %}<span>{{ item.date|date:"j M"|translate_digits }} &middot;</span>{% endif %}
                     {% if item.transaction_type == 'TRANSFER_OUT' or item.transaction_type == 'TRANSFER_IN' %}
                         {% if item.row_label != _("Transfer") %}<span>{{ item.row_label }} &middot;</span>{% endif %}
-                        {% if item.transaction_type == 'TRANSFER_OUT' %}<span>{% trans "To" %}</span> <span class="text-muted tmr-tx-accounts"><a class="tmr-account-link" href="{% url 'account-detail' item.to_account.uuid %}"><span class="tmr-account-name">{{ item.to_account.name }}</span></a></span>{% else %}<span>{% trans "From" %}</span> <span class="text-muted tmr-tx-accounts"><a class="tmr-account-link" href="{% url 'account-detail' item.from_account.uuid %}"><span class="tmr-account-name">{{ item.from_account.name }}</span></a></span>{% endif %}
+                        {% if item.transaction_type == 'TRANSFER_OUT' %}{% account_phrase 'to' item.to_account %}{% else %}{% account_phrase 'from' item.from_account %}{% endif %}
                     {% elif item.row_kind == 'savings' %}<span>{% trans "Set aside for a goal" %}</span>
                     {% elif item.row_kind == 'expense' or item.row_kind == 'income' %}<span>{{ item.row_badge|default:item.row_label }}</span>
                     {% else %}<span>{{ item.row_label }}{% if item.row_badge %} &middot; {{ item.row_badge }}{% endif %}</span>{% endif %}

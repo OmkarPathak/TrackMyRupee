@@ -17,7 +17,7 @@
                 {% else %}<i class="bi bi-arrow-left-right"></i>{% endif %}
             </div>
             <div class="flex-grow-1 min-width-0">
-                <div class="fw-semibold tmr-tx-title">{{ tx.tx_description|default:tx.cat }}</div>
+                <div class="fw-semibold tmr-tx-title">{{ tx.tx_description|without_recurring_suffix|default:tx.cat }}{% if tx.tx_description|is_recurring_title %} <i class="bi bi-arrow-repeat text-muted" aria-hidden="true"></i><span class="visually-hidden">{% trans "Recurring" %}</span>{% endif %}</div>
                 <div class="text-muted tmr-tx-meta">
                     {% if show_date %}<span>{{ tx.date|date:"j M"|translate_digits }} &middot;</span>{% endif %}
                     {% if tx.tx_description and tx.cat and tx.type == 'EXPENSE' or tx.tx_description and tx.cat and tx.type == 'INCOME' %}<span>{{ tx.cat }} &middot;</span>{% endif %}

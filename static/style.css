@@ -4636,13 +4636,14 @@ html body.has-sidebar .table-responsive .tmr-table.table > tbody > tr > td.tmr-a
 
 /* ── Contrast in dark mode ─────────────────────────────────────────────────────────────────────────────────────
    The semantic colours are light in dark mode, so Bootstrap's white badge text would be almost invisible on them,
-   and the sidebar's hover "+ Add" used the deep light-mode green. */
+   and the sidebar's hover "+ Add" used the deep light-mode green.
+   A faint badge (bg-opacity-10) is left alone: its text is already the colour itself, and dark text would vanish. */
 [data-bs-theme="dark"] .text-bg-success,
 [data-bs-theme="dark"] .text-bg-danger,
 [data-bs-theme="dark"] .text-bg-warning,
-[data-bs-theme="dark"] .badge.bg-success,
-[data-bs-theme="dark"] .badge.bg-danger,
-[data-bs-theme="dark"] .badge.bg-warning {
+[data-bs-theme="dark"] .badge.bg-success:not(.bg-opacity-10),
+[data-bs-theme="dark"] .badge.bg-danger:not(.bg-opacity-10),
+[data-bs-theme="dark"] .badge.bg-warning:not(.bg-opacity-10) {
   color: #15201b !important;
 }
 /* the dark-mode info colour is a mid-tone teal, which white text reads best on */

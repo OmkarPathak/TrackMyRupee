@@ -1,6 +1,7 @@
 from decimal import Decimal
 from typing import Any, Dict, List, Optional
 from django.core.cache import cache
+from django.utils.translation import gettext
 from django.db.models import Q, QuerySet
 
 from .schema import FilterDef, FilterSetConfig
@@ -146,7 +147,7 @@ def get_user_account_types(user=None, q: Optional[str] = None) -> List[Dict[str,
         for group_name, choices in ACCOUNT_TYPES:
             if any(code in used for code, _label in choices):
                 group_id = re.sub(r'[^A-Z0-9_]', '_', group_name.upper())
-                groups.append((group_id, f"{group_name} (all)"))
+                groups.append((group_id, gettext('%(group)s (all)') % {'group': gettext(str(group_name))}))
     types = groups + types
     if q and q.strip():
         query = q.strip().lower()

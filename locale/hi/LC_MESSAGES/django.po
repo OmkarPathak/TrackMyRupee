@@ -11248,7 +11248,7 @@ msgstr "होल्डिंग की कार्रवाइयाँ"
 #: templates/expenses/holding_list.html:141
 #: templates/expenses/holding_list.html:200
 msgid "Purchases"
-msgstr "खरीदें"
+msgstr "खरीदारी"
 
 #: templates/expenses/holding_list.html:147
 #: templates/expenses/holding_list.html:206
@@ -27819,3 +27819,112 @@ msgstr "और देखें"
 #: expenses/insights
 msgid "Capital events"
 msgstr "पूँजीगत घटनाएँ"
+
+msgid "2,000 to 10,000"
+msgstr "2,000 से 10,000"
+
+msgid "500 to 2,000"
+msgstr "500 से 2,000"
+
+msgid "Under 500"
+msgstr "500 से कम"
+
+msgid "Over 10,000"
+msgstr "10,000 से अधिक"
+
+msgid "Amount spent"
+msgstr "खर्च की गई राशि"
+
+msgid "At limit"
+msgstr "सीमा पर"
+
+msgid "Balance, highest"
+msgstr "शेष, सबसे अधिक"
+
+msgid "Balance, lowest"
+msgstr "शेष, सबसे कम"
+
+msgid "Bi-monthly"
+msgstr "हर दो महीने"
+
+msgid "Bi-weekly"
+msgstr "हर दो हफ़्ते"
+
+msgid "Semi-annually"
+msgstr "हर छह महीने"
+
+msgid "Date, oldest"
+msgstr "तारीख, पुराने पहले"
+
+msgid "Earned (Salary, Freelance, Business)"
+msgstr "कमाई (वेतन, फ्रीलांस, व्यवसाय)"
+
+msgid "Passive (Investment, Rental)"
+msgstr "निष्क्रिय आय (निवेश, किराया)"
+
+msgid "One-off (Rewards, Refund, Other)"
+msgstr "एकमुश्त (इनाम, रिफ़ंड, अन्य)"
+
+msgid "Event Type"
+msgstr "घटना का प्रकार"
+
+msgid "Income Group"
+msgstr "आय समूह"
+
+msgid "Include in spending"
+msgstr "खर्च में शामिल करें"
+
+msgid "Investments bought"
+msgstr "खरीदे गए निवेश"
+
+msgid "Investments sold"
+msgstr "बेचे गए निवेश"
+
+msgid "Limit, highest"
+msgstr "सीमा, सबसे अधिक"
+
+msgid "Monthly limit, highest"
+msgstr "मासिक सीमा, सबसे अधिक"
+
+msgid "Monthly limit, lowest"
+msgstr "मासिक सीमा, सबसे कम"
+
+msgid "Most urgent"
+msgstr "सबसे ज़रूरी"
+
+msgid "Needs update first"
+msgstr "अपडेट वाले पहले"
+
+msgid "One-time only"
+msgstr "केवल एक बार वाले"
+
+msgid "Recurring only"
+msgstr "केवल आवर्ती"
+
+msgid "Pinned only"
+msgstr "केवल पिन किए हुए"
+
+msgid "Renewal, soonest"
+msgstr "नवीनीकरण, सबसे पहले"
+
+msgid "With budget limit"
+msgstr "बजट सीमा वाली"
+
+msgid "Without budget limit"
+msgstr "बिना बजट सीमा वाली"
+
+#, python-format
+msgid "%(group)s (all)"
+msgstr "%(group)s (सभी)"
+
+msgid "Cash & Bank"
+msgstr "नकद और बैंक"
+
+msgid "Short-Term Credit"
+msgstr "अल्पकालिक उधार"
+
+msgid "Fixed-Income"
+msgstr "निश्चित आय"
+
+msgid "Legacy"
+msgstr "पुराने प्रकार"
