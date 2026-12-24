@@ -90,6 +90,7 @@ BLOCKS = {b.id: b for b in (
         'tiles': ordered(('income', 'spent', 'saved'), ('income', 'spent', 'saved'), _('Which figures, and in what order'),
                          {'income': _('Income'), 'spent': _('Spent'), 'saved': _('Saved')}),
     }),
+    Block('insight', FULL, _("Today's note"), _('One thing about your own money, new each day you fill in.')),
     Block('coming_up', HALF, _('Coming up'), _('Bills, EMIs and subscriptions due soon.'), hideable_when_empty=True, quiet_when_empty=True, options={
         'days': choice(7, (7, 14, 30), _('Look ahead'), {7: _('7 days'), 14: _('14 days'), 30: _('30 days')}),
         'limit': ROWS,
@@ -119,7 +120,6 @@ BLOCKS = {b.id: b for b in (
         'owing': switch(True, _('Only cards with something owed')),
         'limit_pct': switch(True, _('Show how much of the limit is used')),
     }),
-    Block('insight', FULL, _('One insight'), _('A calm observation about your money.')),
     Block('shortcuts', FULL, _('Shortcuts'), _('Links to the rest of the app.'), options={
         'links': ordered(DEFAULT_SHORTCUTS, tuple(SHORTCUTS), _('Which links, and in what order'), {k: v[0] for k, v in SHORTCUTS.items()}),
     }),

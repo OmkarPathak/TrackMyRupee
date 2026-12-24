@@ -13348,10 +13348,6 @@ msgstr "तुमचा इतिहास ट्रॅक करण्यास
 msgid "Loans & Liabilities"
 msgstr "कर्जे आणि देणी"
 
-#: templates/expenses/partials/_loan_list_partial.html:20
-msgid "active loans"
-msgstr "चालू कर्जे"
-
 #: templates/expenses/partials/_loan_list_partial.html:21
 msgid "remaining debt"
 msgstr "उरलेले कर्ज"
@@ -25429,7 +25425,6 @@ msgstr "इतर वारंवारता एका महिन्याच
 msgid "Invested and gain leave out the ones with no starting amount recorded."
 msgstr "ज्यांची सुरुवातीची रक्कम नोंदवलेली नाही त्यांना गुंतवणूक आणि नफ्यात धरलेले नाही."
 
-
 #: simple dashboard and FD form: link to the Detailed dashboard, FD length
 msgid "Detailed dashboard"
 msgstr "तपशीलवार डॅशबोर्ड"
@@ -27773,3 +27768,241 @@ msgid "%(num)s result"
 msgid_plural "%(num)s results"
 msgstr[0] "%(num)s निकाल"
 msgstr[1] "%(num)s निकाल"
+
+msgid "Set aside for a goal"
+msgstr "ध्येयासाठी बाजूला ठेवले"
+
+msgid "Not in averages"
+msgstr "सरासरीत धरलेले नाही"
+
+msgid "Not in net worth"
+msgstr "निव्वळ संपत्तीत धरलेले नाही"
+
+msgid "Due today"
+msgstr "आज देय"
+
+#, python-format
+msgid "Due %(date)s"
+msgstr "%(date)s रोजी देय"
+
+msgid "Funds bought"
+msgstr "खरेदी केलेले फंड"
+
+#, python-format
+msgid "Due in %(num)s day"
+msgid_plural "Due in %(num)s days"
+msgstr[0] "%(num)s दिवसात देय"
+msgstr[1] "%(num)s दिवसांत देय"
+
+msgid "active loan"
+msgid_plural "active loans"
+msgstr[0] "चालू कर्जे"
+msgstr[1] "चालू कर्जे"
+
+#, python-format
+msgid "%(num)s item"
+msgid_plural "%(num)s items"
+msgstr[0] "%(num)s नोंद"
+msgstr[1] "%(num)s नोंदी"
+
+msgid "NAV date"
+msgstr "NAV ची तारीख"
+
+msgid "Today's note"
+msgstr "आजची नोंद"
+
+msgid "One thing about your own money, new each day you fill in."
+msgstr "तुमच्या स्वतःच्या पैशांबद्दल एक गोष्ट, तुम्ही भरलेल्या प्रत्येक दिवशी नवीन."
+
+msgid "Want a nudge at 9 pm?"
+msgstr "रात्री 9 वाजता आठवण करून द्यायची?"
+
+msgid "Only on days you haven't filled in."
+msgstr "फक्त तुम्ही न भरलेल्या दिवशी."
+
+msgid "On iPhone, first add the app to your Home Screen: tap Share, then Add to Home Screen. Open it from there and turn reminders on."
+msgstr "iPhone वर आधी अ‍ॅप होम स्क्रीनवर जोडा: Share वर टॅप करा, मग Add to Home Screen निवडा. तिथून अ‍ॅप उघडा आणि स्मरणपत्रे सुरू करा."
+
+msgid "Reminders are on, at 9 pm"
+msgstr "स्मरणपत्रे सुरू आहेत, रात्री 9 वाजता"
+
+msgid "Show amounts in your 9 pm reminder?"
+msgstr "रात्री 9 च्या स्मरणपत्रात रक्कम दाखवायची?"
+
+msgid "Keep them off"
+msgstr "बंद ठेवा"
+
+msgid "Your reminder will show amounts. You can change this in Settings."
+msgstr "तुमच्या स्मरणपत्रात रक्कम दिसेल. हे सेटिंग्जमध्ये बदलता येते."
+
+msgid "It would say \"You can spend {amount} tomorrow\", also on your lock screen."
+msgstr "त्यात \"उद्या तुम्ही {amount} खर्च करू शकता\" असे लिहिलेले असेल, लॉक स्क्रीनवरही."
+
+#: expenses/insights
+#, python-format
+msgid "%(category)s is %(amount)s higher than this time last month."
+msgstr "%(category)s मागच्या महिन्यात याच वेळेपेक्षा %(amount)s जास्त आहे."
+
+#: expenses/insights
+#, python-format
+msgid "%(category)s is %(amount)s lower than this time last month."
+msgstr "%(category)s मागच्या महिन्यात याच वेळेपेक्षा %(amount)s कमी आहे."
+
+#: expenses/insights
+msgid "Where most of it went"
+msgstr "बहुतेक पैसे कुठे गेले"
+
+#: expenses/insights
+#, python-format
+msgid "%(category)s is the largest part of your spending so far this month, about %(pct)s."
+msgstr "या महिन्यात आतापर्यंत तुमच्या खर्चाचा सर्वात मोठा भाग %(category)s आहे, सुमारे %(pct)s."
+
+#: expenses/insights
+msgid "Room left in a limit"
+msgstr "मर्यादेत शिल्लक जागा"
+
+#: expenses/insights
+#, python-format
+msgid "%(category)s has %(left)s left for the next %(days)s days."
+msgstr "पुढच्या %(days)s दिवसांसाठी %(category)s मध्ये %(left)s शिल्लक आहेत."
+
+#: expenses/insights
+msgid "Days with nothing spent"
+msgstr "काहीही खर्च न झालेले दिवस"
+
+#: expenses/insights
+#, python-format
+msgid "%(n)s days this month had nothing spent."
+msgstr "या महिन्यात %(n)s दिवस काहीही खर्च झाला नाही."
+
+#: expenses/insights
+msgid "See more"
+msgstr "अधिक पहा"
+
+#: expenses/insights
+msgid "Capital events"
+msgstr "भांडवली घटना"
+
+msgid "2,000 to 10,000"
+msgstr "2,000 ते 10,000"
+
+msgid "500 to 2,000"
+msgstr "500 ते 2,000"
+
+msgid "Under 500"
+msgstr "500 पेक्षा कमी"
+
+msgid "Over 10,000"
+msgstr "10,000 पेक्षा जास्त"
+
+msgid "Amount spent"
+msgstr "खर्च झालेली रक्कम"
+
+msgid "At limit"
+msgstr "मर्यादेवर"
+
+msgid "Balance, highest"
+msgstr "शिल्लक, सर्वाधिक"
+
+msgid "Balance, lowest"
+msgstr "शिल्लक, सर्वात कमी"
+
+msgid "Bi-monthly"
+msgstr "दर दोन महिन्यांनी"
+
+msgid "Bi-weekly"
+msgstr "दर दोन आठवड्यांनी"
+
+msgid "Semi-annually"
+msgstr "दर सहा महिन्यांनी"
+
+msgid "Date, oldest"
+msgstr "तारीख, जुनी आधी"
+
+msgid "Earned (Salary, Freelance, Business)"
+msgstr "कमावलेले (पगार, फ्रीलान्स, व्यवसाय)"
+
+msgid "Passive (Investment, Rental)"
+msgstr "निष्क्रिय उत्पन्न (गुंतवणूक, भाडे)"
+
+msgid "One-off (Rewards, Refund, Other)"
+msgstr "एकदाच (बक्षीस, परतावा, इतर)"
+
+msgid "Event Type"
+msgstr "घटनेचा प्रकार"
+
+msgid "Income Group"
+msgstr "उत्पन्न गट"
+
+msgid "Include in spending"
+msgstr "खर्चात धरा"
+
+msgid "Investments bought"
+msgstr "खरेदी केलेली गुंतवणूक"
+
+msgid "Investments sold"
+msgstr "विकलेली गुंतवणूक"
+
+msgid "Limit, highest"
+msgstr "मर्यादा, सर्वाधिक"
+
+msgid "Monthly limit, highest"
+msgstr "मासिक मर्यादा, सर्वाधिक"
+
+msgid "Monthly limit, lowest"
+msgstr "मासिक मर्यादा, सर्वात कमी"
+
+msgid "Most urgent"
+msgstr "सर्वात तातडीचे"
+
+msgid "Needs update first"
+msgstr "अपडेट हवे असलेले आधी"
+
+msgid "One-time only"
+msgstr "फक्त एकदाचे"
+
+msgid "Recurring only"
+msgstr "फक्त आवर्ती"
+
+msgid "Pinned only"
+msgstr "फक्त पिन केलेले"
+
+msgid "Renewal, soonest"
+msgstr "नूतनीकरण, सर्वात लवकर"
+
+msgid "With budget limit"
+msgstr "बजेट मर्यादा असलेल्या"
+
+msgid "Without budget limit"
+msgstr "बजेट मर्यादा नसलेल्या"
+
+#, python-format
+msgid "%(group)s (all)"
+msgstr "%(group)s (सर्व)"
+
+msgid "Cash & Bank"
+msgstr "रोख आणि बँक"
+
+msgid "Short-Term Credit"
+msgstr "अल्प मुदतीचे कर्ज"
+
+msgid "Fixed-Income"
+msgstr "निश्चित उत्पन्न"
+
+msgid "Legacy"
+msgstr "जुने प्रकार"
+
+msgid "{n} selected"
+msgstr "{n} निवडले"
+
+msgid "We couldn't send the email"
+msgstr "आम्ही ईमेल पाठवू शकलो नाही"
+
+msgid "Your account is created, but the confirmation email did not go out. Please try again."
+msgstr "तुमचे खाते तयार झाले आहे, पण पुष्टीचा ईमेल गेला नाही. कृपया पुन्हा प्रयत्न करा."
+
+msgid "Please try again in a few minutes."
+msgstr "कृपया काही मिनिटांनी पुन्हा प्रयत्न करा."
+
+msgid "We couldn't send the email. Please try again."
+msgstr "आम्ही ईमेल पाठवू शकलो नाही. कृपया पुन्हा प्रयत्न करा."

@@ -1,4 +1,4 @@
-<div id="expense-list-shell">
+{% load insights_tags %}<div id="expense-list-shell">
 {% load i18n digit_filters expense_extras humanize filter_tags %}
 
 <style>
@@ -105,7 +105,7 @@
     {% endif %}
 
     <!-- Insights about spending: one compact line each, under the title and filters and above the entries -->
-    {% if INSIGHTS_ON %}<div hx-get="{% url 'insights-panel' %}?surface=module&modules=expenses,cashflow&strip=1" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}
+    {% insight_strip 'expenses,cashflow' %}
 
     <!-- Legacy filter form, retired now that the chip filter toolbar above covers both desktop and mobile. Left in place (hidden) rather than deleted since other scripts on this page still reference its inputs (multiselects, time-period pills). -->
     <div class="collapse d-none" id="expenseFilters">
@@ -382,7 +382,7 @@
             <div id="mobileBulkActions" class="tmr-bulk-bar d-md-none d-none flex-column">
                 <div class="tmr-bulk-banner tmr-bulk-banner--bar" role="status" hidden></div>
                 <div class="d-flex justify-content-end align-items-center gap-2">
-                    <span class="small text-muted me-auto">{% trans "Items Selected" %}</span>
+                    <span class="small text-muted me-auto tmr-bulk-count" role="status" data-text="{% trans '{n} selected' %}"></span>
                     <button type="button" class="btn btn-action-outline bulk-edit-btn" disabled data-bs-toggle="modal" data-bs-target="#bulkEditModal">
                         <i class="bi bi-pencil me-1"></i> {% trans "Edit" %}
                     </button>

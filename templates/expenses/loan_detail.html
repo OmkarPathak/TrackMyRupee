@@ -60,7 +60,7 @@
                     <div class="ld-legend d-none d-md-flex">
                         <span class="ld-stat ld-stat--bare ld-leg"><span class="ld-dot ld-dot--paid"></span><small>{% trans "Principal Paid" %}</small> <b>{{ loan.currency }}{{ principal_paid_all|ind_comma:loan.currency|translate_digits }}</b> <span class="ld-muted">&middot; {{ repaid_percent|translate_digits }}%</span></span>
                         <span class="ld-stat ld-stat--bare ld-leg"><span class="ld-dot ld-dot--interest"></span><small>{% trans "Interest Paid" %}</small> <b>{{ loan.currency }}{{ summary.interest_paid|ind_comma:loan.currency|translate_digits }}</b></span>
-                        <span class="ld-stat ld-stat--bare ld-leg"><small>{% trans "Interest Rate" %}</small> <b class="ld-info">{{ current_rate|translate_digits }}%</b><button type="button" class="ld-icon-btn ms-1" data-bs-toggle="modal" data-bs-target="#rateModal" aria-label="{% trans 'Update Interest Rate' %}"><i class="bi bi-pencil-square"></i></button></span>
+                        <span class="ld-stat ld-stat--bare ld-leg"><small>{% trans "Interest Rate" %}</small> <b class="ld-info">{% if current_rate or current_rate == 0 %}{{ current_rate|translate_digits }}%{% else %}{% trans "Not set" %}{% endif %}</b><button type="button" class="ld-icon-btn ms-1" data-bs-toggle="modal" data-bs-target="#rateModal" aria-label="{% trans 'Update Interest Rate' %}"><i class="bi bi-pencil-square"></i></button></span>
                     </div>
                 </div>
                 {% if schedule %}
@@ -119,7 +119,7 @@
             <div class="ld-stat">
                 <small>{% trans "Interest Rate" %}</small>
                 <div class="d-flex align-items-center justify-content-between">
-                    <b class="ld-info">{{ current_rate|translate_digits }}%</b>
+                    <b class="ld-info">{% if current_rate or current_rate == 0 %}{{ current_rate|translate_digits }}%{% else %}{% trans "Not set" %}{% endif %}</b>
                     <button type="button" class="ld-icon-btn" data-bs-toggle="modal" data-bs-target="#rateModal" aria-label="{% trans 'Update Interest Rate' %}">
                         <i class="bi bi-pencil-square"></i>
                     </button>
@@ -204,7 +204,7 @@
                     <button type="button" class="ld-fold-head" data-bs-toggle="collapse" data-bs-target="#fold-terms" aria-expanded="{% if 0 %}true{% else %}false{% endif %}" aria-controls="fold-terms">
                         <span class="ld-sec-ic "><i class="bi bi-card-list" aria-hidden="true"></i></span>
                         <span class="ld-fold-title">{% trans "Loan terms" %}</span>
-                        <span class="ld-fold-val">{{ loan.total_duration_months }} {% trans "months" %} · {{ current_rate|translate_digits }}%</span>
+                        <span class="ld-fold-val">{{ loan.total_duration_months }} {% trans "months" %} · {% if current_rate or current_rate == 0 %}{{ current_rate|translate_digits }}%{% else %}{% trans "Not set" %}{% endif %}</span>
                         <i class="bi bi-chevron-down ld-fold-chev" aria-hidden="true"></i>
                     </button>
                             <div class="collapse ld-fold-body" id="fold-terms">
@@ -226,7 +226,7 @@
                                 </div>
                                 <div class="d-flex justify-content-between mb-2">
                                     <span class="ld-muted small">{% trans "Interest Rate" %}</span>
-                                    <span class="fw-bold">{{ current_rate|translate_digits }}%</span>
+                                    <span class="fw-bold">{% if current_rate or current_rate == 0 %}{{ current_rate|translate_digits }}%{% else %}{% trans "Not set" %}{% endif %}</span>
                                 </div>
                                 <div class="d-flex justify-content-between pt-2 border-top">
                                     <span class="ld-muted small">{% trans "Monthly EMI (Approx)" %}</span>

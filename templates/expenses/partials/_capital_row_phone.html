@@ -1,0 +1,74 @@
+{% load i18n digit_filters expense_extras currency_filters humanize %}{% comment %}
+  One row on a phone, laid out like All Transactions: the three dots and the rest of the row open its actions (.tmr-tx-menu).
+{% endcomment %}
+<div class="tmr-edge card expense-card rounded-4 border-0 mb-2">
+    <div class="card-body">
+        <div class="tmr-row">
+            <div class="category-icon-container" title="{{ event.get_subtype_display }}"><i class="bi
+                                        {% if event.subtype == 'loan_down_payment' or event.subtype == 'loan_prepayment' %}bi-bank
+                                        {% elif event.subtype == 'large_purchase' %}bi-cart
+                                        {% elif event.subtype == 'medical_lump_sum' %}bi-heart-pulse
+                                        {% elif event.subtype == 'gift_given' or event.subtype == 'gift_received' %}bi-gift
+                                        {% elif event.subtype == 'investment_lump_sum' %}bi-graph-up-arrow
+                                        {% elif event.subtype == 'investment_loss' %}bi-graph-down-arrow
+                                        {% else %}bi-flag{% endif %}
+                                    "></i></div>
+            <div class="tmr-row-main">
+                <div class="fw-semibold tmr-tx-title">{{ event.note|default:event.get_subtype_display }}</div>
+                <div class="text-muted tmr-tx-meta">
+                    {% if show_date %}<span>{{ event.date|date:"j M"|translate_digits }} &middot;</span>{% endif %}
+                    {% if event.subtype != 'other' and event.note %}<span>{{ event.get_subtype_display }}{% if event.category or event.account %} &middot;{% endif %}</span>{% endif %}
+                    {% if event.category %}<span>{{ event.category }}{% if event.account %} &middot;{% endif %}</span>{% endif %}
+                    {% if event.account %}<span class="text-muted tmr-tx-accounts"><a class="tmr-account-link" href="{% url 'account-detail' event.account.uuid %}"><span class="tmr-account-name">{{ event.account.name }}</span></a></span>{% endif %}
+                </div>
+                {% if event.linked_loan %}<div class="small text-muted tmr-ic"><i class="bi bi-link-45deg" aria-hidden="true"></i>{{ event.linked_loan.name }}</div>{% endif %}
+            </div>
+            <div class="tmr-row-end">
+                <div class="fw-bold amount-capital_event signed-amount{% if event.subtype == 'gift_received' %} text-success{% endif %}">{% if event.subtype == 'gift_received' %}+{% else %}-{% endif %}{{ event.currency }}{{ event.amount|ind_comma:event.currency|translate_digits }}</div>
+                {% if event.refunded_total %}<div class="small text-muted text-nowrap tmr-ic"><i class="bi bi-arrow-return-left" aria-hidden="true"></i>{% trans "Net" %} {{ user.profile.currency }}{{ event.net_total|ind_comma:user.profile.currency|translate_digits }}</div>{% endif %}
+                {% if event.exclude_from_averages %}<div class="small text-muted tmr-row-flag">{% trans "Not in averages" %}</div>{% endif %}
+                {% if not event.include_in_net_worth %}<div class="small text-muted tmr-row-flag">{% trans "Not in net worth" %}</div>{% endif %}
+            </div>
+<div class="dropdown">
+                                        <button class="tmr-tx-menu no-caret" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-label="{% trans 'Big purchase actions' %}">
+                                            <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                                            <span class="visually-hidden">{% trans "Big purchase actions" %}</span>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                                            <li>
+                                                <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'capital-event-edit' event.uuid %}?next={{ request.get_full_path|urlencode }}">
+                                                    <i class="bi bi-pencil-square text-primary"></i>
+                                                    <span>{% trans "Edit" %}</span>
+                                                </a>
+                                            </li>
+                                                {% if not event.linked_loan_id %}{% include 'components/make_recurring_item.html' with kind='capital_event' pk=event.uuid desc=event.note %}{% endif %}
+                                            <li>
+                                                <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'income-create' %}?refund_for={{ event.uuid }}&next={{ request.get_full_path|urlencode }}">
+                                                    <i class="bi bi-arrow-return-left text-success"></i>
+                                                    <span>{% trans "Add refund" %}</span>
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <form method="post" action="{% url 'capital-event-convert' event.uuid %}?next={{ request.get_full_path|urlencode }}"
+                                                      class="d-inline" onsubmit="return confirm('{% trans "Convert this big purchase to a regular expense?" %}')">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="dropdown-item d-flex align-items-center gap-2 py-2">
+                                                        <i class="bi bi-arrow-left-right text-warning"></i>
+                                                        <span>{% trans "Convert to Expense" %}</span>
+                                                    </button>
+                                                </form>
+                                            </li>
+                                             <li>
+                                                 <button class="dropdown-item d-flex align-items-center gap-2 py-2 text-danger delete-btn" type="button"
+                                                         data-bs-toggle="modal" data-bs-target="#deleteModal"
+                                                         data-url="{% url 'capital-event-delete' event.uuid %}?next={{ request.get_full_path|urlencode }}"
+                                                         data-message="{% blocktrans with name=event.get_subtype_display %}Are you sure you want to delete this big purchase ('{{ name }}')?{% endblocktrans %}">
+                                                     <i class="bi bi-trash"></i>
+                                                     <span>{% trans "Delete" %}</span>
+                                                 </button>
+                                             </li>
+                                        </ul>
+                                    </div>
+        </div>
+    </div>
+</div>

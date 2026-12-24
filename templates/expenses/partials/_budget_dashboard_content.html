@@ -1,4 +1,4 @@
-{% load i18n digit_filters filter_tags %}{% with cs=currency_symbol %}
+{% load insights_tags %}{% load i18n digit_filters filter_tags %}{% with cs=currency_symbol %}
 <div id="budget-shell" class="bdx fade-in pb-4"
      data-url="{{ request.get_full_path }}"
      data-month="{{ page.month }}"
@@ -155,7 +155,7 @@
         </section>
 
         <!-- Insights about budgets: a strip under the hero card, fetched after the page paints, and absent when there is nothing to say -->
-        {% if INSIGHTS_ON %}<div hx-get="{% url 'insights-panel' %}?surface=module&modules=budgets&strip=1" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}
+        {% insight_strip 'budgets' %}
 
         <!-- Status chips: icon + text so status is never colour alone -->
         <div class="bdx-chips" role="group" aria-label="{% trans 'Filter categories by status' %}">

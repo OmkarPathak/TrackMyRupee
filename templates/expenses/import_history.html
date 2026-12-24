@@ -12,7 +12,44 @@
     <p class="text-muted small mb-4">{% trans "Every file you import is listed here. Undo removes the expenses that import created and puts your account balances back, as if you had deleted each one yourself." %}</p>
 
     {% if rows %}
-    <div class="card border-0 shadow-sm">
+    <div class="d-md-none tmr-day">
+        {% for r in rows %}
+        {% with batch=r.batch %}
+        <div class="tmr-edge card expense-card rounded-4 border-0 mb-2">
+            <div class="card-body">
+                <div class="tmr-row">
+                    <div class="category-icon-container"><i class="bi bi-file-earmark-text" aria-hidden="true"></i></div>
+                    <div class="tmr-row-main">
+                        <div class="fw-semibold tmr-tx-title text-break">{{ batch.file_name }}</div>
+                        <div class="text-muted tmr-tx-meta">{{ batch.created_at|date:"d M Y" }}{% if batch.account %} &middot; {{ batch.account.name }}{% endif %}</div>
+                        <div class="text-muted tmr-tx-meta">{% trans "Added" %}: {{ batch.created_count }}{% if batch.income_count %} (+{{ batch.income_count }} {% trans "income" %}){% endif %}{% if batch.transfer_count %} (+{{ batch.transfer_count }} {% trans "transfers" %}){% endif %} &middot; {% trans "Skipped" %}: {{ batch.duplicate_count|add:batch.credit_count|add:batch.error_count|add:batch.limit_count|add:batch.possible_count }}{% if batch.report %} <a href="{% url 'import-report' batch.uuid %}" class="ms-1" aria-label="{% trans 'Download the skipped rows' %}"><i class="bi bi-download" aria-hidden="true"></i></a>{% endif %}</div>
+                    </div>
+                    <div class="tmr-row-end text-end">
+                        <div class="fw-bold text-nowrap">{{ batch.total_amount|money_exact:batch.currency }}</div>
+                            {% if batch.status == 'ACTIVE' %}<span class="badge badge-soft badge-soft-success">{% trans "Imported" %}</span>
+                            {% elif batch.status == 'IMPORTING' %}<span class="badge badge-soft badge-soft-warning" title="{% trans 'Import the same file again to carry on from where it stopped.' %}">{% trans "Not finished" %}</span>
+                            {% elif batch.status == 'UNDOING' %}<span class="badge badge-soft badge-soft-warning">{% trans "Being undone" %}: {{ r.live }}</span>
+                            {% else %}<span class="badge badge-soft badge-soft-secondary">{% trans "Undone" %}</span>{% endif %}
+                    </div>
+                </div>
+                {% if batch.status != 'UNDONE' and r.live %}
+                <div class="text-end mt-2">
+                            <button type="button" class="btn btn-action-danger btn-sm"
+                                    data-bs-toggle="modal" data-bs-target="#deleteModal"
+                                    data-url="{% url 'import-undo' batch.uuid %}" data-reload-page="true"
+                                    data-title="{% trans 'Undo this import?' %}"
+                                    data-confirm-label="{% trans 'Undo import' %}"
+                                    data-message="{% blocktrans with count=r.live name=batch.file_name %}This removes the {{ count }} expenses imported from {{ name }}, including any you have edited since, and puts your account balance back.{% endblocktrans %}">
+                                {% trans "Undo" %}
+                            </button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endwith %}
+        {% endfor %}
+    </div>
+    <div class="card border-0 shadow-sm d-none d-md-block">
         <div class="table-responsive">
             <table class="table table-hover align-middle small mb-0">
                 <thead>

@@ -1,3 +1,4 @@
+from django.utils.translation import gettext
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import JsonResponse
 from django.views import View
@@ -55,6 +56,8 @@ class FilterOptionsView(LoginRequiredMixin, View):
             return JsonResponse({'error': f"Filter '{filter_key}' not found on page '{page_key}'"}, status=404)
 
         options = filter_def.get_options_list(user=request.user, q=query)
+        if filter_def.source == 'static':
+            options = [{**o, 'label': gettext(o['label'])} for o in options]
         return JsonResponse({
             'page': page_key,
             'filter': filter_key,

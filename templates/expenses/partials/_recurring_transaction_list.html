@@ -1,4 +1,4 @@
-{% load i18n digit_filters humanize filter_tags %}
+{% load insights_tags %}{% load i18n digit_filters humanize filter_tags %}
 {% load help_tags %}
 
 <div id="recurring-list-shell">
@@ -27,13 +27,26 @@
             </div>
         </div>
         
-        <!-- Stats Line (Mobile View) -->
-        <p class="text-muted small mb-0 mt-2 fw-medium py-1 lh-base">
-            <span class="fw-bold text-primary">{{ active_subs|length|translate_digits }}</span> {% trans "subscriptions" %} &middot; 
-            <span class="fw-bold text-primary">{{ currency_symbol }}{{ total_monthly_cost|compact_amount:currency_symbol|translate_digits }}</span> {% trans "monthly" %} &middot; 
-            <span class="fw-bold text-primary">{{ currency_symbol }}{{ total_daily_cost|compact_amount:currency_symbol|translate_digits }}</span> {% trans "daily" %} &middot; 
-            <span class="fw-bold text-primary">{{ currency_symbol }}{{ total_yearly_cost|compact_amount:currency_symbol|translate_digits }}</span> {% trans "yearly" %}
-        </p>
+        <div class="tmr-tx-summary d-flex justify-content-between align-items-center gap-2 mt-2">
+            <span class="small"><b>{{ active_subs|length|translate_digits }}</b> {% trans "subscriptions" %} &middot; <b class="amount-expense">{{ currency_symbol }}{{ total_monthly_cost|compact_amount:currency_symbol|translate_digits }}</b> {% trans "a month" %}</span>
+            <button type="button" class="btn btn-link btn-sm tmr-tx-details" data-bs-toggle="collapse" data-bs-target="#recurring-figures" aria-expanded="false" aria-controls="recurring-figures">{% trans "Details" %} <i class="bi bi-chevron-down" aria-hidden="true"></i></button>
+        </div>
+        <div class="collapse" id="recurring-figures">
+            <div class="row row-cols-2 g-2 pt-1">
+                <div class="col">
+                    <div class="tmr-edge tmr-stat-card card rounded-4 h-100">
+                        <div class="tmr-stat-label">{% trans "Daily" %}</div>
+                        <div class="tmr-stat-value text-truncate">{{ currency_symbol }}{{ total_daily_cost|compact_amount:currency_symbol|translate_digits }}</div>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="tmr-edge tmr-stat-card card rounded-4 h-100">
+                        <div class="tmr-stat-label">{% trans "Yearly" %}</div>
+                        <div class="tmr-stat-value text-truncate">{{ currency_symbol }}{{ total_yearly_cost|compact_amount:currency_symbol|translate_digits }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- Desktop Header -->
@@ -78,7 +91,7 @@
     {% include 'components/upgrade_nudge.html' %}
 
     <!-- Insights about recurring payments: under the title and filters, above the list -->
-    {% if INSIGHTS_ON %}<div hx-get="{% url 'insights-panel' %}?surface=module&modules=recurring&strip=1" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}
+    {% insight_strip 'recurring' %}
 
     <!-- Navigation Pills (matches all-transactions page style) -->
     <div class="d-flex align-items-center gap-2 overflow-x-auto pb-2 hide-scrollbar mt-3 mb-4" style="scrollbar-width: none;" id="subscriptionTabs" role="tablist">
@@ -265,76 +278,9 @@
 
                 <!-- Mobile Grid View -->
                 <div id="mobileGridView" class="py-2 d-md-none">
-                    {% for sub in active_subs %}
-                    <div class="tmr-edge card expense-card rounded-4 border-0 mb-2">
-                        <div class="card-body p-3">
-                            <div class="d-flex align-items-center gap-3">
-                                <div class="category-icon-container" style="width: 40px; height: 40px; font-size: 1rem;" title="{{ sub.description }}">
-                                    {% if sub.is_locked %}
-                                        <i class="bi bi-lock-fill"></i>
-                                    {% elif sub.transaction_type == 'TRANSFER' %}
-                                        <i class="bi bi-arrow-left-right"></i>
-                                    {% elif sub.transaction_type == 'INCOME' %}
-                                        <i class="bi bi-arrow-repeat"></i>
-                                    {% else %}
-                                        <i class="bi bi-arrow-repeat"></i>
-                                    {% endif %}
-                                </div>
-                                <div class="flex-grow-1 min-width-0">
-                                    <div class="fw-semibold mb-1 text-truncate {% if sub.is_locked %}text-muted{% endif %}" style="font-size: 0.93rem;">{{ sub.description }}</div>
-                                    <div class="text-muted text-truncate" style="font-size: 0.75rem;">
-                                        {{ sub.get_frequency_display }}
-                                        {% if sub.is_locked %}
-                                            &nbsp;·&nbsp;{% trans "Locked" %}
-                                        {% elif sub.annotated_next_date %}
-                                            &nbsp;·&nbsp;<span class="{% if sub.annotated_days_until <= 3 and sub.transaction_type != 'INCOME' %}text-danger fw-bold{% elif sub.annotated_days_until <= 7 and sub.transaction_type != 'INCOME' %}text-warning fw-semibold{% endif %}">{% blocktrans with days=sub.annotated_days_until|translate_digits %}In {{ days }}d{% endblocktrans %}</span>
-                                        {% endif %}
-                                    </div>
-                                    {% include 'expenses/partials/_recurring_fund_link.html' with sub=sub mobile=True %}
-                                </div>
-                                <div class="text-end d-flex align-items-center gap-2">
-                                    <div class="fw-bold {% if sub.is_locked %}text-muted{% elif sub.transaction_type == 'INCOME' %}text-success{% else %}text-danger{% endif %}">
-                                        <span class="text-nowrap">{% if sub.transaction_type == 'INCOME' %}+{% else %}&minus;{% endif %}{{ currency_symbol }}{{ sub.base_amount|compact_amount:currency_symbol|translate_digits }}</span>
-                                    </div>
-                                    <div class="dropdown">
-                                        <button class="btn btn-link btn-sm text-decoration-none p-0 no-caret" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-label="{% trans 'Subscription actions' %}" title="{% trans 'Subscription actions' %}">
-                                            <i class="bi bi-three-dots-vertical text-muted" aria-hidden="true"></i>
-                                            <span class="visually-hidden">{% trans "Subscription actions" %}</span>
-                                        </button>
-                                        <ul class="dropdown-menu dropdown-menu-end shadow border-0">
-                                            {% if sub.is_locked %}
-                                                <li>
-                                                    <a class="dropdown-item py-2 text-primary fw-bold" href="{% url 'pricing' %}">
-                                                        <i class="bi bi-rocket-takeoff me-2"></i>{% trans "Unlock" %}
-                                                    </a>
-                                                </li>
-                                            {% else %}
-                                                <li>
-                                                    <a class="dropdown-item py-2" href="{% url 'recurring-edit' sub.uuid %}?next={{ request.path }}">
-                                                        <i class="bi bi-pencil-square me-2 text-primary"></i>{% trans "Edit" %}
-                                                    </a>
-                                                </li>
-                                                {% if sub.is_active %}<li>
-                                                    <form method="post" action="{% url 'recurring-run-now' sub.uuid %}" class="m-0">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
-                                                        {% if sub.next_due_date and sub.next_due_date > today and sub.last_processed_date != today %}<input type="hidden" name="mode" value="early"><button type="submit" class="dropdown-item py-2"><i class="bi bi-fast-forward-circle me-2 text-success"></i>{% blocktrans with day=sub.next_due_date|date:"j M Y" %}Run {{ day }} now{% endblocktrans %}</button>{% else %}<button type="submit" class="dropdown-item py-2"><i class="bi bi-play-circle me-2 text-success"></i>{% trans "Run now" %}</button>{% endif %}
-                                                    </form>
-                                                </li>{% endif %}
-                                                <li>
-                                                    <button type="button" class="dropdown-item py-2 text-danger delete-btn"
-                                                            data-bs-toggle="modal" data-bs-target="#deleteModal"
-                                                            data-url="{% url 'recurring-delete' sub.uuid %}"
-                                                            data-message="{% blocktrans with name=sub.description %}Are you sure you want to delete subscription '{{ name }}'?{% endblocktrans %}">
-                                                        <i class="bi bi-trash me-2"></i>{% trans "Delete" %}
-                                                    </button>
-                                                </li>
-                                            {% endif %}
-                                        </ul>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                    <div class="tmr-day">
+                    {% for sub in active_subs %}{% include 'expenses/partials/_recurring_row_phone.html' %}{% endfor %}
                     </div>
-                    {% endfor %}
                 </div>
             {% else %}
                 <div class="text-center py-5">
@@ -485,76 +431,9 @@
 
                 <!-- Mobile Grid View -->
                 <div id="mobileGridView" class="py-2 d-md-none">
-                    {% for sub in renewing_soon %}
-                    <div class="tmr-edge card expense-card rounded-4 border-0 mb-2">
-                        <div class="card-body p-3">
-                            <div class="d-flex align-items-center gap-3">
-                                <div class="category-icon-container" style="width: 40px; height: 40px; font-size: 1rem;" title="{{ sub.description }}">
-                                    {% if sub.is_locked %}
-                                        <i class="bi bi-lock-fill"></i>
-                                    {% elif sub.transaction_type == 'TRANSFER' %}
-                                        <i class="bi bi-arrow-left-right"></i>
-                                    {% elif sub.transaction_type == 'INCOME' %}
-                                        <i class="bi bi-arrow-repeat"></i>
-                                    {% else %}
-                                        <i class="bi bi-arrow-repeat"></i>
-                                    {% endif %}
-                                </div>
-                                <div class="flex-grow-1 min-width-0">
-                                    <div class="fw-semibold mb-1 text-truncate {% if sub.is_locked %}text-muted{% endif %}" style="font-size: 0.93rem;">{{ sub.description }}</div>
-                                    <div class="text-muted text-truncate" style="font-size: 0.75rem;">
-                                        {{ sub.get_frequency_display }}
-                                        {% if sub.is_locked %}
-                                            &nbsp;·&nbsp;{% trans "Locked" %}
-                                        {% elif sub.annotated_next_date %}
-                                            &nbsp;·&nbsp;<span>{% blocktrans with days=sub.annotated_days_until|translate_digits %}In {{ days }}d{% endblocktrans %}</span>
-                                        {% endif %}
-                                    </div>
-                                    {% include 'expenses/partials/_recurring_fund_link.html' with sub=sub mobile=True %}
-                                </div>
-                                <div class="text-end d-flex align-items-center gap-2">
-                                    <div class="fw-bold {% if sub.is_locked %}text-muted{% elif sub.transaction_type == 'INCOME' %}text-success{% else %}text-danger{% endif %}">
-                                        <span class="text-nowrap">{% if sub.transaction_type == 'INCOME' %}+{% else %}&minus;{% endif %}{{ currency_symbol }}{{ sub.base_amount|compact_amount:currency_symbol|translate_digits }}</span>
-                                    </div>
-                                    <div class="dropdown">
-                                        <button class="btn btn-link btn-sm text-decoration-none p-0 no-caret" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-label="{% trans 'Subscription actions' %}" title="{% trans 'Subscription actions' %}">
-                                            <i class="bi bi-three-dots-vertical text-muted" aria-hidden="true"></i>
-                                            <span class="visually-hidden">{% trans "Subscription actions" %}</span>
-                                        </button>
-                                        <ul class="dropdown-menu dropdown-menu-end shadow border-0">
-                                            {% if sub.is_locked %}
-                                                <li>
-                                                    <a class="dropdown-item py-2 text-primary fw-bold" href="{% url 'pricing' %}">
-                                                        <i class="bi bi-rocket-takeoff me-2"></i>{% trans "Unlock" %}
-                                                    </a>
-                                                </li>
-                                            {% else %}
-                                                <li>
-                                                    <a class="dropdown-item py-2" href="{% url 'recurring-edit' sub.uuid %}?next={{ request.path }}">
-                                                        <i class="bi bi-pencil-square me-2 text-primary"></i>{% trans "Edit" %}
-                                                    </a>
-                                                </li>
-                                                {% if sub.is_active %}<li>
-                                                    <form method="post" action="{% url 'recurring-run-now' sub.uuid %}" class="m-0">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
-                                                        {% if sub.next_due_date and sub.next_due_date > today and sub.last_processed_date != today %}<input type="hidden" name="mode" value="early"><button type="submit" class="dropdown-item py-2"><i class="bi bi-fast-forward-circle me-2 text-success"></i>{% blocktrans with day=sub.next_due_date|date:"j M Y" %}Run {{ day }} now{% endblocktrans %}</button>{% else %}<button type="submit" class="dropdown-item py-2"><i class="bi bi-play-circle me-2 text-success"></i>{% trans "Run now" %}</button>{% endif %}
-                                                    </form>
-                                                </li>{% endif %}
-                                                <li>
-                                                    <button type="button" class="dropdown-item py-2 text-danger delete-btn"
-                                                            data-bs-toggle="modal" data-bs-target="#deleteModal"
-                                                            data-url="{% url 'recurring-delete' sub.uuid %}"
-                                                            data-message="{% blocktrans with name=sub.description %}Are you sure you want to delete subscription '{{ name }}'?{% endblocktrans %}">
-                                                        <i class="bi bi-trash me-2"></i>{% trans "Delete" %}
-                                                    </button>
-                                                </li>
-                                            {% endif %}
-                                        </ul>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                    <div class="tmr-day">
+                    {% for sub in renewing_soon %}{% include 'expenses/partials/_recurring_row_phone.html' %}{% endfor %}
                     </div>
-                    {% endfor %}
                 </div>
             {% else %}
                 <div class="text-center py-5">
@@ -643,59 +522,9 @@
 
                 <!-- Mobile Grid View -->
                 <div id="mobileGridView" class="py-2 d-md-none opacity-75">
-                    {% for sub in cancelled_subs %}
-                    <div class="tmr-edge card expense-card rounded-4 border-0 mb-2">
-                        <div class="card-body p-3">
-                            <div class="d-flex align-items-center gap-3">
-                                <div class="category-icon-container" style="width: 40px; height: 40px; font-size: 1rem;" title="{{ sub.description }}">
-                                    {% if sub.is_locked %}
-                                        <i class="bi bi-lock-fill"></i>
-                                    {% else %}
-                                        <i class="bi bi-x-circle"></i>
-                                    {% endif %}
-                                </div>
-                                <div class="flex-grow-1 min-width-0">
-                                    <div class="fw-semibold mb-1 text-truncate text-decoration-line-through text-muted" style="font-size: 0.93rem;">{{ sub.description }}</div>
-                                    <div class="text-muted text-truncate" style="font-size: 0.75rem;">
-                                        {% trans "Cancelled" %}
-                                    </div>
-                                    {% include 'expenses/partials/_recurring_fund_link.html' with sub=sub mobile=True %}
-                                </div>
-                                <div class="text-end d-flex align-items-center gap-2">
-                                    <div class="fw-bold text-muted">
-                                        {{ currency_symbol }}{{ sub.base_amount|floatformat:0|translate_digits }}
-                                    </div>
-                                    <div class="dropdown">
-                                        <button class="btn btn-link btn-sm text-decoration-none p-0 no-caret" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-label="{% trans 'Subscription actions' %}" title="{% trans 'Subscription actions' %}">
-                                            <i class="bi bi-three-dots-vertical text-muted" aria-hidden="true"></i>
-                                            <span class="visually-hidden">{% trans "Subscription actions" %}</span>
-                                        </button>
-                                        <ul class="dropdown-menu dropdown-menu-end shadow border-0">
-                                            {% if sub.is_locked %}
-                                                <li>
-                                                    <a class="dropdown-item py-2 text-primary fw-bold" href="{% url 'pricing' %}">
-                                                        <i class="bi bi-rocket-takeoff me-2"></i>{% trans "Unlock" %}
-                                                    </a>
-                                                </li>
-                                            {% else %}
-                                                <li>
-                                                    <a class="dropdown-item py-2" href="{% url 'recurring-edit' sub.uuid %}?next={{ request.path }}">
-                                                        <i class="bi bi-pencil-square me-2 text-primary"></i>{% trans "Reactivate" %}
-                                                    </a>
-                                                </li>
-                                                {% if sub.is_active %}<li>
-                                                    <form method="post" action="{% url 'recurring-run-now' sub.uuid %}" class="m-0">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
-                                                        {% if sub.next_due_date and sub.next_due_date > today and sub.last_processed_date != today %}<input type="hidden" name="mode" value="early"><button type="submit" class="dropdown-item py-2"><i class="bi bi-fast-forward-circle me-2 text-success"></i>{% blocktrans with day=sub.next_due_date|date:"j M Y" %}Run {{ day }} now{% endblocktrans %}</button>{% else %}<button type="submit" class="dropdown-item py-2"><i class="bi bi-play-circle me-2 text-success"></i>{% trans "Run now" %}</button>{% endif %}
-                                                    </form>
-                                                </li>{% endif %}
-                                            {% endif %}
-                                        </ul>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                    <div class="tmr-day">
+                    {% for sub in cancelled_subs %}{% include 'expenses/partials/_recurring_row_phone.html' with cancelled=True %}{% endfor %}
                     </div>
-                    {% endfor %}
                 </div>
             {% else %}
                 <div class="text-center py-5">

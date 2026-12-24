@@ -33,8 +33,11 @@
                 if (el && el.parentNode) el.parentNode.removeChild(el);
             };
 
-            window.showLoader = function (destinationUrl) {
-                restartBar();
+            // A phone shows only the thin bar at first, so a page that arrives quickly does not flash a placeholder
+            const PHONE_WAIT = 300;
+            let revealTimeout;
+
+            const reveal = function (destinationUrl) {
                 // Show skeleton loader with page-specific layout (or the fallback if it is not loaded yet)
                 if (typeof window.showSkeletonLoader === 'function') {
                     try {
@@ -46,6 +49,17 @@
                 } else {
                     showFallback();
                 }
+            };
+
+            window.showLoader = function (destinationUrl) {
+                restartBar();
+                clearTimeout(revealTimeout);
+                const phone = window.matchMedia && window.matchMedia('(max-width: 991.98px)').matches;
+                if (phone && !document.getElementById('skeleton-loader-overlay')) {
+                    revealTimeout = setTimeout(function () { reveal(destinationUrl); }, PHONE_WAIT);
+                } else {
+                    reveal(destinationUrl);
+                }
                 
                 // Reset safety timeout (10s) to automatically hide if navigation fails
                 clearTimeout(loaderTimeout);
@@ -54,6 +68,7 @@
 
             window.hideLoader = function () {
                 document.documentElement.style.cursor = '';
+                clearTimeout(revealTimeout);
                 hideFallback();
                 // Hide skeleton loader
                 if (typeof window.hideSkeletonLoader === 'function') {
@@ -119,7 +134,7 @@
                         const inTabBar = clickable.closest && clickable.closest('.mobile-nav-capsule');
                         const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
                         if (inTabBar && !calm && window.matchMedia && window.matchMedia('(max-width: 991.98px)').matches) {
-                            setTimeout(function () { window.showLoader(destinationUrl); }, 900);
+                            setTimeout(function () { window.showLoader(destinationUrl); }, 900 - PHONE_WAIT);
                         } else {
                             window.showLoader(destinationUrl);
                         }

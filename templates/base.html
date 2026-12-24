@@ -44,7 +44,7 @@
 
     <!-- Preload the fonts used above the fold (latin subset); crossorigin is required for font preloads -->
     <link rel="preload" href="{% static 'vendor/fonts/dm-sans-normal-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="{% static 'vendor/bootstrap-icons/fonts/bootstrap-icons.woff2' %}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="{% static 'vendor/bootstrap-icons/fonts/bootstrap-icons-app.woff2' %}" as="font" type="font/woff2" crossorigin>
 
     {% include 'components/head_icons.html' %}
     <script>
@@ -530,9 +530,9 @@
 
     {% load static %}
     <!-- Preload critical local stylesheet so the browser fetches it in parallel -->
-    <link rel="preload" href="{% static 'style.css' %}?v=10.83" as="style">
-    <link rel="stylesheet" href="{% static 'style.css' %}?v=10.83">
-    <link rel="stylesheet" href="{% static 'skeleton-loader.css' %}?v=1.6">
+    <link rel="preload" href="{% static 'style.css' %}?v=10.90" as="style">
+    <link rel="stylesheet" href="{% static 'style.css' %}?v=10.90">
+    <link rel="stylesheet" href="{% static 'skeleton-loader.css' %}?v=1.7">
     <style>
         /* Bootstrap Multiselect Premium Customization */
 
@@ -1048,11 +1048,11 @@
     {% block extra_js %}{% endblock %}
 
     <!-- Skeleton Loader JS — deferred so it doesn't block first paint -->
-    <script defer src="{% static 'js/skeleton-loader.js' %}?v=1.5"></script>
+    <script defer src="{% static 'js/skeleton-loader.js' %}?v=1.6"></script>
     <script>window.TMR_CURRENCY = "{% if user.is_authenticated %}{{ user.profile.currency|escapejs }}{% endif %}" || '₹';</script>
     <script defer src="{% static 'js/money_input.js' %}?v=1.4"></script>
     {% if user.is_authenticated %}<script defer src="{% static 'js/expense_toast.js' %}?v=1.3"></script>
-    <script defer src="{% static 'js/day_drawer.js' %}?v=1.2"></script>{% endif %}
+    <script defer src="{% static 'js/day_drawer.js' %}?v=1.4"></script>{% endif %}
     <script defer src="{% static 'vendor/htmx/htmx-2.0.4.min.js' %}"></script>
     <script defer src="{% static 'vendor/alpine/alpine-3.14.9.min.js' %}"></script>
 
@@ -1328,7 +1328,7 @@
 
     {% block scripts %}{% endblock %}
     <script defer src="{% static 'js/sidebar.js' %}?v=1.3"></script>
-    <script defer src="{% static 'js/app_base.js' %}?v=2.4"></script>
+    <script defer src="{% static 'js/app_base.js' %}?v=2.5"></script>
     <script defer src="{% static 'js/form_errors.js' %}?v=1.0"></script>
     <script defer src="{% static 'js/clearable_fields.js' %}?v=1.0"></script>
     <script defer src="{% static 'js/chip_select.js' %}?v=1.3"></script>

@@ -13,7 +13,7 @@
                 <i class="bi {% category_icon expense.category user %}"></i>
             </div>
             <div class="flex-grow-1 min-width-0 px-1">
-                <div class="fw-semibold text-body-emphasis tmr-tx-title">{{ expense.description }}</div>
+                <div class="fw-semibold text-body-emphasis tmr-tx-title">{{ expense.description|without_recurring_suffix }}{% if expense.description|is_recurring_title %} <i class="bi bi-arrow-repeat text-muted" aria-hidden="true"></i><span class="visually-hidden">{% trans "Recurring" %}</span>{% endif %}</div>
                 <div class="text-muted tmr-tx-meta">
                     {% if show_date %}<span>{{ expense.date|date:"j M"|translate_digits }} &middot;</span>{% endif %}
                     <span class="text-truncate">{{ expense.category|truncatechars:18 }}{% if expense.account %} &middot;{% endif %}</span>
@@ -31,7 +31,7 @@
                 <span class="payment-badge pay-{{ expense.payment_method|lower|slugify }}">{{ expense.payment_method }}</span>
             </div>
             <div class="dropdown flex-shrink-0">
-                <button class="tmr-tx-menu no-caret" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" data-bs-boundary="viewport" aria-label="{% trans 'Expense actions' %}" title="{% trans 'Expense actions' %}">
+                <button class="tmr-tx-menu no-caret" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" data-bs-boundary="viewport" aria-label="{% trans 'Expense actions' %}">
                     <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
                     <span class="visually-hidden">{% trans "Actions for" %} {{ expense.description|default:expense.category }}</span>
                 </button>

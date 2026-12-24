@@ -1,4 +1,4 @@
-{% load i18n digit_filters expense_extras humanize filter_tags %}
+{% load insights_tags %}{% load i18n digit_filters expense_extras humanize filter_tags %}
 {% load help_tags %}
 
 <div id="capital-event-list-shell">
@@ -15,11 +15,8 @@
                 </a>
             </div>
         </div>
-        <div class="mt-2">
-            <p class="mb-1 fw-medium" style="font-size: 0.95rem;">
-                <span class="fw-bold text-primary">{{ filtered_count|translate_digits }}</span> {% if filtered_count == 1 %}{% trans "entry" %}{% else %}{% trans "entries" %}{% endif %} &middot; 
-                <span class="fw-bold text-primary">₹{{ filtered_amount|compact_amount:'₹'|translate_digits }}</span> {% trans "total" %}
-            </p>
+        <div class="tmr-tx-summary d-flex justify-content-between align-items-center gap-2 mt-2">
+            <span class="small"><b>{{ filtered_count|translate_digits }}</b> {% if filtered_count == 1 %}{% trans "entry" %}{% else %}{% trans "entries" %}{% endif %} &middot; <b class="amount-expense">₹{{ filtered_amount|compact_amount:'₹'|translate_digits }}</b> {% trans "total" %}</span>
         </div>
     </div>
 
@@ -49,7 +46,7 @@
     {% endif %}
 
     <!-- Insights about one-off costs: one compact line each -->
-    {% if INSIGHTS_ON %}<div hx-get="{% url 'insights-panel' %}?surface=module&modules=capital_events&strip=1" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}
+    {% insight_strip 'capital_events' %}
 
     {% if events %}
     <div class="card border-0 shadow-sm rounded-4" id="mainCardContainer">
@@ -165,113 +162,24 @@
 
             <!-- 2. Mobile Grid View -->
             <div id="mobileGridView" class="py-2 px-1 d-md-none">
-                {% regroup events by date as events_by_date %}
-                {% for group in events_by_date %}
-                <div class="mb-3">
-                    <!-- Day Header -->
-                    <div class="d-flex justify-content-between align-items-center px-1 mb-2">
-                        <div class="text-body-secondary fw-semibold small">{{ group.grouper|date:"d M, Y"|translate_digits }}</div>
-                    </div>
-                    <!-- Day's Events -->
-                    {% for event in group.list %}
-                    <div class="tmr-edge card expense-card rounded-4 border-0 mb-2">
-                        <div class="card-body p-3">
-                            <div class="d-flex align-items-center gap-3">
-                                <!-- Left-Mid: Category Icon -->
-                                <div class="category-icon-container" style="width: 40px; height: 40px; font-size: 1rem;" title="{{ event.get_subtype_display }}">
-                                    <i class="bi
-                                        {% if event.subtype == 'loan_down_payment' or event.subtype == 'loan_prepayment' %}bi-bank
-                                        {% elif event.subtype == 'large_purchase' %}bi-cart
-                                        {% elif event.subtype == 'medical_lump_sum' %}bi-heart-pulse
-                                        {% elif event.subtype == 'gift_given' or event.subtype == 'gift_received' %}bi-gift
-                                        {% elif event.subtype == 'investment_lump_sum' %}bi-graph-up-arrow
-                                        {% elif event.subtype == 'investment_loss' %}bi-graph-down-arrow
-                                        {% else %}bi-flag{% endif %}
-                                    "></i>
-                                </div>
-
-                                <!-- Middle: Info -->
-                                <div class="flex-grow-1 min-width-0">
-                                    <div class="fw-semibold mb-1 text-truncate" style="font-size: 0.93rem;" 
-                                         data-bs-toggle="tooltip" data-bs-placement="top" title="{{ event.note|default:event.get_subtype_display }}">
-                                        {{ event.note|default:event.get_subtype_display }}
-                                    </div>
-                                    <div class="text-muted mt-1" style="font-size: 0.75rem;">
-                                        <span class="text-truncate">{{ event.get_subtype_display }}{% if event.category %} • {{ event.category|truncatechars:18 }}{% endif %}{% if event.account.name %} • {{ event.account.name|truncatechars:18 }}{% endif %}</span>
-                                    </div>
-                                    {% if event.linked_loan %}
-                                    <div class="text-primary mt-1" style="font-size: 0.75rem;">
-                                        <i class="bi bi-link-45deg"></i> {{ event.linked_loan.name|truncatechars:18 }}
-                                    </div>
-                                    {% endif %}
-                                </div>
-
-                                <!-- Right: Amount + Flags -->
-                                <div class="text-end d-flex align-items-center gap-2">
-                                    <div class="d-flex flex-column align-items-end gap-1">
-                                        <div class="fw-bold amount-capital_event signed-amount{% if event.subtype == 'gift_received' %} text-success{% endif %}">
-                                            {% if event.subtype == 'gift_received' %}+{% else %}-{% endif %}{{ event.currency }}{{ event.amount|ind_comma:event.currency|translate_digits }}
-                                        </div>
-                                        {% if event.refunded_total %}
-                                            <div class="small text-muted text-nowrap tmr-ic" style="font-size: 0.75rem;"><i class="bi bi-arrow-return-left" aria-hidden="true"></i>{% trans "Net" %} {{ user.profile.currency }}{{ event.net_total|ind_comma:user.profile.currency|translate_digits }}</div>
-                                        {% endif %}
-                                        <div class="d-flex flex-column align-items-end gap-1">
-                                            {% if event.exclude_from_averages %}
-                                                <span class="badge-soft badge-soft-info" style="font-size: 0.75rem; padding: 2px 4px;" title="{% trans 'Excluded from averages & trends' %}">{% trans "excl. avg" %}</span>
-                                            {% endif %}
-                                            {% if not event.include_in_net_worth %}
-                                                <span class="badge-soft badge-soft-danger" style="font-size: 0.75rem; padding: 2px 4px;" title="{% trans 'Not counted in net worth / cash flow' %}">{% trans "excl. NW" %}</span>
-                                            {% endif %}
-                                        </div>
-                                    </div>
-
-                                    <div class="dropdown">
-                                        <button class="btn btn-link btn-sm text-decoration-none p-0 no-caret" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-label="{% trans 'Big purchase actions' %}" title="{% trans 'Big purchase actions' %}">
-                                            <i class="bi bi-three-dots-vertical text-muted" aria-hidden="true"></i>
-                                            <span class="visually-hidden">{% trans "Big purchase actions" %}</span>
-                                        </button>
-                                        <ul class="dropdown-menu dropdown-menu-end shadow border-0">
-                                            <li>
-                                                <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'capital-event-edit' event.uuid %}?next={{ request.get_full_path|urlencode }}">
-                                                    <i class="bi bi-pencil-square text-primary"></i>
-                                                    <span>{% trans "Edit" %}</span>
-                                                </a>
-                                            </li>
-                                                {% if not event.linked_loan_id %}{% include 'components/make_recurring_item.html' with kind='capital_event' pk=event.uuid desc=event.note %}{% endif %}
-                                            <li>
-                                                <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'income-create' %}?refund_for={{ event.uuid }}&next={{ request.get_full_path|urlencode }}">
-                                                    <i class="bi bi-arrow-return-left text-success"></i>
-                                                    <span>{% trans "Add refund" %}</span>
-                                                </a>
-                                            </li>
-                                            <li>
-                                                <form method="post" action="{% url 'capital-event-convert' event.uuid %}?next={{ request.get_full_path|urlencode }}"
-                                                      class="d-inline" onsubmit="return confirm('{% trans "Convert this big purchase to a regular expense?" %}')">
-                                                    {% csrf_token %}
-                                                    <button type="submit" class="dropdown-item d-flex align-items-center gap-2 py-2">
-                                                        <i class="bi bi-arrow-left-right text-warning"></i>
-                                                        <span>{% trans "Convert to Expense" %}</span>
-                                                    </button>
-                                                </form>
-                                            </li>
-                                             <li>
-                                                 <button class="dropdown-item d-flex align-items-center gap-2 py-2 text-danger delete-btn" type="button"
-                                                         data-bs-toggle="modal" data-bs-target="#deleteModal"
-                                                         data-url="{% url 'capital-event-delete' event.uuid %}?next={{ request.get_full_path|urlencode }}"
-                                                         data-message="{% blocktrans with name=event.get_subtype_display %}Are you sure you want to delete this big purchase ('{{ name }}')?{% endblocktrans %}">
-                                                     <i class="bi bi-trash"></i>
-                                                     <span>{% trans "Delete" %}</span>
-                                                 </button>
-                                             </li>
-                                        </ul>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    {% endfor %}
-                </div>
-                {% endfor %}
+{% if applied_state.sort == 'amount_desc' or applied_state.sort == 'amount_asc' %}
+<div class="tmr-day mb-3">
+    {% for event in events %}{% include 'expenses/partials/_capital_row_phone.html' with show_date=True %}{% endfor %}
+</div>
+{% else %}
+{% regroup events by date as by_date %}
+{% for group in by_date %}
+<div class="mb-3">
+    <div class="d-flex justify-content-between align-items-center px-1 mb-2">
+        <div class="text-body-secondary fw-semibold small">{{ group.grouper|date:"d M, Y"|translate_digits }}</div>
+        {% with net=group.list|capital_day_net %}<div class="fw-bold small">{% if net > 0 %}+{% elif net < 0 %}&minus;{% endif %}{{ user.profile.currency }}{{ net|abs_val|compact_amount:user.profile.currency|translate_digits }}</div>{% endwith %}
+    </div>
+    <div class="tmr-day">
+    {% for event in group.list %}{% include 'expenses/partials/_capital_row_phone.html' %}{% endfor %}
+    </div>
+</div>
+{% endfor %}
+{% endif %}
             </div>
         </div>
 
@@ -341,6 +249,12 @@
         </div>
     </div>
     {% endif %}
+    {% if applied_state.search and applied_state.time_period != 'all' %}
+    <div class="d-md-none text-center pb-2">
+        <button type="button" class="btn btn-link btn-sm" id="capital-search-all" hx-get="{% url 'capital-event-list' %}?{% url_replace time_period='all' page=1 start_date=None end_date=None %}" hx-target="#capital-event-list-shell" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#global-progress-bar">{% trans "Search all time instead" %}</button>
+    </div>
+    {% endif %}
+
 </div>
 
 {% include 'expenses/partials/_oob_messages.html' %}

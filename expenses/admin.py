@@ -94,8 +94,8 @@ class EmailLogAdmin(DemoExcludeMixin, admin.ModelAdmin):
     list_display = ('to_email', 'subject', 'user', 'sent_at', 'status')
     list_select_related = ('user',)
     list_filter = ('sent_at', 'status')
-    search_fields = ('to_email', 'subject', 'body', 'user__username')
-    readonly_fields = ('to_email', 'subject', 'body', 'html_body', 'sent_at', 'status', 'error_message', 'user')
+    search_fields = ('to_email', 'subject', 'body', 'user__username', 'message_id')
+    readonly_fields = ('to_email', 'subject', 'body', 'html_body', 'sent_at', 'status', 'message_id', 'error_message', 'user')
     ordering = ('-sent_at',)
 
 @admin.register(Category)

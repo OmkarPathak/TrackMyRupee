@@ -162,6 +162,7 @@ class DayDrawerTests(E2ETestCase):
 
     def test_spent_nothing_then_undo_from_the_reminder(self):
         from expenses.models import NothingSpentDay
+        self.set_profile(prompt_state={'reminder': {'accepted': True}})     # (or it would be asked about before the blank day)
         page = self.new_page(self.user, phone=True)
         self.open(page, f"{reverse('day-check')}?day={self.today.isoformat()}")
         self.view(page, 'ask')
@@ -174,6 +175,84 @@ class DayDrawerTests(E2ETestCase):
         page.click('.dayd [data-undo]')
         self.view(page, 'ask')
         self.assertEqual(NothingSpentDay.objects.filter(user=self.user).count(), 1)
+
+    def asking_page(self, granted):
+        """A phone where notifications can be asked for (a headless browser refuses them), and where allowing them is recorded."""
+        page = self.new_page(self.user, phone=True)
+        page.add_init_script("Object.defineProperty(Notification, 'permission', { get: () => 'default' });")
+        self.open(page, f"{reverse('day-check')}?day={self.today.isoformat()}")
+        self.view(page, 'ask')
+        page.evaluate('''granted => {
+            window.IS_WEBPUSH_SUBSCRIBED = granted;
+            window.TMRReminder.enable = () => { window.IS_WEBPUSH_SUBSCRIBED = true; return Promise.resolve(); };
+        }''', granted)
+        page.click('.dayd [data-nothing]')
+        self.view(page, 'done')
+        return page
+
+    def set_profile(self, **fields):
+        from expenses.models import UserProfile
+        UserProfile.objects.filter(user=self.user).update(**fields)
+        self.user = type(self.user).objects.get(pk=self.user.pk)         # (a stale cached profile would be saved back on sign-in)
+
+    def profile(self):
+        from expenses.models import UserProfile
+        return UserProfile.objects.get(user=self.user)
+
+    def answer_prompt(self, page, selector):
+        """Tap, and wait until the account has the answer."""
+        with page.expect_response(lambda r: r.url.endswith(reverse('prompt-state'))):
+            page.click(selector)
+        page.wait_for_load_state('networkidle')
+
+    def test_turning_the_reminder_on_from_the_drawer(self):
+        self.set_profile(reminder_amounts=False)
+        page = self.asking_page(granted=False)
+        self.assertTrue(page.is_visible('.dayd [data-remind-on]'))
+        self.assertFalse(page.is_visible('.dayd [data-blank]'))          # one question at a time
+        self.answer_prompt(page, '.dayd [data-remind-on]')
+        page.wait_for_selector('.dayd [data-remind-when="on"]:not([hidden])')
+        self.assertFalse(page.is_checked('.dayd [data-amounts]'))
+        self.answer_prompt(page, '.dayd [data-amounts]')
+        self.assertTrue(self.profile().prompt_state['reminder']['accepted'])
+        self.assertTrue(self.profile().reminder_amounts)
+
+    def test_not_now_is_remembered_and_the_question_goes(self):
+        page = self.asking_page(granted=False)
+        self.answer_prompt(page, '.dayd [data-remind-when="ask"] [data-remind-later]')
+        page.wait_for_selector('.dayd [data-remind]', state='hidden')
+        self.assertEqual(self.profile().prompt_state['reminder']['n'], 1)
+        self.assertEqual(page.evaluate("document.activeElement.hasAttribute('data-finish')"), True)
+
+    def test_showing_amounts_is_asked_about_once(self):
+        from expenses.models import Category
+        food = Category.objects.get(user=self.user, name='Food')
+        food.limit = Decimal('90000')
+        food.save()
+        self.set_profile(reminder_amounts=False, prompt_state={'reminder': {'accepted': True}})
+        page = self.asking_page(granted=True)
+        if not page.is_visible('.dayd [data-tomorrow-row]'):
+            self.assertEqual((self.today + timedelta(days=1)).day, 1)    # no figure to give as an example on a month's last day
+            return
+        self.assertIn(page.inner_text('.dayd [data-tomorrow]'), page.inner_text('.dayd [data-amounts-example]'))
+        self.answer_prompt(page, '.dayd [data-amounts-yes]')
+        self.assertTrue(self.profile().reminder_amounts)
+        self.assertEqual(self.profile().prompt_state['reminder_amounts']['choice'], 'on')
+
+    def test_todays_note_is_in_the_drawer_and_then_on_home(self):
+        with self.settings(INSIGHTS_ENGINE_MODE='on'):
+            from expenses.models import NothingSpentDay
+            first = self.today.replace(day=1)
+            NothingSpentDay.objects.bulk_create([NothingSpentDay(user=self.user, date=first + timedelta(days=n))
+                                                 for n in range(3) if first + timedelta(days=n) < self.today - timedelta(days=2)])
+            page = self.asking_page(granted=True)
+            if not page.is_visible('.dayd [data-daily]'):
+                self.assertLess(self.today.day, 6)                       # early in a month there may be nothing to say yet
+                return
+            told = page.inner_text('.dayd [data-daily-text]')
+            page.click('.dayd [data-finish]')
+            page.wait_for_selector('#simple-note')
+            self.assertEqual(page.inner_text('#simple-note .sdx-note-text'), told)
 
     def test_escape_closes_an_open_list_before_the_drawer(self):
         page = self.new_page(self.user)

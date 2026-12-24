@@ -28,6 +28,7 @@
 .sdx-acct:hover, .sdx-acct:focus-visible { color: var(--sdx-green); text-decoration: underline; }
 .sdx-link { font-size: 0.78rem; color: var(--sdx-green); text-decoration: none; white-space: nowrap; }
 .sdx-link:hover { text-decoration: underline; }
+.sdx-note-text { margin: 0.45rem 0 0; font-size: 0.94rem; line-height: 1.45; }
 
 .sdx-hero { padding: 1.25rem 1.4rem; }
 .sdx-hero { position: relative; --sdx-pill-h: 1.75rem; }

@@ -2433,6 +2433,7 @@ class InsightState(models.Model):
     bell_at = models.DateTimeField(null=True, blank=True)
     push_at = models.DateTimeField(null=True, blank=True)
     email_at = models.DateTimeField(null=True, blank=True)
+    note_on = models.DateField(null=True, blank=True)       # the day it was Today's note
 
     KEEP_DAYS = 60
 
@@ -2762,7 +2763,18 @@ class EmailLog(models.Model):
     body = models.TextField()
     html_body = models.TextField(blank=True, null=True)
     sent_at = models.DateTimeField(auto_now_add=True)
-    status = models.CharField(max_length=20, default='SENT') # SENT, FAILED
+    SENT, DELIVERED, FAILED, BOUNCED, BLOCKED, CONSOLE = 'SENT', 'DELIVERED', 'FAILED', 'BOUNCED', 'BLOCKED', 'CONSOLE'
+    STATUS_CHOICES = [
+        (SENT, 'Sent (accepted by the mail service)'),
+        (DELIVERED, 'Delivered'),
+        (FAILED, 'Failed (not accepted)'),
+        (BOUNCED, 'Bounced'),
+        (BLOCKED, 'Blocked'),
+        (CONSOLE, 'Printed to the console (debug)'),
+    ]
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=SENT)
+    # Brevo's id for the message, without the angle brackets: finds it in Brevo, and matches its webhook events to this row
+    message_id = models.CharField(max_length=255, blank=True, default='', db_index=True)
     error_message = models.TextField(blank=True, null=True)
 
     class Meta:

@@ -36,6 +36,7 @@ from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 from django.utils.decorators import method_decorator
 from django.utils.cache import patch_vary_headers
+from django.views.decorators.http import require_POST
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 from django.views.generic import TemplateView
@@ -606,7 +607,7 @@ def resend_verification_email(request):
         send_verification_email_for_user,
     )
     from allauth.account.models import EmailAddress
-    from expenses.adapters import CustomAccountAdapter
+    from expenses.adapters import SEND_FAILED, CustomAccountAdapter
 
     if request.method != 'POST':
         return JsonResponse({'success': False}, status=400)
@@ -653,7 +654,10 @@ def resend_verification_email(request):
     try:
         email_address = EmailAddress.objects.get(user=user, email=email)
         if not email_address.verified:
+            request.session.pop(SEND_FAILED, None)
             send_verification_email_for_user(request, user)
+            if request.session.get(SEND_FAILED):       # not sent: no cooldown, they can try again
+                return JsonResponse({'success': False, 'error': _("We couldn't send the email. Please try again.")}, status=502)
 
             # Arm cooldown and increment daily counter
             cache.set(cooldown_key, True, timeout=COOLDOWN_SECONDS)
@@ -663,6 +667,23 @@ def resend_verification_email(request):
         return JsonResponse({'success': False, 'error': 'Already verified'})
     except EmailAddress.DoesNotExist:
         return JsonResponse({'success': False, 'error': 'Email not found'})
+
+@require_POST
+def retry_confirmation_email(request):
+    """'Try again' on the page after sign-up, where nobody is signed in yet: sends only to the address whose email
+    just failed for this visitor."""
+    from allauth.account.models import EmailAddress
+    from django.core.cache import cache
+
+    from expenses.adapters import RETRY_ADDRESS, CustomAccountAdapter
+
+    user_id, email = request.session.get(RETRY_ADDRESS) or (None, '')
+    address = EmailAddress.objects.filter(user_id=user_id, email__iexact=email, verified=False, user__is_active=True).first()
+    if address and cache.add(f'retry_confirmation_{address.pk}', True, 30):
+        if not CustomAccountAdapter().is_email_bomb_risk(address.email, user=address.user)[0]:
+            address.send_confirmation(request, signup=True)
+    return redirect('account_email_verification_sent')
+
 
 class PromptStateView(LoginRequiredMixin, View):
     """Remember what this person answered or closed (see expenses/prompts.py). Sent by the page when they tap, never
@@ -694,6 +715,8 @@ class PromptStateView(LoginRequiredMixin, View):
             if new is None:
                 return JsonResponse({'status': 'error'}, status=400)
             prompts.save(request.user.pk, new)
+            if data['key'] == 'reminder_amounts' and request.user.username != 'demo':
+                UserProfile.objects.filter(pk=profile.pk).update(reminder_amounts=data['value'] == 'on')
         return JsonResponse({'status': 'success'})
 
 

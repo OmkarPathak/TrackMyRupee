@@ -72,8 +72,35 @@
         </div>
     </div>
 
+    {% if payments %}
+    <div class="d-md-none tmr-day">
+        <h2 class="h5 fw-bold mb-3">{% trans "Transactions" %}</h2>
+        {% for payment in payments %}
+        <div class="tmr-edge card expense-card rounded-4 border-0 mb-2">
+            <div class="card-body">
+                <div class="tmr-row">
+                    <div class="category-icon-container"><i class="bi bi-receipt" aria-hidden="true"></i></div>
+                    <div class="tmr-row-main">
+                        <div class="fw-semibold tmr-tx-title">{{ payment.tier }} {{ payment.duration|title }}</div>
+                        <div class="text-muted tmr-tx-meta">{{ payment.created_at|date:"d M Y"|translate_digits }}</div>
+                        <div class="text-muted tmr-tx-meta text-break">{% trans "Order ID" %}: {{ payment.order_id }}</div>
+                        {% if payment.payment_id %}<div class="text-muted tmr-tx-meta text-break">{% trans "PID:" %} {{ payment.payment_id }}</div>{% endif %}
+                    </div>
+                    <div class="tmr-row-end text-end">
+                        <div class="fw-bold">₹{{ payment.amount|floatformat:2|translate_digits }}</div>
+                        {% if payment.status == 'SUCCESS' %}<span class="badge-soft badge-soft-success">{% trans "Success" %}</span>
+                        {% elif payment.status == 'PENDING' %}<span class="badge-soft badge-soft-warning">{% trans "Pending" %}</span>
+                        {% else %}<span class="badge-soft badge-soft-danger">{% trans "Failed" %}</span>{% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
     <!-- History Table -->
-    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden{% if payments %} d-none d-md-block{% endif %}">
         <div class="card-header bg-transparent border-0 pt-4 px-4 pb-2">
             <h5 class="fw-bold mb-0">{% trans "Transactions" %}</h5>
         </div>

@@ -15,6 +15,13 @@ def redact_secret_links(text):
     return _SECRET_LINK_RE.sub('[link removed]', text) if text else text
 
 
+def bare_message_id(value) -> str:
+    """Brevo gives the id with angle brackets when it accepts a message and not always in its events: compare without."""
+    if isinstance(value, (set, list, tuple)):
+        value = sorted(str(v) for v in value if v)[0] if any(value) else ''
+    return str(value or '').strip().strip('<>')[:255]
+
+
 class LoggedEmailBackend(BaseEmailBackend):
     """
     A transparent email backend that logs every sent email to the database
@@ -43,6 +50,25 @@ class LoggedEmailBackend(BaseEmailBackend):
             from anymail.backends.brevo import EmailBackend as BrevoBackend
             return BrevoBackend(fail_silently=self.fail_silently)
 
+    @staticmethod
+    def _is_anymail(backend) -> bool:
+        from anymail.backends.base import AnymailBaseBackend
+        return isinstance(backend, AnymailBaseBackend)
+
+    def _outcome(self, backend, message, sent_count, failure):
+        """(status, message id, error) of one message. Through Brevo, SENT means it gave the message an id."""
+        from django.core.mail.backends.console import EmailBackend as ConsoleBackend
+
+        error = str(failure)[:500] if failure else None
+        if self._is_anymail(backend):
+            message_id = bare_message_id(getattr(getattr(message, 'anymail_status', None), 'message_id', None))
+            if message_id:
+                return 'SENT', message_id, None
+            return 'FAILED', '', error or 'The mail service returned no message id'
+        if sent_count > 0:
+            return ('CONSOLE' if isinstance(backend, ConsoleBackend) else 'SENT'), '', None
+        return 'FAILED', '', error or 'Backend reported 0 sent messages'
+
     def send_messages(self, email_messages):
         if not email_messages:
             return 0
@@ -56,8 +82,16 @@ class LoggedEmailBackend(BaseEmailBackend):
             failure = e
             sent_count = 0
 
+        outcomes = [self._outcome(backend, message, sent_count, failure) for message in email_messages]
+        if failure is None:
+            # Accepted without an id: nothing shows the message exists, so it is a failure like any other
+            unconfirmed = next((error for status, _, error in outcomes if status == 'FAILED'), None)
+            if unconfirmed and self._is_anymail(backend):
+                failure = RuntimeError(unconfirmed)
+                sent_count = sum(status == 'SENT' for status, _, _ in outcomes)
+
         # Log each message to the database regardless of send success
-        for message in email_messages:
+        for message, (status, message_id, error) in zip(email_messages, outcomes):
             try:
                 from .models import EmailLog
 
@@ -77,10 +111,9 @@ class LoggedEmailBackend(BaseEmailBackend):
                     subject=message.subject,
                     body=redact_secret_links(message.body),
                     html_body=redact_secret_links(html_body),
-                    status='SENT' if sent_count > 0 else 'FAILED',
-                    error_message=None if sent_count > 0 else (
-                        str(failure)[:500] if failure else "Backend reported 0 sent messages"
-                    ),
+                    status=status,
+                    message_id=message_id,
+                    error_message=error,
                 )
             except Exception as e:
                 logger.error(f"Failed to log email to database: {e}")

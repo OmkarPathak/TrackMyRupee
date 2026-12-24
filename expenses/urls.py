@@ -3,7 +3,7 @@ from django.urls import path, register_converter
 from expenses.cache_utils import anonymous_cache_page
 from django.views.generic import RedirectView, TemplateView
 
-from . import views, views_payment
+from . import email_events, views, views_payment
 from .insights import views as insight_views
 from .views.dashboard_networth import dashboard_networth
 from .views.dashboard_simple import simple_cash, simple_layout_save, simple_networth
@@ -211,6 +211,8 @@ urlpatterns = [
     path('api/razorpay-webhook/', views_payment.razorpay_webhook, name='razorpay-webhook'),
     path('api/cancel-subscription/', views_payment.cancel_subscription, name='cancel-subscription'),
     path('api/resend-verification/', views.resend_verification_email, name='resend-verification'),
+    path('retry-confirmation/', views.retry_confirmation_email, name='retry-confirmation'),
+    path('api/email/brevo-events/', email_events.brevo_events, name='brevo-events'),
     path('api/predict-category/', views.predict_category_view, name='predict-category'),
     path('api/parse-expense/', views.parse_expense_view, name='parse-expense'),
     path('api/expense-composer/', views.expense_composer_data, name='expense-composer-data'),
@@ -249,6 +251,7 @@ urlpatterns = [
     path('api/cron/send-daily-reminders/', views.trigger_daily_reminders_view, name='cron-send-daily-reminders'),
     path('api/cron/capture-net-worth-snapshots/', views.trigger_net_worth_snapshots_view, name='cron-capture-net-worth-snapshots'),
     path('api/cron/send-announcements/', views.trigger_announcements, name='cron-send-announcements'),
+    path('api/cron/retry-confirmation-emails/', views.trigger_retry_confirmation_emails, name='cron-retry-confirmation-emails'),
     path('api/cron/ledger/retry-failures/', views.trigger_ledger_retry_view, name='cron-ledger-retry-failures'),
     path('api/cron/ledger/reconcile/', views.trigger_ledger_reconcile_view, name='cron-ledger-reconcile'),
     path('api/cron/ledger/maintenance/', views.trigger_ledger_maintenance_view, name='cron-ledger-maintenance'),

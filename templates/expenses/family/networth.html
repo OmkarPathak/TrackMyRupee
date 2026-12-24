@@ -110,7 +110,7 @@
             <div>
                 <h2 id="fam-inv-h" class="fam-h2">{% trans "Who holds what" %}</h2>
                 <p class="fam-note">
-                    {% for key, heading, per_member, total in data.counts %}{{ total|translate_digits }} {{ heading|lower }}{% if not forloop.last %}, {% endif %}{% empty %}{% trans "Nothing is shared yet." %}{% endfor %}
+                    {% for key, heading, per_member, total in data.counts %}{{ heading }}: {{ total|translate_digits }}{% if not forloop.last %} &middot; {% endif %}{% empty %}{% trans "Nothing is shared yet." %}{% endfor %}
                 </p>
             </div>
             <a href="{% url 'family-inventory' %}" class="btn btn-action-cancel">{% trans "See the family inventory" %}</a>

@@ -23,7 +23,7 @@ from ..models import Account, CapitalEvent, Category, Expense, Income, Loan
 from ..services import LoanService
 from ..templatetags.digit_filters import ind_comma
 from ..posthog_utils import ph_capture
-from .mixins import HtmxPartialTemplateMixin, UUIDOrIntLookupMixin
+from .mixins import FilterSheetCountMixin, HtmxPartialTemplateMixin, UUIDOrIntLookupMixin
 from .utils import (
     apply_date_filters,
     get_object_by_uuid_or_pk,
@@ -53,7 +53,7 @@ def refunded_total_subquery():
                     Value(0), output_field=DecimalField(max_digits=15, decimal_places=2))
 
 
-class CapitalEventListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
+class CapitalEventListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
     model = CapitalEvent
     template_name = 'expenses/capital_event_list.html'
     htmx_template_name = 'expenses/partials/_capital_event_list.html'

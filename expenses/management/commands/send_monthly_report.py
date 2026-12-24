@@ -65,7 +65,7 @@ class Command(BaseCommand):
                 month_name = end_date.strftime('%B %Y')
                 subject = f"Your Monthly Financial Report - {month_name}"
 
-                if EmailLog.objects.filter(user=user, subject=subject, status='SENT').exists():
+                if EmailLog.objects.filter(user=user, subject=subject).exclude(status='FAILED').exists():
                     continue
 
                 report_data = self.get_report_data(user, start_date, end_date)
@@ -99,7 +99,7 @@ class Command(BaseCommand):
                 # If the active email backend did not already log the email to EmailLog
                 # (e.g. locmem backend during tests), log it here so subsequent runs
                 # know this report was already sent.
-                if not EmailLog.objects.filter(user=user, subject=subject, status='SENT').exists():
+                if not EmailLog.objects.filter(user=user, subject=subject).exclude(status='FAILED').exists():
                     EmailLog.objects.create(
                         user=user,
                         to_email=user.email,

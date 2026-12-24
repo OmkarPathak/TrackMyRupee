@@ -43,6 +43,9 @@
         var allOnPage = s.page > 0 && s.checked === s.page;
         if (!allOnPage) allMatching = false;
         setFields(meta, allMatching);
+        document.querySelectorAll('.tmr-bulk-count').forEach(function (el) {
+            el.textContent = fill(el.dataset.text, { n: allMatching ? total : s.checked });
+        });
         var show = allOnPage && total > s.page;
         banners.forEach(function (banner) {
             banner.textContent = '';

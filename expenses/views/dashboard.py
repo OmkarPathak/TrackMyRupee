@@ -2613,6 +2613,11 @@ class BudgetDashboardView(HtmxPartialTemplateMixin, LoginRequiredMixin, Template
     template_name = 'expenses/budget_dashboard.html'
     htmx_template_name = 'expenses/partials/_budget_dashboard_content.html'
 
+    def get(self, request, *args, **kwargs):
+        if request.GET.get('count_only'):   # the phone's filter sheet: how many categories would show
+            return JsonResponse({'count': len(self.get_context_data(**kwargs)['rows'])})
+        return super().get(request, *args, **kwargs)
+
     def get_context_data(self, **kwargs):
         from ..budget_page import build_budget_page
         from ..filters.definitions import BUDGET_FILTERS

@@ -1,0 +1,5 @@
+{% load i18n %}{# Today's note on the Simple dashboard, once today is filled (insights/engine.py: daily_note). The drawer shows the same one. #}
+<section class="sdx-card" id="simple-note" data-insight aria-labelledby="simple-note-title">
+    <div class="d-flex justify-content-between align-items-baseline gap-2"><h2 class="sdx-card-title" id="simple-note-title">{% trans "Today's note" %}</h2>{% if note.url %}<a class="sdx-link" href="{{ note.url }}">{{ note.link }} →</a>{% endif %}</div>
+    <p class="sdx-note-text">{{ note.text }}</p>
+</section>

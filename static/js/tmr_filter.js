@@ -666,20 +666,26 @@ class TMRFilterSystem {
     const options = await Promise.all(filters.map(f => this.fetchFilterOptions(f)));
     const draft = {};
     Object.entries(this.state.filters || {}).forEach(([k, v]) => { draft[k] = [...v]; });
-    const FEW = 12;   // a long list of categories or accounts starts short
-
-    const chip = (f, o, extra) => {
+    const chip = (f, o) => {
       const on = (draft[f.key] || []).includes(String(o.value));
-      return `<button type="button" class="btn btn-sm rounded-pill fw-semibold px-3 text-nowrap tmr-sheet-chip${extra && !on ? ' d-none' : ''}" aria-pressed="${on}" data-filter-key="${escapeHtml(f.key)}" data-value="${escapeHtml(o.value)}">${escapeHtml(o.label)}</button>`;
+      return `<button type="button" class="btn btn-sm rounded-pill fw-semibold px-3 text-nowrap tmr-sheet-chip" aria-pressed="${on}" data-filter-key="${escapeHtml(f.key)}" data-value="${escapeHtml(o.value)}">${escapeHtml(o.label)}</button>`;
     };
+    const chosen = (i) => options[i].filter(o => (draft[filters[i].key] || []).includes(String(o.value))).map(o => o.label).join(', ');
+    // one section is open at a time: the first with a choice made, else the first
+    const shown = filters.map((f, i) => i).filter(i => options[i].length);
+    const first = shown.find(i => draft[filters[i].key]) ?? shown[0];
     const html = `
       <div class="tmr-sheet-body">
         ${filters.map((f, i) => options[i].length ? `
           <div class="tmr-sheet-group" role="group" aria-label="${escapeHtml(f.label)}">
-            <div class="tmr-sheet-label">${escapeHtml(f.label)}</div>
-            ${options[i].map((o, n) => chip(f, o, f.source !== 'static' && n >= FEW)).join('')}
-            ${f.source !== 'static' && options[i].length > FEW ? `<button type="button" class="btn btn-sm btn-link fw-semibold tmr-sheet-more">${gettext('Show all')}</button>` : ''}
+            <button type="button" class="tmr-sheet-head" aria-expanded="${i === first}">
+              <span class="tmr-sheet-label">${escapeHtml(f.label)}</span>
+              <span class="tmr-sheet-chosen">${escapeHtml(chosen(i))}</span>
+              <i class="bi bi-chevron-down" aria-hidden="true"></i>
+            </button>
+            <div class="tmr-sheet-panel${i === first ? ' open' : ''}"><div><div class="tmr-sheet-options">${options[i].map(o => chip(f, o)).join('')}</div></div></div>
           </div>` : '').join('')}
+        ${shown.length ? '' : `<div class="text-muted py-3">${gettext('Nothing to filter yet')}</div>`}
       </div>
       <div class="tmr-popover-footer tmr-sheet-foot">
         <button type="button" class="btn btn-action-cancel tmr-sheet-clear">${gettext('Clear all')}</button>
@@ -690,6 +696,7 @@ class TMRFilterSystem {
       const apply = popover.querySelector('.tmr-sheet-apply');
       let asked = 0;
       const count = () => {
+        if (this.config.sheet_count === false) return;
         const kept = this.state.filters;
         this.state.filters = draft;
         const query = this.buildQueryString();
@@ -706,7 +713,16 @@ class TMRFilterSystem {
         e.stopPropagation();
         const button = e.target.closest('button');
         if (!button) return;
-        if (button.classList.contains('tmr-sheet-chip')) {
+        if (button.classList.contains('tmr-sheet-head')) {
+          const open = button.getAttribute('aria-expanded') !== 'true';
+          popover.querySelectorAll('.tmr-sheet-head').forEach(head => {
+            const on = open && head === button;
+            head.setAttribute('aria-expanded', String(on));
+            head.nextElementSibling.classList.toggle('open', on);
+          });
+          // once it has finished opening, make sure the whole section is in view
+          if (open) button.nextElementSibling.addEventListener('transitionend', () => button.parentElement.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), { once: true });
+        } else if (button.classList.contains('tmr-sheet-chip')) {
           const f = this.getFilterDef(button.dataset.filterKey);
           const value = button.dataset.value;
           const had = (draft[f.key] || []).includes(value);
@@ -714,10 +730,8 @@ class TMRFilterSystem {
             : (f.type === 'single_select' ? [value] : [...(draft[f.key] || []), value]);
           if (!draft[f.key].length) delete draft[f.key];
           button.parentElement.querySelectorAll('.tmr-sheet-chip').forEach(c => c.setAttribute('aria-pressed', String((draft[f.key] || []).includes(c.dataset.value))));
+          button.closest('.tmr-sheet-group').querySelector('.tmr-sheet-chosen').textContent = chosen(filters.indexOf(f));
           count();
-        } else if (button.classList.contains('tmr-sheet-more')) {
-          button.parentElement.querySelectorAll('.d-none').forEach(c => c.classList.remove('d-none'));
-          button.remove();
         } else if (button === apply || button.classList.contains('tmr-sheet-clear')) {
           // "Clear all" takes effect at once: no second tap on "Show results"
           if (button !== apply) Object.keys(draft).forEach(k => delete draft[k]);

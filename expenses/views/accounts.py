@@ -72,6 +72,7 @@ from ..posthog_utils import ph_capture
 from ..reconciliation import is_reconcilable
 from ..utils import get_exchange_rate
 from .mixins import (
+    FilterSheetCountMixin,
     HtmxPartialTemplateMixin,
     RecurringTransactionMixin,
     UUIDOrIntLookupMixin,
@@ -102,7 +103,7 @@ def _group_id_for(account_type):
 
 logger = logging.getLogger(__name__)
 
-class AccountListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
+class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
     model = Account
     template_name = 'expenses/account_list.html'
     htmx_template_name = 'expenses/partials/_account_list.html'
@@ -1147,7 +1148,7 @@ class TransferCreateView(TransferAllocationMixin, LoginRequiredMixin, CreateView
             messages.error(self.request, _("Unable to complete transfer because currency conversion failed or transfer data is invalid."))
             return self.form_invalid(form)
 
-class TransferListView(HtmxPartialTemplateMixin, LoginRequiredMixin, RecurringTransactionMixin, ListView):
+class TransferListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequiredMixin, RecurringTransactionMixin, ListView):
     model = Transfer
     template_name = 'expenses/transfer_list.html'
     htmx_template_name = 'expenses/partials/_transfer_list.html'
@@ -1505,6 +1506,10 @@ class AccountDetailView(LoginRequiredMixin, View):
             loan_repayments = loan_repayments.filter(Q(loan__name__icontains=search_query))
             loan_disbursements = loan_disbursements.filter(Q(loan__name__icontains=search_query) | Q(note__icontains=search_query))
             capital_events = capital_events.filter(Q(note__icontains=search_query) | Q(subtype__icontains=search_query))
+
+        if request.GET.get('count_only'):        # the phone's filter sheet: how many rows would these choices show?
+            return JsonResponse({'count': sum(qs.count() for qs in (
+                expenses, incomes, transfers_from, transfers_to, contributions, loan_repayments, loan_disbursements, capital_events))})
 
         base_currency = request.user.profile.currency if hasattr(request.user, 'profile') else '₹'
         

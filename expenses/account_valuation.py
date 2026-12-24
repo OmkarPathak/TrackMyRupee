@@ -718,6 +718,23 @@ def premiums_paid_by_asset(asset_ids, as_of: date | None = None) -> dict:
     return out
 
 
+def premiums_by_day(asset_ids, last: date) -> list[dict]:
+    """The premiums of premiums_paid_by_asset with their dates, up to ``last``: for valuing several past days (premiums_until)."""
+    from .models import Expense
+
+    return list(Expense.objects.filter(linked_physical_asset_id__in=[i for i in set(asset_ids) if i], date__lte=last)
+                .values('linked_physical_asset_id', 'currency', 'date').annotate(total=Sum('amount')).order_by('date'))
+
+
+def premiums_until(rows: list[dict], as_of: date) -> dict:
+    out: dict = {}
+    for row in rows:
+        if row['date'] <= as_of:
+            paid = out.setdefault(row['linked_physical_asset_id'], {})
+            paid[row['currency']] = paid.get(row['currency'], Decimal('0.00')) + (row['total'] or Decimal('0.00'))
+    return out
+
+
 def get_premiums_paid(account: Account, ledger_balance: Decimal | None = None,
                       by_asset: dict | None = None, as_of: date | None = None) -> Decimal:
     """What has gone into the policy, in the account's currency: premium expenses linked to the

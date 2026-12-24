@@ -139,11 +139,51 @@
     find('done-note').textContent = info.done_note;
     find('tomorrow-row').hidden = !info.tomorrow; find('tomorrow').textContent = info.tomorrow;
     week.hidden = !whole; if (whole) paintWeek(week, info.week);
-    find('blank').hidden = !info.blank; find('blank-text').textContent = info.blank ? info.blank.text : '';
+    find('daily').hidden = !info.note;
+    if (info.note) {
+      var link = find('daily-link');
+      find('daily-text').textContent = info.note.text;
+      link.hidden = !info.note.url; link.textContent = info.note.link + ' →'; link.href = info.note.url || '#';
+    }
+    find('blank-text').textContent = info.blank ? info.blank.text : '';
+    remind(undo ? reminderQuestion(info) : '');        // asked on filling a day, not on looking at one
+    find('blank').hidden = !info.blank || !find('remind').hidden;
     find('undo').hidden = !undo; find('done-foot').style.gridTemplateColumns = undo ? '' : '1fr';
     view('done');
     if (S.shown) find('done-title').focus();
   }
+
+  /* The 9 pm reminder. The server says whether it may be asked about (expenses/prompts.py: drawer_question), this browser whether
+     notifications are on, not asked for yet, or need the app on the Home Screen first (static/js/reminder_optin.js). */
+  function reminderQuestion(info) {
+    var here = window.TMRReminder ? window.TMRReminder.state() : '';
+    if (info.reminder === 'ask') return here === 'ask' || here === 'ios-install' ? here : '';
+    return info.reminder === 'amounts' && here === 'on' ? 'amounts' : '';
+  }
+  function remind(state) {
+    var asking = state === 'ask' || state === 'amounts', finish = find('finish');
+    find('remind').hidden = !state;
+    box.querySelectorAll('[data-remind-when]').forEach(function (v) { v.hidden = v.dataset.remindWhen !== state; });
+    find('remind-error').hidden = true;
+    if (state === 'amounts') find('amounts-example').textContent = box.querySelector('[data-word="example"]').textContent.replace('{amount}', S.info.tomorrow);
+    // one green button at a time: the question's while there is one
+    finish.classList.toggle('btn-action-primary', !asking); finish.classList.toggle('btn-action-cancel', asking);
+  }
+  function answered(state) { remind(state); find(state ? 'remind' : 'finish').focus({ preventScroll: true }); }
+  function turnOn() {
+    var button = find('remind-on');
+    find('remind-error').hidden = true; button.disabled = true;
+    window.TMRReminder.enable().then(function () {
+      window.tmrPrompt('reminder', 'accept');
+      find('amounts').checked = !!S.info.reminder_amounts;
+      if (!S.info.reminder_amounts) window.tmrPrompt('reminder_amounts', 'choice', 'off');     // the switch is in front of them: not asked again
+      S.changed = true; answered('on');
+    }).catch(function () {
+      if (window.TMRReminder.state() === 'blocked') answered('blocked');
+      else find('remind-error').hidden = window.Notification && window.Notification.permission === 'default';      // closed the browser's question: no error
+    }).then(function () { button.disabled = false; });
+  }
+  function showAmounts(on) { S.info.reminder_amounts = on; window.tmrPrompt('reminder_amounts', 'choice', on ? 'on' : 'off'); }
 
   function add(day, entry) {
     S.added = []; paintAdded();
@@ -219,6 +259,13 @@
     find('blank-nothing').addEventListener('click', function () { answer(S.info.blank.iso); });
     find('blank-add').addEventListener('click', function () { S.asking = null; add(S.info.blank.iso, 'day_check'); });
     find('undo').addEventListener('click', takeBack);
+    find('remind-on').addEventListener('click', turnOn);
+    box.querySelectorAll('[data-remind-later]').forEach(function (b) {
+      b.addEventListener('click', function () { window.tmrPrompt('reminder', 'dismiss'); S.changed = true; answered(''); });
+    });
+    find('amounts').addEventListener('change', function (e) { showAmounts(e.target.checked); });
+    find('amounts-no').addEventListener('click', function () { showAmounts(false); answered(''); });
+    find('amounts-yes').addEventListener('click', function () { showAmounts(true); answered('amounts-on'); });
     find('added-undo').addEventListener('click', function () {
       var last = S.added[S.added.length - 1];
       busy(true);

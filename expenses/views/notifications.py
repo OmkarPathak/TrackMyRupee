@@ -117,6 +117,8 @@ def mark_notifications_read(request):
         from django.core.cache import cache
         from ..context_processors import global_badge_data_cache_key
         cache.delete(global_badge_data_cache_key(request.user.id))
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':   # the Simple dashboard's bell sheet stays open
+            return JsonResponse({'success': True})
         messages.success(request, _("All notifications marked as read."))
         return redirect('notification-list')
     return redirect('notification-list')
@@ -235,6 +237,17 @@ def trigger_announcements(request):
     if not _cron_authorized(request):
         return JsonResponse({'error': 'Unauthorized'}, status=403)
     return _dispatch_cron_command('send_announcements', lock_timeout=600)
+
+
+@csrf_exempt
+@require_POST
+def trigger_retry_confirmation_emails(request):
+    """
+    HTTP endpoint to send a new confirmation link to people whose last one could not be sent.
+    """
+    if not _cron_authorized(request):
+        return JsonResponse({'error': 'Unauthorized'}, status=403)
+    return _dispatch_cron_command('retry_confirmation_emails', lock_timeout=600)
 
 
 @csrf_exempt

@@ -1,5 +1,6 @@
 from datetime import date, timedelta
 
+from django.http import JsonResponse
 from django.utils import timezone
 
 from django.contrib import messages
@@ -58,6 +59,14 @@ class RecurringTransactionListView(HtmxPartialTemplateMixin, LoginRequiredMixin,
 
         queryset, self.applied_state = apply_filter_config(base_qs, self.request, RECURRING_FILTERS)
         return queryset
+
+    def get(self, request, *args, **kwargs):
+        if request.GET.get('count_only'):        # the phone's filter sheet counts what the first tab would list
+            rows = self.get_queryset()
+            if not request.GET.get('status'):
+                rows = rows.filter(is_active=True)
+            return JsonResponse({'count': rows.count()})
+        return super().get(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

@@ -85,7 +85,7 @@
                 <div class="hd-label">{% trans "Current value" %}</div>
                 <div class="fs-3 fw-bold text-success">{{ holding.currency }}{{ value|ind_comma:holding.currency|translate_digits }}</div>
                 <div class="small text-muted">
-                    {{ holding.units|floatformat:'-4'|translate_digits }} {% trans "units" %}
+                    {{ holding.units|floatformat:'-4'|grouped_number:holding.currency|translate_digits }} {% trans "units" %}
                     {% if valuation and valuation.unit_nav %}&middot; {% trans "NAV" %} {{ holding.currency }}{{ valuation.unit_nav|floatformat:"-4"|translate_digits }}{% endif %}
                 </div>
             </div>
@@ -131,7 +131,7 @@
                         <div class="flex-grow-1 min-width-0">
                             <div class="fw-semibold mb-1" style="font-size: 0.93rem;">
                                 {% if tx.kind == 'SELL' %}{% trans "Sold" %}{% else %}{% trans "Bought" %}{% endif %}
-                                {% if tx.units is None %}{% else %}{{ tx.units|floatformat:'-4'|translate_digits }} {% trans "units" %}{% endif %}
+                                {% if tx.units is None %}{% else %}{{ tx.units|floatformat:'-4'|grouped_number:holding.currency|translate_digits }} {% trans "units" %}{% endif %}
                                 {% include 'expenses/partials/_holding_purchase_status.html' %}
                             </div>
                             <div class="text-muted" style="font-size: 0.75rem;">

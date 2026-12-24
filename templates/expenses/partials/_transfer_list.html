@@ -1,4 +1,4 @@
-{% load i18n digit_filters expense_extras filter_tags %}
+{% load insights_tags %}{% load i18n digit_filters expense_extras filter_tags %}
 {% load help_tags %}
 
 <style>
@@ -38,10 +38,15 @@
                     </button>
                 </div>
                 <p class="page-sub mt-1">{% trans "Move money between your own accounts. It is not counted as spending." %}</p>
-                <p class="mb-0 mt-2 fw-medium" style="font-size: 0.95rem;">
+                <p class="mb-0 mt-2 fw-medium d-none d-md-block" style="font-size: 0.95rem;">
                     <span class="fw-bold text-primary">{{ filtered_count|translate_digits }}</span> {% blocktrans count counter=filtered_count %}transfer{% plural %}transfers{% endblocktrans %} &middot;
                     <span class="fw-bold text-primary">{{ user.profile.currency }}{{ filtered_amount|compact_amount:user.profile.currency|translate_digits }}</span> {% trans "moved" %}
                 </p>
+                <div class="d-md-none mt-3">
+        <div class="tmr-tx-summary d-flex justify-content-between align-items-center gap-2 mt-2">
+            <span class="small"><b>{{ filtered_count|translate_digits }}</b> {% blocktrans count counter=filtered_count %}transfer{% plural %}transfers{% endblocktrans %} &middot; <b class="amount-transfer">{{ user.profile.currency }}{{ filtered_amount|compact_amount:user.profile.currency|translate_digits }}</b> {% trans "moved" %}</span>
+        </div>
+                </div>
             </div>
             <a href="{% url 'transfer-create' %}" class="header-action-btn btn-primary d-inline-flex align-items-center text-nowrap flex-shrink-0">
                 <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> {% trans "Add" %}
@@ -56,7 +61,7 @@
     {% endif %}
 
     <!-- Insights about investing: one compact line each -->
-    {% if INSIGHTS_ON %}<div hx-get="{% url 'insights-panel' %}?surface=module&modules=transfers&strip=1" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}
+    {% insight_strip 'transfers' %}
 
     {% if transfers %}
     <div class="card border-0 shadow-sm rounded-4 d-none d-md-block transfer-list-card">
@@ -123,48 +128,24 @@
     </div>
 
     <div id="mobileGridView" class="py-2 d-md-none">
-        {% regroup transfers by date as transfers_by_date %}
-        {% for group in transfers_by_date %}
-        <div class="mb-3">
-            <div class="d-flex justify-content-between align-items-center px-1 mb-2">
-                <div class="text-body-secondary fw-semibold small">{{ group.grouper|date:"d M, Y"|translate_digits }}</div>
-            </div>
-            {% for transfer in group.list %}
-            <div class="tmr-edge card expense-card rounded-4 border-0 mb-2">
-                <div class="card-body p-3">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="category-icon-container" style="width: 40px; height: 40px; font-size: 1rem;"><i class="bi bi-arrow-left-right"></i></div>
-                        <div class="flex-grow-1 min-width-0">
-                            <div class="fw-semibold mb-1 text-truncate" style="font-size: 0.93rem;">{{ transfer.description|default:_("Transfer") }}</div>
-                            {% if transfer.holding_allocations.all %}<div class="small text-muted mb-1"><i class="bi bi-pie-chart me-1" aria-hidden="true"></i>{% for tx in transfer.holding_allocations.all %}{{ tx.holding.instrument_name }} {{ tx.holding.currency }}{{ tx.amount|ind_comma:tx.holding.currency|translate_digits }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
-                            <div class="text-muted text-truncate" style="font-size: 0.75rem;">
-                                {{ transfer.from_account.name }} <i class="bi bi-arrow-right mx-1"></i> {{ transfer.to_account.name }}
-                            </div>
-                        </div>
-                        <div class="text-end d-flex align-items-center gap-2">
-                            <div class="fw-bold amount-transfer">
-                                {{ transfer.from_account.currency }}{{ transfer.amount|ind_comma:transfer.from_account.currency|translate_digits }}
-                                {% if transfer.from_account.currency != user.profile.currency %}
-                                    <div class="small fw-normal text-muted" style="font-size: 0.75rem;">≈ {{ user.profile.currency }}{{ transfer.converted_amount|ind_comma:user.profile.currency|translate_digits }}</div>
-                                {% endif %}
-                            </div>
-                            <div class="dropdown">
-                                <button class="btn btn-link btn-sm text-decoration-none p-0 no-caret" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-label="{% trans 'Transfer actions' %}">
-                                    <i class="bi bi-three-dots-vertical text-muted" aria-hidden="true"></i>
-                                </button>
-                                <ul class="dropdown-menu dropdown-menu-end shadow border-0">
-                                    <li><a class="dropdown-item py-2" href="{% url 'transfer-edit' transfer.uuid %}?next={{ request.get_full_path|urlencode }}"><i class="bi bi-pencil-square me-2 text-primary"></i>{% trans "Edit" %}</a></li>
-                                    {% include 'components/make_recurring_item.html' with kind='transfer' pk=transfer.uuid desc=transfer.description %}
-                                    <li><button type="button" class="dropdown-item py-2 text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'transfer-delete' transfer.uuid %}?next={{ request.get_full_path|urlencode }}" data-message="{% blocktrans with from=transfer.from_account.name to=transfer.to_account.name %}Are you sure you want to delete the transfer from {{ from }} to {{ to }}?{% endblocktrans %}"><i class="bi bi-trash me-2"></i>{% trans "Delete" %}</button></li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            {% endfor %}
-        </div>
-        {% endfor %}
+{% if applied_state.sort == 'amount_desc' or applied_state.sort == 'amount_asc' %}
+<div class="tmr-day mb-3">
+    {% for transfer in transfers %}{% include 'expenses/partials/_transfer_row_phone.html' with show_date=True %}{% endfor %}
+</div>
+{% else %}
+{% regroup transfers by date as by_date %}
+{% for group in by_date %}
+<div class="mb-3">
+    <div class="d-flex justify-content-between align-items-center px-1 mb-2">
+        <div class="text-body-secondary fw-semibold small">{{ group.grouper|date:"d M, Y"|translate_digits }}</div>
+        <div class="fw-bold small">{{ user.profile.currency }}{{ group.list|sum_converted_amounts|compact_amount:user.profile.currency|translate_digits }}</div>
+    </div>
+    <div class="tmr-day">
+    {% for transfer in group.list %}{% include 'expenses/partials/_transfer_row_phone.html' %}{% endfor %}
+    </div>
+</div>
+{% endfor %}
+{% endif %}
     </div>
     {% else %}
     <div class="empty-state-container text-center d-flex flex-column align-items-center justify-content-center py-5">
@@ -181,6 +162,12 @@
             <a href="{% url 'transfer-create' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> {% trans "Make a Transfer" %}</a>
             <p class="small mt-3 mb-0">{% trans "How transfers work" as how_label %}{% docs_help '06-transfers/' how_label 'transfers-empty' %}</p>
         {% endif %}
+    </div>
+    {% endif %}
+
+    {% if applied_state.search and applied_state.time_period != 'all' %}
+    <div class="d-md-none text-center pb-2">
+        <button type="button" class="btn btn-link btn-sm" id="transfer-search-all" hx-get="{% url 'transfer-list' %}?{% url_replace time_period='all' page=1 start_date=None end_date=None %}" hx-target="#transfer-list-shell" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#global-progress-bar">{% trans "Search all time instead" %}</button>
     </div>
     {% endif %}
 

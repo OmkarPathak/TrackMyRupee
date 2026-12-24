@@ -10,7 +10,8 @@ legal: announcement, then the daily reminder, then the year in review.
      'reminder': {'n': 2, 'until': '...'} | {'accepted': True},
      'announcement:12': {'dismissed': '...'},
      'yir:2026': {'dismissed': '...'},
-     'simple_nudge': {'dismissed': '...'}}
+     'simple_nudge': {'dismissed': '...'},
+     'reminder_amounts': {'choice': 'on', 'at': '...'}}
 """
 from __future__ import annotations
 
@@ -21,7 +22,7 @@ from django.conf import settings
 from django.core.cache import cache
 from django.utils import timezone
 
-KEY_PATTERN = re.compile(r'^(cookie|reminder|announcement:\d+|yir:\d{4}|simple_nudge)$')
+KEY_PATTERN = re.compile(r'^(cookie|reminder|announcement:\d+|yir:\d{4}|simple_nudge|reminder_amounts)$')
 REMINDER_WAIT_DAYS = (3, 7, 14, 30)        # after the 4th "Not now" the card stays away
 COOKIE_CHOICES = ('accepted', 'declined')
 CONSENT_VERSION = 'v1.0'                   # the privacy policy version the choice was made under
@@ -79,6 +80,10 @@ def apply(state: dict, key: str, action: str, value: str | None = None, now: dat
             new['reminder'] = {'n': n, 'until': (now + timedelta(days=days)).isoformat()}
         else:
             return None
+    elif key == 'reminder_amounts':          # (the setting itself is saved by PromptStateView)
+        if action != 'choice' or value not in ('on', 'off'):
+            return None
+        new[key] = {'choice': value, 'at': now.isoformat()}
     else:                                    # an announcement or a year in review
         if action != 'dismiss':
             return None
@@ -101,6 +106,21 @@ def reminder_due(state: dict, now: datetime | None = None) -> bool:
         return False
     until = _when(record.get('until'))
     return until is None or (now or timezone.now()) >= until
+
+
+def drawer_question(user, *, amount: str) -> str:
+    """What the daily check-in may ask about the 9 pm reminder once a day is filled: 'ask' (turn it on?), 'amounts' (show
+    figures in it? asked once, and only when there is a figure to show as an example) or ''. The browser has the last word: it
+    knows whether notifications are on, blocked or not possible there (static/js/day_drawer.js)."""
+    profile = user.profile
+    if user.username == 'demo' or not profile.daily_reminder:         # switched off in Settings: that is an answer
+        return ''
+    state = state_of(profile)
+    if reminder_due(state):
+        return 'ask'
+    if amount and (state.get('reminder') or {}).get('accepted') and not profile.reminder_amounts and 'reminder_amounts' not in state:
+        return 'amounts'
+    return ''
 
 
 def announcement_visible(user, announcement, state: dict, now: datetime | None = None) -> bool:

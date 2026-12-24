@@ -2,6 +2,13 @@ import json
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Union
 
+from django.utils.translation import gettext
+
+
+def _translated(options):
+    """Choices whose labels are written in the code (not the person's own names), in the page's language."""
+    return [{**o, 'label': gettext(str(o['label']))} for o in options or []]
+
 
 @dataclass
 class FilterDef:
@@ -59,11 +66,11 @@ class FilterDef:
     def to_dict(self) -> Dict[str, Any]:
         static_opts = []
         if self.source == 'static' and self.options:
-            static_opts = self.get_options_list()
+            static_opts = _translated(self.get_options_list())
         
         return {
             'key': self.key,
-            'label': self.label,
+            'label': gettext(self.label),
             'type': self.type,
             'source': self.source,
             'searchable': self.is_searchable(),
@@ -94,6 +101,8 @@ class FilterSetConfig:
     calendar_months_only: bool = False
     # On a phone, "+ Filter" opens one sheet with every filter in it, instead of picking a filter and then its values
     phone_sheet: bool = False
+    # False where the page has no one list to count (charts): the sheet's button just says "Show results"
+    sheet_count: bool = True
 
     def get_filter(self, key: str) -> Optional[FilterDef]:
         for f in self.filters:
@@ -101,10 +110,15 @@ class FilterSetConfig:
                 return f
         return None
 
+    def _translated_sort_groups(self):
+        groups = self.sort_groups() if callable(self.sort_groups) else self.sort_groups
+        return {key: _translated(options) for key, options in groups.items()} if groups else groups
+
     def to_dict(self) -> Dict[str, Any]:
         return {
             'page_key': self.page_key,
             'phone_sheet': self.phone_sheet,
+            'sheet_count': self.sheet_count,
             'supports_search': self.supports_search,
             'search_placeholder': self.search_placeholder,
             'supports_time_period': self.supports_time_period,
@@ -113,8 +127,8 @@ class FilterSetConfig:
             'time_periods': self.time_periods,
             'default_time_range': self.default_time_range,
             'default_sort': self.default_sort,
-            'sort_options': self.sort_options,
-            'sort_groups': self.sort_groups() if callable(self.sort_groups) else self.sort_groups,
+            'sort_options': _translated(self.sort_options),
+            'sort_groups': self._translated_sort_groups(),
             'filters': [f.to_dict() for f in self.filters],
         }
 

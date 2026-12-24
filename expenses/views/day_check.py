@@ -17,7 +17,8 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
-from .. import day_log
+from .. import day_log, prompts
+from ..insights import engine, is_engine_on
 from ..models import NothingSpentDay
 from ..posthog_utils import ph_capture
 
@@ -37,6 +38,16 @@ def _body(request) -> dict:
     except (ValueError, UnicodeDecodeError):
         return {}
     return data if isinstance(data, dict) else {}
+
+
+def _with_extras(user, info: dict, full: bool) -> dict:
+    """What only "Today is filled" shows: today's note, and what may be asked about the reminder."""
+    if not full:
+        return info
+    filled = any(d['now'] and d['state'] in day_log.FILLED for d in info['week'])
+    note = engine.daily_note(user) if filled and is_engine_on(user) else None
+    return {**info, 'note': note, 'reminder': prompts.drawer_question(user, amount=info['tomorrow']),
+            'reminder_amounts': user.profile.reminder_amounts}
 
 
 @login_required
@@ -61,8 +72,9 @@ def day_check_drawer(request):
 @never_cache
 def day_check_status(request):
     """The week, how much of the month is filled, and which day to ask about. `full` adds what can be spent tomorrow."""
-    return JsonResponse(day_log.status(request.user, timezone.localdate(), _day(request.GET.get('day')),
-                                       hour=timezone.localtime().hour, tomorrow='full' in request.GET))
+    full = 'full' in request.GET
+    info = day_log.status(request.user, timezone.localdate(), _day(request.GET.get('day')), hour=timezone.localtime().hour, tomorrow=full)
+    return JsonResponse(_with_extras(request.user, info, full))
 
 
 @login_required
@@ -85,8 +97,9 @@ def day_check_mark(request):
         day_log.mark(user, day, on)
         if on:
             ph_capture(user, 'day_filled', {'how': 'nothing', 'via': 'app', 'today': day == today})
-    return JsonResponse({'success': True, **day_log.status(
-        user, today, day, hour=timezone.localtime().hour, extra=[day] if is_demo and on else (), tomorrow=bool(data.get('full')))})
+    full = bool(data.get('full'))
+    info = day_log.status(user, today, day, hour=timezone.localtime().hour, extra=[day] if is_demo and on else (), tomorrow=full)
+    return JsonResponse({'success': True, **_with_extras(user, info, full)})
 
 
 @csrf_exempt

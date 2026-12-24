@@ -35,7 +35,7 @@
                 <div id="mobileBulkActions" class="tmr-bulk-bar d-md-none d-none flex-column">
                     <div class="tmr-bulk-banner tmr-bulk-banner--bar" role="status" hidden></div>
                     <div class="d-flex justify-content-end align-items-center gap-2">
-                        <span class="small text-muted me-auto">{% trans "Items Selected" %}</span>
+                        <span class="small text-muted me-auto tmr-bulk-count" role="status" data-text="{% trans '{n} selected' %}"></span>
                         <button type="button" class="btn btn-action-danger bulk-delete-btn" disabled data-bs-toggle="modal" data-bs-target="#bulkDeleteModal">
                             <i class="bi bi-trash me-1"></i> {% trans "Delete" %}
                         </button>
@@ -126,41 +126,28 @@
                         <a href="#" id="mobileSelectToggle" class="tmr-chip text-decoration-none no-loader" style="color: var(--bs-body-color);"><i class="bi bi-check2-square"></i> {% trans "Select" %}</a>
                     </div>
 
+                    <div class="tmr-day">
                     {% for category in categories %}
-                    <div class="tmr-edge card category-card rounded-4 position-relative mb-3">
-                        <div class="card-body px-3" style="padding-top: 1.25rem; padding-bottom: 1.25rem;">
-                            <div class="mobile-card-inner">
+                    <div class="tmr-edge card expense-card rounded-4 border-0 mb-2">
+                        <div class="card-body">
+                            <div class="tmr-row">
                                 <div class="form-check mb-0 z-2 position-relative flex-shrink-0">
                                     <input class="form-check-input category-checkbox" type="checkbox" name="category_ids" value="{{ category.pk }}" style="width: 17px; height: 17px; cursor: pointer;" aria-label="{% blocktrans with name=category.name %}Select {{ name }}{% endblocktrans %}">
                                 </div>
-
-                                <div class="category-icon-container" title="{{ category.name }}">
-                                    <i class="bi {{ category.icon }}"></i>
+                                <div class="category-icon-container"><i class="bi {{ category.icon }}"></i></div>
+                                <div class="tmr-row-main">
+                                    <div class="fw-semibold tmr-tx-title">{{ category.name }}</div>
+                                    {% if not category.cur_limit %}<div class="text-muted tmr-tx-meta">{% trans "No limit set" %}</div>{% endif %}
                                 </div>
-
-                                <div class="flex-grow-1 min-width-0 px-1">
-                                    <div class="fw-semibold text-body-emphasis text-truncate mb-1" style="font-size: 0.93rem;">
-                                        {{ category.name }}
-                                    </div>
-                                    <div class="text-body-secondary" style="font-size: 0.75rem;">
-                                        {% trans "Category" %}
-                                    </div>
+                                {% if category.cur_limit %}
+                                <div class="tmr-row-end">
+                                    <span class="fw-bold text-body-emphasis">{{ currency_symbol }}{{ category.cur_limit|ind_comma:currency_symbol|translate_digits }}</span>
+                                    <span class="small text-muted">{% trans "a month" %}</span>
                                 </div>
-
-                                <div class="flex-shrink-0 text-end d-flex flex-column align-items-end gap-1">
-                                    <div class="fw-bold text-body-emphasis mb-1" style="font-size: 0.95rem; line-height: 1.2;">
-                                        {% if category.cur_limit %}
-                                            {{ currency_symbol }}{{ category.cur_limit|ind_comma:currency_symbol|translate_digits }}
-                                        {% else %}
-                                            <span class="text-muted">-</span>
-                                        {% endif %}
-                                    </div>
-                                    <span class="text-body-secondary" style="font-size: 0.75rem;">{% trans "Monthly Limit" %}</span>
-                                </div>
-
-                                <div class="dropdown flex-shrink-0">
-                                    <button class="btn btn-link text-decoration-none p-1 no-caret" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" data-bs-boundary="viewport" aria-label="{% blocktrans with name=category.name %}Actions for {{ name }}{% endblocktrans %}">
-                                        <i class="bi bi-three-dots-vertical text-body-secondary opacity-50" aria-hidden="true"></i>
+                                {% endif %}
+                                <div class="dropdown">
+                                    <button class="tmr-tx-menu no-caret" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" data-bs-boundary="viewport" aria-label="{% blocktrans with name=category.name %}Actions for {{ name }}{% endblocktrans %}">
+                                        <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
                                     </button>
                                     <ul class="dropdown-menu dropdown-menu-end shadow border-0" style="border-radius: 12px;">
                                         <li>
@@ -189,6 +176,7 @@
                         </div>
                     </div>
                     {% endfor %}
+                    </div>
                 </div>
             </form>
             {% else %}

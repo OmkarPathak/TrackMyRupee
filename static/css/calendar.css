@@ -211,6 +211,7 @@
   .cal-cell.is-due { border-width: 2px; }
   .cal-legend { font-size: 0.75rem; gap: .5rem 1rem; }
   .cal-panel { margin-top: 1.5rem; }
+  .cal-panel[hx-get]:not(:has(*)) { min-height: 60vh; }      /* room for the day while it loads, so the cards below do not jump */
   .cal-side { margin-top: .9rem; gap: .9rem; }
   .cal-card { border-radius: var(--r-lg); padding: 1rem 1.15rem; }
   .cal-panel-head { margin-bottom: .6rem; gap: .25rem .75rem; flex-wrap: nowrap; }

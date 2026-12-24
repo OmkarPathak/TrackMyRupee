@@ -57,6 +57,7 @@ from .models import (
     LoanScheduleInstallment,
     LoanDisbursement,
     LoanRepayment,
+    LoanTopUp,
     PhysicalAsset,
     SavingsGoal,
     Transfer,
@@ -265,10 +266,22 @@ class LedgerReadService:
 
     # ──────────────────────────────────────────────────────────────────────────
     # Net-worth helpers (set-based, used by get_net_worth)
+    #
+    # ``history`` (see get_net_worth_on_days) is a dict shared by the calls for several past days of one person: the
+    # first call loads the rows with their dates, and every day is then worked out from them without a query. Without
+    # it each helper asks the database for its one day.
     # ──────────────────────────────────────────────────────────────────────────
 
+    @staticmethod
+    def _once(history, key, load):
+        if history is None:
+            return load()
+        if key not in history:
+            history[key] = load()
+        return history[key]
+
     @classmethod
-    def _fetch_latest_holding_valuations(cls, account_ids: list, as_of=None) -> dict:
+    def _fetch_latest_holding_valuations(cls, account_ids: list, as_of=None, history=None) -> dict:
         """
         Fetch latest Valuation per active Holding for all given account IDs.
         ONE query via LEFT JOIN on Valuation.
@@ -287,24 +300,27 @@ class LedgerReadService:
             )
         else:
             # The latest valuation recorded on or before that day
-            rows = list(
+            rows = [dict(r) for r in cls._once(history, 'holdings', lambda: list(
                 Holding.objects.filter(account_id__in=account_ids, is_active=True)
                 .order_by('id')
                 .values('id', 'account_id', 'currency', 'units', 'avg_cost', 'scheme_code')
-            )
+            ))]
+            valuations = cls._once(history, 'holding_valuations', lambda: list(
+                Valuation.objects.filter(holding_id__in=[r['id'] for r in rows],
+                                         as_of_date__lte=history['last'] if history else as_of)
+                .order_by('holding_id', '-as_of_date', '-created_at').values('holding_id', 'value', 'as_of_date')
+            ))
             at_date = {}
-            for v in (
-                Valuation.objects.filter(holding_id__in=[r['id'] for r in rows], as_of_date__lte=as_of)
-                .order_by('holding_id', '-as_of_date', '-created_at').values('holding_id', 'value')
-            ):
-                at_date.setdefault(v['holding_id'], v['value'])
+            for v in valuations:
+                if v['as_of_date'] <= as_of:
+                    at_date.setdefault(v['holding_id'], v['value'])
             for r in rows:
                 r['valuations__value'] = at_date.get(r['id'])
                 r['valuations__unit_nav'] = None   # units then are not known: use the total recorded then
 
         scheme_codes = {r['scheme_code'] for r in rows if r['scheme_code']}
         nav_caches = {}
-        if scheme_codes:
+        if scheme_codes and as_of is None:               # (a past day never uses today's price)
             from .models import FundNAVCache
             nav_caches = dict(
                 FundNAVCache.objects.filter(scheme_code__in=scheme_codes)
@@ -346,16 +362,21 @@ class LedgerReadService:
         return account_holding_vals
 
     @classmethod
-    def _fetch_latest_asset_valuations(cls, asset_ids: list, as_of=None) -> dict:
+    def _fetch_latest_asset_valuations(cls, asset_ids: list, as_of=None, history=None) -> dict:
         """
         Fetch latest AssetValuation per PhysicalAsset for all given asset IDs.
         ONE query. Returns: {asset_id: Decimal value}.
         """
 
-        valuations = AssetValuation.objects.filter(asset_id__in=asset_ids)
+        def load():
+            valuations = AssetValuation.objects.filter(asset_id__in=asset_ids)
+            if as_of is not None:
+                valuations = valuations.filter(as_of_date__lte=history['last'] if history else as_of)
+            return list(valuations.order_by('asset_id', '-as_of_date', '-created_at').values('asset_id', 'value', 'as_of_date'))
+
+        rows = cls._once(history, 'asset_valuations', load)
         if as_of is not None:
-            valuations = valuations.filter(as_of_date__lte=as_of)
-        rows = valuations.order_by('asset_id', '-as_of_date', '-created_at').values('asset_id', 'value')
+            rows = [r for r in rows if r['as_of_date'] <= as_of]
 
         seen_assets: set = set()
         result: dict = {}
@@ -369,7 +390,33 @@ class LedgerReadService:
         return result
 
     @classmethod
-    def _fetch_loan_outstanding(cls, loan_ids: list, as_of=None) -> dict:
+    def _loans_at(cls, loans, as_of, history, key):
+        """The loans of a queryset with what was borrowed and repaid by the end of ``as_of``: annotate_loan_principal_totals,
+        or with ``history`` the same totals added up from rows loaded once for all the days."""
+        if history is None:
+            return list(annotate_loan_principal_totals(loans, as_of=as_of))
+        found = cls._once(history, (key, 'loans'), lambda: list(loans))
+        ids = [loan.id for loan in found]
+        until = {'date__lte': history['last']}
+        moves = cls._once(history, (key, 'moves'), lambda: {
+            'paid_principal': list(LoanRepayment.objects.filter(loan_id__in=ids, **until)
+                                   .order_by().values_list('loan_id', 'date', 'principal_portion')),
+            'capital_prepaid': list(CapitalEvent.objects.filter(linked_loan_id__in=ids, subtype__in=['loan_down_payment', 'loan_prepayment'], **until)
+                                    .order_by().values_list('linked_loan_id', 'date', 'amount')),
+            'topups': list(LoanTopUp.objects.filter(loan_id__in=ids, **until)
+                           .order_by().values_list('loan_id', 'date', 'amount', 'extra_months')),
+        } if ids else {})
+        for loan in found:
+            for name in ('paid_principal', 'capital_prepaid'):
+                setattr(loan, name, sum((amount or Decimal('0.00') for lid, day, amount in moves[name] if lid == loan.id and day <= as_of),
+                                        Decimal('0.00')))
+            topups = [row for row in moves['topups'] if row[0] == loan.id and row[1] <= as_of]
+            loan.topped_up_principal = sum((row[2] or Decimal('0.00') for row in topups), Decimal('0.00'))
+            loan.topped_up_months = sum(row[3] or 0 for row in topups)
+        return found
+
+    @classmethod
+    def _fetch_loan_outstanding(cls, loan_ids: list, as_of=None, history=None) -> dict:
         """
         Outstanding principal for each loan, in the loan's own currency. At most three queries.
 
@@ -381,7 +428,7 @@ class LedgerReadService:
 
         Returns: {loan_id: Decimal outstanding_principal}
         """
-        loans = list(annotate_loan_principal_totals(Loan.objects.filter(id__in=loan_ids), as_of=as_of))
+        loans = cls._loans_at(Loan.objects.filter(id__in=loan_ids), as_of, history, 'linked')
         outstanding = {
             loan.id: loan.remaining_principal.quantize(Decimal('0.01')) for loan in loans
         }
@@ -396,18 +443,21 @@ class LedgerReadService:
             latest: dict = {}
             installments = LoanScheduleInstallment.objects.filter(loan_id__in=emi_loan_ids, is_paid=True)
             if as_of is not None:
-                installments = installments.filter(due_date__lte=as_of)
-            for row in (
+                installments = installments.filter(due_date__lte=history['last'] if history else as_of)
+            for row in cls._once(history, 'installments', lambda: list(
                 installments
                 .order_by('loan_id', '-due_date', '-installment_no')
                 .values('loan_id', 'due_date', 'scheduled_balance')
-            ):
-                latest.setdefault(row['loan_id'], row)
+            )):
+                if as_of is None or row['due_date'] <= as_of:
+                    latest.setdefault(row['loan_id'], row)
             if latest:
                 prepaid_after = set()
-                for ev in CapitalEvent.objects.filter(
-                    linked_loan_id__in=list(latest), subtype__in=['loan_down_payment', 'loan_prepayment']
-                ).filter(**({'date__lte': as_of} if as_of is not None else {})).values('linked_loan_id', 'date'):
+                for ev in cls._once(history, 'prepayments', lambda: list(CapitalEvent.objects.filter(
+                    linked_loan_id__in=emi_loan_ids, subtype__in=['loan_down_payment', 'loan_prepayment']
+                ).values('linked_loan_id', 'date'))):
+                    if ev['linked_loan_id'] not in latest or (as_of is not None and ev['date'] > as_of):
+                        continue
                     if ev['date'] > latest[ev['linked_loan_id']]['due_date']:
                         prepaid_after.add(ev['linked_loan_id'])
                 for loan_id, row in latest.items():
@@ -416,7 +466,7 @@ class LedgerReadService:
         return outstanding
 
     @classmethod
-    def _roll_back_balances(cls, accounts, balances, as_of):
+    def _roll_back_balances(cls, accounts, balances, as_of, history=None):
         """Balances as they stood at the end of ``as_of``.
 
         Journal entries are stamped with the time they were posted, not the date of the transaction, so a
@@ -427,6 +477,13 @@ class LedgerReadService:
         handful of queries, whatever the number of accounts or transactions."""
         by_id = {a.id: a for a in accounts}
         ids = list(by_id)
+        # With a history the rows are loaded once, back to its first day, and keep their dates to be told apart below
+        since = history['first'] if history else as_of
+        by_day = ('date',) if history else ()
+
+        def after(rows):
+            return [r for r in rows if r['date'] > as_of] if history else rows
+
         net_after = {aid: Decimal("0.00") for aid in ids}
 
         def convert(amount, currency, account):
@@ -448,7 +505,7 @@ class LedgerReadService:
         )
         for model, source_type, account_field, own_currency, account_currency, sign, extra in specs:
             later = model.objects.filter(
-                **{f'{account_field}__in': ids, 'date__gt': as_of, 'is_deleted': False}, **extra
+                **{f'{account_field}__in': ids, 'date__gt': since, 'is_deleted': False}, **extra
             )
             same_currency = {own_currency: F(account_currency)}
             # One query: the total of the entries in the account's own currency, and how many are in another one
@@ -458,20 +515,23 @@ class LedgerReadService:
             amount = (Case(When(subtype__in=CAPITAL_INFLOW_SUBTYPES, then=-F('amount')), default=F('amount'),
                            output_field=DecimalField(max_digits=15, decimal_places=2))
                       if model is CapitalEvent else F('amount'))
-            for row in (later.values(account_field)
-                        .annotate(total=Sum(amount, filter=Q(**same_currency)),
-                                  foreign=Count('pk', filter=~Q(**same_currency))).order_by()):
+            for row in after(cls._once(history, ('later', source_type), lambda: list(
+                    later.values(account_field, *by_day)
+                    .annotate(total=Sum(amount, filter=Q(**same_currency)),
+                              foreign=Count('pk', filter=~Q(**same_currency))).order_by()))):
                 net_after[row[account_field]] += sign * (row['total'] or Decimal("0.00"))
                 foreign_seen += row['foreign']
             if not foreign_seen:
                 continue
 
             extra_fields = ('subtype',) if model is CapitalEvent else ()
-            foreign = list(later.exclude(**same_currency).values('id', account_field, 'amount', own_currency, *extra_fields))
+            foreign = cls._once(history, ('foreign', source_type), lambda: list(
+                later.exclude(**same_currency).values('id', account_field, 'amount', own_currency, *by_day, *extra_fields)))
             if not foreign:
                 continue
-            recorded = cls._recorded_effects(source_type, [r['id'] for r in foreign], ids, by_id)
-            for r in foreign:
+            recorded = cls._once(history, ('recorded', source_type), lambda: cls._recorded_effects(
+                source_type, [r['id'] for r in foreign], ids, by_id))
+            for r in after(foreign):
                 account = by_id[r[account_field]]
                 effect = recorded.get((r['id'], account.id))
                 if effect is None:   # nothing recorded for it: convert at today's rate
@@ -480,11 +540,11 @@ class LedgerReadService:
                 net_after[account.id] += effect
 
         # Money leaving an account by transfer is always in that account's own currency
-        out_rows = (
-            Transfer.objects.filter(from_account_id__in=ids, date__gt=as_of, is_deleted=False)
-            .values('from_account_id').annotate(total=Sum('amount')).order_by()
-        )
-        for row in out_rows:
+        out_rows = cls._once(history, 'transfers_out', lambda: list(
+            Transfer.objects.filter(from_account_id__in=ids, date__gt=since, is_deleted=False)
+            .values('from_account_id', *by_day).annotate(total=Sum('amount')).order_by()
+        ))
+        for row in after(out_rows):
             net_after[row['from_account_id']] -= row['total'] or Decimal("0.00")
 
         return {aid: balances[aid] - net_after[aid] for aid in ids}
@@ -509,7 +569,7 @@ class LedgerReadService:
         return effects
 
     @classmethod
-    def _goal_reserves_base(cls, user, base_currency, as_of=None):
+    def _goal_reserves_base(cls, user, base_currency, as_of=None, history=None):
         """What the user's goals hold, in their currency (as of a past day when given)."""
         total = Decimal("0.00")
         if as_of is None:
@@ -519,27 +579,32 @@ class LedgerReadService:
                     amount = (amount * get_exchange_rate(goal.currency, base_currency)).quantize(Decimal("0.01"))
                 total += amount
             return total
-        rows = (
-            GoalContribution.objects.filter(goal__user=user, date__lte=as_of, is_deleted=False)
-            .values('goal__currency').annotate(total=Sum('amount')).order_by()
-        )
+        rows = cls._once(history, 'goals', lambda: list(
+            GoalContribution.objects.filter(goal__user=user, date__lte=history['last'] if history else as_of, is_deleted=False)
+            .values('goal__currency', 'date').annotate(total=Sum('amount')).order_by()
+        ))
+        by_currency: dict = {}
         for row in rows:
-            amount = row['total'] or Decimal("0.00")
-            if row['goal__currency'] != base_currency:
-                amount = (amount * get_exchange_rate(row['goal__currency'], base_currency)).quantize(Decimal("0.01"))
+            if row['date'] <= as_of:
+                by_currency[row['goal__currency']] = by_currency.get(row['goal__currency'], Decimal("0.00")) + (row['total'] or Decimal("0.00"))
+        for currency, amount in by_currency.items():
+            if currency != base_currency:
+                amount = (amount * get_exchange_rate(currency, base_currency)).quantize(Decimal("0.01"))
             total += amount
         return total
 
     @classmethod
-    def _loans_outstanding_base(cls, user, base_currency, exclude_ids=(), as_of=None):
+    def _loans_outstanding_base(cls, user, base_currency, exclude_ids=(), as_of=None, history=None):
         """Outstanding principal of loans (in the user's currency) that no loan account stands for."""
         loans = Loan.objects.filter(user=user).exclude(id__in=list(exclude_ids))
         if as_of is None:
             loans = loans.filter(is_active=True)
         else:
-            loans = loans.filter(start_date__lte=as_of)
+            loans = loans.filter(start_date__lte=history['last'] if history else as_of)
         total = Decimal("0.00")
-        for loan in annotate_loan_principal_totals(loans, as_of=as_of):
+        for loan in cls._loans_at(loans, as_of, history, 'unlinked'):
+            if as_of is not None and loan.start_date > as_of:
+                continue
             remaining = loan.remaining_principal.quantize(Decimal("0.01"))
             if remaining <= Decimal("0.00"):
                 continue
@@ -548,81 +613,10 @@ class LedgerReadService:
             total += remaining
         return total
 
-    # ──────────────────────────────────────────────────────────────────────────
-    # Main net-worth computation (set-based, ≤ 8 total queries)
-    # ──────────────────────────────────────────────────────────────────────────
-
     @classmethod
-    def get_net_worth(
-        cls,
-        user,
-        as_of: date_type | None = None,
-        include_categories: list[str] | None = None,
-        exclude_categories: list[str] | None = None,
-        detail: dict | None = None,
-        only_account_ids: list[int] | None = None,
-    ):
-        """
-        Compute net worth for a user with optional category filtering.
-
-        Args:
-            user: Django User instance.
-            as_of: Optional past date: the net worth at the end of that day. Balances are rolled back by the
-                   transactions dated after it, deposits accrue only to it, holdings and assets use the latest
-                   valuation on or before it, loans count only the repayments up to it, and FX rates are those
-                   of that day. Today or later means the current net worth.
-            include_categories: Optional list of category group names (e.g. 'Investments')
-                                or account_type codes (e.g. 'MUTUAL_FUND').
-                                If specified, only accounts in these categories are included.
-            exclude_categories: Optional list of category group names or account_type codes
-                                to exclude. Ignored if include_categories is specified.
-
-            detail: Optional dict that is filled with 'assets' and 'liabilities' (both positive,
-                    base currency) so that assets - liabilities == the returned net worth.
-            only_account_ids: Optional list of account ids: value only these accounts (the user's own, active ones;
-                    any other id is ignored). Like a category filter it adds no goal reserves and no loans that
-                    no account stands for, so the result is exactly the sum of those accounts. Family sharing
-                    uses this to value just what a member has shared, with the same valuation rules as the
-                    member's own net worth.
-
-        Returns:
-            (total_net_worth: Decimal, account_base_balances: dict)
-
-        Query budget (NET_WORTH_EXTENDED_MODELS_ENABLED=True): ≤ 8
-        Query budget (flag=False): ≤ 4 (backward identical to current)
-        """
-        _include_codes: set[str] | None = None
-        _exclude_codes: set[str] | None = None
-        if include_categories is not None:
-            _include_codes = resolve_category_selector(include_categories)
-        elif exclude_categories is not None:
-            _exclude_codes = resolve_category_selector(exclude_categories)
-
-        # Q1: accounts
-        account_qs = user.accounts.filter(is_active=True).select_related('linked_loan', 'linked_physical_asset')
-        if only_account_ids is not None:
-            account_qs = account_qs.filter(id__in=list(only_account_ids))
-        accounts = list(account_qs)
-        extended = getattr(settings, "NET_WORTH_EXTENDED_MODELS_ENABLED", False)
-
-        today = timezone.localdate()
-        historical = as_of is not None and as_of < today
-        if not historical:
-            as_of_cut = None
-        else:
-            as_of_cut = as_of
-
-        if not accounts and only_account_ids is not None:
-            # An empty selection is worth nothing: no goals or loans are added to it
-            if detail is not None:
-                detail['assets'] = detail['liabilities'] = Decimal("0.00")
-            return Decimal("0.00"), {}
-        if not accounts:
-            return cls._net_worth_no_accounts(user, as_of=as_of_cut, extended=extended, detail=detail)
-
-        base_currency = user.profile.currency
+    def _ledger_balances(cls, user, accounts) -> dict:
+        """{account id: its balance now, in its own currency} from the posted ledger."""
         account_ids = [a.id for a in accounts]
-        account_map = {a.id: a for a in accounts}
 
         # Q2: all posted journal lines for all active accounts
         all_lines = JournalLine.objects.filter(
@@ -661,9 +655,90 @@ class LedgerReadService:
                 has_opening_entry=has_opening_entry,
             )
             ledger_balances[account.id] = balance
+        return ledger_balances
 
+    # ──────────────────────────────────────────────────────────────────────────
+    # Main net-worth computation (set-based, ≤ 8 total queries)
+    # ──────────────────────────────────────────────────────────────────────────
+
+    @classmethod
+    def get_net_worth(
+        cls,
+        user,
+        as_of: date_type | None = None,
+        include_categories: list[str] | None = None,
+        exclude_categories: list[str] | None = None,
+        detail: dict | None = None,
+        only_account_ids: list[int] | None = None,
+        history: dict | None = None,
+    ):
+        """
+        Compute net worth for a user with optional category filtering.
+
+        Args:
+            user: Django User instance.
+            as_of: Optional past date: the net worth at the end of that day. Balances are rolled back by the
+                   transactions dated after it, deposits accrue only to it, holdings and assets use the latest
+                   valuation on or before it, loans count only the repayments up to it, and FX rates are those
+                   of that day. Today or later means the current net worth.
+            include_categories: Optional list of category group names (e.g. 'Investments')
+                                or account_type codes (e.g. 'MUTUAL_FUND').
+                                If specified, only accounts in these categories are included.
+            exclude_categories: Optional list of category group names or account_type codes
+                                to exclude. Ignored if include_categories is specified.
+
+            detail: Optional dict that is filled with 'assets' and 'liabilities' (both positive,
+                    base currency) so that assets - liabilities == the returned net worth.
+            only_account_ids: Optional list of account ids: value only these accounts (the user's own, active ones;
+                    any other id is ignored). Like a category filter it adds no goal reserves and no loans that
+                    no account stands for, so the result is exactly the sum of those accounts. Family sharing
+                    uses this to value just what a member has shared, with the same valuation rules as the
+                    member's own net worth.
+            history: only for get_net_worth_on_days, which values several past days from rows loaded once.
+
+        Returns:
+            (total_net_worth: Decimal, account_base_balances: dict)
+
+        Query budget (NET_WORTH_EXTENDED_MODELS_ENABLED=True): ≤ 8
+        Query budget (flag=False): ≤ 4 (backward identical to current)
+        """
+        _include_codes: set[str] | None = None
+        _exclude_codes: set[str] | None = None
+        if include_categories is not None:
+            _include_codes = resolve_category_selector(include_categories)
+        elif exclude_categories is not None:
+            _exclude_codes = resolve_category_selector(exclude_categories)
+
+        # Q1: accounts
+        from .account_valuation import DepositMovements
+        account_qs = user.accounts.filter(is_active=True).select_related('linked_loan', 'linked_physical_asset')
+        if only_account_ids is not None:
+            account_qs = account_qs.filter(id__in=list(only_account_ids))
+        accounts = cls._once(history, 'accounts', lambda: list(account_qs))
+        extended = getattr(settings, "NET_WORTH_EXTENDED_MODELS_ENABLED", False)
+
+        today = timezone.localdate()
+        historical = as_of is not None and as_of < today
+        if not historical:
+            as_of_cut = None
+        else:
+            as_of_cut = as_of
+
+        if not accounts and only_account_ids is not None:
+            # An empty selection is worth nothing: no goals or loans are added to it
+            if detail is not None:
+                detail['assets'] = detail['liabilities'] = Decimal("0.00")
+            return Decimal("0.00"), {}
+        if not accounts:
+            return cls._net_worth_no_accounts(user, as_of=as_of_cut, extended=extended, detail=detail, history=history)
+
+        base_currency = user.profile.currency
+        account_ids = [a.id for a in accounts]
+        account_map = {a.id: a for a in accounts}
+
+        ledger_balances = cls._once(history, 'ledger_balances', lambda: cls._ledger_balances(user, accounts))
         if as_of_cut is not None:
-            ledger_balances = cls._roll_back_balances(accounts, ledger_balances, as_of_cut)
+            ledger_balances = cls._roll_back_balances(accounts, ledger_balances, as_of_cut, history=history)
 
         # ── Extended valuation data (fetched only when flag is on) ──────────
         holding_vals_by_account: dict = {}   # {account_id: list of {value, currency}}
@@ -679,7 +754,7 @@ class LedgerReadService:
             ]
             if holdings_account_ids:
                 holding_vals_by_account = cls._fetch_latest_holding_valuations(
-                    holdings_account_ids, as_of=as_of_cut
+                    holdings_account_ids, as_of=as_of_cut, history=history
                 )
 
             # Q5: latest asset valuations (one query)
@@ -695,17 +770,21 @@ class LedgerReadService:
                 for aid in asset_account_ids
             ]
             if physical_asset_ids:
-                asset_val_map = cls._fetch_latest_asset_valuations(physical_asset_ids, as_of=as_of_cut)
+                asset_val_map = cls._fetch_latest_asset_valuations(physical_asset_ids, as_of=as_of_cut, history=history)
 
             # Q5b: premiums paid per savings policy (one query for all policies)
-            from .account_valuation import is_protection_policy, premiums_paid_by_asset
+            from .account_valuation import is_protection_policy, premiums_by_day, premiums_paid_by_asset, premiums_until
             premium_asset_ids = [
                 a.linked_physical_asset_id for a in accounts
                 if strategy_for(a.account_type) == STRATEGY.INSURANCE_SURRENDER
                 and a.linked_physical_asset_id is not None and not is_protection_policy(a)
             ]
             if premium_asset_ids:
-                premiums_map = premiums_paid_by_asset(premium_asset_ids, as_of=as_of_cut)
+                if history:
+                    paid = cls._once(history, 'premiums', lambda: premiums_by_day(premium_asset_ids, history['last']))
+                    premiums_map = premiums_until(paid, as_of_cut)
+                else:
+                    premiums_map = premiums_paid_by_asset(premium_asset_ids, as_of=as_of_cut)
 
             # Q6: loan outstanding (one query per strategy)
             loan_account_ids = [
@@ -715,7 +794,7 @@ class LedgerReadService:
             ]
             loan_ids = [account_map[aid].linked_loan_id for aid in loan_account_ids]
             if loan_ids:
-                loan_outstanding_map = cls._fetch_loan_outstanding(loan_ids, as_of=as_of_cut)
+                loan_outstanding_map = cls._fetch_loan_outstanding(loan_ids, as_of=as_of_cut, history=history)
 
         # Q7: FX rate map (one query, covers all currencies)
         all_currencies: set = {a.currency for a in accounts}
@@ -739,6 +818,7 @@ class LedgerReadService:
             currencies=all_currencies,
             base_ccy=base_currency,
             as_of=as_of,
+            **({'rows': cls._once(history, 'fx_rows', lambda: {})} if history else {}),
         )
 
         # ── Per-account valuation loop (zero DB queries inside) ─────────────
@@ -747,8 +827,8 @@ class LedgerReadService:
         account_base_balances: dict = {}
 
         # What moved in and out of the deposits, for all of them in a few queries rather than a few for each
-        from .account_valuation import DepositMovements
-        deposit_movements = DepositMovements.load([a for a in accounts if classify(a.account_type)[1] == STRATEGY.DEPOSIT])
+        deposit_movements = cls._once(history, 'deposit_movements', lambda: DepositMovements.load(
+            [a for a in accounts if classify(a.account_type)[1] == STRATEGY.DEPOSIT]))
 
         for account in accounts:
             kind, strategy = classify(account.account_type)
@@ -963,11 +1043,11 @@ class LedgerReadService:
         # Goal reserves are already included in account balances (goal contributions debit
         # the account and credit the goal reserve ledger account). We preserve the existing
         # behavior of also summing goal current_amount to not reduce net worth for goal movement.
-        goal_reserves_base = cls._goal_reserves_base(user, base_currency, as_of_cut)
+        goal_reserves_base = cls._goal_reserves_base(user, base_currency, as_of_cut, history=history)
 
         if not extended:
             # Pre-change path: subtract loan principal and add physical assets separately
-            outstanding_loan_base = cls._loans_outstanding_base(user, base_currency, as_of=as_of_cut)
+            outstanding_loan_base = cls._loans_outstanding_base(user, base_currency, as_of=as_of_cut, history=history)
 
             physical_assets_base = Decimal("0.00")
 
@@ -986,7 +1066,7 @@ class LedgerReadService:
             and a.linked_loan_id is not None
         }
         total_liabilities += cls._loans_outstanding_base(
-            user, base_currency, exclude_ids=linked_loan_ids, as_of=as_of_cut
+            user, base_currency, exclude_ids=linked_loan_ids, as_of=as_of_cut, history=history
         )
 
         # Goals: already in account balances; keep legacy goal_reserves_base addend for now
@@ -1000,12 +1080,24 @@ class LedgerReadService:
         return total_net_worth, account_base_balances
 
     @classmethod
-    def _net_worth_no_accounts(cls, user, as_of, extended, detail=None):
+    def get_net_worth_on_days(cls, user, days) -> dict:
+        """{day: (net worth, {account id: value})} for several past days, exactly what get_net_worth(user, as_of=day) says
+        for each, but the entries are loaded once for all of them. The days must be before today."""
+        days = sorted(set(days))
+        if not days:
+            return {}
+        if days[-1] >= timezone.localdate():
+            raise ValueError('get_net_worth_on_days is for days before today')
+        history = {'first': days[0], 'last': days[-1]}
+        return {day: cls.get_net_worth(user, as_of=day, history=history) for day in days}
+
+    @classmethod
+    def _net_worth_no_accounts(cls, user, as_of, extended, detail=None, history=None):
         """Net worth computation when user has no active accounts."""
         base_currency = user.profile.currency
 
-        goal_reserves_base = cls._goal_reserves_base(user, base_currency, as_of)
-        outstanding_loan_base = cls._loans_outstanding_base(user, base_currency, as_of=as_of)
+        goal_reserves_base = cls._goal_reserves_base(user, base_currency, as_of, history=history)
+        outstanding_loan_base = cls._loans_outstanding_base(user, base_currency, as_of=as_of, history=history)
 
         physical_assets_base = Decimal("0.00")
         if extended:
