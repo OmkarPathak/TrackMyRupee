@@ -5066,6 +5066,8 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 .account-title-text {
     font-size: 1.25rem;
 }
+/* on a phone the account's name is the page title: the same size as "Subscriptions" and the others (.h3) */
+@media (max-width: 767.98px) { .account-title-text, .tmr-history-title { font-size: calc(1.3rem + .6vw) !important; line-height: 1.2; } }
 @media (min-width: 992px) {
     .account-title-text {
         font-size: 1.6rem !important;
@@ -5312,7 +5314,7 @@ h1.fw-bold > .h1, h1.fw-bold > .h2, h1.fw-bold > .h3, h1.fw-bold > .h4 { font-we
    which put the green amount at 3.8:1. Same muted look through the secondary text colour, full strength for the amount. */
 .lh-base > span.small.opacity-50 { opacity: 1 !important; color: var(--bs-secondary-color); }
 
-/* ── All Transactions, Expenses and Income on a phone: rows as tall as the Income page's, the whole row opens the three-dot menu ── */
+/* ── The phone lists (transactions, expenses, income, transfers, account history, subscriptions, big purchases): rows as tall as the Income page's, the whole row opens the three-dot menu ── */
 @media (max-width: 767.98px) {
   /* the figures line sits close under the subtitle, the same on all three pages ("Details" keeps its tap height without pushing the line down) */
   .tmr-tx-summary { margin-top: -.5rem !important; min-height: 24px; }
@@ -5325,6 +5327,17 @@ h1.fw-bold > .h1, h1.fw-bold > .h2, h1.fw-bold > .h3, h1.fw-bold > .h4 { font-we
   .tmr-day .tmr-tx-title { font-size: .95rem; line-height: 1.3; margin-bottom: .15rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }   /* up to two lines before anything is cut */
   .tmr-day .tmr-tx-meta { display: flex; flex-wrap: wrap; align-items: center; column-gap: .3rem; font-size: .78rem; }
   .tmr-day .tmr-tx-accounts { gap: 0 .3rem; }
+  /* accounts on one line: a long name ends in "…" (a tap still opens it) */
+  .tmr-day .tmr-tx-meta.tmr-tx-route { flex-wrap: nowrap; white-space: nowrap; min-width: 0; }
+  .tmr-tx-route > span:not(.tmr-tx-accounts), .tmr-tx-route > i { flex: none; }
+  .tmr-day .tmr-tx-route .tmr-tx-accounts { display: block; flex: 1 1 0; max-width: max-content; min-width: 0; overflow: hidden; }
+  .tmr-day .tmr-tx-route .tmr-account-link, .tmr-day .tmr-tx-route .tmr-account-name { display: block; max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+  .tmr-row { display: flex; align-items: center; gap: .75rem; }
+  .tmr-row-main { flex: 1 1 0; min-width: 0; }
+  .tmr-row-end { flex: 0 0 auto; text-align: right; }
+  .tmr-row-flag { font-size: .75rem; }
+  .tmr-tx-due { font-size: .78rem; }
+  .tmr-day .tmr-fund-link { position: relative; z-index: 2; }   /* opens the funds, not the row's menu */
   .tmr-day .tmr-amt { position: relative; z-index: 2; }   /* a tap on a rounded amount shows the exact one, not the row's menu */
   .tmr-day .tmr-tx-accounts .tmr-account-link { position: relative; z-index: 2; padding: .15rem 0; border: 0; background: none; }
   .tmr-day .dropdown-menu .dropdown-item { font-size: .875rem; min-height: 40px; display: flex; align-items: center; }   /* a step under the row's title */
@@ -5334,3 +5347,4 @@ h1.fw-bold > .h1, h1.fw-bold > .h2, h1.fw-bold > .h3, h1.fw-bold > .h4 { font-we
   .tmr-tx-menu { border: 0; background: none; padding: .5rem 0 .5rem .5rem; color: var(--bs-secondary-color); }
   .tmr-tx-menu::before { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
 }
+.amount-due-soon { color: var(--color-warning-text, #8a5200); }

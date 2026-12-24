@@ -1,0 +1,34 @@
+{% load i18n digit_filters expense_extras currency_filters humanize %}{% comment %}
+  One row on a phone, laid out like All Transactions: the three dots and the rest of the row open its actions (.tmr-tx-menu).
+{% endcomment %}
+<div class="tmr-edge card expense-card rounded-4 border-0 mb-2">
+    <div class="card-body">
+        <div class="tmr-row">
+            <div class="category-icon-container">
+                {% if item.transaction_type == 'EXPENSE' %}<i class="bi {% category_icon item.category user %}"></i>
+                                {% elif item.transaction_type == 'INCOME' %}<i class="bi bi-plus-circle"></i>
+                                {% elif item.row_kind == 'transfer' %}<i class="bi bi-arrow-left-right"></i>
+                                {% elif item.row_kind == 'savings' %}<i class="bi bi-piggy-bank"></i>
+                                {% elif item.row_kind == 'loan' %}<i class="bi bi-shield-lock"></i>
+                                {% else %}<i class="bi bi-flag"></i>{% endif %}
+            </div>
+            <div class="tmr-row-main">
+                <div class="fw-semibold tmr-tx-title">{% if item.row_kind == 'savings' %}{{ item.goal.name }}{% else %}{{ item.description|default:item.row_label }}{% endif %}</div>
+                <div class="text-muted tmr-tx-meta">
+                    {% if show_date %}<span>{{ item.date|date:"j M"|translate_digits }} &middot;</span>{% endif %}
+                    {% if item.transaction_type == 'TRANSFER_OUT' or item.transaction_type == 'TRANSFER_IN' %}
+                        {% if item.row_label != _("Transfer") %}<span>{{ item.row_label }} &middot;</span>{% endif %}
+                        {% if item.transaction_type == 'TRANSFER_OUT' %}<span>{% trans "To" %}</span> <span class="text-muted tmr-tx-accounts"><a class="tmr-account-link" href="{% url 'account-detail' item.to_account.uuid %}"><span class="tmr-account-name">{{ item.to_account.name }}</span></a></span>{% else %}<span>{% trans "From" %}</span> <span class="text-muted tmr-tx-accounts"><a class="tmr-account-link" href="{% url 'account-detail' item.from_account.uuid %}"><span class="tmr-account-name">{{ item.from_account.name }}</span></a></span>{% endif %}
+                    {% elif item.row_kind == 'savings' %}<span>{% trans "Set aside for a goal" %}</span>
+                    {% elif item.row_kind == 'expense' or item.row_kind == 'income' %}<span>{{ item.row_badge|default:item.row_label }}</span>
+                    {% else %}<span>{{ item.row_label }}{% if item.row_badge %} &middot; {{ item.row_badge }}{% endif %}</span>{% endif %}
+                </div>
+            </div>
+            <div class="tmr-row-end">
+                <div class="fw-bold signed-amount {% if item.row_is_neutral %}amount-neutral{% elif item.row_is_inflow %}amount-income{% else %}amount-expense{% endif %}">{% if item.row_is_neutral %}{% elif item.row_is_inflow %}+{% else %}&minus;{% endif %}{{ item.display_currency }}{{ item.amount|ind_comma:item.display_currency|translate_digits }}</div>
+                {% if item.base_amount_display %}<div class="small text-muted">≈ {{ base_currency_symbol }}{{ item.base_amount_display|ind_comma:base_currency_symbol|translate_digits }}</div>{% endif %}
+            </div>
+            {% include 'expenses/partials/_account_row_actions.html' with phone_row=True %}
+        </div>
+    </div>
+</div>

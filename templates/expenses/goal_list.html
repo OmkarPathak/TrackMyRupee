@@ -26,11 +26,11 @@
     {% include 'components/upgrade_nudge.html' %}
 
     <!-- Savings Philosophy Callout -->
-    <div class="alert alert-info border-0 shadow-sm rounded-4 mb-4 d-flex align-items-center pe-5 position-relative" role="alert" data-tmr-hint="goals-savings">
+    <div class="alert alert-info border-0 shadow-sm rounded-4 mb-4 d-flex align-items-center pe-5 py-2 py-md-3 position-relative" role="alert" data-tmr-hint="goals-savings">
         <button type="button" class="btn-close position-absolute top-0 end-0 m-2" data-tmr-hint-close aria-label="{% trans 'Close' %}"></button>
-        <i class="bi bi-info-circle-fill fs-4 me-3 text-info"></i>
+        <i class="bi bi-info-circle-fill fs-4 me-3 text-info d-none d-md-block"></i>
         <div>
-            <div class="alert-heading fw-bold mb-1">{% trans "How we track savings" %}</div>
+            <div class="alert-heading fw-bold mb-1 small">{% trans "How we track savings" %}</div>
             <p class="mb-0 small">
                 {% trans "Savings contributions are deducted directly from your selected account balance to accurately reflect your available funds while helping you reach your goals." %}
             </p>

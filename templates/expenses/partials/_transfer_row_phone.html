@@ -1,0 +1,48 @@
+{% load i18n digit_filters expense_extras %}{% comment %}
+  One row on a phone, laid out like All Transactions: the three dots and the rest of the row open its actions (.tmr-tx-menu).
+{% endcomment %}
+<div class="tmr-edge card expense-card rounded-4 border-0 mb-2">
+    <div class="card-body">
+        <div class="tmr-row">
+            <div class="category-icon-container"><i class="bi bi-arrow-left-right"></i></div>
+            <div class="tmr-row-main">
+                <div class="fw-semibold tmr-tx-title">{{ transfer.description|without_recurring_suffix|default:_("Transfer") }}{% if transfer.description|is_recurring_title %} <i class="bi bi-arrow-repeat text-muted" aria-hidden="true"></i><span class="visually-hidden">{% trans "Recurring" %}</span>{% endif %}</div>
+                <div class="text-muted tmr-tx-meta tmr-tx-route">
+                    {% if show_date %}<span>{{ transfer.date|date:"j M"|translate_digits }} &middot;</span>{% endif %}
+                    <span class="text-muted tmr-tx-accounts"><a class="tmr-account-link" href="{% url 'account-detail' transfer.from_account.uuid %}"><span class="tmr-account-name">{{ transfer.from_account.name }}</span></a></span>
+                    <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                    <span class="text-muted tmr-tx-accounts"><a class="tmr-account-link" href="{% url 'account-detail' transfer.to_account.uuid %}"><span class="tmr-account-name">{{ transfer.to_account.name }}</span></a></span>
+                </div>
+                {% with splits=transfer.holding_allocations.all %}{% if splits %}
+                <button type="button" class="btn btn-link btn-sm p-0 mt-1 text-decoration-none d-inline-flex align-items-center gap-1 lh-1 tmr-fund-link" data-fund-open="t{{ transfer.pk }}" aria-haspopup="dialog">
+                    <i class="bi bi-pie-chart lh-1" aria-hidden="true"></i><span>{% blocktrans count n=splits|length %}{{ n }} fund{% plural %}{{ n }} funds{% endblocktrans %}</span>
+                </button>
+                <template data-fund-content="t{{ transfer.pk }}" data-title="{{ transfer.description|without_recurring_suffix|default:_('Transfer') }}">
+                    <div class="tmr-fund-rows">
+                        {% for tx in splits %}
+                        <div class="d-flex justify-content-between align-items-start gap-3 py-2 border-bottom">
+                            <div class="tmr-fund-name min-width-0 fw-medium" style="overflow-wrap: anywhere;">{{ tx.holding.instrument_name }}</div>
+                            <div class="tmr-fund-amount fw-semibold text-nowrap">{{ tx.holding.currency }}{{ tx.amount|ind_comma:tx.holding.currency|translate_digits }}</div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </template>
+                {% endif %}{% endwith %}
+            </div>
+            <div class="tmr-row-end">
+                <div class="fw-bold amount-transfer">{{ transfer.from_account.currency }}{{ transfer.amount|ind_comma:transfer.from_account.currency|translate_digits }}</div>
+                {% if transfer.from_account.currency != user.profile.currency %}<div class="small text-muted">≈ {{ user.profile.currency }}{{ transfer.converted_amount|ind_comma:user.profile.currency|translate_digits }}</div>{% endif %}
+            </div>
+<div class="dropdown">
+                                <button class="tmr-tx-menu no-caret" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-label="{% trans 'Transfer actions' %}">
+                                    <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                                    <li><a class="dropdown-item py-2" href="{% url 'transfer-edit' transfer.uuid %}?next={{ request.get_full_path|urlencode }}"><i class="bi bi-pencil-square me-2 text-primary"></i>{% trans "Edit" %}</a></li>
+                                    {% include 'components/make_recurring_item.html' with kind='transfer' pk=transfer.uuid desc=transfer.description %}
+                                    <li><button type="button" class="dropdown-item py-2 text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'transfer-delete' transfer.uuid %}?next={{ request.get_full_path|urlencode }}" data-message="{% blocktrans with from=transfer.from_account.name to=transfer.to_account.name %}Are you sure you want to delete the transfer from {{ from }} to {{ to }}?{% endblocktrans %}"><i class="bi bi-trash me-2"></i>{% trans "Delete" %}</button></li>
+                                </ul>
+                            </div>
+        </div>
+    </div>
+</div>

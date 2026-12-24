@@ -37,7 +37,8 @@ class FilterSheetCountMixin:
 
     def get(self, request, *args, **kwargs):
         if request.GET.get('count_only'):
-            return JsonResponse({'count': self.get_queryset().count()})
+            rows = self.get_queryset()
+            return JsonResponse({'count': len(rows) if isinstance(rows, list) else rows.count()})
         return super().get(request, *args, **kwargs)
 
 

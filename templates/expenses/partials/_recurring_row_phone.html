@@ -1,0 +1,91 @@
+{% load i18n digit_filters %}{% comment %}
+  One row on a phone, laid out like All Transactions: the three dots and the rest of the row open its actions (.tmr-tx-menu). `cancelled` marks a row of the Cancelled tab.
+{% endcomment %}
+<div class="tmr-edge card expense-card rounded-4 border-0 mb-2">
+    <div class="card-body">
+        <div class="tmr-row">
+            <div class="category-icon-container">
+                {% if sub.is_locked %}<i class="bi bi-lock-fill"></i>{% elif cancelled %}<i class="bi bi-x-circle"></i>{% elif sub.transaction_type == 'TRANSFER' %}<i class="bi bi-arrow-left-right"></i>{% else %}<i class="bi bi-arrow-repeat"></i>{% endif %}
+            </div>
+            <div class="tmr-row-main">
+                <div class="fw-semibold tmr-tx-title{% if cancelled %} text-decoration-line-through text-muted{% elif sub.is_locked %} text-muted{% endif %}">{{ sub.description }}</div>
+                {% if sub.account or sub.from_account and sub.to_account %}
+                <div class="text-muted tmr-tx-meta tmr-tx-route">
+                    {% if sub.transaction_type == 'TRANSFER' and sub.from_account and sub.to_account %}<span class="text-muted tmr-tx-accounts"><a class="tmr-account-link" href="{% url 'account-detail' sub.from_account.uuid %}"><span class="tmr-account-name">{{ sub.from_account.name }}</span></a></span><i class="bi bi-arrow-right" aria-hidden="true"></i><span class="text-muted tmr-tx-accounts"><a class="tmr-account-link" href="{% url 'account-detail' sub.to_account.uuid %}"><span class="tmr-account-name">{{ sub.to_account.name }}</span></a></span>{% elif sub.account %}<span class="text-muted tmr-tx-accounts"><a class="tmr-account-link" href="{% url 'account-detail' sub.account.uuid %}"><span class="tmr-account-name">{{ sub.account.name }}</span></a></span>{% endif %}
+                </div>
+                {% endif %}
+                <div class="tmr-tx-due text-muted">
+                    {% if cancelled %}{% trans "Cancelled" %}{% else %}{{ sub.get_frequency_display }} &middot;
+                    <span class="{% if sub.is_locked %}{% elif sub.transaction_type != 'INCOME' and sub.annotated_days_until <= 3 %}text-danger fw-semibold{% elif sub.transaction_type != 'INCOME' and sub.annotated_days_until <= 7 %}amount-due-soon fw-semibold{% endif %}">{% if sub.is_locked %}{% trans "Locked" %}{% elif sub.annotated_next_date %}{% if sub.annotated_days_until == 0 %}{% trans "Due today" %}{% elif sub.annotated_days_until > 0 and sub.annotated_days_until <= 7 %}{% blocktrans count days=sub.annotated_days_until with num=sub.annotated_days_until|translate_digits %}Due in {{ num }} day{% plural %}Due in {{ num }} days{% endblocktrans %}{% else %}{% blocktrans with date=sub.annotated_next_date|date:"j M"|translate_digits %}Due {{ date }}{% endblocktrans %}{% endif %}{% endif %}</span>{% endif %}
+                </div>
+                {% include 'expenses/partials/_recurring_fund_link.html' with sub=sub mobile=True %}
+            </div>
+            <div class="tmr-row-end">
+                <div class="fw-bold text-nowrap {% if cancelled or sub.is_locked %}text-muted{% elif sub.transaction_type == 'INCOME' %}amount-income{% else %}amount-expense{% endif %}">{% if not cancelled %}{% if sub.transaction_type == 'INCOME' %}+{% else %}&minus;{% endif %}{% endif %}{{ currency_symbol }}{{ sub.base_amount|compact_amount:currency_symbol|translate_digits }}</div>
+            </div>
+{% if cancelled %}
+<div class="dropdown">
+                                        <button class="tmr-tx-menu no-caret" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-label="{% trans 'Subscription actions' %}">
+                                            <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                                            <span class="visually-hidden">{% trans "Subscription actions" %}</span>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                                            {% if sub.is_locked %}
+                                                <li>
+                                                    <a class="dropdown-item py-2 text-primary fw-bold" href="{% url 'pricing' %}">
+                                                        <i class="bi bi-rocket-takeoff me-2"></i>{% trans "Unlock" %}
+                                                    </a>
+                                                </li>
+                                            {% else %}
+                                                <li>
+                                                    <a class="dropdown-item py-2" href="{% url 'recurring-edit' sub.uuid %}?next={{ request.path }}">
+                                                        <i class="bi bi-pencil-square me-2 text-primary"></i>{% trans "Reactivate" %}
+                                                    </a>
+                                                </li>
+                                                {% if sub.is_active %}<li>
+                                                    <form method="post" action="{% url 'recurring-run-now' sub.uuid %}" class="m-0">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                                        {% if sub.next_due_date and sub.next_due_date > today and sub.last_processed_date != today %}<input type="hidden" name="mode" value="early"><button type="submit" class="dropdown-item py-2"><i class="bi bi-fast-forward-circle me-2 text-success"></i>{% blocktrans with day=sub.next_due_date|date:"j M Y" %}Run {{ day }} now{% endblocktrans %}</button>{% else %}<button type="submit" class="dropdown-item py-2"><i class="bi bi-play-circle me-2 text-success"></i>{% trans "Run now" %}</button>{% endif %}
+                                                    </form>
+                                                </li>{% endif %}
+                                            {% endif %}
+                                        </ul>
+                                    </div>
+{% else %}
+<div class="dropdown">
+                                        <button class="tmr-tx-menu no-caret" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-label="{% trans 'Subscription actions' %}">
+                                            <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                                            <span class="visually-hidden">{% trans "Subscription actions" %}</span>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                                            {% if sub.is_locked %}
+                                                <li>
+                                                    <a class="dropdown-item py-2 text-primary fw-bold" href="{% url 'pricing' %}">
+                                                        <i class="bi bi-rocket-takeoff me-2"></i>{% trans "Unlock" %}
+                                                    </a>
+                                                </li>
+                                            {% else %}
+                                                <li>
+                                                    <a class="dropdown-item py-2" href="{% url 'recurring-edit' sub.uuid %}?next={{ request.path }}">
+                                                        <i class="bi bi-pencil-square me-2 text-primary"></i>{% trans "Edit" %}
+                                                    </a>
+                                                </li>
+                                                {% if sub.is_active %}<li>
+                                                    <form method="post" action="{% url 'recurring-run-now' sub.uuid %}" class="m-0">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                                        {% if sub.next_due_date and sub.next_due_date > today and sub.last_processed_date != today %}<input type="hidden" name="mode" value="early"><button type="submit" class="dropdown-item py-2"><i class="bi bi-fast-forward-circle me-2 text-success"></i>{% blocktrans with day=sub.next_due_date|date:"j M Y" %}Run {{ day }} now{% endblocktrans %}</button>{% else %}<button type="submit" class="dropdown-item py-2"><i class="bi bi-play-circle me-2 text-success"></i>{% trans "Run now" %}</button>{% endif %}
+                                                    </form>
+                                                </li>{% endif %}
+                                                <li>
+                                                    <button type="button" class="dropdown-item py-2 text-danger delete-btn"
+                                                            data-bs-toggle="modal" data-bs-target="#deleteModal"
+                                                            data-url="{% url 'recurring-delete' sub.uuid %}"
+                                                            data-message="{% blocktrans with name=sub.description %}Are you sure you want to delete subscription '{{ name }}'?{% endblocktrans %}">
+                                                        <i class="bi bi-trash me-2"></i>{% trans "Delete" %}
+                                                    </button>
+                                                </li>
+                                            {% endif %}
+                                        </ul>
+                                    </div>
+{% endif %}
+        </div>
+    </div>
+</div>

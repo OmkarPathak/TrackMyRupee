@@ -4,13 +4,16 @@
 {% load i18n static digit_filters %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=4.1">
-    <script src="{% static 'js/tmr_filter.js' %}?v=2.9" defer></script>
+    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=4.9">
+    <script src="{% static 'js/tmr_filter.js' %}?v=3.4" defer></script>
 {% endblock %}
 
 {% block content %}
 <div class="fade-in">
     {% include 'expenses/partials/_transfer_list.html' %}
+
+{% trans "Funds bought" as funds_note %}{% include 'expenses/partials/_fund_sheet.html' with note=funds_note %}
+<script defer src="{% static 'js/recurring_funds.js' %}"></script>
 </div>
 
 <style>

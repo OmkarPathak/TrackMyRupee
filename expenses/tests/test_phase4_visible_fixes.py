@@ -183,7 +183,8 @@ class Phase6SecondaryPageTests(TestCase):
         Expense.objects.create(user=self.user, account=self.account, amount=Decimal('100'), description='tea',
                                category='Food', date=datetime.date.today(), payment_method='Cash', currency='₹')
         html = self.client.get(reverse('account-detail', args=[self.account.pk])).content.decode()
-        self.assertIn('Expense &middot; Food', html)
+        # the icon and the sign already say it is an expense: the line under the name is the category alone
+        self.assertIn('<span>Food</span>', html)
         self.assertNotIn('font-size: 0.6rem;">Expense', html)
 
     def test_explainer_banners_can_be_closed(self):

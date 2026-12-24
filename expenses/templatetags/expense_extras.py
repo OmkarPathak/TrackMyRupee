@@ -24,6 +24,44 @@ def sum_base_amounts(expenses):
     return sum(((e.base_amount or 0) - (getattr(e, 'refunded_base', 0) or 0) for e in expenses), 0)
 
 
+@register.filter(name='is_recurring_title')
+def is_recurring_title(text):
+    """An entry a schedule posted carries a "(Recurring)" suffix."""
+    return (text or '').strip().lower().endswith('(recurring)')
+
+
+@register.filter(name='without_recurring_suffix')
+def without_recurring_suffix(text):
+    """The name alone, for a row that shows the repeat icon instead of the suffix."""
+    text = (text or '').strip()
+    return text[:-len('(recurring)')].strip() if is_recurring_title(text) else text
+
+
+@register.filter(name='sum_converted_amounts')
+def sum_converted_amounts(transfers):
+    """What moved on one day, in the base currency."""
+    return sum((t.converted_amount or t.amount or 0 for t in transfers), 0)
+
+
+@register.filter(name='capital_day_net')
+def capital_day_net(events):
+    """One day of big purchases in the base currency: money out is negative, a gift received is positive."""
+    return sum(((e.base_amount or 0) * (1 if e.subtype == 'gift_received' else -1) for e in events), 0)
+
+
+@register.filter(name='ledger_day_net')
+def ledger_day_net(rows, currency):
+    """One day's net change on an account, from the rows shown. None when a row is in another currency, as adding
+    those up would give a wrong figure."""
+    total = 0
+    for row in rows:
+        if row.display_currency != currency:
+            return None
+        if not row.row_is_neutral:
+            total += row.amount if row.row_is_inflow else -row.amount
+    return total
+
+
 @register.filter(name='sum_net_unified_amounts')
 def sum_net_unified_amounts(transactions):
     """Sum signed unified amounts for mixed transaction lists.

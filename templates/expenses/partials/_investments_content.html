@@ -184,8 +184,8 @@
                                             {{ h.account.name }}
                                         </a>
                                     </td>
-                                    <td class="tmr-amount">{{ h.units|ind_comma|translate_digits }}</td>
-                                    <td class="tmr-amount">{{ h.currency }}{{ h.avg_cost|ind_comma:h.currency|translate_digits }}</td>
+                                    <td class="tmr-amount">{{ h.units|plain_decimal|translate_digits }}</td>
+                                    <td class="tmr-amount">{{ h.avg_cost|money_exact:h.currency }}</td>
                                     <td class="tmr-amount">
                                         {% with val=h.valuations.all.0 %}
                                             {% if val %}
@@ -267,37 +267,40 @@
                         .hld-outer { background: transparent !important; box-shadow: none !important; --hld-outer-border: transparent; }
                         .hld-outer .card-header { padding-left: .25rem !important; padding-right: .25rem !important; }
                     }
-                    .hld-cards { display: grid; gap: .75rem; }
-                    .hld-card { padding: 1rem; border: 1px solid var(--bs-border-color-translucent); border-radius: var(--r-lg); background: var(--bs-body-bg); box-shadow: 0 1px 3px rgba(0, 0, 0, .05); }
+                    .hld-cards { display: grid; gap: .5rem; }
+                    .hld-card { padding: .75rem 1rem; min-height: 80px; justify-content: center; }
+                    .hld-toggle { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; color: var(--bs-body-color); font-weight: 600; font-size: .95rem; line-height: 1.3; overflow-wrap: anywhere; }
                     .hld-sub { font-size: .78rem; color: var(--bs-secondary-color); margin-top: .15rem; overflow-wrap: anywhere; }
                     .hld-sub a { display: inline-block; min-height: 24px; line-height: 24px; }   /* 24px target (WCAG 2.5.8) */
                     .hld-sep { display: inline-block; width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: .5; margin: 0 .45rem; vertical-align: middle; }
-                    .hld-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem .75rem; padding-top: .75rem; margin-top: .6rem; border-top: 1px solid var(--bs-border-color-translucent); }
+                    .hld-menu { width: 24px; height: 44px; }
+                    .hld-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem .75rem; padding-top: .65rem; margin-top: .65rem; border-top: 1px solid rgba(var(--bs-body-color-rgb), .08); }
                     .hld-span2 { grid-column: span 2; }
-                    .hld-label { font-size: 0.75rem; font-weight: 700; color: var(--bs-secondary-color); margin-bottom: .1rem; }
-                    .hld-value { font-size: 1rem; font-weight: 800; letter-spacing: -.01em; font-variant-numeric: tabular-nums; line-height: 1.25; }
-                    .hld-pct { font-size: .78rem; font-weight: 700; }
-                    .hld-num { font-size: .88rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-                    .hld-note { font-size: 0.75rem; color: var(--bs-secondary-color); }
+                    .hld-label { font-size: .75rem; color: var(--bs-secondary-color); }
+                    .hld-value { font-weight: 700; font-variant-numeric: tabular-nums; }
+                    .hld-pct { font-size: .78rem; font-weight: 600; }
+                    .hld-num { font-size: .85rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+                    .hld-note { font-size: .75rem; color: var(--bs-secondary-color); }
                 </style>
                 <!-- Mobile List View (Clean Single Card Container) -->
                 <div class="d-md-none hld-cards">
                     {% for h in holdings %}
-                        <div class="hld-card">
-                            <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-                                <div class="min-w-0 flex-grow-1">
-                                    <a href="{% url 'holding-detail' h.pk %}" class="fw-bold text-body-emphasis text-wrap text-decoration-none d-block" style="font-size: 0.95rem; line-height: 1.3;">{{ h.instrument_name }}</a>
-                                    <div class="hld-sub">
-                                        <a href="{% url 'account-detail' h.account.uuid %}" class="text-reset text-decoration-none">{{ h.account.name }}</a>
-                                        {% if h.scheme_code %}<span class="hld-sep"></span>{% trans "AMFI Code:" %} {{ h.scheme_code }}{% endif %}
-                                    </div>
+                        {% with val=h.valuations.all.0 %}
+                        <div class="tmr-edge card rounded-4 border-0 hld-card">
+                            {# the name's button is stretched over this line: a tap anywhere on it opens the figures below #}
+                            <div class="tmr-row position-relative">
+                                <div class="tmr-row-main">
+                                    <button type="button" class="hld-toggle stretched-link collapsed" data-bs-toggle="collapse" data-bs-target="#hld-more-{{ h.pk }}" aria-expanded="false" aria-controls="hld-more-{{ h.pk }}">{{ h.instrument_name }}</button>
+                                    <div class="hld-sub">{{ h.account.name }}</div>
                                 </div>
-
-                                <!-- 3-Dot Actions Menu -->
-                                <div class="dropdown flex-shrink-0">
-                                    <button class="btn btn-link text-body-secondary p-0 border-0 d-flex align-items-center justify-content-center" style="width: 30px; height: 30px;" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{% trans 'Holding actions' %}" title="{% trans 'Holding actions' %}" data-bs-popper-config='{"strategy":"fixed"}' data-bs-boundary="viewport">
-                                        <i class="bi bi-three-dots-vertical fs-6" aria-hidden="true"></i>
-                                        <span class="visually-hidden">{% trans "Holding actions" %}</span>
+                                <div class="tmr-row-end">
+                                    <div class="hld-value"><span class="visually-hidden">{% trans "Current value" %}</span> {{ h.currency }}{{ h.current_value|ind_comma:h.currency|translate_digits }}</div>
+                                    {% if not val %}<div class="hld-note">({% trans "Cost Basis" %})</div>
+                                    {% elif h.has_gain %}<div class="hld-pct {% if h.gain >= 0 %}text-success{% else %}text-danger{% endif %}"><span class="visually-hidden">{% trans "Gain / Loss" %}</span> {% if h.gain >= 0 %}+{% else %}&minus;{% endif %}{{ h.currency }}{{ h.gain|abs_val|ind_comma:h.currency|translate_digits }} &middot; {{ h.gain_pct|abs_val|translate_digits }}%</div>{% endif %}
+                                </div>
+                                <div class="dropdown flex-shrink-0 position-relative z-2">
+                                    <button class="btn btn-link text-body-secondary p-0 border-0 d-flex align-items-center justify-content-center hld-menu" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{% trans 'Holding actions' %}" data-bs-popper-config='{"strategy":"fixed"}' data-bs-boundary="viewport">
+                                        <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
                                     </button>
                                     <ul class="dropdown-menu dropdown-menu-end shadow border-0 py-1">
                                         <li><a class="dropdown-item py-2 px-3 small" href="{% url 'holding-detail' h.pk %}"><i class="bi bi-list-ul me-2"></i>{% trans "Purchases" %}</a></li>
@@ -331,40 +334,38 @@
                                     </ul>
                                 </div>
                             </div>
-
-                            {% with val=h.valuations.all.0 %}
-                            <div class="hld-grid">
-                                <div>
-                                    <div class="hld-label">{% trans "Current value" %}</div>
-                                    <div class="hld-value {% if val %}text-success{% endif %}">{{ h.currency }}{{ h.current_value|ind_comma:h.currency|translate_digits }}</div>
-                                    {% if not val %}<div class="hld-note">({% trans "Cost Basis" %})</div>{% endif %}
-                                </div>
-                                <div class="hld-span2">
-                                    <div class="hld-label">{% trans "Gain / Loss" %}</div>
-                                    {% if h.has_gain %}
-                                        <div class="hld-value {% if h.gain >= 0 %}text-success{% else %}text-danger{% endif %}">
-                                            {% if h.gain >= 0 %}+{% else %}&minus;{% endif %}{{ h.currency }}{{ h.gain|abs_val|ind_comma:h.currency|translate_digits }}
-                                            <span class="hld-pct">({% if h.gain >= 0 %}+{% else %}&minus;{% endif %}{{ h.gain_pct|abs_val|translate_digits }}%)</span>
-                                        </div>
-                                    {% else %}
-                                        <div class="hld-value text-muted">&mdash;</div>
+                            <div class="collapse" id="hld-more-{{ h.pk }}">
+                                <div class="hld-grid">
+                                    <div>
+                                        <div class="hld-label">{% trans "Units" %}</div>
+                                        <div class="hld-num">{{ h.units|plain_decimal|translate_digits }}</div>
+                                    </div>
+                                    <div>
+                                        <div class="hld-label">{% trans "Avg Cost" %}</div>
+                                        <div class="hld-num">{{ h.avg_cost|money_exact:h.currency }}</div>
+                                    </div>
+                                    <div>
+                                        <div class="hld-label">{% trans "NAV" %}</div>
+                                        <div class="hld-num">{% if val and val.unit_nav %}{{ h.currency }}{{ val.unit_nav|plain_decimal|translate_digits }}{% else %}&mdash;{% endif %}</div>
+                                    </div>
+                                    <div>
+                                        <div class="hld-label">{% trans "Invested" %}</div>
+                                        <div class="hld-num">{{ h.currency }}{{ h.cost_basis|ind_comma:h.currency|translate_digits }}</div>
+                                    </div>
+                                    {% if val %}
+                                    <div class="hld-span2">
+                                        <div class="hld-label">{% if val.unit_nav %}{% trans "NAV date" %}{% else %}{% trans "As of" %}{% endif %}</div>
+                                        <div class="hld-num">{{ val.as_of_date|date:"d M Y"|translate_digits }}</div>
+                                    </div>
                                     {% endif %}
                                 </div>
-                                <div>
-                                    <div class="hld-label">{% trans "Units" %}</div>
-                                    <div class="hld-num">{{ h.units|ind_comma|translate_digits }}</div>
-                                </div>
-                                <div>
-                                    <div class="hld-label">{% trans "Avg Cost" %}</div>
-                                    <div class="hld-num">{{ h.currency }}{{ h.avg_cost|ind_comma:h.currency|translate_digits }}</div>
-                                </div>
-                                <div>
-                                    <div class="hld-label">{% trans "NAV" %}</div>
-                                    <div class="hld-num">{% if val and val.unit_nav %}{{ h.currency }}{{ val.unit_nav|translate_digits }}{% else %}&mdash;{% endif %}</div>
+                                <div class="hld-sub mt-2">
+                                    <a href="{% url 'holding-detail' h.pk %}">{% trans "Purchases" %}</a><span class="hld-sep"></span><a href="{% url 'account-detail' h.account.uuid %}">{{ h.account.name }}</a>
+                                    {% if h.scheme_code %}<span class="hld-sep"></span>{% trans "AMFI Code:" %} {{ h.scheme_code }}{% endif %}
                                 </div>
                             </div>
-                            {% endwith %}
                         </div>
+                        {% endwith %}
                     {% endfor %}
                 </div>
             {% elif applied_state.filters %}

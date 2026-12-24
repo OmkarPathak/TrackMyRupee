@@ -13348,9 +13348,6 @@ msgstr "तुमचा इतिहास ट्रॅक करण्यास
 msgid "Loans & Liabilities"
 msgstr "कर्जे आणि देणी"
 
-#: templates/expenses/partials/_loan_list_partial.html:20
-msgid "active loans"
-msgstr "चालू कर्जे"
 
 #: templates/expenses/partials/_loan_list_partial.html:21
 msgid "remaining debt"
@@ -27773,3 +27770,42 @@ msgid "%(num)s result"
 msgid_plural "%(num)s results"
 msgstr[0] "%(num)s निकाल"
 msgstr[1] "%(num)s निकाल"
+
+msgid "Set aside for a goal"
+msgstr "ध्येयासाठी बाजूला ठेवले"
+
+msgid "Not in averages"
+msgstr "सरासरीत धरलेले नाही"
+
+msgid "Not in net worth"
+msgstr "निव्वळ संपत्तीत धरलेले नाही"
+
+msgid "Due today"
+msgstr "आज देय"
+
+#, python-format
+msgid "Due %(date)s"
+msgstr "%(date)s रोजी देय"
+
+msgid "Funds bought"
+msgstr "खरेदी केलेले फंड"
+
+#, python-format
+msgid "Due in %(num)s day"
+msgid_plural "Due in %(num)s days"
+msgstr[0] "%(num)s दिवसात देय"
+msgstr[1] "%(num)s दिवसांत देय"
+
+msgid "active loan"
+msgid_plural "active loans"
+msgstr[0] "चालू कर्जे"
+msgstr[1] "चालू कर्जे"
+
+#, python-format
+msgid "%(num)s item"
+msgid_plural "%(num)s items"
+msgstr[0] "%(num)s नोंद"
+msgstr[1] "%(num)s नोंदी"
+
+msgid "NAV date"
+msgstr "NAV ची तारीख"

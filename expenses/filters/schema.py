@@ -94,6 +94,8 @@ class FilterSetConfig:
     calendar_months_only: bool = False
     # On a phone, "+ Filter" opens one sheet with every filter in it, instead of picking a filter and then its values
     phone_sheet: bool = False
+    # False where the page has no one list to count (charts): the sheet's button just says "Show results"
+    sheet_count: bool = True
 
     def get_filter(self, key: str) -> Optional[FilterDef]:
         for f in self.filters:
@@ -105,6 +107,7 @@ class FilterSetConfig:
         return {
             'page_key': self.page_key,
             'phone_sheet': self.phone_sheet,
+            'sheet_count': self.sheet_count,
             'supports_search': self.supports_search,
             'search_placeholder': self.search_placeholder,
             'supports_time_period': self.supports_time_period,

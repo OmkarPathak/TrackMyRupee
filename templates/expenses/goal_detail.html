@@ -4,8 +4,8 @@
 {% load static i18n digit_filters currency_filters expense_extras filter_tags %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=4.1">
-    <script src="{% static 'js/tmr_filter.js' %}?v=2.9" defer></script>
+    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=4.9">
+    <script src="{% static 'js/tmr_filter.js' %}?v=3.4" defer></script>
 {% endblock %}
 
 {% block content %}
@@ -147,7 +147,7 @@
         <div class="bg-transparent pb-2 border-0">
             <div class="d-flex align-items-center gap-2 mb-2">
                 <h2 class="h5 mb-0 fw-bold">{% trans "Contribution History" %}</h2>
-                <span class="badge bg-body-tertiary text-body-secondary border rounded-pill px-2.5 py-1 small fw-normal">{{ page_obj.paginator.count|translate_digits }} {% trans "Items" %}</span>
+                <span class="badge bg-body-tertiary text-body-secondary border rounded-pill px-2.5 py-1 small fw-normal">{% blocktrans count n=page_obj.paginator.count with num=page_obj.paginator.count|translate_digits %}{{ num }} item{% plural %}{{ num }} items{% endblocktrans %}</span>
             </div>
 
             {% if filter_config %}
@@ -261,7 +261,7 @@
         <div id="mobileGridView" class="py-2 d-md-none px-3">
             {% regroup contributions by date as contributions_by_date %}
             {% for group in contributions_by_date %}
-            <div class="mb-3">
+            <div class="mb-3 tmr-day">
                 <!-- Day Header -->
                 <div class="d-flex justify-content-between align-items-center px-1 mb-2">
                     <div class="text-body-secondary fw-semibold" style="font-size: 0.85rem;">
@@ -270,46 +270,19 @@
                 </div>
                 <!-- Day's Items -->
                 {% for contrib in group.list %}
-                <div class="tmr-edge card expense-card rounded-4 position-relative mb-3">
-                    <div class="card-body px-3" style="padding-top: 1.25rem; padding-bottom: 1.25rem;">
-                        <div class="mobile-card-inner">
-                            <!-- Left-Mid: Icon (Vertically Centered) -->
-                            <div class="category-icon-container">
-                                <i class="bi bi-piggy-bank text-warning"></i>
+                <div class="tmr-edge card expense-card rounded-4 border-0 mb-2">
+                    <div class="card-body">
+                        <div class="tmr-row">
+                            <div class="category-icon-container"><i class="bi bi-piggy-bank text-warning"></i></div>
+                            <div class="tmr-row-main">
+                                <div class="fw-semibold tmr-tx-title">{% if contrib.account %}{% trans "From" %} {{ contrib.account.name }}{% else %}{% trans "No source account" %}{% endif %}</div>
                             </div>
-
-                            <!-- Middle: Info -->
-                            <div class="flex-grow-1 min-width-0 px-1">
-                                <div class="fw-semibold text-body-emphasis line-clamp-2 mb-1" style="font-size: 0.93rem;"
-                                     data-bs-toggle="tooltip" data-bs-placement="top" title="{% trans 'Goal Contribution' %}">
-                                    {% trans "Goal Contribution" %}
-                                </div>
-                                <div class="text-body-secondary d-flex align-items-center gap-1 mt-1" style="font-size: 0.75rem;">
-                                    <span class="text-truncate">
-                                        {% if contrib.account %}
-                                            {% trans "From" %}: {{ contrib.account.name }}
-                                        {% else %}
-                                            {% trans "No source account" %}
-                                        {% endif %}
-                                    </span>
-                                </div>
+                            <div class="tmr-row-end">
+                                <div class="fw-bold signed-amount text-success">+{{ goal.currency }}{{ contrib.amount|ind_comma:goal.currency|translate_digits }}</div>
                             </div>
-
-                            <!-- Right: Amount + Type Badge -->
-                            <div class="flex-shrink-0 text-end d-flex flex-column align-items-end gap-1">
-                                <div class="fw-bold text-body-emphasis mb-1" style="font-size: 1.02rem; line-height: 1.2;">
-                                    <span class="signed-amount text-success">
-                                        +{{ goal.currency }}{{ contrib.amount|ind_comma:goal.currency|translate_digits }}
-                                    </span>
-                                </div>
-                                <span class="type-badge type-savings">{% trans "Savings" %}</span>
-                            </div>
-
-                            <!-- Far Right: Menu -->
-                            <div class="dropdown flex-shrink-0">
-                                <button class="btn btn-link text-decoration-none p-1 no-caret" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" data-bs-boundary="viewport" aria-label="{% trans 'Contribution actions' %}" title="{% trans 'Contribution actions' %}">
-                                    <i class="bi bi-three-dots-vertical text-body-secondary opacity-50" aria-hidden="true"></i>
-                                    <span class="visually-hidden">{% trans "Contribution actions" %}</span>
+                            <div class="dropdown">
+                                <button class="tmr-tx-menu no-caret" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" data-bs-boundary="viewport" aria-label="{% trans 'Contribution actions' %}">
+                                    <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
                                 </button>
                                 <ul class="dropdown-menu dropdown-menu-end shadow border-0" style="border-radius: 12px;">
                                     {% if contrib.account %}
@@ -450,42 +423,6 @@
     #mobileGridView {
         padding-left: 0 !important;
         padding-right: 0 !important;
-    }
-
-    #mobileGridView .expense-card .card-body > .mobile-card-inner {
-        display: grid !important;
-        /* Precise widths for card components: icon: 38px info: 1fr amount: 95px menu: 30px */
-        grid-template-columns: 38px minmax(0, 1fr) 95px 30px !important;
-        grid-template-areas: "icon info amount menu" !important;
-        align-items: center !important;
-        gap: 0 !important;
-        transition: all 0.3s ease;
-    }
-
-    #mobileGridView .expense-card .category-icon-container { 
-        grid-area: icon; 
-        margin: 0 !important; 
-        width: 32px !important;
-        height: 32px !important;
-        justify-self: center;
-    }
-    #mobileGridView .expense-card .flex-grow-1 { 
-        grid-area: info; 
-        margin: 0 !important; 
-        padding-left: 0.5rem !important;
-        padding-right: 0.5rem !important;
-        overflow: hidden;
-    }
-    #mobileGridView .expense-card .flex-shrink-0.text-end { 
-        grid-area: amount; 
-        margin: 0 !important; 
-        width: 100% !important;
-        padding-right: 4px; /* Space before menu */
-    }
-    #mobileGridView .expense-card .dropdown { 
-        grid-area: menu; 
-        margin: 0 !important; 
-        justify-self: center;
     }
 }
 

@@ -492,6 +492,7 @@ ALL_TRANSACTIONS_FILTERS = FilterSetConfig(
 
 ACCOUNT_LIST_FILTERS = FilterSetConfig(
     page_key="accounts",
+    phone_sheet=True,
     filters=[
         FilterDef(
             key="type",
@@ -548,6 +549,8 @@ ACCOUNT_LIST_FILTERS = FilterSetConfig(
 
 INVESTMENT_FILTERS = FilterSetConfig(
     page_key="investments",
+    phone_sheet=True,
+    sheet_count=False,
     filters=[
         FilterDef(
             key="type",
@@ -571,6 +574,7 @@ INVESTMENT_FILTERS = FilterSetConfig(
 
 ACCOUNT_DETAIL_FILTERS = FilterSetConfig(
     page_key="account_detail",
+    phone_sheet=True,
     filters=[
         FilterDef(
             key="tx_type",
@@ -621,6 +625,7 @@ ACCOUNT_DETAIL_FILTERS = FilterSetConfig(
 
 RECURRING_FILTERS = FilterSetConfig(
     page_key="recurring",
+    phone_sheet=True,
     filters=[
         FilterDef(
             key="category",
@@ -703,6 +708,7 @@ RECURRING_FILTERS = FilterSetConfig(
 
 CAPITAL_EVENT_FILTERS = FilterSetConfig(
     page_key="capital_events",
+    phone_sheet=True,
     filters=[
         FilterDef(
             key="subtype",
@@ -766,6 +772,7 @@ CAPITAL_EVENT_FILTERS = FilterSetConfig(
 
 TRANSFER_FILTERS = FilterSetConfig(
     page_key="transfers",
+    phone_sheet=True,
     filters=[
         FilterDef(
             key="from_account",
@@ -812,6 +819,8 @@ TRANSFER_FILTERS = FilterSetConfig(
 
 DASHBOARD_FILTERS = FilterSetConfig(
     page_key="dashboard",
+    phone_sheet=True,
+    sheet_count=False,
     filters=[
         FilterDef(
             key="category",
@@ -859,6 +868,8 @@ DASHBOARD_FILTERS = FilterSetConfig(
 
 ANALYTICS_FILTERS = FilterSetConfig(
     page_key="analytics",
+    phone_sheet=True,
+    sheet_count=False,
     filters=[
         FilterDef(
             key="category",
@@ -897,6 +908,7 @@ ANALYTICS_FILTERS = FilterSetConfig(
 
 GOAL_DETAIL_FILTERS = FilterSetConfig(
     page_key="goal_detail",
+    phone_sheet=True,
     filters=[
         FilterDef(
             key="account",
@@ -946,6 +958,7 @@ def filter_category_budget_status(queryset: QuerySet, values: List[str]) -> Quer
 
 CATEGORY_LIST_FILTERS = FilterSetConfig(
     page_key="category",
+    phone_sheet=True,
     filters=[
         FilterDef(
             key="budget_status",
@@ -983,6 +996,7 @@ def filter_budget_status(queryset: QuerySet, values: List[str]) -> QuerySet:
 
 BUDGET_FILTERS = FilterSetConfig(
     page_key="budget",
+    phone_sheet=True,
     filters=[
         FilterDef(
             key="status",

@@ -450,6 +450,9 @@ class SavingsGoalDetailView(LoginRequiredMixin, View):
         redirect_response = redirect_to_uuid_url_if_needed(request, goal)
         if redirect_response:
             return redirect_response
+        if request.GET.get('count_only'):
+            rows, _state = apply_filter_config(goal.contributions.all(), request, GOAL_DETAIL_FILTERS)
+            return JsonResponse({'count': rows.count()})
         return render(request, self.template_name, self._get_context_data(request, goal))
 
     def post(self, request, pk):

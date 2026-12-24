@@ -536,3 +536,6 @@ msgstr[1] "%s निकाल दाखवा"
 
 msgid "Sort by"
 msgstr "क्रम निवडा"
+
+msgid "Nothing to filter yet"
+msgstr "फिल्टर करण्यासाठी अजून काही नाही"

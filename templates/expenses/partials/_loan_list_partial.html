@@ -20,7 +20,7 @@
         
         <!-- Mobile Stats Line -->
         <p class="text-muted small mb-3 mt-2 fw-medium lh-base">
-            <span class="fw-bold text-primary">{{ active_count|translate_digits }}</span> {% trans "active loans" %} &middot; 
+            <span class="fw-bold text-primary">{{ active_count|translate_digits }}</span> {% blocktrans count n=active_count %}active loan{% plural %}active loans{% endblocktrans %} &middot; 
             <span class="fw-bold text-danger">{{ user.profile.currency }}{{ total_debt|compact_amount:user.profile.currency|translate_digits }}</span> {% trans "remaining debt" %}
         </p>
     </div>

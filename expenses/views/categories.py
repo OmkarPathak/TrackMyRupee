@@ -27,6 +27,8 @@ class CategoryListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
     paginate_by = 10
 
     def get(self, request, *args, **kwargs):
+        if request.GET.get('count_only'):
+            return JsonResponse({'count': self.get_queryset().count()})
         try:
             return super().get(request, *args, **kwargs)
         except Http404 as exc:
