@@ -35,6 +35,17 @@ def translate_digits(value):
     return utils_translate_digits(value)
 
 @register.filter
+def grouped_number(value, currency='₹'):
+    """Commas in the whole part of an already formatted number, the decimals left as they are: 12500.5 is 12,500.5."""
+    text = str(value)
+    sign, digits = ('-', text[1:]) if text.startswith('-') else ('', text)
+    whole, point, fraction = digits.partition('.')
+    if not whole.isdigit():
+        return value
+    return f'{sign}{ind_comma(whole, currency)}{point}{fraction}'
+
+
+@register.filter
 def plain_decimal(value):
     """A number as plain digits without the zeros a decimal column pads it with: 2890.500000 is 2890.5, 10000.00 is 10000.
     For the value of an input field (never localised or grouped, so a form can read it back)."""

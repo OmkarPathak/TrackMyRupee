@@ -57,6 +57,11 @@ def sum_converted_amounts(transfers):
     return sum((t.converted_amount or t.amount or 0 for t in transfers), 0)
 
 
+@register.filter(name='sum_amounts')
+def sum_amounts(rows):
+    return sum((row.amount or 0 for row in rows), 0)
+
+
 @register.filter(name='capital_day_net')
 def capital_day_net(events):
     """One day of big purchases in the base currency: money out is negative, a gift received is positive."""

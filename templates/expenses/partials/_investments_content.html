@@ -184,7 +184,7 @@
                                             {{ h.account.name }}
                                         </a>
                                     </td>
-                                    <td class="tmr-amount">{{ h.units|plain_decimal|translate_digits }}</td>
+                                    <td class="tmr-amount">{{ h.units|plain_decimal|grouped_number:h.currency|translate_digits }}</td>
                                     <td class="tmr-amount">{{ h.avg_cost|money_exact:h.currency }}</td>
                                     <td class="tmr-amount">
                                         {% with val=h.valuations.all.0 %}
@@ -338,7 +338,7 @@
                                 <div class="hld-grid">
                                     <div>
                                         <div class="hld-label">{% trans "Units" %}</div>
-                                        <div class="hld-num">{{ h.units|plain_decimal|translate_digits }}</div>
+                                        <div class="hld-num">{{ h.units|plain_decimal|grouped_number:h.currency|translate_digits }}</div>
                                     </div>
                                     <div>
                                         <div class="hld-label">{% trans "Avg Cost" %}</div>

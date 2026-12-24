@@ -16,6 +16,7 @@
 .dayd-date { margin: 0 2.5rem 0.1rem 0; font-size: 0.88rem; color: var(--bs-secondary-color); }
 .dayd-title { margin: 0 2.5rem 0 0; font-size: 1.25rem; font-weight: 700; line-height: 1.3; }
 .dayd-title:focus { outline: 0; }
+@media (max-width: 767.98px) { .dayd-title { font-size: calc(1.3rem + .6vw); line-height: 1.2; } }   /* as the filter drawer's title */
 .dayd-text { margin: 0; font-size: 0.94rem; line-height: 1.45; color: var(--bs-secondary-color); }
 [data-view="ask"] > .dayd-text { margin: 1.1rem 0; }
 .dayd-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }

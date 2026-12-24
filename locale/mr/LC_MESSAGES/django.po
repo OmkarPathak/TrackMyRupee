@@ -27992,3 +27992,6 @@ msgstr "निश्चित उत्पन्न"
 
 msgid "Legacy"
 msgstr "जुने प्रकार"
+
+msgid "{n} selected"
+msgstr "{n} निवडले"

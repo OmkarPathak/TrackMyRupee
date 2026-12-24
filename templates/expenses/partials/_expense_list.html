@@ -382,7 +382,7 @@
             <div id="mobileBulkActions" class="tmr-bulk-bar d-md-none d-none flex-column">
                 <div class="tmr-bulk-banner tmr-bulk-banner--bar" role="status" hidden></div>
                 <div class="d-flex justify-content-end align-items-center gap-2">
-                    <span class="small text-muted me-auto">{% trans "Items Selected" %}</span>
+                    <span class="small text-muted me-auto tmr-bulk-count" role="status" data-text="{% trans '{n} selected' %}"></span>
                     <button type="button" class="btn btn-action-outline bulk-edit-btn" disabled data-bs-toggle="modal" data-bs-target="#bulkEditModal">
                         <i class="bi bi-pencil me-1"></i> {% trans "Edit" %}
                     </button>

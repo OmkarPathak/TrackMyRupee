@@ -267,6 +267,7 @@
                     <div class="text-body-secondary fw-semibold" style="font-size: 0.85rem;">
                         {{ group.grouper|date:"d M Y"|translate_digits }}
                     </div>
+                    {% if applied_state.sort|slice:":4" != "amou" %}<div class="fw-bold" style="font-size: 0.85rem;">+{{ goal.currency }}{{ group.list|sum_amounts|ind_comma:goal.currency|translate_digits }}</div>{% endif %}
                 </div>
                 <!-- Day's Items -->
                 {% for contrib in group.list %}

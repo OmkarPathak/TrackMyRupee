@@ -27928,3 +27928,6 @@ msgstr "निश्चित आय"
 
 msgid "Legacy"
 msgstr "पुराने प्रकार"
+
+msgid "{n} selected"
+msgstr "{n} चुने गए"
