@@ -1,4 +1,4 @@
-{% load i18n digit_filters humanize filter_tags %}
+{% load insights_tags %}{% load i18n digit_filters humanize filter_tags %}
 {% load help_tags %}
 
 <div id="recurring-list-shell">
@@ -91,7 +91,7 @@
     {% include 'components/upgrade_nudge.html' %}
 
     <!-- Insights about recurring payments: under the title and filters, above the list -->
-    {% if INSIGHTS_ON %}<div hx-get="{% url 'insights-panel' %}?surface=module&modules=recurring&strip=1" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}
+    {% insight_strip 'recurring' %}
 
     <!-- Navigation Pills (matches all-transactions page style) -->
     <div class="d-flex align-items-center gap-2 overflow-x-auto pb-2 hide-scrollbar mt-3 mb-4" style="scrollbar-width: none;" id="subscriptionTabs" role="tablist">

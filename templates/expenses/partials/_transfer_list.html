@@ -1,4 +1,4 @@
-{% load i18n digit_filters expense_extras filter_tags %}
+{% load insights_tags %}{% load i18n digit_filters expense_extras filter_tags %}
 {% load help_tags %}
 
 <style>
@@ -61,7 +61,7 @@
     {% endif %}
 
     <!-- Insights about investing: one compact line each -->
-    {% if INSIGHTS_ON %}<div hx-get="{% url 'insights-panel' %}?surface=module&modules=transfers&strip=1" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}
+    {% insight_strip 'transfers' %}
 
     {% if transfers %}
     <div class="card border-0 shadow-sm rounded-4 d-none d-md-block transfer-list-card">

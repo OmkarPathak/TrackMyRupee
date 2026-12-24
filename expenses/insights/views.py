@@ -73,12 +73,9 @@ def panel(request):
             engine.refresh_in_background(request.user.pk)
         return HttpResponse(render_to_string('expenses/partials/_daily_note.html', {'note': note}, request=request) if note else '')
     cache_key = None
-    if strip and settings.INSIGHTS_STRIP_CACHE_SECONDS:
-        # a page's strip is asked for again every time its list is swapped (filter, search, next page): reuse the
-        # last one for a minute; anything that changes what it says (a run, a dismissal, a setting) retires it
-        cache_key = (f'insights_strip_{request.user.pk}_{version(request.user.pk)}_{get_language()}_'
-                     f'{request.GET.get("surface", "")}_{request.GET.get("modules", "")}_{request.GET.get("limit", "")}')
-        cached = cache.get(cache_key)
+    if strip:
+        cache_key = _strip_key(request.user, surface, request.GET.get('modules', ''), request.GET.get('limit', ''))
+        cached = cache.get(cache_key) if cache_key else None
         if cached is not None:
             return HttpResponse(cached)
     refreshing = False
@@ -93,19 +90,14 @@ def panel(request):
             except Exception as exc:       # noqa: BLE001 - show what is stored rather than a broken panel
                 logger.warning('insight refresh failed type=%s', type(exc).__name__)
     modules = _modules(request.GET.get('modules'))
-    skip = set().union(*(STRIP_SKIPS.get(m, ()) for m in modules or ())) if strip else set()
     asked = _int(request.GET.get('limit'))          # a page may ask for fewer than the surface's usual number (the Simple dashboard asks for one)
-    items = engine.generate(request.user, surface, modules=modules, profile=profile, skip_rules=skip,
-                            limit=None if asked is None else max(1, min(asked, 5)))
+    limit = None if asked is None else max(1, min(asked, 5))
     if strip:         # a page's strip says nothing at all when there is nothing to say
         if refreshing:
             return HttpResponse(f'<div hx-get="{escape(request.get_full_path())}" hx-trigger="load delay:2500ms" hx-swap="outerHTML"></div>')
-        html = render_to_string('expenses/partials/_insight_strip.html', {'items': items}, request=request) if items else ''
-        if cache_key:
-            cache.set(cache_key, html, settings.INSIGHTS_STRIP_CACHE_SECONDS)
-        return HttpResponse(html)
+        return HttpResponse(_strip(request, profile, surface, modules, limit, cache_key))
     return HttpResponse(render_to_string('expenses/partials/_insight_cards.html', {
-        'items': items,
+        'items': engine.generate(request.user, surface, modules=modules, profile=profile, limit=limit),
         'learning': engine.is_learning(profile),
         'switched_off': not prefs.get(profile)['enabled'],
         'refresh_url': request.get_full_path() if refreshing else '',
@@ -117,6 +109,45 @@ def _acted_on(request, state_uuid, action) -> HttpResponse:
         raise Http404
     action(request.user, state_uuid)
     return HttpResponse('')
+
+
+def _strip_key(user, surface: Surface, modules: str, limit: str = '') -> str | None:
+    """A page's strip is asked for again every time its list is swapped (filter, search, next page): reuse the last one for
+    a minute; anything that changes what it says (a run, a dismissal, a setting) retires it."""
+    if not settings.INSIGHTS_STRIP_CACHE_SECONDS:
+        return None
+    return f'insights_strip_{user.pk}_{version(user.pk)}_{get_language()}_{surface.value}_{modules}_{limit}'
+
+
+def _strip(request, profile, surface: Surface, modules, limit, cache_key) -> str:
+    skip = set().union(*(STRIP_SKIPS.get(m, ()) for m in modules or ()))
+    items = engine.generate(request.user, surface, modules=modules, profile=profile, skip_rules=skip, limit=limit)
+    html = render_to_string('expenses/partials/_insight_strip.html', {'items': items}, request=request) if items else ''
+    if cache_key:
+        cache.set(cache_key, html, settings.INSIGHTS_STRIP_CACHE_SECONDS)
+    return html
+
+
+def strip_for_page(request, modules: str) -> str | None:
+    """A page's own strip, ready to go in the page itself, so nothing below it moves when it arrives. None when it has to
+    be asked for after the page has painted: nothing is stored yet, or the rules would have to run first."""
+    profile = request.user.profile
+    if profile.insights_generated_at is None:
+        return None
+    stale = engine.needs_refresh(profile)
+    if stale and not settings.INSIGHTS_REFRESH_IN_BACKGROUND:
+        return None
+    try:
+        cache_key = _strip_key(request.user, Surface.MODULE, modules)
+        html = cache.get(cache_key) if cache_key else None
+        if html is None:
+            html = _strip(request, profile, Surface.MODULE, _modules(modules), None, cache_key)
+    except Exception as exc:       # noqa: BLE001 - the page matters more than its strip
+        logger.warning('insight strip failed type=%s', type(exc).__name__)
+        return None
+    if stale:
+        engine.refresh_in_background(request.user.pk)       # the next visit shows the fresh ones, as with the panel
+    return html
 
 
 @login_required

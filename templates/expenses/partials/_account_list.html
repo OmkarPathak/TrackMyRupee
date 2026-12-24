@@ -1,4 +1,4 @@
-{% load i18n digit_filters filter_tags expense_extras family_tags %}
+{% load insights_tags %}{% load i18n digit_filters filter_tags expense_extras family_tags %}
 
 <div id="account-list-shell" class="acx" data-view-type="{{ view_type }}" data-view-tab="{{ active_tab }}" data-status="{{ current_status }}" data-sort="{{ sort_by }}">
 <style>
@@ -382,7 +382,7 @@
 {% include 'partials/guide_accounts.html' %}
 
 <!-- Insights about accounts: a strip under the net worth card, fetched after the page paints -->
-{% if INSIGHTS_ON %}<div hx-get="{% url 'insights-panel' %}?surface=module&modules=accounts&strip=1" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}
+{% insight_strip 'accounts' %}
 
 <!-- NEEDS YOUR ATTENTION -->
 {% if attention_cards or stale_count %}

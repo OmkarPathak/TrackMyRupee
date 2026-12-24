@@ -1,4 +1,4 @@
-<div id="expense-list-shell">
+{% load insights_tags %}<div id="expense-list-shell">
 {% load i18n digit_filters expense_extras humanize filter_tags %}
 
 <style>
@@ -105,7 +105,7 @@
     {% endif %}
 
     <!-- Insights about spending: one compact line each, under the title and filters and above the entries -->
-    {% if INSIGHTS_ON %}<div hx-get="{% url 'insights-panel' %}?surface=module&modules=expenses,cashflow&strip=1" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}
+    {% insight_strip 'expenses,cashflow' %}
 
     <!-- Legacy filter form, retired now that the chip filter toolbar above covers both desktop and mobile. Left in place (hidden) rather than deleted since other scripts on this page still reference its inputs (multiselects, time-period pills). -->
     <div class="collapse d-none" id="expenseFilters">

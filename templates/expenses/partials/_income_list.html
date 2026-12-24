@@ -1,4 +1,4 @@
-<div id="income-list-shell">
+{% load insights_tags %}<div id="income-list-shell">
 {% load i18n digit_filters humanize expense_extras filter_tags %}
     <!-- Mobile Header -->
 
@@ -74,7 +74,7 @@
     {% endif %}
 
     <!-- Insights about income: one compact line each -->
-    {% if INSIGHTS_ON %}<div hx-get="{% url 'insights-panel' %}?surface=module&modules=income&strip=1" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}
+    {% insight_strip 'income' %}
 
     <!-- Summary & Sparkline Widget -->
     <div class="row g-2 mb-3 tmr-income-summary d-none d-md-flex">

@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load i18n %}
+{% load insights_tags %}{% load i18n %}
 {% block title %}{% trans "Savings goals" %} · TrackMyRupee{% endblock %}
 {% load i18n digit_filters humanize %}
 {% load help_tags %}
@@ -38,7 +38,7 @@
     </div>
 
     <!-- Insights about goals: one compact line each -->
-    {% if INSIGHTS_ON %}<div hx-get="{% url 'insights-panel' %}?surface=module&modules=goals&strip=1" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}
+    {% insight_strip 'goals' %}
 
     <div class="row g-4">
         {% for goal in goals %}

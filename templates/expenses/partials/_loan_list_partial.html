@@ -1,4 +1,4 @@
-{% load i18n digit_filters humanize %}
+{% load insights_tags %}{% load i18n digit_filters humanize %}
 
 <div id="loans-shell" class="fade-in">
     <!-- Mobile Header (Matching Subscriptions Page Layout) -->
@@ -104,7 +104,7 @@
     <div class="d-flex flex-column">
     {% if loan_summaries %}
     <!-- Insights about loans: under the title and filters, above the portfolio -->
-    {% if INSIGHTS_ON %}<div hx-get="{% url 'insights-panel' %}?surface=module&modules=loans&strip=1" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}
+    {% insight_strip 'loans' %}
 
     <!-- Loan Portfolio Visual Analytics Row -->
     <div class="row g-4 mb-4 order-2 order-md-1">
