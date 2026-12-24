@@ -61,6 +61,23 @@ class DaysFilledTests(E2ETestCase):
         page.wait_for_selector('.tmr-toast--danger')
         page.wait_for_selector(f'{cell} .cal-coin.is-blank')
 
+    def test_a_day_tapped_early_is_not_replaced_by_today(self):
+        if self.blank.month != self.today.month:
+            self.skipTest('on the 1st the month shown does not load a day by itself')
+        page = self.new_page(self.user)
+        held = []
+        today = reverse('calendar-day', args=[self.today.year, self.today.month, self.today.day])
+        page.route(f'**{today}*', lambda route: held.append(route))  # today's details, asked for on load, are slow to arrive
+        self.open(page, reverse('calendar-month', args=[self.blank.year, self.blank.month]))
+        page.click(f'[data-date="{self.blank.isoformat()}"]')
+        page.wait_for_selector('#cal-day-panel [data-ask-nothing]')
+        self.assertTrue(held)
+        for route in held:
+            route.continue_()
+        page.wait_for_load_state('networkidle')
+        page.wait_for_timeout(500)                       # long enough for a late answer to have been put in
+        self.assertTrue(page.is_visible('#cal-day-panel [data-ask-nothing]'))
+
 
 class DayDrawerTests(E2ETestCase):
     """The drawer: "How was today?", and adding an expense from Home, the + menu and the reminder."""

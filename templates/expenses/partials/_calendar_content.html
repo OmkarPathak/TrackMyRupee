@@ -69,7 +69,7 @@
                  data-invested="{{ d.investment|stringformat:'s' }}" data-invested-count="{{ d.investment_count|stringformat:'d' }}"
                  data-pending="{{ d.pending_out|stringformat:'s' }}" data-pending-count="{% for p in d.pending %}{% if p.kind != 'in' %}1{% endif %}{% endfor %}"{% if d.is_salary_day %} data-payday="1"{% endif %}
                  hx-get="{% url 'calendar-day' current_year current_month d.day %}"
-                 hx-target="#cal-day-panel" hx-swap="innerHTML" hx-include="#calendar-search-input"
+                 hx-target="#cal-day-panel" hx-swap="innerHTML" hx-include="#calendar-search-input" hx-sync="#cal-day-panel:replace"
                  hx-trigger="click, keyup[key=='Enter']">
                 <span class="visually-hidden">{{ d.day }} {{ month_name }}{% if d.total_count %}, {{ d.total_count }} {% trans 'transactions' %}{% endif %}{% if d.pending %}, {% trans 'scheduled' %}: {{ d.pending|length }}{% endif %}<span data-coin-text></span>. </span>
                 <div class="cal-cell-head">
@@ -135,9 +135,10 @@
     </div>
     </div><!-- /cal-month -->
 
-    <!-- The day that was tapped, under the grid -->
+    <!-- The day that was tapped, under the grid. The last one asked for wins (hx-sync): today's, asked for on load, must not
+         arrive late and replace a day tapped meanwhile. -->
     <section id="cal-day-panel" class="cal-panel" aria-live="polite"
-             {% if selected_iso %}hx-get="{% url 'calendar-day' today.year today.month today.day %}" hx-trigger="load" hx-swap="innerHTML" hx-include="#calendar-search-input"{% endif %}>
+             {% if selected_iso %}hx-get="{% url 'calendar-day' today.year today.month today.day %}" hx-trigger="load" hx-swap="innerHTML" hx-include="#calendar-search-input" hx-sync="this:replace"{% endif %}>
         {% if not selected_iso %}<div class="cal-card"><div class="cal-empty">{% trans "Pick a day to see what happened and what is coming up." %}</div></div>{% endif %}
     </section>
   </div><!-- /cal-main -->
