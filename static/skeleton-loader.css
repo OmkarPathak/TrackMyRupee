@@ -505,3 +505,26 @@
 @media (prefers-reduced-motion: reduce) {
   #tmr-fallback-loader .tmr-fallback-spinner { animation-duration: 1.6s; }
 }
+
+/* --- Phones: the page's shape, under the bottom bar --- */
+.skeleton-overlay.sk-phone {
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 0;
+  overflow: hidden;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.sk-phone .skeleton-inner { display: flex; flex-direction: column; gap: 12px; padding: 0; }
+.sk-phone .skeleton-block { display: block; flex: none; max-width: 100%; }
+.sk-phone .skeleton-block,
+[data-bs-theme="dark"] .sk-phone .skeleton-block {      /* stronger than the desktop's, which all but vanishes on a phone outdoors */
+  background: linear-gradient(90deg, rgba(var(--bs-body-color-rgb), 0.11) 25%, rgba(var(--bs-body-color-rgb), 0.06) 37%, rgba(var(--bs-body-color-rgb), 0.11) 63%);
+  background-size: 800px 100%;
+}
+.sk-phone .skp-card { background: var(--bs-card-bg, var(--bs-body-bg)); border: 1px solid rgba(var(--bs-body-color-rgb), 0.09); border-radius: 16px; padding: 14px 16px; }
+.sk-phone .skp-row { display: flex; align-items: center; }
+.sk-phone .skp-col { display: flex; flex-direction: column; }
+@media (max-width: 991.98px) {
+  body:has(> .skeleton-overlay.sk-phone) .mobile-bottom-nav { z-index: 20001 !important; }
+  /* These open a sheet, which would be hidden behind the placeholder */
+  body:has(> .skeleton-overlay.sk-phone) :is(.mobile-nav-item-more, .mobile-fab-btn) { pointer-events: none; }
+}
