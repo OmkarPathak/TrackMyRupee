@@ -622,205 +622,12 @@
             font-size: 0.88rem;
         }
 
-        #onboarding-checklist-card {
-            padding: 14px 14px !important;
-            border-radius: var(--r-lg) !important;
-        }
-        .onboarding-checklist-items {
-            display: grid !important;
-            grid-template-columns: repeat(2, 1fr) !important;
-            gap: 8px !important;
-        }
-        .onboarding-item {
-            display: flex !important;
-            align-items: center !important;
-            gap: 7px !important;
-            padding: 8px 10px !important;
-            border-radius: 10px !important;
-            min-height: 42px;
-            font-size: 0.8rem !important;
-            line-height: 1.25 !important;
-            white-space: normal !important;
-            text-decoration: none !important;
-            transition: all 0.15s ease;
-        }
-        .onboarding-item-done {
-            background-color: rgba(15, 118, 87, 0.05) !important;
-            border: 1px solid rgba(15, 118, 87, 0.14) !important;
-            color: #6c757d !important;
-        }
-        .onboarding-item-pending {
-            background-color: var(--color-surface, var(--bs-card-bg, #ffffff)) !important;
-            border: 1px solid rgba(15, 118, 87, 0.25) !important;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03) !important;
-        }
-        .onboarding-item-pending:active {
-            background-color: rgba(15, 118, 87, 0.08) !important;
-            transform: scale(0.98);
-        }
-        .onboarding-item .item-icon {
-            font-size: 0.95rem !important;
-            flex-shrink: 0;
-        }
-        .onboarding-item .item-text {
-            font-size: 0.8rem !important;
-            word-break: break-word;
-        }
-    }
-
-    /* Desktop checklist items default */
-    @media (min-width: 768px) {
-        .onboarding-checklist-items {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            column-gap: 20px;
-            row-gap: 8px;
-        }
-        .onboarding-item {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 0.875rem;
-            white-space: nowrap;
-        }
-        .onboarding-item .item-icon {
-            font-size: 0.9rem;
-        }
     }
 </style>
 
 
 <!-- Full Report View (Main Dashboard) -->
 <div id="full-report-view">
-
-{% if show_onboarding_checklist %}
-<div id="onboarding-checklist-card" class="card border-0 rounded-4 shadow-sm mb-4 p-3" style="background-color: var(--color-surface, var(--bs-card-bg, #ffffff)); border: 1.5px solid var(--border-color, var(--bs-border-color, rgba(26,26,24,0.1))) !important; transition: all 0.3s ease;">
-    <!-- Desktop Checklist Header -->
-    <div class="d-none d-md-flex justify-content-between align-items-center gap-2 mb-3 pb-2" style="border-bottom: 1px solid var(--border-color, rgba(26,26,24,0.08));">
-        <div class="d-flex align-items-center gap-2">
-            <div class="fw-bold mb-0 d-flex align-items-center gap-2" style="color: var(--color-text, var(--ink, #1a1a18)); font-size: 0.9rem;">
-                <i class="bi bi-patch-check-fill text-primary"></i>
-                {% trans "Your setup is" %} {{ onboarding_checklist_completed_count }} {% trans "of 6 complete" %}
-            </div>
-            <div style="height: 5px; width: 100px; background-color: rgba(0,0,0,0.1); border-radius: 999px; overflow: hidden;">
-                <div style="height: 100%; width: {% widthratio onboarding_checklist_completed_count 6 100 %}%; min-width: 4px; background-color: #0F7657; border-radius: 999px;"></div>
-            </div>
-        </div>
-        <div class="d-flex align-items-center gap-3">
-            <a href="{% docs_url '' 'home' %}" target="_blank" rel="noopener" data-docs-path="" data-docs-src="home" class="text-primary text-decoration-none fw-bold small">
-                {% trans "Read complete guide" %} &rarr;
-            </a>
-            <button type="button" class="btn btn-sm btn-link text-muted text-decoration-none p-0 border-0 small" onclick="dismissOnboardingChecklist()">
-                {% trans "Dismiss" %}
-            </button>
-        </div>
-    </div>
-
-    <!-- Mobile Checklist Header -->
-    <div class="d-md-none mb-3">
-        <div class="d-flex justify-content-between align-items-center">
-            <div class="fw-bold d-flex align-items-center gap-2" style="color: var(--color-text, var(--ink, #1a1a18)); font-size: 0.92rem;">
-                <i class="bi bi-patch-check-fill text-primary" style="font-size: 1.05rem;"></i>
-                <span>{% trans "Your setup is" %} <strong class="text-primary">{{ onboarding_checklist_completed_count }}</strong> {% trans "of 6 complete" %}</span>
-            </div>
-            <button type="button" class="btn btn-sm btn-link text-muted text-decoration-none p-0 border-0" onclick="dismissOnboardingChecklist()" style="font-size: 0.84rem;">
-                {% trans "Dismiss" %}
-            </button>
-        </div>
-        <div class="mt-2" style="height: 5px; width: 100%; background-color: rgba(0,0,0,0.06); border-radius: 999px; overflow: hidden;">
-            <div style="height: 100%; width: {% widthratio onboarding_checklist_completed_count 6 100 %}%; min-width: 6px; background-color: var(--color-primary, #0F7657); border-radius: 999px;"></div>
-        </div>
-    </div>
-
-    <!-- Checklist Items: Desktop Flex, Mobile 2-Column Grid -->
-    <div class="onboarding-checklist-items">
-        {% for item in onboarding_checklist_items %}
-            {% if item.done %}
-                <div class="onboarding-item onboarding-item-done">
-                    <i class="bi bi-check-circle-fill text-success item-icon"></i>
-                    <span class="item-text text-muted text-decoration-line-through">{{ item.label }}</span>
-                </div>
-            {% else %}
-                <a href="{{ item.url }}" class="onboarding-item onboarding-item-pending text-decoration-none">
-                    <i class="bi bi-circle text-muted item-icon"></i>
-                    <span class="item-text text-primary fw-bold">{{ item.label }} &rarr;</span>
-                </a>
-            {% endif %}
-        {% endfor %}
-    </div>
-
-    <!-- Mobile Footer: Read guide -->
-    <div class="d-md-none mt-2 pt-2 text-center" style="border-top: 1px solid var(--border-color, rgba(26,26,24,0.06));">
-        <a href="{% docs_url '' 'home' %}" target="_blank" rel="noopener" data-docs-path="" data-docs-src="home" class="text-primary text-decoration-none fw-semibold" style="font-size: 0.8rem;">
-            {% trans "Read complete guide" %} &rarr;
-        </a>
-    </div>
-</div>
-
-<script>
-    function dismissOnboardingChecklist() {
-        fetch("{% url 'onboarding' %}", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "X-CSRFToken": "{{ csrf_token }}"
-            },
-            body: JSON.stringify({ step: "dismiss_checklist" })
-        })
-        .then(res => res.json())
-        .then(data => {
-            if (data.success) {
-                const card = document.getElementById("onboarding-checklist-card");
-                if (card) {
-                    card.style.opacity = "0";
-                    card.style.transform = "translateY(-10px)";
-                    setTimeout(() => card.remove(), 300);
-                }
-            }
-        });
-    }
-</script>
-{% endif %}
-
-{% if onboarding_checklist_completed_count == 6 and not user.profile.dismissed_onboarding_checklist %}
-<div id="onboarding-success-card" class="card border-0 rounded-4 overflow-hidden shadow-sm mb-4 bg-success bg-opacity-10 text-success p-4 d-flex justify-content-between align-items-center flex-md-row gap-3">
-    <div class="d-flex align-items-center gap-3">
-        <span class="fs-1">🏆</span>
-        <div>
-            <div class="fw-bold mb-1 fs-5">{% trans "You've set up the basics!" %}</div>
-            <p class="mb-0 small text-muted">{% trans "Want to explore everything TrackMyRupee can do?" %}</p>
-        </div>
-    </div>
-    <div class="d-flex gap-2">
-        <a href="{% docs_url '' 'home' %}" target="_blank" rel="noopener" data-docs-path="" data-docs-src="home" class="btn btn-sm btn-success rounded-pill px-3 fw-bold">{% trans "View full tutorial" %} &rarr;</a>
-        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="dismissOnboardingSuccess()">{% trans "Got it" %}</button>
-    </div>
-</div>
-<script>
-    function dismissOnboardingSuccess() {
-        fetch("{% url 'onboarding' %}", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "X-CSRFToken": "{{ csrf_token }}"
-            },
-            body: JSON.stringify({ step: "dismiss_checklist" })
-        })
-        .then(res => res.json())
-        .then(data => {
-            if (data.success) {
-                const card = document.getElementById("onboarding-success-card");
-                if (card) {
-                    card.style.opacity = "0";
-                    card.style.transform = "translateY(-10px)";
-                    setTimeout(() => card.remove(), 300);
-                }
-            }
-        });
-    }
-</script>
-{% endif %}
 
 <div class="dashboard-header-container mb-2 fade-in" style="position: relative; z-index: 100;">
     <div class="dashboard-header-main d-flex align-items-center justify-content-between">
@@ -886,51 +693,7 @@
     </div>
 </div>
 
-{% if show_reminder_card %}
-{% include 'components/reminder_optin.html' with variant='card' %}
-{% endif %}
-
-{% if show_simple_nudge %}
-{% include 'components/simple_dashboard_nudge.html' %}
-{% endif %}
-
-<!-- Year in Review Banner -->
-{% if show_year_in_review and user.username != 'demo' %}
-<div id="yir-banner-container"{% if yir_waits_for_reminder %} hidden data-prompt-fallback-for="reminder"{% endif %}>
-    <div class="alert alert-primary border-0 shadow-sm d-flex flex-column flex-sm-row align-items-sm-center justify-content-between fade-in mb-4 gap-3 position-relative pe-5" role="alert" style="background-color: rgba(15, 118, 87, 0.06);">
-        
-        <!-- Dismiss Button -->
-        <button type="button" class="btn-close position-absolute top-0 end-0 m-2 mt-2 me-2" id="dismiss-yir-btn" aria-label="{% trans "Close" %}" style="font-size: 0.75rem;"></button>
-
-        <div class="d-flex align-items-center gap-3">
-            <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center flex-shrink-0" style="width: 40px; height: 40px;">
-                <i class="bi bi-stars fs-5"></i>
-            </div>
-            <div>
-                <div class="alert-heading fw-bold mb-0 text-primary" style="font-family: 'Instrument Serif', sans-serif; font-size: 1rem;">{% blocktrans %}Your {{ year_in_review_year }} in Review is Ready ✨{% endblocktrans %}</div>
-                <p class="mb-0 small text-muted">{% trans "See your financial year wrapped and discover your top spending habits." %}</p>
-            </div>
-        </div>
-        <a href="{% url 'year_in_review' year_in_review_year %}" class="btn btn-primary btn-sm rounded-pill px-4 py-2 fw-bold text-nowrap flex-shrink-0 shadow-sm mt-2 mt-sm-0 me-sm-4">{% trans "View Now" %}</a>
-    </div>
-</div>
-
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    const yirContainer = document.getElementById('yir-banner-container');
-    const dismissBtn = document.getElementById('dismiss-yir-btn');
-    if (yirContainer && dismissBtn) {
-        dismissBtn.addEventListener('click', function(e) {
-            e.preventDefault();
-            if (window.tmrPrompt) window.tmrPrompt('yir:{{ year_in_review_year }}', 'dismiss');   // kept with the account
-            yirContainer.style.transition = 'opacity 0.3s ease';
-            yirContainer.style.opacity = '0';
-            setTimeout(() => { yirContainer.style.display = 'none'; }, 300);
-        });
-    }
-});
-</script>
-{% endif %}
+{% include 'components/nudge_stack.html' %}
 
 <style>
     .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -1146,7 +909,6 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 </style>
 
-{% include 'components/tour_offer.html' %}
 
 <!-- LAYER 2: FINANCIAL HEALTH & SPENDING PACE -->
 <div class="row g-4 mb-4 fade-in" id="tour-hero-card" style="animation-delay: 0.1s;">

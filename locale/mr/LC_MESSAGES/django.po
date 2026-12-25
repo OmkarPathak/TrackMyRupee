@@ -28024,3 +28024,63 @@ msgstr "पाठवत आहे..."
 
 msgid "Sent!"
 msgstr "पाठवले!"
+
+msgid "Keep TrackMyRupee on your Home Screen"
+msgstr "TrackMyRupee तुमच्या होम स्क्रीनवर ठेवा"
+
+msgid "Get reminders to add expenses every day to keep them up to date."
+msgstr "खर्च अद्ययावत ठेवण्यासाठी ते रोज जोडण्याचे रिमाइंडर मिळवा."
+
+msgid "Show me how"
+msgstr "कसे ते दाखवा"
+
+msgid "It takes a few taps. Nothing to download."
+msgstr "फक्त काही टॅप. काहीही डाउनलोड करायचे नाही."
+
+msgid "Step 1"
+msgstr "पायरी 1"
+
+msgid "Step 2"
+msgstr "पायरी 2"
+
+msgid "Tap Share in the toolbar (it may be inside the … menu)"
+msgstr "टूलबारमधील Share वर टॅप करा (ते … मेनूमध्ये असू शकते)"
+
+msgid "Choose “Add to Home Screen”"
+msgstr "“Add to Home Screen” निवडा"
+
+msgid "Open the menu and choose to open this page in your browser"
+msgstr "मेनू उघडा आणि हे पान ब्राउझरमध्ये उघडण्याचा पर्याय निवडा"
+
+msgid "There, add TrackMyRupee to your Home Screen"
+msgstr "तिथे TrackMyRupee होम स्क्रीनवर जोडा"
+
+msgid "Open the browser menu"
+msgstr "ब्राउझरचा मेनू उघडा"
+
+msgid "Choose “Install app” or “Add to Home screen”"
+msgstr "“Install app” किंवा “Add to Home screen” निवडा"
+
+msgid "Then open TrackMyRupee from the new icon."
+msgstr "मग नवीन आयकॉनवरून TrackMyRupee उघडा."
+
+msgid "Install app"
+msgstr "ॲप इंस्टॉल करा"
+
+msgid "Try the Simple dashboard"
+msgstr "सोपा डॅशबोर्ड वापरून पहा"
+
+msgid "See what you can safely spend today, at a glance. You can switch back anytime."
+msgstr "आज तुम्ही किती निर्धास्तपणे खर्च करू शकता ते एका नजरेत पहा. तुम्ही कधीही परत बदलू शकता."
+
+msgid "See your year and your top spending habits."
+msgstr "तुमचे वर्ष आणि खर्चाच्या प्रमुख सवयी पहा."
+
+msgid "1 of %s"
+msgstr "%s पैकी 1"
+
+msgid "New here?"
+msgstr "नवीन आहात?"
+
+msgid "Take a 1-minute tour."
+msgstr "1 मिनिटाचा फेरफटका घ्या."

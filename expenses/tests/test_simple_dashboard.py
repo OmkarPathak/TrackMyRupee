@@ -15,6 +15,8 @@ from django.urls import reverse
 from django.utils import timezone
 
 from expenses import dashboard_simple as simple
+from expenses.models import UserProfile
+from expenses.budget_page import build_budget_page
 from expenses.budget_cycle import current_budget_month
 from expenses.budget_writes import EVERY_MONTH, set_limit
 from expenses.models import (Account, Category, Expense, Income, RecurringTransaction, SavingsGoal, Transfer,
@@ -392,12 +394,12 @@ class PageTests(Base):
     def test_an_unfinished_setup_is_shown_with_what_is_next(self):
         UserProfile.objects.filter(user=self.user).update(onboarding_completed_at=timezone.now())
         html = self.page().content.decode()
-        self.assertIn('id="simple-setup"', html)
+        self.assertIn('id="setup-card"', html)
         self.assertIn('Finish setting up', html)
 
     def test_a_dismissed_setup_is_not_shown(self):
         UserProfile.objects.filter(user=self.user).update(onboarding_completed_at=timezone.now(), dismissed_onboarding_checklist=True)
-        self.assertNotIn('id="simple-setup"', self.page().content.decode())
+        self.assertNotIn('id="setup-card"', self.page().content.decode())
 
     def test_a_signed_out_visitor_is_sent_to_sign_in(self):
         self.client.logout()
@@ -566,3 +568,28 @@ class GreetingTests(Base):
         Notification.objects.create(user=self.user, title='Rent is due', message='Tomorrow')
         cache.clear()
         self.assertRegex(self.page().content.decode(), r'sdx-bell-count" aria-hidden="true">1<')
+
+
+class SafeToSpendMatchesTheBudgetPageTests(TestCase):
+    """Spending in a category without a limit is not taken off the budget, here as on the Budget page."""
+
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user('same-figure', password='pw')
+        UserProfile.objects.get_or_create(user=self.user)
+        food = Category.objects.create(user=self.user, name='Rations')
+        set_limit(self.user, food, current_budget_month(self.user, today()), D(49000), EVERY_MONTH)
+        for category, amount in (('Rations', 46158), ('Gifts', 1223)):
+            Expense.objects.create(user=self.user, category=category, amount=D(amount), date=today(), description='x')
+
+    def test_the_two_pages_agree(self):
+        data = simple.build(self.user, today())
+        page = build_budget_page(self.user, current_budget_month(self.user, today()), today())
+        hero = data['hero']
+        self.assertEqual((hero['spent'], hero['unbudgeted'], hero['left']), (D(46158), D(1223), D(2842)))
+        self.assertEqual(data['totals']['spent'], D(47381))                     # the Spent tile still says all of it
+        self.assertEqual(float(hero['spent']), page['spent'])
+        self.assertEqual(hero['safe_today'], int(page['safe_to_spend_per_day']))
+        UserProfile.objects.filter(user=self.user).update(has_seen_tutorial=True)
+        self.client.force_login(User.objects.get(pk=self.user.pk))
+        self.assertContains(self.client.get(reverse('budget')), f'class="bdx-amount">₹{int(hero["safe_today"]):,}<')

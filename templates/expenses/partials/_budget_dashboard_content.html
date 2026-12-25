@@ -79,7 +79,7 @@
                 {% if page.phase == 'current' %}
                     <p id="bdx-hero-label" class="bdx-eyebrow">{% trans "Safe to spend today" %}</p>
                     <p class="bdx-big">
-                        <span class="bdx-amount">{{ cs }}{{ page.safe_to_spend_per_day|ind_comma:cs|translate_digits }}</span>
+                        <span class="bdx-amount">{{ cs }}{{ page.safe_today_whole|ind_comma:cs|translate_digits }}</span>
                         <span class="bdx-big-unit">{% blocktrans with days=page.days_left|translate_digits %}per day · {{ days }} days to go{% endblocktrans %}</span>
                     </p>
                     {% if page.state == 'over_budget' %}

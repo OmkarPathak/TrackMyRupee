@@ -961,7 +961,11 @@ class CustomSignupForm(forms.Form):
 
     def signup(self, request, user):
         from django.utils import timezone
-        profile, created = UserProfile.objects.get_or_create(user=user)
+
+        # The copy the user object already holds, not a second one fetched from the database: signing in saves the user, and
+        # a signal then saves that held copy too (signals.handle_user_post_save), which would put consent back to "no"
+        # and send a new person to the consent page to agree all over again.
+        profile = getattr(user, 'profile', None) or UserProfile.objects.get_or_create(user=user)[0]
         profile.consent_granted = True
         profile.consent_timestamp = timezone.now()
         profile.consent_version = 'v1.0'

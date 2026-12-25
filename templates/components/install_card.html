@@ -1,0 +1,19 @@
+{% load i18n %}{# Suggests installing the app (a card of nudge_stack.html). Hidden until static/js/install_prompt.js has looked at this browser. #}
+<div data-install-card hidden>
+    <section class="card border-0 shadow-sm rounded-4 p-3 nudge-card position-relative" aria-labelledby="install-card-title">
+        <div class="d-flex align-items-start gap-3 pe-4">
+            <span class="rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center flex-shrink-0 nudge-icon" aria-hidden="true"><i class="bi bi-phone fs-5"></i></span>
+            <div class="flex-grow-1">
+                <div class="fw-bold mb-1" id="install-card-title">{% trans "Keep TrackMyRupee on your Home Screen" %}</div>
+                <p class="text-muted small mb-0">{% trans "Get reminders to add expenses every day to keep them up to date." %}</p>
+            </div>
+        </div>
+        <div class="d-flex justify-content-end mt-3">
+            <button type="button" class="btn btn-sm btn-action-primary" data-install-open>
+                <span data-install-when="prompt" hidden>{% trans "Install" %}</span>
+                <span data-install-when="steps" hidden>{% trans "Show me how" %}</span>
+            </button>
+        </div>
+        <button type="button" class="btn-close position-absolute top-0 end-0 m-3 nudge-close" aria-label="{% trans 'Close' %}" data-install-dismiss></button>
+    </section>
+</div>

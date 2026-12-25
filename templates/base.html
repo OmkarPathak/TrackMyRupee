@@ -530,8 +530,8 @@
 
     {% load static %}
     <!-- Preload critical local stylesheet so the browser fetches it in parallel -->
-    <link rel="preload" href="{% static 'style.css' %}?v=10.91" as="style">
-    <link rel="stylesheet" href="{% static 'style.css' %}?v=10.91">
+    <link rel="preload" href="{% static 'style.css' %}?v=10.92" as="style">
+    <link rel="stylesheet" href="{% static 'style.css' %}?v=10.92">
     <link rel="stylesheet" href="{% static 'skeleton-loader.css' %}?v=1.7">
     <style>
         /* Bootstrap Multiselect Premium Customization */
@@ -841,6 +841,7 @@
     </style>
     {% endif %}
     {% include "components/navbar.html" with is_landing=False %}
+    {% if user.is_authenticated and user.username != 'demo' %}{% include "components/install_prompt.html" %}{% endif %}
 
     <!-- Daily login ping -->
     <script>

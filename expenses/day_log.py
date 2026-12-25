@@ -77,14 +77,14 @@ def recent_days(user, today: date, extra=()) -> tuple[dict[date, str], dict[date
 def spend_tomorrow(user, today: date) -> str:
     """What is safe to spend tomorrow, worked out like Home's figure and written the same way. '' when there is none to give:
     no budget, a budget that is used up, or a new budget month starting tomorrow."""
-    from .dashboard_simple import cycle_of, month_totals, safe_to_spend
+    from .dashboard_simple import budget_spending, cycle_of, safe_to_spend
     from .templatetags.digit_filters import compact_money
 
     start, end = cycle_of(user, today)
     if today >= end:
         return ''
-    spent = month_totals(user, start, end)['spent']
-    figure = safe_to_spend(user, today + timedelta(days=1), spent=spent, cycle=(start, end))
+    budget, spent, _unbudgeted = budget_spending(user, today)
+    figure = safe_to_spend(user, today + timedelta(days=1), spent=spent, cycle=(start, end), budget=budget)
     if figure['status'] not in ('on_track', 'ahead') or figure['safe_today'] <= 0:
         return ''
     return str(translate_digits(compact_money(figure['safe_today'], user.profile.currency)))
