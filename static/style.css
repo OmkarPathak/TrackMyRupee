@@ -2344,6 +2344,11 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   background: rgba(255,255,255,0.1);
 }
 
+/* the rule above is as specific as the selected one and comes later, so the green fill has to be said again */
+[data-bs-theme="dark"] .payment-method-item.active .icon-wrapper {
+  background: var(--color-secondary, #0F7657);
+}
+
 [data-bs-theme="dark"] .payment-method-item:hover {
   background: rgba(255,255,255,0.04);
 }
