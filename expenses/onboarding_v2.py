@@ -543,7 +543,7 @@ def get_checklist_items(user) -> Tuple[List[Dict[str, Any]], int, int]:
             'title': _('Log your first expense'),
             'description': _('Type any expense to see Left this month change'),
             'time': '15 sec',
-            'flow_url': '/dashboard/',
+            'flow_url': '/expenses/add/',       # not the dashboard: that is where the card is
             'done': has_expense,
         })
 
@@ -566,7 +566,8 @@ def get_checklist_items(user) -> Tuple[List[Dict[str, Any]], int, int]:
     from .models import Loan
     has_loan = Loan.objects.filter(user=user, is_active=True).exists()
     has_goal = SavingsGoal.objects.filter(user=user).exists()
-    has_language_or_pwa = (profile.language != 'en') if profile else False
+    installed = bool(((profile.prompt_state or {}).get('install') or {}).get('installed')) if profile else False
+    has_language_or_pwa = (profile.language != 'en' or installed) if profile else False
     has_recurring_bill = RecurringTransaction.objects.filter(user=user, transaction_type='EXPENSE', is_active=True).exists()
 
     if persona == 'FREELANCER':
@@ -576,7 +577,7 @@ def get_checklist_items(user) -> Tuple[List[Dict[str, Any]], int, int]:
                 'title': _('Log a client payment'),
                 'description': _('Track client invoicing and variable income'),
                 'time': '30 sec',
-                'flow_url': '/flows/income/',
+                'flow_url': '/income/add/',
                 'done': Income.objects.filter(user=user, source_type='Freelance / Consulting', is_deleted=False).exists(),
             },
             {

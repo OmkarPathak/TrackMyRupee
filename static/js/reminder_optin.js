@@ -10,9 +10,8 @@
  * Markup: any [data-reminder-optin] element. Its children [data-reminder-when="<state>"] are shown for
  * that state only; [data-reminder-enable] starts the browser prompt (always from a tap, never on load);
  * [data-reminder-dismiss] hides the card and tells the server (window.tmrPrompt), which keeps it away for longer each
- * time it is dismissed (3, 7, 14, then 30 days). Whether the dashboard renders the card at all is decided on the server,
- * together with the announcement and the year in review banner, so only one of them is shown (expenses/prompts.py);
- * an element marked [data-prompt-fallback-for="reminder"] waits behind the card and is shown if the card ends up hidden.
+ * time it is dismissed (3, 7, 14, then 30 days). Whether the dashboard renders the card at all is decided on the server
+ * (expenses/prompts.py), where it is one card of a stack (components/nudge_stack.html).
  * The state logic is a pure function so it can be tested without a browser.
  */
 (function (root) {
@@ -140,9 +139,7 @@
     function renderAll() {
         var cards = doc.querySelectorAll('[data-reminder-optin]');
         cards.forEach(render);
-        // What waited behind the card (the year in review banner) is shown when no card is
         var anyShown = Array.prototype.some.call(cards, function (card) { return !card.hidden; });
-        doc.querySelectorAll('[data-prompt-fallback-for="reminder"]').forEach(function (el) { el.hidden = anyShown; });
         // Notifications are on already (set up on another device, or before the server kept answers): say so once, so the
         // card is not chosen for this person again
         // (only where the server asked for the dashboard card, so a page without one never sends anything)

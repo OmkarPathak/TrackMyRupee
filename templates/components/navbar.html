@@ -589,6 +589,9 @@
                     </button>
                 </div>
             </div>
+            <div data-install-row hidden class="px-3 mt-2">
+                <button type="button" class="btn btn-action-outline btn-sm w-100" data-install-open>{% trans "Install app" %}</button>
+            </div>
             <form action="{% url 'account_logout' %}" method="post" class="m-0 px-3 mt-1">
                 {% csrf_token %}
                 <button type="submit" class="btn btn-link text-danger text-decoration-none w-100 d-flex align-items-center justify-content-center gap-2 py-2 fw-medium">

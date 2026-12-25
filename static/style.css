@@ -5363,3 +5363,17 @@ h1.fw-bold > .h1, h1.fw-bold > .h2, h1.fw-bold > .h3, h1.fw-bold > .h4 { font-we
 [data-bs-theme="dark"] :is(.mobile-filter-backdrop, .tmr-popover-backdrop, .why-we-ask-sheet) { background: rgba(0, 0, 0, 0.68); }
 [data-bs-theme="dark"] :is(.modal .modal-content, .offcanvas.offcanvas-bottom) { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 1.5rem 4rem rgba(0, 0, 0, 0.6); }
 @media (max-width: 767.98px) { [data-bs-theme="dark"] .tmr-popover-menu.tmr-drawer { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14) !important; } }
+
+/* --- The dashboard's stack of cards (components/nudge_stack.html) --- */
+.nudge-stack { margin-bottom: 1.5rem; }
+.nudge-stack.is-empty { display: none; }
+.nudge-item { display: none; position: relative; z-index: 1; }
+.nudge-item.is-front { display: block; }
+/* the reminder's card too: one look for the whole stack */
+.nudge-card, .tmr-reminder--card.nudge-card { border: 1px solid var(--bs-border-color-translucent) !important; background: var(--bs-card-bg, var(--bs-body-bg)); margin-top: 0; }
+.nudge-icon { width: 40px; height: 40px; }
+.nudge-close { font-size: 0.7rem; }
+.nudge-close:focus:not(:focus-visible) { box-shadow: none; }
+.nudge-peek { height: 8px; margin: -1px 12px 0; background: var(--bs-card-bg, var(--bs-body-bg)); border: 1px solid var(--bs-border-color-translucent); border-top: 0; border-radius: 0 0 16px 16px; }
+.nudge-peek + .nudge-peek { margin-inline: 24px; opacity: 0.6; }
+.nudge-count { font-size: 0.72rem; margin-top: 4px; }

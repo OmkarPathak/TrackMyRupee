@@ -41,31 +41,8 @@
         </a>
     </div>
 
-    {% if show_reminder_card %}{% include 'components/reminder_optin.html' with variant='card' %}{% endif %}
+    {% include 'components/nudge_stack.html' %}
 
-    {% if show_onboarding_checklist %}
-    <section class="sdx-card sdx-setup" id="simple-setup" aria-label="{% trans 'Finish setting up' %}">
-        <div class="d-flex justify-content-between align-items-baseline gap-2">
-            <h2 class="sdx-card-title">{% trans "Finish setting up" %}</h2>
-            <span class="sdx-muted">{% blocktrans with done=checklist_done total=checklist_total %}{{ done }} of {{ total }} done{% endblocktrans %}</span>
-        </div>
-        <div class="sdx-bar sdx-bar-sm mt-2" role="progressbar" aria-valuemin="0" aria-valuemax="{{ checklist_total }}" aria-valuenow="{{ checklist_done }}"><div class="sdx-bar-fill" style="width: {% widthratio checklist_done checklist_total 100 %}%;"></div></div>
-        <ul class="sdx-list mt-2">
-            {% for item in checklist_next %}
-            <li class="sdx-row"><span>{{ item.title }}</span>{% if item.flow_url %}<a class="sdx-link" href="{{ item.flow_url }}">{% trans "Start" %} →</a>{% endif %}</li>
-            {% endfor %}
-        </ul>
-    </section>
-    {% endif %}
-
-    {% if show_year_in_review and user.username != 'demo' %}
-    <section class="sdx-card" id="simple-yir"><div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
-        <span>{% blocktrans with year=year_in_review_year %}Your {{ year }} in review is ready{% endblocktrans %}</span>
-        <a class="sdx-link" href="{% url 'year_in_review' year_in_review_year %}">{% trans "View it" %} →</a>
-    </div></section>
-    {% endif %}
-
-    {% include 'components/tour_offer.html' %}
 
     {# The figures go beside the main card while they are the first card of the person's order; anywhere else they keep their place. #}
     {% with first=rows.0.blocks.0 %}
@@ -113,6 +90,7 @@
             </div>
             {% endif %}
             <div class="d-flex justify-content-between mt-1"><span class="sdx-muted">{% trans "Spent" %} {{ hero.spent|compact_money:currency_symbol|translate_digits }}</span>{% if hero_opts.link %}<a class="sdx-link" href="{% url 'budget' %}">{% trans "See the budget" %} →</a>{% endif %}</div>
+            {% if hero.unbudgeted %}<div class="sdx-muted mt-1">{% blocktrans with cs=currency_symbol amount=hero.unbudgeted|ind_comma:currency_symbol|translate_digits %}Not in budget: {{ cs }}{{ amount }}{% endblocktrans %}</div>{% endif %}
         {% endif %}
     </section>
 

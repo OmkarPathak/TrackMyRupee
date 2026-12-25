@@ -2572,9 +2572,21 @@ def home_view(request):
 
 
 def _apply_prompts(request, context, has_any_data) -> None:
-    """Decide, for this visit only, which of the daily-reminder card and the year in review banner the page shows
-    (never both at once, and neither beside an announcement or the cookie question). Done after the context is cached,
-    so a dismissal is felt on the next page view; costs no query (the answers sit on the profile the request has)."""
+    """Decide, for this visit only, which cards the page's stack holds (see prompts.inline_flags). Done after the context is
+    cached, so a dismissal is felt on the next page view."""
+    # "Finish setting up" shows one step at a time (templates/components/setup_card.html); both dashboards hand it the same shape
+    if context.get('show_onboarding_checklist'):
+        if 'onboarding_checklist_items' in context:       # as many steps as this kind of account has, not a fixed number
+            left = [(item['label'], item['url']) for item in context['onboarding_checklist_items'] if not item['done']]
+            done, total = context['onboarding_checklist_completed_count'], len(context['onboarding_checklist_items'])
+        else:
+            left = [(item['title'], item.get('flow_url', '')) for item in context['checklist_next']]
+            done, total = context['checklist_done'], context['checklist_total']
+        title, url = left[0] if left else ('', '')
+        context['setup'] = {'done': done, 'total': total, 'title': title, 'url': url}
+    steps = context.get('onboarding_checklist_items') or []
+    context['setup_done'] = (bool(steps) and context['onboarding_checklist_completed_count'] == len(steps)
+                             and not request.user.profile.dismissed_onboarding_checklist)
     window_year = prompts.yir_year(timezone.localdate())
     candidate = window_year if (context.get('show_year_in_review') and context.get('year_in_review_year') == window_year) else None
     context.update(prompts.inline_flags(request, has_any_data=has_any_data, yir_candidate_year=candidate,
@@ -2652,6 +2664,8 @@ class BudgetDashboardView(HtmxPartialTemplateMixin, LoginRequiredMixin, Template
         sort_param = state['sort'] if state['sort'] in ('urgent', 'spent', 'limit', 'name') else 'urgent'
         page = build_budget_page(user, month_start, today, sort_param)
         page['unbudgeted_spent'] = page['unbudgeted_spent'] or 0
+        # rounded down, as on the Simple dashboard: the same figure on both, and never more than is there (it is never negative)
+        page['safe_today_whole'] = int(page['safe_to_spend_per_day'] or 0)
 
         # the Smart move banner needs three months of history, so the page asks for it after it paints
         from ..budget_suggestions import may_have_suggestion
