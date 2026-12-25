@@ -386,7 +386,8 @@
   position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1;
 }
 .tmr-sel input[type="date"] { z-index: 2; }
-.tmr-sel:focus-within { outline: 2px solid var(--color-success, #0F7657); outline-offset: 2px; }
+/* for the keyboard only: a click or a tap leaves no ring round the tile */
+.tmr-sel:has(input:focus-visible) { outline: 2px solid var(--color-success, #0F7657); outline-offset: 2px; }
 .tmr-field.is-check .tmr-sel.tmr-flow-cat,
 .tmr-field.is-check .payment-method-item .icon-wrapper {
   border-color: var(--color-warning, #D4831A);
