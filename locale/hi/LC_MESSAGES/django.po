@@ -28141,3 +28141,51 @@ msgstr "बैलेंस {old} से {amount} कर दिया है। �
 
 msgid "Edit units or price"
 msgstr "यूनिट या कीमत बदलें"
+
+msgid "A correction cannot be edited. Delete it and correct the totals again."
+msgstr "सुधार बदला नहीं जा सकता। इसे हटाकर कुल फिर से ठीक करें।"
+
+msgid "Total units"
+msgstr "कुल यूनिट"
+
+msgid "Total invested"
+msgstr "कुल निवेश"
+
+msgid "Enter the total units and the total invested."
+msgstr "कुल यूनिट और कुल निवेश भरें।"
+
+msgid "A purchase is still waiting for its NAV. Correct the totals once it has arrived."
+msgstr "एक खरीद अभी NAV का इंतज़ार कर रही है। NAV आने पर कुल ठीक करें।"
+
+msgid "Those are already the totals."
+msgstr "कुल पहले से यही हैं।"
+
+msgid "Totals corrected."
+msgstr "कुल ठीक कर दिए गए।"
+
+msgid "Correct totals"
+msgstr "कुल ठीक करें"
+
+msgid "Correction:"
+msgstr "सुधार:"
+
+msgid "To match your statement"
+msgstr "आपके स्टेटमेंट से मिलाने के लिए"
+
+msgid "Average cost"
+msgstr "औसत लागत"
+
+msgid "Copy the totals from your statement."
+msgstr "कुल अपने स्टेटमेंट से लिखें।"
+
+msgid "Saved as a correction entry. Your purchases and account balance stay as they are."
+msgstr "सुधार की एक प्रविष्टि के रूप में सहेजा जाता है। आपकी खरीद और खाते का बैलेंस वैसे ही रहते हैं।"
+
+msgid "Save correction"
+msgstr "सुधार सहेजें"
+
+msgid "Remove this correction? The units and amount invested go back to what they were."
+msgstr "यह सुधार हटाएँ? यूनिट और निवेश पहले जैसे हो जाएँगे।"
+
+msgid "A correction depends on this. Delete the correction first."
+msgstr "एक सुधार इस पर निर्भर है। पहले सुधार हटाएँ।"

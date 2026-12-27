@@ -6,6 +6,7 @@
         <span class="visually-hidden">{% trans "Purchase actions" %}</span>
     </button>
     <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+        {% if tx.kind != 'ADJ' %}
         <li>
             <button type="button" class="dropdown-item py-2 border-0 bg-transparent w-100 text-start"
                     data-bs-toggle="modal" data-bs-target="#purchaseModal" data-mode="edit"
@@ -16,12 +17,13 @@
                 <i class="bi bi-pencil-square me-2" aria-hidden="true"></i>{% trans "Edit" %}
             </button>
         </li>
+        {% endif %}
         {% if tx_total > 1 %}
         <li>
             <button type="button" class="dropdown-item py-2 text-danger border-0 bg-transparent w-100 text-start"
                     data-bs-toggle="modal" data-bs-target="#deleteModal"
                     data-url="{% url 'holding-purchase-delete' tx.pk %}"
-                    data-message="{% if tx.kind == 'SELL' %}{% if sold_out %}{% trans 'Delete this sale? The units go back into your Investments, and the profit or loss recorded when you sold is removed.' %}{% else %}{% trans 'Delete this sale? The units go back to the holding, and the profit or loss recorded when you sold is removed.' %}{% endif %}{% else %}{% trans 'Remove this purchase? The units and average cost of the holding are worked out again.' %}{% endif %}">
+                    data-message="{% if tx.kind == 'SELL' %}{% if sold_out %}{% trans 'Delete this sale? The units go back into your Investments, and the profit or loss recorded when you sold is removed.' %}{% else %}{% trans 'Delete this sale? The units go back to the holding, and the profit or loss recorded when you sold is removed.' %}{% endif %}{% elif tx.kind == 'ADJ' %}{% trans 'Remove this correction? The units and amount invested go back to what they were.' %}{% else %}{% trans 'Remove this purchase? The units and average cost of the holding are worked out again.' %}{% endif %}">
                 <i class="bi bi-trash me-2" aria-hidden="true"></i>{% trans "Delete" %}
             </button>
         </li>

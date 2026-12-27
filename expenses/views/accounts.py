@@ -2501,7 +2501,7 @@ class HoldingDetailView(LoginRequiredMixin, View):
             'has_sales': bool(sales['n']),
             'sold_out': not holding.is_active,
             'sell_destinations': sell_dest[0], 'sell_default': sell_dest[1],
-            'bought_total': history.filter(kind='BUY').aggregate(t=Sum('amount'))['t'] or Decimal('0'),
+            'bought_total': history.filter(kind__in=['BUY', 'ADJ']).aggregate(t=Sum('amount'))['t'] or Decimal('0'),
             'received_total': history.filter(kind='SELL').aggregate(t=Sum('amount'))['t'] or Decimal('0'),
         })
 
@@ -2662,6 +2662,24 @@ def holding_sell_view(request, pk):
     holding.refresh_from_db()
     # a fully sold holding leaves the list; go back to the list rather than to a page that no longer exists
     return redirect(_holding_detail_url(holding) if holding.is_active else reverse('holding-list'))
+
+
+@require_POST
+def holding_correct_view(request, pk):
+    """Set a holding's total units and amount invested to what a statement shows."""
+    if not request.user.is_authenticated:
+        return redirect('account_login')
+
+    from .. import holdings_service as hs
+
+    holding = _holding_for(request, pk)
+    try:
+        hs.correct_totals(holding, **{key: request.POST.get(key, '').replace(',', '') for key in ('units', 'invested')})
+    except hs.HoldingError as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.success(request, _("Totals corrected."))
+    return redirect(_holding_detail_url(holding))
 
 
 @require_POST

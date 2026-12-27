@@ -52,5 +52,5 @@ class NPSAccountEditTests(TestCase):
     def test_a_mistake_on_the_details_step_opens_that_step(self):
         response = self.edit(deposit_rate='9')
         html = response.content.decode()
-        self.assertIn("document.querySelector('#step2Content .text-danger')", html)
+        self.assertIn("document.querySelector('#step2Content .text-danger:not(.d-none)')", html)
         self.assertIn('Enter the start date, or clear the rate.', html)

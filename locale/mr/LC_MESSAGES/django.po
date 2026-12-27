@@ -28205,3 +28205,51 @@ msgstr "शिल्लक {old} वरून {amount} केली आहे. �
 
 msgid "Edit units or price"
 msgstr "युनिट किंवा किंमत बदला"
+
+msgid "A correction cannot be edited. Delete it and correct the totals again."
+msgstr "दुरुस्ती बदलता येत नाही. ती हटवून एकूण पुन्हा दुरुस्त करा."
+
+msgid "Total units"
+msgstr "एकूण युनिट"
+
+msgid "Total invested"
+msgstr "एकूण गुंतवणूक"
+
+msgid "Enter the total units and the total invested."
+msgstr "एकूण युनिट आणि एकूण गुंतवणूक भरा."
+
+msgid "A purchase is still waiting for its NAV. Correct the totals once it has arrived."
+msgstr "एक खरेदी अजून NAV ची वाट पाहत आहे. NAV आल्यावर एकूण दुरुस्त करा."
+
+msgid "Those are already the totals."
+msgstr "एकूण आधीपासून हेच आहेत."
+
+msgid "Totals corrected."
+msgstr "एकूण दुरुस्त केले."
+
+msgid "Correct totals"
+msgstr "एकूण दुरुस्त करा"
+
+msgid "Correction:"
+msgstr "दुरुस्ती:"
+
+msgid "To match your statement"
+msgstr "तुमच्या स्टेटमेंटशी जुळवण्यासाठी"
+
+msgid "Average cost"
+msgstr "सरासरी किंमत"
+
+msgid "Copy the totals from your statement."
+msgstr "एकूण तुमच्या स्टेटमेंटमधून लिहा."
+
+msgid "Saved as a correction entry. Your purchases and account balance stay as they are."
+msgstr "दुरुस्तीची नोंद म्हणून जतन होते. तुमच्या खरेदी आणि खात्यातील शिल्लक तशीच राहते."
+
+msgid "Save correction"
+msgstr "दुरुस्ती जतन करा"
+
+msgid "Remove this correction? The units and amount invested go back to what they were."
+msgstr "ही दुरुस्ती काढायची? युनिट आणि गुंतवणूक पूर्वीसारखी होईल."
+
+msgid "A correction depends on this. Delete the correction first."
+msgstr "एक दुरुस्ती यावर अवलंबून आहे. आधी दुरुस्ती हटवा."

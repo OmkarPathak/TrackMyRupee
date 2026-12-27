@@ -29,20 +29,30 @@
                 {% if holding.scheme_code %}<span class="badge bg-secondary-subtle text-secondary border ms-1" style="font-size: 0.75rem;">AMFI {{ holding.scheme_code }}</span>{% endif %}
             </p>
         </div>
-        {% if not sold_out %}<div class="d-flex gap-2">
-            {% if not has_feed %}
-            <button type="button" class="btn btn-action-outline d-inline-flex align-items-center justify-content-center gap-2" data-bs-toggle="modal" data-bs-target="#holdingValueModal"
-                    data-url="{% url 'holding-valuation' holding.pk %}" data-name="{{ holding.instrument_name }}">
-                <i class="bi bi-pencil-square lh-1" aria-hidden="true"></i><span>{% trans "Update value" %}</span>
-            </button>
-            {% endif %}
-            <button type="button" class="btn btn-action-outline d-inline-flex align-items-center justify-content-center gap-2" data-bs-toggle="modal" data-bs-target="#sellModal">
-                <i class="bi bi-box-arrow-up-right lh-1" aria-hidden="true"></i><span>{% trans "Sell" %}</span>
-            </button>
+        {% if not sold_out %}<div class="d-flex align-items-center flex-shrink-0 gap-2">
             <button type="button" class="btn btn-primary rounded-pill px-3 fw-semibold d-flex align-items-center gap-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#purchaseModal"
                     data-mode="add" data-url="{% url 'holding-buy' holding.pk %}">
                 <i class="bi bi-plus-lg lh-1" aria-hidden="true"></i><span>{% trans "Buy more" %}</span>
             </button>
+            <div class="dropdown">
+                <button class="btn rounded-circle icon-btn tmr-more-btn no-caret" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{% trans 'More actions' %}">
+                    <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                    {% if not has_feed %}
+                    <li><button type="button" class="dropdown-item py-2" data-bs-toggle="modal" data-bs-target="#holdingValueModal"
+                            data-url="{% url 'holding-valuation' holding.pk %}" data-name="{{ holding.instrument_name }}">
+                        <i class="bi bi-pencil-square me-2" aria-hidden="true"></i>{% trans "Update value" %}
+                    </button></li>
+                    {% endif %}
+                    <li><button type="button" class="dropdown-item py-2" data-bs-toggle="modal" data-bs-target="#correctModal">
+                        <i class="bi bi-sliders me-2" aria-hidden="true"></i>{% trans "Correct totals" %}
+                    </button></li>
+                    <li><button type="button" class="dropdown-item py-2" data-bs-toggle="modal" data-bs-target="#sellModal">
+                        <i class="bi bi-box-arrow-up-right me-2" aria-hidden="true"></i>{% trans "Sell" %}
+                    </button></li>
+                </ul>
+            </div>
         </div>{% endif %}
     </div>
 
@@ -126,23 +136,23 @@
                 <div class="card-body p-3">
                     <div class="d-flex align-items-center gap-3">
                         <div class="category-icon-container flex-shrink-0" style="width: 40px; height: 40px; font-size: 1rem;">
-                            <i class="bi {% if tx.kind == 'SELL' %}bi-box-arrow-up-right{% else %}bi-plus-circle{% endif %}" aria-hidden="true"></i>
+                            <i class="bi {% if tx.kind == 'SELL' %}bi-box-arrow-up-right{% elif tx.kind == 'ADJ' %}bi-sliders{% else %}bi-plus-circle{% endif %}" aria-hidden="true"></i>
                         </div>
                         <div class="flex-grow-1 min-width-0">
                             <div class="fw-semibold mb-1" style="font-size: 0.93rem;">
-                                {% if tx.kind == 'SELL' %}{% trans "Sold" %}{% else %}{% trans "Bought" %}{% endif %}
-                                {% if tx.units is None %}{% else %}{{ tx.units|floatformat:'-4'|grouped_number:holding.currency|translate_digits }} {% trans "units" %}{% endif %}
+                                {% if tx.kind == 'SELL' %}{% trans "Sold" %}{% elif tx.kind == 'ADJ' %}{% trans "Correction:" %}{% else %}{% trans "Bought" %}{% endif %}
+                                {% if tx.units is None %}{% else %}{% if tx.kind == 'ADJ' and tx.units > 0 %}+{% endif %}{{ tx.units|floatformat:'-4'|grouped_number:holding.currency|translate_digits }} {% trans "units" %}{% endif %}
                                 {% include 'expenses/partials/_holding_purchase_status.html' %}
                             </div>
                             <div class="text-muted" style="font-size: 0.75rem;">
-                                {% if tx.units is None %}{% trans "Waiting for NAV" %}{% else %}@ {{ tx.price|money_exact:holding.currency }}{% endif %}
+                                {% if tx.kind == 'ADJ' %}{% trans "To match your statement" %}{% elif tx.units is None %}{% trans "Waiting for NAV" %}{% else %}@ {{ tx.price|money_exact:holding.currency }}{% endif %}
                                 {% if tx.kind == 'SELL' %}&middot; {% include 'expenses/partials/_holding_sale_result.html' %}
                                 {% elif tx.transfer %}&middot; <a href="{% url 'transfer-edit' tx.transfer.uuid %}" class="text-decoration-none d-inline-flex align-items-center gap-1"><i class="bi bi-arrow-left-right lh-1" aria-hidden="true"></i>{% blocktrans with name=tx.transfer.from_account.name %}Transfer from {{ name }}{% endblocktrans %}</a>
                                 {% elif tx.note %}&middot; {{ tx.note }}{% endif %}
                             </div>
                         </div>
                         <div class="text-end d-flex align-items-center gap-2">
-                            <div class="fw-bold {% if tx.kind == 'SELL' %}text-danger{% else %}text-body-emphasis{% endif %}">{% if tx.kind == 'SELL' %}&minus;{% endif %}{{ holding.currency }}{{ tx.amount|ind_comma:holding.currency|translate_digits }}</div>
+                            <div class="fw-bold text-nowrap {% if tx.kind == 'SELL' %}text-danger{% else %}text-body-emphasis{% endif %}">{% if tx.kind == 'SELL' %}&minus;{% elif tx.kind == 'ADJ' %}{% if tx.amount > 0 %}+{% elif tx.amount < 0 %}&minus;{% endif %}{% endif %}{{ holding.currency }}{% if tx.kind == 'ADJ' %}{{ tx.amount|unsigned|ind_comma:holding.currency|translate_digits }}{% else %}{{ tx.amount|ind_comma:holding.currency|translate_digits }}{% endif %}</div>
                             {% include 'expenses/partials/_holding_purchase_actions.html' %}
                         </div>
                     </div>
@@ -187,6 +197,80 @@
 
 {% block modals %}
 {{ block.super }}
+{% if not sold_out %}
+<!-- Correct the totals to match a statement -->
+<div class="modal fade" id="correctModal" tabindex="-1" aria-labelledby="correctModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <form method="POST" action="{% url 'holding-correct' holding.pk %}" id="correctForm"
+                  data-units="{{ holding.units|plain_decimal }}" data-invested="{{ cost|plain_decimal }}" data-currency="{{ holding.currency }}"
+                  data-label-units="{% trans 'Units' %}" data-label-invested="{% trans 'Invested' %}" data-label-average="{% trans 'Average cost' %}">
+                {% csrf_token %}
+                <div class="modal-header border-bottom">
+                    <h5 class="modal-title fw-bold" id="correctModalLabel">{% trans "Correct totals" %}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% trans 'Close' %}"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small mb-3">{% trans "Copy the totals from your statement." %}</p>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label class="form-label fw-semibold" for="correctUnits">{% trans "Total units" %}</label>
+                            <input type="text" inputmode="decimal" name="units" id="correctUnits" class="form-control rounded-3" value="{{ holding.units|plain_decimal }}" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold" for="correctInvested">{% trans "Total invested" %}</label>
+                            <input type="number" step="0.01" min="0.01" data-money name="invested" id="correctInvested" class="form-control rounded-3" value="{{ cost|plain_decimal }}" required>
+                        </div>
+                    </div>
+                    <div class="rounded-3 bg-body-tertiary px-3 py-2 mt-3 d-none" id="correctPreview"></div>
+                    <div class="form-text">{% trans "Saved as a correction entry. Your purchases and account balance stay as they are." %}</div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-action-cancel" data-bs-dismiss="modal">{% trans "Cancel" %}</button>
+                    <button type="submit" class="btn btn-action-primary">{% trans "Save correction" %}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<script>
+    (function () {
+        var form = document.getElementById('correctForm');
+        var units = document.getElementById('correctUnits');
+        var invested = document.getElementById('correctInvested');
+        var preview = document.getElementById('correctPreview');
+        var cur = form.dataset.currency;
+        function number(value) { var n = parseFloat(String(value).replace(/,/g, '')); return isFinite(n) && n > 0 ? n : 0; }
+        function money(value, places) {
+            var parts = Math.abs(value).toFixed(places).split('.');
+            var whole = window.TMRMoney ? window.TMRMoney.format(parts[0], cur) : parts[0];
+            return cur + whole + (parts[1] ? '.' + parts[1] : '');
+        }
+        function sign(value) { return value < 0 ? '\u2212' : '+'; }
+        function line(label, text) {
+            var row = document.createElement('div');
+            row.className = 'd-flex justify-content-between gap-2';
+            var left = document.createElement('span'), right = document.createElement('span');
+            left.textContent = label; right.textContent = text;
+            row.append(left, right);
+            return row;
+        }
+        function update() {
+            var u = number(units.value), a = number(invested.value);
+            var held = number(form.dataset.units), paid = number(form.dataset.invested);
+            var changed = u && a && (Math.abs(u - held) >= 0.000001 || Math.abs(a - paid) >= 0.01);
+            preview.classList.toggle('d-none', !changed);
+            if (!changed) return;
+            preview.replaceChildren(
+                line(form.dataset.labelUnits, sign(u - held) + String(+Math.abs(u - held).toFixed(6))),
+                line(form.dataset.labelInvested, sign(a - paid) + money(a - paid, 2)),
+                line(form.dataset.labelAverage, money(paid / held, 2) + ' \u2192 ' + money(a / u, 2)));
+        }
+        form.addEventListener('input', update);
+    })();
+</script>
+{% endif %}
+
 <!-- Add / edit a purchase -->
 <div class="modal fade" id="purchaseModal" tabindex="-1" aria-labelledby="purchaseModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -449,13 +533,15 @@
         var button = document.querySelector('button[data-bs-target="#purchaseModal"][data-mode="add"]');
         if (button) button.click();
     });
-    // "Edit units or price" on the account form lands here with #edit: with one entry, open it; with several, show
-    // the list so the person picks which to change
+    // "Edit units or price" on the account form lands here with #edit: with one entry, open it; with several, the
+    // form for the totals, which is what that screen showed (single entries are edited from the list)
     document.addEventListener('DOMContentLoaded', function () {
         if (window.location.hash !== '#edit') return;
         var buttons = Array.from(document.querySelectorAll('[data-bs-target="#purchaseModal"][data-mode="edit"]'));
         var entries = new Set(buttons.map(function (b) { return b.dataset.url; }));
         if (entries.size === 1) { buttons[0].click(); return; }
+        var totals = document.getElementById('correctModal');
+        if (totals && window.bootstrap) { window.bootstrap.Modal.getOrCreateInstance(totals).show(); return; }
         var history = document.getElementById('holdingHistory');
         if (history) history.scrollIntoView({ block: 'start' });
     });
