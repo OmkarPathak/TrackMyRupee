@@ -121,9 +121,9 @@ class PageTests(Base):
     def test_the_cash_section_follows_the_filter(self):
         # (the fund holdings cost more than the account holds, so the section is there; the account's name also sits in the
         # Add investment form, so the section's own title is what is looked for)
-        self.assertIn('Cash in your investment accounts', self.html())
-        self.assertNotIn('Cash in your investment accounts', self.html(type='FD'))
-        self.assertIn('Cash in your investment accounts', self.html(type='MUTUAL_FUND'))
+        self.assertIn('Units cost more than the balance', self.html())
+        self.assertNotIn('Units cost more than the balance', self.html(type='FD'))
+        self.assertIn('Units cost more than the balance', self.html(type='MUTUAL_FUND'))
 
     def test_an_unknown_kind_shows_nothing_rather_than_everything(self):
         html = self.html(type='NOT_A_KIND')

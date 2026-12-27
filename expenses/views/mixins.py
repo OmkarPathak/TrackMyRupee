@@ -268,7 +268,11 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None, onl
                         break
 
                     # Transfers always use the from_account's currency as primary
+                    # Only this schedule's own posting counts, or one that belongs to no schedule (made by hand, or its
+                    # schedule was deleted). Another schedule with the same amount, accounts and name (two SIPs into
+                    # one fund account) must still post its own.
                     exists = Transfer.objects.filter(
+                        Q(recurring_schedule=rt) | Q(recurring_schedule__isnull=True),
                         user=user, date=entry_date, amount=rt.amount,
                         from_account=rt.from_account, to_account=rt.to_account,
                         description=description

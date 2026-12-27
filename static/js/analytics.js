@@ -227,6 +227,7 @@
     if (c) {
       var lines = [line('current', c.current, tone('income'), { fill: true, backgroundColor: tone('income') + '22', borderWidth: 2.5 })];
       if (c.compare) lines.push(line('compare', c.compare, tone('muted'), { borderDash: [5, 4] }));
+      if (c.counted) lines.push(line('counted', c.counted, tone('invest'), { borderWidth: 2 }));
       if (c.budget) lines.push(line('budget', c.budget, tone('budget'), { borderDash: [2, 4] }));
       makeChart('anx-cum', 'line', { labels: c.labels, datasets: lines }, c.tips);
     }

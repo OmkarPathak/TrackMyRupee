@@ -3705,7 +3705,9 @@ class HoldingTransaction(models.Model):
     A purchase may be tied to the Transfer that funded it; deleting that transfer removes the purchase."""
     BUY = 'BUY'
     SELL = 'SELL'
-    KIND_CHOICES = [(BUY, 'Buy'), (SELL, 'Sell')]
+    # A correction to the totals: signed units and amount, so they match the statement. No money moves and no price.
+    ADJUST = 'ADJ'
+    KIND_CHOICES = [(BUY, 'Buy'), (SELL, 'Sell'), (ADJUST, 'Correction')]
 
     holding = models.ForeignKey(Holding, on_delete=models.CASCADE, related_name='transactions')
     kind = models.CharField(max_length=4, choices=KIND_CHOICES, default=BUY)

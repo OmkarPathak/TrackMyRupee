@@ -218,11 +218,7 @@
                                         </td>
                                         <td class="text-capitalize" title="{{ sub.get_frequency_display }}">{{ sub.get_frequency_display }}</td>
                                         <td>
-                                            {% if sub.account %}
-                                                <span class="text-body small fw-medium" title="{{ sub.account.name }}">{{ sub.account.name }}</span>
-                                            {% else %}
-                                                <span class="text-muted">—</span>
-                                            {% endif %}
+                                            {% include 'expenses/partials/_recurring_account_cell.html' with sub=sub %}
                                         </td>
                                         <td class="text-end fw-bold tmr-amount {% if sub.is_locked %}text-muted{% elif sub.transaction_type == 'INCOME' %}text-success{% else %}text-danger{% endif %}">
                                             <span class="text-nowrap">{% if sub.transaction_type == 'INCOME' %}+{% else %}&minus;{% endif %}{{ currency_symbol }}{{ sub.base_amount|compact_amount:currency_symbol|translate_digits }}</span>
@@ -371,11 +367,7 @@
                                         </td>
                                         <td class="text-capitalize" title="{{ sub.get_frequency_display }}">{{ sub.get_frequency_display }}</td>
                                         <td>
-                                            {% if sub.account %}
-                                                <span class="text-body small fw-medium" title="{{ sub.account.name }}">{{ sub.account.name }}</span>
-                                            {% else %}
-                                                <span class="text-muted">—</span>
-                                            {% endif %}
+                                            {% include 'expenses/partials/_recurring_account_cell.html' with sub=sub %}
                                         </td>
                                         <td class="text-end fw-bold tmr-amount {% if sub.is_locked %}text-muted{% elif sub.transaction_type == 'INCOME' %}text-success{% else %}text-danger{% endif %}">
                                             <span class="text-nowrap">{% if sub.transaction_type == 'INCOME' %}+{% else %}&minus;{% endif %}{{ currency_symbol }}{{ sub.base_amount|compact_amount:currency_symbol|translate_digits }}</span>

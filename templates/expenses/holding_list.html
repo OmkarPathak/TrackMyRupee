@@ -167,6 +167,12 @@
     </div>
 </div>
 <script>
+    // "Add fund" on an account's row opens this form with that account chosen; the other ways in keep the first
+    document.getElementById('addHoldingModal').addEventListener('show.bs.modal', function (event) {
+        var account = event.relatedTarget && event.relatedTarget.dataset.account;
+        var select = this.querySelector('[name="account_id"]');
+        if (account) select.value = account; else select.selectedIndex = 0;
+    });
     (function() {
         function initGlobalFundSearch() {
             const searchInput = document.getElementById('global_fund_search_input');

@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load nav_tags %}
 {% load i18n %}
 {% block title %}{% trans "Delete account" %} · TrackMyRupee{% endblock %}
 {% load i18n digit_filters %}
@@ -27,10 +28,12 @@
                     {% trans "Deleting an account might cause your net worth calculations to be inaccurate if large history is unlinked." %}
                 </div>
 
+                {% cancel_url 'account-list' as back %}
                 <form method="post">
+                    {% if back.carried %}<input type="hidden" name="cancel_to" value="{{ back.carried }}">{% endif %}
                     {% csrf_token %}
                     <div class="d-flex justify-content-end gap-2 mt-4">
-                        <a href="{% url 'account-list' %}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
+                        <a href="{{ back.url }}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
                         <button type="submit" class="btn btn-action-danger">{% trans "Delete" %}</button>
                     </div>
                 </form>

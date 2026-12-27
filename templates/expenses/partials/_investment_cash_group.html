@@ -1,0 +1,23 @@
+{% load insights_tags %}{% load i18n humanize currency_filters digit_filters expense_extras filter_tags %}
+<div class="card border-0 rounded-4 shadow-sm p-3 p-md-4 mb-3">
+    <div class="d-flex justify-content-between align-items-baseline gap-3 mb-1">
+        <h2 class="h6 fw-bold mb-0">{{ title }}</h2>
+        {% if group.total %}<div class="fw-bold text-nowrap">{{ user_currency }}{{ group.total|ind_comma:user_currency|translate_digits }}</div>{% endif %}
+    </div>
+    <p class="small text-muted mb-2">{{ help }}</p>
+    <ul class="list-unstyled small mb-0">
+        {% for row in group.rows %}
+            {% if forloop.counter0 < first %}{% include 'expenses/partials/_investment_cash_row.html' %}{% endif %}
+        {% endfor %}
+    </ul>
+    {% if group.rows|length > first %}
+    <ul class="list-unstyled small mb-0 collapse" id="cashMore-{{ key }}">
+        {% for row in group.rows %}
+            {% if forloop.counter0 >= first %}{% include 'expenses/partials/_investment_cash_row.html' %}{% endif %}
+        {% endfor %}
+    </ul>
+    <button type="button" class="btn btn-link btn-sm p-0 pt-2 border-top rounded-0 text-start text-decoration-none tmr-show-toggle" data-bs-toggle="collapse" data-bs-target="#cashMore-{{ key }}" aria-expanded="false" aria-controls="cashMore-{{ key }}">
+        <span class="when-closed">{% trans "Show all" %} ({{ group.rows|length|translate_digits }})</span><span class="when-open">{% trans "Show less" %}</span>
+    </button>
+    {% endif %}
+</div>

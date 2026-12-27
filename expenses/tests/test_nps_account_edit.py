@@ -42,7 +42,8 @@ class NPSAccountEditTests(TestCase):
         self.assertEqual(response.status_code, 302)
 
     def test_other_deposits_still_need_a_rate_and_start_date(self):
-        fd = Account.objects.create(user=self.user, name='My FD', account_type='PPF', balance=1000, currency='₹')
+        fd = Account.objects.create(user=self.user, name='My FD', account_type='PPF', balance=1000, currency='₹',
+                                    deposit_rate=7, deposit_start_date='2024-04-01')       # terms it cannot lose
         response = self.client.post(reverse('account-edit', args=[fd.pk]), {
             'name': 'My FD', 'account_type': 'PPF', 'currency': '₹', 'balance': '2000', 'deposit_compounding': 'ANNUAL'})
         self.assertEqual(response.status_code, 200)
@@ -52,5 +53,5 @@ class NPSAccountEditTests(TestCase):
     def test_a_mistake_on_the_details_step_opens_that_step(self):
         response = self.edit(deposit_rate='9')
         html = response.content.decode()
-        self.assertIn("document.querySelector('#step2Content .text-danger')", html)
+        self.assertIn("document.querySelector('#step2Content .text-danger:not(.d-none)')", html)
         self.assertIn('Enter the start date, or clear the rate.', html)

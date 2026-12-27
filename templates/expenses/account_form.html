@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load nav_tags %}
 {% load i18n %}
 {% block title %}{% if form.instance.pk %}{% trans "Edit account" %}{% else %}{% trans "Add account" %}{% endif %} · TrackMyRupee{% endblock %}
 {% load i18n static %}
@@ -179,6 +180,7 @@
             depositPayout: '{{ form.deposit_payout.value|default:"" }}',
 
             step2Title() {
+                if (this.accountType === 'MUTUAL_FUND') return '{% trans "Your funds" %}';
                 if (!this.accountType || !this.fieldsMap[this.accountType]) return '{% trans "Additional Details" %}';
                 const f = this.fieldsMap[this.accountType];
                 if (f.includes('deposit_principal') || f.includes('deposit_rate')) return '{% trans "Deposit Terms" %}';
@@ -375,7 +377,9 @@
                     </div>
                 </div>
 
+                {% cancel_url 'account-list' as back %}
                 <form method="post" class="needs-validation" id="accountForm" novalidate>
+                    {% if back.carried %}<input type="hidden" name="cancel_to" value="{{ back.carried }}">{% endif %}
                     {% csrf_token %}
 
                     {% if form.non_field_errors %}
@@ -480,13 +484,15 @@
                                 {% endif %}
                             </div>
 
-                            <div class="col-12 col-md-6">
-                                <label class="form-label fw-bold" for="{{ form.balance.id_for_label }}">{% if form.instance.pk %}{% trans "Balance" %}{% else %}{% trans "Initial balance" %}{% endif %}</label>
+                            <div class="col-12 col-md-6"{% if not form.instance.pk %} :class="{ 'tmr-currency-only': accountType === 'MUTUAL_FUND' }"{% endif %}>
+                                {# a new mutual fund account takes its balance from step 2; only the currency stays here #}
+                                <label class="form-label fw-bold tmr-currency-label" for="{{ form.currency.id_for_label }}">{% trans "Currency" %}</label>
+                                <label class="form-label fw-bold tmr-amount-only" for="{{ form.balance.id_for_label }}">{% if form.instance.pk %}{% trans "Balance" %}{% else %}{% trans "Initial balance" %}{% endif %}</label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-transparent border-end-0"><i class="bi bi-wallet2"></i></span>
                                     {{ form.balance }}
                                 </div>
-                                <div class="form-text">{% if form.instance.pk %}{% trans "What is in this account right now. Changing it records an adjustment." %}{% else %}{% trans "What is in this account today. You can change it later." %}{% endif %}</div>
+                                <div class="form-text tmr-amount-only">{% if form.instance.pk %}{% trans "What is in this account right now. Changing it records an adjustment." %}{% else %}{% trans "What is in this account today. You can change it later." %}{% endif %}</div>
                                 {% if form.balance.errors %}
                                     <div class="text-danger small mt-1">{{ form.balance.errors|first }}</div>
                                 {% endif %}
@@ -892,35 +898,37 @@
                             </div>
                         </div>
 
+                        {% include "expenses/partials/_account_funds.html" %}
+
                         <!-- Default message for standard accounts without extra strategy fields -->
                         <div class="p-3 rounded bg-body-tertiary text-muted small border-0"
-                             x-show="!fieldsMap[accountType] || (
+                             x-show="accountType !== 'MUTUAL_FUND' && (!fieldsMap[accountType] || (
                                 !fieldsMap[accountType].includes('deposit_principal') && 
                                 !fieldsMap[accountType].includes('deposit_rate') && 
                                 !fieldsMap[accountType].includes('credit_limit') && 
                                 !fieldsMap[accountType].includes('linked_loan') && 
                                 !fieldsMap[accountType].includes('linked_physical_asset') &&
                                 !fieldsMap[accountType].includes('asset_name')
-                             )">
+                             ))">
                             <i class="bi bi-info-circle me-1"></i>
-                            {% trans "No extra details are needed for this account type. Tap Add to finish." %}
+                            {% if form.instance.pk %}{% trans "No extra details are needed for this account type. Tap Save changes to finish." %}{% else %}{% trans "No extra details are needed for this account type. Tap Add to finish." %}{% endif %}
                         </div>
                     </div>
 
                     {% if type_chooser %}<p class="small text-secondary mt-3 mb-0 d-none" id="nextHint">{% trans "Pick one to continue." %}</p>{% endif %}
                     <!-- WIZARD NAVIGATION FOOTER -->
                     <div class="tmr-form-actions justify-content-between">
-                        <button type="button" id="prevBtn" class="btn btn-action-cancel text-nowrap d-none" onclick="changeStep(-1)">
-                            <i class="bi bi-arrow-left me-1"></i> {% trans "Back" %}
+                        <button type="button" id="prevBtn" class="btn btn-action-cancel text-nowrap d-none" onclick="changeStep(-1)" aria-label="{% trans 'Back' %}">
+                            <i class="bi bi-arrow-left me-sm-1" aria-hidden="true"></i><span class="d-none d-sm-inline">{% trans "Back" %}</span>
                         </button>
                         <div class="ms-auto d-flex align-items-center gap-2">
-                            <a href="{% url 'account-list' %}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
+                            <a href="{{ back.url }}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
                             
                             <button type="button" id="nextBtn" class="btn btn-action-primary tmr-ic" onclick="changeStep(1)">
                                 {% trans "Next" %}<i class="bi bi-arrow-right"></i>
                             </button>
 
-                            <button type="submit" id="submitBtn" class="btn btn-action-primary d-none">
+                            <button type="submit" id="submitBtn" class="btn btn-action-primary text-nowrap d-none">
                                 {% if object %}{% trans "Save changes" %}{% else %}{% trans "Add" %}{% endif %}
                             </button>
                         </div>
@@ -1021,10 +1029,16 @@
     document.addEventListener('DOMContentLoaded', function() {
         // A save the server refused comes back on step 1. When the mistake is in the details on step 2, open that
         // step, so the message is in view instead of hidden behind it.
-        if (document.querySelector('#step2Content .text-danger') && !document.querySelector('#step1Content .text-danger')) {
+        // (a message that is in the page but hidden until it applies, such as the funds one, is not a refusal)
+        if (document.querySelector('#step2Content .text-danger:not(.d-none)') && !document.querySelector('#step1Content .text-danger:not(.d-none)')) {
             currentStep = 2;
         }
         updateWizardUI();
+        // "Fix balance" on the investments page comes here with #accountFunds: the funds are on step 2
+        if (window.location.hash === '#accountFunds' && validateCurrentStep()) {
+            currentStep = 2;
+            updateWizardUI();
+        }
         // "Close deposit" on a deposit's page comes here with #id_deposit_closed_date: open the step that has the field
         if (window.location.hash === '#id_deposit_closed_date' && validateCurrentStep()) {
             currentStep = 2;
@@ -1036,6 +1050,7 @@
         }
     });
 </script>
+<script src="{% static 'js/account_funds.js' %}?v=3"></script>
 {% if type_chooser %}<script src="{% static 'js/account_type_chooser.js' %}?v=4"></script>{% endif %}
 {% if investment_types %}<script src="{% static 'js/investment_hint.js' %}?v=1"></script>{% endif %}
 {% endblock %}

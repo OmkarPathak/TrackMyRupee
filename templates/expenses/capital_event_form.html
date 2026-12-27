@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load nav_tags %}
 {% load i18n static digit_filters %}
 
 {% block title %}{% if event %}{% trans "Edit big purchase" %}{% else %}{% trans "Add big purchase" %}{% endif %} · TrackMyRupee{% endblock %}
@@ -47,7 +48,9 @@
         <div class="col-lg-8 tmr-form-col">
             <div class="card border-0 shadow-lg">
                 <div class="card-body p-4">
+                    {% cancel_url 'capital-event-list' as back %}
                     <form method="post">
+                        {% if back.carried %}<input type="hidden" name="cancel_to" value="{{ back.carried }}">{% endif %}
                         {% csrf_token %}
                         {% if next_url %}
                         <input type="hidden" name="next" value="{{ next_url }}">
@@ -164,7 +167,7 @@
                         {% endif %}
 
                         <div class="tmr-form-actions">
-                            <a href="{% if next_url %}{{ next_url }}{% else %}{% url 'capital-event-list' %}{% endif %}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
+                            <a href="{{ back.url }}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
                             <button type="submit" class="btn btn-action-primary">
                                 {% if event %}{% trans "Save changes" %}{% else %}{% trans "Add" %}{% endif %}
                             </button>

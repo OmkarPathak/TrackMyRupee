@@ -1396,13 +1396,33 @@ def home_view(request):
 
         # Ideal spending pace: how much should have been spent by now
         pace_budget = total_period_budget
+        # Only spending in categories with a limit is compared with the budget (as on the Budget page); the rest is
+        # shown separately. One whole budget month with no filters is read the way the Budget page reads it.
+        pace_spent, unbudgeted_spent = float(total_expenses), 0.0
+        if pace_budget > 0:
+            budgeted_keys = {normalize_category(c.name) for c in budget_categories
+                             if period_limit_map.get(normalize_category(c.name)) is not None}
+            one_budget_month = time_period in ('this_month', 'last_month') or _exact_key is not None
+            if one_budget_month and not (selected_categories or selected_payment_methods or selected_accounts):
+                from ..budgets import monthly_spend_by_category
+                month_key = budget_month_weights[0][0]
+                by_category, grand_total = monthly_spend_by_category(request.user, month_key.year, month_key.month)
+            else:
+                by_category = {}
+                for item in category_data:
+                    key = normalize_category(item['category'])
+                    by_category[key] = by_category.get(key, 0) + item['total']
+                grand_total = sum(by_category.values())
+            pace_spent = float(sum(by_category.get(key, 0) for key in budgeted_keys))
+            unbudgeted_spent = max(float(grand_total) - pace_spent, 0.0)
         ideal_spent_so_far = (pace_budget / num_days * days_elapsed) if (pace_budget > 0 and num_days > 0) else 0
-        budget_diff = round(ideal_spent_so_far - float(total_expenses), 0)  # positive = under budget
-        spent_percent = round(float(total_expenses) / pace_budget * 100, 1) if pace_budget > 0 else 0
+        budget_diff = round(ideal_spent_so_far - pace_spent, 0)  # positive = under budget
+        spent_percent = round(pace_spent / pace_budget * 100, 1) if pace_budget > 0 else 0
         ideal_percent = round(days_elapsed / num_days * 100, 1) if num_days > 0 else 0
         daily_spending_pace_value = round(daily_burn, 0)
         remaining_days = max(num_days - days_elapsed, 0)
-        projected_month_spend = round(float(total_expenses) + (daily_spending_pace_value * remaining_days), 0)
+        budget_burn = round(pace_spent / days_elapsed, 0) if days_elapsed > 0 else 0
+        projected_month_spend = round(pace_spent + (budget_burn * remaining_days), 0)
         projected_budget_diff = round(pace_budget - projected_month_spend, 0) if pace_budget > 0 else 0
 
         # Daily burn comparison with last month
@@ -1413,6 +1433,8 @@ def home_view(request):
         spending_pace = {
             'daily_spending_pace': daily_spending_pace_value,
             'projected_month_spend': projected_month_spend,
+            'spent': pace_spent,
+            'unbudgeted': unbudgeted_spent,
             'status': 'on_track',
             'diff_amount': max(0, round(projected_month_spend - pace_budget, 0)),
             'budget_multiplier': round(projected_month_spend / pace_budget, 1) if pace_budget > 0 else 0,

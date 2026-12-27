@@ -46,6 +46,12 @@ def grouped_number(value, currency='₹'):
 
 
 @register.filter
+def unsigned(value):
+    """A number without its sign, for a template that writes the sign itself (before the currency symbol)."""
+    return abs(value) if value is not None else value
+
+
+@register.filter
 def plain_decimal(value):
     """A number as plain digits without the zeros a decimal column pads it with: 2890.500000 is 2890.5, 10000.00 is 10000.
     For the value of an input field (never localised or grouped, so a form can read it back)."""

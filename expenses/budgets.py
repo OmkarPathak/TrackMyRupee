@@ -124,6 +124,33 @@ def monthly_spend_by_category(user, year: int, month: int) -> tuple[dict, Decima
     return spend, sum(spend.values(), ZERO)
 
 
+def daily_spend_in(user, first, last, keys) -> list[Decimal]:
+    """Spending on each day from first to last in the categories in `keys` (normalised names), attributed by the same
+    rules as monthly_spend_by_category: what the budget is compared with, day by day."""
+    from .models import CapitalEvent, Expense
+
+    out = [ZERO] * ((last - first).days + 1)
+    names = _subtype_names()
+
+    def add(day, category, subtype, total):
+        if subtype:
+            category = capital_report_name(category, subtype, names)
+        if normalize_category(category) in keys:
+            out[(day - first).days] += total or ZERO
+
+    for row in (Expense.objects.filter(user=user, date__gte=first, date__lte=last).order_by()
+                .values('date', 'category').annotate(total=net_sum())):
+        add(row['date'], row['category'], '', row['total'])
+    for row in (CapitalEvent.objects.filter(user=user, date__gte=first, date__lte=last, exclude_from_budget=False)
+                .exclude(subtype__in=CAPITAL_INFLOW_SUBTYPES).order_by()
+                .values('date', 'category', 'subtype').annotate(total=Sum('base_amount'))):
+        add(row['date'], row['category'], row['subtype'], row['total'])
+    for row in _event_refund_rows(first, last, user=user):
+        add(row['date'], row['refund_for_capital_event__category'], row['refund_for_capital_event__subtype'],
+            -(row['total'] or ZERO))
+    return out
+
+
 def monthly_spend_by_category_months(user, months) -> dict:
     """{budget month key: {normalised category name: total}} for several months in two queries
     (same attribution rules as monthly_spend_by_category)."""

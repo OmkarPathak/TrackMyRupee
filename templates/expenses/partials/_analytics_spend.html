@@ -101,10 +101,12 @@
                         {% if cumulative.gap.less %}{% blocktrans with amount=cumulative.gap.amount %}{{ amount }} less than the comparison period at this point.{% endblocktrans %}{% else %}{% blocktrans with amount=cumulative.gap.amount %}{{ amount }} more than the comparison period at this point.{% endblocktrans %}{% endif %}
                     {% endif %}
                     {% if cumulative.budget_total %}{% blocktrans with total=cumulative.budget_total %}Your budget for the month is {{ total }}.{% endblocktrans %}{% endif %}
+                    {% if cumulative.split %}{% blocktrans with counted=cumulative.split.counted outside=cumulative.split.outside %}{{ counted }} of your spending counts against it; {{ outside }} is not in the budget.{% endblocktrans %}{% endif %}
                 </p>
                 <ul class="anx-legend list-unstyled d-flex flex-wrap gap-3 small text-muted mb-2">
                     <li><i class="anx-dot" data-tone="income"></i>{% trans "This period" %}</li>
                     {% if cumulative.compare %}<li><i class="anx-dot" data-tone="muted"></i>{% trans "Comparison" %}</li>{% endif %}
+                    {% if cumulative.counted %}<li><i class="anx-dot" data-tone="invest"></i>{% trans "Counted in budget" %}</li>{% endif %}
                     {% if cumulative.budget %}<li><i class="anx-dot" data-tone="budget"></i>{% trans "Budget pace" %}</li>{% endif %}
                 </ul>
                 <div class="anx-chart"><canvas id="anx-cum" role="img" aria-label="{% trans 'Spending adding up over the period' %}"></canvas></div>

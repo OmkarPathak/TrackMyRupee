@@ -291,22 +291,31 @@ def remove_realized(tx):
 
 
 def _check_units_never_negative(holding, *, replace=None, drop_id=None, add=None):
-    """Raise unless the holding's purchases and sales, in date order, never sell more than is held at that point.
-    ``replace`` = (id, date, kind, units) swaps one row; ``add`` = (date, kind, units) is a row not saved yet."""
+    """Raise unless the holding's purchases and sales, in date order, never sell more than is held at that point,
+    and no correction is left taking away more than was paid.
+    ``replace`` = (id, date, kind, units, amount) swaps one row; ``add`` = (date, kind, units) is a row not saved yet."""
     from .models import HoldingTransaction
 
-    rows = [(r['date'], r['id'], r['kind'], r['units'])
-            for r in HoldingTransaction.objects.filter(holding=holding, units__isnull=False).values('id', 'kind', 'date', 'units')
+    rows = [(r['date'], r['id'], r['kind'], r['units'], r['amount'])
+            for r in HoldingTransaction.objects.filter(holding=holding, units__isnull=False)
+            .values('id', 'kind', 'date', 'units', 'amount')
             if r['id'] != drop_id and not (replace and r['id'] == replace[0])]
     if replace:
-        rows.append((replace[1], replace[0], replace[2], replace[3]))
+        rows.append((replace[1], replace[0], replace[2], replace[3], replace[4]))
     if add:
-        rows.append((add[0], 10 ** 12, add[1], add[2]))
-    held = Decimal('0')
-    for _date, _id, kind, units in sorted(rows, key=lambda r: (r[0], r[1])):
-        held += units if kind == 'BUY' else -units
+        rows.append((add[0], 10 ** 12, add[1], add[2], Decimal('0')))
+    held, cost = Decimal('0'), Decimal('0')
+    for _date, _id, kind, units, amount in sorted(rows, key=lambda r: (r[0], r[1])):
+        if kind == 'SELL':
+            cost -= cost / held * min(units, held) if held > 0 else Decimal('0')
+            held -= units
+        else:                                                   # (a correction carries its own sign)
+            held += units
+            cost += amount
         if held < Decimal('-0.0000005'):
             raise HoldingError(_('You cannot sell more units than you hold on that date.'))
+        if cost < Decimal('-0.005'):
+            raise HoldingError(_('A correction depends on this. Delete the correction first.'))
 
 
 def opening_notes():
@@ -426,6 +435,8 @@ def update_purchase(tx, *, date=None, units=None, price=None, amount=None, note=
     """Change a purchase or a sale. For a purchase, giving units (or a price) confirms it as you know it from
     your statement; giving only the amount prices it from the NAV again. A sale always needs two of units,
     price and amount."""
+    if tx.kind == 'ADJ':
+        raise HoldingError(_('A correction cannot be edited. Delete it and correct the totals again.'))
     date = _check_date(date or tx.date)
     cutoff = tx.before_cutoff if before_cutoff is None else before_cutoff
     changes = {}
@@ -439,7 +450,8 @@ def update_purchase(tx, *, date=None, units=None, price=None, amount=None, note=
     with transaction.atomic():
         if tx.kind == 'BUY':
             _check_transfer(tx.holding, tx.transfer, a, exclude_id=tx.pk)
-        _check_units_never_negative(tx.holding, replace=(tx.pk, date, tx.kind, u if u is not None else Decimal('0')))
+        _check_units_never_negative(tx.holding, replace=(tx.pk, date, tx.kind, u if u is not None else Decimal('0'),
+                                              a if u is not None else Decimal('0')))
         tx.date, tx.units, tx.price, tx.amount, tx.before_cutoff = date, u, p, a, cutoff
         for key, value in changes.items():
             setattr(tx, key, value)
@@ -463,6 +475,30 @@ def add_sale(holding, *, date=None, units=None, price=None, amount=None, note=''
         _check_units_never_negative(holding, add=(date, 'SELL', u))
         return HoldingTransaction.objects.create(
             holding=holding, kind='SELL', date=date, units=u, price=p, amount=a, note=(note or '')[:120])
+
+
+def correct_totals(holding, *, units, invested):
+    """Make a holding's totals match a statement: one dated entry for the difference in units and in the amount
+    invested. Earlier purchases stay as they are, no money moves, and deleting the entry undoes it."""
+    from .models import HoldingTransaction
+
+    u, a = _positive(units, _('Total units')), _positive(invested, _('Total invested'))
+    if u is None or a is None:
+        raise HoldingError(_('Enter the total units and the total invested.'))
+    if u >= MAX_UNITS or a >= MAX_AMOUNT:
+        raise HoldingError(_('That amount is too large.'))
+    with transaction.atomic():
+        if holding.transactions.filter(units__isnull=True).exists():
+            raise HoldingError(_('A purchase is still waiting for its NAV. Correct the totals once it has arrived.'))
+        ensure_opening(holding)
+        holding.refresh_from_db()
+        more_units = u.quantize(D6) - holding.units
+        more_amount = a.quantize(D2) - holding.cost_basis.quantize(D2)
+        if abs(more_units) < Decimal('0.000001') and abs(more_amount) < Decimal('0.01'):
+            raise HoldingError(_('Those are already the totals.'))
+        return HoldingTransaction.objects.create(
+            holding=holding, kind=HoldingTransaction.ADJUST, date=timezone.localdate(),
+            units=more_units, price=None, amount=more_amount)
 
 
 def invest_sources(holding):
@@ -592,7 +628,7 @@ def delete_purchase(tx):
     """Remove one purchase. A holding keeps at least one; to drop the holding itself, remove the holding."""
     if tx.holding.transactions.count() <= 1:
         raise HoldingError(_('A holding needs at least one purchase. Remove the holding instead.'))
-    if tx.kind == 'BUY' and tx.units is not None:
+    if tx.kind != 'SELL' and tx.units is not None:
         _check_units_never_negative(tx.holding, drop_id=tx.pk)       # a later sale may depend on it
     tx.delete()
 
@@ -625,6 +661,34 @@ def create_holding(account, *, name, units=None, price=None, amount=None, date=N
                      estimate=estimate, before_cutoff=before_cutoff)
     holding.refresh_from_db()
     return holding
+
+
+def parse_new_funds(raw):
+    """The funds typed while a mutual fund account is being added. ``raw`` is the JSON the page sends:
+    [{"name": "", "scheme_code": "", "units": "12.5", "price": "525.66"}]. Returns (rows, what was paid for them);
+    raises HoldingError, so nothing is created when a row is incomplete."""
+    if raw in (None, '', '[]'):
+        return [], Decimal('0.00')
+    try:
+        data = json.loads(raw)
+    except (TypeError, ValueError):
+        data = None
+    if not isinstance(data, list) or not all(isinstance(item, dict) for item in data):
+        raise HoldingError(_('The funds could not be read. Please try again.'))
+    if len(data) > MAX_ALLOCATION_ROWS:
+        raise HoldingError(_('You can add at most %(n)d funds at once.') % {'n': MAX_ALLOCATION_ROWS})
+    rows, total = [], Decimal('0.00')
+    for item in data:
+        name, units, price = (str(item.get(key) or '').strip() for key in ('name', 'units', 'price'))
+        if not (name or units or price):
+            continue
+        if not (name and units and price):
+            raise HoldingError(_('Enter the fund name, units and average price for each fund.'))
+        _units, _price, paid = derive_purchase(units=units, price=price)
+        total += paid
+        rows.append({'name': name, 'scheme_code': clean_scheme_code(item.get('scheme_code')),
+                     'units': units, 'price': price})
+    return rows, total
 
 
 def parse_allocations(raw, *, user, to_account, from_currency, transfer_amount, transfer=None, order_date=None):

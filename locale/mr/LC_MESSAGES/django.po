@@ -28084,3 +28084,172 @@ msgstr "नवीन आहात?"
 
 msgid "Take a 1-minute tour."
 msgstr "1 मिनिटाचा फेरफटका घ्या."
+
+msgid "Projected budget spend"
+msgstr "अंदाजित बजेट खर्च"
+
+msgid "Counted in budget"
+msgstr "बजेटमध्ये मोजलेले"
+
+#, python-format
+msgid "%(counted)s of your spending counts against it; %(outside)s is not in the budget."
+msgstr "तुमच्या खर्चापैकी %(counted)s यात मोजले जातात; %(outside)s बजेटमध्ये नाही."
+
+msgid "Not linked to a fund"
+msgstr "कोणत्याही फंडाशी जोडलेले नाही"
+
+msgid "These values don't change with the market. Add the fund and units to track them."
+msgstr "या रकमा बाजारानुसार बदलत नाहीत. त्या ट्रॅक करण्यासाठी फंड आणि युनिट जोडा."
+
+msgid "Left over after units"
+msgstr "युनिटनंतर उरलेली रक्कम"
+
+msgid "Balance above what you paid for your units. Not really there? Set the balance to what you paid."
+msgstr "युनिटसाठी दिलेल्या रकमेपेक्षा जास्त शिल्लक. प्रत्यक्षात नाही? शिल्लक तुम्ही दिलेल्या रकमेइतकी करा."
+
+msgid "Fix balance"
+msgstr "शिल्लक दुरुस्त करा"
+
+msgid "Units cost more than the balance"
+msgstr "युनिटची किंमत शिल्लकीपेक्षा जास्त आहे"
+
+msgid "Check these accounts for a missing transfer."
+msgstr "या खात्यांत एखादे ट्रान्सफर राहिले आहे का ते तपासा."
+
+#, python-format
+msgid "Paid for units: %(cur)s%(amount)s"
+msgstr "युनिटसाठी दिले: %(cur)s%(amount)s"
+
+msgid "Your funds"
+msgstr "तुमचे फंड"
+
+msgid "Optional. Copy the units and average price from your statement."
+msgstr "ऐच्छिक. युनिट आणि सरासरी किंमत तुमच्या स्टेटमेंटमधून लिहा."
+
+msgid "Paid {amount}"
+msgstr "दिले {amount}"
+
+msgid "Worth {amount} today"
+msgstr "आज मूल्य {amount}"
+
+msgid "Enter the fund name, units and average price for each fund."
+msgstr "प्रत्येक फंडाचे नाव, युनिट आणि सरासरी किंमत भरा."
+
+msgid "Money not yet invested (optional)"
+msgstr "अजून न गुंतवलेली रक्कम (ऐच्छिक)"
+
+msgid "Amount in this account (optional)"
+msgstr "या खात्यातील रक्कम (ऐच्छिक)"
+
+msgid "Fund name"
+msgstr "फंडाचे नाव"
+
+msgid "Remove fund"
+msgstr "फंड काढा"
+
+msgid "Search, e.g. Parag Parikh Flexi Cap"
+msgstr "शोधा, उदा. Parag Parikh Flexi Cap"
+
+msgid "Average price paid"
+msgstr "दिलेली सरासरी किंमत"
+
+msgid "Add another fund"
+msgstr "आणखी एक फंड जोडा"
+
+msgid "Account balance"
+msgstr "खात्यातील शिल्लक"
+
+msgid "What you paid, plus money not yet invested. Its value follows the latest price."
+msgstr "तुम्ही दिलेली रक्कम आणि अजून न गुंतवलेली रक्कम. याचे मूल्य ताज्या किमतीनुसार बदलते."
+
+msgid "The funds could not be read. Please try again."
+msgstr "फंड वाचता आले नाहीत. कृपया पुन्हा प्रयत्न करा."
+
+#, python-format
+msgid "You can add at most %(n)d funds at once."
+msgstr "एका वेळी जास्तीत जास्त %(n)d फंड जोडता येतात."
+
+msgid "No extra details are needed for this account type. Tap Save changes to finish."
+msgstr "या खाते प्रकारासाठी आणखी माहितीची गरज नाही. पूर्ण करण्यासाठी बदल जतन करा वर टॅप करा."
+
+#, python-format
+msgid "%(units)s units at %(cur)s%(price)s"
+msgstr "%(units)s युनिट, %(cur)s%(price)s भावाने"
+
+msgid "Paid for these funds"
+msgstr "या फंडांसाठी दिले"
+
+msgid "Set balance to what you paid"
+msgstr "शिल्लक दिलेल्या रकमेइतकी करा"
+
+msgid "Balance updated. Save changes to keep it."
+msgstr "शिल्लक बदलली आहे. ठेवण्यासाठी बदल जतन करा."
+
+msgid "Change units or prices on the account page"
+msgstr "युनिट किंवा किंमत खात्याच्या पानावर बदला"
+
+msgid "Your funds cost more than the balance."
+msgstr "तुमच्या फंडांची किंमत शिल्लकीपेक्षा जास्त आहे."
+
+msgid "Add a fund"
+msgstr "फंड जोडा"
+
+msgid "The balance is {amount} more than you paid for these funds. If that money is not waiting to be invested, lower the balance."
+msgstr "या फंडांसाठी तुम्ही दिलेल्या रकमेपेक्षा शिल्लक {amount} जास्त आहे. ही रक्कम गुंतवणुकीची वाट पाहत नसेल, तर शिल्लक कमी करा."
+
+msgid "Change balance to {amount}"
+msgstr "शिल्लक {amount} करा"
+
+msgid "Balance changed from {old} to {amount}. Save changes to keep it."
+msgstr "शिल्लक {old} वरून {amount} केली आहे. ठेवण्यासाठी बदल जतन करा."
+
+msgid "Edit units or price"
+msgstr "युनिट किंवा किंमत बदला"
+
+msgid "A correction cannot be edited. Delete it and correct the totals again."
+msgstr "दुरुस्ती बदलता येत नाही. ती हटवून एकूण पुन्हा दुरुस्त करा."
+
+msgid "Total units"
+msgstr "एकूण युनिट"
+
+msgid "Total invested"
+msgstr "एकूण गुंतवणूक"
+
+msgid "Enter the total units and the total invested."
+msgstr "एकूण युनिट आणि एकूण गुंतवणूक भरा."
+
+msgid "A purchase is still waiting for its NAV. Correct the totals once it has arrived."
+msgstr "एक खरेदी अजून NAV ची वाट पाहत आहे. NAV आल्यावर एकूण दुरुस्त करा."
+
+msgid "Those are already the totals."
+msgstr "एकूण आधीपासून हेच आहेत."
+
+msgid "Totals corrected."
+msgstr "एकूण दुरुस्त केले."
+
+msgid "Correct totals"
+msgstr "एकूण दुरुस्त करा"
+
+msgid "Correction:"
+msgstr "दुरुस्ती:"
+
+msgid "To match your statement"
+msgstr "तुमच्या स्टेटमेंटशी जुळवण्यासाठी"
+
+msgid "Average cost"
+msgstr "सरासरी किंमत"
+
+msgid "Copy the totals from your statement."
+msgstr "एकूण तुमच्या स्टेटमेंटमधून लिहा."
+
+msgid "Saved as a correction entry. Your purchases and account balance stay as they are."
+msgstr "दुरुस्तीची नोंद म्हणून जतन होते. तुमच्या खरेदी आणि खात्यातील शिल्लक तशीच राहते."
+
+msgid "Save correction"
+msgstr "दुरुस्ती जतन करा"
+
+msgid "Remove this correction? The units and amount invested go back to what they were."
+msgstr "ही दुरुस्ती काढायची? युनिट आणि गुंतवणूक पूर्वीसारखी होईल."
+
+msgid "A correction depends on this. Delete the correction first."
+msgstr "एक दुरुस्ती यावर अवलंबून आहे. आधी दुरुस्ती हटवा."

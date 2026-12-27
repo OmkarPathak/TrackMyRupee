@@ -116,6 +116,7 @@ urlpatterns = [
     path('family/members/<int:pk>/make-owner/', views.family_member_make_owner_view, name='family-member-make-owner'),
     path('family/members/<int:pk>/remove/', views.family_member_remove_view, name='family-member-remove'),
     path('api/amfi-schemes/search/', views.search_amfi_schemes, name='search-amfi-schemes'),
+    path('api/amfi-schemes/<int:code>/nav/', views.amfi_scheme_nav, name='amfi-scheme-nav'),
     path('api/filters/options/', views.FilterOptionsView.as_view(), name='filter-options-api'),
     path('holdings/', views.HoldingsListView.as_view(), name='holding-list'),
     path('holdings/add/', views.holding_create_view, name='holding-create-global'),
@@ -130,6 +131,7 @@ urlpatterns = [
     path('holdings/<int:pk>/buy/', views.holding_buy_view, name='holding-buy'),
     path('holdings/<int:pk>/rename/', views.holding_rename_view, name='holding-rename'),
     path('holdings/<int:pk>/sell/', views.holding_sell_view, name='holding-sell'),
+    path('holdings/<int:pk>/correct/', views.holding_correct_view, name='holding-correct'),
     path('holdings/purchases/<int:pk>/edit/', views.holding_purchase_edit_view, name='holding-purchase-edit'),
     path('holdings/purchases/<int:pk>/delete/', views.holding_purchase_delete_view, name='holding-purchase-delete'),
     
