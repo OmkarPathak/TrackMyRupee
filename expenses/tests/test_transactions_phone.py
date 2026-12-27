@@ -7,8 +7,9 @@ from django.core.cache import cache
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.formats import date_format
 
-from expenses.models import Account, Expense, Income, Transfer, UserProfile
+from expenses.models import CapitalEvent, Holding, HoldingTransaction, Account, Expense, Income, Transfer, UserProfile
 
 D = Decimal
 
@@ -32,9 +33,9 @@ class Base(TestCase):
                       account=self.bank, description='Dinner out', payment_method='UPI')
         return Expense.objects.create(**{**values, **kwargs})
 
-    def phone(self, **query):
-        html = self.client.get(reverse('all-transactions'), query).content.decode()
-        return html[html.index('id="transactions-shell"'):]
+    def phone(self, page='all-transactions', **query):
+        html = self.client.get(reverse(page), query).content.decode()
+        return html[html.index(f'id="{"transactions" if page == "all-transactions" else page}-shell"'):]
 
 
 class SheetTests(Base):
@@ -92,6 +93,86 @@ class FigureByTypeTests(Base):
         figure = self.figure(type='LOAN_RECEIVED')
         self.assertNotIn('tx-figure__amount', figure)
         self.assertNotIn('Spent', figure)
+
+
+class DayTotalTests(Base):
+    def test_a_day_counts_what_the_large_figure_counts(self):
+        self.expense()
+        CapitalEvent.objects.create(user=self.user, date=self.today, amount=D('45000'), base_amount=D('45000'), currency='₹',
+                                    subtype='other', account=self.bank, note='New laptop')
+        html = ' '.join(self.phone().split())
+        self.assertIn('₹649 spent', html)
+        self.assertNotIn('45,649', html)
+
+
+class OtherListsTests(Base):
+    """Expenses, Income and Transfers use the same phone rows, figure and sheet as All Transactions."""
+
+    def test_expenses(self):
+        expense = self.expense()
+        html = self.phone('expense-list')
+        self.assertIn('data-tx-search', html)
+        self.assertIn('data-tx-filter', html)
+        self.assertIn('tx-figure__amount', html)
+        self.assertIn(f'value="{expense.pk}"', html[html.index('id="mobileGridView"'):])     # still choosable for bulk edit
+        for action in ('?refund_for_expense=', f'again={expense.uuid}', reverse('expense-edit', args=[expense.uuid])):
+            self.assertIn(action, html)
+
+    def test_income(self):
+        income = Income.objects.create(user=self.user, amount=D('5000'), base_amount=D('5000'), currency='₹', date=self.today,
+                                       account=self.bank, source_type='Salary', source='Acme')
+        html = self.phone('income-list')
+        self.assertIn('Received', html)
+        self.assertIn('data-bs-target="#editIncomeModal"', html[html.index('<template>'):])
+        self.assertIn(f'again={income.uuid}', html)
+
+    def test_transfers(self):
+        transfer = Transfer.objects.create(user=self.user, from_account=self.bank, to_account=self.cash, amount=D('2000'),
+                                           converted_amount=D('2000'), date=self.today)
+        html = self.phone('transfer-list')
+        self.assertIn('Moved', html)
+        self.assertIn(f'again={transfer.uuid}', html)
+        self.assertIn(reverse('transfer-delete', args=[transfer.uuid]), html)
+
+
+class FundSheetTests(Base):
+    """A transfer that bought funds lists them in its own sheet, not in a second drawer."""
+
+    def setUp(self):
+        super().setUp()
+        fund = Account.objects.create(user=self.user, name='Funds', account_type='MUTUAL_FUND', balance=D('0'), currency='₹')
+        transfer = Transfer.objects.create(user=self.user, from_account=self.bank, to_account=fund, amount=D('5000'),
+                                           converted_amount=D('5000'), date=self.today, description='SIP')
+        holding = Holding.objects.create(account=fund, instrument_name='Alpha Small Cap Fund')
+        HoldingTransaction.objects.create(holding=holding, transfer=transfer, kind='BUY', date=self.today, units=D('10'),
+                                          price=D('500'), amount=D('5000'))
+
+    def test_both_pages_list_the_funds_in_the_sheet(self):
+        for page in ('all-transactions', 'transfer-list'):
+            html = self.phone(page)
+            sheet = html[html.index('<template>'):html.index('</template>')]
+            self.assertIn('Alpha Small Cap Fund', sheet, page)
+            self.assertIn('1 fund', sheet, page)
+            self.assertNotIn('data-fund-open', html[html.index('id="mobileGridView"'):], page)
+
+    def test_the_transfer_filters_load_their_accounts(self):
+        response = self.client.get(reverse('filter-options-api'), {'page': 'transfers', 'filter': 'from_account'})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('HDFC Savings', [o['label'] for o in response.json()['options']])
+
+
+class DayNameTests(Base):
+    """A row's day is said the same way whether the list has day headings or is sorted by amount."""
+
+    def test_today_and_yesterday_then_the_date(self):
+        for days in (0, 1, 5):
+            self.expense(date=self.today - timedelta(days=days), description=f'Meal {days}')
+        older = date_format(self.today - timedelta(days=5), 'j M')
+        for query in ({}, {'sort': 'amount_desc'}):
+            grid = self.phone(time_period='all', **query)
+            grid = grid[grid.index('id="mobileGridView"'):]
+            for word in ('Today', 'Yesterday', older):
+                self.assertIn(word, grid, query)
 
 
 class CustomRangeTests(Base):

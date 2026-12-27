@@ -79,8 +79,7 @@
             <div class="d-flex align-items-center gap-2">
                 {# Phones add from the + at the bottom; here they get Search and Filter #}
                 <div class="d-flex gap-2 d-md-none">
-                    <button type="button" class="btn rounded-circle icon-btn tmr-more-btn tx-head-btn" data-tx-search aria-label="{% trans 'Search' %}"><i class="bi bi-search" aria-hidden="true"></i></button>
-                    <button type="button" class="btn rounded-circle icon-btn tmr-more-btn tx-head-btn position-relative" data-tx-filter aria-label="{% trans 'Filter and sort' %}"><i class="bi bi-sliders" aria-hidden="true"></i>{% if phone_filter_count %}<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-primary">{{ phone_filter_count|translate_digits }}</span>{% endif %}</button>
+                    {% include "components/tx_phone_buttons.html" %}
                 </div>
                 <div class="dropdown d-none d-md-block">
                     <button class="header-action-btn btn-primary d-inline-flex align-items-center dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}'>
@@ -322,14 +321,14 @@
 
             <div id="mobileGridView" class="d-md-none tx-panel">
                 {% if sort_by == 'amount_desc' or sort_by == 'amount_asc' %}
-                <div class="tx-group mt-2">
+                <div class="tx-group mt-3">
                     {% for tx in transactions %}{% include 'expenses/partials/_tx_row_phone.html' with show_date=True %}{% endfor %}
                 </div>
                 {% else %}
                 {% regroup transactions by date as tx_by_date %}
                 {% for group in tx_by_date %}
                 <div class="tx-day">
-                    {% with spent=group.list|sum_money_out %}
+                    {% with spent=group.list|sum_expenses %}
                     <div class="tx-day__head">
                         <span>{% if group.grouper == today %}{% trans "Today" %}{% elif group.grouper == yesterday %}{% trans "Yesterday" %}{% elif group.grouper.year == today.year %}{{ group.grouper|date:"j M"|translate_digits }}{% else %}{{ group.grouper|date:"j M Y"|translate_digits }}{% endif %}</span>
                         {% if spent and group.list|length > 1 %}<span>{{ user.profile.currency }}{{ spent|compact_amount:user.profile.currency|translate_digits }} {% trans "spent" %}</span>{% endif %}

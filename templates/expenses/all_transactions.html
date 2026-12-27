@@ -6,8 +6,8 @@
 {% block extra_head %}
     <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=5.0">
     <script src="{% static 'js/tmr_filter.js' %}?v=3.8" defer></script>
-    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=2.1">
-    <script src="{% static 'js/tx_phone.js' %}?v=1.1" defer></script>
+    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=2.4">
+    <script src="{% static 'js/tx_phone.js' %}?v=1.2" defer></script>
 {% endblock %}
 
 {% block content %}
@@ -177,7 +177,5 @@
 {% include 'expenses/partials/_transaction_list.html' %}
 
 {# Phones: the sheet a tapped row opens; its contents are copied from the row #}
-<div class="offcanvas offcanvas-bottom mobile-bottom-sheet tx-sheet d-md-none" tabindex="-1" id="txSheet" aria-labelledby="txSheetTitle">
-    <div class="offcanvas-body" id="txSheetBody"></div>
-</div>
+{% include 'components/tx_sheet_host.html' %}
 {% endblock %}

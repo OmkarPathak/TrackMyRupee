@@ -1,21 +1,28 @@
-/* All Transactions on a phone: one large figure, a plain list, and a sheet for the tapped row. Computers are not touched. */
+/* A phone's list (Transactions, Expenses, Income, Transfers): one large figure, a plain list, and a sheet for the tapped row. Computers are not touched. */
 @media (max-width: 767.98px) {
   /* the toolbar still does the work (period, filters, sort, search); on a phone the header's buttons open it */
-  #transactions-shell .tmr-toolbar-row { display: none; }
-  #transactions-shell .tmr-toolbar-container { margin-bottom: 0; }
-  #transactions-shell.tx-searching .tmr-toolbar-row { display: flex; flex-direction: row !important; flex-wrap: nowrap; align-items: center; gap: .5rem; margin-bottom: .5rem; }
-  #transactions-shell.tx-searching .tmr-toolbar-zones { display: none; }
-  #transactions-shell.tx-searching .tmr-search-box { flex: 1 1 auto; }
-  #transactions-shell.tx-searching .tx-figure__period, #transactions-shell.tx-searching .tx-figure__amount { display: none; }
+  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell) .tmr-toolbar-row { display: none; }
+  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell) .tmr-toolbar-container { margin-bottom: 0; }
+  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell).tx-searching .tmr-toolbar-row { display: flex; flex-direction: row !important; flex-wrap: nowrap; align-items: center; gap: .5rem; margin-bottom: .5rem; }
+  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell).tx-searching .tmr-toolbar-zones { display: none; }
+  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell).tx-searching .tmr-search-box { flex: 1 1 auto; }
+  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell).tx-searching .tx-figure__period, :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell).tx-searching .tx-figure__amount { display: none; }
   .tx-search-cancel { flex: none; }
 
   .tx-head-btn { width: 44px; height: 44px; font-size: 1.1rem; }
   .tx-figure { display: flex; flex-direction: column; align-items: flex-start; gap: .15rem; margin-bottom: 1rem !important; }
   .tx-figure .btn-link { padding: 0; color: var(--bs-body-color) !important; text-decoration: none; text-align: left; }
   .tx-figure .btn-link.tx-figure__period { min-height: 28px; font-size: .9rem; color: var(--bs-secondary-color) !important; }
+  .tx-figure div.tx-figure__amount { margin: -.5rem 0; }   /* a figure with no details sits as a tappable one does */
+  /* under an insight line the first date keeps the same distance as it does under the figure */
+  :is(#income-list-shell, #transfer-list-shell) .insight-strip ~ * .tx-day:first-child > .tx-day__head { padding-top: .5rem; }
+  /* 16px between the figure and an insight line or Select, as between those two */
+  :is(#expense-list-shell, #income-list-shell, #transfer-list-shell) .insight-strip { margin-top: .5rem; }
+  #expense-list-shell .mobile-selection-header { margin-top: .5rem; }
+  #expense-list-shell .insight-strip ~ * .mobile-selection-header { margin-top: 0; }
   .tx-figure__period .tmr-cycle-prefix { display: none; }
   .tx-figure__period .bi { position: relative; top: .2em; font-size: .85em; }   /* sits on the words' bottom edge */
-  #transactions-shell .tx-figure__amount { font-size: 2.75rem !important; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; }
+  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell) .tx-figure__amount { font-size: 2.75rem !important; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; }
   .tx-figure__amount .bi { font-size: .9rem; color: var(--bs-secondary-color); transition: transform .2s; }
   .tx-figure__amount[aria-expanded="true"] .bi { transform: rotate(180deg); }
 
@@ -32,6 +39,9 @@
   .tx-row__title { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
   .tx-row__meta { overflow: hidden; font-size: .8rem; color: var(--bs-secondary-color); text-overflow: ellipsis; white-space: nowrap; }
   .tx-row__amount { flex: none; font-weight: 700; text-align: right; }
+  .tx-row__other { display: block; font-size: .75rem; font-weight: 400; color: var(--bs-secondary-color); }
+  .tx-row__check { display: none; flex: none; position: relative; z-index: 2; }
+  .selection-mode .tx-row__check { display: flex; }
   .tx-row__amount .tmr-amt { position: relative; z-index: 2; }   /* a tap on a rounded amount shows the exact one, not the row's sheet */
   /* each account name is its own link, above the row's tap target */
   .tx-panel .tmr-tx-accounts { display: inline; }
@@ -41,6 +51,7 @@
   .tx-panel .tmr-tx-accounts .tmr-account-link::after { content: ""; position: absolute; inset: 0 -.2rem -.5rem; }   /* room for a finger, downwards: the middle of the row stays the row's */
   .tx-panel .tx-row__meta { padding: .15rem .2rem; margin: -.15rem -.2rem; }   /* so the link's larger tap area is not cut off */
 }
+.tx-sheet__amount .tx-row__other { display: block; font-size: .9rem; font-weight: 400; color: var(--bs-secondary-color); }
 .tx-row__icon { display: flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: var(--bs-secondary-bg); font-size: 1.15rem; }
 .tx-out { color: var(--bs-body-color); }
 
@@ -52,6 +63,8 @@
 .tx-sheet__rows > div { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 44px; border-bottom: 1px solid rgba(var(--bs-body-color-rgb), .08); }
 .tx-sheet__rows > div:last-child { border-bottom: 0; }
 .tx-sheet__rows dt { font-weight: 400; color: var(--bs-secondary-color); }
+.tx-sheet__heading { margin: 0; padding: .9rem 0 0; border-top: 1px solid rgba(var(--bs-body-color-rgb), .08); font-size: .8rem; font-weight: 600; color: var(--bs-secondary-color); }
+.tx-sheet__funds dt { min-width: 0; color: var(--bs-body-color); overflow-wrap: anywhere; }
 .tx-sheet__rows dd { margin: 0; font-weight: 600; text-align: right; }
 /* the extra actions reach both edges of the sheet, so their highlight does too; the text stays in line with the rows above */
 .tx-sheet__more { margin: .25rem -1.1rem 0; padding: 0; list-style: none; }

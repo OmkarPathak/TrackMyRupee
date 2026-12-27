@@ -126,12 +126,17 @@ def date_range_words(start, end):
     return ' – '.join(date_format(day(text), 'j M Y') if day(text) else text for text in (start, end) if text)
 
 
-@register.filter(name='sum_money_out')
-def sum_money_out(transactions):
-    """What left the person's pocket in a list of transaction rows: expenses, loan repayments and big purchases."""
-    return sum((tx.get('unified_amount') or 0) for tx in transactions
-               if tx.get('type') in ('EXPENSE', 'LOAN')
-               or tx.get('type') == 'CAPITAL_EVENT' and tx.get('transfer_kind') not in ('INFLOW', 'INVESTMENT_LOSS'))
+@register.filter(name='sum_expenses')
+def sum_expenses(transactions):
+    """The expenses in a list of transaction rows. Loan repayments and big purchases are left out, as they are from the
+    phone's large "Spent" figure, so the days and that figure count the same things."""
+    return sum((tx.get('unified_amount') or 0) for tx in transactions if tx.get('type') == 'EXPENSE')
+
+
+@register.filter(name='sum_day')
+def sum_day(rows):
+    """One day's total on the Expenses, Income and Transfers phone lists (each row says what it adds: phone_rows.py)."""
+    return sum((row.get('day_amount') or 0) for row in rows)
 
 
 @register.filter(name='payment_color')

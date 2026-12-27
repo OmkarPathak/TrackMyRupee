@@ -117,12 +117,12 @@ class AllTransactionsAndPhoneTests(Base):
         page.wait_for_selector('#prefill-note')
         self.assertEqual(self.amount(page), '666.00')
 
-    def test_a_phone_gets_it_in_the_card_menu(self):
+    def test_a_phone_gets_it_in_the_rows_sheet(self):
         page = self.new_page(self.user, phone=True)
         self.open(page, reverse('transfer-list'))
-        page.locator('button[data-bs-toggle=dropdown]:visible').first.click()
-        page.wait_for_selector('a[data-make-recurring]:visible')
-        page.click('a[data-make-recurring]:visible')
+        page.locator('.tx-row__hit').first.tap(position={'x': 30, 'y': 30})
+        page.wait_for_selector('#txSheet.show a[data-make-recurring]')
+        page.click('#txSheet a[data-make-recurring]')
         page.wait_for_selector('#prefill-note')
         self.assertEqual(self.amount(page), '2000.00')
         self.assertEqual(page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), True)

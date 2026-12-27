@@ -16,13 +16,22 @@
         {% elif tx.acc %}<div><dt>{% trans "Account" %}</dt><dd>{{ tx.acc }}</dd></div>{% endif %}
     {% endif %}
     {% if tx.payment_method %}<div><dt>{% trans "Payment method" %}</dt><dd>{{ tx.payment_method }}</dd></div>{% endif %}
+    {% if tx.obj.refunded_base %}<div><dt>{% trans "Net" %}</dt><dd>{{ user.profile.currency }}{{ tx.obj.net_base_amount|compact_amount:user.profile.currency|translate_digits }}</dd></div>{% endif %}
+    {% if tx.obj.refund_for_capital_event_id %}<div><dt>{% trans "Pays back" %}</dt><dd>{{ tx.obj.refund_for_capital_event.report_category }}</dd></div>{% elif tx.obj.refund_for_expense_id %}<div><dt>{% trans "Pays back" %}</dt><dd>{{ tx.obj.refund_for_expense.description }}</dd></div>{% endif %}
     <div><dt>{% trans "Date" %}</dt><dd>{{ tx.date|date:"D, j M Y"|translate_digits }}</dd></div>
     {% if tx.cc_balance_after_payment is not None %}<div><dt>{% trans "Balance after payment" %}</dt><dd>{{ tx.to_account_currency }}{{ tx.cc_balance_after_payment|compact_amount:tx.to_account_currency|translate_digits }}</dd></div>{% endif %}
 </dl>
+{% if tx.funds %}
+<h3 class="tx-sheet__heading"><i class="bi bi-pie-chart" aria-hidden="true"></i> {% blocktrans count n=tx.funds|length %}{{ n }} fund{% plural %}{{ n }} funds{% endblocktrans %}</h3>
+<dl class="tx-sheet__rows tx-sheet__funds">
+    {% for part in tx.funds %}<div><dt>{{ part.holding.instrument_name }}</dt><dd class="text-nowrap">{{ part.holding.currency }}{{ part.amount|ind_comma:part.holding.currency|translate_digits }}</dd></div>{% endfor %}
+</dl>
+{% endif %}
 
 {% if tx.type == 'EXPENSE' or tx.type == 'INCOME' or tx.type == 'TRANSFER' or tx.type == 'CAPITAL_EVENT' and not tx.loan_pk %}
 <ul class="tx-sheet__more">
     {% if tx.type == 'EXPENSE' %}{% include 'components/make_recurring_item.html' with kind='expense' pk=tx.pk desc=tx.tx_description %}
+    {% if tx.can_refund %}<li><a class="dropdown-item py-2 d-flex align-items-center gap-2" href="{% url 'income-create' %}?refund_for_expense={{ tx.pk }}&next={{ request.get_full_path|urlencode }}"><i class="bi bi-arrow-return-left text-success" aria-hidden="true"></i><span>{% trans "Add refund" %}</span></a></li>{% endif %}
     <li>
         <form method="post" action="{% url 'expense-convert' tx.pk %}?next={{ request.get_full_path|urlencode }}">
             {% csrf_token %}
@@ -43,7 +52,11 @@
     {% elif tx.type == 'INCOME' %}
         <button type="button" class="btn btn-action-cancel text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'income-delete' tx.pk %}?next={{ request.get_full_path|urlencode }}" data-message="{% trans 'Are you sure you want to delete this income?' %}">{% trans "Delete" %}</button>
         <a class="btn btn-action-cancel" href="{% url 'income-create' %}?again={{ tx.pk }}&next={{ request.get_full_path|urlencode }}"><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{% trans "Add again" %}</a>
+        {% if tx.edit_modal %}{# the Income page edits in its own window #}
+        <button type="button" class="btn btn-action-primary" data-bs-toggle="modal" data-bs-target="#editIncomeModal" data-url="{% url 'income-edit' tx.pk %}" data-date="{{ tx.date|date:'Y-m-d' }}" data-source="{{ tx.obj.source }}" data-source-type="{{ tx.obj.source_type }}" data-description="{{ tx.obj.description|default_if_none:'' }}" data-amount="{{ tx.obj.amount }}" data-currency="{{ tx.obj.currency }}" data-account="{{ tx.obj.account.pk }}" data-is-recurring="{% if tx.obj.source in recurring_data %}true{% else %}false{% endif %}" data-frequency="{{ recurring_data|get_dict_item:tx.obj.source }}">{% trans "Edit" %}</button>
+        {% else %}
         <a class="btn btn-action-primary" href="{% url 'income-edit' tx.pk %}?next={{ request.get_full_path|urlencode }}">{% trans "Edit" %}</a>
+        {% endif %}
     {% elif tx.type == 'LOAN' %}
         <button type="button" class="btn btn-action-cancel text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'loan-repayment-delete' tx.pk %}?next={{ request.get_full_path|urlencode }}" data-message="{% trans 'Are you sure you want to delete this loan repayment?' %}">{% trans "Delete" %}</button>
         <a class="btn btn-action-primary" href="{% url 'loan-detail' tx.loan_pk %}">{% trans "View Loan" %}</a>

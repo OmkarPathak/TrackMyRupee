@@ -622,6 +622,16 @@ class AllTransactionsListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, L
                 if tx.get('type') == 'EXPENSE':
                     tx['payment_method'] = paid.get(str(tx['pk']).replace('-', ''))
 
+        # ...and which funds a transfer bought (one query for the page)
+        transfer_ids = [tx['pk'] for tx in tx_list if tx.get('type') == 'TRANSFER']
+        if transfer_ids:
+            funds = {}
+            for part in HoldingTransaction.objects.filter(transfer__user=user, transfer__uuid__in=transfer_ids).select_related('holding', 'transfer').order_by('pk'):
+                funds.setdefault(part.transfer.uuid.hex, []).append(part)
+            for tx in tx_list:
+                if tx.get('type') == 'TRANSFER':
+                    tx['funds'] = funds.get(str(tx['pk']).replace('-', ''))
+
         context['transactions'] = tx_list
         context['today'] = timezone.localdate()
         context['yesterday'] = context['today'] - timedelta(days=1)

@@ -1,10 +1,10 @@
-// All Transactions on a phone: the row's sheet, and the header's Search, Filter and period buttons.
+// A phone's list (Transactions, Expenses, Income, Transfers): the row's sheet, and the header's Search, Filter and period buttons.
 // Everything is delegated from the document, because htmx replaces the list on every change.
 (function () {
   'use strict';
   let searching = false;
 
-  const shell = () => document.getElementById('transactions-shell');
+  const shell = () => document.querySelector('#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell');
 
   function showSearch(focus) {
     const s = shell();
@@ -43,7 +43,13 @@
 
   document.addEventListener('click', function (e) {
     const open = e.target.closest('[data-tx-open]');
-    if (open) { openSheet(open.closest('.tx-row')); return; }
+    if (open) {
+      const row = open.closest('.tx-row');
+      // while choosing expenses to edit or delete, a tap on the row ticks it
+      if (open.closest('.selection-mode')) { row.querySelector('.tx-row__check input').click(); return; }
+      openSheet(row);
+      return;
+    }
 
     if (e.target.closest('#txSheet [data-bs-toggle="modal"]')) {
       bootstrap.Offcanvas.getOrCreateInstance(document.getElementById('txSheet')).hide();

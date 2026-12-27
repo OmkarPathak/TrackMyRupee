@@ -71,7 +71,8 @@ from ..filters.engine import apply_filter_config
 from ..posthog_utils import ph_capture
 from ..reconciliation import is_reconcilable
 from ..utils import get_exchange_rate
-from .mixins import (
+from ..phone_rows import transfer_rows
+from .mixins import (PhoneListMixin, 
     FilterSheetCountMixin,
     HtmxPartialTemplateMixin,
     RecurringTransactionMixin,
@@ -1201,10 +1202,11 @@ class TransferCreateView(TransferAllocationMixin, LoginRequiredMixin, CreateView
             messages.error(self.request, _("Unable to complete transfer because currency conversion failed or transfer data is invalid."))
             return self.form_invalid(form)
 
-class TransferListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequiredMixin, RecurringTransactionMixin, ListView):
+class TransferListView(PhoneListMixin, FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequiredMixin, RecurringTransactionMixin, ListView):
     model = Transfer
     template_name = 'expenses/transfer_list.html'
     htmx_template_name = 'expenses/partials/_transfer_list.html'
+    phone_rows = staticmethod(transfer_rows)
     context_object_name = 'transfers'
     paginate_by = 20
 

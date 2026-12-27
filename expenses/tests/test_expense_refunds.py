@@ -422,8 +422,8 @@ class TestScreens(Base):
         mobile = html[html.index('id="mobileGridView"'):]
         import re
         self.assertEqual(len(re.findall(r'Net\s+₹', mobile)), 1)
-        meta = mobile[mobile.index('class="text-truncate"'):]
-        self.assertLess(re.search(r'Net\s+₹', meta).start(), meta.index('payment-badge'))      # before the amount column
+        meta = mobile[mobile.index('class="tx-row__meta text-success"'):]
+        self.assertLess(re.search(r'Net\s+₹', meta).start(), meta.index('class="tx-row__amount"'))      # before the amount column
 
     def test_an_expense_with_no_refund_looks_as_before(self):
         self.expense(20000)
