@@ -25,6 +25,7 @@ from django.views.decorators.http import require_GET
 from django.views.generic import TemplateView
 from django.views.i18n import JavaScriptCatalog
 from django.views.generic.base import RedirectView
+from expenses.views.announcement_media import announcement_image  # noqa: E402
 
 from blog.sitemap import BlogSitemap
 from finance_tracker.sitemaps import StaticViewSitemap
@@ -120,6 +121,7 @@ urlpatterns = [
     path('service-worker.js', never_cache(TemplateView.as_view(template_name='service-worker.js', content_type='application/javascript')), name='service-worker'),
     path('offline/', TemplateView.as_view(template_name='offline.html'), name='offline'),
     path('webpush/', include('webpush.urls')),
+    path('media/announcements/<path:path>', announcement_image, name='announcement-image')
 ]
 
 if settings.ENABLE_ADMIN_URL:
