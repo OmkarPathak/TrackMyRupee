@@ -28094,3 +28094,28 @@ msgstr "बजेटमध्ये मोजलेले"
 #, python-format
 msgid "%(counted)s of your spending counts against it; %(outside)s is not in the budget."
 msgstr "तुमच्या खर्चापैकी %(counted)s यात मोजले जातात; %(outside)s बजेटमध्ये नाही."
+
+msgid "Not linked to a fund"
+msgstr "कोणत्याही फंडाशी जोडलेले नाही"
+
+msgid "These values don't change with the market. Add the fund and units to track them."
+msgstr "या रकमा बाजारानुसार बदलत नाहीत. त्या ट्रॅक करण्यासाठी फंड आणि युनिट जोडा."
+
+msgid "Left over after units"
+msgstr "युनिटनंतर उरलेली रक्कम"
+
+msgid "Balance above what you paid for your units. Not really there? Set the balance to what you paid."
+msgstr "युनिटसाठी दिलेल्या रकमेपेक्षा जास्त शिल्लक. प्रत्यक्षात नाही? शिल्लक तुम्ही दिलेल्या रकमेइतकी करा."
+
+msgid "Fix balance"
+msgstr "शिल्लक दुरुस्त करा"
+
+msgid "Units cost more than the balance"
+msgstr "युनिटची किंमत शिल्लकीपेक्षा जास्त आहे"
+
+msgid "Check these accounts for a missing transfer."
+msgstr "या खात्यांत एखादे ट्रान्सफर राहिले आहे का ते तपासा."
+
+#, python-format
+msgid "Paid for units: %(cur)s%(amount)s"
+msgstr "युनिटसाठी दिले: %(cur)s%(amount)s"

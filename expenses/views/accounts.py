@@ -2768,14 +2768,22 @@ class HoldingsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
         })
         cash_accounts = [a for a in accounts if a.account_type in holdings_codes()]
         cash = holdings_cash_summary(cash_accounts)
-        cash_rows, total_cash = [], Decimal('0.00')
+        # Money in an account with no fund recorded in it needs a fund; money left beside recorded units needs a
+        # look at the balance. Two lists, because what to do about each is different.
+        with_units = set(Holding.objects.filter(account__in=cash_accounts, is_active=True).values_list('account_id', flat=True))
+        unlinked, leftover, short = ({'rows': [], 'total': Decimal('0.00')} for _ in range(3))
         for acct in cash_accounts:
             info = cash[acct.id]
             if info['uninvested'] or info['shortfall']:
-                cash_rows.append({'account': acct, **info})
-            total_cash += to_user_currency(info['uninvested'], acct.currency)
-        context['cash_rows'] = cash_rows
-        context['total_cash'] = total_cash
+                group = short if info['shortfall'] else leftover if acct.id in with_units else unlinked
+                group['rows'].append({'account': acct, **info})
+                group['total'] += to_user_currency(info['uninvested'], acct.currency)
+        for group in (unlinked, leftover, short):
+            group['rows'].sort(key=lambda row: -(row['uninvested'] or row['shortfall']))
+        context['unlinked_cash'] = unlinked
+        context['leftover_cash'] = leftover
+        context['short_cash'] = short
+        context['total_cash'] = unlinked['total'] + leftover['total']
         context['total_with_cash'] = market_total
         context['user_accounts'] = Account.objects.filter(
             user=self.request.user,
