@@ -34,6 +34,22 @@ from .mixins import FilterSheetCountMixin, HtmxPartialTemplateMixin
 from .utils import apply_date_filters
 
 
+def _say_in_the_users_language(tx):
+    """Words the database query builds in English (it also searches them) are translated for showing."""
+    kind = tx.get('type')
+    if kind == 'INCOME':
+        tx['cat'] = str(dict(Income.SOURCE_TYPE_CHOICES).get(tx['cat'], tx['cat']))
+    elif kind == 'LOAN':
+        tx['tx_description'] = _('Loan repayment - %(name)s') % {'name': tx['cat']}
+    elif kind == 'LOAN_RECEIVED':
+        tx['tx_description'] = _('Loan received - %(name)s') % {'name': tx['cat']}
+    elif kind in ('INVESTMENT_SALE', 'INVESTMENT_BUY'):
+        sold = kind == 'INVESTMENT_SALE'
+        name = tx['tx_description'].removeprefix('Sold ' if sold else 'Bought ')
+        tx['tx_description'] = (_('Sold %(name)s') if sold else _('Bought %(name)s')) % {'name': name}
+        tx['cat'] = _('Investment sale') if sold else _('Investment purchase')
+
+
 class AllTransactionsListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
     template_name = 'expenses/all_transactions.html'
     htmx_template_name = 'expenses/partials/_transaction_list.html'
@@ -474,6 +490,7 @@ class AllTransactionsListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, L
         for tx in tx_list:
             tx['source_account'] = accounts_by_id.get(tx.get('source_account_id'))
             tx['target_account'] = accounts_by_id.get(tx.get('target_account_id'))
+            _say_in_the_users_language(tx)
         
         # 1. Identify CREDIT_CARD accounts of this user
         cc_accounts = Account.objects.filter(user=user, account_type='CREDIT_CARD')

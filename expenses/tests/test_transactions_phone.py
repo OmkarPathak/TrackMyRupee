@@ -9,7 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import date_format
 
-from expenses.models import CapitalEvent, Holding, HoldingTransaction, Account, Expense, Income, Transfer, UserProfile
+from expenses.models import CapitalEvent, Holding, HoldingTransaction, Account, Expense, Income, Loan, LoanRepayment, Transfer, UserProfile
 
 D = Decimal
 
@@ -173,6 +173,40 @@ class DayNameTests(Base):
             grid = grid[grid.index('id="mobileGridView"'):]
             for word in ('Today', 'Yesterday', older):
                 self.assertIn(word, grid, query)
+
+
+class GeneratedWordsTests(Base):
+    """Labels the query builds itself are shown in the user's language, and are still searched in English."""
+
+    def test_an_income_type_and_a_loan_row_are_translated(self):
+        loan = Loan.objects.create(user=self.user, name='Car', loan_type='PERSONAL', initial_principal=Decimal('100000'),
+                                   duration_months=10, start_date=self.today - timedelta(days=20), currency='₹')
+        LoanRepayment.objects.create(loan=loan, from_account=self.bank, date=self.today, amount=Decimal('100'),
+                                     base_amount=Decimal('100'), principal_portion=Decimal('100'), interest_portion=Decimal('0'))
+        Income.objects.create(user=self.user, amount=Decimal('5'), base_amount=Decimal('5'), currency='₹', date=self.today,
+                              account=self.bank, source_type='Salary', source='Acme', description='Pay')
+        self.user.profile.language = 'hi'
+        self.user.profile.save(update_fields=['language'])
+        rows = self.client.get(reverse('all-transactions'), {'time_period': 'all'}).context['transactions']
+        by_type = {row['type']: row for row in rows}
+        self.assertEqual(by_type['INCOME']['cat'], 'वेतन')
+        self.assertEqual(by_type['LOAN']['tx_description'], 'लोन भुगतान - Car')
+
+
+class EmptyIncomeTests(Base):
+    def empty_text(self, **query):
+        return self.client.get(reverse('income-list'), query).content.decode()
+
+    def test_a_search_with_no_match_does_not_say_there_is_no_income(self):
+        Income.objects.create(user=self.user, amount=Decimal('5'), base_amount=Decimal('5'), currency='₹', date=self.today,
+                              account=self.bank, source_type='Salary', source='Acme')
+        page = self.empty_text(search='zzzz')
+        self.assertIn('find any income records matching your filters', page)
+        self.assertIn('Clear Filters', page)
+        self.assertNotIn('recorded any income yet', page)
+
+    def test_someone_without_income_is_invited_to_add_it(self):
+        self.assertIn('recorded any income yet', self.empty_text())
 
 
 class CustomRangeTests(Base):

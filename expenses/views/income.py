@@ -183,6 +183,8 @@ class IncomeListView(PhoneListMixin, FilterSheetCountMixin, HtmxPartialTemplateM
             'source_types': self.request.GET.getlist('source_type'),
             'income_groups': self.request.GET.getlist('income_group'),
         }
+        # An empty list means "nothing matches" unless there is no income at all
+        context['has_income'] = bool(context['object_list']) or Income.objects.filter(user=self.request.user).exists()
         return context
 
 def _create_recurring_from_income(request, form):

@@ -87,7 +87,7 @@
             </div>
             <div class="d-flex align-items-center gap-2">
                 {% include "components/tx_phone_buttons.html" %}
-                <a href="{% url 'export-expenses' %}?{{ request.GET.urlencode }}" class="btn rounded-circle icon-btn tmr-more-btn tx-head-btn no-loader d-inline-flex align-items-center justify-content-center" title="{% trans 'Export' %}" aria-label="{% trans 'Export' %}"><i class="bi bi-download" aria-hidden="true"></i></a>
+                <a href="{% url 'export-expenses' %}?{{ request.GET.urlencode }}" class="btn rounded-circle icon-btn tmr-more-btn tx-head-btn no-loader d-inline-flex align-items-center justify-content-center" title="{% trans 'Export' %}" aria-label="{% trans 'Export' %}">{% include 'components/tx_head_icon.html' with name='export' %}</a>
             </div>
         </div>
         {% trans "Spent" as verb %}

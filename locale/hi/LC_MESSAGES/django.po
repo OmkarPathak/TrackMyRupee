@@ -28207,3 +28207,18 @@ msgid "%(num)s entry"
 msgid_plural "%(num)s entries"
 msgstr[0] "%(num)s प्रविष्टि"
 msgstr[1] "%(num)s प्रविष्टियाँ"
+
+#: expenses/views/all_transactions.py
+#, python-format
+msgid "Loan repayment - %(name)s"
+msgstr "लोन भुगतान - %(name)s"
+
+#: expenses/views/all_transactions.py
+#, python-format
+msgid "Loan received - %(name)s"
+msgstr "लोन राशि मिली - %(name)s"
+
+#: expenses/views/all_transactions.py
+#, python-format
+msgid "Bought %(name)s"
+msgstr "%(name)s खरीदा"
