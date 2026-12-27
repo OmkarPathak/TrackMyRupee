@@ -1,4 +1,5 @@
 
+from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib import messages
@@ -23,7 +24,7 @@ from ..models import Account, CapitalEvent, Category, Expense, Income, Loan
 from ..services import LoanService
 from ..templatetags.digit_filters import ind_comma
 from ..posthog_utils import ph_capture
-from .mixins import FilterSheetCountMixin, HtmxPartialTemplateMixin, UUIDOrIntLookupMixin
+from .mixins import FilterSheetCountMixin, HtmxPartialTemplateMixin, UUIDOrIntLookupMixin, phone_filter_count
 from .utils import (
     apply_date_filters,
     get_object_by_uuid_or_pk,
@@ -107,6 +108,9 @@ class CapitalEventListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, Logi
         if time_period != 'this_month':
             active_filters += 1
         ctx['active_filters_count'] = active_filters
+        ctx['today'] = timezone.localdate()
+        ctx['yesterday'] = ctx['today'] - timedelta(days=1)
+        ctx['phone_filter_count'] = phone_filter_count(applied_state)
 
         return ctx
 

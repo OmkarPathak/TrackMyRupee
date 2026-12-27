@@ -630,6 +630,7 @@ ACCOUNT_DETAIL_FILTERS = FilterSetConfig(
 RECURRING_FILTERS = FilterSetConfig(
     page_key="recurring",
     phone_sheet=True,
+    sheet_sort=True,
     filters=[
         FilterDef(
             key="category",
@@ -713,6 +714,7 @@ RECURRING_FILTERS = FilterSetConfig(
 CAPITAL_EVENT_FILTERS = FilterSetConfig(
     page_key="capital_events",
     phone_sheet=True,
+    sheet_sort=True,
     filters=[
         FilterDef(
             key="subtype",

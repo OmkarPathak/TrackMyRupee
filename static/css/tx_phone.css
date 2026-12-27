@@ -1,12 +1,12 @@
-/* A phone's list (Transactions, Expenses, Income, Transfers): one large figure, a plain list, and a sheet for the tapped row. Computers are not touched. */
+/* A phone's list (Transactions, Expenses, Income, Transfers, Big purchases, Subscriptions, an account's history): one large figure, a plain list, and a sheet for the tapped row. Computers are not touched. */
 @media (max-width: 767.98px) {
   /* the toolbar still does the work (period, filters, sort, search); on a phone the header's buttons open it */
-  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell) .tmr-toolbar-row { display: none; }
-  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell) .tmr-toolbar-container { margin-bottom: 0; }
-  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell).tx-searching .tmr-toolbar-row { display: flex; flex-direction: row !important; flex-wrap: nowrap; align-items: center; gap: .5rem; margin-bottom: .5rem; }
-  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell).tx-searching .tmr-toolbar-zones { display: none; }
-  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell).tx-searching .tmr-search-box { flex: 1 1 auto; }
-  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell).tx-searching .tx-figure__period, :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell).tx-searching .tx-figure__amount { display: none; }
+  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell) .tmr-toolbar-row { display: none; }
+  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell) .tmr-toolbar-container { margin-bottom: 0; }
+  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell).tx-searching .tmr-toolbar-row { display: flex; flex-direction: row !important; flex-wrap: nowrap; align-items: center; gap: .5rem; margin-bottom: .5rem; }
+  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell).tx-searching .tmr-toolbar-zones { display: none; }
+  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell).tx-searching .tmr-search-box { flex: 1 1 auto; }
+  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell).tx-searching .tx-figure__period, :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell).tx-searching .tx-figure__amount { display: none; }
   .tx-search-cancel { flex: none; }
 
   .tx-head-btn { width: 44px; height: 44px; font-size: 1.1rem; }
@@ -23,7 +23,7 @@
   #expense-list-shell .insight-strip ~ * .mobile-selection-header { margin-top: 0; }
   .tx-figure__period .tmr-cycle-prefix { display: none; }
   .tx-figure__period .bi { position: relative; top: .2em; font-size: .85em; }   /* sits on the words' bottom edge */
-  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell) .tx-figure__amount { font-size: 2.75rem !important; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; }
+  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell) .tx-figure__amount { font-size: 2.75rem !important; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; }
   .tx-figure__amount .bi { font-size: .9rem; color: var(--bs-secondary-color); transition: transform .2s; }
   .tx-figure__amount[aria-expanded="true"] .bi { transform: rotate(180deg); }
 
@@ -42,6 +42,9 @@
   .tx-row__info { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
   .tx-row__title { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
   .tx-row__meta { overflow: hidden; font-size: .8rem; color: var(--bs-secondary-color); text-overflow: ellipsis; white-space: nowrap; }
+  .tx-row__meta > span + span { margin-left: .25em; }   /* "To" and the account it names */
+  #recurring-list-shell #subscriptionTabs { margin-bottom: 0 !important; }   /* the first date brings its own space */
+  :is(#capital-event-list-shell, #recurring-list-shell) .insight-strip { margin-top: .5rem; }
   .tx-row__amount { flex: none; font-weight: 700; text-align: right; }
   .tx-row__other { display: block; font-size: .75rem; font-weight: 400; color: var(--bs-secondary-color); }
   .tx-row__check { display: none; flex: none; position: relative; z-index: 2; }

@@ -63,9 +63,13 @@ class LinkTests(Base):
         self.assertIn('1 fund', html)
         self.assertNotIn('1 funds', html)
 
-    def test_the_link_is_on_the_computer_row_and_the_phone_card(self):
+    def test_the_link_is_on_the_computer_row_and_the_phone_sheet_lists_the_funds(self):
         rt = self.three_funds(is_active=False)         # (one list: an active one is also in "renewing soon")
-        self.assertEqual(self.page().count(f'data-fund-open="{rt.pk}"'), 2)
+        html = self.page()
+        self.assertEqual(html.count(f'data-fund-open="{rt.pk}"'), 1)      # (the computer's; a phone's row has no button)
+        phone = html[html.index('id="mobileGridView"'):]
+        self.assertIn('tx-sheet__funds', phone)
+        self.assertIn('Alpha Small Cap Fund', phone)
 
     def test_an_active_schedule_has_the_link_in_every_list_it_is_in(self):
         rt = self.three_funds()

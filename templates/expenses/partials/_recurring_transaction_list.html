@@ -3,7 +3,7 @@
 
 <div id="recurring-list-shell">
     <!-- Mobile Header -->
-    <div class="card-header bg-transparent d-md-none pt-1 pb-2">
+    <div class="card-header bg-transparent d-md-none pt-1 pb-0">
         <div class="page-head">
             <div>
             <h1 class="h3 mb-0 fw-bold d-flex align-items-center gap-2">
@@ -16,23 +16,23 @@
             </div>
             <div class="d-flex align-items-center gap-2 flex-shrink-0">
                 {% if is_limit_reached %}
-                    <button type="button" class="header-action-btn btn-primary d-inline-flex align-items-center" data-bs-toggle="modal" data-bs-target="#limitReachedModal" title="{% trans 'Add subscription' %}" aria-label="{% trans 'Add subscription' %}">
-                        <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> {% trans 'Add' %}
-                    </button>
+                    <button type="button" class="btn rounded-circle icon-btn tmr-more-btn tx-head-btn" data-bs-toggle="modal" data-bs-target="#limitReachedModal" title="{% trans 'Add subscription' %}" aria-label="{% trans 'Add subscription' %}">{% include 'components/tx_head_icon.html' with name='add' %}</button>
                 {% else %}
-                    <a href="{% url 'recurring-create' %}" class="header-action-btn btn-primary d-inline-flex align-items-center" title="{% trans 'Add' %}" aria-label="{% trans 'Add subscription' %}">
-                        <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> {% trans 'Add' %}
-                    </a>
+                    <a href="{% url 'recurring-create' %}" class="btn rounded-circle icon-btn tmr-more-btn tx-head-btn d-inline-flex align-items-center justify-content-center" title="{% trans 'Add subscription' %}" aria-label="{% trans 'Add subscription' %}">{% include 'components/tx_head_icon.html' with name='add' %}</a>
                 {% endif %}
+                {% include 'components/tx_phone_buttons.html' %}
             </div>
         </div>
-        
-        <div class="tmr-tx-summary d-flex justify-content-between align-items-center gap-2 mt-2">
-            <span class="small"><b>{{ active_subs|length|translate_digits }}</b> {% trans "subscriptions" %} &middot; <b class="amount-expense">{{ currency_symbol }}{{ total_monthly_cost|compact_amount:currency_symbol|translate_digits }}</b> {% trans "a month" %}</span>
-            <button type="button" class="btn btn-link btn-sm tmr-tx-details" data-bs-toggle="collapse" data-bs-target="#recurring-figures" aria-expanded="false" aria-controls="recurring-figures">{% trans "Details" %} <i class="bi bi-chevron-down" aria-hidden="true"></i></button>
+
+        <div class="tmr-tx-summary tx-figure mb-2">
+            <span class="small text-muted">{% trans "Monthly" %}</span>
+            <button type="button" class="btn btn-link tx-figure__amount tmr-tx-details" data-bs-toggle="collapse" data-bs-target="#recurring-figures" aria-expanded="false" aria-controls="recurring-figures">
+                {{ currency_symbol }}{{ total_monthly_cost|compact_amount:currency_symbol|translate_digits }} <i class="bi bi-chevron-down" aria-hidden="true"></i><span class="visually-hidden">{% trans "Details" %}</span>
+            </button>
+            <div class="small text-muted">{{ active_subs|length|translate_digits }} {% trans "subscriptions" %}</div>
         </div>
         <div class="collapse" id="recurring-figures">
-            <div class="row row-cols-2 g-2 pt-1">
+            <div class="row row-cols-2 g-2 pb-2">
                 <div class="col">
                     <div class="tmr-edge tmr-stat-card card rounded-4 h-100">
                         <div class="tmr-stat-label">{% trans "Daily" %}</div>
@@ -273,10 +273,8 @@
                 </div>
 
                 <!-- Mobile Grid View -->
-                <div id="mobileGridView" class="py-2 d-md-none">
-                    <div class="tmr-day">
-                    {% for sub in active_subs %}{% include 'expenses/partials/_recurring_row_phone.html' %}{% endfor %}
-                    </div>
+                <div id="mobileGridView" class="tx-panel d-md-none">
+                    {% include 'expenses/partials/_recurring_rows.html' with subs=active_subs %}
                 </div>
             {% else %}
                 <div class="text-center py-5">
@@ -422,10 +420,8 @@
                 </div>
 
                 <!-- Mobile Grid View -->
-                <div id="mobileGridView" class="py-2 d-md-none">
-                    <div class="tmr-day">
-                    {% for sub in renewing_soon %}{% include 'expenses/partials/_recurring_row_phone.html' %}{% endfor %}
-                    </div>
+                <div id="mobileGridView" class="tx-panel d-md-none">
+                    {% include 'expenses/partials/_recurring_rows.html' with subs=renewing_soon %}
                 </div>
             {% else %}
                 <div class="text-center py-5">
@@ -513,10 +509,8 @@
                 </div>
 
                 <!-- Mobile Grid View -->
-                <div id="mobileGridView" class="py-2 d-md-none opacity-75">
-                    <div class="tmr-day">
-                    {% for sub in cancelled_subs %}{% include 'expenses/partials/_recurring_row_phone.html' with cancelled=True %}{% endfor %}
-                    </div>
+                <div id="mobileGridView" class="tx-panel d-md-none opacity-75">
+                    {% include 'expenses/partials/_recurring_rows.html' with subs=cancelled_subs cancelled=True %}
                 </div>
             {% else %}
                 <div class="text-center py-5">

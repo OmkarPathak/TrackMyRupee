@@ -447,3 +447,18 @@
 .tp-frame.tp-ph .tp-vp{overflow:hidden}
 .tp-frame.tp-ph .tp-cap{clip-path:inset(0 round 0 0 38px 38px)}
 .tp-frame.tp-ph .tp-cap::before{background:linear-gradient(to top,#faf9f6,rgba(250,249,246,.98) 78%,rgba(250,249,246,0));-webkit-mask-image:none;mask-image:none}
+
+/* the phone lists, as the app draws them */
+.tp-sim .ph-btns{display:flex;gap:8px}
+.tp-sim .ph-btns .bi{width:36px;height:36px;border-radius:50%;border:1px solid var(--surface-3);display:grid;place-items:center;font-size:15px;color:var(--ink-800)}
+.tp-sim .pfig{display:flex;flex-direction:column;margin-bottom:10px}
+.tp-sim .pfig small{font-size:12.5px;color:var(--ink-600)}
+.tp-sim .pfig b{font-size:38px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.tp-sim .pfig b .bi{font-size:12px;color:var(--ink-600)}
+.tp-sim .pfig span{font-size:12px;color:var(--ink-600)}
+.tp-sim .dh{display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:var(--ink-600);margin:14px 4px 6px}
+.tp-sim .grp{background:var(--white);border-radius:18px;overflow:hidden}
+.tp-sim .grp .txc{position:relative;background:none;border:0;border-radius:0;margin:0;padding:13px}
+.tp-sim .grp .txc+.txc::before{content:"";position:absolute;top:0;right:13px;left:59px;border-top:1px solid var(--surface-2)}
+.tp-sim .grp .txc.nrw{background:#EAF6F0}
+

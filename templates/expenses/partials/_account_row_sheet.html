@@ -1,0 +1,40 @@
+{% load i18n digit_filters expense_extras %}{% comment %}What a phone's sheet shows for one row of an account's history, with every action the row's menu has on a computer.{% endcomment %}
+<div class="drawer-handle-pill" aria-hidden="true"></div>
+<div class="d-flex align-items-center gap-3">
+    <span class="tx-row__icon">{% include 'expenses/partials/_account_row_icon.html' %}</span>
+    <h2 class="h6 fw-bold mb-0 flex-grow-1 min-width-0 text-break" id="txSheetTitle">{% if item.row_kind == 'savings' %}{{ item.goal.name }}{% else %}{{ item.description|without_recurring_suffix|default:item.row_label }}{% if item.description|is_recurring_title %} <i class="bi bi-arrow-repeat text-muted" aria-hidden="true"></i><span class="visually-hidden">{% trans "Recurring" %}</span>{% endif %}{% endif %}</h2>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{% trans 'Close' %}"></button>
+</div>
+<div class="tx-sheet__amount">{% include 'expenses/partials/_account_row_amount.html' %}</div>
+<dl class="tx-sheet__rows">
+    <div><dt>{% trans "Type" %}</dt><dd>{{ item.row_label }}</dd></div>
+    {% if item.transaction_type == 'TRANSFER_OUT' %}<div><dt>{% trans "To" context "transfer" %}</dt><dd><a class="tmr-account-link" href="{% url 'account-detail' item.to_account.uuid %}"><span class="tmr-account-name">{{ item.to_account.name }}</span></a></dd></div>
+    {% elif item.transaction_type == 'TRANSFER_IN' %}<div><dt>{% trans "From" %}</dt><dd><a class="tmr-account-link" href="{% url 'account-detail' item.from_account.uuid %}"><span class="tmr-account-name">{{ item.from_account.name }}</span></a></dd></div>
+    {% elif item.row_badge %}<div><dt>{% if item.row_kind == 'income' %}{% trans "Source" %}{% else %}{% trans "Category" %}{% endif %}</dt><dd>{{ item.row_badge }}</dd></div>{% endif %}
+    <div><dt>{% trans "Date" %}</dt><dd>{{ item.date|date:"D, j M Y"|translate_digits }}</dd></div>
+</dl>
+<div class="tx-sheet__actions">
+    {% if item.transaction_type == 'EXPENSE' %}
+        <button type="button" class="btn btn-action-cancel text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'expense-delete' item.uuid %}?next={{ request.get_full_path|urlencode }}" data-message="{% trans 'Are you sure you want to delete this expense?' %}">{% trans "Delete" %}</button>
+        <a class="btn btn-action-primary" href="{% url 'expense-edit' item.uuid %}?next={{ request.get_full_path|urlencode }}">{% trans "Edit" %}</a>
+    {% elif item.transaction_type == 'INCOME' %}
+        <button type="button" class="btn btn-action-cancel text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'income-delete' item.uuid %}?next={{ request.get_full_path|urlencode }}" data-message="{% trans 'Are you sure you want to delete this income record?' %}">{% trans "Delete" %}</button>
+        <a class="btn btn-action-primary" href="{% url 'income-edit' item.uuid %}?next={{ request.get_full_path|urlencode }}">{% trans "Edit" %}</a>
+    {% elif item.transaction_type == 'TRANSFER_OUT' or item.transaction_type == 'TRANSFER_IN' %}
+        <button type="button" class="btn btn-action-cancel text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'transfer-delete' item.uuid %}?next={{ request.get_full_path|urlencode }}" data-message="{% trans 'Are you sure you want to delete this transfer?' %}">{% trans "Delete" %}</button>
+        <a class="btn btn-action-primary" href="{% url 'transfer-edit' item.uuid %}?next={{ request.get_full_path|urlencode }}">{% trans "Edit" %}</a>
+    {% elif item.transaction_type == 'SAVINGS' %}
+        <button type="button" class="btn btn-action-cancel text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'goal-contribution-delete' item.uuid %}?next={{ request.get_full_path|urlencode }}" data-message="{% trans 'Are you sure you want to delete this contribution? The amount will be refunded to your account balance.' %}">{% trans "Delete" %}</button>
+        <a class="btn btn-action-cancel" href="{% url 'goal-detail' item.goal.uuid %}">{% trans "View Goal" %}</a>
+        <a class="btn btn-action-primary" href="{% url 'goal-contribution-edit' item.uuid %}">{% trans "Edit" %}</a>
+    {% elif item.transaction_type == 'LOAN_REPAYMENT' %}
+        <button type="button" class="btn btn-action-cancel text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'loan-repayment-delete' item.uuid %}?next={{ request.get_full_path|urlencode }}" data-message="{% trans 'Are you sure you want to delete this loan repayment? The amount will be added back to your account balance and the loan balance will increase.' %}">{% trans "Delete" %}</button>
+        <a class="btn btn-action-primary" href="{% url 'loan-detail' item.loan.uuid %}">{% trans "View Loan" %}</a>
+    {% elif item.transaction_type == 'LOAN_DISBURSEMENT' %}
+        <button type="button" class="btn btn-action-cancel text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'loan-disbursement-delete' item.uuid %}?next={{ request.get_full_path|urlencode }}" data-message="{% trans 'Are you sure you want to delete this? The amount will be taken out of your account balance again.' %}">{% trans "Delete" %}</button>
+        <a class="btn btn-action-primary" href="{% url 'loan-detail' item.loan.uuid %}">{% trans "View Loan" %}</a>
+    {% elif item.transaction_type == 'CAPITAL_EVENT' %}
+        <button type="button" class="btn btn-action-cancel text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'capital-event-delete' item.uuid %}?next={{ request.get_full_path|urlencode }}" data-message="{% trans 'Are you sure you want to delete this big purchase?' %}">{% trans "Delete" %}</button>
+        <a class="btn btn-action-primary" href="{% url 'capital-event-edit' item.uuid %}?next={{ request.get_full_path|urlencode }}">{% trans "Edit" %}</a>
+    {% endif %}
+</div>

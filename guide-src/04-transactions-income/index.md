@@ -140,7 +140,7 @@ You can search the description, filter by source type, income group, account, or
 
 ## 6. Editing or Deleting an Income Entry
 
-Find the entry in the Income list. Click or tap it to open the edit form. Change any field and click **Save** to apply the update. The account balance is corrected automatically: change the amount and it moves only by the difference, move the entry to another account and the money moves with it.
+Find the entry in the Income list. Click it on a computer, or tap it and choose **Edit** on a phone, to open the edit form. Change any field and click **Save** to apply the update. The account balance is corrected automatically: change the amount and it moves only by the difference, move the entry to another account and the money moves with it.
 
 To delete, use the delete action on the income detail screen and confirm the prompt. The amount is taken back out of the account.
 

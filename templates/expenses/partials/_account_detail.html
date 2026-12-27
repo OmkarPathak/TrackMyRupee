@@ -349,21 +349,21 @@
             </div>
         </div>
 
-        <div id="mobileGridView" class="py-2 d-md-none">
+        <div id="mobileGridView" class="tx-panel d-md-none">
 {% if applied_state.sort == 'amount_desc' or applied_state.sort == 'amount_asc' %}
-<div class="tmr-day mb-3">
+<div class="tx-group mt-3">
     {% for item in ledger %}{% include 'expenses/partials/_account_row_phone.html' with show_date=True %}{% endfor %}
 </div>
 {% else %}
 {% regroup ledger by date as by_date %}
 {% for group in by_date %}
-<div class="mb-3">
-    <div class="d-flex justify-content-between align-items-center px-1 mb-2">
-        <div class="text-body-secondary fw-semibold small">{{ group.grouper|date:"d M, Y"|translate_digits }}</div>
-        {% with net=group.list|ledger_day_net:currency_symbol %}{% if net is not None %}<div class="fw-bold small">{% if net > 0 %}+{% elif net < 0 %}&minus;{% endif %}{{ currency_symbol }}{{ net|abs_val|ind_comma:currency_symbol|translate_digits }}</div>{% endif %}{% endwith %}
+<div class="tx-day">
+    <div class="tx-day__head">
+        <span>{% if group.grouper == today %}{% trans "Today" %}{% elif group.grouper == yesterday %}{% trans "Yesterday" %}{% elif group.grouper.year == today.year %}{{ group.grouper|date:"j M"|translate_digits }}{% else %}{{ group.grouper|date:"j M Y"|translate_digits }}{% endif %}</span>
+        {% if group.list|length > 1 %}{% with net=group.list|ledger_day_net:currency_symbol %}{% if net is not None %}<span>{% if net > 0 %}+{% elif net < 0 %}&minus;{% endif %}{{ currency_symbol }}{{ net|abs_val|ind_comma:currency_symbol|translate_digits }}</span>{% endif %}{% endwith %}{% endif %}
     </div>
-    <div class="tmr-day">
-    {% for item in group.list %}{% include 'expenses/partials/_account_row_phone.html' %}{% endfor %}
+    <div class="tx-group">
+        {% for item in group.list %}{% include 'expenses/partials/_account_row_phone.html' %}{% endfor %}
     </div>
 </div>
 {% endfor %}

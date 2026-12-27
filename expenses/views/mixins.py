@@ -47,9 +47,9 @@ class FilterSheetCountMixin:
         return super().get(request, *args, **kwargs)
 
 
-def phone_filter_count(applied_state):
+def phone_filter_count(applied_state, default_sort='date_desc'):
     """The number on a phone's Filter and sort button: the filters chosen, and one for a sort that is not the usual one."""
-    return len(applied_state.get('filters', {})) + (applied_state.get('sort', 'date_desc') != 'date_desc')
+    return len(applied_state.get('filters', {})) + (applied_state.get('sort', default_sort) != default_sort)
 
 
 class PhoneListMixin:

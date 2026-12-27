@@ -19,6 +19,7 @@ from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from django.utils.translation import ngettext
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView, View
@@ -1796,6 +1797,8 @@ class AccountDetailView(LoginRequiredMixin, View):
 
         context = {
             'account': account,
+            'today': timezone.localdate(),
+            'yesterday': timezone.localdate() - timedelta(days=1),
             'cash_summary': (
                 holdings_cash_summary([account]).get(account.id)
                 if strategy_for(account.account_type) == STRATEGY.HOLDINGS and account.is_active else None
@@ -1837,14 +1840,14 @@ class AccountDetailView(LoginRequiredMixin, View):
         return response
 
     ROW_KINDS = {
-        'EXPENSE': ('expense', _('Expense'), False),
-        'INCOME': ('income', _('Income'), True),
-        'TRANSFER_OUT': ('transfer', _('Transfer'), False),
-        'TRANSFER_IN': ('transfer', _('Transfer'), True),
-        'SAVINGS': ('savings', _('Savings'), False),
-        'LOAN_REPAYMENT': ('loan', _('Loan Repayment'), False),
-        'LOAN_DISBURSEMENT': ('loan', _('Loan received'), True),
-        'CAPITAL_EVENT': ('capital_event', _('Big purchase'), False),
+        'EXPENSE': ('expense', gettext_lazy('Expense'), False),
+        'INCOME': ('income', gettext_lazy('Income'), True),
+        'TRANSFER_OUT': ('transfer', gettext_lazy('Transfer'), False),
+        'TRANSFER_IN': ('transfer', gettext_lazy('Transfer'), True),
+        'SAVINGS': ('savings', gettext_lazy('Savings'), False),
+        'LOAN_REPAYMENT': ('loan', gettext_lazy('Loan Repayment'), False),
+        'LOAN_DISBURSEMENT': ('loan', gettext_lazy('Loan received'), True),
+        'CAPITAL_EVENT': ('capital_event', gettext_lazy('Big purchase'), False),
     }
 
     def _decorate_row(self, item, account):

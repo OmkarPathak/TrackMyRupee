@@ -161,7 +161,7 @@ The table looks and behaves like the [All Transactions](../03-transactions-expen
 | **Amount** | Green with **+** when money came into this account, red with **-** when it left. A foreign-currency row also shows its value in your own currency underneath. A big purchase you excluded from net worth never moved the balance, so it is shown in grey with no sign |
 | **Actions** | Edit or delete the row (or open its goal or loan). After saving you land back on this page |
 
-Click the **Amount** heading to sort by amount, and again to flip the order. On a phone the rows become cards grouped by day.
+Click the **Amount** heading to sort by amount, and again to flip the order. On a phone the rows are grouped by day; tap one for its details and actions.
 
 Under the title, a line sums up what you are looking at: the number of transactions, the money **in**, the money **out** and the **net**. The totals are in the account's own currency and follow your filters. The count in the card at the top is always the account's total, whatever you filter.
 

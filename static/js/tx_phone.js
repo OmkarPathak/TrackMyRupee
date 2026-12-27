@@ -1,10 +1,10 @@
-// A phone's list (Transactions, Expenses, Income, Transfers): the row's sheet, and the header's Search, Filter and period buttons.
+// A phone's list (Transactions, Expenses, Income, Transfers, Big purchases, Subscriptions, an account's history): the row's sheet, and the header's Search, Filter and period buttons.
 // Everything is delegated from the document, because htmx replaces the list on every change.
 (function () {
   'use strict';
   let searching = false;
 
-  const shell = () => document.querySelector('#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell');
+  const shell = () => document.querySelector('#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #account-detail-shell, #capital-event-list-shell, #recurring-list-shell');
 
   function showSearch(focus) {
     const s = shell();
