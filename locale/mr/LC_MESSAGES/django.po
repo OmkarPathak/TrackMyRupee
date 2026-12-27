@@ -28286,3 +28286,6 @@ msgstr "कर्ज रक्कम मिळाली - %(name)s"
 #, python-format
 msgid "Bought %(name)s"
 msgstr "%(name)s खरेदी केले"
+
+msgid "Repayment"
+msgstr "परतावा"

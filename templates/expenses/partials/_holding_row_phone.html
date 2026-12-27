@@ -1,0 +1,11 @@
+{% load i18n currency_filters digit_filters %}{# One purchase or sale of a holding on a phone: tapping it opens the sheet (static/js/tx_phone.js) with what is in the <template>. #}
+<div class="tx-row">
+    <button type="button" class="tx-row__hit" data-tx-open aria-label="{% trans 'Purchase actions' %}: {{ tx.date|date:'j M Y' }}" aria-haspopup="dialog"></button>
+    <span class="tx-row__icon">{% include 'expenses/partials/_holding_row_icon.html' %}</span>
+    <span class="tx-row__info">
+        <span class="tx-row__title">{% include 'expenses/partials/_holding_row_title.html' %}</span>
+        <span class="tx-row__meta">{% if tx.kind == 'ADJ' %}{% trans "To match your statement" %}{% elif tx.units is None %}{% trans "Waiting for NAV" %}{% else %}@ {{ tx.price|money_exact:holding.currency }}{% endif %}{% if tx.status == 'ESTIMATED' %} &middot; {% trans "Estimated" %}{% endif %}{% if tx.transfer %} &middot; {{ tx.transfer.from_account.name }}{% endif %}</span>
+    </span>
+    <span class="tx-row__amount"><span class="signed-amount {% if tx.kind == 'SELL' %}text-danger{% else %}tx-out{% endif %}">{% if tx.kind == 'SELL' %}&minus;{% elif tx.kind == 'ADJ' %}{% if tx.amount > 0 %}+{% elif tx.amount < 0 %}&minus;{% endif %}{% endif %}{{ holding.currency }}{% if tx.kind == 'ADJ' %}{{ tx.amount|unsigned|ind_comma:holding.currency|translate_digits }}{% else %}{{ tx.amount|ind_comma:holding.currency|translate_digits }}{% endif %}</span></span>
+    <template>{% include 'expenses/partials/_holding_row_sheet.html' %}</template>
+</div>

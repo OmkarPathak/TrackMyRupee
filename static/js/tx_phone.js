@@ -4,7 +4,7 @@
   'use strict';
   let searching = false;
 
-  const shell = () => document.querySelector('#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #account-detail-shell, #capital-event-list-shell, #recurring-list-shell');
+  const shell = () => document.querySelector('#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #account-detail-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell');
 
   function showSearch(focus) {
     const s = shell();

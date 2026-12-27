@@ -2504,7 +2504,7 @@ class HoldingDetailView(LoginRequiredMixin, View):
             'opening_only': not paginator.count and units > 0,
             'valuation': latest, 'value': value, 'cost': cost, 'gain': gain,
             'gain_pct': ((gain / cost) * Decimal('100')).quantize(Decimal('0.1')) if cost > 0 else Decimal('0.0'),
-            'funding': funding, 'today': timezone.localdate(),
+            'funding': funding, 'today': timezone.localdate(), 'yesterday': timezone.localdate() - timedelta(days=1),
             'has_feed': bool(holding.scheme_code),
             'pending_count': pending['n'], 'pending_amount': pending['total'] or Decimal('0'),
             'has_estimates': history.filter(status='ESTIMATED').exists(),

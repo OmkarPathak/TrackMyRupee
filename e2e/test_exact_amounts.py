@@ -125,6 +125,21 @@ class PhoneTests(Base):
         self.assertGreaterEqual(box['x'], 0)
         self.assertLessEqual(box['x'] + box['width'], page.viewport_size['width'])
 
+    def test_an_amount_at_the_edge_keeps_its_value_clear_of_the_side(self):
+        page = self.new_page(self.user, phone=True)
+        self.open_list(page)
+        page.evaluate("""() => {
+            const s = document.createElement('span');
+            s.id = 'probe-amt'; s.className = 'tmr-amt'; s.dataset.exact = '₹99,99,99,999'; s.textContent = '1L';
+            s.style.cssText = 'position:fixed;top:200px;right:0;z-index:9999;background:#fff;padding:4px 0;';
+            document.body.appendChild(s);
+        }""")
+        page.tap('#probe-amt')
+        page.wait_for_selector(TIP)
+        page.wait_for_timeout(300)
+        box = page.locator(TIP).bounding_box()
+        self.assertLessEqual(box['x'] + box['width'], page.viewport_size['width'] - 4)
+
     def test_a_tap_elsewhere_closes_it(self):
         page = self.new_page(self.user, phone=True)
         self.open_list(page)

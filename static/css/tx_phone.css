@@ -1,12 +1,12 @@
 /* A phone's list (Transactions, Expenses, Income, Transfers, Big purchases, Subscriptions, an account's history): one large figure, a plain list, and a sheet for the tapped row. Computers are not touched. */
 @media (max-width: 767.98px) {
   /* the toolbar still does the work (period, filters, sort, search); on a phone the header's buttons open it */
-  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell) .tmr-toolbar-row { display: none; }
-  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell) .tmr-toolbar-container { margin-bottom: 0; }
-  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell).tx-searching .tmr-toolbar-row { display: flex; flex-direction: row !important; flex-wrap: nowrap; align-items: center; gap: .5rem; margin-bottom: .5rem; }
-  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell).tx-searching .tmr-toolbar-zones { display: none; }
-  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell).tx-searching .tmr-search-box { flex: 1 1 auto; }
-  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell).tx-searching .tx-figure__period, :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell).tx-searching .tx-figure__amount { display: none; }
+  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell) .tmr-toolbar-row { display: none; }
+  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell) .tmr-toolbar-container { margin-bottom: 0; }
+  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell).tx-searching .tmr-toolbar-row { display: flex; flex-direction: row !important; flex-wrap: nowrap; align-items: center; gap: .5rem; margin-bottom: .5rem; }
+  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell).tx-searching .tmr-toolbar-zones { display: none; }
+  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell).tx-searching .tmr-search-box { flex: 1 1 auto; }
+  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell).tx-searching .tx-figure__period, :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell).tx-searching .tx-figure__amount { display: none; }
   .tx-search-cancel { flex: none; }
 
   .tx-head-btn { width: 44px; height: 44px; font-size: 1.1rem; }
@@ -27,6 +27,9 @@
   .tx-figure__amount .bi { font-size: .9rem; color: var(--bs-secondary-color); transition: transform .2s; }
   .tx-figure__amount[aria-expanded="true"] .bi { transform: rotate(180deg); }
 
+  /* a list that sat in a card of its own stands on the page here, and one that stays in its card has no second surface */
+  .tx-plain-card { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+  .tx-panel--in-card .tx-group { background: transparent; }   /* (asked for by name: most lists sit inside a .card-body too) */
   /* each day is its own block, with its date above it */
   .tx-panel { padding-bottom: .25rem; }
   .tx-group { background: var(--bs-body-bg); border-radius: 18px; padding: 0 .875rem; }
@@ -65,7 +68,8 @@
 .tx-sheet.offcanvas { height: auto; max-height: 85vh; }
 /* quicker than the other drawers, and solid: blurring what is behind it made the slide stutter on phones */
 .tx-sheet.mobile-bottom-sheet { background: var(--bs-body-bg) !important; backdrop-filter: none; -webkit-backdrop-filter: none; transition-duration: .2s !important; }
-.tx-sheet .offcanvas-body { padding: .5rem 1.1rem calc(1rem + env(safe-area-inset-bottom)); }
+/* (no safe-area space in here: the sheet already floats above the tab bar and the home indicator, see .mobile-bottom-sheet) */
+.tx-sheet .offcanvas-body { padding: .5rem 1.1rem .5rem; }
 .tx-sheet .drawer-handle-pill { margin: 0 auto .75rem; }
 .tx-sheet__amount { padding: .6rem 0 .25rem; font-size: 2rem; font-weight: 800; }
 .tx-sheet__rows { margin: 0; }

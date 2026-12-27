@@ -3,7 +3,13 @@
 {% block title %}{{ loan.name }} · TrackMyRupee{% endblock %}
 {% load static i18n digit_filters humanize %}{% load help_tags %}
 
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.1">
+    <script src="{% static 'js/tx_phone.js' %}?v=1.5" defer></script>
+{% endblock %}
+
 {% block content %}
+{% include 'components/tx_sheet_host.html' %}
 <div class="fade-in ld-page">
     <!-- Header -->
     <div class="row align-items-center mb-3 mb-md-4">

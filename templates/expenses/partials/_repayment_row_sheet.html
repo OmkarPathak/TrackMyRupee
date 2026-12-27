@@ -1,0 +1,15 @@
+{% load i18n digit_filters %}{# What a phone's sheet shows for one repayment, with every action the row's menu has on a computer. #}
+<div class="drawer-handle-pill" aria-hidden="true"></div>
+<div class="d-flex align-items-center gap-3">
+    <span class="tx-row__icon"><i class="bi bi-cash-coin" aria-hidden="true"></i></span>
+    <h2 class="h6 fw-bold mb-0 flex-grow-1 min-width-0 text-break" id="txSheetTitle">{% trans "Repayment" %}</h2>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{% trans 'Close' %}"></button>
+</div>
+<div class="tx-sheet__amount"><span class="signed-amount tx-out">{{ r.amount|money_exact:loan.currency }}</span></div>
+<dl class="tx-sheet__rows">
+    {% if r.from_account %}<div><dt>{% trans "Account" %}</dt><dd><a class="tmr-account-link" href="{% url 'account-detail' r.from_account.uuid %}"><span class="tmr-account-name">{{ r.from_account.name }}</span></a></dd></div>{% endif %}
+    <div><dt>{% trans "Date" %}</dt><dd>{{ r.date|date:"D, j M Y"|translate_digits }}</dd></div>
+</dl>
+<div class="tx-sheet__actions">
+    <button type="button" class="btn btn-action-cancel text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'loan-repayment-delete' r.uuid %}?next={% url 'loan-detail' loan.uuid as back_url %}{{ back_url|urlencode }}%3Ftab%3Dhistory" data-message="{% trans 'Delete this repayment record? The account balance will be restored.' %}">{% trans "Delete" %}</button>
+</div>

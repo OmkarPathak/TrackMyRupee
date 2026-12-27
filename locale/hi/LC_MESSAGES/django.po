@@ -28222,3 +28222,6 @@ msgstr "लोन राशि मिली - %(name)s"
 #, python-format
 msgid "Bought %(name)s"
 msgstr "%(name)s खरीदा"
+
+msgid "Repayment"
+msgstr "भुगतान"

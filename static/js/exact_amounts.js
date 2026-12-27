@@ -19,7 +19,15 @@
       placement: 'top',
       container: 'body',
       customClass: 'tmr-amt-tip',
-      fallbackPlacements: ['bottom', 'top']
+      fallbackPlacements: ['bottom', 'top'],
+      // never flush against the side of the screen (there, rounding can put it a fraction of a pixel outside)
+      popperConfig: function () {
+        var config = arguments[arguments.length - 1];       // (Bootstrap's own settings, passed last)
+        config.modifiers.forEach(function (modifier) {
+          if (modifier.name === 'preventOverflow') modifier.options = Object.assign({}, modifier.options, { padding: 8, tether: false });   // (tethered to the amount, it ignores the padding)
+        });
+        return config;
+      }
     });
   }
 

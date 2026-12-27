@@ -1,0 +1,11 @@
+{% load i18n digit_filters %}{# One loan repayment on a phone: tapping it opens the sheet (static/js/tx_phone.js) with what is in the <template>. #}
+<div class="tx-row repayment-card{% if extra %} repayment-extra d-none{% endif %}">
+    <button type="button" class="tx-row__hit" data-tx-open aria-label="{% trans 'Repayment actions' %}: {{ r.date|date:'j M Y' }}" aria-haspopup="dialog"></button>
+    <span class="tx-row__icon"><i class="bi bi-cash-coin" aria-hidden="true"></i></span>
+    <span class="tx-row__info">
+        <span class="tx-row__title">{{ r.date|date:"j M Y"|translate_digits }}</span>
+        {% if r.from_account %}<span class="tx-row__meta">{{ r.from_account.name }}</span>{% endif %}
+    </span>
+    <span class="tx-row__amount"><span class="signed-amount tx-out">{{ loan.currency }}{{ r.amount|ind_comma:loan.currency|translate_digits }}</span></span>
+    <template>{% include 'expenses/partials/_repayment_row_sheet.html' %}</template>
+</div>
