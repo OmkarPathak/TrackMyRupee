@@ -1250,16 +1250,19 @@
                                 <div class="metric-track-bar {% if salary_breakdown.spending_pace.spent_percent > 100 %}bg-danger{% elif salary_breakdown.spending_pace.spent_percent > 80 %}bg-warning{% else %}bg-success{% endif %}" style="width: {% if salary_breakdown.spending_pace.spent_percent > 100 %}100{% else %}{{ salary_breakdown.spending_pace.spent_percent|floatformat:1 }}{% endif %}%;"></div>
                             </div>
                             <div class="d-flex justify-content-between metric-mini-text text-muted mb-2">
-                                <span>{{ currency_symbol }}{{ hero_metrics.spent|floatformat:0|humanize_currency:currency_symbol|translate_digits }} {% trans "spent" %}</span>
+                                <span>{{ currency_symbol }}{{ salary_breakdown.spending_pace.spent|floatformat:0|humanize_currency:currency_symbol|translate_digits }} {% trans "spent" %}</span>
                                 <span>{{ currency_symbol }}{{ salary_breakdown.total_monthly_budget|floatformat:0|humanize_currency:currency_symbol|translate_digits }} {% trans "budget" %}</span>
                             </div>
+                            {% if salary_breakdown.spending_pace.unbudgeted >= 1 %}
+                            <div class="metric-mini-text text-muted">{% with amount=salary_breakdown.spending_pace.unbudgeted|floatformat:0|humanize_currency:currency_symbol|translate_digits %}{% blocktrans with cs=currency_symbol %}Not in budget: {{ cs }}{{ amount }}{% endblocktrans %}{% endwith %}</div>
+                            {% endif %}
                         </div>
 
                         <div class="metric-mini-grid">
                             <div class="metric-mini-card">
                                 <div class="metric-mini-value text-body-emphasis mb-2">{{ currency_symbol }}{{ salary_breakdown.spending_pace.projected_month_spend|floatformat:0|humanize_currency:currency_symbol|translate_digits }}</div>
                                 <div class="metric-mini-text text-muted" data-bs-toggle="tooltip" data-bs-placement="top" title="{% trans 'Estimated month-end spend = current spent + daily pace × remaining days.' %}">
-                                    {% trans "Projected total spend" %}
+                                    {% if salary_breakdown.spending_pace.unbudgeted >= 1 %}{% trans "Projected budget spend" %}{% else %}{% trans "Projected total spend" %}{% endif %}
                                 </div>
                             </div>
                             <div class="metric-mini-card">

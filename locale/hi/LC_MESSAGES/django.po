@@ -28020,3 +28020,13 @@ msgstr "नए हैं?"
 
 msgid "Take a 1-minute tour."
 msgstr "1 मिनट का टूर लें।"
+
+msgid "Projected budget spend"
+msgstr "अनुमानित बजट खर्च"
+
+msgid "Counted in budget"
+msgstr "बजट में गिना गया"
+
+#, python-format
+msgid "%(counted)s of your spending counts against it; %(outside)s is not in the budget."
+msgstr "आपके खर्च में से %(counted)s इसमें गिना जाता है; %(outside)s बजट में नहीं है।"

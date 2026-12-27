@@ -9,6 +9,7 @@ from django.urls import reverse
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 
+from ..budgets import daily_spend_in, normalize_category
 from ..savings import status_for_rate
 from ..utils import translate_digits
 from .common import Page
@@ -102,8 +103,18 @@ def cumulative_chart(page: Page) -> dict:
     previous = running(facts.daily_spending(*period.compare)) if period.compare else []
     if previous and previous[-1] == 0:
         previous = []                              # nothing was spent then, so there is nothing to compare with
-    budget_total = _budget_total(page) if period.key == 'this_month' else ZERO
+    budget = _budget(page) if period.key == 'this_month' else None
+    budget_total = Decimal(str(budget['total'] or 0)) if budget else ZERO
     pace = _budget_pace(page, budget_total) if budget_total > 0 else []
+    # The budget is only about categories with a limit. When there is spending outside them, a second line shows the
+    # part that counts, so the pace line is compared with like. (A category or account filter narrows the spending
+    # already, so no such split is offered then.)
+    counted, split = [], None
+    if pace and not (page.categories or page.account_ids) and (budget['unbudgeted_spent'] or 0) >= 1:
+        keys = {normalize_category(row['name']) for row in budget['categories'] if row['limit'] is not None}
+        counted = running(daily_spend_in(page.user, period.start, period.end, keys))
+        split = {'counted': money.full(Decimal(str(budget['spent']))),
+                 'outside': money.full(Decimal(str(budget['unbudgeted_spent'])))}
 
     picked = sample(list(range(len(days))), CUMULATIVE_POINTS)
     cta, tips = _('View transactions'), []
@@ -111,6 +122,8 @@ def cumulative_chart(page: Page) -> dict:
         lines = [{'k': _('Spent so far'), 'v': money.full(current[i]), 'c': 'income'}]
         if i < len(previous):
             lines.append({'k': _('Comparison'), 'v': money.full(previous[i]), 'c': 'muted'})
+        if i < len(counted):
+            lines.append({'k': _('Counted in budget'), 'v': money.full(counted[i]), 'c': 'budget'})
         if i < len(pace):
             lines.append({'k': _('Budget pace'), 'v': money.full(pace[i]), 'c': 'budget'})
         tips.append({'title': page.range_text(days[i], days[i]), 'lines': lines, 'cta': cta,
@@ -127,17 +140,19 @@ def cumulative_chart(page: Page) -> dict:
     return {'labels': [translate_digits(date_format(days[i], 'j M')) for i in picked],
             'current': pick(current), 'compare': pick(previous) if previous else None,
             'budget': pick(pace) if pace else None, 'budget_total': money.full(budget_total) if pace else '',
+            'counted': pick(counted) if counted else None, 'split': split,
             'tips': tips,
             'spent': money.full(current[-1] if current else 0), 'days': period.days,
             'gap': {'amount': money.full(abs(gap)), 'less': gap <= 0} if gap is not None else None}
 
 
-def _budget_total(page: Page) -> Decimal:
-    """The month's budget: the limits of every category that has one."""
-    from ..budget_resolver import plan_allowed_categories, total_budget
+def _budget(page: Page) -> dict:
+    """This budget month as the Budget page has it: for someone with a salary day, the month the cycle belongs to
+    (which is not the month its first day falls in)."""
+    from ..budget_cycle import current_budget_month
+    from ..budget_page import build_budget_page
 
-    month_start = page.period.start.replace(day=1)
-    return Decimal(str(total_budget(page.user, month_start, plan_allowed_categories(page.user)) or 0))
+    return build_budget_page(page.user, current_budget_month(page.user, page.today), page.today)
 
 
 def _budget_pace(page: Page, budget: Decimal) -> list[Decimal]:
@@ -282,7 +297,7 @@ def budget_vs_actual(page: Page) -> dict | None:
     if page.account_ids or not page.summary.spending:
         return None
     from ..budget_resolver import effective_limits_range_by_name, month_weights_for_range, plan_allowed_categories
-    from ..budgets import AT_LIMIT, OVER, budget_status, has_limit, normalize_category
+    from ..budgets import AT_LIMIT, OVER, budget_status, has_limit
     start, end = page.period.range
     link = reverse('budget')
     weights = month_weights_for_range(start, end)

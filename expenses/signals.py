@@ -124,12 +124,11 @@ def handle_user_post_save(sender, instance, created, **kwargs):
                 logger.info(f"Welcome email sent to user {instance.pk}")
             except Exception as e:
                 logger.error(f"Failed to send welcome email to user {instance.pk}: {e}")
-    else:
-        # Handle profile saving for existing users
-        if hasattr(instance, 'profile'):
-            instance.profile.save()
-        else:
-            UserProfile.objects.get_or_create(user=instance)
+    elif not hasattr(instance, 'profile'):
+        # An older account without a profile gets one. An existing profile is deliberately left alone: saving the user
+        # (signing in, the daily "last seen" ping) would write an older copy of it over newer choices. Whatever changes a
+        # profile saves it itself.
+        UserProfile.objects.get_or_create(user=instance)
 
 
 @receiver(post_save, sender=Account)

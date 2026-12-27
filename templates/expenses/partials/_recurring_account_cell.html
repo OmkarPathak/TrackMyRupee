@@ -1,0 +1,12 @@
+{% comment %}The Account column of the desktop table. A transfer shows where the money leaves from and where it goes, as the phone row does.{% endcomment %}
+{% if sub.transaction_type == 'TRANSFER' and sub.from_account and sub.to_account %}
+    <span class="small fw-medium d-inline-flex align-items-center flex-wrap gap-1">
+        <span class="text-body" title="{{ sub.from_account.name }}">{{ sub.from_account.name }}</span>
+        <i class="bi bi-arrow-right text-muted" aria-hidden="true"></i>
+        <span class="text-body" title="{{ sub.to_account.name }}">{{ sub.to_account.name }}</span>
+    </span>
+{% elif sub.account %}
+    <span class="text-body small fw-medium" title="{{ sub.account.name }}">{{ sub.account.name }}</span>
+{% else %}
+    <span class="text-muted">—</span>
+{% endif %}
