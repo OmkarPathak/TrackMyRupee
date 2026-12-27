@@ -5,13 +5,13 @@
     <h2 class="h6 fw-bold mb-0 flex-grow-1 min-width-0 text-break" id="txSheetTitle">{{ event.note|default:event.get_subtype_display }}</h2>
     <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{% trans 'Close' %}"></button>
 </div>
-<div class="tx-sheet__amount"><span class="signed-amount {% if event.subtype == 'gift_received' %}amount-income{% else %}tx-out{% endif %}">{% if event.subtype == 'gift_received' %}+{% endif %}{{ event.currency }}{{ event.amount|ind_comma:event.currency|translate_digits }}</span></div>
+<div class="tx-sheet__amount"><span class="signed-amount {% if event.subtype == 'gift_received' %}amount-income{% else %}tx-out{% endif %}">{% if event.subtype == 'gift_received' %}+{% endif %}{{ event.amount|money_exact:event.currency }}</span></div>
 <dl class="tx-sheet__rows">
     <div><dt>{% trans "Type" %}</dt><dd>{{ event.get_subtype_display }}</dd></div>
     {% if event.category %}<div><dt>{% trans "Category" %}</dt><dd>{{ event.category }}</dd></div>{% endif %}
     {% if event.account %}<div><dt>{% trans "Account" %}</dt><dd><a class="tmr-account-link" href="{% url 'account-detail' event.account.uuid %}"><span class="tmr-account-name">{{ event.account.name }}</span></a></dd></div>{% endif %}
     {% if event.linked_loan %}<div><dt>{% trans "Linked Loan" %}</dt><dd><a class="tmr-account-link" href="{% url 'loan-detail' event.linked_loan.pk %}">{{ event.linked_loan.name }}</a></dd></div>{% endif %}
-    {% if event.refunded_total %}<div><dt>{% trans "Net" %}</dt><dd>{{ user.profile.currency }}{{ event.net_total|ind_comma:user.profile.currency|translate_digits }}</dd></div>{% endif %}
+    {% if event.refunded_total %}<div><dt>{% trans "Net" %}</dt><dd>{{ event.net_total|money_exact:user.profile.currency }}</dd></div>{% endif %}
     <div><dt>{% trans "Date" %}</dt><dd>{{ event.date|date:"D, j M Y"|translate_digits }}</dd></div>
 </dl>
 <ul class="tx-sheet__more">

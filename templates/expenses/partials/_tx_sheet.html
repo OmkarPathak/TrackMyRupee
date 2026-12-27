@@ -5,7 +5,7 @@
     <h2 class="h6 fw-bold mb-0 flex-grow-1 min-width-0 text-break" id="txSheetTitle">{{ tx.tx_description|without_recurring_suffix|default:tx.cat }}{% if tx.tx_description|is_recurring_title %} <i class="bi bi-arrow-repeat text-muted" aria-hidden="true"></i><span class="visually-hidden">{% trans "Recurring" %}</span>{% endif %}</h2>
     <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{% trans 'Close' %}"></button>
 </div>
-<div class="tx-sheet__amount">{% include 'expenses/partials/_tx_amount.html' %}</div>
+<div class="tx-sheet__amount">{% include 'expenses/partials/_tx_amount.html' with full=True %}</div>
 <dl class="tx-sheet__rows">
     {% if tx.type == 'TRANSFER' and tx.source_account and tx.target_account %}
         <div><dt>{% trans "From" %}</dt><dd><a class="tmr-account-link" href="{% url 'account-detail' tx.source_account.uuid %}"><span class="tmr-account-name">{{ tx.source_account.name }}</span></a></dd></div>
@@ -16,15 +16,15 @@
         {% elif tx.acc %}<div><dt>{% trans "Account" %}</dt><dd>{{ tx.acc }}</dd></div>{% endif %}
     {% endif %}
     {% if tx.payment_method %}<div><dt>{% trans "Payment method" %}</dt><dd>{{ tx.payment_method }}</dd></div>{% endif %}
-    {% if tx.obj.refunded_base %}<div><dt>{% trans "Net" %}</dt><dd>{{ user.profile.currency }}{{ tx.obj.net_base_amount|compact_amount:user.profile.currency|translate_digits }}</dd></div>{% endif %}
+    {% if tx.obj.refunded_base %}<div><dt>{% trans "Net" %}</dt><dd>{{ tx.obj.net_base_amount|money_exact:user.profile.currency }}</dd></div>{% endif %}
     {% if tx.obj.refund_for_capital_event_id %}<div><dt>{% trans "Pays back" %}</dt><dd>{{ tx.obj.refund_for_capital_event.report_category }}</dd></div>{% elif tx.obj.refund_for_expense_id %}<div><dt>{% trans "Pays back" %}</dt><dd>{{ tx.obj.refund_for_expense.description }}</dd></div>{% endif %}
     <div><dt>{% trans "Date" %}</dt><dd>{{ tx.date|date:"D, j M Y"|translate_digits }}</dd></div>
-    {% if tx.cc_balance_after_payment is not None %}<div><dt>{% trans "Balance after payment" %}</dt><dd>{{ tx.to_account_currency }}{{ tx.cc_balance_after_payment|compact_amount:tx.to_account_currency|translate_digits }}</dd></div>{% endif %}
+    {% if tx.cc_balance_after_payment is not None %}<div><dt>{% trans "Balance after payment" %}</dt><dd>{{ tx.cc_balance_after_payment|money_exact:tx.to_account_currency }}</dd></div>{% endif %}
 </dl>
 {% if tx.funds %}
 <h3 class="tx-sheet__heading"><i class="bi bi-pie-chart" aria-hidden="true"></i> {% blocktrans count n=tx.funds|length %}{{ n }} fund{% plural %}{{ n }} funds{% endblocktrans %}</h3>
 <dl class="tx-sheet__rows tx-sheet__funds">
-    {% for part in tx.funds %}<div><dt>{{ part.holding.instrument_name }}</dt><dd class="text-nowrap">{{ part.holding.currency }}{{ part.amount|ind_comma:part.holding.currency|translate_digits }}</dd></div>{% endfor %}
+    {% for part in tx.funds %}<div><dt>{{ part.holding.instrument_name }}</dt><dd class="text-nowrap">{{ part.amount|money_exact:part.holding.currency }}</dd></div>{% endfor %}
 </dl>
 {% endif %}
 

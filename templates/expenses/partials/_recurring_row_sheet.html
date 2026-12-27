@@ -5,7 +5,7 @@
     <h2 class="h6 fw-bold mb-0 flex-grow-1 min-width-0 text-break" id="txSheetTitle">{{ sub.description }}</h2>
     <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{% trans 'Close' %}"></button>
 </div>
-<div class="tx-sheet__amount"><span class="{% if cancelled or sub.is_locked %}text-muted{% elif sub.transaction_type == 'INCOME' %}amount-income{% else %}tx-out{% endif %}">{% if not cancelled and sub.transaction_type == 'INCOME' %}+{% endif %}{{ currency_symbol }}{{ sub.base_amount|compact_amount:currency_symbol|translate_digits }}</span>{% if sub.currency != user.profile.currency %}<span class="tx-row__other">{{ sub.currency }}{{ sub.amount|compact_amount:sub.currency|translate_digits }}</span>{% endif %}</div>
+<div class="tx-sheet__amount"><span class="{% if cancelled or sub.is_locked %}text-muted{% elif sub.transaction_type == 'INCOME' %}amount-income{% else %}tx-out{% endif %}">{% if not cancelled and sub.transaction_type == 'INCOME' %}+{% endif %}{{ sub.base_amount|money_exact:currency_symbol }}</span>{% if sub.currency != user.profile.currency %}<span class="tx-row__other">{{ sub.amount|money_exact:sub.currency }}</span>{% endif %}</div>
 <dl class="tx-sheet__rows">
     <div><dt>{% trans "Type" %}</dt><dd>{% if sub.transaction_type == 'INCOME' %}{% trans "Income" %}{% elif sub.transaction_type == 'TRANSFER' %}{% if sub.is_investment_transfer %}{% trans "Investment" %}{% else %}{% trans "Transfer" %}{% endif %}{% elif sub.transaction_type == 'CAPITAL' %}{% trans "Big purchase" %}{% else %}{% trans "Expense" %}{% endif %}</dd></div>
     {% if sub.transaction_type == 'EXPENSE' and sub.category %}<div><dt>{% trans "Category" %}</dt><dd>{{ sub.category }}</dd></div>{% endif %}
