@@ -1,4 +1,5 @@
 import logging
+from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.conf import settings
@@ -9,6 +10,8 @@ from django.db.models import Q, Sum
 from django.http import JsonResponse
 from django.utils import timezone
 from django.utils.cache import patch_vary_headers
+
+from ..templatetags.digit_filters import grouped_number
 
 from ..models import (
     CapitalEvent,
@@ -38,8 +41,29 @@ class FilterSheetCountMixin:
     def get(self, request, *args, **kwargs):
         if request.GET.get('count_only'):
             rows = self.get_queryset()
-            return JsonResponse({'count': len(rows) if isinstance(rows, list) else rows.count()})
+            count = len(rows) if isinstance(rows, list) else rows.count()
+            profile = getattr(request.user, 'profile', None)
+            return JsonResponse({'count': count, 'count_text': grouped_number(count, getattr(profile, 'currency', '₹'))})
         return super().get(request, *args, **kwargs)
+
+
+def phone_filter_count(applied_state, default_sort='date_desc'):
+    """The number on a phone's Filter and sort button: the filters chosen, and one for a sort that is not the usual one."""
+    return len(applied_state.get('filters', {})) + (applied_state.get('sort', default_sort) != default_sort)
+
+
+class PhoneListMixin:
+    """The phone's day-grouped list (static/js/tx_phone.js): set `phone_rows` to the function that shapes this page's rows."""
+
+    phone_rows = None
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['phone_rows'] = type(self).phone_rows(context['object_list'])
+        context['today'] = timezone.localdate()
+        context['yesterday'] = context['today'] - timedelta(days=1)
+        context['phone_filter_count'] = phone_filter_count(getattr(self, 'applied_state', {}))
+        return context
 
 
 class HtmxPartialTemplateMixin:

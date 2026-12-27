@@ -106,23 +106,30 @@ class ComputerTests(Base):
 
 
 class PhoneTests(Base):
-    def test_the_link_is_on_the_card_and_opens_a_bottom_sheet(self):
+    """On a phone the row opens the same sheet as other lists, with the funds listed inside it."""
+
+    ROW_SHEET = '#txSheet.show'
+
+    def open_row(self, page, title):
+        page.locator('.tx-row:visible', has_text=title).first.locator('.tx-row__hit').tap(position={'x': 30, 'y': 30})
+        page.wait_for_selector(self.ROW_SHEET)
+        page.wait_for_timeout(500)                         # (its slide-in)
+
+    def test_tapping_the_row_lists_the_funds_in_its_sheet(self):
         page = self.new_page(self.user, phone=True)
         self.open_list(page)
-        page.locator(f'[data-fund-open="{self.sip.pk}"] >> visible=true').tap()
-        page.wait_for_selector(SHEET)
-        text = page.inner_text(SHEET)
+        self.open_row(page, 'Monthly SIP')
+        text = page.inner_text(self.ROW_SHEET)
         for name in ('Monthly SIP', 'Alpha Small Cap Fund', 'Beta ELSS Tax Saver Fund', '₹45,000'):
             self.assertIn(name, text)
         self.assertEqual(page.locator(MODAL).count(), 0)
+        self.assertEqual(page.locator(SHEET).count(), 0)
 
     def test_the_sheet_sits_inside_the_screen(self):
         page = self.new_page(self.user, phone=True)
         self.open_list(page)
-        page.locator(f'[data-fund-open="{self.sip.pk}"] >> visible=true').tap()
-        page.wait_for_selector(SHEET)
-        page.wait_for_timeout(500)                         # (its slide-in)
-        box = page.locator(SHEET).bounding_box()
+        self.open_row(page, 'Monthly SIP')
+        box = page.locator(self.ROW_SHEET).bounding_box()
         viewport = page.viewport_size
         self.assertGreaterEqual(box['x'], 0)
         self.assertLessEqual(box['x'] + box['width'], viewport['width'])
@@ -131,17 +138,12 @@ class PhoneTests(Base):
     def test_the_sheet_closes_with_its_button_and_with_the_backdrop(self):
         page = self.new_page(self.user, phone=True)
         self.open_list(page)
-        link = page.locator(f'[data-fund-open="{self.sip.pk}"] >> visible=true')
-        link.tap()
-        page.wait_for_selector(SHEET)
-        page.wait_for_timeout(400)
-        page.tap(f'{SHEET} .btn-close-drawer')
-        page.wait_for_selector(SHEET, state='detached')
-        link.tap()
-        page.wait_for_selector(SHEET)
-        page.wait_for_timeout(400)
+        self.open_row(page, 'Monthly SIP')
+        page.tap('#txSheet .btn-close')
+        page.wait_for_selector('#txSheet', state='hidden')
+        self.open_row(page, 'Monthly SIP')
         page.mouse.click(190, 80)                          # the dimmed page above the sheet
-        page.wait_for_selector(SHEET, state='detached')
+        page.wait_for_selector('#txSheet', state='hidden')
 
     def test_the_card_shows_the_count_and_not_the_names(self):
         page = self.new_page(self.user, phone=True)

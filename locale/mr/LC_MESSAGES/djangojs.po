@@ -539,3 +539,6 @@ msgstr "क्रम निवडा"
 
 msgid "Nothing to filter yet"
 msgstr "फिल्टर करण्यासाठी अजून काही नाही"
+
+msgid "Filter and sort"
+msgstr "फिल्टर आणि क्रम"

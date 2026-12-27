@@ -20,7 +20,7 @@
 <section class="insight-strip card shadow-sm border-0 rounded-4 overflow-hidden" aria-label="{% trans 'Insights' %}">
     {% for p in items %}{% with i=p.insight %}
     <div data-insight id="insight-{{ p.state_uuid }}"{% if not forloop.first %} class="border-top"{% endif %}>
-        <button type="button" class="insight-row btn btn-link d-flex align-items-baseline gap-2 w-100 text-start text-decoration-none text-body px-3 py-2 rounded-0 collapsed"
+        <button type="button" class="insight-row btn btn-link d-flex align-items-center gap-2 w-100 text-start text-decoration-none text-body px-3 py-2 rounded-0 collapsed"
                 data-bs-toggle="collapse" data-bs-target="#insight-body-{{ p.state_uuid }}" aria-expanded="false" aria-controls="insight-body-{{ p.state_uuid }}">
             <i class="bi bi-{{ i.icon }} text-secondary opacity-75 flex-shrink-0" style="font-size: 0.85rem;" aria-hidden="true"></i>
             <span class="insight-title flex-shrink-0" style="font-size: 0.9rem;">

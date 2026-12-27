@@ -1,4 +1,4 @@
-{% load insights_tags %}<div id="expense-list-shell">
+{% load insights_tags %}<div id="expense-list-shell"{% if applied_state.search %} class="tx-searching"{% endif %}>
 {% load i18n digit_filters expense_extras humanize filter_tags %}
 
 <style>
@@ -61,7 +61,7 @@
         </div>
     </div>
 
-    <div class="bg-transparent d-md-none pt-1 pb-2">
+    <div class="bg-transparent d-md-none pt-1 pb-0">
         <div class="page-head">
             <div>
             <h1 class="h3 mb-0 fw-bold d-flex align-items-center gap-3">
@@ -86,18 +86,12 @@
             <p class="page-sub">{% trans "Everything you have spent, with search and filters." %}</p>
             </div>
             <div class="d-flex align-items-center gap-2">
-                <a href="{% url 'export-expenses' %}?{{ request.GET.urlencode }}" class="header-icon-btn no-loader" title="{% trans 'Export' %}">
-                    <i class="bi bi-download"></i>
-                </a>
-                <a href="{% url 'expense-create' %}" class="header-action-btn btn-primary d-inline-flex align-items-center no-loader" data-day-drawer="add" data-entry="page_button">
-                    <i class="bi bi-plus-lg me-1"></i> {% trans "Add" %}
-                </a>
+                {% include "components/tx_phone_buttons.html" %}
+                <a href="{% url 'export-expenses' %}?{{ request.GET.urlencode }}" class="btn rounded-circle icon-btn tmr-more-btn tx-head-btn no-loader d-inline-flex align-items-center justify-content-center" title="{% trans 'Export' %}" aria-label="{% trans 'Export' %}">{% include 'components/tx_head_icon.html' with name='export' %}</a>
             </div>
         </div>
-        <div class="tmr-tx-summary mt-2">
-            <span class="small"><b>{{ filtered_count|translate_digits }}</b> {% trans "expenses" %} &middot;
-            <b class="amount-expense">₹{{ filtered_amount|compact_amount:'₹'|translate_digits }}</b> {% trans "spent" %}{% if days_left is not None %} &middot; <b>{{ days_left|translate_digits }}</b> {% trans "days left in cycle" %}{% endif %}</span>
-        </div>
+        {% trans "Spent" as verb %}
+        {% include "components/tx_phone_figure.html" with amount=filtered_amount count=filtered_count currency=user.profile.currency %}
     </div>
 
     {% if filter_config %}
@@ -505,7 +499,7 @@
                     </div>
                 </div>
             </div>
-            <div id="mobileGridView" class="py-2 d-md-none">
+            <div id="mobileGridView" class="d-md-none tx-panel">
                 <div class="d-flex align-items-center mb-2 px-1 mobile-selection-header">
                     <div id="mobileSelectAllRow" class="d-flex align-items-center gap-2">
                         <input class="form-check-input m-0" type="checkbox" id="selectAllMobile" style="width: 16px; height: 16px;" aria-label="{% trans 'Select All' %}">
@@ -513,24 +507,8 @@
                     </div>
                     <a href="#" id="mobileSelectToggle" class="tmr-chip text-decoration-none no-loader" style="color: var(--bs-body-color);"><i class="bi bi-check2-square"></i> {% trans "Select" %}</a>
                 </div>
-                {% if sort_by == 'amount_desc' or sort_by == 'amount_asc' %}
-                <div class="tmr-day mb-3">
-                    {% for expense in expenses %}{% include 'expenses/partials/_expense_row_phone.html' with show_date=True %}{% endfor %}
-                </div>
-                {% else %}
-                {% regroup expenses by date as expenses_by_date %}
-                {% for group in expenses_by_date %}
-                <div class="mb-3">
-                    <div class="d-flex justify-content-between align-items-center px-1 mb-2">
-                        <div class="text-body-secondary fw-semibold small">{{ group.grouper|date:"d M, Y"|translate_digits }}</div>
-                        <div class="fw-bold small">&minus;{{ user.profile.currency }}{{ group.list|sum_base_amounts|compact_amount:user.profile.currency|translate_digits }}</div>
-                    </div>
-                    <div class="tmr-day">
-                    {% for expense in group.list %}{% include 'expenses/partials/_expense_row_phone.html' %}{% endfor %}
-                    </div>
-                </div>
-                {% endfor %}
-                {% endif %}
+                {% trans "spent" as word %}
+                {% include "components/tx_phone_days.html" %}
             </div>
         </form>
         {% else %}

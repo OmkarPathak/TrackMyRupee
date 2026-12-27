@@ -27,7 +27,7 @@
 </style>
 
 
-<div id="transfer-list-shell">
+<div id="transfer-list-shell"{% if applied_state.search %} class="tx-searching"{% endif %}>
     <div class="pt-1 pb-0">
         <div class="page-head">
             <div class="min-w-0">
@@ -42,15 +42,15 @@
                     <span class="fw-bold text-primary">{{ filtered_count|translate_digits }}</span> {% blocktrans count counter=filtered_count %}transfer{% plural %}transfers{% endblocktrans %} &middot;
                     <span class="fw-bold text-primary">{{ user.profile.currency }}{{ filtered_amount|compact_amount:user.profile.currency|translate_digits }}</span> {% trans "moved" %}
                 </p>
-                <div class="d-md-none mt-3">
-        <div class="tmr-tx-summary d-flex justify-content-between align-items-center gap-2 mt-2">
-            <span class="small"><b>{{ filtered_count|translate_digits }}</b> {% blocktrans count counter=filtered_count %}transfer{% plural %}transfers{% endblocktrans %} &middot; <b class="amount-transfer">{{ user.profile.currency }}{{ filtered_amount|compact_amount:user.profile.currency|translate_digits }}</b> {% trans "moved" %}</span>
-        </div>
-                </div>
             </div>
-            <a href="{% url 'transfer-create' %}" class="header-action-btn btn-primary d-inline-flex align-items-center text-nowrap flex-shrink-0">
+            <div class="d-flex d-md-none gap-2 flex-shrink-0">{% include "components/tx_phone_buttons.html" %}</div>
+            <a href="{% url 'transfer-create' %}" class="header-action-btn btn-primary d-none d-md-inline-flex align-items-center text-nowrap flex-shrink-0">
                 <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> {% trans "Add" %}
             </a>
+        </div>
+        <div class="d-md-none mt-2">
+            {% trans "Moved" as verb %}
+            {% include "components/tx_phone_figure.html" with amount=filtered_amount count=filtered_count currency=user.profile.currency sort_by=applied_state.sort %}
         </div>
     </div>
 
@@ -127,25 +127,9 @@
         </div>
     </div>
 
-    <div id="mobileGridView" class="py-2 d-md-none">
-{% if applied_state.sort == 'amount_desc' or applied_state.sort == 'amount_asc' %}
-<div class="tmr-day mb-3">
-    {% for transfer in transfers %}{% include 'expenses/partials/_transfer_row_phone.html' with show_date=True %}{% endfor %}
-</div>
-{% else %}
-{% regroup transfers by date as by_date %}
-{% for group in by_date %}
-<div class="mb-3">
-    <div class="d-flex justify-content-between align-items-center px-1 mb-2">
-        <div class="text-body-secondary fw-semibold small">{{ group.grouper|date:"d M, Y"|translate_digits }}</div>
-        <div class="fw-bold small">{{ user.profile.currency }}{{ group.list|sum_converted_amounts|compact_amount:user.profile.currency|translate_digits }}</div>
-    </div>
-    <div class="tmr-day">
-    {% for transfer in group.list %}{% include 'expenses/partials/_transfer_row_phone.html' %}{% endfor %}
-    </div>
-</div>
-{% endfor %}
-{% endif %}
+    <div id="mobileGridView" class="d-md-none tx-panel">
+        {% trans "moved" as word %}
+        {% include "components/tx_phone_days.html" with sort_by=applied_state.sort %}
     </div>
     {% else %}
     <div class="empty-state-container text-center d-flex flex-column align-items-center justify-content-center py-5">

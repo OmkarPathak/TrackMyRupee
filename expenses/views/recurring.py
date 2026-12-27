@@ -24,6 +24,7 @@ from ..recurring_prefill import prefill
 from ..recurring_utils import FIXED_COST_TYPES, calculate_recurring_equivalents
 from finance_tracker.plans import get_limit
 from .mixins import (
+    phone_filter_count,
     HtmxPartialTemplateMixin,
     RecurringTransactionMixin,
     UUIDOrIntLookupMixin,
@@ -73,6 +74,7 @@ class RecurringTransactionListView(HtmxPartialTemplateMixin, LoginRequiredMixin,
         all_transactions = self.object_list
         today = timezone.localdate()
         context['today'] = today
+        context['tomorrow'] = today + timedelta(days=1)
         
         # Split into Active and Cancelled
         # We sort active subs by creation date to determine which ones are locked
@@ -147,6 +149,7 @@ class RecurringTransactionListView(HtmxPartialTemplateMixin, LoginRequiredMixin,
         context['filter_config'] = RECURRING_FILTERS
         context['applied_state'] = applied_state
         context['current_status'] = selected_status
+        context['phone_filter_count'] = phone_filter_count(applied_state, RECURRING_FILTERS.default_sort)
 
         context.update({
             'active_subs': active_subs,

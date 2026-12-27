@@ -1,8 +1,8 @@
-{% load insights_tags %}<div id="income-list-shell">
+{% load insights_tags %}<div id="income-list-shell"{% if applied_state.search %} class="tx-searching"{% endif %}>
 {% load i18n digit_filters humanize expense_extras filter_tags %}
     <!-- Mobile Header -->
 
-    <div class="card-header bg-transparent d-md-none pt-1 pb-2">
+    <div class="card-header bg-transparent d-md-none pt-1 pb-0">
         <div class="page-head">
             <div>
             <h1 class="h3 mb-0 fw-bold">
@@ -11,18 +11,11 @@
             <p class="page-sub">{% trans "Your salary and any other money coming in." %}</p>
             </div>
             <div class="d-flex align-items-center gap-2">
-                <a href="{% url 'income-create' %}" class="header-action-btn btn-primary d-inline-flex align-items-center">
-                    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> {% trans "Add" %}
-                </a>
+                {% include "components/tx_phone_buttons.html" %}
             </div>
         </div>
-        
-        <!-- Phones: one line, with the three kinds of income behind "Details" -->
-        <div class="tmr-tx-summary d-flex justify-content-between align-items-center gap-2 mt-2">
-            <span class="small"><b>{{ filtered_count|translate_digits }}</b> {% trans "records" %} &middot;
-            <b class="amount-income">{{ user.profile.currency }}{{ filtered_amount|compact_amount:user.profile.currency|translate_digits }}</b> {% trans "received" %}</span>
-            {% if earned_total or passive_total or one_off_total %}<button type="button" class="btn btn-link btn-sm tmr-tx-details" data-bs-toggle="collapse" data-bs-target="#income-figures" aria-expanded="false" aria-controls="income-figures">{% trans "Details" %} <i class="bi bi-chevron-down" aria-hidden="true"></i></button>{% endif %}
-        </div>
+        {% trans "Received" as verb %}
+        {% if earned_total or passive_total or one_off_total %}{% include "components/tx_phone_figure.html" with amount=filtered_amount count=filtered_count currency=user.profile.currency details="income-figures" %}{% else %}{% include "components/tx_phone_figure.html" with amount=filtered_amount count=filtered_count currency=user.profile.currency %}{% endif %}
         <div class="collapse" id="income-figures">
             <div class="row row-cols-2 g-2 pt-1">
                 <div class="col{% if not earned_total %} d-none{% endif %}">
@@ -148,7 +141,7 @@
     </div>
 
     <!-- Views Container -->
-    <div class="card-body p-0 mt-3">
+    <div class="card-body p-0 mt-md-3">
         {% if incomes %}
             <!-- 1. Table View (Desktop) -->
             <div class="card border-0 shadow-sm rounded-4 d-none d-md-block">
@@ -245,25 +238,9 @@
             </div>
 
             <!-- 2. Mobile Grid View -->
-            <div id="mobileGridView" class="py-2 d-md-none">
-                {% if sort_by == 'amount_desc' or sort_by == 'amount_asc' %}
-                <div class="tmr-day mb-3">
-                    {% for income in incomes %}{% include 'expenses/partials/_income_row_phone.html' with show_date=True %}{% endfor %}
-                </div>
-                {% else %}
-                {% regroup incomes by date as incomes_by_date %}
-                {% for group in incomes_by_date %}
-                <div class="mb-3">
-                    <div class="d-flex justify-content-between align-items-center px-1 mb-2">
-                        <div class="text-body-secondary fw-semibold small">{{ group.grouper|date:"d M, Y"|translate_digits }}</div>
-                        <div class="fw-bold small">+{{ user.profile.currency }}{{ group.list|sum_base_amounts|compact_amount:user.profile.currency|translate_digits }}</div>
-                    </div>
-                    <div class="tmr-day">
-                    {% for income in group.list %}{% include 'expenses/partials/_income_row_phone.html' %}{% endfor %}
-                    </div>
-                </div>
-                {% endfor %}
-                {% endif %}
+            <div id="mobileGridView" class="d-md-none tx-panel">
+                {% trans "received" as word %}
+                {% include "components/tx_phone_days.html" %}
             </div>
         {% else %}
             <!-- Empty State -->
@@ -276,7 +253,7 @@
                             </div>
                             <div class="h4 fw-bold text-muted">{% trans "No Income Records" %}</div>
                             <p class="text-muted mb-4 max-width-300 mx-auto">
-                                {% if filter_form.date_from or filter_form.date_to or filter_form.source %}
+                                {% if has_income %}
                                     {% trans "We couldn't find any income records matching your filters." %}
                                 {% else %}
                                     {% trans "You haven't recorded any income yet. Start tracking your earnings!" %}
@@ -286,7 +263,7 @@
                                 <a href="{% url 'income-create' %}" class="btn btn-primary">
                                     <i class="bi bi-plus-lg me-1"></i> {% trans "Add income" %}
                                 </a>
-                                {% if filter_form.date_from or filter_form.date_to or filter_form.source %}
+                                {% if has_income and applied_state.search or has_income and phone_filter_count %}
                                     <a href="{% url 'income-list' %}" class="btn btn-outline-secondary" hx-get="{% url 'income-list' %}" hx-params="none" hx-target="#income-list-shell" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#global-progress-bar">
                                         {% trans "Clear Filters" %}
                                     </a>

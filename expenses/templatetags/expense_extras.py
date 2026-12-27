@@ -1,7 +1,9 @@
+from datetime import date
 from django.utils.translation import gettext as _
 from django.utils.html import format_html
 from django.urls import reverse
 from django import template
+from django.utils.formats import date_format
 
 register = template.Library()
 
@@ -103,6 +105,38 @@ def sum_net_unified_amounts(transactions):
             total -= amount
 
     return total
+
+
+@register.simple_tag
+def date_range_words(start, end):
+    """A chosen range of dates as people say it: "16–24 Dec 2026", "28 Nov – 4 Dec 2026". The inputs are the address's
+    YYYY-MM-DD text; one that is not a date is shown as it came."""
+    def day(text):
+        try:
+            return date.fromisoformat(text)
+        except (TypeError, ValueError):
+            return None
+    first, last = day(start), day(end)
+    if first and last:
+        if first == last:
+            return date_format(first, 'j M Y')
+        if (first.year, first.month) == (last.year, last.month):
+            return f"{date_format(first, 'j')}–{date_format(last, 'j M Y')}"
+        return f"{date_format(first, 'j M' if first.year == last.year else 'j M Y')} – {date_format(last, 'j M Y')}"
+    return ' – '.join(date_format(day(text), 'j M Y') if day(text) else text for text in (start, end) if text)
+
+
+@register.filter(name='sum_expenses')
+def sum_expenses(transactions):
+    """The expenses in a list of transaction rows. Loan repayments and big purchases are left out, as they are from the
+    phone's large "Spent" figure, so the days and that figure count the same things."""
+    return sum((tx.get('unified_amount') or 0) for tx in transactions if tx.get('type') == 'EXPENSE')
+
+
+@register.filter(name='sum_day')
+def sum_day(rows):
+    """One day's total on the Expenses, Income and Transfers phone lists (each row says what it adds: phone_rows.py)."""
+    return sum((row.get('day_amount') or 0) for row in rows)
 
 
 @register.filter(name='payment_color')

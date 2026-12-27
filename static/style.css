@@ -297,11 +297,6 @@ body.has-sidebar table.table td {
   box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
 }
 
-/* Icon refinement */
-.bi {
-  vertical-align: -0.125em;
-}
-
 /* Icon Shapes for dashboard/analytics */
 .icon-shape {
   display: inline-flex;
@@ -5018,6 +5013,9 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 
 /* A card's "more actions" button: a quiet outlined square that keeps its look on hover and while its menu is open */
 .tmr-more-btn { border: 1px solid var(--bs-border-color); color: var(--bs-body-color); background: transparent; }
+/* a button that is only an icon has it dead centre */
+.btn.icon-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.btn.icon-btn > .bi, .btn.icon-btn > .bi::before { line-height: 1; vertical-align: 0; }
 .tmr-more-btn:hover, .tmr-more-btn:active, .tmr-more-btn.show, .tmr-more-btn:focus-visible { background: var(--bs-secondary-bg) !important; color: var(--bs-body-color) !important; border-color: var(--bs-border-color) !important; box-shadow: none; }
 /* in the dark theme a menu is told apart from the card behind it by a hairline and a slightly lifted fill */
 [data-bs-theme="dark"] .dropdown-menu.border-0 { border: 1px solid var(--bs-border-color-translucent) !important; background-color: var(--bs-tertiary-bg); }
@@ -5084,8 +5082,8 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 [data-tmr-hint][hidden] { display: none !important; }
 
 /* An icon beside text sits on the text's middle line: tabs and buttons centre the icon's own box and drop Bootstrap Icons' baseline nudge */
-.tmr-tabs .tmr-tab .bi, .btn .bi, .btn-action-primary .bi, .btn-action-cancel .bi, .btn-action-outline .bi, .btn-action-danger .bi { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
-.tmr-tabs .tmr-tab .bi::before, .btn .bi::before, .btn-action-primary .bi::before, .btn-action-cancel .bi::before, .btn-action-outline .bi::before, .btn-action-danger .bi::before { vertical-align: 0; line-height: 1; }
+.tmr-tabs .tmr-tab .bi, .btn .bi, .btn-action-primary .bi, .btn-action-cancel .bi, .btn-action-outline .bi, .btn-action-danger .bi, .insight-row > .bi { display: inline-flex; align-items: center; justify-content: center; line-height: 1; vertical-align: -0.125em; }
+.tmr-tabs .tmr-tab .bi::before, .btn .bi::before, .btn-action-primary .bi::before, .btn-action-cancel .bi::before, .btn-action-outline .bi::before, .btn-action-danger .bi::before, .insight-row > .bi::before { vertical-align: 0; line-height: 1; }
 
 /* Phase 7: touch targets. The look stays as it is (chips are 31px high like everywhere in the app); an invisible area around
    small controls reaches 44px, and the few controls that are really tiny get a little more size. Phones and tablets only. */

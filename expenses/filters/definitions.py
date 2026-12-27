@@ -305,6 +305,7 @@ def filter_recurring_accounts(queryset: QuerySet, values: List[str]) -> QuerySet
 EXPENSE_FILTERS = FilterSetConfig(
     page_key="expenses",
     phone_sheet=True,
+    sheet_sort=True,
     filters=[
         FilterDef(
             key="category",
@@ -371,6 +372,7 @@ EXPENSE_FILTERS = FilterSetConfig(
 INCOME_FILTERS = FilterSetConfig(
     page_key="income",
     phone_sheet=True,
+    sheet_sort=True,
     filters=[
         FilterDef(
             key="source_type",
@@ -435,6 +437,7 @@ INCOME_FILTERS = FilterSetConfig(
 ALL_TRANSACTIONS_FILTERS = FilterSetConfig(
     page_key="transactions",
     phone_sheet=True,
+    sheet_sort=True,
     filters=[
         FilterDef(
             key="type",
@@ -627,6 +630,7 @@ ACCOUNT_DETAIL_FILTERS = FilterSetConfig(
 RECURRING_FILTERS = FilterSetConfig(
     page_key="recurring",
     phone_sheet=True,
+    sheet_sort=True,
     filters=[
         FilterDef(
             key="category",
@@ -710,6 +714,7 @@ RECURRING_FILTERS = FilterSetConfig(
 CAPITAL_EVENT_FILTERS = FilterSetConfig(
     page_key="capital_events",
     phone_sheet=True,
+    sheet_sort=True,
     filters=[
         FilterDef(
             key="subtype",
@@ -774,6 +779,7 @@ CAPITAL_EVENT_FILTERS = FilterSetConfig(
 TRANSFER_FILTERS = FilterSetConfig(
     page_key="transfers",
     phone_sheet=True,
+    sheet_sort=True,
     filters=[
         FilterDef(
             key="from_account",

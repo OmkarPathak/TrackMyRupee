@@ -1,3 +1,4 @@
+from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -31,6 +32,22 @@ from ..filters.definitions import ALL_TRANSACTIONS_FILTERS
 from ..periods import get_cycle_context, resolve_period
 from .mixins import FilterSheetCountMixin, HtmxPartialTemplateMixin
 from .utils import apply_date_filters
+
+
+def _say_in_the_users_language(tx):
+    """Words the database query builds in English (it also searches them) are translated for showing."""
+    kind = tx.get('type')
+    if kind == 'INCOME':
+        tx['cat'] = str(dict(Income.SOURCE_TYPE_CHOICES).get(tx['cat'], tx['cat']))
+    elif kind == 'LOAN':
+        tx['tx_description'] = _('Loan repayment - %(name)s') % {'name': tx['cat']}
+    elif kind == 'LOAN_RECEIVED':
+        tx['tx_description'] = _('Loan received - %(name)s') % {'name': tx['cat']}
+    elif kind in ('INVESTMENT_SALE', 'INVESTMENT_BUY'):
+        sold = kind == 'INVESTMENT_SALE'
+        name = tx['tx_description'].removeprefix('Sold ' if sold else 'Bought ')
+        tx['tx_description'] = (_('Sold %(name)s') if sold else _('Bought %(name)s')) % {'name': name}
+        tx['cat'] = _('Investment sale') if sold else _('Investment purchase')
 
 
 class AllTransactionsListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
@@ -448,6 +465,20 @@ class AllTransactionsListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, L
         context.update(user_cached(user.id, 'alltx_figures',
                                    (sorted(self.request.GET.lists()), str(timezone.localdate())), 600, build_figures))
 
+        # The phone's large figure is about what the list shows, so a type filter leaves out the other kinds (the figures
+        # above are of everything the other filters let through).
+        kinds_shown = {
+            'expense': {'EXPENSE'}, 'income': {'INCOME'}, 'investment': {'TRANSFER', 'INVESTMENT', 'INVESTMENT_BUY'},
+            'account_transfer': {'TRANSFER', 'ACCOUNT_TRANSFER'}, 'loan': {'LOAN'}, 'capital_event': {'CAPITAL_EVENT'},
+        }
+        phone = {}
+        for kind, types in kinds_shown.items():
+            shown = not selected_types or bool(types & set(selected_types))
+            for part in ('count', 'amount'):
+                phone[f'{kind}_{part}'] = context[f'{kind}_{part}'] if shown else 0
+        phone['has_figure'] = not selected_types or any(phone[f'{kind}_count'] for kind in kinds_shown)
+        context['phone'] = phone
+
         # Convert transactions to list and calculate CC running balance
         tx_list = list(context.get('transactions', []))
 
@@ -459,6 +490,7 @@ class AllTransactionsListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, L
         for tx in tx_list:
             tx['source_account'] = accounts_by_id.get(tx.get('source_account_id'))
             tx['target_account'] = accounts_by_id.get(tx.get('target_account_id'))
+            _say_in_the_users_language(tx)
         
         # 1. Identify CREDIT_CARD accounts of this user
         cc_accounts = Account.objects.filter(user=user, account_type='CREDIT_CARD')
@@ -598,7 +630,29 @@ class AllTransactionsListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, L
                             tx['to_account_name'] = cc_account.name
                             tx['to_account_currency'] = cc_account.currency
                             
+        # A phone's transaction sheet says how an expense was paid (one query for the page)
+        expense_ids = [tx['pk'] for tx in tx_list if tx.get('type') == 'EXPENSE']
+        if expense_ids:
+            names = dict(Expense._meta.get_field('payment_method').flatchoices)
+            paid = {uid.hex: str(names.get(method, method)) for uid, method in Expense.objects.filter(user=user, uuid__in=expense_ids).values_list('uuid', 'payment_method')}
+            for tx in tx_list:
+                if tx.get('type') == 'EXPENSE':
+                    tx['payment_method'] = paid.get(str(tx['pk']).replace('-', ''))
+
+        # ...and which funds a transfer bought (one query for the page)
+        transfer_ids = [tx['pk'] for tx in tx_list if tx.get('type') == 'TRANSFER']
+        if transfer_ids:
+            funds = {}
+            for part in HoldingTransaction.objects.filter(transfer__user=user, transfer__uuid__in=transfer_ids).select_related('holding', 'transfer').order_by('pk'):
+                funds.setdefault(part.transfer.uuid.hex, []).append(part)
+            for tx in tx_list:
+                if tx.get('type') == 'TRANSFER':
+                    tx['funds'] = funds.get(str(tx['pk']).replace('-', ''))
+
         context['transactions'] = tx_list
+        context['today'] = timezone.localdate()
+        context['yesterday'] = context['today'] - timedelta(days=1)
+        context['phone_filter_count'] = len(applied_filters) + (self.request.GET.get('sort', 'date_desc') != 'date_desc')
 
         # Total amount (Base Currency) - reuse pre-calculated section sums to save 5 DB queries
         context['filtered_amount'] = (

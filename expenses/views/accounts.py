@@ -19,6 +19,7 @@ from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from django.utils.translation import ngettext
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView, View
@@ -71,13 +72,16 @@ from ..filters.engine import apply_filter_config
 from ..posthog_utils import ph_capture
 from ..reconciliation import is_reconcilable
 from ..utils import get_exchange_rate
-from .mixins import (
+from ..phone_rows import transfer_rows
+from .mixins import (PhoneListMixin, 
     FilterSheetCountMixin,
     HtmxPartialTemplateMixin,
     RecurringTransactionMixin,
     UUIDOrIntLookupMixin,
 )
 from .utils import (
+    one_off_description,
+    own_entry,
     apply_date_filters,
     get_object_by_uuid_or_pk,
     redirect_to_uuid_url_if_needed,
@@ -1154,6 +1158,10 @@ class TransferCreateView(TransferAllocationMixin, LoginRequiredMixin, CreateView
 
     def get_initial(self):
         initial = super().get_initial()
+        past = own_entry(Transfer, self.request)        # "Add again": the same details, with today's date
+        if past is not None:
+            initial.update({'from_account': past.from_account_id, 'to_account': past.to_account_id, 'amount': past.amount,
+                            'description': one_off_description(past.description)})
         from_account_val = self.request.GET.get('from_account')
         if from_account_val:
             import uuid
@@ -1195,10 +1203,11 @@ class TransferCreateView(TransferAllocationMixin, LoginRequiredMixin, CreateView
             messages.error(self.request, _("Unable to complete transfer because currency conversion failed or transfer data is invalid."))
             return self.form_invalid(form)
 
-class TransferListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequiredMixin, RecurringTransactionMixin, ListView):
+class TransferListView(PhoneListMixin, FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequiredMixin, RecurringTransactionMixin, ListView):
     model = Transfer
     template_name = 'expenses/transfer_list.html'
     htmx_template_name = 'expenses/partials/_transfer_list.html'
+    phone_rows = staticmethod(transfer_rows)
     context_object_name = 'transfers'
     paginate_by = 20
 
@@ -1788,6 +1797,8 @@ class AccountDetailView(LoginRequiredMixin, View):
 
         context = {
             'account': account,
+            'today': timezone.localdate(),
+            'yesterday': timezone.localdate() - timedelta(days=1),
             'cash_summary': (
                 holdings_cash_summary([account]).get(account.id)
                 if strategy_for(account.account_type) == STRATEGY.HOLDINGS and account.is_active else None
@@ -1829,14 +1840,14 @@ class AccountDetailView(LoginRequiredMixin, View):
         return response
 
     ROW_KINDS = {
-        'EXPENSE': ('expense', _('Expense'), False),
-        'INCOME': ('income', _('Income'), True),
-        'TRANSFER_OUT': ('transfer', _('Transfer'), False),
-        'TRANSFER_IN': ('transfer', _('Transfer'), True),
-        'SAVINGS': ('savings', _('Savings'), False),
-        'LOAN_REPAYMENT': ('loan', _('Loan Repayment'), False),
-        'LOAN_DISBURSEMENT': ('loan', _('Loan received'), True),
-        'CAPITAL_EVENT': ('capital_event', _('Big purchase'), False),
+        'EXPENSE': ('expense', gettext_lazy('Expense'), False),
+        'INCOME': ('income', gettext_lazy('Income'), True),
+        'TRANSFER_OUT': ('transfer', gettext_lazy('Transfer'), False),
+        'TRANSFER_IN': ('transfer', gettext_lazy('Transfer'), True),
+        'SAVINGS': ('savings', gettext_lazy('Savings'), False),
+        'LOAN_REPAYMENT': ('loan', gettext_lazy('Loan Repayment'), False),
+        'LOAN_DISBURSEMENT': ('loan', gettext_lazy('Loan received'), True),
+        'CAPITAL_EVENT': ('capital_event', gettext_lazy('Big purchase'), False),
     }
 
     def _decorate_row(self, item, account):

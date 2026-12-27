@@ -134,7 +134,7 @@ If you paid for something that others share, such as a group trip or a gift you 
 
 The **big purchases** page opens on the current period and shows the number of events and their total (in your own currency). You can search the note, filter by event type, account, or amount, and sort by date or amount. See [Search and Filters](../14-filters-and-search/index.md). On a narrower screen the **Linked Loan** column is hidden to make room, and the loan's name shows under the note instead.
 
-Open an event to edit any field. To delete one, confirm the prompt. The account gets its money back.
+Open an event to edit any field: on a computer from its row, on a phone by tapping the row and choosing **Edit**. To delete one, choose **Delete** and confirm the prompt. The account gets its money back.
 
 ### Converting Between Expenses and Big Purchases
 

@@ -150,9 +150,7 @@ After saving, the expense appears in several places at once:
 
 ## 7. Editing or Deleting an Expense
 
-Find the expense in the Expenses list and click or tap the row to open it. Use the edit icon to open the form and change any field. Click **Save** to apply the changes.
-
-To delete, use the delete (trash) icon on the expense detail screen. A confirmation prompt will appear before the record is removed.
+Find the expense in the Expenses list. On a computer, open the row's **⋮** menu and choose **Edit** or **Delete**. On a phone, tap the row and use the same buttons. **Delete** asks you to confirm before the record is removed.
 
 Rules the form enforces, on every screen:
 

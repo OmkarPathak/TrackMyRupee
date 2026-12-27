@@ -1,0 +1,30 @@
+{% load i18n digit_filters expense_extras %}{% comment %}What a phone's sheet shows for one big purchase, with every action the row's menu has on a computer.{% endcomment %}
+<div class="drawer-handle-pill" aria-hidden="true"></div>
+<div class="d-flex align-items-center gap-3">
+    <span class="tx-row__icon">{% include 'expenses/partials/_capital_row_icon.html' %}</span>
+    <h2 class="h6 fw-bold mb-0 flex-grow-1 min-width-0 text-break" id="txSheetTitle">{{ event.note|default:event.get_subtype_display }}</h2>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{% trans 'Close' %}"></button>
+</div>
+<div class="tx-sheet__amount"><span class="signed-amount {% if event.subtype == 'gift_received' %}amount-income{% else %}tx-out{% endif %}">{% if event.subtype == 'gift_received' %}+{% endif %}{{ event.amount|money_exact:event.currency }}</span></div>
+<dl class="tx-sheet__rows">
+    <div><dt>{% trans "Type" %}</dt><dd>{{ event.get_subtype_display }}</dd></div>
+    {% if event.category %}<div><dt>{% trans "Category" %}</dt><dd>{{ event.category }}</dd></div>{% endif %}
+    {% if event.account %}<div><dt>{% trans "Account" %}</dt><dd><a class="tmr-account-link" href="{% url 'account-detail' event.account.uuid %}"><span class="tmr-account-name">{{ event.account.name }}</span></a></dd></div>{% endif %}
+    {% if event.linked_loan %}<div><dt>{% trans "Linked Loan" %}</dt><dd><a class="tmr-account-link" href="{% url 'loan-detail' event.linked_loan.pk %}">{{ event.linked_loan.name }}</a></dd></div>{% endif %}
+    {% if event.refunded_total %}<div><dt>{% trans "Net" %}</dt><dd>{{ event.net_total|money_exact:user.profile.currency }}</dd></div>{% endif %}
+    <div><dt>{% trans "Date" %}</dt><dd>{{ event.date|date:"D, j M Y"|translate_digits }}</dd></div>
+</dl>
+<ul class="tx-sheet__more">
+    {% if not event.linked_loan_id %}{% include 'components/make_recurring_item.html' with kind='capital_event' pk=event.uuid desc=event.note %}{% endif %}
+    <li><a class="dropdown-item py-2 d-flex align-items-center gap-2" href="{% url 'income-create' %}?refund_for={{ event.uuid }}&next={{ request.get_full_path|urlencode }}"><i class="bi bi-arrow-return-left text-success" aria-hidden="true"></i><span>{% trans "Add refund" %}</span></a></li>
+    <li>
+        <form method="post" action="{% url 'capital-event-convert' event.uuid %}?next={{ request.get_full_path|urlencode }}" onsubmit="return confirm('{% trans "Convert this big purchase to a regular expense?" %}')">
+            {% csrf_token %}
+            <button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2"><i class="bi bi-arrow-left-right text-warning" aria-hidden="true"></i><span>{% trans "Convert to Expense" %}</span></button>
+        </form>
+    </li>
+</ul>
+<div class="tx-sheet__actions">
+    <button type="button" class="btn btn-action-cancel text-danger delete-btn" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'capital-event-delete' event.uuid %}?next={{ request.get_full_path|urlencode }}" data-message="{% blocktrans with name=event.get_subtype_display %}Are you sure you want to delete this big purchase ('{{ name }}')?{% endblocktrans %}">{% trans "Delete" %}</button>
+    <a class="btn btn-action-primary" href="{% url 'capital-event-edit' event.uuid %}?next={{ request.get_full_path|urlencode }}">{% trans "Edit" %}</a>
+</div>
