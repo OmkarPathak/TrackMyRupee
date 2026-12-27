@@ -38,8 +38,14 @@
     const sheet = document.getElementById('txSheet');
     const body = document.getElementById('txSheetBody');
     body.replaceChildren(row.querySelector('template').content.cloneNode(true));
+    // the tapped row stays marked while its sheet is up, so the tap is seen at once
+    row.classList.add('tx-row--open');
+    sheet.addEventListener('hidden.bs.offcanvas', () => row.classList.remove('tx-row--open'), { once: true });
     bootstrap.Offcanvas.getOrCreateInstance(sheet).show();
   }
+
+  // Safari on an iPhone shows :active only where something listens for touches
+  document.addEventListener('touchstart', function () {}, { passive: true });
 
   document.addEventListener('click', function (e) {
     const open = e.target.closest('[data-tx-open]');

@@ -38,7 +38,7 @@
   .tx-group .tx-row:first-child .tx-row__hit { border-radius: 18px 18px 0 0; }
   .tx-group .tx-row:last-child .tx-row__hit { border-radius: 0 0 18px 18px; }
   .tx-group .tx-row:only-child .tx-row__hit { border-radius: 18px; }
-  .tx-row__hit:active { background: rgba(var(--bs-body-color-rgb), .06); }
+  .tx-row__hit:active, .tx-row--open .tx-row__hit { background: rgba(var(--bs-body-color-rgb), .06); }   /* (held until the sheet closes) */
   .tx-row__info { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
   .tx-row__title { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
   .tx-row__meta { overflow: hidden; font-size: .8rem; color: var(--bs-secondary-color); text-overflow: ellipsis; white-space: nowrap; }
@@ -63,6 +63,8 @@
 .tx-out { color: var(--bs-body-color); }
 
 .tx-sheet.offcanvas { height: auto; max-height: 85vh; }
+/* quicker than the other drawers, and solid: blurring what is behind it made the slide stutter on phones */
+.tx-sheet.mobile-bottom-sheet { background: var(--bs-body-bg) !important; backdrop-filter: none; -webkit-backdrop-filter: none; transition-duration: .2s !important; }
 .tx-sheet .offcanvas-body { padding: .5rem 1.1rem calc(1rem + env(safe-area-inset-bottom)); }
 .tx-sheet .drawer-handle-pill { margin: 0 auto .75rem; }
 .tx-sheet__amount { padding: .6rem 0 .25rem; font-size: 2rem; font-weight: 800; }
