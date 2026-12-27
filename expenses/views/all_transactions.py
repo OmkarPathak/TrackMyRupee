@@ -1,3 +1,4 @@
+from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -448,6 +449,20 @@ class AllTransactionsListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, L
         context.update(user_cached(user.id, 'alltx_figures',
                                    (sorted(self.request.GET.lists()), str(timezone.localdate())), 600, build_figures))
 
+        # The phone's large figure is about what the list shows, so a type filter leaves out the other kinds (the figures
+        # above are of everything the other filters let through).
+        kinds_shown = {
+            'expense': {'EXPENSE'}, 'income': {'INCOME'}, 'investment': {'TRANSFER', 'INVESTMENT', 'INVESTMENT_BUY'},
+            'account_transfer': {'TRANSFER', 'ACCOUNT_TRANSFER'}, 'loan': {'LOAN'}, 'capital_event': {'CAPITAL_EVENT'},
+        }
+        phone = {}
+        for kind, types in kinds_shown.items():
+            shown = not selected_types or bool(types & set(selected_types))
+            for part in ('count', 'amount'):
+                phone[f'{kind}_{part}'] = context[f'{kind}_{part}'] if shown else 0
+        phone['has_figure'] = not selected_types or any(phone[f'{kind}_count'] for kind in kinds_shown)
+        context['phone'] = phone
+
         # Convert transactions to list and calculate CC running balance
         tx_list = list(context.get('transactions', []))
 
@@ -598,7 +613,19 @@ class AllTransactionsListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, L
                             tx['to_account_name'] = cc_account.name
                             tx['to_account_currency'] = cc_account.currency
                             
+        # A phone's transaction sheet says how an expense was paid (one query for the page)
+        expense_ids = [tx['pk'] for tx in tx_list if tx.get('type') == 'EXPENSE']
+        if expense_ids:
+            names = dict(Expense._meta.get_field('payment_method').flatchoices)
+            paid = {uid.hex: str(names.get(method, method)) for uid, method in Expense.objects.filter(user=user, uuid__in=expense_ids).values_list('uuid', 'payment_method')}
+            for tx in tx_list:
+                if tx.get('type') == 'EXPENSE':
+                    tx['payment_method'] = paid.get(str(tx['pk']).replace('-', ''))
+
         context['transactions'] = tx_list
+        context['today'] = timezone.localdate()
+        context['yesterday'] = context['today'] - timedelta(days=1)
+        context['phone_filter_count'] = len(applied_filters) + (self.request.GET.get('sort', 'date_desc') != 'date_desc')
 
         # Total amount (Base Currency) - reuse pre-calculated section sums to save 5 DB queries
         context['filtered_amount'] = (

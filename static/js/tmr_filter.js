@@ -671,11 +671,28 @@ class TMRFilterSystem {
       return `<button type="button" class="btn btn-sm rounded-pill fw-semibold px-3 text-nowrap tmr-sheet-chip" aria-pressed="${on}" data-filter-key="${escapeHtml(f.key)}" data-value="${escapeHtml(o.value)}">${escapeHtml(o.label)}</button>`;
     };
     const chosen = (i) => options[i].filter(o => (draft[filters[i].key] || []).includes(String(o.value))).map(o => o.label).join(', ');
+    const withSort = !!this.config.sheet_sort;
+    // a long list (accounts, categories) gets a box that narrows its pills as the person types
+    const SEARCHABLE_AFTER = 10;
+    const searchBox = (f) => {
+      const words = escapeHtml(interpolate(gettext('Search %s...'), [f.label.toLowerCase()]));
+      return `<input type="search" class="form-control tmr-sheet-search" autocomplete="off" enterkeyhint="search" placeholder="${words}" aria-label="${words}">
+        <div class="tmr-sheet-none text-muted small" hidden>${gettext('No matches')}</div>`;
+    };
     // one section is open at a time: the first with a choice made, else the first
     const shown = filters.map((f, i) => i).filter(i => options[i].length);
-    const first = shown.find(i => draft[filters[i].key]) ?? shown[0];
+    const first = shown.find(i => draft[filters[i].key]) ?? (withSort ? undefined : shown[0]);
+    const defaultSort = this.config.default_sort || 'date_desc';
+    let draftSort = this.state.sort || defaultSort;
+    const sortHtml = withSort ? `
+      <div class="tmr-sheet-group" role="group" aria-label="${escapeHtml(gettext('Sort by'))}">
+        <div class="tmr-sheet-label tmr-sheet-sort-label">${escapeHtml(gettext('Sort by'))}</div>
+        <div class="tmr-sheet-options">${(this.config.sort_options || []).map(o =>
+          `<button type="button" class="btn btn-sm rounded-pill fw-semibold px-3 text-nowrap tmr-sheet-chip tmr-sheet-sort" aria-pressed="${o.key === draftSort}" data-sort-key="${escapeHtml(o.key)}">${escapeHtml(o.label)}</button>`).join('')}</div>
+      </div>` : '';
     const html = `
       <div class="tmr-sheet-body">
+        ${sortHtml}
         ${filters.map((f, i) => options[i].length ? `
           <div class="tmr-sheet-group" role="group" aria-label="${escapeHtml(f.label)}">
             <button type="button" class="tmr-sheet-head" aria-expanded="${i === first}">
@@ -683,7 +700,7 @@ class TMRFilterSystem {
               <span class="tmr-sheet-chosen">${escapeHtml(chosen(i))}</span>
               <i class="bi bi-chevron-down" aria-hidden="true"></i>
             </button>
-            <div class="tmr-sheet-panel${i === first ? ' open' : ''}"><div><div class="tmr-sheet-options">${options[i].map(o => chip(f, o)).join('')}</div></div></div>
+            <div class="tmr-sheet-panel${i === first ? ' open' : ''}"><div>${options[i].length > SEARCHABLE_AFTER ? searchBox(f) : ''}<div class="tmr-sheet-options">${options[i].map(o => chip(f, o)).join('')}</div></div></div>
           </div>` : '').join('')}
         ${shown.length ? '' : `<div class="text-muted py-3">${gettext('Nothing to filter yet')}</div>`}
       </div>
@@ -705,10 +722,29 @@ class TMRFilterSystem {
         fetch(`${window.location.pathname}?${query}${query ? '&' : ''}count_only=1`, { credentials: 'same-origin' })
           .then(r => r.json())
           .then(j => {
-            if (turn === asked) apply.textContent = interpolate(ngettext('Show %s result', 'Show %s results', j.count), [j.count]);
+            if (turn === asked) apply.textContent = interpolate(ngettext('Show %s result', 'Show %s results', j.count), [j.count_text || j.count]);
           })
           .catch(() => { apply.textContent = gettext('Show results'); });
       };
+      popover.addEventListener('input', (e) => {
+        if (!e.target.classList.contains('tmr-sheet-search')) return;
+        const panel = e.target.parentElement;
+        const list = panel.querySelector('.tmr-sheet-options');
+        // the sheet keeps its height while the list narrows, or it would drop behind the phone's keyboard. (The sheet,
+        // not this section: the filters below move up to follow the matches.)
+        if (!popover.style.height) popover.style.height = `${popover.offsetHeight}px`;
+        const typed = e.target.value.trim().toLowerCase();
+        let shownCount = 0;
+        list.querySelectorAll('.tmr-sheet-chip').forEach(c => {
+          c.hidden = !c.textContent.toLowerCase().includes(typed);
+          if (!c.hidden) shownCount++;
+        });
+        panel.querySelector('.tmr-sheet-none').hidden = shownCount > 0;
+        e.target.closest('.tmr-sheet-group').scrollIntoView({ block: 'nearest' });
+      });
+      popover.addEventListener('focusin', (e) => {
+        if (e.target.classList.contains('tmr-sheet-search')) e.target.closest('.tmr-sheet-group').scrollIntoView({ block: 'start' });
+      });
       popover.addEventListener('click', (e) => {
         e.stopPropagation();
         const button = e.target.closest('button');
@@ -722,6 +758,9 @@ class TMRFilterSystem {
           });
           // once it has finished opening, make sure the whole section is in view
           if (open) button.nextElementSibling.addEventListener('transitionend', () => button.parentElement.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), { once: true });
+        } else if (button.classList.contains('tmr-sheet-sort')) {
+          draftSort = button.dataset.sortKey;
+          popover.querySelectorAll('.tmr-sheet-sort').forEach(c => c.setAttribute('aria-pressed', String(c === button)));
         } else if (button.classList.contains('tmr-sheet-chip')) {
           const f = this.getFilterDef(button.dataset.filterKey);
           const value = button.dataset.value;
@@ -736,13 +775,17 @@ class TMRFilterSystem {
           // "Clear all" takes effect at once: no second tap on "Show results"
           if (button !== apply) Object.keys(draft).forEach(k => delete draft[k]);
           this.state.filters = draft;
+          if (withSort) {
+            if (button !== apply) draftSort = defaultSort;
+            this.state.sort = draftSort;
+          }
           this.closePopover();
           this.renderChipRow();
           this.onStateChanged();
         }
       });
       count();
-    }, 'tmr-filter-sheet', gettext('Filter'));
+    }, 'tmr-filter-sheet', withSort ? gettext('Filter and sort') : gettext('Filter'));
   }
 
   toggleAddFilterPopover(anchorEl) {

@@ -41,6 +41,7 @@ class Base(TestCase):
         return reverse('account-detail', args=[account.uuid])
 
     def links_to(self, html, account):
+        html = re.sub(r'<template>.*?</template>', '', html, flags=re.S)        # (a phone row's sheet repeats them)
         return len(re.findall(rf'<a class="tmr-account-link" href="{re.escape(self.link(account))}">', html))
 
 

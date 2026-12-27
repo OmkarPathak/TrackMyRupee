@@ -7,9 +7,10 @@
 
 {% block content %}
 {% include 'components/expense_composer_card.html' %}
+{% if again %}{{ again|json_script:"tmr-c-again" }}{% endif %}
 <noscript>
   <p class="text-center my-5">{% trans "JavaScript is needed to add an expense." %}</p>
 </noscript>
 {% endblock %}
 
-{% block scripts %}<script defer src="{% static 'js/expense_composer.js' %}?v=5.2"></script>{% endblock %}
+{% block scripts %}<script defer src="{% static 'js/expense_composer.js' %}?v=5.3"></script>{% endblock %}

@@ -435,6 +435,7 @@ INCOME_FILTERS = FilterSetConfig(
 ALL_TRANSACTIONS_FILTERS = FilterSetConfig(
     page_key="transactions",
     phone_sheet=True,
+    sheet_sort=True,
     filters=[
         FilterDef(
             key="type",

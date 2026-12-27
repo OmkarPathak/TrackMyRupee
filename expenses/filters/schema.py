@@ -103,6 +103,8 @@ class FilterSetConfig:
     phone_sheet: bool = False
     # False where the page has no one list to count (charts): the sheet's button just says "Show results"
     sheet_count: bool = True
+    # The phone's filter sheet also offers the sort order (a page that hides the toolbar's Sort button on phones)
+    sheet_sort: bool = False
 
     def get_filter(self, key: str) -> Optional[FilterDef]:
         for f in self.filters:
@@ -119,6 +121,7 @@ class FilterSetConfig:
             'page_key': self.page_key,
             'phone_sheet': self.phone_sheet,
             'sheet_count': self.sheet_count,
+            'sheet_sort': self.sheet_sort,
             'supports_search': self.supports_search,
             'search_placeholder': self.search_placeholder,
             'supports_time_period': self.supports_time_period,

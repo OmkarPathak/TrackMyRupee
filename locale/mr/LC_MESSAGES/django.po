@@ -28253,3 +28253,21 @@ msgstr "ही दुरुस्ती काढायची? युनिट �
 
 msgid "A correction depends on this. Delete the correction first."
 msgstr "एक दुरुस्ती यावर अवलंबून आहे. आधी दुरुस्ती हटवा."
+
+msgid "Add again"
+msgstr "पुन्हा जोडा"
+
+msgid "Filter and sort"
+msgstr "फिल्टर आणि क्रम"
+
+msgid "Moved"
+msgstr "हलवले"
+
+msgctxt "transfer"
+msgid "To"
+msgstr "ला"
+
+msgid "%(num)s entry"
+msgid_plural "%(num)s entries"
+msgstr[0] "%(num)s नोंद"
+msgstr[1] "%(num)s नोंदी"

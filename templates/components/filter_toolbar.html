@@ -36,42 +36,7 @@
         <button type="button" class="tmr-toolbar-btn tmr-time-btn" id="tmr-time-dropdown-btn" aria-haspopup="true" aria-expanded="false" title="{% if applied_state.cycle_active and applied_state.cycle_range %}{% trans 'Salary cycle active (Day ' %}{{ applied_state.salary_date|default:'1' }}): {{ applied_state.cycle_range }}{% else %}{% trans 'Time period' %}{% endif %}">
           <i class="bi {% if applied_state.cycle_active and applied_state.time_period != 'today' and applied_state.time_period != 'calendar_month' and applied_state.time_period != 'calendar_last_month' and applied_state.time_period != 'last_3_months' and applied_state.time_period != 'last_6_months' and applied_state.time_period != 'this_year' and applied_state.time_period != 'all' and applied_state.time_period != 'custom' %}bi-arrow-repeat text-success{% else %}bi-calendar3{% endif %} tmr-btn-icon"></i>
           <span class="tmr-time-label">
-            {% if applied_state.time_period == 'last_month' %}
-              {% if applied_state.cycle_active and applied_state.prev_cycle_range %}
-                <span class="tmr-cycle-prefix d-none d-md-inline">{% trans "Previous Cycle" %} &middot;&nbsp;</span>{{ applied_state.prev_cycle_range }}
-              {% else %}
-                {% trans "Last month" %}
-              {% endif %}
-            {% elif applied_state.time_period == 'calendar_month' %}
-              {% if applied_state.calendar_month_range %}
-                <span class="tmr-cycle-prefix d-none d-md-inline">{% trans "Calendar Month" %} &middot;&nbsp;</span>{{ applied_state.calendar_month_range }}
-              {% else %}
-                {% trans "Calendar Month" %}
-              {% endif %}
-            {% elif applied_state.time_period == 'calendar_last_month' %}
-              {% trans "Last Calendar Month" %}
-            {% elif applied_state.time_period == 'today' %}{% trans "Today" %}
-            {% elif applied_state.time_period == 'last_3_months' %}{% trans "Last 3 months" %}
-            {% elif applied_state.time_period == 'last_6_months' %}{% trans "Last 6 months" %}
-            {% elif applied_state.time_period == 'this_year' %}{% trans "This year" %}
-            {% elif applied_state.time_period == 'all' %}{% trans "All time" %}
-            {% elif applied_state.time_period == 'custom' %}
-              {% if applied_state.start_date and applied_state.end_date %}
-                {{ applied_state.start_date }} &ndash; {{ applied_state.end_date }}
-              {% elif applied_state.start_date %}
-                {% trans "From" %} {{ applied_state.start_date }}
-              {% elif applied_state.end_date %}
-                {% trans "Until" %} {{ applied_state.end_date }}
-              {% else %}
-                {% trans "Custom range" %}
-              {% endif %}
-            {% else %}
-              {% if applied_state.cycle_active and applied_state.cycle_range %}
-                <span class="tmr-cycle-prefix d-none d-md-inline">{% trans "Salary Cycle" %} &middot;&nbsp;</span>{{ applied_state.cycle_range }}
-              {% else %}
-                {% trans "This month" %}
-              {% endif %}
-            {% endif %}
+            {% include "components/_time_period_label.html" %}
           </span>
           <i class="bi bi-chevron-down tmr-chevron-icon"></i>
         </button>

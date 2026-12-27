@@ -28189,3 +28189,21 @@ msgstr "यह सुधार हटाएँ? यूनिट और निव
 
 msgid "A correction depends on this. Delete the correction first."
 msgstr "एक सुधार इस पर निर्भर है। पहले सुधार हटाएँ।"
+
+msgid "Add again"
+msgstr "फिर से जोड़ें"
+
+msgid "Filter and sort"
+msgstr "फ़िल्टर और क्रम"
+
+msgid "Moved"
+msgstr "भेजा गया"
+
+msgctxt "transfer"
+msgid "To"
+msgstr "को"
+
+msgid "%(num)s entry"
+msgid_plural "%(num)s entries"
+msgstr[0] "%(num)s प्रविष्टि"
+msgstr[1] "%(num)s प्रविष्टियाँ"

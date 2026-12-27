@@ -10,6 +10,8 @@ from django.http import JsonResponse
 from django.utils import timezone
 from django.utils.cache import patch_vary_headers
 
+from ..templatetags.digit_filters import grouped_number
+
 from ..models import (
     CapitalEvent,
     Expense,
@@ -38,7 +40,9 @@ class FilterSheetCountMixin:
     def get(self, request, *args, **kwargs):
         if request.GET.get('count_only'):
             rows = self.get_queryset()
-            return JsonResponse({'count': len(rows) if isinstance(rows, list) else rows.count()})
+            count = len(rows) if isinstance(rows, list) else rows.count()
+            profile = getattr(request.user, 'profile', None)
+            return JsonResponse({'count': count, 'count_text': grouped_number(count, getattr(profile, 'currency', '₹'))})
         return super().get(request, *args, **kwargs)
 
 

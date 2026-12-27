@@ -1,4 +1,4 @@
-<div id="transactions-shell">
+<div id="transactions-shell"{% if applied_state.search %} class="tx-searching"{% endif %}>
 {% load i18n digit_filters expense_extras humanize filter_tags %}
     <div class="bg-transparent pt-1 pb-0">
         <div class="page-head">
@@ -77,7 +77,12 @@
             </div>
 
             <div class="d-flex align-items-center gap-2">
-                <div class="dropdown">
+                {# Phones add from the + at the bottom; here they get Search and Filter #}
+                <div class="d-flex gap-2 d-md-none">
+                    <button type="button" class="btn rounded-circle icon-btn tmr-more-btn tx-head-btn" data-tx-search aria-label="{% trans 'Search' %}"><i class="bi bi-search" aria-hidden="true"></i></button>
+                    <button type="button" class="btn rounded-circle icon-btn tmr-more-btn tx-head-btn position-relative" data-tx-filter aria-label="{% trans 'Filter and sort' %}"><i class="bi bi-sliders" aria-hidden="true"></i>{% if phone_filter_count %}<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-primary">{{ phone_filter_count|translate_digits }}</span>{% endif %}</button>
+                </div>
+                <div class="dropdown d-none d-md-block">
                     <button class="header-action-btn btn-primary d-inline-flex align-items-center dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}'>
                         <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> {% trans "Add" %}
                     </button>
@@ -91,14 +96,26 @@
         </div>
     </div>
 
+        {% with expense_count=phone.expense_count expense_amount=phone.expense_amount income_count=phone.income_count income_amount=phone.income_amount investment_count=phone.investment_count investment_amount=phone.investment_amount account_transfer_count=phone.account_transfer_count account_transfer_amount=phone.account_transfer_amount loan_count=phone.loan_count loan_amount=phone.loan_amount capital_event_count=phone.capital_event_count capital_event_amount=phone.capital_event_amount %}
         <div class="d-md-none">
-            {# Phones: one line, with the figures behind "Details" so the list comes first #}
-            <div class="tmr-tx-summary d-flex justify-content-between align-items-center gap-2 mb-2">
-                <span class="small">
-                    {% if applied_state.search or applied_state.filters %}<b>{% blocktrans count n=page_obj.paginator.count with num=page_obj.paginator.count|translate_digits %}{{ num }} result{% plural %}{{ num }} results{% endblocktrans %}</b>{% if expense_amount or income_amount %} &middot; {% endif %}{% endif %}
-                    {% if expense_amount %}<b class="amount-expense">{{ user.profile.currency }}{{ expense_amount|compact_amount:user.profile.currency|translate_digits }}</b> {% trans "out" %}{% endif %}{% if expense_amount and income_amount %} &middot; {% endif %}{% if income_amount %}<b class="amount-income">{{ user.profile.currency }}{{ income_amount|compact_amount:user.profile.currency|translate_digits }}</b> {% trans "in" %}{% endif %}
-                </span>
-                <button type="button" class="btn btn-link btn-sm tmr-tx-details" data-bs-toggle="collapse" data-bs-target="#tx-figures" aria-expanded="false" aria-controls="tx-figures">{% trans "Details" %} <i class="bi bi-chevron-down" aria-hidden="true"></i></button>
+            {# Phones: one large figure; tapping it shows the figures of each kind #}
+            <div class="tmr-tx-summary tx-figure mb-2">
+                <button type="button" class="btn btn-link tx-figure__period" data-tx-period>
+                    {% if phone.has_figure %}{% if expense_count %}{% trans "Spent" %}{% elif income_count %}{% trans "Received" %}{% elif investment_count %}{% trans "Invested" %}{% elif account_transfer_count %}{% trans "Moved" %}{% elif loan_count %}{% trans "Loan repayments" %}{% elif capital_event_count %}{% trans "Big purchases" %}{% else %}{% trans "Spent" %}{% endif %}
+                    &middot; {% endif %}{% include "components/_time_period_label.html" with readable_dates=True %} <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                </button>
+                {% if phone.has_figure %}
+                <button type="button" class="btn btn-link tx-figure__amount tmr-tx-details" data-bs-toggle="collapse" data-bs-target="#tx-figures" aria-expanded="false" aria-controls="tx-figures">
+                    {% if expense_count %}{{ user.profile.currency }}{{ expense_amount|compact_amount:user.profile.currency|translate_digits }}{% elif income_count %}{{ user.profile.currency }}{{ income_amount|compact_amount:user.profile.currency|translate_digits }}{% elif investment_count %}{{ user.profile.currency }}{{ investment_amount|compact_amount:user.profile.currency|translate_digits }}{% elif account_transfer_count %}{{ user.profile.currency }}{{ account_transfer_amount|compact_amount:user.profile.currency|translate_digits }}{% elif loan_count %}{{ user.profile.currency }}{{ loan_amount|compact_amount:user.profile.currency|translate_digits }}{% elif capital_event_count %}{{ user.profile.currency }}{{ capital_event_amount|compact_amount:user.profile.currency|translate_digits }}{% else %}{{ user.profile.currency }}{{ 0|translate_digits }}{% endif %}
+                    <i class="bi bi-chevron-down" aria-hidden="true"></i><span class="visually-hidden">{% trans "Details" %}</span>
+                </button>
+                {% endif %}
+                <div class="small text-muted">
+                    {% if income_amount and expense_count %}<span class="amount-income fw-semibold">{{ user.profile.currency }}{{ income_amount|compact_amount:user.profile.currency|translate_digits }}</span> {% trans "received" %} &middot; {% endif %}
+                    {% blocktrans count n=page_obj.paginator.count with num=page_obj.paginator.count|grouped_number:user.profile.currency|translate_digits %}{{ num }} entry{% plural %}{{ num }} entries{% endblocktrans %}
+                    {% if applied_state.search and expense_amount %}&middot; {{ user.profile.currency }}{{ expense_amount|compact_amount:user.profile.currency|translate_digits }} {% trans "spent" %}{% endif %}
+                    {% if sort_by != 'date_desc' %}{% for opt in filter_config.sort_options %}{% if opt.key == sort_by %} &middot; {% trans opt.label %}{% endif %}{% endfor %}{% endif %}
+                </div>
             </div>
             {# (two to a row, a quiet label over a large figure and a one-line note: .tmr-stat-card in style.css) #}
             <div class="collapse" id="tx-figures">
@@ -152,6 +169,7 @@
         </div>
             </div>
 
+    {% endwith %}
     {% if filter_config %}
     {% render_filter_toolbar filter_config applied_state %}
     {% endif %}
@@ -302,26 +320,23 @@
                 </div>
             </div>
 
-            <div id="mobileGridView" class="py-2 d-md-none">
+            <div id="mobileGridView" class="d-md-none tx-panel">
                 {% if sort_by == 'amount_desc' or sort_by == 'amount_asc' %}
-                <div class="tmr-day mb-3">
+                <div class="tx-group mt-2">
                     {% for tx in transactions %}{% include 'expenses/partials/_tx_row_phone.html' with show_date=True %}{% endfor %}
                 </div>
                 {% else %}
                 {% regroup transactions by date as tx_by_date %}
                 {% for group in tx_by_date %}
-                <div class="mb-3">
-                    {% with day_net=group.list|sum_net_unified_amounts %}
-                    <div class="d-flex justify-content-between align-items-center px-1 mb-2">
-                        <div class="text-body-secondary fw-semibold small">{{ group.grouper|date:"d M, Y"|translate_digits }}</div>
-                        <div class="fw-bold small">
-                            {% if day_net > 0 %}+{% elif day_net < 0 %}-{% endif %}
-                            {{ user.profile.currency }}{{ day_net|abs_val|compact_amount:user.profile.currency|translate_digits }}
-                        </div>
+                <div class="tx-day">
+                    {% with spent=group.list|sum_money_out %}
+                    <div class="tx-day__head">
+                        <span>{% if group.grouper == today %}{% trans "Today" %}{% elif group.grouper == yesterday %}{% trans "Yesterday" %}{% elif group.grouper.year == today.year %}{{ group.grouper|date:"j M"|translate_digits }}{% else %}{{ group.grouper|date:"j M Y"|translate_digits }}{% endif %}</span>
+                        {% if spent and group.list|length > 1 %}<span>{{ user.profile.currency }}{{ spent|compact_amount:user.profile.currency|translate_digits }} {% trans "spent" %}</span>{% endif %}
                     </div>
                     {% endwith %}
-                    <div class="tmr-day">
-                    {% for tx in group.list %}{% include 'expenses/partials/_tx_row_phone.html' %}{% endfor %}
+                    <div class="tx-group">
+                        {% for tx in group.list %}{% include 'expenses/partials/_tx_row_phone.html' %}{% endfor %}
                     </div>
                 </div>
                 {% endfor %}

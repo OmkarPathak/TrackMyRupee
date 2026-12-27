@@ -1278,6 +1278,9 @@
 .tmr-filter-sheet .tmr-sheet-panel.open { grid-template-rows: 1fr; visibility: visible; opacity: 1; transition: grid-template-rows .25s ease, opacity .2s ease .05s; }
 .tmr-filter-sheet .tmr-sheet-panel > div { overflow: hidden; min-height: 0; }
 @media (prefers-reduced-motion: reduce) { .tmr-filter-sheet .tmr-sheet-panel, .tmr-filter-sheet .tmr-sheet-panel.open, .tmr-filter-sheet .tmr-sheet-head .bi { transition: none; } }
+.tmr-filter-sheet .tmr-sheet-search { margin: 0 0 .75rem; font-size: 1rem; }   /* 16px: an iPhone does not zoom in on it */
+.tmr-filter-sheet .tmr-sheet-chip[hidden] { display: none !important; }
+.tmr-filter-sheet .tmr-sheet-none { padding-bottom: .8rem; }
 .tmr-filter-sheet .tmr-sheet-options { display: flex; flex-wrap: wrap; gap: .5rem; padding: .1rem 0 .8rem; }
 /* the same pills as the All / Renewing Soon / Cancelled tabs on Subscriptions */
 .tmr-filter-sheet .tmr-sheet-chip { height: 32px; min-height: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: .8rem; background: var(--bs-tertiary-bg); color: var(--bs-secondary-color); border: 1px solid rgba(0,0,0,.06); }

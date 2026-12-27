@@ -25,7 +25,7 @@ from .mixins import (
 from ..dashboard_warm import schedule_dashboard_warm
 from ..filters import EXPENSE_FILTERS, apply_filter_config
 from ..filters.definitions import get_user_categories
-from .utils import apply_date_filters, bulk_problem_message, bulk_target_ids, get_object_by_uuid_or_pk
+from .utils import apply_date_filters, bulk_problem_message, bulk_target_ids, get_object_by_uuid_or_pk, one_off_description, own_entry
 
 
 class ExpenseListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequiredMixin, RecurringTransactionMixin, ListView):
@@ -139,7 +139,16 @@ class ExpenseCreateView(LoginRequiredMixin, View):
     def get(self, request, *args, **kwargs):
         next_url = get_safe_redirect_url(request, request.GET.get('next', ''), reverse('expense-list'))
         return render(request, self.template_name, {
-            'next_url': next_url, 'prefill_text': _prefill_text(request), 'entry': self.entry(request)})
+            'next_url': next_url, 'prefill_text': _prefill_text(request), 'entry': self.entry(request),
+            'again': self.again(request)})
+
+    def again(self, request):
+        """``?again=<expense>`` ("Add again"): that expense's details, to be added again with today's date."""
+        expense = own_entry(Expense, request)
+        if expense is None:
+            return None
+        return {'amount': str(expense.amount), 'currency': expense.currency, 'description': one_off_description(expense.description),
+                'category': expense.category, 'account_id': expense.account_id, 'payment_method': expense.payment_method}
 
 
 class ExpenseShareTargetView(ExpenseCreateView):

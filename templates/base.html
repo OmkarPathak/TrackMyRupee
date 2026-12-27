@@ -37,6 +37,14 @@
     <meta name="htmx-config" content='{"defaultFocusScroll": false}'>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <script>
+        // An iPhone or iPad zooms into any field with small text when it is tapped, and into a double tap. maximum-scale
+        // stops the first there and leaves pinching to zoom working; it is not set elsewhere, where it would stop that too.
+        if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+            document.querySelector('meta[name=viewport]').content += ', maximum-scale=1';
+        }
+        document.documentElement.style.touchAction = 'manipulation';
+    </script>
     
     <!-- Bootstrap (CSS + JS), Bootstrap Icons, htmx, Alpine, Chart.js and the web fonts are self-hosted
          under /static/vendor/, so nothing third-party is needed to render. -->

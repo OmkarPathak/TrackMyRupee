@@ -19,9 +19,9 @@ class Base(E2ETestCase):
             Expense.objects.create(user=self.user, date=today - timedelta(days=days), amount=Decimal('50'),
                                    description=label, category='Food', account=cash, base_amount=Decimal('50'))
 
-    def choose_today(self, page):
+    def choose_today(self, page, button='#tmr-time-dropdown-btn'):
         self.open(page, reverse('all-transactions') + '?time_period=last_3_months')
-        page.click('#tmr-time-dropdown-btn')
+        page.click(button)
         page.click('[data-time-key="today"]')
         self.wait_until(lambda: 'Dinner yesterday' not in page.content(), 'the list was not narrowed')
 
@@ -45,7 +45,7 @@ class DesktopTests(Base):
 class PhoneTests(Base):
     def test_it_works_on_a_phone(self):
         page = self.new_page(self.user, phone=True)
-        self.choose_today(page)
+        self.choose_today(page, '[data-tx-period]')            # (a phone opens the periods from the figure's label)
         self.assertIn('Chai today', page.content())
 
 

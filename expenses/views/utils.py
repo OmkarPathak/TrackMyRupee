@@ -1,8 +1,11 @@
 import uuid
 
+from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
 from django.urls import reverse
+
+from ..templatetags.expense_extras import without_recurring_suffix
 
 
 BULK_MATCH_CAP = 1000   # most records one "select all matching" action will touch
@@ -166,3 +169,21 @@ def parse_month_year(request, today=None):
 
     return month, year
 
+
+
+def one_off_description(text):
+    """A description to add again by hand: without the "(Recurring)" a schedule puts on what it posts."""
+    return without_recurring_suffix(text)
+
+
+def own_entry(model, request, param='again'):
+    """The person's own entry named by ``?again=<uuid>``, or None: nothing named, not theirs, deleted or not an id."""
+    raw = request.GET.get(param)
+    if not raw:
+        return None
+    try:
+        # (an id as the database writes it may be without the dashes)
+        entry = model._default_manager.filter(uuid=uuid.UUID(raw), user=request.user).first()
+    except (ValueError, ValidationError):
+        return None
+    return None if entry is None or entry.is_deleted else entry

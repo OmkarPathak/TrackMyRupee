@@ -996,6 +996,13 @@
   start({ pwa: 'pwa_shortcut', share: 'share_target' }[root.dataset.entry] || (prefill ? 'prefill_link' : 'deep_link'),
         new URLSearchParams(window.location.search).get('date'));
   el.quick.focus();
+  // "Add again" on a transaction (?again=<expense>): the same details with today's date, to be checked and added
+  var again = document.getElementById('tmr-c-again');
+  if (again) {
+    var past = JSON.parse(again.textContent);
+    fillFromUsual({ label: past.description, usual: past });
+    return;
+  }
   if (prefill) {
     // Typed and read for them, never saved: they check the details and tap Add. The text is taken out of the
     // address so a refresh, or the back button, does not bring it back (and it stays out of the history).

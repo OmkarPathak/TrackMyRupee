@@ -78,6 +78,8 @@ from .mixins import (
     UUIDOrIntLookupMixin,
 )
 from .utils import (
+    one_off_description,
+    own_entry,
     apply_date_filters,
     get_object_by_uuid_or_pk,
     redirect_to_uuid_url_if_needed,
@@ -1154,6 +1156,10 @@ class TransferCreateView(TransferAllocationMixin, LoginRequiredMixin, CreateView
 
     def get_initial(self):
         initial = super().get_initial()
+        past = own_entry(Transfer, self.request)        # "Add again": the same details, with today's date
+        if past is not None:
+            initial.update({'from_account': past.from_account_id, 'to_account': past.to_account_id, 'amount': past.amount,
+                            'description': one_off_description(past.description)})
         from_account_val = self.request.GET.get('from_account')
         if from_account_val:
             import uuid
