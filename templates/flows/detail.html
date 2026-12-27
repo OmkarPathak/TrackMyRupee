@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load nav_tags %}
 {% load static i18n help_tags %}
 
 {% block title %}{{ flow.label }} · {% trans "Guided Setup" %} · TrackMyRupee{% endblock %}
@@ -280,6 +281,7 @@
                         </div>
                     </div>
 
+                    {% cancel_url 'flow-landing' as back %}
                     <form id="tmr-flow-form-{{ flow.key }}"
                           method="post"
                           novalidate
@@ -288,6 +290,7 @@
                           hx-target="#tmr-review-{{ flow.key }}"
                           hx-trigger="change, tmr-preview"
                           hx-swap="innerHTML">
+                        {% if back.carried %}<input type="hidden" name="cancel_to" value="{{ back.carried }}">{% endif %}
                         {% csrf_token %}
                         <input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">
 
@@ -338,7 +341,7 @@
                                 </button>
 
                                 <div class="ms-auto d-flex flex-nowrap align-items-center gap-2">
-                                    <a href="{% url 'flow-landing' %}" class="btn btn-action-cancel text-nowrap">{% trans "Cancel" %}</a>
+                                    <a href="{{ back.url }}" class="btn btn-action-cancel text-nowrap">{% trans "Cancel" %}</a>
 
                                     <button
                                         type="button"

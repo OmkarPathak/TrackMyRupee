@@ -35,7 +35,7 @@ class CashGroupTests(TestCase):
         self.assertEqual([r['account'] for r in leftover['rows']], [held])
         self.assertEqual((unlinked['total'], leftover['total']), (Decimal('90000'), Decimal('4294')))
         self.assertContains(response, f'data-account="{empty.pk}"')
-        self.assertContains(response, reverse('account-edit', args=[held.uuid]))
+        self.assertContains(response, reverse('account-edit', args=[held.uuid]) + '#accountFunds')
         self.assertContains(response, 'Paid for units: ₹60,000')
         self.assertNotContains(response, f'data-account="{held.pk}"')
 

@@ -1,4 +1,5 @@
 {% extends 'expenses/settings_base.html' %}
+{% load nav_tags %}
 {% load i18n %}
 {% block title %}{% if object %}{% trans "Edit category" %}{% else %}{% trans "Add category" %}{% endif %} · TrackMyRupee{% endblock %}
 {% load i18n %}
@@ -13,7 +14,9 @@
                 </div>
             </div>
             <div class="card-body p-4">
+                {% cancel_url 'category-list' as back %}
                 <form method="post" {% if reached_limit %}class="opacity-50 pointer-events-none"{% endif %}>
+                    {% if back.carried %}<input type="hidden" name="cancel_to" value="{{ back.carried }}">{% endif %}
                     {% csrf_token %}
                     
                     {% for field in form %}
@@ -162,7 +165,7 @@
 
                     <div class="tmr-form-actions">
                         <input type="hidden" name="next" value="{{ next_url }}">
-                        <a href="{{ next_url|default:'/category/list/' }}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
+                        <a href="{{ back.url }}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
 
                         {% if reached_limit %}
                             <button type="button" class="btn btn-action-primary" data-bs-toggle="modal" data-bs-target="#comparePlansModal">

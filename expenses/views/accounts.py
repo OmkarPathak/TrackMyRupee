@@ -786,6 +786,23 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
 
 
 
+def _add_typed_funds(account, rows):
+    """Record the funds typed on the account form; returns the fund codes to price (after the save is in)."""
+    from .. import holdings_service as hs
+
+    holdings = [hs.create_holding(account, name=row['name'], units=row['units'], price=row['price'],
+                                  scheme_code=row['scheme_code']) for row in rows]
+    return {h.scheme_code for h in holdings if h.scheme_code}
+
+
+def _unit_price(price, currency):
+    """A price per unit to two places, grouped as its currency is written (525.66, not a rounded 526)."""
+    from ..templatetags.digit_filters import ind_comma
+
+    whole, paise = format(price or Decimal('0'), '.2f').split('.')
+    return f'{ind_comma(whole, currency)}.{paise}'
+
+
 class AccountCreateView(LoginRequiredMixin, CreateView):
     model = Account
     form_class = AccountForm
@@ -830,8 +847,14 @@ class AccountCreateView(LoginRequiredMixin, CreateView):
             messages.error(self.request, _("You have reached the limit of %(limit)s accounts for your current plan. Please upgrade to add more.") % {'limit': limit})
             return redirect('pricing')
         form.instance.user = self.request.user
+        from ..nav_provider import NAVFetchService
+
+        with transaction.atomic():
+            response = super().form_valid(form)
+            codes = _add_typed_funds(self.object, form.new_funds)
+        for code in codes:
+            NAVFetchService().fetch_scheme(code, force=True)
         messages.success(self.request, _("Account created successfully!"))
-        response = super().form_valid(form)
         if self.object:
             ph_capture(self.request.user, 'account_created', {'account_type': self.object.account_type, 'currency': self.object.currency, 'has_credit_limit': bool(getattr(self.object, 'credit_limit', None))})
         return response
@@ -860,7 +883,31 @@ class AccountUpdateView(LoginRequiredMixin, UUIDOrIntLookupMixin, UpdateView):
             return redirect('pricing')
         return super().dispatch(request, *args, **kwargs)
 
+    def get_context_data(self, **kwargs):
+        from ..account_valuation import holdings_cash_summary
+
+        context = super().get_context_data(**kwargs)
+        account = self.object
+        holdings = list(account.holdings.filter(is_active=True, units__gt=0).order_by('instrument_name'))
+        context['account_funds'] = [
+            {'pk': h.pk, 'name': h.instrument_name, 'units': format(h.units.normalize(), 'f'), 'price': _unit_price(h.avg_cost, h.currency),
+             'currency': h.currency, 'paid': (h.units * (h.avg_cost or 0)).quantize(Decimal('0.01'))}
+            for h in holdings]
+        if holdings:
+            context['funds_paid'] = holdings_cash_summary([account])[account.id]['cost']
+        return context
+
     def form_valid(self, form):
+        from ..nav_provider import NAVFetchService
+
+        with transaction.atomic():
+            response = self._save_keeping_balance(form)
+            codes = _add_typed_funds(self.object, form.new_funds)
+        for code in codes:
+            NAVFetchService().fetch_scheme(code, force=True)
+        return response
+
+    def _save_keeping_balance(self, form):
         old_state = self.get_object()
         old_balance = old_state.balance
         messages.success(self.request, _("Account updated successfully!"))
@@ -2087,6 +2134,20 @@ class RecordMaturityIncomeView(LoginRequiredMixin, View):
 
         redirect_url = request.META.get('HTTP_REFERER') or reverse_lazy('account-list')
         return redirect(redirect_url)
+
+
+def amfi_scheme_nav(request, code):
+    """The latest NAV of a fund, to show what the units typed in a form are worth today."""
+    if not request.user.is_authenticated:
+        return JsonResponse({'nav': None}, status=401)
+    from ..models import FundNAVCache
+    from ..nav_provider import NAVFetchService
+
+    cache = FundNAVCache.objects.filter(scheme_code=code).first()
+    if cache is None or not cache.latest_nav:
+        cache, _ok = NAVFetchService().fetch_scheme(code)
+    nav = cache.latest_nav if cache else None
+    return JsonResponse({'nav': str(nav) if nav else None})
 
 
 def search_amfi_schemes(request):

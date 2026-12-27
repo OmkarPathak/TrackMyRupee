@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load nav_tags %}
 {% load i18n %}
 {% block title %}{% if form.instance.pk %}{% trans "Edit expense" %}{% else %}{% trans "Add expense" %}{% endif %} · TrackMyRupee{% endblock %}
 {% load i18n expense_extras static digit_filters %}
@@ -17,7 +18,9 @@
             </div>
 
             <div id="manual-form-container">
+                {% cancel_url 'expense-list' as back %}
                 <form method="post">
+                    {% if back.carried %}<input type="hidden" name="cancel_to" value="{{ back.carried }}">{% endif %}
                     {% csrf_token %}
 
                     {% if form.non_field_errors %}
@@ -109,7 +112,7 @@
                         </div>
                         <div class="tmr-form-actions">
                             <input type="hidden" name="next" value="{{ next_url }}">
-                            <a href="{% if next_url %}{{ next_url }}{% else %}{% url 'expense-list' %}{% endif %}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
+                            <a href="{{ back.url }}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
                             <button type="submit" class="btn btn-action-primary">{% trans "Save changes" %}</button>
                         </div>
                     </div>

@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load nav_tags %}
 {% load i18n %}
 {% block title %}{% if form.instance.pk %}{% trans "Edit goal" %}{% else %}{% trans "Add goal" %}{% endif %} · TrackMyRupee{% endblock %}
 {% load i18n crispy_forms_tags %}
@@ -19,7 +20,9 @@
             </div>
         </div>
         <div class="card-body p-4">
+            {% cancel_url 'goal-list' as back %}
             <form method="post" id="goalForm">
+                {% if back.carried %}<input type="hidden" name="cancel_to" value="{{ back.carried }}">{% endif %}
                 {% csrf_token %}
                 <div class="row g-3">
                     <div class="col-12">
@@ -57,7 +60,7 @@
                 </div>
 
                 <div class="tmr-form-actions">
-                    <a href="{% url 'goal-list' %}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
+                    <a href="{{ back.url }}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
                     <button type="submit" class="btn btn-action-primary">
                         {% if object %}{% trans "Save changes" %}{% else %}{% trans "Add" %}{% endif %}
                     </button>

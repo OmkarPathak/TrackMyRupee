@@ -5381,3 +5381,10 @@ h1.fw-bold > .h1, h1.fw-bold > .h2, h1.fw-bold > .h3, h1.fw-bold > .h4 { font-we
 /* A "Show all" button that opens a collapse says "Show less" while it is open (Bootstrap keeps aria-expanded up to date) */
 .tmr-show-toggle[aria-expanded="false"] .when-open,
 .tmr-show-toggle[aria-expanded="true"] .when-closed { display: none; }
+
+/* The currency and amount are one control; where the amount comes from elsewhere, only the currency is left of it */
+.tmr-currency-label,
+.tmr-currency-only .tmr-amount-only,
+.tmr-currency-only .tmr-money-group > input { display: none !important; }
+.tmr-currency-only .tmr-currency-label { display: block !important; }
+.tmr-currency-only .tmr-money-cur { border-radius: var(--bs-border-radius); }

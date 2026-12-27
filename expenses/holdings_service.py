@@ -627,6 +627,34 @@ def create_holding(account, *, name, units=None, price=None, amount=None, date=N
     return holding
 
 
+def parse_new_funds(raw):
+    """The funds typed while a mutual fund account is being added. ``raw`` is the JSON the page sends:
+    [{"name": "", "scheme_code": "", "units": "12.5", "price": "525.66"}]. Returns (rows, what was paid for them);
+    raises HoldingError, so nothing is created when a row is incomplete."""
+    if raw in (None, '', '[]'):
+        return [], Decimal('0.00')
+    try:
+        data = json.loads(raw)
+    except (TypeError, ValueError):
+        data = None
+    if not isinstance(data, list) or not all(isinstance(item, dict) for item in data):
+        raise HoldingError(_('The funds could not be read. Please try again.'))
+    if len(data) > MAX_ALLOCATION_ROWS:
+        raise HoldingError(_('You can add at most %(n)d funds at once.') % {'n': MAX_ALLOCATION_ROWS})
+    rows, total = [], Decimal('0.00')
+    for item in data:
+        name, units, price = (str(item.get(key) or '').strip() for key in ('name', 'units', 'price'))
+        if not (name or units or price):
+            continue
+        if not (name and units and price):
+            raise HoldingError(_('Enter the fund name, units and average price for each fund.'))
+        _units, _price, paid = derive_purchase(units=units, price=price)
+        total += paid
+        rows.append({'name': name, 'scheme_code': clean_scheme_code(item.get('scheme_code')),
+                     'units': units, 'price': price})
+    return rows, total
+
+
 def parse_allocations(raw, *, user, to_account, from_currency, transfer_amount, transfer=None, order_date=None):
     """Validate the 'allocate to funds' rows posted with a transfer. ``raw`` is the JSON the page sends:
     [{"holding_id": 3 | null, "name": "", "scheme_code": "", "amount": "6000", "units": "12.5",

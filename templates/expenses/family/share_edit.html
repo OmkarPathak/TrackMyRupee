@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load nav_tags %}
 {% load i18n digit_filters %}
 
 {% block title %}{% blocktrans with name=account.name %}Share {{ name }}{% endblocktrans %} · TrackMyRupee{% endblock %}
@@ -7,7 +8,9 @@
 <div class="fam fade-in">
 {% include 'expenses/family/_styles.html' %}
 
+{% cancel_url 'family-share' as back %}
 <form method="post" class="card fam-card fam-dialog" aria-labelledby="fam-dlg-h" id="fam-share-form">
+    {% if back.carried %}<input type="hidden" name="cancel_to" value="{{ back.carried }}">{% endif %}
     {% csrf_token %}
     <div>
         <h1 id="fam-dlg-h" style="font-size:1.35rem;font-weight:800;letter-spacing:-.02em;margin:0">{% blocktrans with name=account.name %}Share {{ name }}{% endblocktrans %}</h1>
@@ -82,7 +85,7 @@
         <button type="submit" class="btn btn-action-danger btn-sm" formaction="{% url 'family-share-stop' account.uuid %}" formnovalidate>{% trans "Stop sharing" %}</button>
         {% endif %}
         <div class="fam-actions">
-            <a href="{% url 'family-share' %}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
+            <a href="{{ back.url }}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
             <button type="submit" class="btn btn-action-primary">{% trans "Save sharing" %}</button>
         </div>
     </div>

@@ -112,7 +112,7 @@
     {% endif %}
 
     <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mt-5 mb-3">
-        <h2 class="h5 fw-bold mb-0">{% trans "Purchases and sales" %}</h2>
+        <h2 class="h5 fw-bold mb-0" id="holdingHistory">{% trans "Purchases and sales" %}</h2>
         {% if tx_total %}<div class="small text-muted">{% blocktrans count counter=tx_total %}{{ counter }} entry{% plural %}{{ counter }} entries{% endblocktrans %}</div>{% endif %}
     </div>
 
@@ -448,6 +448,16 @@
         if (window.location.hash !== '#buy') return;
         var button = document.querySelector('button[data-bs-target="#purchaseModal"][data-mode="add"]');
         if (button) button.click();
+    });
+    // "Edit units or price" on the account form lands here with #edit: with one entry, open it; with several, show
+    // the list so the person picks which to change
+    document.addEventListener('DOMContentLoaded', function () {
+        if (window.location.hash !== '#edit') return;
+        var buttons = Array.from(document.querySelectorAll('[data-bs-target="#purchaseModal"][data-mode="edit"]'));
+        var entries = new Set(buttons.map(function (b) { return b.dataset.url; }));
+        if (entries.size === 1) { buttons[0].click(); return; }
+        var history = document.getElementById('holdingHistory');
+        if (history) history.scrollIntoView({ block: 'start' });
     });
 </script>
 {% endblock %}

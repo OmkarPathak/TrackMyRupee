@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load nav_tags %}
 {% load i18n %}
 {% block title %}{% if form.instance.pk %}{% trans "Edit income" %}{% else %}{% trans "Add income" %}{% endif %} · TrackMyRupee{% endblock %}
 {% load i18n static %}
@@ -13,7 +14,9 @@
                 </div>
             </div>
             <div class="card-body p-4">
+                {% cancel_url 'income-list' as back %}
                 <form method="post">
+                    {% if back.carried %}<input type="hidden" name="cancel_to" value="{{ back.carried }}">{% endif %}
                     {% csrf_token %}
                     {% for hidden in form.hidden_fields %}
                         {{ hidden }}
@@ -166,7 +169,7 @@
                     <!-- Row 4: Cancel and Save (Right Aligned) -->
                     <div class="tmr-form-actions">
                         <input type="hidden" name="next" value="{{ next_url }}">
-                        <a href="{% if next_url %}{{ next_url }}{% else %}{% url 'income-list' %}{% endif %}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
+                        <a href="{{ back.url }}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
                         <button type="submit" class="btn btn-action-primary">
                             {% if form.instance.pk %}{% trans "Save changes" %}{% else %}{% trans "Add" %}{% endif %}
                         </button>

@@ -1508,6 +1508,30 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
                 raise forms.ValidationError(_("An account with this name already exists."))
         return name
 
+    def _clean_new_funds(self, cleaned_data, account_type):
+        """A mutual fund account can be saved with funds typed on it. For a new account the balance is then what was
+        paid for them plus any money not yet invested, so a current value typed as the balance can't count the gain
+        twice. An existing account keeps the balance on its form: that money is normally in it already."""
+        self.new_funds, self.funds_error = [], ''
+        # 'funds_step' is set by the page's script; without it the balance field is shown and used as before
+        if not (account_type == 'MUTUAL_FUND' and self.data.get('funds_step')):
+            return
+        from .holdings_service import HoldingError, parse_new_funds
+        try:
+            rows, paid = parse_new_funds(self.data.get('funds'))
+            if not self.instance._state.adding:
+                self.new_funds = rows
+                return
+            waiting = forms.DecimalField(required=False, min_value=0, max_digits=15, decimal_places=2).clean(
+                (self.data.get('uninvested') or '').replace(',', '')) or Decimal('0.00')
+        except (HoldingError, forms.ValidationError) as exc:
+            self.funds_error = exc.messages[0] if isinstance(exc, forms.ValidationError) else str(exc)
+            self.add_error(None, self.funds_error)
+            return
+        self.new_funds = rows
+        self.errors.pop('balance', None)        # (the hidden balance field is not what the person filled in)
+        cleaned_data['balance'] = paid + waiting
+
     def clean(self):
         cleaned_data = super().clean()
         account_type = cleaned_data.get('account_type')
@@ -1516,6 +1540,7 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
 
         from .account_types import STRATEGY, get_fields_for_account_type, strategy_for
         strategy = strategy_for(account_type)
+        self._clean_new_funds(cleaned_data, account_type)
         allowed_fields = set(get_fields_for_account_type(account_type))
 
         linked_loan = cleaned_data.get('linked_loan')

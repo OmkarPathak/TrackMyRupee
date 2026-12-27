@@ -13,6 +13,6 @@
     {% if action == 'add' %}
     <button type="button" class="btn btn-sm btn-action-cancel text-nowrap flex-shrink-0" data-bs-toggle="modal" data-bs-target="#addHoldingModal" data-account="{{ row.account.pk }}">{% trans "Add fund" %}</button>
     {% else %}
-    <a class="btn btn-sm btn-action-cancel text-nowrap flex-shrink-0" href="{% url 'account-edit' row.account.uuid %}">{% trans "Fix balance" %}</a>
+    <a class="btn btn-sm btn-action-cancel text-nowrap flex-shrink-0" href="{% url 'account-edit' row.account.uuid %}#accountFunds">{% trans "Fix balance" %}</a>
     {% endif %}
 </li>
