@@ -54,7 +54,9 @@
     function openOnToday(root) {
         var heat = root.querySelector ? root.querySelector('.anx-heat') : null;
         if (!heat && root.classList && root.classList.contains('anx-heat')) heat = root;
-        if (!heat) return;
+        // Only once per heatmap: anything else finishing loading must not pull the strip away from where the person is
+        if (!heat || heat.hasAttribute('data-opened')) return;
+        heat.setAttribute('data-opened', '');
         var scroller = heat.querySelector('.hm-scroll'), grid = heat.querySelector('.hm-grid');
         var column = parseInt(heat.getAttribute('data-today-column'), 10) || 0;
         var first = grid && grid.children[8 * column];
