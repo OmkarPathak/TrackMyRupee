@@ -145,6 +145,13 @@ def get_context(user, arguments):
 def list_accounts(user, arguments):
     """Each active account with the balance the Accounts page shows for it, in the account's own currency."""
     _only(arguments, ())
+    # Valuing every account is the costliest answer, so it is kept for a minute. Saving anything retires it at once.
+    rows = user_cached(user.id, 'connector_accounts', (str(timezone.localdate()), user.profile.currency), 60,
+                       lambda: _account_rows(user))
+    return {'accounts': rows, 'note': 'A negative balance is money owed.'}, len(rows)
+
+
+def _account_rows(user):
     accounts = list(Account.objects.filter(user=user, is_active=True).order_by('-is_pinned', 'created_at', 'id'))
     try:
         _, balances = LedgerReadService.get_net_worth(user, as_of=timezone.now().date())
@@ -172,7 +179,7 @@ def list_accounts(user, arguments):
             if accrued != principal or account.deposit_rate is not None:
                 row['value_with_interest'] = _number(accrued)
         rows.append(row)
-    return {'accounts': rows, 'note': 'A negative balance is money owed.'}, len(rows)
+    return rows
 
 
 def list_categories(user, arguments):

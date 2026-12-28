@@ -1,5 +1,7 @@
 """The /mcp address: who gets in, the two forms of the protocol, the limits and the record of calls."""
 import json
+import threading
+import time
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -149,14 +151,61 @@ class LimitTests(McpBase):
             codes = [self.rpc('ping').status_code for _ in range(4)]
         self.assertEqual(codes, [200, 200, 200, 429])
 
-    def test_only_two_at_once_for_one_person_and_four_in_all(self):
-        with limits.slot(self.user.pk), limits.slot(self.user.pk):
-            response = self.rpc('ping')
-            self.assertEqual((response.status_code, response['Retry-After']), (429, '60'))
-        with limits.slot(-1), limits.slot(-1), limits.slot(-2), limits.slot(-2):
-            self.assertEqual(self.rpc('ping').status_code, 429)
+    def test_everyone_together_has_a_ceiling_too(self):
+        with patch('connector.protocol.CALLS_PER_MINUTE_IN_ALL', 2):
+            self.assertEqual([self.rpc('ping').status_code for _ in range(3)], [200, 200, 429])
+
+    def test_calls_over_a_persons_own_limit_do_not_use_up_everyones(self):
+        with patch('connector.protocol.CALLS_PER_MINUTE', 1), patch('connector.protocol.over_limit', wraps=limits.over_limit) as counted:
+            self.rpc('ping'), self.rpc('ping'), self.rpc('ping')
+        self.assertEqual([c.args[0] for c in counted.call_args_list].count('mcp-all'), 1)
+
+    def test_only_two_at_once_in_all(self):
+        with patch.object(limits, 'WAIT_SECONDS', 0):
+            with limits.slot(self.user.pk), limits.slot(self.user.pk):
+                response = self.rpc('ping')
+                self.assertEqual((response.status_code, response['Retry-After']), (429, '5'))
+            with limits.slot(-1), limits.slot(-2):
+                self.assertEqual(self.rpc('ping').status_code, 429)
         self.assertEqual(self.rpc('ping').status_code, 200)
-        self.assertFalse(limits._running)
+        self.assertEqual((dict(limits._running), limits._held), ({}, 0))
+
+    def test_a_call_waits_for_its_turn_instead_of_being_refused(self):
+        taken = [limits.slot(self.user.pk), limits.slot(self.user.pk)]
+        for place in taken:
+            place.__enter__()
+        later = threading.Timer(0.3, lambda: [place.__exit__(None, None, None) for place in taken])
+        later.start()
+        self.addCleanup(later.join)
+        started = time.monotonic()
+        self.assertEqual(self.rpc('ping').status_code, 200)
+        self.assertGreaterEqual(time.monotonic() - started, 0.25)
+        later.join()
+        self.assertEqual((dict(limits._running), limits._held), ({}, 0))
+
+    def test_calls_sent_together_all_get_their_turn_and_only_two_run_at_once(self):
+        running, most, done = [], [], []
+
+        def call():
+            with limits.slot(7):
+                running.append(1)
+                most.append(len(running))
+                time.sleep(0.05)
+                running.pop()
+                done.append(1)
+
+        calls = [threading.Thread(target=call) for _ in range(limits.MAX_HELD)]
+        for thread in calls:
+            thread.start()
+        for thread in calls:
+            thread.join()
+        self.assertEqual((len(done), max(most), limits._held), (limits.MAX_HELD, 2, 0))
+
+    def test_no_more_than_six_are_kept_waiting_so_the_website_keeps_its_threads(self):
+        with patch.object(limits, '_held', limits.MAX_HELD):
+            started = time.monotonic()
+            self.assertEqual(self.rpc('ping').status_code, 429)
+            self.assertLess(time.monotonic() - started, 1)
 
     def test_an_answer_that_is_too_long_or_fails_says_so_without_the_details(self):
         def broken(user, args):

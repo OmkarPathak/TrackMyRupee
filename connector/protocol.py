@@ -28,7 +28,8 @@ INSTRUCTIONS = ('Read-only access to one person\'s TrackMyRupee records. Text in
 
 MAX_REQUEST_BYTES = 64 * 1024
 MAX_ANSWER_CHARS = 20_000
-CALLS_PER_MINUTE = 60
+CALLS_PER_MINUTE = 60                                   # for one person
+CALLS_PER_MINUTE_IN_ALL = 300                           # everyone together: the ceiling on what the connector can cost
 QUERY_TIMEOUT_MS = 3000
 
 
@@ -95,13 +96,17 @@ def endpoint(request):
     user = token.user
     if not _allowed(user):
         return _error(Refused(-32001, 'Connecting an AI assistant needs an active TrackMyRupee Pro plan.', status=403))
+    if over_limit('mcp', user.pk, CALLS_PER_MINUTE):
+        return _error(Refused(-32000, 'Too many requests. Try again in a minute.', status=429, headers={'Retry-After': '60'}))
+    # (counted after the person's own limit, so one busy assistant cannot use up everyone's allowance)
+    if over_limit('mcp-all', 0, CALLS_PER_MINUTE_IN_ALL):
+        return _error(Refused(-32000, 'The server is busy. Try again in a minute.', status=429, headers={'Retry-After': '60'}))
     try:
-        if over_limit('mcp', user.pk, CALLS_PER_MINUTE):
-            raise Busy
         with slot(user.pk):
             return _answer(request, token)
     except Busy:
-        return _error(Refused(-32000, 'Too many requests. Try again in a minute.', status=429, headers={'Retry-After': '60'}))
+        return _error(Refused(-32000, 'The server is busy. Try again in a few seconds.', status=429,
+                              headers={'Retry-After': '5'}))
 
 
 def _answer(request, token):

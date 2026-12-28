@@ -2,7 +2,9 @@
 import json
 from datetime import timedelta
 from decimal import Decimal
+from unittest.mock import patch
 
+from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 from oauth2_provider.models import get_access_token_model
@@ -80,6 +82,22 @@ class AgreementTests(ToolBase):
         self.assertEqual((data['total'], data['spent'], data['remaining']), (page['total'], page['spent'], page['remaining']))
         self.assertEqual(data['categories'][0]['name'], 'Groceries')
         self.assertEqual(data['categories'][0]['spent'], 1200.0)
+
+
+@override_settings(PAGE_CACHE_IN_TESTS=True)
+class CachedBalanceTests(ToolBase):
+    def balance(self):
+        return next(a for a in self.call('list_accounts')['accounts'] if a['name'] == 'Asha Bank')['balance']
+
+    def test_balances_are_kept_until_something_is_saved(self):
+        before = self.balance()
+        with patch.object(tools, '_account_rows') as worked_out:
+            self.assertEqual(self.balance(), before)
+        worked_out.assert_not_called()
+        with self.captureOnCommitCallbacks(execute=True):
+            Expense.objects.create(user=self.user, account=self.bank, category='Groceries', amount=Decimal('100'),
+                                   description='milk', date=self.today)
+        self.assertEqual(self.balance(), before - 100)
 
 
 class SearchTests(ToolBase):
