@@ -228,9 +228,12 @@
   cursor: pointer;
   transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
 }
-.tmr-uchip:hover {
-  border-color: var(--color-success, #0F7657);
-  box-shadow: 0 2px 10px color-mix(in srgb, var(--color-success, #0F7657) 18%, transparent);
+/* Only for a mouse: after a tap a phone would leave the outline on */
+@media (hover: hover) {
+  .tmr-uchip:hover {
+    border-color: var(--color-success, #0F7657);
+    box-shadow: 0 2px 10px color-mix(in srgb, var(--color-success, #0F7657) 18%, transparent);
+  }
 }
 .tmr-uchip:active { transform: scale(0.98); }
 .tmr-uchip__icon {

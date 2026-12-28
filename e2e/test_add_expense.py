@@ -55,6 +55,19 @@ class AddExpenseTests(E2ETestCase):
         undo.click()
         self.wait_until(lambda: self.expenses().count() == 0, 'the expense was not taken back')
 
+    def test_the_category_chosen_stays_on_screen_until_the_page_has_gone(self):
+        page = self.new_page(self.user, phone=True)
+        self.type_it(page, 'tea 40')
+        names = page.evaluate("[...document.querySelector('#tmr-category').options].map(o => o.value)")
+        chosen = [name for name in names if name != '__create__'][1]             # (the first is what an emptied list would show)
+        self.set_select(page, '#tmr-category', chosen)
+        page.evaluate("""() => addEventListener('pagehide', () => sessionStorage.setItem('lastSeen',
+            document.querySelector('[data-field="category"] .searchable-select-btn').textContent.trim()))""")
+        page.click('#tmr-add')
+        page.wait_for_url('**/expenses/')
+        self.assertEqual(page.evaluate("sessionStorage.getItem('lastSeen')"), chosen)
+        self.assertEqual(self.expenses().get().category, chosen)
+
 
 class AccountAndPaymentTests(E2ETestCase):
     """The account and the payment method agree: "UPI" used to be saved from the cash wallet when that was the last account used."""

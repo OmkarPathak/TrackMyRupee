@@ -220,13 +220,17 @@
     if (drawer && drawer.onDay) drawer.onDay(iso);
   }
 
-  function paint() {
+  function paintSelects() {
     el.currency.value = S.v.currency;
-    el.amount.value = formatAmount(S.v.amount, S.v.currency);
-    el.description.value = S.v.description;
     el.category.value = S.v.category && optionExists(el.category, S.v.category) ? S.v.category : '';
     el.account.value = S.v.accountId && optionExists(el.account, String(S.v.accountId)) ? String(S.v.accountId) : '';
     [el.currency, el.category, el.account].forEach(refreshSelect);
+  }
+
+  function paint() {
+    paintSelects();
+    el.amount.value = formatAmount(S.v.amount, S.v.currency);
+    el.description.value = S.v.description;
     el.payGroup.querySelectorAll('input').forEach(function (r) { r.checked = r.value === S.v.payment; });
     syncActive();
     paintDate();
@@ -296,7 +300,7 @@
       opt.dataset.short = a.name;        // the closed field shows the name; the open list keeps the balance
       el.account.add(opt);
     });
-    refreshSelect(el.currency); refreshSelect(el.account);
+    paintSelects();       // lists filled again (after a save) keep showing what was chosen
   }
   function fillCategories() {
     el.category.textContent = '';
