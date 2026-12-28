@@ -28372,3 +28372,36 @@ msgstr "Claude मध्ये कस्टम कनेक्टर जोड�
 
 msgid "Let an AI assistant read your data, or disconnect it."
 msgstr "AI सहाय्यकाला तुमचा डेटा वाचू द्या, किंवा त्याची जोडणी काढा."
+
+msgid "Connect with your AI"
+msgstr "तुमच्या AI शी जोडा"
+
+msgid "Ask Claude about your money. It can only read."
+msgstr "Claude ला तुमच्या पैशांबद्दल विचारा. ते फक्त वाचू शकते."
+
+msgid "Ask Claude about your money in your own words. It can only read what you choose to share: it cannot add, change or delete anything."
+msgstr "तुमच्या स्वतःच्या शब्दांत Claude ला तुमच्या पैशांबद्दल विचारा. तुम्ही शेअर कराल तेवढेच ते वाचू शकते: ते काहीही जोडू, बदलू किंवा हटवू शकत नाही."
+
+msgid "Copy your link."
+msgstr "तुमची लिंक कॉपी करा."
+
+msgid "On claude.ai or the Claude desktop app, open Customize, then Connectors, and choose Add custom connector."
+msgstr "claude.ai किंवा Claude डेस्कटॉप ॲपमध्ये Customize उघडा, मग Connectors, आणि Add custom connector निवडा."
+
+msgid "Paste your link and choose Add, then Connect."
+msgstr "तुमची लिंक पेस्ट करा आणि Add, मग Connect निवडा."
+
+msgid "Choose what to share and allow it. It then works in the Claude phone app too."
+msgstr "काय शेअर करायचे ते निवडा आणि परवानगी द्या. त्यानंतर ते Claude च्या फोन ॲपमध्येही चालते."
+
+msgid "Try asking"
+msgstr "हे विचारून पाहा"
+
+msgid "How much did I spend last month, by category?"
+msgstr "मागच्या महिन्यात मी वर्गवारीनुसार किती खर्च केला?"
+
+msgid "Which budgets am I close to crossing?"
+msgstr "कोणती बजेट्स मी ओलांडण्याच्या जवळ आहे?"
+
+msgid "What are my account balances?"
+msgstr "माझ्या खात्यांमध्ये किती शिल्लक आहे?"

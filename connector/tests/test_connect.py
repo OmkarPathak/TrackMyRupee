@@ -267,6 +267,10 @@ class ConnectedAppsTests(Base):
 
     def test_settings_links_to_the_page(self):
         self.assertContains(self.client.get(reverse('settings-home')), reverse('connected-apps'))
+        steps = self.client.get(reverse('connected-apps'))
+        self.assertContains(steps, 'id="connector-link"')
+        self.assertContains(steps, 'Add custom connector')
+        self.assertContains(steps, 'data-docs-path="25-connect-ai/"')
 
     def test_without_pro_there_is_no_link_to_copy(self):
         self.client.force_login(self.person('free', 'FREE'))

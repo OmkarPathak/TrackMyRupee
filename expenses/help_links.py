@@ -24,6 +24,7 @@ EXACT = {
     'notification-list': ('16-notifications/', _('Notifications')),
     'settings-home': ('01-getting-started/', _('Getting started')),
     'contact': ('22-faq/', _('Frequently asked questions')),
+    'connected-apps': ('25-connect-ai/', _('Connect with your AI')),
 }
 
 PREFIXES = (

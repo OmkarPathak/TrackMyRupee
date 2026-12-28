@@ -33,7 +33,7 @@
         </a>
         {% if connected_apps_available %}
         <a href="{% url 'connected-apps' %}" class="tmr-tab {% if request.resolver_match.url_name == 'connected-apps' %}active{% endif %}">
-            {% trans "Connected apps" %}
+            {% trans "Connect with your AI" %}
         </a>
         {% endif %}
     </nav>
