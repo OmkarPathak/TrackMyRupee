@@ -40,7 +40,7 @@ A TrackMyRupee page opens. Sign in if asked, tick what Claude may read, and choo
 | You tick | Claude can read |
 |---|---|
 | **Account names and balances** | Your active accounts and their balances |
-| **Transactions: date, amount, category and description** | Your expenses, income, transfers and other money movements, with totals |
+| **Transactions: date, amount, category, description and account** | Your expenses, income, transfers and other money movements, with totals |
 | **Budgets and spending by category** | Each category's budget, what is spent and what is left |
 
 ## 4. Ask
@@ -55,8 +55,8 @@ Claude can be wrong. Check anything important in the app.
 
 ## What it never sees
 
-* Account numbers, and your private notes.
-* The holdings inside your investment accounts, savings goals, family data and Insights.
+* Your private notes. Anything you typed into a name or a description, an account number for example, is read as you wrote it.
+* What you hold inside your investment accounts, savings goals, family data and Insights. An investment bought or sold does show among your transactions, with its name.
 * Anything you did not tick.
 * Anyone else's records.
 

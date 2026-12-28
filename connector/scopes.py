@@ -3,7 +3,7 @@ from django.utils.translation import gettext_lazy as _
 
 SCOPES = {
     'accounts': _('Account names and balances'),
-    'transactions': _('Transactions: date, amount, category and description'),
+    'transactions': _('Transactions: date, amount, category, description and account'),
     'budgets': _('Budgets and spending by category'),
 }
 

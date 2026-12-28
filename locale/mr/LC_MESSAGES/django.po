@@ -28405,3 +28405,24 @@ msgstr "कोणती बजेट्स मी ओलांडण्याच
 
 msgid "What are my account balances?"
 msgstr "माझ्या खात्यांमध्ये किती शिल्लक आहे?"
+
+msgid "Last updated: December 2026"
+msgstr "शेवटचे अद्यतन: डिसेंबर 2026"
+
+msgid "AI Assistants You Connect (optional)"
+msgstr "तुम्ही जोडलेले AI सहाय्यक (ऐच्छिक)"
+
+msgid "If you connect an AI assistant such as Claude, it reads data from your account when you ask it something, and only the kinds you ticked when you connected it: account names, types and balances; transactions (date, amount, type, category, description and account, including the names of loans and investments they involve) and their totals; and budgets. It can only read: it cannot add, change or delete anything."
+msgstr "तुम्ही Claude सारखा AI सहाय्यक जोडल्यास, तुम्ही काही विचारता तेव्हा तो तुमच्या खात्यातील डेटा वाचतो, आणि जोडताना तुम्ही निवडलेले प्रकारच: खात्यांची नावे, प्रकार आणि शिल्लक; व्यवहार (तारीख, रक्कम, प्रकार, वर्गवारी, वर्णन आणि खाते, त्यांच्याशी संबंधित कर्जे व गुंतवणुकींच्या नावांसह) आणि त्यांच्या बेरजा; आणि बजेट्स. तो फक्त वाचू शकतो: काहीही जोडू, बदलू किंवा हटवू शकत नाही."
+
+msgid "We do not send your private notes on big purchases, your password or your payment details. Anything you typed into a name or a description is sent as you wrote it."
+msgstr "आम्ही मोठ्या खरेदीवरील तुमच्या खाजगी नोंदी, तुमचा पासवर्ड किंवा तुमचे पेमेंट तपशील पाठवत नाही. नावात किंवा वर्णनात तुम्ही जे लिहिले आहे, ते तसेच पाठवले जाते."
+
+msgid "What the assistant reads goes to the company that runs it (for Claude, Anthropic), which may process it outside India and handles it under its own terms and your settings there. It is your choice to share it, and that company is not one of our service providers."
+msgstr "सहाय्यक जे वाचतो ते तो चालवणाऱ्या कंपनीकडे (Claude साठी Anthropic) जाते; ती भारताबाहेर त्यावर प्रक्रिया करू शकते आणि स्वतःच्या अटी व तेथील तुमच्या सेटिंग्जनुसार ते हाताळते. ते शेअर करणे ही तुमची निवड आहे, आणि ती कंपनी आमच्या सेवा पुरवठादारांपैकी नाही."
+
+msgid "We keep a record of each request (which app asked, what kind of question, when and how many entries were returned, not the entries themselves) for 90 days. You can disconnect an assistant at any time under Settings, Connect with your AI, and changing your password disconnects it too. Disconnecting stops further access; it does not delete what the assistant has already read."
+msgstr "आम्ही प्रत्येक विनंतीची नोंद (कोणत्या ॲपने विचारले, कोणत्या प्रकारचा प्रश्न, केव्हा आणि किती नोंदी परत दिल्या, नोंदी स्वतः नाहीत) 90 दिवस ठेवतो. सेटिंग्जमधील \"तुमच्या AI शी जोडा\" येथून तुम्ही सहाय्यक कधीही डिस्कनेक्ट करू शकता, आणि पासवर्ड बदलल्यासही तो डिस्कनेक्ट होतो. डिस्कनेक्ट केल्याने पुढील प्रवेश थांबतो; सहाय्यकाने आधीच वाचलेले पुसले जात नाही."
+
+msgid "Transactions: date, amount, category, description and account"
+msgstr "व्यवहार: तारीख, रक्कम, वर्गवारी, वर्णन आणि खाते"
