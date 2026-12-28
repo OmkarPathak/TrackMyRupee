@@ -1,9 +1,10 @@
 """Included at the site root (the .well-known addresses must sit there)."""
 from django.urls import path
 
-from . import views
+from . import protocol, views
 
 urlpatterns = [
+    path('mcp', protocol.endpoint, name='mcp'),
     path('.well-known/oauth-protected-resource', views.resource_metadata),
     path('.well-known/oauth-protected-resource/mcp', views.resource_metadata, name='oauth-resource-metadata'),
     path('.well-known/oauth-authorization-server', views.server_metadata, name='oauth-server-metadata'),
