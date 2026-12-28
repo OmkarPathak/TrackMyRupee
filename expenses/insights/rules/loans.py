@@ -29,8 +29,7 @@ RATE_CHANGE_DAYS = 30
 
 
 def _months_left(loan, today) -> int:
-    passed = max(0, (today.year - loan.start_date.year) * 12 + today.month - loan.start_date.month)
-    return loan.total_duration_months - passed
+    return LoanService.emi_basis(loan, today)['months']            # (what the loan's own page says)
 
 
 def _remaining(loan) -> Decimal:

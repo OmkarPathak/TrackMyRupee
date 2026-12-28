@@ -233,7 +233,7 @@ class TestAmortizationSchedule(LoanBase):
         self.assertEqual(len(rows), 10)                                  # 12 months, 2 gone
         self.assertEqual(rows[-1]['balance'], 0.0)
         self.assertAlmostEqual(sum(r['principal'] for r in rows), 100000.0, delta=0.1)
-        self.assertEqual(rows[0]['date'], today())
+        self.assertEqual(rows[0]['date'], today() + relativedelta(months=1))     # (today's EMI is the second of the 2 gone)
 
     def test_first_row_interest_and_split(self):
         rows = self.schedule(self.loan('100000', '12', 12, started=today()))
@@ -258,7 +258,7 @@ class TestAmortizationSchedule(LoanBase):
         loan = self.loan('100000', '12', 12, started=today() + relativedelta(months=3))
         rows = self.schedule(loan)
         self.assertEqual(len(rows), 12)
-        self.assertEqual(rows[0]['date'], loan.start_date)
+        self.assertEqual(rows[0]['date'], loan.start_date + relativedelta(months=1))
 
     def test_part_paid_loan_schedules_only_the_remaining_balance(self):
         loan = self.loan('100000', '12', 12, started=today() - relativedelta(months=2))

@@ -112,7 +112,7 @@ class PostingTests(Base):
         PreEmiService.post_due(loan, today=date(2026, 2, 10))
         self.assertEqual(self.balance(), before - D('8547.95'))
         loan.refresh_from_db()
-        self.assertEqual(loan.remaining_principal, D('4000000.00'))
+        self.assertEqual(loan.remaining_principal, D('1000000.00'))          # (all of what has been paid out so far)
 
     def test_posting_again_adds_nothing(self):
         loan = self.staged_loan()

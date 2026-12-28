@@ -220,6 +220,7 @@ class CreateStep:
     key: str = ""
     condition: bool = True
     depends_on: list[str] = field(default_factory=list)
+    skip_balance_check: bool = False        # a Transfer recording what already happened: not refused for want of money
 
 
 @dataclass
@@ -913,6 +914,8 @@ class Flow:
                         if getattr(instance, 'user_id', None) is None and hasattr(instance, 'user'):
                             instance.user = user
 
+                        if step.skip_balance_check:
+                            instance._skip_balance_check = True
                         instance.full_clean()
                         instance.save()
                         created_objects.append(instance)

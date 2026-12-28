@@ -26022,6 +26022,13 @@ msgid "Done: the entry for %(date)s was added."
 msgstr "हो गया: %(date)s की प्रविष्टि जोड़ दी गई।"
 
 #, python-format
+msgid "Not added yet: %(account)s does not have enough money. It is added by itself once the money is there."
+msgstr "अभी नहीं जोड़ा गया: %(account)s में पर्याप्त पैसे नहीं हैं। पैसे आते ही यह अपने आप जुड़ जाएगा।"
+
+msgid "The entry could not be added. Open the schedule and check its details."
+msgstr "प्रविष्टि नहीं जोड़ी जा सकी। शेड्यूल खोलें और उसका विवरण जाँचें।"
+
+#, python-format
 msgid "Nothing to add: the entry for %(date)s already exists."
 msgstr "जोड़ने के लिए कुछ नहीं: %(date)s की प्रविष्टि पहले से मौजूद है।"
 

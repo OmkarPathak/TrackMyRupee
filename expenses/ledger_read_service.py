@@ -49,6 +49,7 @@ from .models import (
     Expense,
     GoalContribution,
     Holding,
+    HoldingTransaction,
     Income,
     JournalEntry,
     JournalLine,
@@ -316,7 +317,15 @@ class LedgerReadService:
                     at_date.setdefault(v['holding_id'], v['value'])
             for r in rows:
                 r['valuations__value'] = at_date.get(r['id'])
-                r['valuations__unit_nav'] = None   # units then are not known: use the total recorded then
+                r['valuations__unit_nav'] = None   # (a total recorded then says more than a price)
+            # What was held that day: bought since is not counted, sold since is
+            moves = cls._once(history, 'holding_moves', lambda: list(
+                HoldingTransaction.objects.filter(holding_id__in=[r['id'] for r in rows], units__isnull=False)
+                .order_by('date', 'id').values('holding_id', 'kind', 'date', 'units', 'amount', 'note')))
+            held_then = cls._held_on(moves, as_of)
+            for r in rows:
+                if r['id'] in held_then:
+                    r['units'], r['avg_cost'] = held_then[r['id']]
 
         scheme_codes = {r['scheme_code'] for r in rows if r['scheme_code']}
         nav_caches = {}
@@ -360,6 +369,26 @@ class LedgerReadService:
             })
 
         return account_holding_vals
+
+    @staticmethod
+    def _held_on(moves, day) -> dict:
+        """{holding id: (units, average cost)} at the end of ``day``, from the holdings' purchases and sales in date order (the
+        sums of holdings_service.recompute). What was held when tracking began counts for every day, like an opening balance."""
+        from .holdings_service import opening_notes
+
+        openings = opening_notes() if moves else set()
+        held: dict = {}
+        for row in moves:
+            units, cost = held.setdefault(row['holding_id'], (Decimal('0'), Decimal('0')))
+            if row['date'] > day and row['note'] not in openings:
+                continue
+            if row['kind'] == HoldingTransaction.SELL:
+                sold = min(row['units'], units)
+                cost, units = (cost - cost / units * sold if units > 0 else cost), units - sold
+            else:
+                cost, units = cost + row['amount'], units + row['units']
+            held[row['holding_id']] = (units, cost)
+        return {pk: (units, cost / units if units > 0 else Decimal('0')) for pk, (units, cost) in held.items()}
 
     @classmethod
     def _fetch_latest_asset_valuations(cls, asset_ids: list, as_of=None, history=None) -> dict:
@@ -405,6 +434,10 @@ class LedgerReadService:
                                     .order_by().values_list('linked_loan_id', 'date', 'amount')),
             'topups': list(LoanTopUp.objects.filter(loan_id__in=ids, **until)
                            .order_by().values_list('loan_id', 'date', 'amount', 'extra_months')),
+            # (every payout, later ones too: a loan with payouts recorded owed nothing before the first of them)
+            'payouts': list(LoanDisbursement.objects.filter(loan_id__in=ids, loan__pre_emi_enabled=True, is_deleted=False,
+                                                            topup__isnull=True)
+                            .order_by().values_list('loan_id', 'date', 'amount')),
         } if ids else {})
         for loan in found:
             for name in ('paid_principal', 'capital_prepaid'):
@@ -413,6 +446,8 @@ class LedgerReadService:
             topups = [row for row in moves['topups'] if row[0] == loan.id and row[1] <= as_of]
             loan.topped_up_principal = sum((row[2] or Decimal('0.00') for row in topups), Decimal('0.00'))
             loan.topped_up_months = sum(row[3] or 0 for row in topups)
+            payouts = [row for row in moves['payouts'] if row[0] == loan.id]
+            loan.staged_paid_out = (sum((row[2] for row in payouts if row[1] <= as_of), Decimal('0.00')) if payouts else None)
         return found
 
     @classmethod
@@ -1054,6 +1089,8 @@ class LedgerReadService:
             net_worth = (
                 total_assets + goal_reserves_base - outstanding_loan_base + physical_assets_base
             ).quantize(Decimal("0.01"))
+            if detail is not None:
+                detail['unlinked_loans'] = outstanding_loan_base
             return net_worth, account_base_balances
 
         # Extended path: assets − liabilities gives clean net worth
@@ -1065,9 +1102,10 @@ class LedgerReadService:
             if strategy_for(a.account_type) == STRATEGY.LOAN_OUTSTANDING
             and a.linked_loan_id is not None
         }
-        total_liabilities += cls._loans_outstanding_base(
+        unlinked_loans = cls._loans_outstanding_base(
             user, base_currency, exclude_ids=linked_loan_ids, as_of=as_of_cut, history=history
         )
+        total_liabilities += unlinked_loans
 
         # Goals: already in account balances; keep legacy goal_reserves_base addend for now
         # to avoid disrupting the net-worth number for users who use goals.
@@ -1077,19 +1115,23 @@ class LedgerReadService:
         if detail is not None:
             detail['assets'] = (total_assets + goal_reserves_base).quantize(Decimal("0.01"))
             detail['liabilities'] = total_liabilities.quantize(Decimal("0.01"))
+            detail['unlinked_loans'] = unlinked_loans
         return total_net_worth, account_base_balances
 
     @classmethod
-    def get_net_worth_on_days(cls, user, days) -> dict:
+    def get_net_worth_on_days(cls, user, days, details=None) -> dict:
         """{day: (net worth, {account id: value})} for several past days, exactly what get_net_worth(user, as_of=day) says
-        for each, but the entries are loaded once for all of them. The days must be before today."""
+        for each, but the entries are loaded once for all of them. The days must be before today. ``details``, a dict,
+        is filled with {day: the ``detail`` of that day}."""
         days = sorted(set(days))
         if not days:
             return {}
         if days[-1] >= timezone.localdate():
             raise ValueError('get_net_worth_on_days is for days before today')
         history = {'first': days[0], 'last': days[-1]}
-        return {day: cls.get_net_worth(user, as_of=day, history=history) for day in days}
+        if details is None:
+            return {day: cls.get_net_worth(user, as_of=day, history=history) for day in days}
+        return {day: cls.get_net_worth(user, as_of=day, history=history, detail=details.setdefault(day, {})) for day in days}
 
     @classmethod
     def _net_worth_no_accounts(cls, user, as_of, extended, detail=None, history=None):
@@ -1117,6 +1159,7 @@ class LedgerReadService:
         if detail is not None:
             detail['assets'] = (goal_reserves_base + physical_assets_base).quantize(Decimal("0.01"))
             detail['liabilities'] = outstanding_loan_base.quantize(Decimal("0.01"))
+            detail['unlinked_loans'] = outstanding_loan_base
         return (
             goal_reserves_base - outstanding_loan_base + physical_assets_base
         ).quantize(Decimal("0.01")), {}

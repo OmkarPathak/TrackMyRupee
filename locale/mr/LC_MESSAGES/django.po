@@ -26086,6 +26086,13 @@ msgid "Done: the entry for %(date)s was added."
 msgstr "झाले: %(date)s ची नोंद जोडली गेली."
 
 #, python-format
+msgid "Not added yet: %(account)s does not have enough money. It is added by itself once the money is there."
+msgstr "अजून जोडले नाही: %(account)s मध्ये पुरेसे पैसे नाहीत. पैसे आले की ते आपोआप जोडले जाईल."
+
+msgid "The entry could not be added. Open the schedule and check its details."
+msgstr "नोंद जोडता आली नाही. शेड्यूल उघडा आणि त्याचे तपशील तपासा."
+
+#, python-format
 msgid "Nothing to add: the entry for %(date)s already exists."
 msgstr "जोडण्यासारखे काही नाही: %(date)s ची नोंद आधीच आहे."
 

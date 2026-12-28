@@ -1563,6 +1563,8 @@ class Transfer(models.Model):
     import_batch = models.ForeignKey('ImportBatch', on_delete=models.SET_NULL, null=True, blank=True, related_name='transfers', verbose_name=_('Import'))
     # the schedule that posted this transfer (an instalment of a SIP), so a schedule's history survives edits to the schedule
     recurring_schedule = models.ForeignKey('RecurringTransaction', on_delete=models.SET_NULL, null=True, blank=True, related_name='posted_transfers', verbose_name=_('Posted by schedule'))
+    # The due date a schedule's transfer stands for, only when it was made later than it was due (it waited for money)
+    scheduled_for = models.DateField(null=True, blank=True, editable=False)
 
     @property
     def base_amount(self):
@@ -2002,6 +2004,11 @@ class RecurringTransaction(models.Model):
         if next_dt:
             return next_dt.date()
         return current_date + timedelta(days=30)
+
+    @classmethod
+    def emi_schedules(cls):
+        """The monthly EMI schedules, the one in force for a loan first."""
+        return cls.objects.filter(transaction_type='LOAN', frequency='MONTHLY').order_by('-is_active', '-id')
 
     def first_due_date(self):
         """The first occurrence: the start date, or for "last day / last working day of the month"
@@ -2861,10 +2868,31 @@ class Loan(models.Model):
         return int(self.duration_months) + int(value)
 
     @property
+    def undisbursed(self) -> Decimal:
+        """Of a loan paid out in stages, the part of the sanctioned amount the lender has not paid out yet: it is not owed.
+        Zero for any other loan, and while no payout has been recorded (there is nothing to go by). Read from
+        ``staged_paid_out`` when a queryset already carried it (see annotate_loan_principal_totals)."""
+        if not self.pre_emi_enabled:
+            return Decimal('0.00')
+        if hasattr(self, 'staged_paid_out'):
+            paid_out = self.staged_paid_out
+        else:
+            paid_out = self.disbursements.filter(is_deleted=False, topup__isnull=True).aggregate(total=Sum('amount'))['total']
+        if paid_out is None:
+            return Decimal('0.00')
+        return max(Decimal('0.00'), Decimal(str(self.initial_principal)) - Decimal(str(paid_out)))
+
+    @property
+    def drawn_principal(self) -> Decimal:
+        """The money actually received: everything borrowed less what the lender still has to pay out."""
+        return self.total_principal - self.undisbursed
+
+    @property
     def remaining_principal(self) -> Decimal:
         """
         Calculates remaining outstanding principal:
         initial_principal + top-ups - sum(repayments.principal_portion) - sum(capital_prepaid) - opening_paid_principal
+        - what a lender paying in stages has not paid out yet
         """
         
         principal_paid = getattr(self, 'paid_principal', None)
@@ -2884,6 +2912,7 @@ class Loan(models.Model):
             - Decimal(str(principal_paid))
             - Decimal(str(capital_prepaid))
             - Decimal(str(self.opening_paid_principal or 0))
+            - self.undisbursed
         )
         return max(rem, Decimal('0.00'))
 
@@ -2936,6 +2965,10 @@ def annotate_loan_principal_totals(queryset, as_of=None):
         topups = topups.filter(date__lte=as_of)     # (a top-up made after that day had not been taken yet)
     topped_amount = topups.order_by().values('loan').annotate(total=Sum('amount')).values('total')
     topped_months = topups.order_by().values('loan').annotate(total=Sum('extra_months')).values('total')
+    # Of a loan paid out in stages, what had been paid out by then: NULL when no payout was ever recorded
+    staged = LoanDisbursement.objects.filter(loan=OuterRef('pk'), loan__pre_emi_enabled=True, is_deleted=False, topup__isnull=True)
+    staged_total = Sum('amount') if as_of is None else Coalesce(Sum('amount', filter=models.Q(date__lte=as_of)), zero)
+    staged = staged.order_by().values('loan').annotate(total=staged_total).values('total')
     paid = (
         repayments
         .order_by().values('loan')
@@ -2962,6 +2995,7 @@ def annotate_loan_principal_totals(queryset, as_of=None):
         topped_up_months=Coalesce(
             Subquery(topped_months, output_field=models.IntegerField()), Value(0), output_field=models.IntegerField(),
         ),
+        staged_paid_out=Subquery(staged, output_field=LoanRepayment._meta.get_field('amount')),
     )
 
 

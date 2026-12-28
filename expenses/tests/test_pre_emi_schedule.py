@@ -79,7 +79,7 @@ class BasisTests(Base):
                                    start_date=date(2026, 1, 10), currency='₹')
         basis = LoanService.emi_basis(loan, today=date(2026, 3, 20))
         self.assertEqual((basis['staged'], basis['months'], basis['first_date'], basis['principal']),
-                         (False, 58, date(2026, 3, 10), D('500000.00')))
+                         (False, 58, date(2026, 4, 10), D('500000.00')))          # (10 Feb and 10 Mar have gone by)
 
     def test_months_left_and_the_suggested_emi_use_the_basis(self):
         loan = self.staged_loan()
@@ -120,9 +120,10 @@ class ScheduleTests(Base):
         full = LoanService.generate_amortization_schedule(self.loan_for_today(first=D('4000000')))[0]['emi']
         self.assertGreater(full, small * 3.9)
 
-    def test_the_remaining_principal_is_still_the_sanctioned_amount(self):
+    def test_only_the_money_paid_out_is_owed(self):
         loan = Loan.objects.get(pk=self.loan_for_today().pk)
-        self.assertEqual(LoanService.get_loan_summary(loan)['remaining_principal'], 4000000.0)
+        summary = LoanService.get_loan_summary(loan)
+        self.assertEqual((summary['remaining_principal'], summary['undisbursed']), (1000000.0, 3000000.0))
 
     def test_the_extra_emi_saving_uses_the_basis(self):
         loan = self.loan_for_today(first=D('4000000'))

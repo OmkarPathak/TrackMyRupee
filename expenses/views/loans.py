@@ -126,7 +126,7 @@ class LoanListView(HtmxPartialTemplateMixin, LoginRequiredMixin, LoanFeatureGate
             remaining_principal = loan.remaining_principal
             opening_paid = Decimal(str(loan.opening_paid_principal or 0))
 
-            initial = loan.total_principal
+            initial = loan.drawn_principal          # (of a loan paid out in stages, what has been paid out so far)
             progress = min((Decimal('1') - remaining_principal / initial) * Decimal('100'), Decimal('100')) if initial > 0 else Decimal('100')
             summary = {
                 'loan': loan,
@@ -569,7 +569,7 @@ class LoanDetailView(LoginRequiredMixin, LoanFeatureGateMixin, View):
         context = {
             'loan': loan,
             'summary': summary,
-            'repaid_percent': min(100, max(0, int(round(float(summary['principal_paid'] + summary['capital_prepaid'] + summary['opening_paid_principal']) * 100 / float(loan.total_principal))))) if loan.total_principal else 0,
+            'repaid_percent': min(100, max(0, int(round(float(summary['principal_paid'] + summary['capital_prepaid'] + summary['opening_paid_principal']) * 100 / float(loan.drawn_principal))))) if loan.drawn_principal else 0,
             'ends_on': schedule[-1]['date'] if schedule else None,
             'months_left': len(schedule),
             'bar_paid_pct': bar_paid, 'bar_interest_pct': bar_interest,

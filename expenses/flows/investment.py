@@ -11,6 +11,7 @@ from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 
+from ..account_valuation import get_maturity_value
 from ..models import Account, CapitalEvent, Holding, RecurringTransaction
 from ..forms import MoneyInput
 from ..services_recurring import RecurringService
@@ -846,9 +847,11 @@ class FdFlow(Flow):
                 bullets.append(_('Moves each payout into a new recurring deposit, %(name)s, for %(months)s months') % {
                     'name': data['rd_name'], 'months': data['rd_tenure_months']})
             return {'headline': float(data['principal']), 'bullets': bullets, 'warnings': warnings}
-        days = max((data['maturity_date'] - data['deposit_start_date']).days, 1)
-        interest = RecurringService.calculate_interest_for_days(data['principal'], data['annual_rate'], days)
-        headline = float(data['principal'] + interest)
+        # What it is worth on its maturity date, by the rule the account page uses (with the chosen compounding)
+        headline = float(get_maturity_value(Account(
+            account_type='FD', currency=data['currency'], deposit_principal=data['principal'], deposit_rate=data['annual_rate'],
+            deposit_start_date=data['deposit_start_date'], deposit_compounding=data['deposit_compounding'],
+            deposit_maturity_date=data['maturity_date']), ledger_balance=Decimal('0.00')))
         return {'headline': headline, 'bullets': [_('Creates a lump-sum fixed deposit')], 'warnings': warnings}
 
 

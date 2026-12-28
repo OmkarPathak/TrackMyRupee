@@ -12,6 +12,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
+from expenses.account_valuation import get_maturity_value
 from expenses.flows.asset import CarFlow, GoldFlow
 from expenses.flows.base import FlowSnapshot
 from expenses.flows.credit_card import CreditCardFlow
@@ -40,7 +41,6 @@ from expenses.models import (
     UserProfile,
 )
 from expenses.services import LoanService
-from expenses.services_recurring import RecurringService
 
 
 class TestFlowRegistry(TestCase):
@@ -1206,10 +1206,7 @@ class TestLoanFlowPlan(TestCase):
         self.assertEqual(fd_account.deposit_compounding, 'QUARTERLY')
         self.assertTrue(fd_account.show_accrued_balance)
         self.assertTrue(fd_account.record_maturity_income)
-        days = 1
-        expected_interest = RecurringService.calculate_interest_for_days(Decimal('100000.00'), Decimal('12.00'), days)
-        expected_maturity = round(Decimal('100000.00') + expected_interest, 2)
-        self.assertEqual(Decimal(str(preview['headline'])), expected_maturity)
+        self.assertEqual(Decimal(str(preview['headline'])), get_maturity_value(fd_account))
 
     def test_fd_commit_is_idempotent(self):
         flow = FdFlow()
@@ -2021,14 +2018,14 @@ class TestFlowLimitEnforcementAndHardening(TestCase):
                 idempotency_key=uuid.uuid4(),
             )
 
-    def test_fd_preview_calculates_interest_via_recurring_service(self):
+    def test_fd_preview_is_what_the_deposit_is_worth_at_maturity(self):
         flow = FdFlow()
         start = date(2026, 1, 1)
         end = date(2026, 7, 1)
         principal = Decimal('100000.00')
         rate = Decimal('8.00')
-        days = (end - start).days
-        expected_interest = RecurringService.calculate_interest_for_days(principal, rate, days)
+        years = Decimal((end - start).days) / Decimal('365')
+        expected = round(principal * (1 + rate / 400) ** (4 * years), 2)          # (compounded every quarter)
 
         preview = flow.preview(self.user, {
             'principal': principal,
@@ -2037,7 +2034,7 @@ class TestFlowLimitEnforcementAndHardening(TestCase):
             'maturity_date': end,
             'from_account': self.acc1,
         })
-        self.assertEqual(Decimal(str(preview['headline'])), round(principal + expected_interest, 2))
+        self.assertEqual(Decimal(str(preview['headline'])), expected)
 
 
 class TestFlowLandingPageAndConfiguredStatus(TestCase):

@@ -31,7 +31,7 @@ GROUPS = (
 )
 # the old catch-all account types
 _LEGACY = {'CASH': 'cash', 'BANK': 'cash', 'INVESTMENT': 'invest', 'FIXED_DEPOSIT': 'fixed', 'OTHER': 'property'}
-OTHER_KEY = 'other'                                           # savings-goal reserves and loans not tied to an account
+OTHER_KEY = 'other'                                           # savings-goal reserves
 
 _GROUP_OF: dict[str, str] = {}
 for _key, _title, _names in GROUPS:
@@ -70,10 +70,10 @@ class NetWorthPoint:
 
 
 def _cache_key(user_id: int) -> str:
-    return f'analytics_nw_points_{user_id}'
+    return f'analytics_nw_points_v2_{user_id}'
 
 
-def _point(accounts, as_of: date, total: Decimal, balances: dict) -> NetWorthPoint:
+def _point(accounts, as_of: date, total: Decimal, balances: dict, unlinked_loans: Decimal = ZERO) -> NetWorthPoint:
     groups: dict[str, Decimal] = {}
     held: dict[str, Decimal] = {}
     for account in accounts:
@@ -85,7 +85,11 @@ def _point(accounts, as_of: date, total: Decimal, balances: dict) -> NetWorthPoi
         groups[key] = groups.get(key, ZERO) + value
         if not liability and value > 0:
             held[key] = held.get(key, ZERO) + value
+    if unlinked_loans:                                         # a loan no account stands for is owed like any other
+        groups['debt'] = groups.get('debt', ZERO) - unlinked_loans
     groups[OTHER_KEY] = Decimal(str(total)) - sum(groups.values(), ZERO)
+    if groups[OTHER_KEY] > 0:
+        held[OTHER_KEY] = groups[OTHER_KEY]
     return NetWorthPoint(day=as_of, total=Decimal(str(total)), groups=groups, held=held)
 
 
@@ -94,16 +98,18 @@ def net_worth_points(user, days: Iterable[date], today: date) -> list[NetWorthPo
     days = list(days)
     stored: dict[str, dict] = cache.get(_cache_key(user.id)) or {}
     wanted = {min(day, today) for day in days if min(day, today).isoformat() not in stored}
-    values: dict[date, tuple] = LedgerReadService.get_net_worth_on_days(user, [day for day in wanted if day < today])
+    details: dict[date, dict] = {}
+    values: dict[date, tuple] = LedgerReadService.get_net_worth_on_days(user, [day for day in wanted if day < today], details)
     if today in wanted:
-        values[today] = LedgerReadService.get_net_worth(user)
+        values[today] = LedgerReadService.get_net_worth(user, detail=details.setdefault(today, {}))
     accounts = list(user.accounts.filter(is_active=True)) if wanted else []
     out: list[NetWorthPoint] = []
     for day in days:
         key = min(day, today).isoformat()
         hit = stored.get(key)
         if hit is None:
-            point = _point(accounts, min(day, today), *values[min(day, today)])
+            point = _point(accounts, min(day, today), *values[min(day, today)],
+                           Decimal(str(details.get(min(day, today), {}).get('unlinked_loans') or 0)))
             hit = {'total': str(point.total), 'groups': {k: str(v) for k, v in point.groups.items()},
                    'held': {k: str(v) for k, v in point.held.items()}}
             stored[key] = hit

@@ -20,6 +20,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from expenses.account_valuation import get_maturity_value
 from expenses.flows.base import Flow
 from expenses.flows.income import first_pay_date
 from expenses.flows.insurance import _premium_to_recurring_frequency
@@ -37,6 +38,7 @@ from expenses.models import (
     PhysicalAsset,
     RecurringTransaction,
     SavingsGoal,
+    Transfer,
     UserProfile,
 )
 from expenses.services import LoanService
@@ -1007,11 +1009,13 @@ class TestFdFlowEndToEnd(FlowTestBase):
         account = self.one(self.run_flow('fd', self.payload(deposit_closed_date='2027-03-01')), Account)
         self.assertEqual(account.deposit_closed_date, date(2027, 3, 1))
 
-    def test_preview_headline_is_principal_plus_simple_interest(self):
+    def test_preview_headline_is_what_the_account_will_say_it_matures_at(self):
         flow = FlowRegistry.get('fd')
-        form = self.valid_form('fd', self.payload())
-        interest = RecurringService.calculate_interest_for_days(Decimal('100000'), Decimal('7'), 365)
-        self.assertEqual(flow.preview(self.user, form.cleaned_data)['headline'], float(Decimal('100000') + interest))
+        for compounding in ('MONTHLY', 'QUARTERLY', 'ANNUAL', 'SIMPLE'):
+            form = self.valid_form('fd', self.payload(name=f'FD {compounding}', deposit_compounding=compounding))
+            headline = flow.preview(self.user, form.cleaned_data)['headline']
+            account = self.one(self.run_flow('fd', self.payload(name=f'FD {compounding}', deposit_compounding=compounding)), Account)
+            self.assertEqual(headline, float(get_maturity_value(account)))
 
     def test_zero_rate_fd_is_allowed(self):
         account = self.one(self.run_flow('fd', self.payload(annual_rate='0')), Account)
@@ -1272,14 +1276,17 @@ class TestGoldFlowEndToEnd(FlowTestBase):
 
     def test_digital_gold_creates_sgb_account_and_holding_without_asset(self):
         result = self.run_flow('gold', self.payload(route='digital', name='SGB 2031'))
-        self.assertEqual(len(result.created), 3)
+        self.assertEqual(len(result.created), 4)
         account = self.one(result, Account)
-        self.assertEqual((account.account_type, account.balance), ('SGB', Decimal('0.00')))
+        account.refresh_from_db()
+        self.assertEqual((account.account_type, account.balance), ('SGB', Decimal('200000.00')))
         holding = self.one(result, Holding)
         self.assertEqual((holding.account, holding.avg_cost), (account, Decimal('200000.00')))
         self.assertEqual(self.created(result, PhysicalAsset), [])
         self.assertEqual(self.created(result, AssetValuation), [])
-        self.assertEqual(self.one(result, CapitalEvent).amount, Decimal('200000.00'))
+        moved = self.one(result, Transfer)               # (money put into an investment, so it moves into its account)
+        self.assertEqual((moved.amount, moved.from_account, moved.to_account), (Decimal('200000.00'), self.cash, account))
+        self.assertEqual(self.created(result, CapitalEvent), [])
 
     def test_no_funding_account_means_no_purchase_event(self):
         """Gold you already own (or inherited) never left an account, so this one stays optional."""

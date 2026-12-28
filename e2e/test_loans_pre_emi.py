@@ -320,7 +320,7 @@ class LoanPageTests(StagedFixture):
         self.assertGreater(spent, 0)
         self.assertEqual(self.balance(), before - spent)
         loan.refresh_from_db()
-        self.assertEqual(loan.remaining_principal, D('4000000.00'))
+        self.assertEqual(loan.remaining_principal, D('1000000.00'))          # (all of what has been paid out so far)
 
     def test_the_interest_figure_is_the_days_each_amount_was_out(self):
         loan = self.staged_loan(days_ago=80)

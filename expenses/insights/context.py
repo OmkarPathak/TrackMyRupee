@@ -352,17 +352,20 @@ class InsightContext:
     @property
     def loans(self) -> list:
         """Active loans, each with its remaining principal already worked out (so the loan service's own maths runs
-        without a query per loan) and its interest rates prefetched. Two queries."""
+        without a query per loan) and its interest rates and EMI schedules prefetched. Three queries, however many loans."""
         return self._get('loans', self._load_loans)
 
     def _load_loans(self) -> list:
-        from ..models import Loan, annotate_loan_principal_totals
+        from django.db.models import Prefetch
+
+        from ..models import Loan, RecurringTransaction, annotate_loan_principal_totals
 
         loans = list(annotate_loan_principal_totals(
-            Loan.objects.filter(user=self.user, is_active=True).order_by('id')).prefetch_related('interest_rates'))
+            Loan.objects.filter(user=self.user, is_active=True).order_by('id')).prefetch_related(
+                'interest_rates', Prefetch('recurring_schedules', RecurringTransaction.emi_schedules(), to_attr='emi_schedules')))
         for loan in loans:
             remaining = (loan.total_principal - Decimal(str(loan.paid_principal))
-                         - Decimal(str(loan.capital_prepaid)) - Decimal(str(loan.opening_paid_principal or 0)))
+                         - Decimal(str(loan.capital_prepaid)) - Decimal(str(loan.opening_paid_principal or 0)) - loan.undisbursed)
             loan._cached_summary = {'remaining_principal': float(max(remaining, ZERO))}
         return loans
 

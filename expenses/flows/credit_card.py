@@ -9,6 +9,7 @@ from django.utils.translation import gettext_lazy as _
 
 from ..models import Account, CURRENCY_CHOICES
 from ..forms import MoneyInput
+from ..ledger_alignment import align_ledger_to_balance
 from .base import CreateStep, Flow, FlowSnapshot, FlowWizardStep, FlowFieldLabels
 from .registry import register_flow
 
@@ -89,6 +90,12 @@ class CreditCardFlow(Flow):
             account_payload['pk'] = data['existing_account'].pk
 
         return [CreateStep(Account, account_payload, key='card')]
+
+    def after_create(self, user, data, created_by_key) -> None:
+        """For a card that was already there, what is owed was changed by hand: the ledger, which every page reads the balance
+        from, is brought to it, as the account's own edit page does. (A new card's opening entry already matches.)"""
+        if data.get('existing_account'):
+            align_ledger_to_balance(created_by_key['card'], kind='CARD_SETUP', actor_user_id=user.id)
 
     def derive(self, cleaned_data) -> dict:
         data = dict(cleaned_data)

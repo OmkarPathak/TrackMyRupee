@@ -261,7 +261,9 @@ class SuggestionTests(Base):
 
     def test_a_schedule_already_at_the_suggested_figure_is_not_offered_again(self):
         self.post()
-        schedule = self.emi_schedule(str(LoanService.suggest_emi(self.fresh())['emi']))
+        schedule = self.emi_schedule()                       # (the schedule says when the EMIs fall, so it comes first)
+        schedule.amount = LoanService.suggest_emi(self.fresh())['emi']
+        schedule.save()
         card = self.client.get(self.url('loan-detail')).context['emi_card']
         self.assertEqual(card['schedule'].pk, schedule.pk)
         self.assertFalse(card['offer'])

@@ -338,7 +338,7 @@ class DepositMovements:
 
     def __init__(self):
         self._out: dict[int, list[tuple[date, Decimal]]] = {}
-        self._into: dict[int, list[tuple[date, Decimal]]] = {}
+        self._into: dict[int, list[tuple[date, Decimal, bool]]] = {}         # (date, amount, posted by a schedule)
         self._pending: list[Account] = []
 
     @classmethod
@@ -382,7 +382,9 @@ class DepositMovements:
         if top_up_accounts:
             # In the deposit's own currency: a transfer's amount is in the sending account's (see _in_account_currency)
             for transfer in Transfer.objects.filter(to_account_id__in=list(top_up_accounts)).select_related('from_account'):
-                self._into[transfer.to_account_id].append((transfer.date, _in_account_currency(transfer, top_up_accounts[transfer.to_account_id])))
+                scheduled = bool(transfer.recurring_schedule_id) or (transfer.description or '').endswith('(Recurring)')
+                self._into[transfer.to_account_id].append(
+                    (transfer.date, _in_account_currency(transfer, top_up_accounts[transfer.to_account_id]), scheduled))
 
     def withdrawn(self, account: Account, as_of: date) -> Decimal:
         """Everything moved or spent out of the account up to `as_of`, in its own currency."""
@@ -392,17 +394,29 @@ class DepositMovements:
         return sum((amount for paid_on, amount in self._out[account.pk] if paid_on <= as_of), Decimal('0.00')).quantize(Decimal('0.01'))
 
     def top_ups(self, account: Account, start: date, as_of: date) -> list[tuple[date, Decimal]]:
-        """What went into the account after `start`, up to `as_of`, as (date, amount) in its own currency."""
+        """What went into the account after `start`, up to `as_of`, as (date, amount) in its own currency.
+
+        Money moved in on the start day itself is normally the opening principal arriving, which is counted already. A
+        contribution its schedule posted that day comes on top of the opening principal, unless it is that very amount."""
         if not account.pk:
             return []
         self._ensure(account)
-        return [(paid_on, amount) for paid_on, amount in self._into[account.pk] if start < paid_on <= as_of]
+        principal = account.deposit_principal
+        return [(paid_on, amount) for paid_on, amount, scheduled in self._into[account.pk]
+                if start < paid_on <= as_of or (paid_on == start <= as_of and scheduled and principal is not None and amount != principal)]
+
+    def paid_in(self, account: Account, as_of: date) -> list[tuple[date, Decimal]]:
+        """Everything that went into the account up to `as_of`, whenever it went in."""
+        if not account.pk:
+            return []
+        self._ensure(account)
+        return [(paid_on, amount) for paid_on, amount, _scheduled in self._into[account.pk] if paid_on <= as_of]
 
 
-def _top_ups_value(account: Account, movements: DepositMovements, start: date, today: date) -> Decimal:
-    """What the money transferred in after the deposit started is worth now, each from the day it went in."""
+def _top_ups_value(account: Account, payments: list[tuple[date, Decimal]], today: date) -> Decimal:
+    """What the money transferred into the deposit is worth now, each amount from the day it went in."""
     total = Decimal('0.00')
-    for paid_on, amount in movements.top_ups(account, start, today):
+    for paid_on, amount in payments:
         if account.deposit_payout:
             total += amount
             continue
@@ -451,7 +465,16 @@ def get_current_deposit(account: Account, ledger_balance: Decimal | None = None,
     # FD / lump-sum deposits
     principal = account.deposit_principal if account.deposit_principal is not None else ledger_balance
     if principal is None or principal == Decimal('0.00'):
-        return ledger_balance
+        if principal is None or not adjust or account.account_type not in _TOP_UP_SCHEMES:
+            return ledger_balance
+        # A scheme opened with nothing in it: the ledger has the money paid in (less what was taken out), and each payment
+        # has earned interest since its day
+        movements = movements or DepositMovements()
+        payments = movements.paid_in(account, eval_today)
+        if account.deposit_closed_date and account.deposit_closed_date <= eval_today and movements.withdrawn(account, eval_today) > 0:
+            return Decimal('0.00')
+        earned = _top_ups_value(account, payments, eval_today) - sum((amount for _day, amount in payments), Decimal('0.00'))
+        return max(Decimal('0.00'), ledger_balance + earned)
 
     if account.deposit_payout:
         # The interest is paid out to another account as it falls due, so the deposit itself stays at its principal.
@@ -480,7 +503,7 @@ def get_current_deposit(account: Account, ledger_balance: Decimal | None = None,
         # source, rounding), and that difference is not still sitting in the deposit.
         return Decimal('0.00')
     if account.account_type in _TOP_UP_SCHEMES:
-        value += _top_ups_value(account, movements, start, eval_today)
+        value += _top_ups_value(account, movements.top_ups(account, start, eval_today), eval_today)
     return max(Decimal('0.00'), value - withdrawn)
 
 

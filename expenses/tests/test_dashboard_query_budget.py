@@ -15,11 +15,13 @@ from django.test import TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
-from expenses.models import Account, Expense, Income
+from expenses.models import Account, Expense, Income, NetWorthSnapshot
 
 # Measured on a small dataset: cold 62 queries (was 80 before the per-table aggregates were combined
 # into UNION ALL queries), warm 3. Ceilings leave modest headroom.
 COLD_QUERY_CEILING = 70
+# A month end with no snapshot (a new user) is worked out from the entries: 13 more, however many months are missing
+COLD_QUERY_CEILING_WITHOUT_SNAPSHOTS = 80
 WARM_QUERY_CEILING = 4  # session, user, profile (+1 headroom); was 5 before the has_any_data/category caching
 
 
@@ -46,7 +48,16 @@ class DashboardQueryBudgetTests(TestCase):
 
     def test_cold_dashboard_query_ceiling(self):
         # Tests bypass the dashboard's warm cache, so every request is a cold build.
+        this_month = date.today().replace(day=1)
+        for _month in range(5):                       # what the nightly job leaves for the months before this one
+            this_month = (this_month - timedelta(days=1))
+            NetWorthSnapshot.objects.create(user=self.user, as_of_date=this_month, total_net_worth=Decimal('100000'),
+                                            total_assets=Decimal('100000'), total_liabilities=Decimal('0'), breakdown={})
+            this_month = this_month.replace(day=1)
         self.assertLessEqual(self._queries(), COLD_QUERY_CEILING)
+
+    def test_cold_dashboard_query_ceiling_for_someone_without_snapshots(self):
+        self.assertLessEqual(self._queries(), COLD_QUERY_CEILING_WITHOUT_SNAPSHOTS)
 
     @override_settings(TESTING=False)
     def test_warm_dashboard_query_ceiling(self):
