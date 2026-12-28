@@ -1,0 +1,36 @@
+{% load i18n digit_filters %}{% comment %}
+  One savings goal on a phone: tapping it opens the goal's own page, whose menu has Edit and Delete. A goal the plan has
+  locked opens a sheet instead (static/js/tx_phone.js).
+{% endcomment %}
+<div class="tx-row">
+    {% if goal.is_locked %}<button type="button" class="tx-row__hit" data-tx-open aria-label="{{ goal.name }}" aria-haspopup="dialog"></button>
+    {% else %}<a class="tx-row__hit" href="{% url 'goal-detail' goal.uuid %}" aria-label="{{ goal.name }}" onclick="window.showLoader()"></a>{% endif %}
+    <span class="tx-row__icon"><i class="bi {% if goal.is_locked %}bi-lock-fill{% elif goal.is_completed %}bi-check2-circle{% else %}bi-bullseye{% endif %}" aria-hidden="true"></i></span>
+    <div class="tx-row__info">
+        <div class="tx-row__line">
+            <span>
+                <span class="tx-row__title{% if goal.is_locked %} text-muted{% endif %}">{{ goal.name }}</span>
+                <span class="tx-row__meta">{% if goal.is_locked %}{% trans "Locked (Plan Limit)" %}{% elif goal.is_completed %}{% trans "Goal Achieved!" %}{% else %}{{ goal.progress_percentage|floatformat:"-1"|translate_digits }}% {% trans "saved" %}{% if goal.estimated_completion_date %} &middot; {% blocktrans with date=goal.estimated_completion_date|date:"M Y"|translate_digits %}by {{ date }}{% endblocktrans %}{% endif %}{% endif %}</span>
+            </span>
+            <span class="tx-row__amount">{{ goal.currency }}{{ goal.current_amount|ind_comma:goal.currency|translate_digits }}<span class="tx-row__other">{% trans "of" context "amount of a total" %} {{ goal.currency }}{{ goal.target_amount|ind_comma:goal.currency|translate_digits }}</span></span>
+        </div>
+        <div class="progress tx-row__bar" role="progressbar" aria-label="{{ goal.name }}" aria-valuenow="{{ goal.progress_percentage|stringformat:'f' }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar bg-{{ goal.color }}" style="width: {{ goal.progress_percentage|stringformat:'f' }}%"></div></div>
+    </div>
+    {% if goal.is_locked %}<template>
+        <div class="drawer-handle-pill" aria-hidden="true"></div>
+        <div class="d-flex align-items-center gap-3">
+            <span class="tx-row__icon"><i class="bi bi-lock-fill" aria-hidden="true"></i></span>
+            <h2 class="h6 fw-bold mb-0 flex-grow-1 min-width-0 text-break" id="txSheetTitle">{{ goal.name }}</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{% trans 'Close' %}"></button>
+        </div>
+        <div class="tx-sheet__amount">{{ goal.currency }}{{ goal.current_amount|ind_comma:goal.currency|translate_digits }}<span class="tx-row__other">{% trans "Locked (Plan Limit)" %}</span></div>
+        <ul class="tx-sheet__more">
+            <li><a class="dropdown-item py-2 d-flex align-items-center gap-2" href="{% url 'goal-edit' goal.uuid %}"><i class="bi bi-pencil-square" aria-hidden="true"></i>{% trans "Edit" %}</a></li>
+        </ul>
+        <div class="tx-sheet__actions">
+            <button type="button" class="btn btn-action-cancel text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'goal-delete' goal.uuid %}"
+                    data-message="{% blocktrans with name=goal.name %}Are you sure you want to delete the goal '{{ name }}'? The funds will not be affected, but the goal tracking will be removed.{% endblocktrans %}">{% trans "Delete" %}</button>
+            <a class="btn btn-action-primary" href="{% url 'pricing' %}">{% trans "Upgrade" %}</a>
+        </div>
+    </template>{% endif %}
+</div>

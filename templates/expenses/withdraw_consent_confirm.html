@@ -6,17 +6,17 @@
 
 {% block content %}
 <div class="row justify-content-center fade-in">
-    <div class="col-md-6 col-lg-5">
-        <div class="card shadow-lg border-0 mt-5">
-            <div class="card-header bg-danger text-white fw-bold py-3">
-                <i class="bi bi-shield-x me-2"></i> {% trans "Withdraw Data Consent" %}
+    <div class="col-md-8 col-lg-6">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-danger bg-opacity-10 text-danger border-0 pt-4 px-4">
+                <h1 class="h4 fw-bold mb-0">{% trans "Withdraw Data Consent" %}</h1>
             </div>
-            <div class="card-body p-4 text-center">
-                <div class="mb-4">
-                    <i class="bi bi-shield-slash-fill text-danger display-1 opacity-25"></i>
+            <div class="card-body p-4">
+                <div class="text-center mb-4">
+                    <i class="bi bi-exclamation-triangle-fill text-danger display-4" aria-hidden="true"></i>
                 </div>
-                
-                <h3 class="h4 fw-bold mb-3">{% trans "Withdraw Consent & Delete Data?" %}</h3>
+
+                <h2 class="h5 fw-bold mb-3">{% trans "Withdraw Consent & Delete Data?" %}</h2>
                 <p class="text-muted mb-4">
                     {% trans "Under the Digital Personal Data Protection (DPDP) Act of India, you have the right to withdraw your consent to data processing at any time. Doing so will immediately delete your account, settings, and all recorded financial transactions from our live database, as described in the Privacy Policy." %}
                 </p>
@@ -30,18 +30,14 @@
                         <li>{% trans "Active savings goals, loan schedules, and payment history." %}</li>
                     </ul>
                 </div>
-                
+
                 {% cancel_url 'settings-home' as back %}
                 <form method="post">
                     {% if back.carried %}<input type="hidden" name="cancel_to" value="{{ back.carried }}">{% endif %}
                     {% csrf_token %}
-                    <div class="d-flex justify-content-center gap-2 mt-4">
-                        <a href="{{ back.url }}" class="btn btn-outline-secondary px-2 w-50 text-nowrap">
-                            {% trans "Cancel" %}
-                        </a>
-                        <button type="submit" class="btn btn-danger px-2 fw-bold w-50 text-nowrap">
-                            {% trans "Withdraw & Delete" %}
-                        </button>
+                    <div class="d-flex justify-content-end gap-2 mt-4">
+                        <a href="{{ back.url }}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
+                        <button type="submit" class="btn btn-action-danger">{% trans "Withdraw & Delete" %}</button>
                     </div>
                 </form>
             </div>

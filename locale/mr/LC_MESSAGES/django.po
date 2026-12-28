@@ -25957,8 +25957,8 @@ msgstr "चलन दर मिळू न शकल्यामुळे हे 
 msgid "%(label)s created successfully."
 msgstr "%(label)s यशस्वीरित्या तयार झाले."
 
-msgid "Fixed once the loan has repayments or payouts."
-msgstr "कर्जात परतफेड किंवा वितरण नोंदवल्यानंतर हे बदलता येत नाही."
+msgid "The currency is fixed once the loan has repayments or payouts."
+msgstr "कर्जात परतफेड किंवा वितरण नोंदवल्यानंतर चलन बदलता येत नाही."
 
 msgid "The rate has changed over the loan. Change it with Update Interest Rate on the loan page."
 msgstr "कर्जाच्या काळात दर बदलला आहे. तो कर्ज पेजवरील \"व्याजदर अपडेट करा\" मधून बदला."
@@ -28564,3 +28564,41 @@ msgstr "तुम्ही Claude किंवा ChatGPT सारखा AI स
 
 msgid "What the assistant reads goes to the company that runs it (for Claude, Anthropic; for ChatGPT, OpenAI), which may process it outside India and handles it under its own terms and your settings there. It is your choice to share it, and that company is not one of our service providers."
 msgstr "सहाय्यक जे वाचतो ते तो चालवणाऱ्या कंपनीकडे (Claude साठी Anthropic, ChatGPT साठी OpenAI) जाते; ती भारताबाहेर त्यावर प्रक्रिया करू शकते आणि स्वतःच्या अटी व तेथील तुमच्या सेटिंग्जनुसार ते हाताळते. ते शेअर करणे ही तुमची निवड आहे, आणि ती कंपनी आमच्या सेवा पुरवठादारांपैकी नाही."
+
+msgid "Choose a password so you can also sign in without Google."
+msgstr "पासवर्ड निवडा, म्हणजे तुम्हाला Google शिवायही साइन इन करता येईल."
+
+msgid "Set Password"
+msgstr "पासवर्ड सेट करा"
+
+msgid "Left to repay"
+msgstr "फेडायचे बाकी"
+
+msgid "paid off"
+msgstr "फेडले"
+
+msgid "See purchases"
+msgstr "खरेदी पहा"
+
+msgctxt "amount of a total"
+msgid "of"
+msgstr "एकूण"
+
+#, python-format
+msgid "by %(date)s"
+msgstr "%(date)s पर्यंत"
+
+#, python-format
+msgid "%(num)s active loan"
+msgid_plural "%(num)s active loans"
+msgstr[0] "%(num)s सुरू कर्ज"
+msgstr[1] "%(num)s सुरू कर्ज"
+
+#, python-format
+msgid "%(num)s category"
+msgid_plural "%(num)s categories"
+msgstr[0] "%(num)s श्रेणी"
+msgstr[1] "%(num)s श्रेण्या"
+
+msgid "AMFI code"
+msgstr "AMFI कोड"

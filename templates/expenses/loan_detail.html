@@ -4,8 +4,8 @@
 {% load static i18n digit_filters humanize %}{% load help_tags %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.3">
-    <script src="{% static 'js/tx_phone.js' %}?v=1.6" defer></script>
+    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.4">
+    <script src="{% static 'js/tx_phone.js' %}?v=1.7" defer></script>
 {% endblock %}
 
 {% block content %}
@@ -18,11 +18,25 @@
                 <a href="{% url 'loan-list' %}" class="btn me-3 icon-btn" aria-label="{% trans 'Back' %}">
                     <i class="bi bi-arrow-left" aria-hidden="true"></i>
                 </a>
-                <h1 class="h3 fw-bold mb-0">{{ loan.name }}</h1>
-                <span class="ld-pill ld-pill--ok ms-3">{{ loan.get_loan_type_display }}</span>
+                <div class="d-md-flex align-items-center min-width-0">   {# on a phone the kind of loan sits under its name #}
+                <h1 class="h3 fw-bold mb-0 text-break">{{ loan.name }}</h1>
+                <span class="d-inline-flex align-items-center flex-shrink-0">
+                <span class="ld-pill ld-pill--ok ms-md-3">{{ loan.get_loan_type_display }}</span>
                 <a href="{% docs_url '08-loans/' 'loan_detail' %}" target="_blank" rel="noopener" data-docs-path="08-loans/" data-docs-src="loan_detail" class="info-hint" data-bs-toggle="tooltip" title="{% trans 'View Loans Tutorial & Amortization Guide' %}">
                     <i class="bi bi-info-circle" aria-hidden="true"></i>
                 </a>
+                </span>
+                </div>
+                <div class="dropdown flex-shrink-0 ms-auto ps-2 d-md-none">
+                    <button class="btn rounded-circle icon-btn tmr-more-btn no-caret" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="{% trans 'More actions' %}">
+                        <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                        <li><a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'loan-edit' loan.uuid %}"><i class="bi bi-pencil-square text-primary" aria-hidden="true"></i><span>{% trans "Edit" %}</span></a></li>
+                        <li><button type="button" class="dropdown-item d-flex align-items-center gap-2 py-2 text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'loan-delete' loan.uuid %}"
+                                    data-message="{% blocktrans with name=loan.name %}Are you sure you want to delete the loan '{{ name }}'? This will remove all associated records.{% endblocktrans %}"><i class="bi bi-trash" aria-hidden="true"></i><span>{% trans "Delete loan" %}</span></button></li>
+                    </ul>
+                </div>
             </div>
             <p class="ld-muted ms-5 mb-0 d-none d-md-block">{% trans "Track repayments and monitor your amortization schedule." %}</p>
         </div>

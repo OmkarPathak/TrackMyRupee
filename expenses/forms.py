@@ -2140,7 +2140,7 @@ class LoanForm(SearchableSelectFormMixin, forms.ModelForm):
         for name in locked:
             self.fields[name].disabled = True
         if has_money:
-            self.fields['currency'].help_text = _('Fixed once the loan has repayments or payouts.')
+            self.fields['currency'].help_text = _('The currency is fixed once the loan has repayments or payouts.')
         if loan.interest_rates.count() > 1:
             self.fields['interest_rate'].disabled = True
             self.fields['interest_rate'].help_text = _('The rate has changed over the loan. Change it with Update Interest Rate on the loan page.')

@@ -5,7 +5,7 @@
   let searching = false;
   let lastHit = null;      // the row whose sheet was opened: the keyboard goes back to it
 
-  const shell = () => document.querySelector('#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #account-detail-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell');
+  const shell = () => document.querySelector('#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #account-detail-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell, #category-list-shell');
 
   function showSearch(focus) {
     const s = shell();

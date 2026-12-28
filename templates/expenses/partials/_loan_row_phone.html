@@ -1,0 +1,15 @@
+{% load i18n digit_filters %}{# One loan on a phone: tapping it opens the loan's own page, whose menu has Edit and Delete. #}
+<div class="tx-row">
+    <a class="tx-row__hit" href="{% url 'loan-detail' summary.loan.uuid %}" aria-label="{{ summary.loan.name }}" onclick="window.showLoader()"></a>
+    <span class="tx-row__icon"><i class="bi {{ summary.icon }}" aria-hidden="true"></i></span>
+    <div class="tx-row__info">
+        <div class="tx-row__line">
+            <span>
+                <span class="tx-row__title">{{ summary.loan.name }}</span>
+                <span class="tx-row__meta">{% if summary.loan.is_active %}{{ summary.progress|floatformat:"-1"|translate_digits }}% {% trans "paid off" %}{% else %}{% trans "Paid off" %}{% endif %}</span>
+            </span>
+            <span class="tx-row__amount">{{ summary.loan.currency }}{{ summary.remaining_principal|ind_comma:summary.loan.currency|translate_digits }}<span class="tx-row__other">{% trans "of" context "amount of a total" %} {{ summary.loan.currency }}{{ summary.loan.initial_principal|compact_amount:summary.loan.currency|translate_digits }}</span></span>
+        </div>
+        <div class="progress tx-row__bar" role="progressbar" aria-label="{{ summary.loan.name }}" aria-valuenow="{{ summary.progress|stringformat:'f' }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar bg-primary" style="width: {{ summary.progress|stringformat:'f' }}%"></div></div>
+    </div>
+</div>

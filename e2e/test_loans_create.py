@@ -237,7 +237,7 @@ class ListTests(Base):
         loan = make_loan(self.user, 'Open me')
         page = self.new_page(self.user)
         self.open(page, reverse('loan-list'))
-        page.click(f'a[href="{reverse("loan-detail", kwargs={"pk": loan.uuid})}"]')
+        page.locator(f'a[href="{reverse("loan-detail", kwargs={"pk": loan.uuid})}"]:visible').first.click()      # (the phone has a row of its own)
         page.wait_for_url(lambda url: f'/loans/{loan.uuid}' in url)
         self.assertIn('Open me', page.inner_text('h1'))
 

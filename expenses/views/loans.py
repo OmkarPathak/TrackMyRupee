@@ -18,7 +18,7 @@ from finance_tracker.plans import get_limit
 
 from ..capital_kinds import LOAN_PAYDOWN_SUBTYPES
 from ..form_defaults import default_payer_account
-from ..forms import (LoanDisbursementForm, LoanForm, LoanInterestRateForm, LoanPreEmiRecordForm, LoanPreEmiSetupForm,
+from ..forms import (LOAN_TYPE_ICONS, LoanDisbursementForm, LoanForm, LoanInterestRateForm, LoanPreEmiRecordForm, LoanPreEmiSetupForm,
                      LoanRepaymentForm, LoanTopUpForm)
 from ..models import (
     Account,
@@ -132,6 +132,7 @@ class LoanListView(HtmxPartialTemplateMixin, LoginRequiredMixin, LoanFeatureGate
             progress = min((Decimal('1') - remaining_principal / initial) * Decimal('100'), Decimal('100')) if initial > 0 else Decimal('100')
             summary = {
                 'loan': loan,
+                'icon': LOAN_TYPE_ICONS.get(loan.loan_type, 'bi-bank'),
                 'principal_paid': float(principal_paid),
                 'capital_prepaid': float(capital_prepaid),
                 'opening_paid': float(opening_paid),

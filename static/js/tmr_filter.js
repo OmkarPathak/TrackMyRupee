@@ -44,6 +44,7 @@ class TMRFilterSystem {
 
   // Called before a fresh instance takes over (e.g. after an htmx swap replaces the toolbar DOM)
   destroy() {
+    clearTimeout(this._searchTimer);
     document.removeEventListener('click', this._onDocumentClick);
     document.removeEventListener('keydown', this._onDocumentKeydown);
     if (this._onTabShown) document.removeEventListener('shown.bs.tab', this._onTabShown);
@@ -255,7 +256,6 @@ class TMRFilterSystem {
         });
       }
 
-      let debounceTimer = null;
       const updateSearchClearVisibility = () => {
         if (searchClearBtn) {
           const hasText = !!(searchInput.value && searchInput.value.length > 0);
@@ -265,8 +265,8 @@ class TMRFilterSystem {
 
       searchInput.addEventListener('input', (e) => {
         updateSearchClearVisibility();
-        clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(() => {
+        clearTimeout(this._searchTimer);
+        this._searchTimer = setTimeout(() => {
           const newSearch = e.target.value.trim();
           const prevSearch = (this.state.search || '').trim();
           if (newSearch === prevSearch) return;
@@ -285,7 +285,7 @@ class TMRFilterSystem {
       searchInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
           e.preventDefault();
-          clearTimeout(debounceTimer);
+          clearTimeout(this._searchTimer);
           const newSearch = searchInput.value.trim();
           const prevSearch = (this.state.search || '').trim();
           if (newSearch !== prevSearch) {
@@ -304,8 +304,8 @@ class TMRFilterSystem {
         searchInput.value = '';
         updateSearchClearVisibility();
         this.state.search = '';
-        if (debounceTimer) {
-          clearTimeout(debounceTimer);
+        if (this._searchTimer) {
+          clearTimeout(this._searchTimer);
         }
         const isFinePointer = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
         if (isFinePointer) {
@@ -1783,11 +1783,14 @@ class TMRFilterSystem {
                     document.getElementById('capital-event-list-shell') || 
                     document.getElementById('recurring-list-shell') || 
                     document.getElementById('expense-list-shell') || 
-                    document.getElementById('income-list-shell');
+                    document.getElementById('income-list-shell') ||
+                    document.getElementById('goal-detail-shell');
       if (shell && window.htmx) {
         window.htmx.ajax('GET', newRelativePathQuery, {
           target: shell,
           swap: 'outerHTML show:none',
+          // a goal's page always answers with the whole page: only its list is taken from it
+          ...(shell.id === 'goal-detail-shell' ? { select: '#goal-detail-shell' } : {}),
           indicator: '#global-progress-bar'
         });
       } else {
@@ -1814,12 +1817,20 @@ function initTMRFilterToolbar(container) {
   if (window.__tmrFilterContainers[pageKey] === container) return;
 
   const existing = window.__tmrFilterInstances[pageKey];
+  const box = window.__tmrPreserveSearchFocus ? container.querySelector('.tmr-search-input') : null;
+  const typed = box ? box.value : null;
   if (existing && typeof existing.destroy === 'function') {
     existing.destroy();
   }
 
   window.__tmrFilterContainers[pageKey] = container;
   window.__tmrFilterInstances[pageKey] = new TMRFilterSystem(pageKey);
+
+  if (box && typed.trim() !== box.defaultValue.trim()) {      // more was typed than this list was searched for
+    box.value = typed;
+    box.setSelectionRange(typed.length, typed.length);
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+  }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -1834,6 +1845,29 @@ document.addEventListener('DOMContentLoaded', () => {
 // element that was replaced, not the freshly-inserted one - using it here would silently
 // no-op forever. evt.target (the native event dispatch target) is the actually-connected,
 // newly-settled element, so that's what we use to find the toolbar to (re)initialize.
+// Somebody typing in the search box while the list is replaced: the new box gets their text and cursor at once, not when
+// it is set up a moment later, or a letter typed in between would be lost.
+document.body.addEventListener('htmx:beforeSwap', function () {
+  const active = document.activeElement;
+  if (active && active.classList.contains('tmr-search-input') && active.dataset.userActive === '1') {
+    window.__tmrPreserveSearchFocus = true;
+  }
+});
+
+document.body.addEventListener('htmx:afterSwap', function (evt) {
+  if (!window.__tmrPreserveSearchFocus || !evt.target || !evt.target.querySelectorAll) return;
+  evt.target.querySelectorAll('.tmr-toolbar-container[data-page-key]').forEach(function (container) {
+    const old = window.__tmrFilterContainers[container.dataset.pageKey];
+    const oldBox = old && old !== container && old.querySelector('.tmr-search-input');
+    const box = container.querySelector('.tmr-search-input');
+    if (!oldBox || !box) return;
+    box.value = oldBox.value;
+    box.dataset.userActive = '1';
+    box.focus();
+    box.setSelectionRange(box.value.length, box.value.length);
+  });
+});
+
 document.body.addEventListener('htmx:afterSettle', function (evt) {
   const swappedEl = evt.target;
   if (!swappedEl) return;

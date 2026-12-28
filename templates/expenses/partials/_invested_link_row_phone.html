@@ -1,0 +1,27 @@
+{% load i18n digit_filters currency_filters expense_extras %}{% comment %}
+  One line of a phone's Investments tab that opens a page: a deposit or scheme and a SIP open their account, a holding
+  that was sold out opens the holding. `kind` is deposit, sip or sold.
+{% endcomment %}
+<div class="tx-row">
+    <a class="tx-row__hit" href="{% if kind == 'sold' %}{% url 'holding-detail' r.holding.pk %}{% else %}{% url 'account-detail' r.account_uuid %}{% endif %}" aria-label="{% if kind == 'sold' %}{{ r.holding.instrument_name }}{% else %}{{ r.name }}{% endif %}"></a>
+    <span class="tx-row__icon"><i class="bi {{ icon }}" aria-hidden="true"></i></span>
+    <span class="tx-row__info">
+        {% if kind == 'sold' %}
+        <span class="tx-row__title tx-row__title--wrap">{{ r.holding.instrument_name }}</span>
+        <span class="tx-row__meta tx-row__meta--wrap">{{ r.holding.account.name }}{% if r.last %} &middot; {% blocktrans with date=r.last|date:"d M Y" %}last sold {{ date }}{% endblocktrans %}{% endif %}</span>
+        {% elif kind == 'sip' %}
+        <span class="tx-row__title tx-row__title--wrap">{{ r.name }}</span>
+        <span class="tx-row__meta tx-row__meta--wrap">{{ r.account }} &middot; {{ r.frequency }}{% if r.next_date %} &middot; {% blocktrans with date=r.next_date|date:"d M" %}next {{ date }}{% endblocktrans %}{% endif %}</span>
+        {% else %}
+        <span class="tx-row__title tx-row__title--wrap">{{ r.name }}</span>
+        <span class="tx-row__meta tx-row__meta--wrap">{{ r.type_label }}{% if r.rate %} &middot; {{ r.rate.normalize|translate_digits }}%{% endif %}{% if r.maturity %} &middot; {% blocktrans with date=r.maturity|date:"d M Y" %}matures {{ date }}{% endblocktrans %}{% endif %}</span>
+        {% endif %}
+    </span>
+    <span class="tx-row__amount">
+        {% if kind == 'sold' %}{{ r.holding.currency }}{{ r.received|ind_comma:r.holding.currency|translate_digits }}
+        <span class="tx-row__other {% if r.realized >= 0 %}text-success{% else %}text-danger{% endif %}">{% if r.realized >= 0 %}+{% else %}&minus;{% endif %}{{ r.holding.currency }}{{ r.realized|abs_val|ind_comma:r.holding.currency|translate_digits }}</span>
+        {% elif kind == 'sip' %}{{ user_currency }}{{ r.amount|ind_comma:user_currency|translate_digits }}
+        {% else %}{{ user_currency }}{{ r.value|ind_comma:user_currency|translate_digits }}
+        {% if r.gain is not None %}<span class="tx-row__other {% if r.gain >= 0 %}text-success{% else %}text-danger{% endif %}">{% if r.gain >= 0 %}+{% else %}&minus;{% endif %}{{ user_currency }}{{ r.gain|abs_val|ind_comma:user_currency|translate_digits }}</span>{% endif %}{% endif %}
+    </span>
+</div>

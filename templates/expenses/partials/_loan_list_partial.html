@@ -13,16 +13,14 @@
             </h1>
             <p class="page-sub">{% trans "Track your borrowings and repayment progress." %}</p>
             </div>
-            <a href="{% url 'loan-create' %}" class="header-action-btn btn-primary d-inline-flex align-items-center gap-1 text-nowrap" onclick="window.showLoader()">
-                <i class="bi bi-plus-lg" aria-hidden="true"></i><span>{% trans "Add" %}</span>
-            </a>
+            <a href="{% url 'loan-create' %}" class="btn rounded-circle icon-btn tmr-more-btn tx-head-btn flex-shrink-0" title="{% trans 'Add loan' %}" aria-label="{% trans 'Add loan' %}" onclick="window.showLoader()">{% include 'components/tx_head_icon.html' with name='add' %}</a>
         </div>
         
-        <!-- Mobile Stats Line -->
-        <p class="text-muted small mb-3 mt-2 fw-medium lh-base">
-            <span class="fw-bold text-primary">{{ active_count|translate_digits }}</span> {% blocktrans count n=active_count %}active loan{% plural %}active loans{% endblocktrans %} &middot; 
-            <span class="fw-bold text-danger">{{ user.profile.currency }}{{ total_debt|compact_amount:user.profile.currency|translate_digits }}</span> {% trans "remaining debt" %}
-        </p>
+        <div class="tmr-tx-summary tx-figure mt-2">
+            <span class="small text-muted">{% trans "Left to repay" %}</span>
+            <div class="tx-figure__amount">{{ user.profile.currency }}{{ total_debt|compact_amount:user.profile.currency|translate_digits }}</div>
+            <span class="small text-muted">{% blocktrans count n=active_count with num=active_count|translate_digits %}{{ num }} active loan{% plural %}{{ num }} active loans{% endblocktrans %}</span>
+        </div>
     </div>
 
     <!-- Desktop Header -->
@@ -194,23 +192,28 @@
     </div>
     {% endif %}
 
-    <div class="row g-3 g-md-4 mb-4 order-1 order-md-2">
+    {% if loan_summaries %}
+    <div class="tx-panel d-md-none order-1 mb-4" id="loans-phone">
+        <div class="tx-group">{% for summary in loan_summaries %}{% include 'expenses/partials/_loan_row_phone.html' %}{% endfor %}</div>
+    </div>
+    {% endif %}
+    <div class="row g-3 g-md-4 mb-4 order-1 order-md-2{% if loan_summaries %} d-none d-md-flex{% endif %}">
         {% for summary in loan_summaries %}
         <div class="col-12 col-md-6 col-xl-4">
             <div class="card h-100 border-0 shadow-sm hover-elevate transition-all" style="border-radius: var(--r-lg);">
                 <div class="card-body p-3 p-md-4 position-relative">
                     
                     <!-- Header: Icon, Title & Status Badge -->
-                    <div class="d-flex align-items-center justify-content-between mb-3 mb-md-4">
-                        <div class="d-flex align-items-center">
-                            <div>
-                                <h3 class="h5 fw-bold mb-0 text-truncate" style="max-width: 170px;"><a href="{% url 'loan-detail' summary.loan.uuid %}" class="stretched-link text-reset text-decoration-none" onclick="window.showLoader()">{{ summary.loan.name }}</a></h3>
+                    <div class="d-flex align-items-center justify-content-between gap-2 mb-3 mb-md-4">
+                        <div class="d-flex align-items-center min-width-0">
+                            <div class="min-width-0">
+                                <h3 class="h5 fw-bold mb-0 text-truncate" title="{{ summary.loan.name }}"><a href="{% url 'loan-detail' summary.loan.uuid %}" class="stretched-link text-reset text-decoration-none" onclick="window.showLoader()">{{ summary.loan.name }}</a></h3>
                                 <p class="text-secondary small mb-0 mt-1 d-flex align-items-center gap-1">
                                     {% trans "Started:" %} {{ summary.loan.start_date|date:"M d, Y" }}
                                 </p>
                             </div>
                         </div>
-                        <div>
+                        <div class="flex-shrink-0">
                             {% if summary.loan.is_active %}
                             <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle rounded-pill px-2.5 py-1">{% trans "Active" %}</span>
                             {% else %}
@@ -295,7 +298,7 @@ if (typeof renderLoanListCharts === 'function') {
 </script>
 
 <style>
-.icon-btn {
+.icon-btn:not(.tx-head-btn) {
     width: 32px;
     height: 32px;
     padding: 0;

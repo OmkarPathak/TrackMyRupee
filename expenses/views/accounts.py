@@ -73,6 +73,7 @@ from ..posthog_utils import ph_capture
 from ..reconciliation import is_reconcilable
 from ..utils import get_exchange_rate
 from ..phone_rows import transfer_rows
+from .all_transactions import capital_rows_matching, loan_rows_matching
 from .mixins import (PhoneListMixin, 
     FilterSheetCountMixin,
     HtmxPartialTemplateMixin,
@@ -112,6 +113,14 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
     template_name = 'expenses/account_list.html'
     htmx_template_name = 'expenses/partials/_account_list.html'
     context_object_name = 'accounts'
+
+    def get(self, request, *args, **kwargs):
+        if request.GET.get('count_only') and request.GET.get('needs_update') == '1':
+            # Which balances are old is known only once each account is valued, so the page's own list gives this count
+            self.object_list = self.get_queryset()
+            count = self.get_context_data()['display_count']
+            return JsonResponse({'count': count, 'count_text': str(count)})
+        return super().get(request, *args, **kwargs)
 
     def get_queryset(self):
         from .mixins import process_user_recurring_transactions
@@ -1471,7 +1480,7 @@ class AccountDetailView(LoginRequiredMixin, View):
             account.premiums_paid = get_premiums_paid(account, ledger_balance, by_asset=by_asset)
             account.display_balance = get_current_insurance_surrender(account, ledger_balance=ledger_balance, by_asset=by_asset)
 
-        search_query = request.GET.get('search') or request.GET.get('q', '').strip()
+        search_query = (request.GET.get('search') or request.GET.get('q') or '').strip()
         time_period = request.GET.get('time_period', 'all')
         start_date = request.GET.get('start_date') or ''
         end_date = request.GET.get('end_date') or ''
@@ -1556,12 +1565,12 @@ class AccountDetailView(LoginRequiredMixin, View):
         if search_query:
             expenses = expenses.filter(Q(description__icontains=search_query) | Q(category__icontains=search_query))
             incomes = incomes.filter(Q(description__icontains=search_query) | Q(source__icontains=search_query) | Q(source_type__icontains=search_query))
-            transfers_from = transfers_from.filter(description__icontains=search_query)
-            transfers_to = transfers_to.filter(description__icontains=search_query)
+            transfers_from = transfers_from.filter(Q(description__icontains=search_query) | Q(to_account__name__icontains=search_query))
+            transfers_to = transfers_to.filter(Q(description__icontains=search_query) | Q(from_account__name__icontains=search_query))
             contributions = contributions.filter(Q(goal__name__icontains=search_query))
-            loan_repayments = loan_repayments.filter(Q(loan__name__icontains=search_query))
-            loan_disbursements = loan_disbursements.filter(Q(loan__name__icontains=search_query) | Q(note__icontains=search_query))
-            capital_events = capital_events.filter(Q(note__icontains=search_query) | Q(subtype__icontains=search_query))
+            loan_repayments = loan_repayments.filter(loan_rows_matching(search_query, 'Loan repayment', (_('Loan repayment - %(name)s') % {'name': ''}).strip(' -')))
+            loan_disbursements = loan_disbursements.filter(loan_rows_matching(search_query, 'Loan received', (_('Loan received - %(name)s') % {'name': ''}).strip(' -')) | Q(note__icontains=search_query))
+            capital_events = capital_events.filter(Q(note__icontains=search_query) | capital_rows_matching(search_query))
 
         if request.GET.get('count_only'):        # the phone's filter sheet: how many rows would these choices show?
             return JsonResponse({'count': sum(qs.count() for qs in (
@@ -1824,6 +1833,7 @@ class AccountDetailView(LoginRequiredMixin, View):
             'filtered_net_total': filtered_net_total,
             'trend_data': self.get_trend_data(account, request.user),
             'filter_config': ACCOUNT_DETAIL_FILTERS,
+            'phone_filter_count': len(applied_filters) + (sort_by != 'date_desc'),
             'applied_state': {
                 'search': search_query,
                 'time_period': time_period,

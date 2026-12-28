@@ -579,6 +579,7 @@ INVESTMENT_FILTERS = FilterSetConfig(
 ACCOUNT_DETAIL_FILTERS = FilterSetConfig(
     page_key="account_detail",
     phone_sheet=True,
+    sheet_sort=True,
     filters=[
         FilterDef(
             key="tx_type",
@@ -916,6 +917,7 @@ ANALYTICS_FILTERS = FilterSetConfig(
 GOAL_DETAIL_FILTERS = FilterSetConfig(
     page_key="goal_detail",
     phone_sheet=True,
+    sheet_sort=True,
     filters=[
         FilterDef(
             key="account",
@@ -966,6 +968,7 @@ def filter_category_budget_status(queryset: QuerySet, values: List[str]) -> Quer
 CATEGORY_LIST_FILTERS = FilterSetConfig(
     page_key="category",
     phone_sheet=True,
+    sheet_sort=True,
     filters=[
         FilterDef(
             key="budget_status",

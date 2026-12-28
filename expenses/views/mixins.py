@@ -70,6 +70,13 @@ class PhoneListMixin:
 class HtmxPartialTemplateMixin:
     htmx_template_name = None
 
+    def paginate_queryset(self, queryset, page_size):
+        """A page past the end (its last row was just deleted, or an old link) is the last page, not "page not found"."""
+        paginator = self.get_paginator(queryset, page_size, orphans=self.get_paginate_orphans(),
+                                       allow_empty_first_page=self.get_allow_empty())
+        page = paginator.get_page(self.kwargs.get(self.page_kwarg) or self.request.GET.get(self.page_kwarg) or 1)
+        return paginator, page, page.object_list, page.has_other_pages()
+
     def get_template_names(self):
         is_htmx = (
             str(self.request.headers.get('HX-Request', '')).lower() == 'true' or

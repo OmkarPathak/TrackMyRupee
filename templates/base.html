@@ -227,6 +227,10 @@
             box-shadow: 0 4px 10px rgba(220, 53, 69, 0.35) !important;
         }
 
+        /* a switch at the end of the line that names it: beside the text, never over it */
+        .form-switch.d-flex.justify-content-between > :last-child { flex: none; }
+        .form-switch.d-flex.justify-content-between .form-check-input { float: none; margin-left: 0; }
+
         .btn-action-outline {
             border-radius: 50rem !important;
             padding: 0.35rem 1.1rem !important;
@@ -877,7 +881,7 @@
 
     <main class="container pt-2 pt-lg-4 pb-4 flex-grow-1">
         <div class="main-content-container">
-            {% block content %}{% endblock %}
+            {% block content_shell %}{% block content %}{% endblock %}{% endblock %}
         </div>
     </main>
 
@@ -1057,7 +1061,7 @@
     {% block extra_js %}{% endblock %}
 
     <!-- Skeleton Loader JS — deferred so it doesn't block first paint -->
-    <script defer src="{% static 'js/skeleton-loader.js' %}?v=1.6"></script>
+    <script defer src="{% static 'js/skeleton-loader.js' %}?v=1.7"></script>
     <script>window.TMR_CURRENCY = "{% if user.is_authenticated %}{{ user.profile.currency|escapejs }}{% endif %}" || '₹';</script>
     <script defer src="{% static 'js/money_input.js' %}?v=1.4"></script>
     {% if user.is_authenticated %}<script defer src="{% static 'js/expense_toast.js' %}?v=1.3"></script>
@@ -1337,7 +1341,7 @@
 
     {% block scripts %}{% endblock %}
     <script defer src="{% static 'js/sidebar.js' %}?v=1.3"></script>
-    <script defer src="{% static 'js/app_base.js' %}?v=2.5"></script>
+    <script defer src="{% static 'js/app_base.js' %}?v=2.6"></script>
     <script defer src="{% static 'js/form_errors.js' %}?v=1.0"></script>
     <script defer src="{% static 'js/clearable_fields.js' %}?v=1.0"></script>
     <script defer src="{% static 'js/chip_select.js' %}?v=1.3"></script>

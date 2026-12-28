@@ -7,7 +7,7 @@ UUID = '088ace73-b26e-4a70-8051-b2a04b000000'
 SHAPES = {
     '/dashboard/': 'home', '/transactions/': 'list', '/expenses/': 'list', '/income/list/': 'list', '/recurring/': 'list',
     f'/accounts/{UUID}/': 'detail', f'/goals/{UUID}/': 'detail', f'/loans/{UUID}/': 'detail', '/loans/12/': 'detail',
-    '/goals/': 'cards', '/loans/': 'cards', '/income/add/': 'form', f'/accounts/{UUID}/edit/': 'form', '/flows/loan/': 'form',
+    '/goals/': 'list', '/loans/': 'list', '/income/add/': 'form', f'/accounts/{UUID}/edit/': 'form', '/flows/loan/': 'form',
     '/settings/': 'menu', '/analytics/': 'analytics', '/analytics/net-worth/': 'analytics',
     '/accounts/list/': 'plain', '/budget/': 'plain', '/family/': 'plain', '/dashboard/?mode=full': 'plain',
 }

@@ -74,9 +74,9 @@ class HoldingListGainTests(TestCase):
         self.holding('Unpriced Phone Fund', '5', '100')
         _, response = self.rows()
         html = response.content.decode()
-        phone = html[html.index('d-md-none">\n'):] if 'd-md-none">\n' in html else html
-        for label in ('Current value', 'Gain / Loss', 'Units', 'Avg Cost', 'NAV', 'AMFI Code: 118834'):
+        phone = html[html.index('id="iv-market-cards"'):html.index('id="iv-pane-deposits"')]
+        for label in ('Current value', 'Gain / Loss', 'Units', 'Avg Cost', 'NAV', 'AMFI code', '118834'):
             self.assertIn(label, phone, label)
-        self.assertIn('hld-grid', phone)
+        self.assertIn('tx-sheet__rows', phone)
         self.assertIn('+₹200', phone)
         self.assertIn('(Cost Basis)', phone)          # the unpriced one still says its value is only the cost
