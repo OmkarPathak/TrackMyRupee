@@ -51,10 +51,11 @@ def _say_in_the_users_language(tx):
         tx['cat'] = _('Investment sale') if sold else _('Investment purchase')
 
 
-def filtered_querysets(user, params):
+def filtered_querysets(user, params, search_notes=True):
     """One queryset per kind of money movement, narrowed by the page's filters (``params`` reads like request.GET).
 
-    Shared with the assistant connector (connector/tools.py), so both always find the same rows."""
+    Shared with the assistant connector (connector/tools.py), so both find the same rows. The connector passes
+    ``search_notes=False``: it never sends private notes, so a search must not reveal what is in them either."""
     # 1. Normalize Expenses
     expenses = Expense.objects.filter(user=user).annotate(
         uuid_str=Cast(F('uuid'), output_field=CharField()),
@@ -218,10 +219,11 @@ def filtered_querysets(user, params):
         incomes = incomes.filter(Q(description__icontains=search_query) | Q(source__icontains=search_query) | Q(source_type__icontains=search_query))
         transfers = transfers.filter(description__icontains=search_query)
         loan_repayments = loan_repayments.filter(loan__name__icontains=search_query)
-        loan_received = loan_received.filter(Q(loan__name__icontains=search_query) | Q(note__icontains=search_query))
-        capital_events = capital_events.filter(Q(note__icontains=search_query) | Q(subtype__icontains=search_query))
-        holding_sales = holding_sales.filter(Q(holding__instrument_name__icontains=search_query) | Q(note__icontains=search_query))
-        holding_buys = holding_buys.filter(Q(holding__instrument_name__icontains=search_query) | Q(note__icontains=search_query))
+        in_note = Q(note__icontains=search_query) if search_notes else Q(pk__in=[])
+        loan_received = loan_received.filter(Q(loan__name__icontains=search_query) | in_note)
+        capital_events = capital_events.filter(Q(subtype__icontains=search_query) | in_note)
+        holding_sales = holding_sales.filter(Q(holding__instrument_name__icontains=search_query) | in_note)
+        holding_buys = holding_buys.filter(Q(holding__instrument_name__icontains=search_query) | in_note)
 
     if selected_accounts:
         expenses = expenses.filter(account_id__in=selected_accounts)

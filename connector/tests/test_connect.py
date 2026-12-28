@@ -1,6 +1,9 @@
 """Signing an assistant in: the addresses it reads, the consent page, tokens and disconnecting."""
 import base64
 import hashlib
+import os
+import subprocess
+import sys
 from datetime import timedelta
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
@@ -257,6 +260,37 @@ class ConnectedAppsTests(Base):
         self.assertEqual(connections(other), [])
         self.assertEqual(len(connections(self.user)), 1)
 
+    def test_a_new_approval_replaces_the_older_wider_one(self):
+        wide = self.connect()
+        self.client.force_login(self.user)
+        self.connect(share=('budgets',))
+        self.assertEqual([str(label) for label in connections(self.user)[0]['shares']], ['Budgets and spending by category'])
+        refused = self.exchange(grant_type='refresh_token', refresh_token=wide['refresh_token'])
+        self.assertEqual(refused.status_code, 400)
+
+    def test_cancelling_a_new_approval_keeps_the_old_one(self):
+        self.connect()
+        self.client.force_login(self.user)
+        self.answer(allow=False)
+        self.assertEqual(len(connections(self.user)), 1)
+
+    def test_a_password_set_by_an_admin_or_a_command_ends_every_connection(self):
+        self.connect()
+        self.user.set_password('set-from-the-admin-789')
+        self.user.save()
+        self.assertEqual(connections(self.user), [])
+
+    def test_saving_the_person_or_rehashing_at_sign_in_keeps_them_connected(self):
+        self.connect()
+        user = User.objects.get(pk=self.user.pk)
+        user.first_name = 'Asha'
+        user.save()
+        with self.settings(PASSWORD_HASHERS=['django.contrib.auth.hashers.ScryptPasswordHasher',
+                                             'django.contrib.auth.hashers.PBKDF2PasswordHasher',
+                                             'django.contrib.auth.hashers.MD5PasswordHasher']):
+            self.assertTrue(user.check_password('test-pass-123'))           # re-hashes and saves
+        self.assertEqual(len(connections(self.user)), 1)
+
     def test_changing_the_password_ends_every_connection(self):
         self.connect()
         self.client.force_login(self.user)
@@ -277,3 +311,13 @@ class ConnectedAppsTests(Base):
         page = self.client.get(reverse('connected-apps'))
         self.assertContains(page, 'needs TrackMyRupee Pro')
         self.assertNotContains(page, 'connector-copy')
+
+
+class BetaListTests(TestCase):
+    def test_a_list_that_cannot_be_read_allows_nobody(self):
+        for value, expected in (('', '()'), ('3, 5', '(3, 5)'), ('me@example', '(0,)'), ('3;5', '(0,)')):
+            with self.subTest(value):
+                out = subprocess.run(
+                    [sys.executable, '-c', 'from finance_tracker import settings; print(settings.MCP_ALLOWED_USER_IDS)'],
+                    env={**os.environ, 'MCP_ALLOWED_USER_IDS': value}, capture_output=True, text=True, check=True)
+                self.assertEqual(out.stdout.strip().splitlines()[-1], expected)

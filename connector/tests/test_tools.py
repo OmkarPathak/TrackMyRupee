@@ -128,6 +128,15 @@ class SearchTests(ToolBase):
         for key in ('pk', 'id', 'uuid', 'source_account_id', 'loan_pk'):
             self.assertFalse(any(key in r for r in rows), key)
 
+    def test_searching_cannot_reveal_what_a_private_note_says(self):
+        CapitalEvent.objects.create(user=self.user, account=self.bank, amount=Decimal('5'), date=self.today,
+                                    subtype='large_purchase', note='surprise necklace')
+        self.assertEqual(self.call('search_transactions', search='necklace')['total_rows'], 0)
+        self.assertEqual(self.call('search_transactions', search='large_purchase')['total_rows'], 1)
+        self.client.force_login(self.user)                                   # the person's own page still searches notes
+        page = self.client.get(reverse('all-transactions'), {'search': 'necklace', 'time_period': 'this_month'})
+        self.assertEqual(len(page.context['transactions']), 1)
+
     def test_arguments_that_make_no_sense_are_refused_in_words(self):
         for arguments in ({'period': 'forever'}, {'start_date': '2026-01-01'}, {'start_date': 'x', 'end_date': 'y'},
                           {'start_date': '2020-01-01', 'end_date': '2026-01-01'}, {'period': 'this_month', 'end_date': '2026-01-01'},

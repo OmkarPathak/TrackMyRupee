@@ -388,7 +388,9 @@ SITE_ID = int(os.environ.get('SITE_ID', 1))
 # separated) limits it to those people for a beta.
 # ---------------------------------------------------------------------------
 MCP_ENABLED = os.getenv('MCP_ENABLED', 'False').lower() in {'1', 'true', 'yes', 'on'}
-MCP_ALLOWED_USER_IDS = tuple(int(i) for i in os.getenv('MCP_ALLOWED_USER_IDS', '').split(',') if i.strip().isdigit())
+_mcp_beta = os.getenv('MCP_ALLOWED_USER_IDS', '').strip()
+# (a list that is set but holds no number is a mistake: it allows nobody, not everybody; no account has id 0)
+MCP_ALLOWED_USER_IDS = tuple(int(i) for i in _mcp_beta.split(',') if i.strip().isdigit()) or ((0,) if _mcp_beta else ())
 
 OAUTH2_PROVIDER = {
     'SCOPES': {'accounts': 'Accounts', 'transactions': 'Transactions', 'budgets': 'Budgets'},

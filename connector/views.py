@@ -96,6 +96,8 @@ class ConsentView(AuthorizationView):
             if not chosen:
                 return self.refuse(_('Choose at least one thing to share, or press Cancel.'))
             form.cleaned_data['scope'] = ' '.join(chosen)
+            # The new answer replaces any earlier one, so Connected apps never shows less than the app can read
+            disconnect(self.request.user, get_application_model().objects.get(client_id=form.cleaned_data['client_id']))
         return super().form_valid(form)
 
     def get_context_data(self, **kwargs):

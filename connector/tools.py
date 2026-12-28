@@ -227,7 +227,7 @@ def search_transactions(user, arguments):
         raise ArgumentError(f'page must be a whole number from 1 to {MAX_PAGE}')
     sort = _choice(arguments, 'sort', SORTS, 'date_desc')
 
-    found = combined(filtered_querysets(user, params), types, sort)
+    found = combined(filtered_querysets(user, params, search_notes=False), types, sort)
     total = found.count()
     rows = []
     for tx in found[(page - 1) * PAGE_SIZE:page * PAGE_SIZE]:
