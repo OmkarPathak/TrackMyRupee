@@ -120,6 +120,8 @@ INSTALLED_APPS = [
     'anymail',
     'django_recaptcha',
     'webpush',
+    'oauth2_provider',
+    'connector',
 ]
 
 # Web Push Configuration
@@ -180,6 +182,7 @@ TEMPLATES = [
                 'finance_tracker.context_processors.posthog',
                 'finance_tracker.context_processors.plan_details',
                 'expenses.help_links.help_page',
+                'connector.context_processors.connector_flags',
 
             ],
         },
@@ -379,6 +382,39 @@ AUTHENTICATION_BACKENDS = [
 ]
 
 SITE_ID = int(os.environ.get('SITE_ID', 1))
+
+# ---------------------------------------------------------------------------
+# AI assistant connections (MCP): see connector/. Off unless MCP_ENABLED is set; MCP_ALLOWED_USER_IDS (comma
+# separated) limits it to those people for a beta.
+# ---------------------------------------------------------------------------
+MCP_ENABLED = os.getenv('MCP_ENABLED', 'False').lower() in {'1', 'true', 'yes', 'on'}
+_mcp_beta = os.getenv('MCP_ALLOWED_USER_IDS', '').strip()
+# (a list that is set but holds no number is a mistake: it allows nobody, not everybody; no account has id 0)
+MCP_ALLOWED_USER_IDS = tuple(int(i) for i in _mcp_beta.split(',') if i.strip().isdigit()) or ((0,) if _mcp_beta else ())
+
+OAUTH2_PROVIDER = {
+    'SCOPES': {'accounts': 'Accounts', 'transactions': 'Transactions', 'budgets': 'Budgets'},
+    'DEFAULT_SCOPES': ['accounts', 'transactions', 'budgets'],
+    # Clients identify themselves with a published description (CIMD); only Claude's are read
+    'CIMD_ENABLED': True,
+    'CIMD_METADATA_FETCHER': 'connector.clients.MetadataFetcher',
+    'CIMD_REGISTRATION_PERMISSION_CLASSES': ('oauth2_provider.cimd.HostAllowlistCIMDPermission',),
+    'CIMD_ALLOWED_HOSTS': ['claude.ai'],
+    'ALLOW_LOCALHOST_LOOPBACK': True,                # Claude Code returns to a port on the person's own computer
+    'PKCE_REQUIRED': True,
+    'ACCESS_TOKEN_EXPIRE_SECONDS': 60 * 60,
+    'REFRESH_TOKEN_EXPIRE_SECONDS': 60 * 60 * 24 * 60,
+    'ROTATE_REFRESH_TOKEN': True,
+    'REFRESH_TOKEN_REUSE_PROTECTION': True,
+    'REFRESH_TOKEN_GRACE_PERIOD_SECONDS': 0,
+    'COMPLIANT_BCP_RFC9700_TOKEN_STORAGE': True,     # only hashes are stored
+    'COMPLIANT_BCP_RFC9700_PKCE_METHOD': True,
+    'COMPLIANT_BCP_RFC9700_PKCE_REQUIRED': True,
+    'COMPLIANT_BCP_RFC9700_IMPLICIT_GRANT': True,
+    'COMPLIANT_BCP_RFC9700_PASSWORD_GRANT': True,
+    'COMPLIANT_BCP_RFC9700_ACCESS_TOKEN_TRANSPORT': True,
+    'COMPLIANT_BCP_RFC9700_AUTHZ_RESPONSE_ISS': True,
+}
 
 # Google Analytics
 GOOGLE_ANALYTICS_ID = os.environ.get('GOOGLE_ANALYTICS_ID')

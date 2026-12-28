@@ -34,7 +34,8 @@ class HeatmapTests(E2ETestCase):
     def open_heat(self, phone):
         page = self.new_page(self.user, phone=phone)
         self.open(page, reverse('analytics'))
-        page.wait_for_selector('#anx-heat .hm-grid')
+        # opened: the strip has moved to today, so nothing will slide under the pointer afterwards
+        page.wait_for_selector('#anx-heat[data-opened] .hm-grid')
         return page
 
     def test_it_fills_in_after_the_page_and_the_squares_are_a_year_of_days(self):
@@ -79,6 +80,17 @@ class HeatmapTests(E2ETestCase):
         self.assertIn('₹', page.inner_text('.hm-tip'))
         page.mouse.move(5, 5)
         page.wait_for_selector('.hm-tip', state='detached')
+
+    def test_something_else_finishing_loading_leaves_the_strip_and_tooltip_alone(self):
+        page = self.open_heat(phone=False)
+        page.locator('#anx-heat .hm-c[data-d][data-l="4"]').first.hover()      # an early square: the strip scrolls back
+        page.wait_for_selector('.hm-tip')
+        where = "document.querySelector('.hm-scroll').scrollLeft"
+        before = page.evaluate(where)
+        page.evaluate("document.body.dispatchEvent(new CustomEvent('htmx:afterSettle', {bubbles: true}))")
+        page.wait_for_timeout(500)
+        self.assertEqual(page.evaluate(where), before)
+        self.assertEqual(page.locator('.hm-tip').count(), 1)
 
     def test_a_phone_scrolls_the_strip_sideways_and_the_page_does_not_overflow(self):
         page = self.open_heat(phone=True)
