@@ -1,3 +1,4 @@
+from django.utils.translation import gettext
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import JsonResponse
 from django.views import View
@@ -5,7 +6,7 @@ from django.views import View
 from ..filters.definitions import (
     ACCOUNT_DETAIL_FILTERS,
     ACCOUNT_LIST_FILTERS,
-    ALL_TRANSACTIONS_FILTERS,
+    ALL_TRANSACTIONS_FILTERS, TRANSFER_FILTERS,
     ANALYTICS_FILTERS,
     CAPITAL_EVENT_FILTERS,
     CATEGORY_LIST_FILTERS,
@@ -21,6 +22,7 @@ CONFIG_MAP = {
     'expenses': EXPENSE_FILTERS,
     'income': INCOME_FILTERS,
     'transactions': ALL_TRANSACTIONS_FILTERS,
+    'transfers': TRANSFER_FILTERS,
     'accounts': ACCOUNT_LIST_FILTERS,
     'account_detail': ACCOUNT_DETAIL_FILTERS,
     'investments': INVESTMENT_FILTERS,
@@ -55,6 +57,8 @@ class FilterOptionsView(LoginRequiredMixin, View):
             return JsonResponse({'error': f"Filter '{filter_key}' not found on page '{page_key}'"}, status=404)
 
         options = filter_def.get_options_list(user=request.user, q=query)
+        if filter_def.source == 'static':
+            options = [{**o, 'label': gettext(o['label'])} for o in options]
         return JsonResponse({
             'page': page_key,
             'filter': filter_key,

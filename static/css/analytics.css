@@ -6,8 +6,8 @@
     --anx-tone-spend: var(--color-danger);
     --anx-tone-shortfall: var(--color-danger);
     --anx-tone-cat: var(--color-danger);
-    --anx-tone-interest: #BF7210;
-    --anx-tone-budget: #BF7210;
+    --anx-tone-interest: #A8600C;
+    --anx-tone-budget: #A8600C;
     --anx-tone-invest: var(--color-info-text);
     --anx-tone-muted: var(--color-muted-text);
     --anx-tone-cat0: var(--color-success);
@@ -15,12 +15,12 @@
     --anx-tone-cat2: #BF7210;
     --anx-tone-cat3: var(--color-danger);
     --anx-tone-cat4: var(--color-muted-text);
-    --anx-tone-g_cash: #BF7210;
-    --anx-tone-g_fixed: var(--color-info-text);
-    --anx-tone-g_invest: var(--color-success);
-    --anx-tone-g_property: var(--color-muted-text);
-    --anx-tone-g_other: var(--bs-secondary-color);
-    --anx-tone-g_debt: var(--color-danger);
+    --anx-tone-g_cash: var(--asset-cash);
+    --anx-tone-g_fixed: var(--asset-deposit);
+    --anx-tone-g_invest: var(--asset-invest);
+    --anx-tone-g_property: var(--asset-property);
+    --anx-tone-g_other: var(--asset-other);
+    --anx-tone-g_debt: var(--asset-debt);
     --anx-on-tone: #fff;
     --anx-track: rgba(var(--bs-body-color-rgb), .09);
     position: relative;
@@ -33,17 +33,17 @@
    gold, violet, green and stone in that order. Every colour stays above 5:1 against the card, except the darker stone
    used for "Other", which is above 3.4:1. */
 [data-bs-theme="dark"] .anx {
-    --anx-tone-income: #4FB08E; --anx-tone-kept: #4FB08E; --anx-tone-g_invest: #4FB08E;
-    --anx-tone-spend: #E4806E; --anx-tone-shortfall: #E4806E; --anx-tone-cat: #E4806E; --anx-tone-g_debt: #E4806E;
-    --anx-tone-interest: #E2B04F; --anx-tone-budget: #E2B04F; --anx-tone-g_cash: #E2B04F;
-    --anx-tone-invest: #6B9BE2; --anx-tone-g_fixed: #6B9BE2;
-    --anx-tone-muted: #A09B8F; --anx-tone-g_property: #A09B8F;
-    --anx-tone-g_other: #7C7870;
+    --anx-tone-income: #4FB08E; --anx-tone-kept: #4FB08E; --anx-tone-g_invest: var(--asset-invest);
+    --anx-tone-spend: #E4806E; --anx-tone-shortfall: #E4806E; --anx-tone-cat: #E4806E; --anx-tone-g_debt: var(--asset-debt);
+    --anx-tone-interest: #E2B04F; --anx-tone-budget: #E2B04F; --anx-tone-g_cash: var(--asset-cash);
+    --anx-tone-invest: #6B9BE2; --anx-tone-g_fixed: var(--asset-deposit);
+    --anx-tone-muted: #A09B8F; --anx-tone-g_property: var(--asset-property);
+    --anx-tone-g_other: var(--asset-other);
     --anx-tone-cat0: #6B9BE2; --anx-tone-cat1: #E2B04F; --anx-tone-cat2: #9C8BE3; --anx-tone-cat3: #4FB08E; --anx-tone-cat4: #A09B8F;
 }
 
 /* ---- header (same rules as the Budget page header) ---- */
-.anx-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.anx-header { display: flex; flex-wrap: nowrap; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
 .anx-header .header-action-btn { height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px !important; transition: all .2s ease; border: 1px solid var(--bs-border-color); background: transparent; text-decoration: none; padding: 0 .75rem; font-size: .875rem; color: var(--bs-body-color); cursor: pointer; }
 .anx-header .header-action-btn:hover { opacity: .9; }
 .anx-header .header-action-btn.btn-primary, [data-bs-theme="dark"] .anx-header .header-action-btn.btn-primary { background-color: var(--color-secondary, #0F7657) !important; border-color: var(--color-secondary, #0F7657) !important; color: #fff !important; }
@@ -53,20 +53,21 @@
                 }
 
 /* ---- totals tiles: the figure is as big as the Accounts page's net worth, sized by the tile's own width ---- */
-.anx-tile { container-type: inline-size; border-radius: 20px; transition: transform .12s ease; }
+.anx-tile { container-type: inline-size; border-radius: var(--r-lg); transition: transform .12s ease; }
 .anx-tile:hover { transform: translateY(-1px); }
 .anx-tile-label { font-size: .85rem; font-weight: 500; color: var(--color-muted-text); }
 .anx-tile-amount { font-size: clamp(1.1rem, 8.5cqw, 1.6rem); font-weight: 800; letter-spacing: -.04em; line-height: 1.05; font-variant-numeric: tabular-nums; color: var(--bs-body-color); margin: .2rem 0 .35rem; white-space: nowrap; }
 .anx-delta { font-size: .78rem; }
 .anx-delta--good { color: var(--color-success-text); }
 .anx-delta--bad { color: var(--color-danger-text); }
+[data-bs-theme="light"] .anx-delta--bad { color: color-mix(in srgb, var(--color-danger-text) 82%, black); }   /* a parent fades it slightly; this keeps it above 4.5:1 */
 .anx-delta--warn { color: var(--color-warning-text); }
 .anx-delta--flat { color: var(--color-muted-text); }
 .anx-insight { color: var(--bs-body-color); }
 
 /* ---- "In one line": the lead sentence on the Spending tab (brand green tint; the dark theme uses the page's own dark green) ---- */
 .anx-line { background: rgba(15, 118, 87, .09); border: 1px solid rgba(15, 118, 87, .25); }
-.anx-line-label { font-size: .72rem; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: #0B6B4F; margin-bottom: .25rem; }
+.anx-line-label { font-size: 0.75rem; font-weight: 500; color: #0B6B4F; margin-bottom: .25rem; }
 .anx-line-text { font-size: .95rem; font-weight: 400; line-height: 1.45; color: var(--bs-body-color); }
 [data-bs-theme="dark"] .anx-line { background: rgba(79, 176, 142, .12); border-color: rgba(79, 176, 142, .32); }
 [data-bs-theme="dark"] .anx-line-label { color: #4FB08E; }
@@ -138,14 +139,14 @@
 /* ---- Sankey ---- */
 .anx-sankey { width: 100%; }
 .anx-sankey svg { display: block; width: 100%; height: auto; overflow: visible; }
-.anx-sankey .anx-sk-link { fill: none; stroke-opacity: .26; transition: stroke-opacity .15s ease; cursor: pointer; }
+.anx-sankey .anx-sk-link { fill: none; stroke-opacity: .32; transition: stroke-opacity .15s ease; cursor: pointer; }
 .anx-sankey .anx-sk-link:hover, .anx-sankey .anx-sk-link:focus { stroke-opacity: .5; }
 .anx-sankey .anx-sk-node { cursor: pointer; }
 .anx-sankey .anx-sk-node rect { transition: opacity .15s ease; }
 .anx-sankey .anx-sk-node:hover rect, .anx-sankey .anx-sk-node:focus rect { opacity: .8; }
 .anx-sankey text { font-size: 12px; fill: var(--bs-body-color); paint-order: stroke; stroke: var(--bs-body-bg); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
-.anx-sankey .anx-sk-sub { fill: var(--color-muted-text); font-size: 11px; }
-.anx-sankey .anx-sk-inside { fill: var(--anx-on-tone); stroke: none; font-weight: 700; font-size: 11px; }
+.anx-sankey .anx-sk-sub { fill: var(--color-muted-text); font-size: 0.75rem; }
+.anx-sankey .anx-sk-inside { fill: var(--anx-on-tone); stroke: none; font-weight: 700; font-size: 0.75rem; }
 
 /* ---- tooltip with a link: hover on a mouse, tap on a phone ---- */
 .anx-tip { position: fixed; z-index: 1080; display: none; min-width: 170px; max-width: 260px; background: var(--bs-body-bg); color: var(--bs-body-color); border: 1px solid var(--bs-border-color); border-radius: 12px; box-shadow: 0 8px 28px rgba(0, 0, 0, .25); padding: 10px 12px; font-size: .82rem; }
@@ -154,3 +155,124 @@
 .anx-tip-line i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
 .anx-tip-go { display: block; margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--color-secondary, #0F7657); color: #fff; font-weight: 800; text-align: center; text-decoration: none; }
 .anx-tip-hint { margin-top: 6px; color: var(--color-muted-text); font-size: .75rem; }
+
+/* ---- the year heatmap: the app's greens, mixed over the card so the steps look even on light and dark ---- */
+.anx {
+    --hm-empty: #F2F0EB; --hm-1: #C3DDD5; --hm-2: #87BAAB; --hm-3: #4B9881; --hm-4: #0F7657;
+}
+[data-bs-theme="dark"] .anx { --hm-empty: #272723; --hm-1: #2E493E; --hm-2: #3E7460; --hm-3: #4D9F82; --hm-4: #5DCAA5; }
+.anx-heat-wait { min-height: 220px; opacity: .55; background: linear-gradient(90deg, transparent, rgba(var(--bs-body-color-rgb), .05), transparent) var(--bs-card-bg); background-size: 200% 100%; animation: hmWait 1.4s linear infinite; }
+@keyframes hmWait { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .anx-heat-wait { animation: none; } }
+
+.anx-heat { --hm-gap: 3px; --hm-s: 12px; }
+.hm-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px; }
+.hm-legend { display: inline-flex; align-items: center; gap: 4px; }
+.hm-legend .hm-c { display: inline-block; width: 12px; height: 12px; }
+.hm-legend .hm-c:first-of-type { margin-left: 4px; }
+.hm-legend .hm-c:last-of-type { margin-right: 4px; }
+.anx-heat .card-body, .hm-scroll, .hm-grid { background: inherit; }
+.anx-heat { overflow: hidden; }
+.anx-heat .card-body { border-bottom-left-radius: inherit; border-bottom-right-radius: inherit; }
+.hm-wrap { display: flex; gap: var(--hm-gap); }
+.hm-days { flex: none; width: 32px; display: grid; grid-template-rows: repeat(7, var(--hm-s)); gap: var(--hm-gap); padding-top: calc(14px + var(--hm-gap)); }
+.hm-days .hm-lab { display: flex; align-items: center; }
+.hm-scroll { flex: 1 1 auto; min-width: 0; position: relative; overflow-x: auto; overflow-y: hidden; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+/* a column per week (plus the weekday names), a row of month names over seven rows of days; small squares on every screen, like GitHub's */
+.hm-grid {
+    display: grid; grid-auto-flow: column; gap: var(--hm-gap); width: max-content;
+    grid-template-columns: repeat(var(--hm-weeks), var(--hm-s)); grid-template-rows: 14px repeat(7, var(--hm-s)); }
+.hm-c { display: block; width: var(--hm-s, 12px); height: var(--hm-s, 12px); border-radius: 3px; background: var(--hm-empty); }
+.hm-c.hm-x { background: transparent; }
+.hm-c.hm-f { background: transparent; box-shadow: inset 0 0 0 1px rgba(var(--bs-body-color-rgb), .08); }
+.hm-grid .hm-c[data-d] { cursor: pointer; }
+.hm-c[data-l="1"] { background: var(--hm-1); } .hm-c[data-l="2"] { background: var(--hm-2); }
+.hm-c[data-l="3"] { background: var(--hm-3); } .hm-c[data-l="4"] { background: var(--hm-4); }
+.anx-heat[data-measure="count"] .hm-grid .hm-c[data-d] { background: var(--hm-empty); }
+.anx-heat[data-measure="count"] .hm-grid .hm-c[data-e="1"] { background: var(--hm-1); } .anx-heat[data-measure="count"] .hm-grid .hm-c[data-e="2"] { background: var(--hm-2); }
+.anx-heat[data-measure="count"] .hm-grid .hm-c[data-e="3"] { background: var(--hm-3); } .anx-heat[data-measure="count"] .hm-grid .hm-c[data-e="4"] { background: var(--hm-4); }
+.hm-legend .hm-c[data-l="0"] { background: var(--hm-empty); }
+.anx-heat[data-measure="count"] .hm-legend .hm-c[data-e="1"] { background: var(--hm-1); }
+.hm-c.hm-on { outline: 2px solid var(--bs-body-color); outline-offset: 1px; }
+.hm-lab { font-size: .7rem; color: var(--color-muted-text); line-height: 1; white-space: nowrap; }
+.hm-mo { overflow: visible; align-self: end; padding-bottom: 2px; }
+.hm-read { min-height: 1.6em; margin-top: 10px; color: var(--bs-body-color); }
+.hm-read a { margin-left: .5rem; font-weight: 600; white-space: nowrap; }
+/* Spending / Entries: a soft track with the chosen segment lifted inside it */
+.hm-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 12px; background: rgba(var(--bs-body-color-rgb), .07); }
+.hm-seg-btn { display: inline-flex; align-items: center; gap: .4rem; padding: .35rem .95rem; border: 0; border-radius: 9px; background: transparent; color: var(--color-muted-text); font: inherit; font-size: .85rem; font-weight: 600; line-height: 1.3; cursor: pointer; transition: background .15s ease, color .15s ease; }
+.hm-seg-btn:hover { color: var(--bs-body-color); }
+.hm-seg-btn.active { background: #fff; color: var(--bs-body-color); box-shadow: 0 1px 3px rgba(0,0,0,.14); }
+[data-bs-theme="dark"] .hm-seg-btn.active { background: rgba(255,255,255,.14); box-shadow: none; }
+.hm-seg-btn:focus-visible { outline: 2px solid var(--color-secondary, #0F7657); outline-offset: 1px; }
+.hm-stats { margin-top: 14px; background: rgba(var(--bs-body-color-rgb), .045); border-radius: var(--r-lg); padding: .25rem 1.1rem; }
+.hm-stat { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: .7rem 0; }
+.hm-stat + .hm-stat { border-top: 1px solid rgba(var(--bs-body-color-rgb), .09); }
+.hm-stat-label { display: block; font-size: .85rem; font-weight: 500; color: var(--bs-body-color); }
+.hm-stat small { display: block; font-size: .75rem; color: var(--color-muted-text); }
+.hm-stat b { font-size: 1.05rem; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hm-tip { position: fixed; z-index: 2100; pointer-events: none; padding: 5px 9px; border-radius: 8px; background: #1E1E1B; color: #fff; font-size: .78rem; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+[data-bs-theme="dark"] .hm-tip { background: #F4F2EE; color: #151513; }
+
+/* wide screens: the squares on the left, the three figures beside them in a panel as tall as the grid; the squares grow
+   a little (to 15px) when there is room, so the two halves stay in step */
+.hm-left { min-width: 0; }
+@media (min-width: 992px) {
+    .hm-main { container-type: inline-size; display: flex; align-items: stretch; gap: 24px; }
+    .hm-left { flex: 0 1 auto; --hm-s: clamp(12px, calc((100cqw - 360px - 24px - 32px - 52 * var(--hm-gap)) / 53), 15px); }
+    .hm-stats { flex: 1 1 280px; max-width: 460px; margin-top: 0; display: flex; flex-direction: column; justify-content: space-between; padding: .35rem 1.25rem; }
+    .hm-stat { flex: 1; padding: .4rem 0; }
+    .hm-stat-label { white-space: nowrap; }
+}
+
+
+/* ---- cards that match the Dashboard's: same title weight, the shared .metric-redesign tiles (static/css/metric_card.css) ---- */
+.anx .card-title-text { font-size: 1.08rem; font-weight: 700; line-height: 1.28; letter-spacing: -.01em; }
+.anx .anx-mini-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 768px) { .anx .anx-mini-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.anx .metric-mini-card { display: block; }
+.anx .metric-mini-text { min-height: 1.25em; }
+.anx .anx-rank-row--plain { padding: 6px 6px; }
+.anx .anx-rank-row--plain .anx-rank-amount { font-weight: 600; }
+
+/* ---- when you spend: seven columns, the busiest day in the app's primary colour ---- */
+.anx-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; align-items: end; }
+.anx-weekday { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.anx-weekday-bar { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 150px; border-bottom: 1px solid var(--bs-border-color); }
+.anx-weekday-bar i { display: block; width: min(100%, 40px); border-radius: 6px 6px 0 0; background: var(--bs-primary); opacity: .4; }
+.anx-weekday.is-peak .anx-weekday-bar i { opacity: 1; }
+.anx-weekday-name { font-size: .8rem; font-weight: 600; color: var(--color-muted-text); }
+.anx-weekday.is-peak .anx-weekday-name { color: var(--bs-body-color); }
+.anx-weekday-amount { font-size: .72rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-muted-text); white-space: nowrap; }
+@media (max-width: 575.98px) { .anx-weekday-amount { font-size: .65rem; } }
+
+/* the sentences above and below a card's figures stay quiet, so the figures lead */
+.anx .anx-quiet { font-size: .82rem; line-height: 1.4; color: var(--color-muted-text); }
+.anx .anx-insight.anx-quiet { color: var(--color-muted-text); }
+.anx .metric-mini-value { font-size: 1.5rem; white-space: nowrap; }
+@media (max-width: 575.98px) { .anx .metric-mini-value { font-size: 1.3rem; } }
+
+/* ---- cashflow: each month's income split into what it paid for; the health check's status words ---- */
+.anx-health-status { display: block; font-size: .72rem; font-weight: 700; text-align: right; }
+.anx-health-status--good { color: var(--color-success-text); }
+.anx-health-status--warn { color: var(--color-warning-text); }
+.anx-health-status--bad { color: var(--color-danger-text); }
+
+/* Cashflow breakdown list: a group opens to show what is inside it */
+.anx .anx-flow-head { display: flex; align-items: center; gap: 2px; }
+.anx .anx-flow-head .anx-flow-row { flex: 1; min-width: 0; }
+.anx .anx-flow-toggle { flex: 0 0 1.9rem; width: 1.9rem; height: 1.9rem; display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--color-muted-text); border-radius: 8px; }
+.anx button.anx-flow-toggle:hover, .anx button.anx-flow-toggle:focus-visible { background: var(--bs-tertiary-bg); }
+.anx .anx-flow-toggle i { transition: transform .15s ease; }
+.anx .anx-flow-toggle:not(.collapsed) i { transform: rotate(180deg); }
+.anx .anx-flow-group .collapse .anx-flow-row--l2 { margin-left: 1.9rem; }
+.anx .anx-head .header-chip { white-space: nowrap; }
+.anx .metric-mini-value.anx-tile-name { font-size: 1.15rem; line-height: 1.9rem; overflow: hidden; text-overflow: ellipsis; }
+.anx .anx-dot--round { border-radius: 50%; }
+.anx .anx-dot--line { height: 0; width: .8rem; border-radius: 0; background: none !important; border-top: 2px dotted var(--color-muted-text); }
+.anx .anx-budget-rows .anx-rank-row { padding: 10px 6px; }
+.anx .anx-budget-rows .anx-rank-bar { height: 3px; }
+.anx .anx-budget-fill { opacity: 1; }
+.anx .anx-budget-fill--good { background: var(--anx-tone-kept); }
+.anx .anx-budget-fill--warn { background: var(--anx-tone-budget); }
+.anx .anx-budget-fill--bad { background: var(--anx-tone-spend); }

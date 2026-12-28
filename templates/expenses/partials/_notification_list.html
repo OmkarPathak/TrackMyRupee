@@ -1,12 +1,15 @@
 {% load static i18n digit_filters %}
 
 <div id="notification-list-shell">
-    <div class="d-flex align-items-center justify-content-between mb-4">
-        <h1 class="h3 fw-bold mb-0">{% trans "Notifications" %}</h1>
+    <div class="page-head">
+        <div class="min-w-0">
+            <h1 class="h3 fw-bold mb-1">{% trans "Notifications" %}</h1>
+            <p class="page-sub">{% trans "New alerts, reminders and updates about your accounts." %}</p>
+        </div>
         {% if unread_count > 0 %}
-        <form action="{% url 'mark-all-read' %}" method="post">
+        <form action="{% url 'mark-all-read' %}" method="post" class="flex-shrink-0">
             {% csrf_token %}
-            <button type="submit" class="btn btn-outline-primary btn-sm">
+            <button type="submit" class="header-action-btn text-nowrap">
                 <i class="bi bi-check-all me-1"></i> {% trans "Mark all as read" %}
             </button>
         </form>
@@ -51,7 +54,7 @@
                                                 {{ notification.title }}
                                             {% endif %}
                                             {% if not notification.is_read %}
-                                                <span class="badge bg-primary ms-2 rounded-pill" style="font-size: 0.6rem;">{% trans "New" %}</span>
+                                                <span class="badge bg-primary ms-2 rounded-pill" style="font-size: 0.75rem;">{% trans "New" %}</span>
                                             {% endif %}
                                         </h6>
                                         <p class="mb-0 text-muted small line-clamp-1" style="max-width: 600px;">{{ notification.message }}</p>
@@ -59,7 +62,7 @@
                                 </div>
                             </td>
                             <td class="small text-muted text-nowrap border-bottom-0 border-top">
-                                {% blocktrans with ago=notification.created_at|timesince|translate_digits %}{{ ago }} ago{% endblocktrans %}
+                                {% if notification.created_at|is_just_now %}{% trans "Just now" %}{% else %}{% blocktrans with ago=notification.created_at|timesince|translate_digits %}{{ ago }} ago{% endblocktrans %}{% endif %}
                             </td>
                             <td class="text-end pe-4 border-bottom-0 border-top">
                                 {% if notification.link %}
@@ -106,24 +109,22 @@
 
                             <!-- Middle: Info -->
                             <div class="flex-grow-1 min-width-0 px-2 position-relative z-2 pointer-events-none">
-                                <div class="fw-bold text-body-emphasis line-clamp-1 mb-1 {% if not notification.is_read %}text-primary{% endif %}" style="font-size: 1rem;">
+                                <div class="fw-bold text-body-emphasis text-break mb-1 {% if not notification.is_read %}text-primary{% endif %}" style="font-size: 1rem;">
                                     {{ notification.title }}
                                     {% if not notification.is_read %}
-                                        <span class="badge bg-primary ms-1 rounded-pill" style="font-size: 0.65rem;">{% trans "New" %}</span>
+                                        <span class="badge bg-primary ms-1 rounded-pill" style="font-size: 0.75rem;">{% trans "New" %}</span>
                                     {% endif %}
                                 </div>
                                 <div class="text-body-secondary line-clamp-2" style="font-size: 0.88rem; line-height: 1.4;">
                                     {{ notification.message }}
                                 </div>
+                                <div class="text-muted mt-1" style="font-size: 0.8rem;">{% if notification.created_at|is_just_now %}{% trans "Just now" %}{% else %}{% blocktrans with ago=notification.created_at|timesince|translate_digits %}{{ ago }} ago{% endblocktrans %}{% endif %}</div>
                             </div>
 
                             <!-- Right: Time -->
-                            <div class="flex-shrink-0 text-end d-flex flex-column align-items-end gap-1 position-relative z-2 pointer-events-none">
-                                <div class="text-muted fw-medium" style="font-size: 0.8rem;">
-                                    {{ notification.created_at|timesince|translate_digits }}
-                                </div>
+                            <div class="flex-shrink-0 text-end position-relative z-2 pointer-events-none">
                                 {% if notification.link %}
-                                    <i class="bi bi-arrow-right text-primary opacity-75 mt-1"></i>
+                                    <i class="bi bi-arrow-right text-primary opacity-75"></i>
                                 {% endif %}
                             </div>
                         </div>

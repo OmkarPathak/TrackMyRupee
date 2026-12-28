@@ -94,7 +94,7 @@
 .tmr-toolbar-btn {
   height: 38px;
   padding: 0 14px;
-  border-radius: 12px;
+  border-radius: var(--r-input);
   border: 1px solid var(--bs-border-color);
   background-color: var(--bs-body-bg);
   font-size: 0.875rem;
@@ -124,7 +124,7 @@
 
 .tmr-add-filter-btn {
   border: 1.5px dashed var(--bs-border-color);
-  border-radius: 12px;
+  border-radius: var(--r-input);
   background-color: transparent;
   color: var(--bs-body-color);
   font-weight: 600;
@@ -165,7 +165,7 @@
   height: 38px;
   padding-left: 36px;
   padding-right: 34px;
-  border-radius: 12px;
+  border-radius: var(--r-input);
   border: 1px solid var(--bs-border-color);
   background: var(--bs-body-bg);
   font-size: 0.875rem;
@@ -293,7 +293,7 @@
   align-items: center;
   justify-content: center;
   line-height: 1;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   margin: 0;
 }
 
@@ -359,7 +359,7 @@
   position: absolute;
   z-index: 1050;
   background: var(--bs-body-bg);
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   border: 1px solid var(--bs-border-color);
   box-shadow: var(--tmr-filter-popover-shadow);
   min-width: 240px;
@@ -497,10 +497,8 @@
 
 .tmr-popover-section-header {
   padding: 6px 14px 2px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--bs-secondary-color);
   list-style: none;
   user-select: none;
@@ -515,7 +513,7 @@
   min-width: 320px;
   max-width: 360px;
   padding: 8px 10px 12px;
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   max-height: calc(90vh - 80px);
@@ -532,10 +530,8 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--bs-secondary-color);
   user-select: none;
 }
@@ -552,7 +548,7 @@
   gap: 4px;
   padding: 3px 10px;
   border-radius: 20px;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 600;
   text-decoration: none;
   background-color: rgba(var(--bs-primary-rgb), 0.1);
@@ -695,13 +691,11 @@
 }
 
 .tmr-custom-date-label {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--bs-secondary-color);
   margin-bottom: 4px;
   display: block;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .tmr-custom-date-input {
@@ -734,7 +728,7 @@
 /* Phones: one field per row, big enough to tap, 16px text so iOS does not zoom, left-aligned, with a hint when empty */
 @media (max-width: 575.98px) {
   .tmr-custom-date-row { flex-direction: column; gap: 10px; margin-bottom: 10px; }
-  .tmr-custom-date-label { font-size: 0.7rem; margin-bottom: 4px; }
+  .tmr-custom-date-label { font-size: 0.75rem; margin-bottom: 4px; }
   .tmr-custom-date-input {
     -webkit-appearance: none;
     appearance: none;
@@ -894,7 +888,7 @@
   }
 
   .tmr-toolbar-btn i {
-    font-size: 0.7rem !important;
+    font-size: 0.75rem !important;
   }
 
   .tmr-add-filter-btn {
@@ -951,7 +945,7 @@
     overflow-y: auto !important;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
-    border-radius: 20px !important;
+    border-radius: var(--r-lg) !important;
     box-shadow: 0 16px 45px rgba(0, 0, 0, 0.22), 0 4px 15px rgba(0, 0, 0, 0.12) !important;
     animation: tmrSlideUp 0.18s ease-out;
     /* Must sit cleanly above bottom navigation and back/forward browser controls */
@@ -1268,3 +1262,65 @@
   }
 }
 
+
+/* ── The phone's one filter sheet (pages with phone_sheet). The list scrolls; the title and the buttons stay. ── */
+.tmr-popover-menu.tmr-filter-sheet { overflow: hidden !important; }
+.tmr-filter-sheet .tmr-sheet-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: .25rem 1rem .9rem; }
+/* one row per filter, opening to its options: the sheet stays short and nothing scrolls sideways */
+.tmr-filter-sheet .tmr-sheet-group + .tmr-sheet-group { border-top: 1px solid rgba(var(--bs-body-color-rgb), .06); }
+.tmr-popover-menu.tmr-filter-sheet .tmr-sheet-foot { border-top: 1px solid rgba(var(--bs-body-color-rgb), .06); }
+.tmr-filter-sheet .tmr-sheet-head { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 48px; padding: 0; border: 0; background: none; color: var(--bs-body-color); text-align: left; }
+.tmr-filter-sheet .tmr-sheet-label { flex: none; font-weight: 600; }
+.tmr-filter-sheet .tmr-sheet-chosen { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; color: var(--color-success-text, #0F7657); }
+.tmr-filter-sheet .tmr-sheet-head .bi { color: var(--bs-secondary-color); transition: transform .2s; }
+.tmr-filter-sheet .tmr-sheet-head[aria-expanded="true"] .bi { transform: rotate(180deg); }
+.tmr-filter-sheet .tmr-sheet-panel { display: grid; grid-template-rows: 0fr; visibility: hidden; opacity: 0; transition: grid-template-rows .25s ease, opacity .2s ease, visibility 0s linear .25s; }
+.tmr-filter-sheet .tmr-sheet-panel.open { grid-template-rows: 1fr; visibility: visible; opacity: 1; transition: grid-template-rows .25s ease, opacity .2s ease .05s; }
+.tmr-filter-sheet .tmr-sheet-panel > div { overflow: hidden; min-height: 0; }
+@media (prefers-reduced-motion: reduce) { .tmr-filter-sheet .tmr-sheet-panel, .tmr-filter-sheet .tmr-sheet-panel.open, .tmr-filter-sheet .tmr-sheet-head .bi { transition: none; } }
+.tmr-filter-sheet .tmr-sheet-search { margin: 0 0 .75rem; font-size: 1rem; }   /* 16px: an iPhone does not zoom in on it */
+.tmr-filter-sheet .tmr-sheet-chip[hidden] { display: none !important; }
+.tmr-filter-sheet .tmr-sheet-none { padding-bottom: .8rem; }
+.tmr-filter-sheet .tmr-sheet-options { display: flex; flex-wrap: wrap; gap: .5rem; padding: .1rem 0 .8rem; }
+/* the same pills as the All / Renewing Soon / Cancelled tabs on Subscriptions */
+.tmr-filter-sheet .tmr-sheet-chip { height: 32px; min-height: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: .8rem; background: var(--bs-tertiary-bg); color: var(--bs-secondary-color); border: 1px solid rgba(0,0,0,.06); }
+.tmr-filter-sheet .tmr-sheet-chip[aria-pressed="true"] { background: var(--color-secondary, #0F7657); border-color: var(--color-secondary, #0F7657); color: #fff; }   /* the primary button's green, in both themes */
+.tmr-filter-sheet .tmr-sheet-foot { flex: none; gap: .75rem; padding: .6rem 1.1rem; background: var(--bs-body-bg); }
+
+
+/* ── Every filter, sort and time drawer on a phone: the add-expense drawer's shape, and one text size ── */
+@media (max-width: 767.98px) {
+  .tmr-popover-menu.tmr-drawer, .is-mobile-app .tmr-popover-menu.tmr-drawer {
+    left: 0 !important; right: 0 !important; bottom: 0 !important; max-width: none !important;
+    max-height: calc(100vh - 1.5rem) !important; max-height: calc(100dvh - 1.5rem) !important;
+    border: 0; border-radius: var(--r-xl) var(--r-xl) 0 0 !important; box-shadow: none !important;
+    background: var(--color-surface, var(--bs-body-bg));
+    padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+  }
+  .tmr-drawer-head { position: sticky; top: 0; z-index: 2; flex: none; background: var(--color-surface, var(--bs-body-bg)); }
+  .tmr-drawer-bar { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .4rem 1rem .6rem 1.1rem; }
+  .tmr-drawer .tmr-drawer-title { font-size: calc(1.3rem + .6vw) !important; font-weight: 700; line-height: 1.2; }   /* as a page title */
+  .tmr-drawer .btn-close-drawer { flex: none; }
+  /* one size for everything under the title */
+  .tmr-drawer :is(span, div, button, input, label, li, a) { font-size: .9rem !important; }
+  .tmr-drawer.tmr-filter-sheet button.tmr-sheet-chip { font-size: .8rem !important; }   /* pills keep the size they have on the page */
+  .tmr-drawer .tmr-popover-header, .tmr-drawer .tmr-popover-footer,
+  .tmr-drawer .tmr-popover-section-header, .tmr-drawer .tmr-sheet-body { padding-left: 1.1rem; padding-right: 1.1rem; }
+  .tmr-drawer .tmr-popover-list { max-height: none; }
+  /* one row for every list (time, sort, values): same height, weight and highlight, text in line with the title */
+  .tmr-popover-menu.tmr-drawer { padding-top: 0; padding-left: 0; padding-right: 0; }
+  .tmr-popover-menu.tmr-drawer .tmr-popover-item { display: flex; align-items: center; min-height: 48px; margin: 0 .6rem; padding: 0 .5rem; border-radius: var(--r-md); font-weight: 500; }
+  .tmr-popover-menu.tmr-drawer .tmr-popover-item.selected { font-weight: 700; }
+  .tmr-popover-menu.tmr-drawer .tmr-popover-item :is(.tmr-item-main, .tmr-item-label, .tmr-item-range) { font-weight: inherit; }
+  .tmr-popover-menu.tmr-drawer .tmr-popover-item .tmr-item-main { width: 100%; }
+  .tmr-popover-menu.tmr-drawer.tmr-time-popover .tmr-popover-item :is(.tmr-check-icon, .tmr-check-spacer) { display: none; }   /* the highlight says which; no indent for a tick */
+  .tmr-drawer .tmr-drawer-payday a { display: flex; width: 100%; color: inherit; text-decoration: none; }
+  .tmr-drawer .tmr-drawer-title { margin-right: auto; }
+  /* step 2: the dates on their own */
+  .tmr-drawer.tmr-step-custom .tmr-popover-list { display: none; }
+  .tmr-drawer .tmr-custom-date-container { margin: 0; padding: .25rem 1.1rem 1rem; border: 0; background: none; }
+  .tmr-drawer .tmr-custom-date-input { min-height: 44px; }
+  .tmr-drawer .tmr-custom-date-actions { display: flex; justify-content: flex-end; gap: .5rem; padding-top: .5rem; }
+  /* compact buttons, only as wide as their words (the app's button classes set their own size with !important) */
+  .tmr-drawer .tmr-sheet-foot .btn, .tmr-drawer .tmr-custom-date-actions .btn { min-height: 36px; padding: .35rem 1rem !important; font-size: .875rem !important; }
+}

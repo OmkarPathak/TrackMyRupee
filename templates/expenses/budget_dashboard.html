@@ -1,11 +1,13 @@
 {% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Budget" %} · TrackMyRupee{% endblock %}
 {% load i18n static %}
 
 {% block extra_head %}
     {{ block.super }}
-    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=2.8">
-    <script src="{% static 'js/tmr_filter.js' %}?v=2.1" defer></script>
-    <link rel="stylesheet" href="{% static 'css/budget.css' %}?v=1.7">
+    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=5.0">
+    <script src="{% static 'js/tmr_filter.js' %}?v=3.8" defer></script>
+    <link rel="stylesheet" href="{% static 'css/budget.css' %}?v=2.5">
 {% endblock %}
 
 {% block content %}

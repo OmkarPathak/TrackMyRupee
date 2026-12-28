@@ -61,40 +61,11 @@
             </table>
         </div>
 
-        {# ── Mobile list (< md) — flat border-bottom rows, no nested cards ── #}
-        <div class="d-md-none">
-            {% for r in repayments %}
-            <div class="d-flex align-items-center gap-3 px-3 py-3{% if not forloop.last %} border-bottom{% endif %} repayment-card{% if forloop.counter > 10 %} repayment-extra d-none{% endif %}">
-                <div class="flex-grow-1 min-width-0">
-                    <div class="fw-semibold" style="font-size: 0.93rem;">{{ r.date|date:"d M Y" }}</div>
-                    <div class="ld-muted" style="font-size: 0.72rem;">
-                        {% if r.from_account %}{{ r.from_account.name }}{% else %}—{% endif %}
-                    </div>
-                </div>
-                <div class="d-flex align-items-center gap-2 flex-shrink-0">
-                    <span class="fw-bold amount-loan">-{{ loan.currency }}{{ r.amount|ind_comma:loan.currency|translate_digits }}</span>
-                    <div class="dropdown">
-                        <button class="btn btn-link btn-sm text-decoration-none p-0 no-caret"
-                                type="button" aria-label="{% trans 'Repayment actions' %}"
-                                data-bs-toggle="dropdown"
-                                data-bs-popper-config='{"strategy":"fixed"}'>
-                            <i class="bi bi-three-dots-vertical ld-muted"></i>
-                        </button>
-                        <ul class="dropdown-menu dropdown-menu-end shadow border-0">
-                            <li>
-                                <button class="dropdown-item py-2 text-danger"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#deleteModal"
-                                        data-url="{% url 'loan-repayment-delete' r.uuid %}?next={% url 'loan-detail' loan.uuid as back_url %}{{ back_url|urlencode }}%3Ftab%3Dhistory"
-                                        data-message="{% trans 'Delete this repayment record? The account balance will be restored.' %}">
-                                    <i class="bi bi-trash me-2"></i>{% trans "Delete" %}
-                                </button>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
+        {# ── Phones: a plain list; a tap opens the repayment's sheet ── #}
+        <div class="d-md-none tx-panel tx-panel--in-card">
+            <div class="tx-group">
+                {% for r in repayments %}{% if forloop.counter > 10 %}{% include 'expenses/partials/_repayment_row_phone.html' with extra=True %}{% else %}{% include 'expenses/partials/_repayment_row_phone.html' %}{% endif %}{% endfor %}
             </div>
-            {% endfor %}
         </div>
 
         {% if repayments|length > 10 %}

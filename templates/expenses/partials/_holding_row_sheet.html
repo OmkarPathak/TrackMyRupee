@@ -1,0 +1,32 @@
+{% load i18n l10n currency_filters digit_filters %}{# What a phone's sheet shows for one purchase or sale, with every action the row's menu has on a computer (_holding_purchase_actions.html). #}
+<div class="drawer-handle-pill" aria-hidden="true"></div>
+<div class="d-flex align-items-center gap-3">
+    <span class="tx-row__icon">{% include 'expenses/partials/_holding_row_icon.html' %}</span>
+    <h2 class="h6 fw-bold mb-0 flex-grow-1 min-width-0 text-break" id="txSheetTitle">{% include 'expenses/partials/_holding_row_title.html' %}</h2>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{% trans 'Close' %}"></button>
+</div>
+<div class="tx-sheet__amount"><span class="signed-amount {% if tx.kind == 'SELL' %}text-danger{% else %}tx-out{% endif %}">{% if tx.kind == 'SELL' %}&minus;{% elif tx.kind == 'ADJ' %}{% if tx.amount > 0 %}+{% elif tx.amount < 0 %}&minus;{% endif %}{% endif %}{% if tx.kind == 'ADJ' %}{{ tx.amount|unsigned|money_exact:holding.currency }}{% else %}{{ tx.amount|money_exact:holding.currency }}{% endif %}</span></div>
+<dl class="tx-sheet__rows">
+    {% if tx.kind == 'ADJ' %}<div><dt>{% trans "Type" %}</dt><dd>{% trans "To match your statement" %}</dd></div>
+    {% elif tx.units is not None %}<div><dt>{% trans "Price per unit" %}</dt><dd>{{ tx.price|money_exact:holding.currency }}</dd></div>{% endif %}
+    {% if tx.kind == 'SELL' %}<div><dt>{% trans "Result" %}</dt><dd>{% include 'expenses/partials/_holding_sale_result.html' %}</dd></div>
+    {% elif tx.transfer %}<div><dt>{% trans "Paid from" %}</dt><dd><a class="tmr-account-link" href="{% url 'transfer-edit' tx.transfer.uuid %}"><span class="tmr-account-name">{{ tx.transfer.from_account.name }}</span></a></dd></div>
+    {% elif tx.note %}<div><dt>{% trans "Note" %}</dt><dd>{{ tx.note }}</dd></div>{% endif %}
+    {% if tx.status == 'PENDING' or tx.status == 'ESTIMATED' %}<div><dt>{% trans "Status" %}</dt><dd>{% include 'expenses/partials/_holding_purchase_status.html' %}</dd></div>{% endif %}
+    <div><dt>{% trans "Date" %}</dt><dd>{{ tx.date|date:"D, j M Y"|translate_digits }}</dd></div>
+</dl>
+{% if tx.status == 'PENDING' %}<p class="small text-muted mt-2 mb-0">{% blocktrans with d=tx.nav_date|date:'d M Y' %}Priced at the NAV of {{ d }} once it is published{% endblocktrans %}</p>
+{% elif tx.status == 'ESTIMATED' %}<p class="small text-muted mt-2 mb-0">{% blocktrans with d=tx.nav_date|date:'d M Y' duty=tx.stamp_duty %}NAV of {{ d }}, after {{ duty }} stamp duty. Edit to confirm with your statement.{% endblocktrans %}</p>{% endif %}
+<div class="tx-sheet__actions">
+    {% if tx_total > 1 %}
+    <button type="button" class="btn btn-action-cancel text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'holding-purchase-delete' tx.pk %}"
+            data-message="{% if tx.kind == 'SELL' %}{% if sold_out %}{% trans 'Delete this sale? The units go back into your Investments, and the profit or loss recorded when you sold is removed.' %}{% else %}{% trans 'Delete this sale? The units go back to the holding, and the profit or loss recorded when you sold is removed.' %}{% endif %}{% elif tx.kind == 'ADJ' %}{% trans 'Remove this correction? The units and amount invested go back to what they were.' %}{% else %}{% trans 'Remove this purchase? The units and average cost of the holding are worked out again.' %}{% endif %}">{% trans "Delete" %}</button>
+    {% endif %}
+    {% if tx.kind != 'ADJ' %}
+    <button type="button" class="btn btn-action-primary" data-bs-toggle="modal" data-bs-target="#purchaseModal" data-mode="edit"
+            data-url="{% url 'holding-purchase-edit' tx.pk %}" data-date="{{ tx.date|date:'Y-m-d' }}"
+            data-units="{% if tx.units is not None %}{{ tx.units|plain_decimal }}{% endif %}" data-price="{% if tx.price is not None %}{{ tx.price|plain_decimal }}{% endif %}"
+            data-amount="{{ tx.amount|plain_decimal }}" data-note="{{ tx.note }}"
+            data-cutoff="{% if tx.before_cutoff %}before{% else %}after{% endif %}" data-kind="{{ tx.kind }}">{% trans "Edit" %}</button>
+    {% endif %}
+</div>

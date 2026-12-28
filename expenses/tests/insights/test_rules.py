@@ -279,12 +279,12 @@ class FormatTests(SimpleTestCase):
         self.assertEqual(Fmt('₹').money(123456), '₹1,23,456')
         self.assertEqual(Fmt('$').money(123456), '$123,456')
 
-    def test_hindi_and_marathi_digits_and_words(self):
+    def test_hindi_and_marathi_keep_the_digits_and_localise_the_words(self):
         with translation.override('hi'):
-            self.assertEqual(Fmt('₹').approx(140000), '₹१.४ लाख')
-            self.assertEqual(Fmt('₹').percent(40), '४०%')
+            self.assertEqual(Fmt('₹').approx(140000), '₹1.4 लाख')
+            self.assertEqual(Fmt('₹').percent(40), '40%')
         with translation.override('mr'):
-            self.assertEqual(Fmt('₹').approx(9200), '₹९.२ हजार')
+            self.assertEqual(Fmt('₹').approx(9200), '₹9.2 हजार')
 
     def test_titles_get_a_short_name(self):
         self.assertEqual(Fmt.short('Groceries'), 'Groceries')

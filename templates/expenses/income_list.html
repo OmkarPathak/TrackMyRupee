@@ -1,9 +1,13 @@
 {% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Income" %} · TrackMyRupee{% endblock %}
 {% load static i18n digit_filters humanize expense_extras %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=2.8">
-    <script src="{% static 'js/tmr_filter.js' %}?v=2.1" defer></script>
+    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=5.0">
+    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.1">
+    <script src="{% static 'js/tmr_filter.js' %}?v=3.8" defer></script>
+    <script src="{% static 'js/tx_phone.js' %}?v=1.5" defer></script>
 {% endblock %}
 
 {% block content %}
@@ -66,50 +70,13 @@
         }
 
         /* Force deterministic horizontal alignment with CSS Grid Areas for mobile cards */
-        #mobileGridView .expense-card .card-body > .mobile-card-inner {
-            display: grid !important;
-            grid-template-columns: 38px minmax(0, 1fr) 95px 30px !important;
-            grid-template-areas: "icon info amount menu" !important;
-            align-items: center !important;
-            gap: 0 !important;
-        }
 
-        #mobileGridView .expense-card .category-icon-container { 
-            grid-area: icon; 
-            margin: 0 !important; 
-            width: 32px !important;
-            height: 32px !important;
-            justify-self: center;
-        }
-        #mobileGridView .expense-card .flex-grow-1 { 
-            grid-area: info; 
-            margin: 0 !important; 
-            padding-left: 0.5rem !important;
-            padding-right: 0.5rem !important;
-            overflow: hidden;
-        }
-        #mobileGridView .expense-card .flex-shrink-0.text-end { 
-            grid-area: amount; 
-            margin: 0 !important; 
-            width: 100% !important;
-            padding-right: 4px;
-        }
-        #mobileGridView .expense-card .dropdown { 
-            grid-area: menu; 
-            margin: 0 !important; 
-            justify-self: center;
-        }
     }
 
     /* The summary cards share the list cards' corner radius */
-    .tmr-income-summary .card { border-radius: 16px !important; }
+    .tmr-income-summary .card { border-radius: var(--r-lg) !important; }
 
     /* Card View Styles */
-    .expense-card {
-        border-radius: 16px !important;
-        border: 1px solid var(--bs-border-color-translucent) !important;
-        background-color: var(--bs-body-bg);
-    }
 
     .category-icon-container {
         width: 40px;
@@ -123,11 +90,6 @@
         transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
         color: var(--bs-secondary-color);
         background-color: transparent;
-    }
-    .expense-card:hover .category-icon-container {
-        background-color: var(--bs-tertiary-bg);
-        transform: scale(1.08);
-        color: var(--bs-primary);
     }
     
     @media (max-width: 576px) {
@@ -152,6 +114,7 @@
 
 <div class="fade-in">
     {% include 'expenses/partials/_income_list.html' %}
+    {% include 'components/tx_sheet_host.html' %}
 </div>
 {% endblock %}
 
@@ -171,11 +134,11 @@
                         
                         <div class="row mb-3">
                             <div class="col-6">
-                                <label for="edit_date" class="form-label text-muted small text-uppercase">{% trans "Date" %}</label>
+                                <label for="edit_date" class="form-label text-muted small">{% trans "Date" %}</label>
                                 <input type="date" class="form-control" id="edit_date" name="date" required>
                             </div>
                             <div class="col-6">
-                                <label for="edit_currency" class="form-label text-muted small text-uppercase">{% trans "Currency" %}</label>
+                                <label for="edit_currency" class="form-label text-muted small">{% trans "Currency" %}</label>
                                 <select class="form-select" id="edit_currency" name="currency" required>
                                     {% for code, name in currency_choices %}
                                         <option value="{{ code }}">{{ code }}</option>
@@ -186,14 +149,14 @@
 
                         <div class="row mb-3">
                             <div class="col-6">
-                                <label for="edit_amount" class="form-label text-muted small text-uppercase">{% trans "Amount" %}</label>
+                                <label for="edit_amount" class="form-label text-muted small">{% trans "Amount" %}</label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-transparent border-end-0 text-muted">{{ user.profile.currency }}</span>
                                     <input type="number" data-money data-money-primary class="form-control border-start-0 ps-0" id="edit_amount" name="amount" step="0.01" required>
                                 </div>
                             </div>
                             <div class="col-6">
-                                <label for="edit_source_type" class="form-label text-muted small text-uppercase">{% trans "Source Type" %}</label>
+                                <label for="edit_source_type" class="form-label text-muted small">{% trans "Source Type" %}</label>
                                 <select class="form-select" id="edit_source_type" name="source_type" required>
                                     <option value="Salary">{% trans "Salary" %}</option>
                                     <option value="Freelance / Consulting">{% trans "Freelance / Consulting" %}</option>
@@ -208,12 +171,12 @@
                         </div>
                         
                         <div class="mb-3">
-                            <label for="edit_description" class="form-label text-muted small text-uppercase">{% trans "Description" %}</label>
+                            <label for="edit_description" class="form-label text-muted small">{% trans "Description" %}</label>
                             <textarea class="form-control" id="edit_description" name="description" rows="2"></textarea>
                         </div>
                         
                         <div class="mb-4">
-                            <label for="edit_account" class="form-label text-muted small text-uppercase">{% trans "Account" %}</label>
+                            <label for="edit_account" class="form-label text-muted small">{% trans "Account" %}</label>
                             <select class="form-select searchable-select" id="edit_account" name="account">
                                 {% for account in accounts %}
                                     <option value="{{ account.pk }}">{{ account.name }} ({{ account.currency }}{{ account.balance|ind_comma_plain:account.currency|translate_digits }})</option>
@@ -224,12 +187,12 @@
                         <div class="mb-3">
                             <div class="form-check form-switch mb-2">
                                 <input type="checkbox" class="form-check-input" id="edit_add_to_recurring" name="add_to_recurring">
-                                <label class="form-check-label fw-bold small text-muted text-uppercase" for="edit_add_to_recurring">
+                                <label class="form-check-label fw-bold small text-muted" for="edit_add_to_recurring">
                                     {% trans "Make this a recurring income" %}
                                 </label>
                             </div>
                             <div id="edit-frequency-container" style="display: none;">
-                                <label for="edit_frequency" class="form-label small text-muted fw-bold text-uppercase">{% trans "Frequency" %}</label>
+                                <label for="edit_frequency" class="form-label small text-muted fw-bold">{% trans "Frequency" %}</label>
                                 <select class="form-select" id="edit_frequency" name="frequency">
                                     <option value="DAILY">{% trans "Daily" %}</option>
                                     <option value="WEEKLY">{% trans "Weekly" %}</option>

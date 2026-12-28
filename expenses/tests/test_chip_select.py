@@ -94,7 +94,7 @@ class FormTests(TestCase):
     def test_phase_three_fields_are_chips_over_the_same_selects(self):
         big = self.page('capital-event-create')
         self.assertIn('id="id_subtype"', select_of(big, 'subtype'))
-        self.assertEqual(re.findall(r'<option value="([^"]*)"', select_of(big, 'subtype')), [v for v, _ in CapitalEvent.SUBTYPE_CHOICES])
+        self.assertEqual(re.findall(r'<option value="([^"]*)"', select_of(big, 'subtype')), [v for v, _ in CapitalEvent.SUBTYPE_CHOICES if v != 'investment_loss'])
         self.assertIn('data-chip-value="large_purchase"', big)
         recurring = self.page('recurring-create')
         self.assertEqual(re.findall(r'<option value="([^"]*)"', select_of(recurring, 'payment_method')), [v for v, _ in Expense.PAYMENT_OPTIONS])

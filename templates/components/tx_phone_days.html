@@ -1,0 +1,22 @@
+{% load i18n digit_filters expense_extras %}{% comment %}
+  The rows of a phone's list, a block to a day (one block when sorted by amount). `word` follows a day's total.
+{% endcomment %}{% if sort_by == 'amount_desc' or sort_by == 'amount_asc' %}
+<div class="tx-group mt-3">
+    {% for tx in phone_rows %}{% include 'expenses/partials/_tx_row_phone.html' with show_date=True %}{% endfor %}
+</div>
+{% else %}
+{% regroup phone_rows by date as by_date %}
+{% for group in by_date %}
+<div class="tx-day">
+    {% with total=group.list|sum_day %}
+    <div class="tx-day__head">
+        <span>{% if group.grouper == today %}{% trans "Today" %}{% elif group.grouper == yesterday %}{% trans "Yesterday" %}{% elif group.grouper.year == today.year %}{{ group.grouper|date:"j M"|translate_digits }}{% else %}{{ group.grouper|date:"j M Y"|translate_digits }}{% endif %}</span>
+        {% if total and group.list|length > 1 %}<span>{{ user.profile.currency }}{{ total|compact_amount:user.profile.currency|translate_digits }} {{ word }}</span>{% endif %}
+    </div>
+    {% endwith %}
+    <div class="tx-group">
+        {% for tx in group.list %}{% include 'expenses/partials/_tx_row_phone.html' %}{% endfor %}
+    </div>
+</div>
+{% endfor %}
+{% endif %}

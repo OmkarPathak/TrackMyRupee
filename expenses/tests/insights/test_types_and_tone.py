@@ -143,10 +143,10 @@ class EveryRuleSampleTests(SimpleTestCase):
                 for link in links:
                     self.assertTrue(resolve(link.split('?')[0]), (rule.id, link))
 
-    def test_hindi_and_marathi_use_devanagari_digits_and_words_for_amounts(self):
+    def test_hindi_and_marathi_keep_latin_digits_and_use_local_words_for_amounts(self):
         pace = registry.get('cashflow.pace_vs_usual')
         for lang in ('hi', 'mr'):
             message = self.run_rule(pace, lang)[0].message
-            self.assertRegex(message, '[०-९]')
-            self.assertNotRegex(message, '[0-9]')
+            self.assertRegex(message, '[0-9]')
+            self.assertNotRegex(message, '[०-९]')
             self.assertIn('हज़ार' if lang == 'hi' else 'हजार', message)

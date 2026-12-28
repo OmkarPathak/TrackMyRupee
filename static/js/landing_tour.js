@@ -142,10 +142,14 @@
      ctx.after(7000,function(){ctx.click();ctx.toast('✓ Added ₹320 · Dining Out')});
      ctx.after(8400,function(){ctx.nav('tx',function(){ctx.render(ptx(),'/transactions/')})});
    }};
-  function ptx(){function r(i,t,a,am,d,n,cl){return '<div class="txc'+(n?' nrw':'')+'" style="animation-delay:'+d+'s"><div class="ti">'+bi(i)+'</div><div class="tm"><b>'+t+'</b><span>'+a+'</span></div><div class="ta '+cl+'">'+am+'</div></div>'}
-    return '<div class="ph-h"><span class="ph-t">All Transactions</span><span class="btn-g">'+bi('plus-lg')+' Add '+bi('caret-down-fill')+'</span></div><div class="stt"><div><small>Income</small><b class="up">₹1.6L</b></div><div><small>Expenses</small><b class="dn">₹54,830</b></div><div><small>Transfers</small><b class="bl">₹2.1L</b></div></div><div class="srch">'+bi('search')+' Search transactions…</div>'+
-     '<div class="dg"><span>29 Oct, 2026</span><b>− ₹4,570</b></div>'+r('cup-hot','Swiggy','Cash Wallet','− ₹320',.15,1,'dn')+r('car-front','Uber to Baner','Cash Wallet','− ₹450',.3,0,'dn')+r('cup-hot','Swiggy Dinner Party','Cash Wallet','− ₹3,800',.45,0,'dn')+
-     '<div class="dg"><span>28 Oct, 2026</span><b class="up">+ ₹1L</b></div>'+r('box-arrow-in-down-left','Q2 Performance Bonus','HDFC Bank (Main)','+ ₹1L',.6,0,'up')+r('cup-hot','Lunch at Blue Frog','Cash Wallet','− ₹2,200',.75,0,'dn')}
+  /* the phone lists: round header buttons, one large figure, a date above each rounded group of rows */
+  function phead(t,icons){return '<div class="ph-h"><span class="ph-t">'+t+'</span><span class="ph-btns">'+icons.map(function(i){return '<i class="bi bi-'+i+'"></i>'}).join('')+'</span></div>'}
+  function pfig(label,amount,note){return '<div class="pfig"><small>'+label+'</small><b>'+amount+'</b><span>'+note+'</span></div>'}
+  function pday(label,total,rows){return '<div class="dh"><span>'+label+'</span><span>'+total+'</span></div><div class="grp">'+rows+'</div>'}
+  function prow(i,t,sub,am,cl,d,n){return '<div class="txc'+(n?' nrw':'')+'" style="animation-delay:'+d+'s"><div class="ti">'+bi(i)+'</div><div class="tm"><b>'+t+'</b><span>'+sub+'</span></div><div class="ta '+cl+'">'+am+'</div></div>'}
+  function ptx(){return phead('All Transactions',['search','sliders'])+pfig('Spent · This month '+bi('chevron-down'),'₹54,830','₹1.6L received · 42 entries')+
+     pday('Today','₹4,570 spent',prow('cup-hot','Swiggy','Dining Out · Cash Wallet','₹320','',.15,1)+prow('car-front','Uber to Baner','Transport · Cash Wallet','₹450','',.3)+prow('cup-hot','Swiggy Dinner Party','Dining Out · Cash Wallet','₹3,800','',.45))+
+     pday('Yesterday','',prow('box-arrow-in-down-left','Q2 Performance Bonus','Salary · HDFC Bank (Main)','+₹1L','up',.6)+prow('cup-hot','Lunch at Blue Frog','Dining Out · Cash Wallet','₹2,200','',.75))}
 
   P.nw={url:'/analytics/net-worth/',nav:'menu',dur:10000,t:'Watch your net worth grow',d:'One real-time number across savings, SIPs, loans and cards, shown as a trajectory you can tap into.',
    h:function(){var pts=[[0,67],[1,64],[2,82],[3,81.7],[4,80.4],[5,80.3],[6,79.4],[7,79.2],[8,82.6],[9,81.8]],x=function(i){return 46+i*(272/9)},y=function(v){return 14+(85-v)/25*210},sm=smooth(pts.map(function(p){return[x(p[0]),y(p[1])]}));
@@ -156,11 +160,14 @@
     '<div style="font-size:11px;color:var(--ink-600);padding:0 14px 12px">Tap a point to see what changed up to it.</div><div class="tip" id="tp-tip" style="right:20px;top:120px">29 Oct · ₹81.7L · up ₹1L</div></div>'},
    run:function(ctx){ctx.after(3300,function(){ctx.move($('#tp-page .pt:last-of-type'),0,0)});ctx.after(4300,function(){ctx.click();var t=$('#tp-tip');if(t)t.classList.add('on')})}};
 
-  function prow(i,t,sub,am,cl,d){return '<div class="txc" style="animation-delay:'+d+'s"><div class="ti">'+bi(i)+'</div><div class="tm"><b>'+t+'</b><span>'+sub+'</span></div><div class="ta '+cl+'">'+am+'</div></div>'}
   P.rec={url:'/recurring/',nav:'menu',dur:10000,t:S.rec.t,d:S.rec.d,
-   h:function(){return '<div class="ph-h"><span class="ph-t">Subscriptions '+bi('info-circle','mut')+'</span><span class="btn-g">'+bi('plus-lg')+' Add</span></div><div class="pgs">6 items · <b class="up">₹31,011</b> monthly · ₹3,72,132 yearly</div><div class="srch">'+bi('search')+' Search subscriptions…</div><div class="pl"><span class="on">All 6</span><span>Renewing Soon 3</span></div><div style="height:6px"></div>'+
-    prow('cash-coin','Salary credited','1 Nov · In 3d · Monthly','+₹1,00,000','up',.2)+prow('house-door','2BHK Rent in Pune','1 Nov · In 3d · Monthly','−₹18,000','dn',.35)+prow('graph-up-arrow','Mutual fund SIP','2 Nov · In 4d · Monthly','−₹10,000','bl',.5)+prow('wifi','Airtel Broadband','5 Nov · In 7d · Monthly','−₹1,179','dn',.65)+prow('play-circle','Netflix','8 Nov · In 10d · Monthly','−₹649','dn',.8)+prow('shield-check','Term insurance premium','15 Nov · In 17d · Yearly','−₹14,200','dn',.95)},
-   run:function(ctx){ctx.after(3800,function(){ctx.scroll(120)})}};
+   h:function(){return phead('Subscriptions',['plus-lg','search','sliders'])+pfig('Monthly','₹31,011 '+bi('chevron-down'),'6 subscriptions')+'<div class="pl"><span class="on">All 6</span><span>Renewing Soon 3</span></div>'+
+    pday('1 Nov','',prow('arrow-repeat','Salary credited','HDFC Bank (Main) · Monthly','+₹1,00,000','up',.2)+prow('arrow-repeat','2BHK Rent in Pune','HDFC Bank (Main) · Monthly','₹18,000','',.35))+
+    pday('2 Nov','',prow('arrow-left-right','Mutual fund SIP','Monthly · Due in 4 days','₹10,000','',.5))+
+    pday('5 Nov','',prow('arrow-repeat','Airtel Broadband','Cash Wallet · Monthly','₹1,179','',.65))+
+    pday('8 Nov','',prow('arrow-repeat','Netflix','HDFC Regalia Credit Card · Monthly','₹649','',.8))+
+    pday('15 Nov','',prow('arrow-repeat','Term insurance premium','HDFC Bank (Main) · Yearly','₹14,200','',.95))},
+   run:function(ctx){ctx.after(3800,function(){ctx.scroll(220)})}};
   P.acc={url:'/accounts/list/',nav:'acc',dur:11000,t:S.acc.t,d:S.acc.d,
    h:function(){return '<div class="ph-h"><span class="ph-t">Accounts</span><span class="btn-g">'+bi('plus-lg')+' Add</span></div><div class="card nwh"><div><div class="lbl">Net worth</div><div class="big2">₹'+C(8160792)+'</div><div class="dn sm">'+bi('caret-down-fill')+' −₹81,016 (1.0%) vs last month</div></div><div class="cbar" style="margin-top:10px"><i style="flex:6;background:#4F7BE0"></i><i style="flex:4;background:#C98A3B"></i><i style="flex:12;background:#7A5BE0"></i><i style="flex:79;background:#3FAE8C"></i></div></div>'+
     '<div class="tls">'+tile('#4F7BE0','Cash &amp; Bank','₹4,73,880','3 accounts · 6%')+tile('#C98A3B','Fixed-Income','₹3,00,000','2 accounts · 4%')+tile('#7A5BE0','Investments','₹9,51,229','1 account · 12%')+tile('#E0698A','Owed on cards','−₹64,317','2 of 2 cards','dn')+'</div><div style="height:6px"></div>'+

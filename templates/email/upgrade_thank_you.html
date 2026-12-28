@@ -1,4 +1,4 @@
-{% extends "account/email/base_email.html" %}
+{% extends "account/email/base_email.html" %}{% load digit_filters %}
 
 {% block title %}Thank you for upgrading to {{ tier_name }}{% endblock %}
 
@@ -11,7 +11,7 @@
 
     <div style="text-align: left; margin: 20px 0 25px; background: #f8f9fa; border-radius: 12px; padding: 20px; line-height: 1.6;">
         <p style="margin: 0 0 6px;"><strong>Plan:</strong> {{ tier_name }}{% if duration_label %} ({{ duration_label }}){% endif %}</p>
-        <p style="margin: 0 0 6px;"><strong>Amount paid:</strong> ₹{{ amount|floatformat:"-2" }}</p>
+        <p style="margin: 0 0 6px;"><strong>Amount paid:</strong> {{ amount|money_exact:"₹" }}</p>
         {% if lifetime %}
         <p style="margin: 0;"><strong>Valid:</strong> for life, with no renewals</p>
         {% elif valid_until %}
@@ -25,7 +25,7 @@
     </ul>
 
     <div style="margin: 30px 0;">
-        <a href="{{ base_url }}/dashboard/" class="btn btn-primary">Go to Dashboard</a>
+        <a href="{{ base_url }}/dashboard/" class="btn btn-primary" style="display:inline-block;background-color:#0F7657;color:#ffffff !important;text-decoration:none;font-weight:600;padding:14px 36px;border-radius:50px;font-size:16px;"><span style="color:#ffffff !important;text-decoration:none;">Go to Dashboard</span></a>
     </div>
 
     <p>Something not right with your payment or plan? Write to <a href="mailto:support@trackmyrupee.com" style="color: #0F7657;">support@trackmyrupee.com</a>. A person reads every message.</p>

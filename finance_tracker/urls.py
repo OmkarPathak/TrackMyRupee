@@ -25,6 +25,7 @@ from django.views.decorators.http import require_GET
 from django.views.generic import TemplateView
 from django.views.i18n import JavaScriptCatalog
 from django.views.generic.base import RedirectView
+from expenses.views.announcement_media import announcement_image  # noqa: E402
 
 from blog.sitemap import BlogSitemap
 from finance_tracker.sitemaps import StaticViewSitemap
@@ -89,6 +90,14 @@ def security_txt(request):
     return HttpResponse(SECURITY_TXT, content_type="text/plain; charset=utf-8")
 
 
+def favicon(request):
+    """The tab icon at the address browsers ask for by default (/favicon.ico), so even a page without icon links shows the current logo."""
+    from django.http import FileResponse
+    response = FileResponse(open(settings.BASE_DIR / 'static' / 'favicon.ico', 'rb'), content_type='image/x-icon')
+    response['Cache-Control'] = 'public, max-age=86400'
+    return response
+
+
 from django.conf.urls.static import static
 from django.urls import include, path, re_path
 from django.views.generic import RedirectView, TemplateView
@@ -103,7 +112,8 @@ urlpatterns = [
     path('robots.txt', robots_txt, name='robots_txt'),
     path('llms.txt', llms_txt),
     path('.well-known/security.txt', security_txt, name='security-txt'),
-    re_path(r'^(?:favicon\.ico|apple-touch-icon.*\.png)$', RedirectView.as_view(url='/static/img/pwa-icon-512.png')),
+    path('favicon.ico', favicon, name='favicon'),
+    re_path(r'^apple-touch-icon.*\.png$', RedirectView.as_view(url='/static/img/pwa-icon-512.png')),
     path('blog/', include('blog.urls')),
     path('', include('expenses.urls')),
     # PWA
@@ -111,6 +121,8 @@ urlpatterns = [
     path('service-worker.js', never_cache(TemplateView.as_view(template_name='service-worker.js', content_type='application/javascript')), name='service-worker'),
     path('offline/', TemplateView.as_view(template_name='offline.html'), name='offline'),
     path('webpush/', include('webpush.urls')),
+    path('media/announcements/<path:path>', announcement_image, name='announcement-image'),
+    path('', include('connector.urls')),
 ]
 
 if settings.ENABLE_ADMIN_URL:

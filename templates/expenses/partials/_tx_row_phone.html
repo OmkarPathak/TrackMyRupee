@@ -1,0 +1,24 @@
+{% load i18n digit_filters expense_extras %}{% comment %}
+  One transaction on a phone (_transaction_list.html): tapping the row opens the sheet (static/js/tx_phone.js) with what is in
+  the <template> below: the details, the account links and the actions. With show_date (a list sorted by amount has no day
+  headings) the row says its date.
+{% endcomment %}
+<div class="expense-card tx-row">
+    {% if tx.select_id %}<span class="tx-row__check"><input class="form-check-input expense-checkbox m-0" type="checkbox" name="expense_ids" value="{{ tx.select_id }}" id="mobile-expense-check-{{ tx.select_id }}" aria-label="{% trans 'Select expense' %} {{ tx.tx_description|default:tx.cat }}"></span>{% endif %}
+    <button type="button" class="tx-row__hit" data-tx-open aria-label="{% trans 'Actions for' %} {{ tx.tx_description|default:tx.cat }}" aria-haspopup="dialog"></button>
+    <span class="tx-row__icon">{% include 'expenses/partials/_tx_icon.html' %}</span>
+    <span class="tx-row__info">
+        <span class="tx-row__title">{{ tx.tx_description|without_recurring_suffix|default:tx.cat }}</span>
+        <span class="tx-row__meta">
+            {% if show_date %}{% if tx.date == today %}{% trans "Today" %}{% elif tx.date == yesterday %}{% trans "Yesterday" %}{% else %}{{ tx.date|date:"j M"|translate_digits }}{% endif %} &middot; {% endif %}{% if tx.tx_description and tx.cat and tx.type == 'EXPENSE' or tx.tx_description and tx.cat and tx.type == 'INCOME' %}{{ tx.cat }}{% if tx.source_account or tx.acc %} &middot; {% endif %}{% endif %}<span class="text-muted tmr-tx-accounts">{% include 'expenses/partials/_tx_account.html' %}</span>
+        </span>
+        {% if tx.obj.refunded_base %}<span class="tx-row__meta text-success"><i class="bi bi-arrow-return-left" aria-hidden="true"></i> {% trans "Net" %} {{ user.profile.currency }}{{ tx.obj.net_base_amount|compact_amount:user.profile.currency|translate_digits }}</span>{% endif %}
+        {% if tx.obj.refund_for_capital_event_id %}<span class="tx-row__meta"><i class="bi bi-arrow-return-left" aria-hidden="true"></i> {% trans "Pays back" %}: {{ tx.obj.refund_for_capital_event.report_category }}</span>{% elif tx.obj.refund_for_expense_id %}<span class="tx-row__meta"><i class="bi bi-arrow-return-left" aria-hidden="true"></i> {% trans "Pays back" %}: {{ tx.obj.refund_for_expense.description }}</span>{% endif %}
+        {% if tx.funds %}<span class="tx-row__meta"><i class="bi bi-pie-chart" aria-hidden="true"></i> {% blocktrans count n=tx.funds|length %}{{ n }} fund{% plural %}{{ n }} funds{% endblocktrans %}</span>{% endif %}
+        {% if tx.cc_balance_after_payment is not None %}
+            <span class="tx-row__meta">{{ tx.to_account_name }} · {% trans "Balance after payment" %}: {{ tx.to_account_currency }}{{ tx.cc_balance_after_payment|compact_amount:tx.to_account_currency|translate_digits }}</span>
+        {% endif %}
+    </span>
+    <span class="tx-row__amount">{% include 'expenses/partials/_tx_amount.html' %}</span>
+    <template>{% include 'expenses/partials/_tx_sheet.html' %}</template>
+</div>

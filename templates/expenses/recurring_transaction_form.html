@@ -1,5 +1,8 @@
 {% extends 'base.html' %}
+{% load nav_tags %}
 {% load i18n %}
+{% block title %}{% if form.instance.pk %}{% trans "Edit subscription" %}{% else %}{% trans "Add subscription" %}{% endif %} · TrackMyRupee{% endblock %}
+{% load i18n digit_filters currency_filters %}
 
 {% block content %}
 <style>
@@ -64,11 +67,11 @@
 </style>
 
 <div class="row justify-content-center fade-in">
-    <div class="col-md-8 col-lg-7">
-        <div class="card shadow-lg border-0 fade-in">
+    <div class="col-md-8 col-lg-7 tmr-form-col">
+        <div class="card shadow-lg border-0 fade-in tmr-form">
             <div class="card-header bg-transparent py-3">
                 <div class="d-flex justify-content-between align-items-center">
-                    <h1 class="h4 mb-0 fw-bold">{% if form.instance.pk %}{% trans "Edit" %}{% else %}{% trans "Add" %}{% endif %} {% trans "Subscription" %}</h1>
+                    <h1 class="h4 mb-0 fw-bold">{% if form.instance.pk %}{% trans "Edit subscription" %}{% else %}{% trans "Add subscription" %}{% endif %}</h1>
                     <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2" id="stepCounterBadge">{% trans "Step 1 of 3" %}</span>
                 </div>
             </div>
@@ -84,7 +87,7 @@
                             <span class="wizard-step-title text-truncate d-block px-1">{% trans "Schedule" %}</span>
                         </div>
                         <div class="col-4 wizard-step-tab" id="stepIndicator3" onclick="goToStep(3)">
-                            <span class="wizard-step-title text-truncate d-block px-1">{% trans "Account & Details" %}</span>
+                            <span class="wizard-step-title text-truncate d-block px-1">{% trans "Account" %}</span>
                         </div>
                     </div>
                     <div class="progress" style="height: 3px;">
@@ -95,11 +98,13 @@
                 {% if prefill_note %}
                 <div class="alert alert-info d-flex gap-2 small" id="prefill-note" role="note">
                     <i class="bi bi-arrow-repeat mt-1" aria-hidden="true"></i>
-                    <span>{% blocktrans with kind=prefill_note.kind currency=prefill_note.currency amount=prefill_note.amount|floatformat:2 date=prefill_note.date|date:"j M Y" label=prefill_note.label first=prefill_note.first_repeat|date:"j M Y" %}Based on your {{ kind }} of {{ currency }}{{ amount }} on {{ date }} ({{ label }}). The first repeat is set to {{ first }}, so this one isn't counted twice.{% endblocktrans %}</span>
+                    <span>{% blocktrans with kind=prefill_note.kind amount=prefill_note.amount|money_exact:prefill_note.currency date=prefill_note.date|date:"j M Y" label=prefill_note.label first=prefill_note.first_repeat|date:"j M Y" %}Based on your {{ kind }} of {{ amount }} on {{ date }} ({{ label }}). The first repeat is set to {{ first }}, so this one isn't counted twice.{% endblocktrans %}</span>
                 </div>
                 {% endif %}
 
+                {% cancel_url 'recurring-list' as back %}
                 <form method="post" class="needs-validation" id="subscriptionForm" action="{% if next_url %}?next={{ next_url|urlencode }}{% endif %}" novalidate>
+                    {% if back.carried %}<input type="hidden" name="cancel_to" value="{{ back.carried }}">{% endif %}
                     {% csrf_token %}
                     
                     {% if form.non_field_errors %}
@@ -148,7 +153,7 @@
                             </div>
 
                             <div class="col-12" id="paymentMethodGroup">
-                                <label class="form-label fw-bold" for="{{ form.payment_method.id_for_label }}">{% trans "Payment Source Method" %}</label>
+                                <label class="form-label fw-bold" for="{{ form.payment_method.id_for_label }}">{% trans "Payment source method" %}</label>
                                 {{ form.payment_method }}
                                 <div class="form-text mt-1">{% trans "Select the default payment method for auto-posted entries." %}</div>
                                 {% if form.payment_method.errors %}
@@ -169,34 +174,42 @@
                                     <div class="text-danger small">{{ form.frequency.errors|first }}</div>
                                 {% endif %}
                             </div>
-                            <div class="col-12 col-sm-6">
-                                <label class="form-label fw-bold" for="{{ form.start_date.id_for_label }}">{% trans "Start Date" %}</label>
-                                <input type="date" name="{{ form.start_date.name }}" class="form-control" 
-                                    value="{{ form.start_date.value|date:'Y-m-d'|default:'' }}{% if not form.start_date.value %}{% now 'Y-m-d' %}{% endif %}" required id="{{ form.start_date.id_for_label }}">
-                                <div class="form-text">{% trans "First occurrence date." %}</div>
-                                {% if form.start_date.errors %}
-                                    <div class="text-danger small">{{ form.start_date.errors|first }}</div>
-                                {% endif %}
-                            </div>
-                            <div class="col-12 col-sm-6">
-                                <label class="form-label fw-bold" for="{{ form.end_date.id_for_label }}">{% trans "End Date (Optional)" %}</label>
-                                <div class="input-group">
-                                    <input type="date" name="{{ form.end_date.name }}" class="form-control" 
-                                        value="{{ form.end_date.value|date:'Y-m-d'|default:'' }}" id="{{ form.end_date.id_for_label }}">
-                                    <button type="button" class="btn btn-outline-secondary px-2" onclick="document.getElementById('{{ form.end_date.id_for_label }}').value='';" title="{% trans 'Clear End Date' %}">
-                                        <i class="bi bi-x-lg"></i>
-                                    </button>
+                            <!-- Start and End date: side by side on a tablet, stacked in the column beside Frequency on a desktop -->
+                            <div class="col-12 col-md-6">
+                                <div class="row g-3">
+                                    <div class="col-12 col-sm-6 col-md-12">
+                                        <label class="form-label fw-bold" for="{{ form.start_date.id_for_label }}">{% trans "Start Date" %}</label>
+                                        <input type="date" name="{{ form.start_date.name }}" class="form-control" 
+                                            value="{{ form.start_date.value|date:'Y-m-d'|default:'' }}{% if not form.start_date.value %}{% now 'Y-m-d' %}{% endif %}" required id="{{ form.start_date.id_for_label }}">
+                                        <div class="form-text">{% trans "First occurrence date." %}</div>
+                                        {% if form.start_date.errors %}
+                                            <div class="text-danger small">{{ form.start_date.errors|first }}</div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-12 col-sm-6 col-md-12">
+                                        <label class="form-label fw-bold" for="{{ form.end_date.id_for_label }}">{% trans "End Date (Optional)" %}</label>
+                                        <div class="input-group">
+                                            <input type="date" name="{{ form.end_date.name }}" class="form-control" 
+                                                value="{{ form.end_date.value|date:'Y-m-d'|default:'' }}" id="{{ form.end_date.id_for_label }}">
+                                            <button type="button" class="btn btn-outline-secondary px-2" onclick="document.getElementById('{{ form.end_date.id_for_label }}').value='';" title="{% trans 'Clear End Date' %}">
+                                                <i class="bi bi-x-lg"></i>
+                                            </button>
+                                        </div>
+                                        <div class="form-text">{% trans "Leave blank for endless." %}</div>
+                                        {% if form.end_date.errors %}
+                                            <div class="text-danger small">{{ form.end_date.errors|first }}</div>
+                                        {% endif %}
+                                    </div>
                                 </div>
-                                <div class="form-text">{% trans "Leave blank for endless." %}</div>
-                                {% if form.end_date.errors %}
-                                    <div class="text-danger small">{{ form.end_date.errors|first }}</div>
-                                {% endif %}
                             </div>
+
+                            <!-- A quiet line between "when" (frequency and dates) and the options below it -->
+                            <div class="col-12"><hr class="my-1 opacity-25" aria-hidden="true"></div>
 
                             <!-- Monthly Schedule Nuances (Responsive Layout) -->
                             <div class="col-12" id="monthlyOptionsGroup" style="display: none;">
                                 <div class="pt-1">
-                                    <label class="form-label fw-bold text-uppercase small text-muted mb-2">
+                                    <label class="form-label fw-bold small text-muted mb-2">
                                         <i class="bi bi-calendar-event me-1"></i> {% trans "Monthly Recurrence Rules" %}
                                     </label>
                                     <div class="row g-3">
@@ -243,7 +256,7 @@
                                     <div class="form-check form-switch m-0 d-flex align-items-start gap-3 ps-0">
                                         <div class="flex-grow-1">
                                             <label class="form-check-label fw-semibold cursor-pointer mb-1 d-block" for="{{ form.create_historical_entries.id_for_label }}">
-                                                {% trans "Create Historical Records" %}
+                                                {% trans "Create historical records" %}
                                             </label>
                                             <div class="form-text mt-0">
                                                 {% trans "If start date is in the past, create past due entries immediately." %}
@@ -258,7 +271,7 @@
                                     <div class="form-check form-switch m-0 d-flex align-items-start gap-3 ps-0">
                                         <div class="flex-grow-1">
                                             <label class="form-check-label fw-semibold cursor-pointer mb-1 d-block" for="{{ form.is_active.id_for_label }}">
-                                                {% trans "Active Subscription" %}
+                                                {% trans "Active subscription" %}
                                             </label>
                                             <div class="form-text mt-0">
                                                 {% trans "When enabled, transactions automatically post on due dates." %}
@@ -328,13 +341,33 @@
                                     <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
                                         <div>
                                             <div class="fw-bold">{% trans "Buy funds each time (SIP)" %} <span class="text-muted fw-normal small">({% trans "optional" %})</span></div>
-                                            <div class="small text-muted">{% trans "Split each instalment between funds, for example 15,000 into each of three. Every instalment is recorded as a purchase of each fund, priced from its NAV (money reaching the fund before the 3 PM cut-off, less 0.005% stamp duty). What the rows leave out stays as cash in the account. New instalments only: past transfers are left as they are." %}</div>
+                                            <div class="small text-muted">{% trans "Split each instalment between funds, for example 15,000 into each of three. Every instalment is recorded as a purchase of each fund, priced from its NAV (money reaching the fund before the 3 PM cut-off, less 0.005% stamp duty). What the rows leave out stays as cash in the account." %}</div>
                                         </div>
                                         <button type="button" class="btn btn-action-outline btn-sm text-nowrap" id="splitAdd"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{% trans "Add fund" %}</button>
                                     </div>
+                                    <div class="rounded-3 bg-body-tertiary p-3 small mb-2 d-none" id="sipSentence" aria-live="polite"></div>
+                                    <div class="alert alert-info small py-2 mb-2" role="note">{% trans "A SIP that buys funds starts today or later. To record units you already hold, use Add investment on the Investments page and enter your units and average NAV." %}</div>
                                     {{ form.fund_splits }}
                                     <div id="splitRows"></div>
                                     <div class="small text-muted mt-2 d-none" id="splitSummary"></div>
+                                    {% if sip_instalments %}
+                                    <div class="mt-3" id="sipInstalments">
+                                        <div class="fw-semibold small mb-1">{% trans "Instalments so far" %}</div>
+                                        <ul class="list-unstyled small mb-0">
+                                            {% for item in sip_instalments %}
+                                            <li class="d-flex flex-wrap justify-content-between gap-2 border-top py-2">
+                                                <span><a href="{% url 'transfer-edit' item.transfer.uuid %}" class="text-decoration-none">{{ item.transfer.date|date:"d M Y" }}</a> &middot; {{ item.transfer.amount|money_exact:item.transfer.from_account.currency }}</span>
+                                                <span class="text-muted text-end">
+                                                    {% for p in item.purchases %}{% if p.units is None %}{{ p.holding.instrument_name }} <span class="badge bg-warning-subtle text-warning-emphasis">{% trans "Waiting for NAV" %}</span>{% else %}{{ p.holding.instrument_name }} {{ p.units|floatformat:"-3" }} {% trans "units" %}{% endif %}{% if not forloop.last %} &middot; {% endif %}{% empty %}{% trans "No fund purchase recorded" %}{% endfor %}
+                                                </span>
+                                            </li>
+                                            {% endfor %}
+                                        </ul>
+                                        {% if sip_instalment_total > sip_instalments|length %}
+                                        <div class="small text-muted border-top pt-2">{% blocktrans with shown=sip_instalments|length total=sip_instalment_total %}Showing the latest {{ shown }} of {{ total }} instalments.{% endblocktrans %} <a href="{% url 'all-transactions' %}?type=TRANSFER&amp;time_period=all" class="text-decoration-none">{% trans "See all transfers" %}</a></div>
+                                        {% endif %}
+                                    </div>
+                                    {% endif %}
                                     {% if form.fund_splits.errors %}<div class="text-danger small mt-1">{{ form.fund_splits.errors|first }}</div>{% endif %}
                                 </div>
                             </div>
@@ -403,20 +436,20 @@
                     </div>
 
                     <!-- WIZARD NAVIGATION FOOTER -->
-                    <div class="mt-4 pt-3 border-top d-flex justify-content-between align-items-center gap-2">
+                    <div class="tmr-form-actions justify-content-between">
                         <button type="button" id="prevBtn" class="btn btn-action-cancel d-none" onclick="changeStep(-1)">
                             <i class="bi bi-arrow-left me-1"></i> {% trans "Back" %}
                         </button>
                         <div class="ms-auto d-flex align-items-center gap-2">
                             <input type="hidden" name="next" value="{{ next_url }}">
-                            <a href="{% if next_url %}{{ next_url }}{% else %}{% url 'recurring-list' %}{% endif %}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
+                            <a href="{{ back.url }}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
                             
                             <button type="button" id="nextBtn" class="btn btn-action-primary" onclick="changeStep(1)">
                                 {% trans "Next" %} <i class="bi bi-arrow-right ms-1"></i>
                             </button>
 
                             <button type="submit" id="submitBtn" class="btn btn-action-primary d-none">
-                                {% if form.instance.pk %}{% trans "Edit" %}{% else %}{% trans "Add" %}{% endif %}
+                                {% if form.instance.pk %}{% trans "Save changes" %}{% else %}{% trans "Add" %}{% endif %}
                             </button>
                         </div>
                     </div>
@@ -684,7 +717,7 @@
                         .then(function (data) {
                             const results = data.results || [];
                             if (!results.length) { box.style.display = 'none'; return; }
-                            box.innerHTML = results.map((it) => '<a class="dropdown-item py-2 px-3 border-bottom text-wrap" style="cursor:pointer" data-code="' + esc(it.scheme_code) + '" data-name="' + esc(it.scheme_name) + '"><div class="fw-semibold small lh-sm">' + esc(it.scheme_name) + '</div><div class="text-muted" style="font-size:.72rem">Code: ' + esc(it.scheme_code) + '</div></a>').join('');
+                            box.innerHTML = results.map((it) => '<a class="dropdown-item py-2 px-3 border-bottom text-wrap" style="cursor:pointer" data-code="' + esc(it.scheme_code) + '" data-name="' + esc(it.scheme_name) + '"><div class="fw-semibold small lh-sm">' + esc(it.scheme_name) + '</div><div class="text-muted" style="font-size:0.75rem">Code: ' + esc(it.scheme_code) + '</div></a>').join('');
                             box.style.display = 'block';
                         })
                         .catch(() => { box.style.display = 'none'; });
@@ -709,16 +742,51 @@
             }).filter((r) => r.amount || r.name);
         }
 
+        // The whole schedule in one sentence, so what will happen is clear before saving
+        const sentence = document.getElementById('sipSentence');
+        const PHRASES = {
+            DAILY: '{% trans "Every day" %}', WEEKLY: '{% trans "Every week" %}', BIWEEKLY: '{% trans "Every 2 weeks" %}',
+            BIMONTHLY: '{% trans "Every 2 months" %}', QUARTERLY: '{% trans "Every 3 months" %}',
+            SEMIANNUALLY: '{% trans "Every 6 months" %}', YEARLY: '{% trans "Every year" %}'
+        };
+        const plainName = (select) => select && select.selectedIndex >= 0 ? select.options[select.selectedIndex].text.replace(/\s*\([^)]*\)\s*$/, '').trim() : '';
+        const money = function (n) {
+            const sym = document.querySelector('[name="currency"]') ? document.querySelector('[name="currency"]').value : '';
+            const locale = (sym === '₹' || sym.toUpperCase() === 'INR') ? 'en-IN' : 'en-US';     // grouped the way the currency is written
+            return sym + Number(n).toLocaleString(locale, { minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2, maximumFractionDigits: 2 });
+        };
+        function describe(rows) {
+            if (!sentence) return;
+            const instalment = parseFloat(amountInput && amountInput.value) || 0;
+            const fromSelect = document.querySelector('[name="from_account"]');
+            const frequency = (document.querySelector('[name="frequency"]') || {}).value;
+            const start = (document.querySelector('[name="start_date"]') || {}).value;
+            const named = rows.filter((r) => parseFloat(r.amount) > 0).map(function (r, i) {
+                const row = rowsBox.querySelectorAll('.split-row')[i];
+                const sel = row && row.querySelector('[data-f=holding]');
+                const fund = r.holding_id === null ? r.name : plainName(sel);
+                return fund ? money(r.amount) + ' ' + '{% trans "of" %}' + ' ' + fund : '';
+            }).filter(Boolean);
+            if (!named.length || !instalment || !start) { sentence.classList.add('d-none'); return; }
+            const day = parseInt(start.slice(8, 10), 10);
+            const when = frequency === 'MONTHLY' ? '{% trans "Every month on day" %} ' + day
+                : (PHRASES[frequency] || '{% trans "On each date" %}') + ', {% trans "starting" %} ' + start;
+            sentence.textContent = when + ', ' + money(instalment) + ' {% trans "moves from" %} ' + (plainName(fromSelect) || '…') + ' {% trans "to" %} ' +
+                (plainName(toSelect) || '…') + ' {% trans "and buys" %} ' + (named.length > 1 ? named.slice(0, -1).join(', ') + ' {% trans "and" %} ' + named[named.length - 1] : named[0]) + '.';
+            sentence.classList.remove('d-none');
+        }
+
         function refresh() {
             const rows = available() ? collect() : [];
+            describe(rows);
             hidden.value = JSON.stringify(rows);          // always sent: an empty list means "no funds"
             const total = rows.reduce((t, r) => t + (parseFloat(r.amount) || 0), 0);
             const instalment = parseFloat(amountInput && amountInput.value) || 0;
             summary.classList.toggle('d-none', !rows.length);
             if (rows.length) {
                 const left = instalment - total;
-                summary.textContent = total.toFixed(2) + ' {% trans "of" %} ' + instalment.toFixed(2) + ' {% trans "goes to funds" %} · ' +
-                    (left >= 0 ? left.toFixed(2) + ' {% trans "stays as cash" %}' : '{% trans "more than the transfer" %}');
+                summary.textContent = money(total) + ' {% trans "of" %} ' + money(instalment) + ' {% trans "goes to funds" %} · ' +
+                    (left >= 0 ? money(left) + ' {% trans "stays as cash" %}' : '{% trans "more than the transfer" %}');
                 summary.classList.toggle('text-danger', left < 0);
                 summary.classList.toggle('text-muted', left >= 0);
             }
@@ -733,6 +801,10 @@
         if (typeSelect) typeSelect.addEventListener('change', sync);
         if (toSelect) toSelect.addEventListener('change', sync);
         if (amountInput) amountInput.addEventListener('input', refresh);
+        ['from_account', 'frequency', 'start_date', 'currency'].forEach(function (n) {
+            const el = document.querySelector('[name="' + n + '"]');
+            if (el) { el.addEventListener('change', refresh); el.addEventListener('input', refresh); }
+        });
         document.getElementById('splitAdd').addEventListener('click', () => addRow());
         document.addEventListener('click', function (e) {
             rowsBox.querySelectorAll('[data-f=suggest]').forEach(function (box) { if (!box.contains(e.target)) box.style.display = 'none'; });

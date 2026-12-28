@@ -76,8 +76,8 @@ body {
   box-shadow: none !important;
   /* box-shadow: 0 0 0 0.03rem rgba(15, 118, 87, 0.15) !important; */
   border: 0.1px solid var(--bs-border-color-translucent) !important;
-  border-radius: 18px !important;
-  --bs-card-border-radius: 18px;
+  border-radius: var(--r-lg) !important;
+  --bs-card-border-radius: var(--r-lg);
 }
 
 .glass-card {
@@ -117,7 +117,7 @@ body {
 /* --- Authenticated Sidebar Page Table Container Refinements --- */
 body.has-sidebar .table-responsive {
   background-color: #fcfbfa !important;
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   border: 1px solid rgba(0, 0, 0, 0.05) !important;
   overflow-x: auto;
 }
@@ -297,11 +297,6 @@ body.has-sidebar table.table td {
   box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
 }
 
-/* Icon refinement */
-.bi {
-  vertical-align: -0.125em;
-}
-
 /* Icon Shapes for dashboard/analytics */
 .icon-shape {
   display: inline-flex;
@@ -470,7 +465,7 @@ body.demo-mode .sidebar {
 }
 
 .encouragement-text {
-  font-size: 0.725rem;
+  font-size: 0.75rem;
   color: var(--bs-success-text-emphasis);
   font-weight: 500;
   line-height: 1.3;
@@ -709,7 +704,7 @@ body.demo-mode .sidebar {
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   color: var(--bs-primary) !important;
   text-decoration: none !important;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -718,8 +713,6 @@ body.demo-mode .sidebar {
   background: rgba(var(--bs-primary-rgb), 0.1);
   padding: 2px 10px;
   border-radius: 20px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 
 .sidebar:not(.collapsed) .nav-link:hover + .btn-sidebar-add,
@@ -766,9 +759,7 @@ body.demo-mode .sidebar {
 }
 
 .sidebar-section-title {
-  font-size: 0.68rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-size: 0.75rem;
   font-weight: 700;
   color: #475569;
   opacity: 1;
@@ -869,7 +860,7 @@ body.demo-mode .sidebar {
 }
 
 .mobile-menu-header {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   letter-spacing: 0.08em;
   padding-left: 1.75rem !important;
   color: var(--bs-secondary-color, #6c757d) !important;
@@ -1006,6 +997,18 @@ html[data-bs-theme="dark"],
     background: rgba(var(--bs-primary-rgb), 0.02);
   }
 
+  /* Settings overview on a computer: small tiles (icon beside the text, four to a row) so every option is visible at once */
+  @media (min-width: 768px) {
+    .settings-grid { margin-bottom: 1.25rem !important; }
+    .settings-card-hover > .card-body { display: flex; align-items: center; gap: .85rem; padding: .85rem 1rem !important; }
+    .settings-card-hover > .card-body > div:first-child { width: 38px !important; height: 38px !important; margin-bottom: 0 !important; flex: none; }
+    .settings-card-hover > .card-body > div:first-child .bi { font-size: 1.05rem !important; }
+    .settings-card-hover .settings-tile-text { min-width: 0; }
+    .settings-card-hover .settings-tile-text h6 { font-size: .92rem; margin-bottom: .1rem !important; }
+    .settings-card-hover .settings-tile-text p { font-size: .8rem; line-height: 1.35; }
+    .settings-card-hover:hover { transform: translateY(-2px); }
+  }
+
   .no-scrollbar::-webkit-scrollbar,
   .scrollable-tabs::-webkit-scrollbar,
   .hide-scrollbar::-webkit-scrollbar {
@@ -1083,7 +1086,7 @@ html[data-bs-theme="dark"],
 
 /* The plan badge (Free / Plus / Pro) beside the user's name: readable on both themes, one colour per plan */
 .tmr-tier { display: inline-flex; align-items: center; justify-content: center; padding: .28rem .7rem; border-radius: 50rem;
-  font-size: .68rem; font-weight: 800; letter-spacing: .06em; line-height: 1; border: 1px solid transparent; }
+  font-size: 0.75rem; font-weight: 800; letter-spacing: .06em; line-height: 1; border: 1px solid transparent; }
 .tmr-tier--pro { background: rgba(15, 118, 87, .10); color: #0B5E46; border-color: rgba(15, 118, 87, .35); }
 .tmr-tier--plus { background: rgba(22, 90, 158, .10); color: #165A9E; border-color: rgba(22, 90, 158, .35); }
 .tmr-tier--free { background: rgba(89, 88, 85, .08); color: #595855; border-color: rgba(89, 88, 85, .30); }
@@ -1165,7 +1168,7 @@ html[data-bs-theme="dark"],
 
 [data-bs-theme="dark"] .badge-soft-danger {
   background-color: rgba(248, 113, 113, 0.18);
-  color: #f87171;
+  color: #fca5a5;
   border: 1px solid rgba(248, 113, 113, 0.25);
 }
 
@@ -1283,13 +1286,11 @@ html[data-bs-theme="dark"],
   --bs-warning-rgb: 244, 180, 78;
 }
 
-[data-bs-theme="dark"] a {
-  color: var(--color-success-text, #5DCAA5);
-}
-
-[data-bs-theme="dark"] a:hover {
-  color: #8CE2C2;
-}
+/* The colour of a plain link (an <a> that has no colour of its own) comes from these two variables, set once per theme.
+   It used to be a rule `[data-bs-theme="dark"] a { color }` whose specificity beat every component rule (.dropdown-item,
+   .nav-link ...), so in the dark theme every menu item and link turned green while the light theme left them alone. */
+:root { --tmr-link-color: var(--color-primary); --tmr-link-hover: var(--color-secondary, #0F7657); }
+[data-bs-theme="dark"] { --tmr-link-color: var(--color-success-text, #5DCAA5); --tmr-link-hover: #8CE2C2; }
 
 [data-bs-theme="dark"] .btn-outline-primary,
 [data-bs-theme="dark"] .btn-outline-success {
@@ -1485,7 +1486,7 @@ footer {
 .btn-primary:active,
 .btn-primary:focus {
   background-color: #085041;
-  box-shadow: 0 4px 12px rgba(15, 118, 87, 0.25);
+  box-shadow: none;
 }
 
 /* Success Button (Forest Green) */
@@ -1503,7 +1504,7 @@ footer {
 .btn-success:active,
 .btn-success:focus {
   background-color: #085041;
-  box-shadow: 0 4px 12px rgba(15, 118, 87, 0.25);
+  box-shadow: none;
 }
 
 /* Danger Button (Warm Red) */
@@ -1526,12 +1527,12 @@ footer {
 
 /* Links */
 a {
-  color: var(--color-primary);
+  color: var(--tmr-link-color);
   text-decoration: none;
   transition: color 0.2s ease;
 }
 a:hover {
-  color: var(--color-secondary, #0F7657);
+  color: var(--tmr-link-hover);
 }
 
 /* Keep anchor buttons readable: global link colors should not override button text. */
@@ -1602,6 +1603,8 @@ a.btn-danger:active {
 .btn-link:hover {
   color: #04342C;
 }
+/* the dark-green hover is unreadable on a dark page: a lighter green instead */
+[data-bs-theme="dark"] .btn-link:hover, [data-bs-theme="dark"] .btn-link:focus { color: #8EDBC0; }
 
 /* Navbar Links */
 .nav-link {
@@ -2271,7 +2274,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   justify-content: center;
   padding: 16px 8px;
   border: none;
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   cursor: pointer;
   background: transparent;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -2286,7 +2289,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 .payment-method-item .icon-wrapper {
   width: 52px;
   height: 52px;
-  border-radius: 14px;
+  border-radius: var(--r-sm);
   background: #f0f2f5;
   display: flex;
   align-items: center;
@@ -2301,6 +2304,14 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   font-weight: 600;
   color: var(--text-color);
   text-align: center;
+  overflow-wrap: normal;        /* wrap between words, never inside one ("NetBankin-g") */
+  word-break: normal;
+  hyphens: none;
+}
+@media (max-width: 575.98px) {
+  .payment-method-selector { gap: 4px; }
+  .payment-method-item { min-width: 0; flex: 1 1 0; padding: 12px 2px; }
+  .payment-method-item .label { font-size: 0.75rem; }
 }
 
 /* Selected State */
@@ -2326,6 +2337,11 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 
 [data-bs-theme="dark"] .payment-method-item .icon-wrapper {
   background: rgba(255,255,255,0.1);
+}
+
+/* the rule above is as specific as the selected one and comes later, so the green fill has to be said again */
+[data-bs-theme="dark"] .payment-method-item.active .icon-wrapper {
+  background: var(--color-secondary, #0F7657);
 }
 
 [data-bs-theme="dark"] .payment-method-item:hover {
@@ -2368,7 +2384,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 }
 
 .modal .payment-method-item .label {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 
 .payment-method-selector.compact .payment-method-item {
@@ -2400,7 +2416,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   color: #fff;
   padding: 2px 6px;
   border-radius: 4px;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   white-space: nowrap;
   z-index: 10;
 }
@@ -2416,7 +2432,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 .form-card {
   background: var(--surface-color);
   border: 1px solid rgba(0,0,0,0.08);
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   padding: 1rem;
   box-shadow: 0 4px 20px rgba(0,0,0,0.04);
   transition: all 0.3s ease;
@@ -2429,19 +2445,19 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 }
 
 .form-card .form-label {
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 600;
-  color: var(--text-muted);
-  margin-bottom: 0.25rem;
+  color: var(--bs-body-color);
+  margin-bottom: 0.375rem;
 }
 
 .form-card .form-control, 
 .form-card .form-select {
-  border-radius: 10px;
-  padding: 0.5rem 0.8rem;
-  font-size: 0.9rem;
-  border: 1.5px solid rgba(0,0,0,0.05);
-  background-color: #fcfdfe;
+  border-radius: var(--r-input);
+  padding: 0.375rem 0.75rem;
+  font-size: 1rem;
+  border: 1px solid var(--bs-border-color);
+  background-color: var(--bs-body-bg);
 }
 
 .form-card .form-control:focus,
@@ -2501,19 +2517,19 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 
   .form-card {
     padding: 1rem;
-    border-radius: 16px;
+    border-radius: var(--r-lg);
   }
 
   .form-card .form-label {
-    font-size: 0.75rem;
-    margin-bottom: 0.25rem;
+    font-size: 0.875rem;
+    margin-bottom: 0.375rem;
   }
 
   .form-card .form-control, 
   .form-card .form-select {
-    padding: 0.5rem 0.75rem;
+    padding: 0.375rem 0.75rem;
     font-size: 16px; /* Prevents iOS/Mobile zoom on focus */
-    border-radius: 10px;
+    border-radius: var(--r-input);
   }
 
   .remove-item-btn {
@@ -2558,7 +2574,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 
 .form-card .payment-method-item .label,
 .payment-method-selector.horizontal .payment-method-item .label {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   white-space: normal;
   word-break: break-word;
   line-height: 1.1;
@@ -2600,7 +2616,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   }
   
   .form-card .payment-method-item .label {
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     margin-top: 0;
     font-weight: 700;
     white-space: normal;
@@ -2716,7 +2732,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   background: rgba(255, 255, 255, 0.38);
   -webkit-backdrop-filter: blur(24px) saturate(200%);
   backdrop-filter: blur(24px) saturate(200%);
-  border-radius: 30px;
+  border-radius: var(--r-pill);
   display: flex;
   align-items: center;
   justify-content: space-around;
@@ -2746,7 +2762,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: #718096;
+  color: #5c6675;
   text-decoration: none;
   flex: 1;
   height: 100%;
@@ -2774,7 +2790,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 
 /* Each bar item names its page under the icon, so nobody has to guess what an icon means */
 .mobile-nav-label {
-  font-size: 0.625rem;
+  font-size: 0.72rem;
   font-weight: 600;
   line-height: 1;
   letter-spacing: -0.01em;
@@ -2792,7 +2808,8 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 
 /* Very narrow phones (320px): four names plus the + button need a little less room each */
 @media (max-width: 340px) {
-  .mobile-nav-label { font-size: 0.58rem; letter-spacing: -0.02em; padding: 0; }
+  .mobile-nav-label { font-size: 0.65rem; letter-spacing: -0.03em; padding: 0; }
+  .mobile-nav-capsule { padding: 0 2px; }
 }
 
 /* The sheet hands focus back to this button when it closes, which drew the global focus ring as a green
@@ -2831,20 +2848,20 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   min-width: 60px;
   height: 60px;
   background-color: #0F7657;
-  border-radius: 30px;
+  border-radius: var(--r-pill);
   display: flex;
   align-items: center;
   justify-content: center;
   color: #ffffff !important;
   text-decoration: none;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(15, 118, 87, 0.18);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
   border: none;
   transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 [data-bs-theme="dark"] .mobile-fab-btn {
   /* Same deep green and white plus as the light theme; only the shadow is deeper */
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(15, 118, 87, 0.25);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
 }
 
 .mobile-fab-btn i {
@@ -2855,7 +2872,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 .mobile-fab-btn:hover {
   background-color: #157F5D;
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22), 0 3px 8px rgba(15, 118, 87, 0.18);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
 }
 
 .mobile-fab-btn:active {
@@ -2877,7 +2894,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   max-height: calc(82vh - (76px + env(safe-area-inset-bottom, 0px)));
   margin-bottom: 0 !important;
   padding: 0 0 0.5rem 0 !important;
-  border-radius: 28px !important;
+  border-radius: var(--r-xl) !important;
   background: rgba(var(--bs-body-bg-rgb), 0.98) !important;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -2945,7 +2962,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   align-items: center;
   gap: 14px;
   padding: 12px 14px;
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   text-decoration: none;
   color: var(--bs-body-color);
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
@@ -2961,7 +2978,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 .drawer-icon-badge {
   width: 44px;
   height: 44px;
-  border-radius: 14px;
+  border-radius: var(--r-sm);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3080,9 +3097,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
 .account-type-subtext {
   font-size: 0.75rem;
   font-weight: 800;
-  text-transform: uppercase;
   color: #6c757d;
-  letter-spacing: 0.05em;
 }
 
 .account-amount-bold {
@@ -3156,35 +3171,37 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0;
   margin-top: 1rem;
 }
 
 .indicator-dot {
   position: relative;
-  width: 8px;
-  height: 8px;
+  width: 24px;               /* WCAG 2.5.8: the button itself is 24px, the visible dot is drawn inside it */
+  height: 24px;
   border-radius: 50%;
-  background: var(--bs-border-color);
-  transition: all 0.3s ease;
+  background: transparent;
   cursor: pointer;
   border: none;
   padding: 0;
 }
 
-/* 24px minimum touch target size for WCAG 2.5.8 */
-.indicator-dot::after {
+.indicator-dot::before {
   content: '';
   position: absolute;
   top: 50%;
   left: 50%;
-  transform: translate(-50%, -50%);
-  width: 24px;
-  height: 24px;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: var(--bs-border-color);
+  transition: all 0.3s ease;
 }
 
-.indicator-dot.active {
+.indicator-dot.active::before {
   width: 20px;
+  margin-left: -10px;
   border-radius: 10px;
   background: var(--bs-primary);
 }
@@ -3692,7 +3709,7 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
   .tmr-chip-select .tmr-chip[data-chip-extra].d-none { display: inline-flex !important; }
   .tmr-chip-select .tmr-chip-more { display: none !important; }
 }
-.tmr-stage { border-radius: 18px !important; }
+.tmr-stage { border-radius: var(--r-lg) !important; }
 .tmr-addon-fields {
   display: grid;
   grid-template-rows: 0fr;
@@ -3801,7 +3818,7 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
   background-color: var(--color-secondary, #0F7657) !important;
   border-color: var(--color-secondary, #0F7657) !important;
   color: #ffffff !important;
-  box-shadow: 0 2px 6px rgba(15, 118, 87, 0.25);
+  box-shadow: none;
 }
 [data-bs-theme="dark"] .tmr-flow-cat,
 [data-bs-theme="dark"] .cat {
@@ -3844,7 +3861,7 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
 .gcard {
   background: var(--bs-card-bg, #ffffff);
   border: 1px solid rgba(0, 0, 0, 0.08) !important;
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -3852,11 +3869,8 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
   cursor: pointer;
   outline: none;
 }
-.gcard:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0,0,0,0.06);
-  border-color: var(--color-secondary, #0F7657) !important;
-}
+/* no lift, shadow or border change on hover: the cards are quiet until chosen */
+.gcard:hover:not(.selected) { transform: none; box-shadow: none; }
 .gcard:focus-visible,
 .gcard.selected {
   border-color: var(--color-secondary, #0F7657) !important;
@@ -3866,9 +3880,7 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
   background: var(--bs-card-bg);
   border-color: rgba(255, 255, 255, 0.08) !important;
 }
-[data-bs-theme="dark"] .gcard:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-}
+[data-bs-theme="dark"] .gcard:hover:not(.selected) { box-shadow: none; }
 .gicon {
   width: 38px;
   height: 38px;
@@ -3904,7 +3916,7 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
   margin-bottom: 14px;
 }
 .tag {
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--bs-secondary-color, #595855);
   background: var(--bs-tertiary-bg, #faf8f5);
@@ -3927,8 +3939,6 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
   font-size: 12px;
   font-weight: 700;
   color: var(--color-muted-text, #595855);
-  text-transform: uppercase;
-  letter-spacing: .05em;
   margin: 4px 0 12px;
 }
 .sectionhead.second {
@@ -3954,13 +3964,13 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
   align-items: center;
   justify-content: center;
   height: 36px;
-  box-shadow: 0 2px 6px rgba(15, 118, 87, 0.25);
+  box-shadow: none;
 }
 .gbtn:hover,
 .gbtn:focus {
   background-color: var(--color-secondary-dark, #0A5C42);
   border-color: var(--color-secondary-dark, #0A5C42);
-  box-shadow: 0 4px 10px rgba(15, 118, 87, 0.35);
+  box-shadow: none;
   color: #ffffff !important;
 }
 .gbtn:active {
@@ -3990,7 +4000,7 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
 .reqcard {
   background: var(--bs-tertiary-bg, #faf8f5);
   border: 1.5px dashed var(--bs-border-color, rgba(0,0,0,0.2));
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -4049,8 +4059,6 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
   color: var(--bs-secondary-color, #595855);
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: .05em;
-  text-transform: uppercase;
 }
 .gstart {
   display: inline-block;
@@ -4060,7 +4068,7 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
   border-radius: 999px;
   background: rgba(15, 118, 87, 0.12);
   color: var(--color-secondary, #0F7657);
-  font-size: 10.5px;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: .02em;
 }
@@ -4132,10 +4140,10 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
     margin-top: 2px;
   }
   .gcard:not(.gcard--done) .time {
-    font-size: 11.5px;
+    font-size: 0.75rem;
     font-weight: 500;
     letter-spacing: .01em;
-    color: var(--bs-tertiary-color, #8a8782);
+    color: var(--color-muted-text, #595855);
     display: inline-flex;
     align-items: center;                  /* the clock and the words share one centre line */
     line-height: 1;
@@ -4169,7 +4177,7 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
 .panel {
   background: var(--bs-card-bg, #ffffff);
   border: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   padding: 20px;
 }
 [data-bs-theme="dark"] .panel {
@@ -4228,7 +4236,7 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 700;
   background: conic-gradient(var(--color-secondary, #0F7657) var(--pct, 0%), var(--border-color, rgba(26,26,24,0.12)) 0);
   margin-bottom: 10px;
@@ -4241,7 +4249,7 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
+  font-size: 0.75rem;
   color: var(--color-text, var(--ink, #1a1a18));
 }
 [data-bs-theme="dark"] .ring span {
@@ -4251,14 +4259,12 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
 .dark-panel {
   background: var(--color-dark-panel, #15241d);
   color: var(--color-dark-panel-text, #d6efe3);
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   padding: 18px;
 }
 .dark-panel .eyebrow {
-  font-size: 10.5px;
+  font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: .06em;
-  text-transform: uppercase;
   opacity: .7;
   margin-bottom: 8px;
 }
@@ -4275,7 +4281,7 @@ main p a:not(.btn):not(.nav-link):not(.badge):not(.category-title-link) {
   line-height: 1.9;
 }
 .dark-panel .note {
-  font-size: 11px;
+  font-size: 0.75rem;
   opacity: .65;
   line-height: 1.5;
 }
@@ -4425,12 +4431,10 @@ html body.has-sidebar .table-responsive .tmr-table.table > tbody > tr > td.tmr-a
 }
 
 .type-badge {
-  font-size: 0.7rem;
-  text-transform: uppercase;
+  font-size: 0.75rem;
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 4px;
-  letter-spacing: 0.02em;
 }
 
 .type-expense { background-color: #FDE8ED; color: var(--color-danger-text, #B93822); }
@@ -4440,6 +4444,7 @@ html body.has-sidebar .table-responsive .tmr-table.table > tbody > tr > td.tmr-a
 .type-loan_received { background-color: #E6F4EF; color: var(--color-success-text, #0F7657); }
 .type-savings { background-color: #FDF4E7; color: var(--color-warning-text, #9C5400); }
 .type-capital_event { background-color: #FDE8ED; color: var(--color-danger-text, #B93822); }
+.type-investment_sale, .type-investment_buy { background-color: #EBF3FC; color: var(--color-info-text, #1E65B5); }
 
 [data-bs-theme="dark"] .type-expense { background-color: rgba(248, 113, 113, 0.18); color: #F49C8C; }
 [data-bs-theme="dark"] .type-income { background-color: rgba(93, 202, 165, 0.18); color: #5DCAA5; }
@@ -4448,6 +4453,7 @@ html body.has-sidebar .table-responsive .tmr-table.table > tbody > tr > td.tmr-a
 [data-bs-theme="dark"] .type-loan_received { background-color: rgba(93, 202, 165, 0.18); color: #5DCAA5; }
 [data-bs-theme="dark"] .type-savings { background-color: rgba(244, 180, 78, 0.18); color: #F4B44E; }
 [data-bs-theme="dark"] .type-capital_event { background-color: rgba(248, 113, 113, 0.18); color: #F49C8C; }
+[data-bs-theme="dark"] .type-investment_sale, [data-bs-theme="dark"] .type-investment_buy { background-color: rgba(133, 183, 235, 0.18); color: #85B7EB; }
 
 .amount-expense { color: var(--color-danger-text, #B93822) !important; }
 .amount-income { color: var(--color-success-text, #0F7657) !important; }
@@ -4456,6 +4462,8 @@ html body.has-sidebar .table-responsive .tmr-table.table > tbody > tr > td.tmr-a
 .amount-loan_received { color: var(--color-success-text, #0F7657) !important; }
 .amount-savings { color: var(--color-warning-text, #9C5400) !important; }
 .amount-capital_event { color: var(--color-danger-text, #B93822) !important; }
+.amount-investment_sale, .amount-investment_buy { color: var(--color-info-text, #1E65B5) !important; }
+.amount-capital_event.text-success { color: var(--bs-success) !important; }
 .amount-neutral { color: var(--color-muted-text, var(--bs-secondary-color)) !important; }
 
 [data-bs-theme="dark"] .amount-expense { color: var(--color-danger-text, #F49C8C) !important; }
@@ -4628,13 +4636,14 @@ html body.has-sidebar .table-responsive .tmr-table.table > tbody > tr > td.tmr-a
 
 /* ── Contrast in dark mode ─────────────────────────────────────────────────────────────────────────────────────
    The semantic colours are light in dark mode, so Bootstrap's white badge text would be almost invisible on them,
-   and the sidebar's hover "+ Add" used the deep light-mode green. */
+   and the sidebar's hover "+ Add" used the deep light-mode green.
+   A faint badge (bg-opacity-10) is left alone: its text is already the colour itself, and dark text would vanish. */
 [data-bs-theme="dark"] .text-bg-success,
 [data-bs-theme="dark"] .text-bg-danger,
 [data-bs-theme="dark"] .text-bg-warning,
-[data-bs-theme="dark"] .badge.bg-success,
-[data-bs-theme="dark"] .badge.bg-danger,
-[data-bs-theme="dark"] .badge.bg-warning {
+[data-bs-theme="dark"] .badge.bg-success:not(.bg-opacity-10),
+[data-bs-theme="dark"] .badge.bg-danger:not(.bg-opacity-10),
+[data-bs-theme="dark"] .badge.bg-warning:not(.bg-opacity-10) {
   color: #15201b !important;
 }
 /* the dark-mode info colour is a mid-tone teal, which white text reads best on */
@@ -4652,8 +4661,8 @@ html body.has-sidebar .table-responsive .tmr-table.table > tbody > tr > td.tmr-a
 .tmr-money-group { --tmr-money-box: calc(1.5rem + .75rem + 2px); --tmr-money-fill: var(--bs-primary, #0F7657); --tmr-money-ink: #fff; flex-wrap: nowrap; }
 .tmr-money-group.input-group-lg { --tmr-money-box: calc(1.875rem + 1rem + 2px); }
 .tmr-money-group.input-group-sm { --tmr-money-box: calc(1.5rem + .5rem + 2px); }
-.tmr-money-cur { position: relative; flex: 0 0 var(--tmr-money-box); width: var(--tmr-money-box); height: var(--tmr-money-box); display: flex; background: var(--tmr-money-fill); border: 1px solid var(--tmr-money-fill); border-radius: var(--bs-border-radius, .375rem) 0 0 var(--bs-border-radius, .375rem); transition: box-shadow .15s ease; }
-.input-group-lg > .tmr-money-cur { border-radius: var(--bs-border-radius-lg, .5rem) 0 0 var(--bs-border-radius-lg, .5rem); }
+.tmr-money-cur { position: relative; flex: 0 0 var(--tmr-money-box); width: var(--tmr-money-box); height: var(--tmr-money-box); display: flex; background: var(--tmr-money-fill); border: 1px solid var(--tmr-money-fill); border-radius: var(--r-input) 0 0 var(--r-input); transition: box-shadow .15s ease; }
+.input-group-lg > .tmr-money-cur { border-radius: var(--r-input) 0 0 var(--r-input); }
 /* hover feedback belongs to the segment's own button, never the whole control: the dropdown panel opens inside it */
 .tmr-money-group .tmr-money-cur:not(.is-static):not(.is-disabled) .searchable-select-btn:hover:not(:disabled), .tmr-money-group .tmr-money-cur:not(.is-static):not(.is-disabled) > select:hover { background: rgba(0, 0, 0, .1) !important; }
 .tmr-money-cur.is-static { cursor: default; }
@@ -4676,7 +4685,7 @@ input[data-money-ready] { font-variant-numeric: tabular-nums; }
 /* ── Refund picker (static/js/refund_picker.js): search for the expense a refund pays back ── */
 .tmr-picker { position: relative; }
 .tmr-picker-results { position: absolute; left: 0; right: 0; top: 100%; z-index: 1055; margin-top: 4px; padding: 0.35rem; max-height: 21rem; overflow-y: auto; background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: 0.5rem; box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.12); }
-.tmr-picker-head { padding: 0.25rem 0.55rem 0.35rem; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--bs-secondary-color); }
+.tmr-picker-head { padding: 0.25rem 0.55rem 0.35rem; font-size: 0.75rem; font-weight: 700; color: var(--bs-secondary-color); }
 .tmr-picker-empty { padding: 0.75rem 0.55rem; color: var(--bs-secondary-color); font-size: 0.9rem; }
 .tmr-picker-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; width: 100%; padding: 0.45rem 0.55rem; text-align: left; color: var(--bs-body-color); background: transparent; border: 0; border-radius: 0.4rem; }
 .tmr-picker-row:hover, .tmr-picker-row.is-active { background: rgba(var(--bs-primary-rgb), 0.09); }
@@ -4685,7 +4694,7 @@ input[data-money-ready] { font-variant-numeric: tabular-nums; }
 .tmr-picker-desc { font-size: 0.93rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tmr-picker-meta { font-size: 0.78rem; color: var(--bs-secondary-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tmr-picker-amount { font-size: 0.93rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.tmr-picker-refunded { font-size: 0.72rem; color: var(--bs-success); white-space: nowrap; }
+.tmr-picker-refunded { font-size: 0.75rem; color: var(--bs-success); white-space: nowrap; }
 .tmr-picker-chosen { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0.75rem; background: rgba(var(--bs-primary-rgb), 0.07); border: 1px solid rgba(var(--bs-primary-rgb), 0.35); border-radius: 0.5rem; }
 .tmr-picker-chosen-text { display: flex; flex-direction: column; min-width: 0; }
 .tmr-picker-chosen-main { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -4693,21 +4702,21 @@ input[data-money-ready] { font-variant-numeric: tabular-nums; }
 @media (max-width: 575.98px) { .tmr-picker-results { max-height: 15rem; } }
 
 /* the rows of the unified refund list: a kind tag, and the "Not linked" row that comes first */
-.tmr-picker-kind { display: inline-block; margin-right: 0.35rem; padding: 0 0.45rem; border-radius: 999px; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.02em; line-height: 1.5; background: var(--bs-tertiary-bg); color: var(--bs-secondary-color); border: 1px solid var(--bs-border-color); vertical-align: 1px; }
+.tmr-picker-kind { display: inline-block; margin-right: 0.35rem; padding: 0 0.45rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.02em; line-height: 1.5; background: var(--bs-tertiary-bg); color: var(--bs-secondary-color); border: 1px solid var(--bs-border-color); vertical-align: 1px; }
 .tmr-picker-kind--event { background: rgba(var(--bs-primary-rgb), 0.1); color: var(--bs-primary); border-color: rgba(var(--bs-primary-rgb), 0.3); }
 .tmr-picker-row--none { border-bottom: 1px solid var(--bs-border-color); border-radius: 0.4rem 0.4rem 0 0; margin-bottom: 0.25rem; }
 .tmr-picker-row--none .tmr-picker-side { justify-content: center; color: var(--bs-primary); }
 
 /* Inside a .form-card the inputs are the page's own size (0.9rem text, 0.5rem padding, 16px text on phones), so the joined
    amount + currency control takes that height instead of Bootstrap's default: it lines up with the fields around it. */
-.form-card .tmr-money-group, .form-card .tmr-money-group.input-group-lg { --tmr-money-box: calc(1.35rem + 1rem + 2px); }
-@media (max-width: 767.98px) { .form-card .tmr-money-group, .form-card .tmr-money-group.input-group-lg { --tmr-money-box: calc(1.5rem + 1rem + 2px); } }
+.form-card .tmr-money-group, .form-card .tmr-money-group.input-group-lg { --tmr-money-box: calc(1.5rem + .75rem + 2px); }
+
 /* Edit/Add forms (.form-card): the segment takes the same 10px corners and 1.5px edge as the inputs beside it, and sits
    flush against the amount box, so the pair reads as one control with no seam. */
-.form-card .tmr-money-group > .tmr-money-cur { border-width: 1.5px !important; border-radius: 10px 0 0 10px; }
-.form-card .tmr-money-group > .form-control, .form-card .tmr-money-group > .form-control:not(:first-child) { margin-left: 0 !important; border-radius: 0 10px 10px 0 !important; border-left: 0 !important; }
+.form-card .tmr-money-group > .tmr-money-cur { border-width: 1px !important; border-radius: var(--r-input) 0 0 var(--r-input); }
+.form-card .tmr-money-group > .form-control, .form-card .tmr-money-group > .form-control:not(:first-child) { margin-left: 0 !important; border-radius: 0 var(--r-input) var(--r-input) 0 !important; border-left: 0 !important; }
 .form-card .tmr-money-group > .form-control:focus { box-shadow: none; border-color: var(--tmr-money-fill); }
-.form-card .tmr-money-group:focus-within { border-radius: 10px; box-shadow: 0 0 0 .2rem rgba(var(--bs-primary-rgb, 15, 118, 87), .2); }
+.form-card .tmr-money-group:focus-within { border-radius: var(--r-input); box-shadow: 0 0 0 .2rem rgba(var(--bs-primary-rgb, 15, 118, 87), .2); }
 .form-card .tmr-money-cur:focus-within { box-shadow: none; }
 
 /* Subtle focus for text fields, everywhere: a tinted border and a faint glow instead of a solid outline + dark border.
@@ -4756,7 +4765,7 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 .tmr-tabs .tmr-tab-short { display: none; }
 @media (max-width: 575.98px) {
     .tmr-tabs--stack { gap: 0; }
-    .tmr-tabs--stack .tmr-tab { flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: flex-start; gap: .2rem; padding: .55rem .1rem .5rem; font-size: .68rem; line-height: 1.15; white-space: normal; text-align: center; }
+    .tmr-tabs--stack .tmr-tab { flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: flex-start; gap: .2rem; padding: .55rem .1rem .5rem; font-size: 0.75rem; line-height: 1.15; white-space: normal; text-align: center; }
     .tmr-tabs--stack .tmr-tab .bi { font-size: 1.2rem; }
     .tmr-tabs--stack .tmr-tab-long { display: none; }
     .tmr-tabs--stack .tmr-tab-short { display: inline; }
@@ -4773,7 +4782,7 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 .tmr-invest-note.d-none { display: none !important; }
 
 /* The "When it matures" card on a deposit's page */
-.tmr-maturity { border: 1px solid var(--bs-border-color); border-radius: 1rem; background: var(--bs-body-bg); padding: 0 1rem; }
+.tmr-maturity { border: 1px solid var(--bs-border-color); border-radius: var(--r-lg); background: var(--bs-body-bg); padding: 0 1rem; }
 .tmr-maturity[open] { border-color: color-mix(in srgb, var(--color-warning, #D4831A) 45%, var(--bs-border-color)); }
 .tmr-maturity > summary { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .8rem 0; cursor: pointer; list-style: none; font-weight: 600; font-size: .92rem; }
 .tmr-maturity > summary::-webkit-details-marker { display: none; }
@@ -4795,13 +4804,13 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 .tmr-fund-meta { font-size: 0.8rem; }
 @media (max-width: 767.98px) {
   #fundSplitsSheet .offcanvas-title { font-size: 1rem; }
-  #fundSplitsSheet .offcanvas-header .small { font-size: 0.72rem; }
+  #fundSplitsSheet .offcanvas-header .small { font-size: 0.75rem; }
   #fundSplitsSheet .tmr-fund-name,
   #fundSplitsSheet .tmr-fund-amount,
   #fundSplitsSheet .tmr-fund-total-label { font-size: 0.8rem; }
   #fundSplitsSheet .tmr-fund-cash { font-size: 0.75rem; }
   #fundSplitsSheet .tmr-fund-total { font-size: 0.85rem; }
-  #fundSplitsSheet .tmr-fund-meta { font-size: 0.72rem; }
+  #fundSplitsSheet .tmr-fund-meta { font-size: 0.75rem; }
   #fundSplitsSheet .btn-action-outline.btn-sm { font-size: 0.78rem; }
 }
 
@@ -4818,7 +4827,7 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
   padding: 0.2rem 0.55rem; border-radius: 50rem;
   background-color: rgba(15, 118, 87, 0.08); border: 1px solid rgba(15, 118, 87, 0.18);
   color: var(--color-success-text, #0F7657);
-  font-size: 0.64rem; font-weight: 500; line-height: 1.2; text-decoration: none;
+  font-size: 0.75rem; font-weight: 500; line-height: 1.2; text-decoration: none;
 }
 .tmr-tx-accounts .tmr-account-link:hover, .tmr-tx-accounts .tmr-account-link:focus-visible { color: var(--color-success-text, #0F7657); text-decoration: none; }
 .tmr-tx-accounts .tmr-account-link:active { background-color: rgba(15, 118, 87, 0.18); }
@@ -4842,7 +4851,7 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 .navbar .tmr-topbar-action > i { font-size: 1rem; line-height: 1; }      /* the same size as the notification bell */
 .navbar .tmr-topbar-action.dropdown-toggle::after {
   border: 0; margin-left: .15rem; vertical-align: 0; line-height: 1;
-  font-family: "bootstrap-icons"; content: "\f282"; font-size: .7rem; font-weight: 400; color: var(--bs-secondary-color);
+  font-family: "bootstrap-icons"; content: "\f282"; font-size: 0.75rem; font-weight: 400; color: var(--bs-secondary-color);
 }
 .navbar .no-arrow::after { display: none; }
 
@@ -4853,12 +4862,12 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 .tmr-stat-dot { display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; background: currentColor; margin-right: .4rem; vertical-align: .05em; }
 /* the figures are written the way the Accounts page writes its amounts (.acx-tile-amount): heavy, tightly spaced, tabular digits */
 .tmr-stat-value { font-size: clamp(1.15rem, 3vw, 1.45rem); font-weight: 800; line-height: 1.15; letter-spacing: -.03em; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--bs-body-color); }
-.tmr-stat-rate { flex: 0 0 auto; font-size: .7rem; font-weight: 700; line-height: 1; padding: .22rem .5rem; border-radius: 999px; background: rgba(var(--bs-success-rgb), .14); color: var(--color-success-text, var(--bs-success)); }
+.tmr-stat-rate { flex: 0 0 auto; font-size: 0.75rem; font-weight: 700; line-height: 1; padding: .22rem .5rem; border-radius: 999px; background: rgba(var(--bs-success-rgb), .14); color: var(--color-success-text, var(--bs-success)); }
 .tmr-stat-rate.is-negative { background: rgba(var(--bs-danger-rgb), .14); color: var(--color-danger-text, var(--bs-danger)); }
-.tmr-stat-note { font-size: .74rem; color: var(--bs-secondary-color); line-height: 1.2; }
+.tmr-stat-note { font-size: 0.75rem; color: var(--bs-secondary-color); line-height: 1.2; }
 
 /* ── A Recurring Deposit's installments (the account page): paid, still to come, and the maturity value ── */
-.tmr-installments { border: 1px solid var(--bs-border-color); border-radius: 1rem; background: var(--bs-body-bg); padding: 1rem 1.1rem; }
+.tmr-installments { border: 1px solid var(--bs-border-color); border-radius: var(--r-lg); background: var(--bs-body-bg); padding: 1rem 1.1rem; }
 .tmr-installments__head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
 .tmr-installments__title { margin: 0; font-size: .95rem; font-weight: 700; }
 .tmr-installments__title .bi { color: var(--color-secondary, #0F7657); margin-right: .35rem; }
@@ -4866,17 +4875,17 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 .tmr-installments__bar { height: 6px; border-radius: 99px; margin: .75rem 0; background: var(--bs-tertiary-bg); overflow: hidden; }
 .tmr-installments__bar i { display: block; height: 100%; background: var(--color-secondary, #0F7657); border-radius: 99px; }
 .tmr-installments__sums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin: 0 0 .75rem; }
-.tmr-installments__sums dt { font-size: .72rem; font-weight: 600; letter-spacing: .03em; color: var(--color-muted-text, var(--bs-secondary-color)); }
+.tmr-installments__sums dt { font-size: 0.75rem; font-weight: 600; letter-spacing: .03em; color: var(--color-muted-text, var(--bs-secondary-color)); }
 .tmr-installments__sums dd { margin: .1rem 0 0; font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .tmr-installments__maturity { margin: 0 0 .75rem; font-size: .88rem; }
 .tmr-installments__maturity strong { color: var(--color-success-text, var(--color-secondary, #0F7657)); }
-.tmr-installments__sub { margin: .25rem 0 .35rem; font-size: .72rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--color-muted-text, var(--bs-secondary-color)); }
+.tmr-installments__sub { margin: .25rem 0 .35rem; font-size: 0.75rem; font-weight: 700; color: var(--color-muted-text, var(--bs-secondary-color)); }
 .tmr-installments__list { list-style: none; margin: 0; padding: 0; }
 .tmr-installments__list li { display: flex; align-items: center; gap: .75rem; padding: .45rem 0; border-top: 1px solid var(--bs-border-color); font-size: .9rem; }
 .tmr-installments__list li:first-child { border-top: 0; }
 .tmr-installments__date { flex: 1; color: var(--bs-body-color); }
 .tmr-installments__amount { font-weight: 600; font-variant-numeric: tabular-nums; }
-.tmr-installments__tag { min-width: 4.8rem; text-align: center; font-size: .7rem; font-weight: 700; padding: .1rem .55rem; border-radius: 99px; color: var(--color-muted-text, var(--bs-secondary-color)); background: var(--bs-tertiary-bg); }
+.tmr-installments__tag { min-width: 4.8rem; text-align: center; font-size: 0.75rem; font-weight: 700; padding: .1rem .55rem; border-radius: 99px; color: var(--color-muted-text, var(--bs-secondary-color)); background: var(--bs-tertiary-bg); }
 .tmr-installments__tag.is-expected { color: var(--color-warning-text, #8a5200); background: color-mix(in srgb, var(--color-warning, #D4831A) 16%, var(--bs-body-bg)); }
 .tmr-installments__note { margin: .5rem 0 0; font-size: .76rem; color: var(--color-muted-text, var(--bs-secondary-color)); }
 @media (max-width: 575.98px) { .tmr-installments__sums dd { font-size: .95rem; } }
@@ -4901,7 +4910,7 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 .ld-mini { padding: .5rem .8rem; border-radius: 10px; background: var(--color-surface-2, var(--bs-tertiary-bg)); }
 .ld-mini small { display: block; font-size: .75rem; color: var(--color-muted-text, var(--bs-secondary-color)); }
 .ld-mini b { font-weight: 700; }
-.ld-pill { display: inline-flex; align-items: center; padding: .15rem .65rem; border-radius: 999px; font-size: .72rem; font-weight: 600; line-height: 1.4; white-space: nowrap; color: var(--color-muted-text, var(--bs-secondary-color)); background: color-mix(in srgb, currentColor 13%, transparent); }
+.ld-pill { display: inline-flex; align-items: center; padding: .15rem .65rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; line-height: 1.4; white-space: nowrap; color: var(--color-muted-text, var(--bs-secondary-color)); background: color-mix(in srgb, currentColor 13%, transparent); }
 .ld-pill--ok { color: var(--color-success-text); }
 .ld-pill--warn { color: var(--color-warning-text); }
 .ld-pill--info { color: var(--color-info-text); }
@@ -4913,7 +4922,7 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 .ld-warn { color: var(--color-warning-text); }
 .ld-info { color: var(--color-info-text); }
 .ld-muted { color: var(--color-muted-text, var(--bs-secondary-color)); }
-.ld-stat { padding: .8rem 1rem; border-radius: 16px; height: 100%; background: var(--color-surface, var(--bs-card-bg)); border: 1px solid var(--color-border, var(--bs-border-color)); }
+.ld-stat { padding: .8rem 1rem; border-radius: var(--r-lg); height: 100%; background: var(--color-surface, var(--bs-card-bg)); border: 1px solid var(--color-border, var(--bs-border-color)); }
 .ld-stat small { display: block; font-size: .78rem; color: var(--color-muted-text, var(--bs-secondary-color)); margin-bottom: .15rem; }
 .ld-stat b { font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ld-progress { height: 6px; border-radius: 999px; background: var(--color-surface-2, var(--bs-tertiary-bg)); overflow: hidden; margin-bottom: .75rem; }
@@ -4930,7 +4939,7 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 .ld-hero-amt { font-size: 1.9rem !important; letter-spacing: -.02em; }
 .ld-next { padding: .65rem .85rem; border-radius: 12px; background: color-mix(in srgb, var(--color-success-text) 10%, var(--color-surface, var(--bs-card-bg))); }
 .ld-kpis .ld-stat { padding: .6rem .7rem; }
-.ld-kpis .ld-stat small { font-size: .72rem; }
+.ld-kpis .ld-stat small { font-size: 0.75rem; }
 .ld-kpis .ld-stat b { font-size: 1rem; }
 .ld-fold-head { display: none; }
 .ld-attn { display: flex; align-items: center; gap: .6rem; width: 100%; text-align: left; padding: .65rem .85rem; border-radius: 12px; font-size: .85rem; color: var(--bs-body-color); background: color-mix(in srgb, var(--color-warning-text) 12%, var(--color-surface, var(--bs-card-bg))); border: 1px solid color-mix(in srgb, var(--color-warning-text) 30%, transparent); }
@@ -4953,18 +4962,18 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 .ld-page { --ld-line: rgba(26,26,24,.10); }
 [data-bs-theme="dark"] .ld-page { --ld-line: rgba(255,255,255,.10); }
 .ld-page h1 { font-size: clamp(1.5rem, 4.5vw, 2rem); font-weight: 800; letter-spacing: -.03em; }
-.ld-page .card, .ld-page .ld-stat { background: var(--bs-card-bg, var(--bs-body-bg)); border: 1px solid var(--ld-line) !important; border-radius: 20px !important; box-shadow: none !important; }
+.ld-page .card, .ld-page .ld-stat { background: var(--bs-card-bg, var(--bs-body-bg)); border: 1px solid var(--ld-line) !important; border-radius: var(--r-lg) !important; box-shadow: none !important; }
 .ld-page .ld-stat--bare { border: 0 !important; border-radius: 0 !important; background: none; }
 .ld-page .ld-stat small { font-size: .85rem; font-weight: 500; }
 .ld-page .ld-kpis .ld-stat small { font-size: .78rem; }
 .ld-page .ld-stat b { font-weight: 700; letter-spacing: -.02em; }
 .ld-page .ld-hero-amt { font-size: clamp(2rem, 6.5vw, 3rem) !important; font-weight: 800; letter-spacing: -.04em; line-height: 1.05; color: var(--bs-body-color); }
-.ld-page .ld-next { border-radius: 14px; }
+.ld-page .ld-next { border-radius: var(--r-lg); }
 .ld-page .ld-hero-actions .btn { flex: 1 1 0; }
 @media (min-width: 768px) { .ld-page .ld-hero-actions .btn { flex: 0 0 auto; } }
 .ld-page .ld-row, .ld-page .ld-mini { border-radius: 12px; }
 /* Loan page: quiet buttons (smaller, flat, no glow) */
-.ld-page .btn-action-outline, .ld-page .btn-action-primary { box-shadow: none !important; border-radius: 10px; font-size: .84rem; font-weight: 600; padding: .38rem .8rem; min-height: 0; }
+.ld-page .btn-action-outline, .ld-page .btn-action-primary { box-shadow: none !important; border-radius: var(--r-pill); font-size: .84rem; font-weight: 600; padding: .38rem .8rem; min-height: 0; }
 .ld-page .btn-action-primary:hover, .ld-page .btn-action-outline:hover { box-shadow: none !important; transform: none; }
 .ld-page .ld-fold .ld-sec-head { justify-content: flex-start; }
 .ld-page .ld-fold .ld-sec-actions { width: 100%; }
@@ -4997,3 +5006,383 @@ p.tmr-ic { display: flex; justify-content: flex-start; }
 .ld-fig-label { font-size: .85rem; font-weight: 500; color: var(--color-muted-text, var(--bs-secondary-color)); }
 .ld-fig-amt { font-size: 2rem; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
 @media (min-width: 768px) { .ld-hero-grid { grid-template-columns: minmax(0, 1fr) auto; gap: 3.5rem; align-items: center; } }
+
+/* Wording that depends on the pointer: "Click" with a mouse, "Tap" on a touch screen */
+.hint-tap { display: none; }
+@media (hover: none) { .hint-click, .modal-footer.hint-click { display: none; } .hint-tap { display: inline; } }
+
+/* A card's "more actions" button: a quiet outlined square that keeps its look on hover and while its menu is open */
+.tmr-more-btn { border: 1px solid var(--bs-border-color); color: var(--bs-body-color); background: transparent; }
+/* a button that is only an icon has it dead centre */
+.btn.icon-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.btn.icon-btn > .bi, .btn.icon-btn > .bi::before { line-height: 1; vertical-align: 0; }
+.tmr-more-btn:hover, .tmr-more-btn:active, .tmr-more-btn.show, .tmr-more-btn:focus-visible { background: var(--bs-secondary-bg) !important; color: var(--bs-body-color) !important; border-color: var(--bs-border-color) !important; box-shadow: none; }
+/* in the dark theme a menu is told apart from the card behind it by a hairline and a slightly lifted fill */
+[data-bs-theme="dark"] .dropdown-menu.border-0 { border: 1px solid var(--bs-border-color-translucent) !important; background-color: var(--bs-tertiary-bg); }
+
+/* The top card of an account's page and of a goal's page (shared) */
+/* Policy / cash details under the balance: label over value in two columns on phones, one wrapping row from tablet up */
+.acd-specs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem 1rem; font-size: .82rem; }
+.acd-specs > div { min-width: 0; }
+.acd-specs > div > span:first-child { display: block; font-size: 0.75rem; color: var(--bs-secondary-color); margin-bottom: .1rem; }
+.acd-specs > div > span + span { margin-left: 0 !important; display: block; overflow-wrap: anywhere; line-height: 1.25; }
+@media (min-width: 768px) {
+    .acd-specs { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; }
+    .acd-specs > div > span:first-child { display: inline; font-size: inherit; letter-spacing: 0; text-transform: none; margin-bottom: 0; }
+    .acd-specs > div > span + span { display: inline; margin-left: .25rem !important; }
+}
+.hero-action-btn {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: 50rem;
+    background-color: rgba(0, 0, 0, 0.04);
+    color: var(--bs-body-color);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.88rem;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.hero-action-btn:hover:not(:disabled) {
+    background-color: var(--color-success, #0F7657) !important;
+    color: #ffffff !important;
+    border-color: var(--color-success, #0F7657) !important;
+    box-shadow: none;
+}
+.hero-action-btn:disabled, .hero-action-btn.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    background-color: rgba(0, 0, 0, 0.02);
+    border-color: rgba(0, 0, 0, 0.05);
+}
+[data-bs-theme="dark"] .hero-action-btn {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #f8fafc;
+    border-color: rgba(255, 255, 255, 0.12);
+}
+[data-bs-theme="dark"] .hero-action-btn:disabled, [data-bs-theme="dark"] .hero-action-btn.disabled {
+    background-color: rgba(255, 255, 255, 0.03);
+    border-color: rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.4);
+}
+.account-title-text {
+    font-size: 1.25rem;
+}
+/* on a phone the account's name is the page title: the same size as "Subscriptions" and the others (.h3) */
+@media (max-width: 767.98px) { .account-title-text, .tmr-history-title { font-size: calc(1.3rem + .6vw) !important; line-height: 1.2; } }
+@media (min-width: 992px) {
+    .account-title-text {
+        font-size: 1.6rem !important;
+    }
+}
+
+/* closed explainer banners stay closed (d-flex would otherwise win over [hidden]) */
+[data-tmr-hint][hidden] { display: none !important; }
+
+/* An icon beside text sits on the text's middle line: tabs and buttons centre the icon's own box and drop Bootstrap Icons' baseline nudge */
+.tmr-tabs .tmr-tab .bi, .btn .bi, .btn-action-primary .bi, .btn-action-cancel .bi, .btn-action-outline .bi, .btn-action-danger .bi, .insight-row > .bi { display: inline-flex; align-items: center; justify-content: center; line-height: 1; vertical-align: -0.125em; }
+.tmr-tabs .tmr-tab .bi::before, .btn .bi::before, .btn-action-primary .bi::before, .btn-action-cancel .bi::before, .btn-action-outline .bi::before, .btn-action-danger .bi::before, .insight-row > .bi::before { vertical-align: 0; line-height: 1; }
+
+/* Phase 7: touch targets. The look stays as it is (chips are 31px high like everywhere in the app); an invisible area around
+   small controls reaches 44px, and the few controls that are really tiny get a little more size. Phones and tablets only. */
+@media (pointer: coarse) {
+  .tmr-toolbar-btn, .btn-sm, .info-hint, .btn-close, .dashboard-nav-btn, .tmr-chip-value-btn, .tmr-chip-remove-btn, .icon-btn, .hero-action-btn, .settings-back-link, .btn-link, .hover-link, .tmr-help-link, .spending-pace-tab-btn, .header-action-btn, .header-icon-btn { position: relative; }
+  .tmr-toolbar-btn::after, .btn-sm::after, .info-hint::after, .btn-close::after, .dashboard-nav-btn::after, .icon-btn::after, .settings-back-link::after, .btn-link::after, .hover-link::after, .tmr-help-link::after, .spending-pace-tab-btn::after, .header-action-btn::after, .header-icon-btn::after {
+    content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
+    border: 0; margin: 0;   /* a dropdown button's caret borders would otherwise be drawn around this invisible area */
+  }
+  /* a filter pill holds two buttons: each gets its own taller area (a layer over the whole pill swallowed their taps) */
+  .tmr-chip-value-btn::after, .tmr-chip-remove-btn::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+  .form-check:not(.form-switch):not(.form-check-inline) { padding-left: 2rem; }
+  .form-check:not(.form-switch) .form-check-input { width: 1.4rem; height: 1.4rem; margin-top: .1rem; margin-left: -2rem; }
+  .form-switch { padding-left: 3.4rem; }
+  .form-switch .form-check-input { width: 2.6rem; height: 1.45rem; margin-left: -3.4rem; }
+  .pf-link, .pf-help a { display: inline-flex; align-items: center; min-height: 44px; }
+}
+
+/* Table row checkboxes: centred in the cell, in line with the text beside them */
+table th .form-check, table td .form-check { display: flex; align-items: center; min-height: 0; margin: 0; padding: 0; }
+table th .form-check .form-check-input, table td .form-check .form-check-input { float: none; margin: 0; flex-shrink: 0; }
+table th, table td { vertical-align: middle; }
+
+/* "Select all matching" strip above a paged list */
+.tmr-bulk-banner { background: var(--bs-tertiary-bg); border-radius: .75rem; padding: .5rem .85rem; margin: 0 0 .75rem; font-size: .85rem; color: var(--bs-body-color); }
+.tmr-bulk-banner[hidden] { display: none !important; }
+.tmr-bulk-banner--bar { display: none; }
+.tmr-bulk-banner--page { display: none; }
+@media (min-width: 768px) { .tmr-bulk-banner--page { display: block; } }
+/* Phone: the actions float above the bottom bar, so ticking rows never pushes the list down */
+@media (max-width: 767.98px) {
+  .tmr-bulk-bar.d-flex { position: fixed; left: 12px; right: 12px; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); z-index: 1040; gap: .5rem;
+    background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: var(--r-lg); padding: .6rem .75rem; box-shadow: 0 6px 24px rgba(0,0,0,.14); }
+  .tmr-bulk-banner--bar { display: block; background: none; padding: 0; margin: 0; }
+  .tmr-bulk-banner--bar[hidden] { display: none !important; }
+  #mobileGridView.selection-mode { padding-bottom: 9rem; }
+}
+.tmr-bulk-banner .btn-link { font-size: .85rem; font-weight: 600; text-decoration: none; }
+
+/* The Select chip sits close under the filters on both lists (phone) */
+@media (max-width: 767.98px) { #mobileGridView.py-2 { padding-top: 0 !important; } }
+
+/* The one-line tour offer on Home */
+.tmr-tour-offer { display: flex; align-items: center; gap: .6rem; background: var(--bs-tertiary-bg); border-radius: .85rem; padding: .6rem .85rem; margin: 0 0 1rem; font-size: .9rem; }
+.tmr-tour-offer > .bi { font-size: 1.15rem; color: var(--bs-success); flex-shrink: 0; }
+.tmr-tour-offer-text { flex: 1; min-width: 0; }
+.tmr-tour-offer .btn-close { flex-shrink: 0; }
+.tmr-tour-start { font-weight: 600; text-decoration: none; white-space: nowrap; color: var(--color-secondary, #0F7657); }
+[data-bs-theme="dark"] .tmr-tour-start { color: var(--color-success-text, #5DCAA5); }
+
+/* ---- Phase 9: form errors, explainer, small targets ---- */
+ul.errorlist {
+  list-style: none;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  color: var(--bs-form-invalid-color, #dc3545);
+  font-size: 0.875em;
+}
+.tmr-explainer > summary {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  list-style: none;
+  min-height: 36px;
+}
+.tmr-explainer > summary::-webkit-details-marker { display: none; }
+.tmr-explainer > summary::after {
+  content: "\F282";
+  font-family: "bootstrap-icons";
+  margin-left: auto;
+  transition: transform 0.15s ease;
+}
+.tmr-explainer[open] > summary::after { transform: rotate(180deg); }
+
+/* A target that looks small but is easy to hit: at least 36px each way, text sits where it did */
+.tmr-tap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  min-width: 36px;
+}
+/* Round steps and the tour's close button keep their size; the touch area around them grows */
+.wizard-dot { position: relative; }
+.wizard-dot::after, .driver-popover-close-btn::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+.driver-popover-footer button { min-height: 36px; }
+
+/* Page-header action buttons (Add expense, Print report ...): one look on every page. Pages used to carry their own copy of
+   this rule, and the ones that did not (Loans, Goals, Categories) fell back to Bootstrap's different button. */
+.header-action-btn { height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px !important; transition: all .2s ease; border: 1px solid var(--bs-border-color); background: transparent; text-decoration: none; padding: 0 .75rem; font-size: .875rem; color: var(--bs-body-color); cursor: pointer; }
+.header-action-btn:hover { opacity: .9; color: var(--bs-body-color); }
+.header-action-btn.btn-primary { background-color: var(--color-secondary, #0F7657) !important; border-color: var(--color-secondary, #0F7657) !important; color: #fff !important; }
+.header-action-btn.btn-primary:hover { color: #fff !important; }
+.header-action-btn.disabled, .header-action-btn:disabled { opacity: .55; pointer-events: none; }
+
+/* The one-line description under a page title: the same muted size on every page and at every width. The
+   header's action buttons never wrap onto their own line, however long that description is. */
+.page-sub { color: var(--bs-secondary-color) !important; font-size: .875rem; font-weight: 400; line-height: 1.4; margin: .25rem 0 0; }
+.header-action-btn { white-space: nowrap; flex-shrink: 0; }
+.min-w-0 { min-width: 0; }
+
+/* The header of every main page: the title, its one-line description and any stats on the left, the action buttons on the right,
+   always on the same row, and the same gap before the filters or content that follow. */
+.page-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: nowrap; gap: .75rem 1rem; margin-bottom: 1rem; }
+.page-head + .page-stats, .page-head ~ .tmr-filter-bar { margin-top: 0; }
+.page-head > :first-child { flex: 1 1 auto; min-width: 0; }
+.page-head > :not(:first-child) { flex: 0 0 auto; }
+.page-head h1, .anx-header h1 { margin-bottom: 0 !important; }
+
+/* One colour for each kind of holding, used on Home, Accounts and Net worth (see expenses/asset_colors.py). */
+:root { --asset-cash: #137959; --asset-invest: #3D72B4; --asset-deposit: #B7791F; --asset-property: #99593D; --asset-debt: #B5483F; --asset-other: #6E5F99; }
+[data-bs-theme="dark"] { --asset-cash: #4FB08E; --asset-invest: #6B9BE2; --asset-deposit: #E2B04F; --asset-property: #D08A6B; --asset-debt: #E4806E; --asset-other: #9C8BE3; }
+
+/* The Top categories card shows either each category's share of spending or how much of its budget is used (the tabs under its header). */
+#topCategoriesCard[data-mode="share"] .tc-budget, #topCategoriesCard[data-mode="budget"] .tc-share { display: none !important; }
+
+/* ==========================================================================
+   Radius scale: every rounded shape takes one of these (see docs/private/radius-audit.md)
+     --r-xs   small marks: checkbox, kbd, count badges
+     --r-sm   controls: buttons and icon buttons, list rows
+     --r-input  text fields, textareas, dropdowns, search and toolbar controls
+     --r-md   menus, popovers, tiles
+     --r-lg   cards and modals
+     --r-xl   bottom sheets, toasts, floating bars
+     --r-pill primary action buttons and chips (half their height)
+   A shape nested inside another one takes the outer radius minus the gap between them, so the two curves stay parallel:
+     border-radius: calc(var(--r-lg) - var(--pad));
+   ========================================================================== */
+:root {
+  --r-xs: 4px;
+  --r-sm: 8px;
+  --r-input: 10px;   /* text fields, textareas, dropdowns, and the toolbar controls that share their row */
+  --r-md: 12px;
+  --r-lg: 16px;
+  --bs-border-radius-xl: var(--r-lg);   /* Bootstrap .rounded-4 */
+  --r-xl: 28px;
+  --r-pill: 999px;
+}
+
+/* Modals: the same radius as cards. The modal's own header and footer corners follow it (Bootstrap derives them from its 8px default, so
+   a header with a fill showed square-ish corners inside a 16px modal); these modals have no border, so the inner radius is the full radius. */
+.modal-content.rounded-4 { border-radius: var(--r-lg) !important; }
+.modal-content.border-0 { --bs-modal-inner-border-radius: var(--r-lg); }
+.modal-content:not(.border-0) { --bs-modal-inner-border-radius: calc(var(--r-lg) - var(--bs-modal-border-width, 1px)); }
+
+/* Dropdown menus: one radius (they were 6, 8 and 12px). Menus whose items run to the edge clip them to the curve, so a hovered first
+   or last item cannot show a square corner. */
+.dropdown-menu {
+  --bs-dropdown-border-radius: var(--r-md);
+  --bs-dropdown-inner-border-radius: calc(var(--r-md) - var(--bs-dropdown-border-width, 0px));
+}
+.dropdown-menu.rounded-3 { border-radius: var(--r-md) !important; }
+.dropdown-menu.p-0 { overflow: hidden; }
+
+/* Modal footers: the buttons sit the same distance from the content above, from the modal's bottom edge and from its right edge (one
+   inset, 16px). They were 12px from the content, 20px from the bottom and 12 or 16px from the side, depending on the modal. A footer with
+   a visible divider keeps the same inset above its buttons. */
+.modal-body:has(+ .modal-footer) { padding-bottom: var(--modal-inset) !important; }
+.modal-footer { --modal-inset: 1rem; gap: .5rem; padding: 0 var(--modal-inset) var(--modal-inset) !important; }
+.modal-footer.border-top { padding-top: var(--modal-inset) !important; }
+.modal-footer > * { margin: 0 !important; }
+:root { --modal-inset: 1rem; }
+.modal-body:has(+ .modal-footer) > :last-child,
+.modal-body:has(+ .modal-footer) > form > :last-child { margin-bottom: 0 !important; }
+
+/* Inputs: one radius for every text field, select and input-group segment (they were 6, 8 and 10px). Set through Bootstrap's own variable so
+   the squared inner edges of input groups keep working. */
+.form-control, .form-select, .input-group-text { --bs-border-radius: var(--r-input); }
+.form-control.form-control-xl { border-radius: var(--r-input) !important; }
+
+/* Add and edit forms: one spec. Every full-page form shares the same width, label, field and spacing, so moving between them feels like one app.
+   The form card (or its wrapper) carries .tmr-form and its column carries .tmr-form-col. */
+.row > .tmr-form-col { flex: 0 0 auto; width: min(100%, 540px); max-width: 100%; }
+.tmr-form .form-label, .modal .form-label { font-size: .875rem !important; font-weight: 600 !important; color: var(--bs-body-color) !important; margin-bottom: .375rem !important; }
+
+/* Every modal, however it was written, is a card-radius surface (some carried .rounded-4 and some fell back to Bootstrap's 8px) */
+.modal-content { border-radius: var(--r-lg); }
+
+/* Form cards take the Dashboard cards' edge: the same theme-aware hairline (the one a plain .card gets), no drop shadow. The Expense
+   section cards carried a fainter edge and a soft shadow that deepened on hover. */
+.tmr-form .form-card, .tmr-c__card.form-card {
+  background-color: var(--color-surface, var(--bs-card-bg, var(--bs-body-bg)));
+  border: 1px solid var(--bs-border-color-translucent) !important;
+  box-shadow: none !important;
+}
+.tmr-form .form-card:hover, .tmr-c__card.form-card:hover { box-shadow: none !important; border-color: var(--bs-border-color-translucent) !important; }
+
+/* The action row at the foot of every add/edit form: a hairline above Cancel and the primary button, then the same gap each side of the buttons. */
+.tmr-form-actions { display: flex; align-items: center; justify-content: flex-end; gap: .5rem; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--bs-border-color-translucent); }
+
+/* A narrow dropdown at the right edge of a form row (Category beside Date on a phone) opens leftwards so the panel stays on screen. */
+.tmr-form .col-5 > .searchable-select-wrapper > .searchable-select-dropdown { left: auto; right: 0; }
+
+
+/* Close buttons, header bands and the sheet logo sit inside a modal or sheet, so their corners follow its curve (outer radius minus the gap).
+   The X stays centred on the title row, which matters more than equal insets because it has no visible background. */
+.modal-content .btn-close { border-radius: calc(var(--r-lg) - 8px); }
+.modal-content .rounded-top:first-child { border-top-left-radius: var(--r-lg) !important; border-top-right-radius: var(--r-lg) !important; }
+.mobile-bottom-sheet .offcanvas-header img { border-radius: calc(var(--r-lg) - 7px) !important; }
+
+/* The automatic required-field asterisk (static/js/form_required.js) has its own class, so it is never mistaken for a validation message. */
+.tmr-req { color: var(--bs-danger); }
+
+/* After a tap or click the focus ring stays hidden on buttons and links (see the tmr-pointer script in app_base.js); the keyboard still gets it. */
+html.tmr-pointer a:focus-visible,
+html.tmr-pointer button:focus-visible,
+html.tmr-pointer .btn:focus-visible,
+html.tmr-pointer [data-bs-theme="dark"] a:focus-visible,
+html.tmr-pointer[data-bs-theme="dark"] a:focus-visible,
+html.tmr-pointer[data-bs-theme="dark"] button:focus-visible,
+html.tmr-pointer[data-bs-theme="dark"] .btn:focus-visible { outline: none !important; }
+
+/* A page title keeps the heading's bold weight: the inner .h3/.h4 span (month switcher, info button layouts) would otherwise reset it to Bootstrap's 500,
+   which made Expenses, Income and All Transactions look lighter than Subscriptions and the other primary pages. */
+h1.fw-bold > .h1, h1.fw-bold > .h2, h1.fw-bold > .h3, h1.fw-bold > .h4 { font-weight: inherit; }
+
+/* Dashboard allocation bar (phone): each segment is a link, so it is at least 24px wide (WCAG 2.5.8),
+   and its percentage text is chosen for contrast on the segment colour in each theme */
+.allocation-bar-seg { min-width: 24px; }
+.allocation-bar-pct { color: #fff; }
+.allocation-bar-seg[style*="--alloc-fixed"] .allocation-bar-pct { color: #1b1204; }
+[data-bs-theme="dark"] .allocation-bar-pct { color: #0b1510; }
+
+/* Accessibility: text contrast (WCAG 1.4.3) */
+[data-bs-theme="dark"] .psetup, [data-bs-theme="dark"] .pdone, [data-bs-theme="dark"] .tmr-help-link { color: #5DCAA5; }
+[data-bs-theme="dark"] .psetup:hover { color: #9FE1CB; }
+/* The insight sentence is built in Python (expenses/views/dashboard.py) with its second half at opacity-50,
+   which put the green amount at 3.8:1. Same muted look through the secondary text colour, full strength for the amount. */
+.lh-base > span.small.opacity-50 { opacity: 1 !important; color: var(--bs-secondary-color); }
+
+/* ── The phone lists (transactions, expenses, income, transfers, account history, subscriptions, big purchases): rows as tall as the Income page's, the whole row opens the three-dot menu ── */
+@media (max-width: 767.98px) {
+  /* the figures line sits close under the subtitle, the same on all three pages ("Details" keeps its tap height without pushing the line down) */
+  .tmr-tx-summary { margin-top: -.5rem !important; min-height: 24px; }
+  .tmr-tx-details { padding: .4rem 0; min-height: 40px; margin: -.5rem 0; font-weight: 600; text-decoration: none; flex: none; }
+  .tmr-tx-details[aria-expanded="true"] .bi { display: inline-block; transform: rotate(180deg); }
+  .tmr-day .expense-card { position: relative; min-height: 80px; justify-content: center; }
+  .tmr-day .expense-card:last-child { margin-bottom: 0 !important; }
+  .tmr-day .card-body { flex: 0 0 auto; padding: .75rem 1rem; }
+  .tmr-day .category-icon-container { width: 32px; height: 32px; font-size: 1rem; }
+  .tmr-day .tmr-tx-title { font-size: .95rem; line-height: 1.3; margin-bottom: .15rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }   /* up to two lines before anything is cut */
+  .tmr-day .tmr-tx-meta { display: flex; flex-wrap: wrap; align-items: center; column-gap: .3rem; font-size: .78rem; }
+  .tmr-day .tmr-tx-accounts { gap: 0 .3rem; }
+  /* accounts on one line: a long name ends in "…" (a tap still opens it) */
+  .tmr-day .tmr-tx-meta.tmr-tx-route { flex-wrap: nowrap; white-space: nowrap; min-width: 0; }
+  .tmr-tx-route > span:not(.tmr-tx-accounts), .tmr-tx-route > i { flex: none; }
+  .tmr-day .tmr-tx-route .tmr-tx-accounts { display: block; flex: 1 1 0; max-width: max-content; min-width: 0; overflow: hidden; }
+  .tmr-day .tmr-tx-route .tmr-account-link, .tmr-day .tmr-tx-route .tmr-account-name { display: block; max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+  .tmr-row { display: flex; align-items: center; gap: .75rem; }
+  .tmr-row-main { flex: 1 1 0; min-width: 0; }
+  .tmr-row-end { flex: 0 0 auto; text-align: right; }
+  .tmr-row-flag { font-size: .75rem; }
+  .tmr-tx-due { font-size: .78rem; }
+  .tmr-day .tmr-fund-link { position: relative; z-index: 2; }   /* opens the funds, not the row's menu */
+  .tmr-day .tmr-amt { position: relative; z-index: 2; }   /* a tap on a rounded amount shows the exact one, not the row's menu */
+  .tmr-day .tmr-tx-accounts .tmr-account-link { position: relative; z-index: 2; padding: .15rem 0; border: 0; background: none; }
+  .tmr-day .dropdown-menu .dropdown-item { font-size: .875rem; min-height: 40px; display: flex; align-items: center; }   /* a step under the row's title */
+  .tmr-day .dropdown { position: static; }   /* so the button's ::before covers the row, not just the dots */
+  .selection-mode .tmr-tx-menu::before { display: none; }   /* while choosing rows, the row is not a menu button */
+  .tmr-day .card-body .dropdown .tmr-tx-menu { line-height: 1; }
+  .tmr-tx-menu { border: 0; background: none; padding: .5rem 0 .5rem .5rem; color: var(--bs-secondary-color); }
+  .tmr-tx-menu::before { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+}
+.amount-due-soon { color: var(--color-warning-text, #8a5200); }
+
+/* ── What is behind an open sheet, dialog or phone drawer, on a dark page ──
+   The page is nearly as dark as the sheet already, so the light theme's thin veil does not tell them apart: dim the page much
+   further and give the sheet an edge. */
+[data-bs-theme="dark"] .offcanvas-backdrop.show { opacity: 0.68; }
+[data-bs-theme="dark"] .modal-backdrop.show { opacity: 0.74; }
+[data-bs-theme="dark"] :is(.mobile-filter-backdrop, .tmr-popover-backdrop, .why-we-ask-sheet) { background: rgba(0, 0, 0, 0.68); }
+[data-bs-theme="dark"] :is(.modal .modal-content, .offcanvas.offcanvas-bottom) { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 1.5rem 4rem rgba(0, 0, 0, 0.6); }
+@media (max-width: 767.98px) { [data-bs-theme="dark"] .tmr-popover-menu.tmr-drawer { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14) !important; } }
+
+/* --- The dashboard's stack of cards (components/nudge_stack.html) --- */
+.nudge-stack { margin-bottom: 1.5rem; }
+.nudge-stack.is-empty { display: none; }
+.nudge-item { display: none; position: relative; z-index: 1; }
+.nudge-item.is-front { display: block; }
+/* the reminder's card too: one look for the whole stack */
+.nudge-card, .tmr-reminder--card.nudge-card { border: 1px solid var(--bs-border-color-translucent) !important; background: var(--bs-card-bg, var(--bs-body-bg)); margin-top: 0; }
+.nudge-icon { width: 40px; height: 40px; }
+.nudge-close { font-size: 0.7rem; }
+.nudge-close:focus:not(:focus-visible) { box-shadow: none; }
+.nudge-peek { height: 8px; margin: -1px 12px 0; background: var(--bs-card-bg, var(--bs-body-bg)); border: 1px solid var(--bs-border-color-translucent); border-top: 0; border-radius: 0 0 16px 16px; }
+.nudge-peek + .nudge-peek { margin-inline: 24px; opacity: 0.6; }
+.nudge-count { font-size: 0.72rem; margin-top: 4px; }
+
+/* A "Show all" button that opens a collapse says "Show less" while it is open (Bootstrap keeps aria-expanded up to date) */
+.tmr-show-toggle[aria-expanded="false"] .when-open,
+.tmr-show-toggle[aria-expanded="true"] .when-closed { display: none; }
+
+/* The currency and amount are one control; where the amount comes from elsewhere, only the currency is left of it */
+.tmr-currency-label,
+.tmr-currency-only .tmr-amount-only,
+.tmr-currency-only .tmr-money-group > input { display: none !important; }
+.tmr-currency-only .tmr-currency-label { display: block !important; }
+.tmr-currency-only .tmr-money-cur { border-radius: var(--bs-border-radius); }

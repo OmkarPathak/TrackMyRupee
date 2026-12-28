@@ -27,11 +27,11 @@
         <div class="progress rounded-pill overflow-hidden bg-body-tertiary" style="height: 24px;">
             {% for item in nw.asset_allocation %}
                 <a href="{% url 'account-list' %}?type={{ item.type_key }}&status=active"
-                   class="progress-bar {% if not forloop.last %}border-end border-white border-opacity-25{% endif %} text-decoration-none"
+                   class="progress-bar allocation-bar-seg {% if not forloop.last %}border-end border-white border-opacity-25{% endif %} text-decoration-none"
                    aria-label="{{ item.type }}: {{ item.percent|floatformat:0|translate_digits }}%"
                    style="display: flex; align-items: center; justify-content: center; width: {{ item.percent }}%; background-color: {% if 'CASH' in item.type_key or 'LIQUID' in item.type_key %}var(--alloc-cash){% elif 'DEPOSIT' in item.type_key or 'FIXED' in item.type_key %}var(--alloc-fixed){% elif 'INVEST' in item.type_key or 'MARKET' in item.type_key %}var(--alloc-invest){% elif 'CREDIT' in item.type_key or 'SHORT' in item.type_key %}var(--alloc-credit){% elif 'LOAN' in item.type_key or 'LIABIL' in item.type_key %}var(--alloc-loan){% elif 'PHYSICAL' in item.type_key or 'INSURANCE' in item.type_key %}var(--alloc-physical){% else %}var(--alloc-other){% endif %}; cursor: pointer;">
                      {% if item.percent > 12 %}
-                        <span class="fw-bold text-white" style="font-size: 0.75rem;">{{ item.percent|floatformat:0|translate_digits }}%</span>
+                        <span class="fw-bold allocation-bar-pct" style="font-size: 0.75rem;">{{ item.percent|floatformat:0|translate_digits }}%</span>
                      {% endif %}
                 </a>
             {% endfor %}

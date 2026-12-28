@@ -1,12 +1,17 @@
 import logging
+from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.conf import settings
 from django.core.cache import cache
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q, Sum
+from django.http import JsonResponse
 from django.utils import timezone
 from django.utils.cache import patch_vary_headers
+
+from ..templatetags.digit_filters import grouped_number
 
 from ..models import (
     CapitalEvent,
@@ -17,6 +22,7 @@ from ..models import (
     LoanInterestRate,
     LoanRepayment,
     LoanTopUp,
+    Notification,
     RecurringTransaction,
     Transfer,
     UserProfile,
@@ -27,6 +33,37 @@ from ..utils import get_exchange_rate
 from .utils import get_object_by_uuid_or_pk, redirect_to_uuid_url_if_needed
 
 logger = logging.getLogger(__name__)
+
+
+class FilterSheetCountMixin:
+    """?count_only=1: how many rows the choices made in the phone's filter sheet would show."""
+
+    def get(self, request, *args, **kwargs):
+        if request.GET.get('count_only'):
+            rows = self.get_queryset()
+            count = len(rows) if isinstance(rows, list) else rows.count()
+            profile = getattr(request.user, 'profile', None)
+            return JsonResponse({'count': count, 'count_text': grouped_number(count, getattr(profile, 'currency', '₹'))})
+        return super().get(request, *args, **kwargs)
+
+
+def phone_filter_count(applied_state, default_sort='date_desc'):
+    """The number on a phone's Filter and sort button: the filters chosen, and one for a sort that is not the usual one."""
+    return len(applied_state.get('filters', {})) + (applied_state.get('sort', default_sort) != default_sort)
+
+
+class PhoneListMixin:
+    """The phone's day-grouped list (static/js/tx_phone.js): set `phone_rows` to the function that shapes this page's rows."""
+
+    phone_rows = None
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['phone_rows'] = type(self).phone_rows(context['object_list'])
+        context['today'] = timezone.localdate()
+        context['yesterday'] = context['today'] - timedelta(days=1)
+        context['phone_filter_count'] = phone_filter_count(getattr(self, 'applied_state', {}))
+        return context
 
 
 class HtmxPartialTemplateMixin:
@@ -53,7 +90,23 @@ class RecurringTransactionMixin:
             process_user_recurring_transactions(request.user, max_catchup=2)
         return super().dispatch(request, *args, **kwargs)
 
-def process_user_recurring_transactions(user, force=False, max_catchup=None):
+def _tell_transfer_skipped(user, rt, entry_date, error):
+    """One notice per schedule and day when a scheduled transfer waits because the paying account is short of money."""
+    from django.urls import reverse
+    from django.utils.translation import gettext as _
+    slug = f'transfer-short:{rt.pk}:{entry_date.isoformat()}'
+    if Notification.objects.filter(user=user, slug=slug).exists():
+        return
+    reason = ' '.join(getattr(error, 'messages', None) or [str(error)])
+    Notification.objects.create(
+        user=user, notification_type='RECURRING', slug=slug, related_transaction=rt,
+        title=_('A scheduled transfer is waiting for money')[:255], message=reason,
+        link=reverse('recurring-list'))
+
+
+def process_user_recurring_transactions(user, force=False, max_catchup=None, only=None, early=False):
+    """Posts what is due. ``only``: the id of one schedule, to post just that one. ``early`` (with ``only``): post the
+    schedule's next entry now, dated today, and count that cycle as done: the schedule's own dates do not change."""
     if not user.is_authenticated:
         return
     today = timezone.localdate()
@@ -146,7 +199,10 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None):
     MAX_CATCHUP_PER_RUN = max_catchup if max_catchup is not None else 100
     backlog_remaining = False
 
+    early = early and only is not None
     for rt in recurring_txs:
+        if only is not None and rt.pk != only:
+            continue
         with transaction.atomic():
             # Failsafe: If any linked account or physical asset is inactive, auto-deactivate schedule and skip
             if (
@@ -173,7 +229,7 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None):
                 rt.save(update_fields=['is_active'])
                 continue
 
-            if current_date > today:
+            if current_date > today and not early:
                 continue
 
             # Something is due. Two page loads can run this at once: take the row, and go on from what the other left
@@ -185,7 +241,7 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None):
                 current_date = (rt.get_next_date(rt.last_processed_date, rt.frequency, rt.start_date,
                                                  rt.is_last_day_of_month, rt.is_last_working_day)
                                 if rt.last_processed_date else rt.first_due_date())
-                if current_date > today:
+                if current_date > today and not early:
                     continue
 
             exchange_rate = Decimal('1.0')
@@ -199,22 +255,23 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None):
             base_amount = (rt.amount * exchange_rate).quantize(Decimal('0.01'))
 
             iterations = 0
-            while current_date <= today and iterations < MAX_CATCHUP_PER_RUN:
+            while (current_date <= today or (early and iterations == 0)) and iterations < MAX_CATCHUP_PER_RUN:
                 iterations += 1
                 if rt.end_date and current_date > rt.end_date:
                     rt.is_active = False
                     break
 
+                entry_date = today if early else current_date    # (an early run is dated today, and counts as this cycle's)
                 description = f"{rt.description} (Recurring)"
                 posted_successfully = False
                 
                 if rt.transaction_type in ('EXPENSE', 'INSURANCE_PREMIUM'):
                     category = rt.category or ('Insurance' if rt.transaction_type == 'INSURANCE_PREMIUM' else 'Uncategorized')
-                    exists = Expense.objects.filter(user=user, date=current_date, amount=rt.amount, description=description, currency=rt.currency, category=category).exists()
+                    exists = Expense.objects.filter(user=user, date=entry_date, amount=rt.amount, description=description, currency=rt.currency, category=category).exists()
                     if not exists:
                         try:
                             Expense(
-                                user=user, date=current_date, amount=rt.amount,
+                                user=user, date=entry_date, amount=rt.amount,
                                 currency=rt.currency, category=category,
                                 description=description, payment_method=rt.payment_method or 'OTHER',
                                 exchange_rate=exchange_rate, base_amount=base_amount,
@@ -223,7 +280,7 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None):
                             ).save()
                             posted_successfully = True
                         except Exception as exc:
-                            logger.error("Recurring expense posting failed for rt %s on %s", rt.id, current_date, exc_info=exc)
+                            logger.error("Recurring expense posting failed for rt %s on %s", rt.id, entry_date, exc_info=exc)
                             break
                     else:
                         posted_successfully = True
@@ -235,25 +292,34 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None):
                         break
 
                     # Transfers always use the from_account's currency as primary
+                    # Only this schedule's own posting counts, or one that belongs to no schedule (made by hand, or its
+                    # schedule was deleted). Another schedule with the same amount, accounts and name (two SIPs into
+                    # one fund account) must still post its own.
                     exists = Transfer.objects.filter(
-                        user=user, date=current_date, amount=rt.amount,
+                        Q(recurring_schedule=rt) | Q(recurring_schedule__isnull=True),
+                        user=user, date=entry_date, amount=rt.amount,
                         from_account=rt.from_account, to_account=rt.to_account,
                         description=description
                     ).exists()
                     if not exists:
                         try:
                             new_transfer = Transfer(
-                                user=user, date=current_date, amount=rt.amount,
+                                user=user, date=entry_date, amount=rt.amount,
                                 from_account=rt.from_account, to_account=rt.to_account,
-                                description=description
+                                description=description, recurring_schedule=rt
                             )
                             new_transfer.save()
                             posted_successfully = True
                             if rt.fund_splits.all():
                                 from ..holdings_service import record_instalment
                                 record_instalment(rt, new_transfer)
+                        except ValidationError as e:
+                            # not enough money in the paying account: leave it for the next time rather than overdraw it
+                            logger.info("Recurring transfer %s on %s not posted: %s", rt.id, entry_date, e)
+                            _tell_transfer_skipped(user, rt, entry_date, e)
+                            break
                         except Exception as e:
-                            logger.error("Recurring transfer posting failed for rt %s on %s", rt.id, current_date, exc_info=e)
+                            logger.error("Recurring transfer posting failed for rt %s on %s", rt.id, entry_date, exc_info=e)
                             break 
                     else:
                         posted_successfully = True
@@ -265,7 +331,7 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None):
                         break
 
                     principal_paid = loan_principal_paid_map.get(rt.loan_id, Decimal('0.00'))
-                    changes_by_now = sum((change for when, change in loan_balance_changes.get(rt.loan_id, ()) if when <= current_date),
+                    changes_by_now = sum((change for when, change in loan_balance_changes.get(rt.loan_id, ()) if when <= entry_date),
                                          Decimal('0.00'))
                     remaining_principal = (
                         Decimal(str(rt.loan.initial_principal))
@@ -280,12 +346,12 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None):
 
                     # The rate in force on THIS occurrence (catching up across a rate change must
                     # not apply today's rate to old months, nor a future rate to today).
-                    annual_rate = LoanService.rate_on(latest_rate_map.get(rt.loan_id, []), current_date)
+                    annual_rate = LoanService.rate_on(latest_rate_map.get(rt.loan_id, []), entry_date)
 
                     interest_base = remaining_principal
                     payouts = staged_payouts.get(rt.loan_id)
                     if payouts:
-                        paid_out = sum((amount for when, amount in payouts if when <= current_date), Decimal('0.00'))
+                        paid_out = sum((amount for when, amount in payouts if when <= entry_date), Decimal('0.00'))
                         interest_base = max(Decimal('0.00'), remaining_principal - max(Decimal('0.00'), Decimal(str(rt.loan.initial_principal)) - paid_out))
                     interest_payment = LoanService.period_interest(interest_base, annual_rate, rt.frequency)
 
@@ -304,7 +370,7 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None):
                     # (a pre-EMI interest entry on the same day, from the same account, is not this EMI)
                     exists = LoanRepayment.objects.filter(
                         loan=rt.loan,
-                        date=current_date,
+                        date=entry_date,
                         from_account=rt.account,
                         pre_emi_period_end__isnull=True,
                     ).exists()
@@ -313,7 +379,7 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None):
                             LoanRepayment.objects.create(
                                 loan=rt.loan,
                                 from_account=rt.account,
-                                date=current_date,
+                                date=entry_date,
                                 amount=repayment_amount,
                                 principal_portion=principal_payment,
                                 interest_portion=interest_payment,
@@ -323,7 +389,7 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None):
                             if remaining_principal - principal_payment <= 0:
                                 rt.is_active = False      # (that was the last of it: the schedule stops with the loan)
                         except Exception as exc:
-                            logger.error("Recurring loan repayment posting failed for rt %s on %s", rt.id, current_date, exc_info=exc)
+                            logger.error("Recurring loan repayment posting failed for rt %s on %s", rt.id, entry_date, exc_info=exc)
                             break
                     else:
                         posted_successfully = True
@@ -332,12 +398,12 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None):
                     subtype = rt.capital_subtype or 'other'
                     exists = CapitalEvent.objects.filter(
                         Q(note=description, account=rt.account) | ~Q(note__endswith='(Recurring)'),
-                        user=user, date=current_date, amount=rt.amount, currency=rt.currency, subtype=subtype,
+                        user=user, date=entry_date, amount=rt.amount, currency=rt.currency, subtype=subtype,
                     ).exists()
                     if not exists:
                         try:
                             CapitalEvent(
-                                user=user, date=current_date, amount=rt.amount,
+                                user=user, date=entry_date, amount=rt.amount,
                                 currency=rt.currency, subtype=subtype,
                                 category=rt.category or '',
                                 note=description, account=rt.account,
@@ -348,7 +414,7 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None):
                             ).save()
                             posted_successfully = True
                         except Exception as exc:
-                            logger.error("Recurring capital event posting failed for rt %s on %s", rt.id, current_date, exc_info=exc)
+                            logger.error("Recurring capital event posting failed for rt %s on %s", rt.id, entry_date, exc_info=exc)
                             break
                     else:
                         posted_successfully = True
@@ -365,19 +431,19 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None):
                     # count: two schedules paying the same amount on the same day are two entries.
                     exists = Income.objects.filter(
                         Q(description=description, account=rt.account) | ~Q(description__endswith='(Recurring)'),
-                        user=user, date=current_date, amount=rt.amount, currency=rt.currency, source=source,
+                        user=user, date=entry_date, amount=rt.amount, currency=rt.currency, source=source,
                     ).exists()
                     if not exists:
                         try:
                             Income(
-                                user=user, date=current_date, amount=rt.amount,
+                                user=user, date=entry_date, amount=rt.amount,
                                 currency=rt.currency, source=source, source_type=source_type,
                                 description=description, exchange_rate=exchange_rate,
                                 base_amount=base_amount, account=rt.account,
                             ).save()
                             posted_successfully = True
                         except Exception as exc:
-                            logger.error("Recurring income posting failed for rt %s on %s", rt.id, current_date, exc_info=exc)
+                            logger.error("Recurring income posting failed for rt %s on %s", rt.id, entry_date, exc_info=exc)
                             break
                     else:
                         posted_successfully = True

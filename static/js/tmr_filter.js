@@ -46,6 +46,7 @@ class TMRFilterSystem {
   destroy() {
     document.removeEventListener('click', this._onDocumentClick);
     document.removeEventListener('keydown', this._onDocumentKeydown);
+    if (this._onTabShown) document.removeEventListener('shown.bs.tab', this._onTabShown);
     if (this._onTabKeydown) {
       document.removeEventListener('keydown', this._onTabKeydown);
     }
@@ -399,6 +400,13 @@ class TMRFilterSystem {
       });
     }
 
+    // The Sort label follows the tab that is open (a page with sort groups)
+    if (this.config.sort_groups) {
+      this.refreshSortLabel();
+      this._onTabShown = () => this.refreshSortLabel();
+      document.addEventListener('shown.bs.tab', this._onTabShown);
+    }
+
     // Document Outside Click & Escape Key
     document.addEventListener('click', this._onDocumentClick);
     document.addEventListener('keydown', this._onDocumentKeydown);
@@ -589,12 +597,28 @@ class TMRFilterSystem {
     }
   }
 
-  openPopover(anchorEl, contentHtml, onMounted, extraClass = '') {
+  openPopover(anchorEl, contentHtml, onMounted, extraClass = '', title = '') {
     this.closePopover();
 
     const popover = document.createElement('div');
     popover.className = `tmr-popover-menu ${extraClass}`.trim();
     popover.innerHTML = contentHtml;
+
+    // On a phone the menu is a drawer, dressed like the add-expense one: handle, title, round close button
+    if (this.isMobileViewport() && title) {
+      popover.classList.add('tmr-drawer');
+      popover.setAttribute('role', 'dialog');
+      popover.setAttribute('aria-label', title);
+      popover.insertAdjacentHTML('afterbegin', `
+        <div class="tmr-drawer-head">
+          <div class="drawer-handle-pill" aria-hidden="true"></div>
+          <div class="tmr-drawer-bar">
+            <span class="tmr-drawer-title">${escapeHtml(title)}</span>
+            <button type="button" class="btn-close-drawer" aria-label="${gettext('Close')}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+          </div>
+        </div>`);
+      popover.querySelector('.btn-close-drawer').addEventListener('click', (e) => { e.stopPropagation(); this.closePopover(); });
+    }
 
     if (this.isMobileViewport()) {
       // On mobile the popover becomes a floating bottom sheet (see tmr_filter.css),
@@ -636,8 +660,140 @@ class TMRFilterSystem {
   }
 
   // --- Popover 1: + Filter Menu ---
+  // A phone, on a page that asks for it: every filter in one sheet; nothing changes until "Show results"
+  async openFilterSheet(anchorEl) {
+    const filters = this.config.filters || [];
+    const options = await Promise.all(filters.map(f => this.fetchFilterOptions(f)));
+    const draft = {};
+    Object.entries(this.state.filters || {}).forEach(([k, v]) => { draft[k] = [...v]; });
+    const chip = (f, o) => {
+      const on = (draft[f.key] || []).includes(String(o.value));
+      return `<button type="button" class="btn btn-sm rounded-pill fw-semibold px-3 text-nowrap tmr-sheet-chip" aria-pressed="${on}" data-filter-key="${escapeHtml(f.key)}" data-value="${escapeHtml(o.value)}">${escapeHtml(o.label)}</button>`;
+    };
+    const chosen = (i) => options[i].filter(o => (draft[filters[i].key] || []).includes(String(o.value))).map(o => o.label).join(', ');
+    const withSort = !!this.config.sheet_sort;
+    // a long list (accounts, categories) gets a box that narrows its pills as the person types
+    const SEARCHABLE_AFTER = 10;
+    const searchBox = (f) => {
+      const words = escapeHtml(interpolate(gettext('Search %s...'), [f.label.toLowerCase()]));
+      return `<input type="search" class="form-control tmr-sheet-search" autocomplete="off" enterkeyhint="search" placeholder="${words}" aria-label="${words}">
+        <div class="tmr-sheet-none text-muted small" hidden>${gettext('No matches')}</div>`;
+    };
+    // one section is open at a time: the first with a choice made, else the first
+    const shown = filters.map((f, i) => i).filter(i => options[i].length);
+    const first = shown.find(i => draft[filters[i].key]) ?? (withSort ? undefined : shown[0]);
+    const defaultSort = this.config.default_sort || 'date_desc';
+    let draftSort = this.state.sort || defaultSort;
+    const sortHtml = withSort ? `
+      <div class="tmr-sheet-group" role="group" aria-label="${escapeHtml(gettext('Sort by'))}">
+        <div class="tmr-sheet-label tmr-sheet-sort-label">${escapeHtml(gettext('Sort by'))}</div>
+        <div class="tmr-sheet-options">${(this.config.sort_options || []).map(o =>
+          `<button type="button" class="btn btn-sm rounded-pill fw-semibold px-3 text-nowrap tmr-sheet-chip tmr-sheet-sort" aria-pressed="${o.key === draftSort}" data-sort-key="${escapeHtml(o.key)}">${escapeHtml(o.label)}</button>`).join('')}</div>
+      </div>` : '';
+    const html = `
+      <div class="tmr-sheet-body">
+        ${sortHtml}
+        ${filters.map((f, i) => options[i].length ? `
+          <div class="tmr-sheet-group" role="group" aria-label="${escapeHtml(f.label)}">
+            <button type="button" class="tmr-sheet-head" aria-expanded="${i === first}">
+              <span class="tmr-sheet-label">${escapeHtml(f.label)}</span>
+              <span class="tmr-sheet-chosen">${escapeHtml(chosen(i))}</span>
+              <i class="bi bi-chevron-down" aria-hidden="true"></i>
+            </button>
+            <div class="tmr-sheet-panel${i === first ? ' open' : ''}"><div>${options[i].length > SEARCHABLE_AFTER ? searchBox(f) : ''}<div class="tmr-sheet-options">${options[i].map(o => chip(f, o)).join('')}</div></div></div>
+          </div>` : '').join('')}
+        ${shown.length ? '' : `<div class="text-muted py-3">${gettext('Nothing to filter yet')}</div>`}
+      </div>
+      <div class="tmr-popover-footer tmr-sheet-foot">
+        <button type="button" class="btn btn-action-cancel tmr-sheet-clear">${gettext('Clear all')}</button>
+        <button type="button" class="btn btn-action-primary tmr-sheet-apply">${gettext('Show results')}</button>
+      </div>`;
+
+    this.openPopover(anchorEl, html, (popover) => {
+      const apply = popover.querySelector('.tmr-sheet-apply');
+      let asked = 0;
+      const count = () => {
+        if (this.config.sheet_count === false) return;
+        const kept = this.state.filters;
+        this.state.filters = draft;
+        const query = this.buildQueryString();
+        this.state.filters = kept;
+        const turn = ++asked;
+        fetch(`${window.location.pathname}?${query}${query ? '&' : ''}count_only=1`, { credentials: 'same-origin' })
+          .then(r => r.json())
+          .then(j => {
+            if (turn === asked) apply.textContent = interpolate(ngettext('Show %s result', 'Show %s results', j.count), [j.count_text || j.count]);
+          })
+          .catch(() => { apply.textContent = gettext('Show results'); });
+      };
+      popover.addEventListener('input', (e) => {
+        if (!e.target.classList.contains('tmr-sheet-search')) return;
+        const panel = e.target.parentElement;
+        const list = panel.querySelector('.tmr-sheet-options');
+        // the sheet keeps its height while the list narrows, or it would drop behind the phone's keyboard. (The sheet,
+        // not this section: the filters below move up to follow the matches.)
+        if (!popover.style.height) popover.style.height = `${popover.offsetHeight}px`;
+        const typed = e.target.value.trim().toLowerCase();
+        let shownCount = 0;
+        list.querySelectorAll('.tmr-sheet-chip').forEach(c => {
+          c.hidden = !c.textContent.toLowerCase().includes(typed);
+          if (!c.hidden) shownCount++;
+        });
+        panel.querySelector('.tmr-sheet-none').hidden = shownCount > 0;
+        e.target.closest('.tmr-sheet-group').scrollIntoView({ block: 'nearest' });
+      });
+      popover.addEventListener('focusin', (e) => {
+        if (e.target.classList.contains('tmr-sheet-search')) e.target.closest('.tmr-sheet-group').scrollIntoView({ block: 'start' });
+      });
+      popover.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const button = e.target.closest('button');
+        if (!button) return;
+        if (button.classList.contains('tmr-sheet-head')) {
+          const open = button.getAttribute('aria-expanded') !== 'true';
+          popover.querySelectorAll('.tmr-sheet-head').forEach(head => {
+            const on = open && head === button;
+            head.setAttribute('aria-expanded', String(on));
+            head.nextElementSibling.classList.toggle('open', on);
+          });
+          // once it has finished opening, make sure the whole section is in view
+          if (open) button.nextElementSibling.addEventListener('transitionend', () => button.parentElement.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), { once: true });
+        } else if (button.classList.contains('tmr-sheet-sort')) {
+          draftSort = button.dataset.sortKey;
+          popover.querySelectorAll('.tmr-sheet-sort').forEach(c => c.setAttribute('aria-pressed', String(c === button)));
+        } else if (button.classList.contains('tmr-sheet-chip')) {
+          const f = this.getFilterDef(button.dataset.filterKey);
+          const value = button.dataset.value;
+          const had = (draft[f.key] || []).includes(value);
+          draft[f.key] = had ? draft[f.key].filter(v => v !== value)
+            : (f.type === 'single_select' ? [value] : [...(draft[f.key] || []), value]);
+          if (!draft[f.key].length) delete draft[f.key];
+          button.parentElement.querySelectorAll('.tmr-sheet-chip').forEach(c => c.setAttribute('aria-pressed', String((draft[f.key] || []).includes(c.dataset.value))));
+          button.closest('.tmr-sheet-group').querySelector('.tmr-sheet-chosen').textContent = chosen(filters.indexOf(f));
+          count();
+        } else if (button === apply || button.classList.contains('tmr-sheet-clear')) {
+          // "Clear all" takes effect at once: no second tap on "Show results"
+          if (button !== apply) Object.keys(draft).forEach(k => delete draft[k]);
+          this.state.filters = draft;
+          if (withSort) {
+            if (button !== apply) draftSort = defaultSort;
+            this.state.sort = draftSort;
+          }
+          this.closePopover();
+          this.renderChipRow();
+          this.onStateChanged();
+        }
+      });
+      count();
+    }, 'tmr-filter-sheet', withSort ? gettext('Filter and sort') : gettext('Filter'));
+  }
+
   toggleAddFilterPopover(anchorEl) {
     this.trackFilterEvent('filter_menu_opened');
+    if (this.config.phone_sheet && this.isMobileViewport()) {
+      this.openFilterSheet(anchorEl);
+      return;
+    }
     const filters = this.config.filters || [];
     const html = `
       <div class="tmr-popover-header">
@@ -702,7 +858,7 @@ class TMRFilterSystem {
           }, 50);
         });
       });
-    });
+    }, '', gettext('Filter'));
   }
 
   // --- Popover 2: Chip Value Selection ---
@@ -716,7 +872,7 @@ class TMRFilterSystem {
       <div class="p-3 text-center text-muted small"><i class="bi bi-arrow-repeat spin"></i> ${gettext('Loading options...')}</div>
     `;
 
-    this.openPopover(anchorEl, loadingHtml);
+    this.openPopover(anchorEl, loadingHtml, null, '', filterDef.label);
 
     // Fetch options
     const options = await this.fetchFilterOptions(filterDef);
@@ -795,7 +951,7 @@ class TMRFilterSystem {
           this.closePopover();
         });
       }
-    });
+    }, '', filterDef.label);
   }
 
   renderOptionsListHtml(options, currentSelected) {
@@ -1275,7 +1431,26 @@ class TMRFilterSystem {
       [startInput, endInput].forEach((input) => { if (input) input.addEventListener('input', syncDates); });
       syncDates();
 
-      if (isCustom && customDrawer) {
+      // On a phone "Custom range" is a second step of the drawer: only the two dates, with a way back
+      const isDrawer = popover.classList.contains('tmr-drawer');
+      let customStep = () => {};
+      if (isDrawer && customDrawer) {
+        const title = popover.querySelector('.tmr-drawer-title');
+        title.insertAdjacentHTML('beforebegin', `<button type="button" class="btn-close-drawer tmr-drawer-back d-none" aria-label="${gettext('Back')}"><i class="bi bi-arrow-left" aria-hidden="true"></i></button>`);
+        const back = popover.querySelector('.tmr-drawer-back');
+        customStep = (on) => {
+          popover.classList.toggle('tmr-step-custom', on);
+          back.classList.toggle('d-none', !on);
+          title.textContent = on ? gettext('Custom range') : gettext('Time period');
+          customDrawer.style.display = on ? 'block' : 'none';
+        };
+        back.addEventListener('click', (e) => { e.stopPropagation(); customStep(false); });
+        popover.querySelector('.tmr-custom-cancel').className = 'btn btn-action-cancel tmr-custom-cancel';
+        popover.querySelector('.tmr-custom-apply').className = 'btn btn-action-primary tmr-custom-apply';
+        customDrawer.style.display = 'none';
+      }
+
+      if (isCustom && customDrawer && !isDrawer) {
         setTimeout(() => {
           customDrawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }, 60);
@@ -1285,6 +1460,11 @@ class TMRFilterSystem {
         item.addEventListener('click', (e) => {
           e.stopPropagation();
           const key = item.dataset.timeKey;
+
+          if (key === 'custom' && isDrawer) {
+            customStep(true);
+            return;
+          }
 
           if (key === 'custom') {
             const isHidden = customDrawer.style.display === 'none';
@@ -1358,12 +1538,30 @@ class TMRFilterSystem {
         });
       });
 
+      // On a phone "Set Payday" is the last row of the list, not a badge floating over it (added after the rows above are bound)
+      const payday = popover.querySelector('.tmr-payday-badge');
+      if (isDrawer && payday) {
+        popover.querySelector('.tmr-popover-list').insertAdjacentHTML('beforeend', `
+          <li class="tmr-popover-item tmr-custom-range-row tmr-drawer-payday">
+            <a class="tmr-item-main" href="${payday.getAttribute('href')}">
+              <div class="tmr-item-left">
+                <span class="tmr-custom-icon"><i class="bi bi-wallet2" aria-hidden="true"></i></span>
+                <span class="tmr-item-label">${payday.textContent.trim()}</span>
+              </div>
+              <span class="tmr-custom-chevron"><i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+            </a>
+          </li>`);
+        popover.querySelector('.tmr-popover-header-row').remove();
+      }
+
       // Custom drawer buttons
       const cancelBtn = popover.querySelector('.tmr-custom-cancel');
       if (cancelBtn) {
         cancelBtn.addEventListener('click', (e) => {
           e.stopPropagation();
-          if (this.state.time_period !== 'custom') {
+          if (isDrawer) {
+            customStep(false);
+          } else if (this.state.time_period !== 'custom') {
             customDrawer.style.display = 'none';
             customItem.classList.remove('selected');
             customItem.classList.remove('drawer-open');
@@ -1425,19 +1623,66 @@ class TMRFilterSystem {
       };
       if (startInput) startInput.addEventListener('keydown', onEnter);
       if (endInput) endInput.addEventListener('keydown', onEnter);
-    }, 'tmr-time-popover');
+    }, 'tmr-time-popover', gettext('Time period'));
   }
 
   // --- Popover 4: Sort Menu ---
+  // A page with sort groups (Investments) offers the choices of the tab that is open, and keeps one choice per tab in
+  // the single sort value ("market.gain_desc,sold.name_asc"); the first choice of a tab is its default.
+  sortGroupName() {
+    const groups = this.config.sort_groups || {};
+    const active = document.querySelector('#investmentTabs .active');
+    const name = active && active.id ? active.id.replace('iv-tab-', '') : '';
+    return groups[name] ? name : Object.keys(groups)[0];
+  }
+
+  sortGroupChoices() {
+    const groups = this.config.sort_groups || {};
+    return groups[this.sortGroupName()] || [];
+  }
+
+  sortGroupMap() {
+    const map = {};
+    String(this.state.sort || '').split(',').forEach(token => {
+      const parts = token.trim().split('.');
+      if (parts.length === 2 && parts[0] && parts[1]) map[parts[0]] = parts[1];
+    });
+    return map;
+  }
+
+  currentSortKey() {
+    if (!this.config.sort_groups) return this.state.sort || 'date_desc';
+    const choices = this.sortGroupChoices();
+    const chosen = this.sortGroupMap()[this.sortGroupName()];
+    return choices.some(c => c.key === chosen) ? chosen : (choices[0] ? choices[0].key : '');
+  }
+
+  chooseSort(key) {
+    if (!this.config.sort_groups) { this.state.sort = key; return; }
+    const map = this.sortGroupMap();
+    const choices = this.sortGroupChoices();
+    if (choices[0] && key === choices[0].key) delete map[this.sortGroupName()]; else map[this.sortGroupName()] = key;
+    const text = Object.keys(map).map(tab => tab + '.' + map[tab]).join(',');
+    this.state.sort = text || this.config.default_sort || 'date_desc';      // (nothing chosen = the default, left out of the address)
+  }
+
+  refreshSortLabel() {
+    const labelSpan = this.container.querySelector('.tmr-sort-label');
+    if (!labelSpan || !this.config.sort_groups) return;
+    const key = this.currentSortKey();
+    const match = this.sortGroupChoices().find(o => o.key === key);
+    if (match) labelSpan.textContent = match.label;
+  }
+
   toggleSortPopover(anchorEl) {
-    const sortOptions = this.config.sort_options || [
+    const sortOptions = this.config.sort_groups ? this.sortGroupChoices() : (this.config.sort_options || [
       { key: 'date_desc', label: 'Date, newest' },
       { key: 'date_asc', label: 'Date, oldest' },
       { key: 'amount_desc', label: gettext('Amount, highest') },
       { key: 'amount_asc', label: gettext('Amount, lowest') },
-    ];
+    ]);
 
-    const currentKey = this.state.sort || 'date_desc';
+    const currentKey = this.currentSortKey();
     const html = `
       <ul class="tmr-popover-list">
         ${sortOptions.map(opt => `
@@ -1454,7 +1699,7 @@ class TMRFilterSystem {
           e.stopPropagation();
           const key = item.dataset.sortKey;
           this.trackFilterEvent('filter_sort_selected', { sort: key });
-          this.state.sort = key;
+          this.chooseSort(key);
 
           const labelSpan = this.container.querySelector('.tmr-sort-label');
           if (labelSpan) {
@@ -1466,7 +1711,7 @@ class TMRFilterSystem {
           this.onStateChanged();
         });
       });
-    });
+    }, '', gettext('Sort by'));
   }
 
   onStateChanged() {

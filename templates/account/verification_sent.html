@@ -1,4 +1,6 @@
 {% extends "account/base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Check Your Inbox!" %} · TrackMyRupee{% endblock %}
 
 {% load i18n %}
 {% load account %}
@@ -10,6 +12,18 @@
     <div class="col-md-6 col-lg-5">
         <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
             <div class="card-body p-5 text-center">
+                {% if request.session.email_send_failed %}
+                <div class="mb-4">
+                    <i class="bi bi-exclamation-triangle-fill text-warning" style="font-size: 3rem;" aria-hidden="true"></i>
+                </div>
+                <h2 class="fw-bold mb-3">{% trans "We couldn't send the email" %}</h2>
+                <p class="text-muted mb-4" role="alert">{% trans "Your account is created, but the confirmation email did not go out. Please try again." %}</p>
+                <form method="post" action="{% url 'retry-confirmation' %}" class="d-grid gap-2">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-primary rounded-pill fw-bold">{% trans "Try again" %}</button>
+                    <a href="{% url 'account_login' %}" class="btn btn-outline-primary rounded-pill fw-bold">{% trans "Back to Login" %}</a>
+                </form>
+                {% else %}
                 <div class="mb-4">
                     <div class="bg-primary bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 80px; height: 80px;">
                         <i class="bi bi-envelope-check-fill text-primary" style="font-size: 2.5rem;"></i>
@@ -37,6 +51,7 @@
                 <p class="mt-4 mb-0 small text-muted">
                     {% trans "Didn't receive the email?" %} <a href="#" id="resend-link" class="text-primary text-decoration-none">{% trans "Resend Email" %}</a>
                 </p>
+                {% endif %}
             </div>
             
             <div class="card-footer bg-light border-0 py-3 text-center">
@@ -74,6 +89,7 @@
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         const resendLink = document.getElementById('resend-link');
+        if (!resendLink) return;        // the "could not send" state has its own button
         const modalEl = document.getElementById('emailInputModal');
         const modal = new bootstrap.Modal(modalEl);
         const confirmBtn = document.getElementById('confirmResendBtn');
@@ -83,7 +99,7 @@
         // Helper to send the API request
         async function sendVerificationRequest(email) {
             const originalText = resendLink.textContent;
-            resendLink.textContent = "Sending...";
+            resendLink.textContent = "{% trans "Sending..." as js_msg %}{{ js_msg|escapejs }}";
             resendLink.setAttribute('data-sending', 'true');
             resendLink.classList.add('text-muted'); 
             
@@ -100,7 +116,7 @@
                 const data = await response.json();
                 
                 if (data.success) {
-                    resendLink.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> Sent!';
+                    resendLink.textContent = data.message || "{% trans "Sent!" as js_msg %}{{ js_msg|escapejs }}";
                     resendLink.classList.remove('text-primary', 'text-muted', 'text-danger');
                     resendLink.classList.add('text-success', 'fw-bold');
                     resendLink.style.pointerEvents = 'none';

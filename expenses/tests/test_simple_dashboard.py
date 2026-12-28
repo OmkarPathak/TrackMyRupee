@@ -15,6 +15,8 @@ from django.urls import reverse
 from django.utils import timezone
 
 from expenses import dashboard_simple as simple
+from expenses.models import UserProfile
+from expenses.budget_page import build_budget_page
 from expenses.budget_cycle import current_budget_month
 from expenses.budget_writes import EVERY_MONTH, set_limit
 from expenses.models import (Account, Category, Expense, Income, RecurringTransaction, SavingsGoal, Transfer,
@@ -85,10 +87,9 @@ class DispatchTests(Base):
     def test_the_simple_page_links_to_the_detailed_one_for_that_visit_only(self):
         html = self.page().content.decode()
         link = f'href="{reverse("home")}?view=detailed"'
-        self.assertIn('id="simple-detailed-link"', html)
         self.assertIn('id="simple-hero-detailed-link"', html)
         self.assertLess(html.index('id="tour-hero-card"'), html.index('id="simple-hero-detailed-link"'))    # in the main card
-        self.assertGreaterEqual(html.count(link), 3)                     # the card's icon, the chip and the line at the foot
+        self.assertGreaterEqual(html.count(link), 2)                     # the card's icon and the line at the foot
         response = self.page(view='detailed')
         self.assertTemplateUsed(response, 'home.html')
         self.assertEqual(UserProfile.objects.get(user=self.user).dashboard_view, 'SIMPLE')     # the setting is untouched
@@ -306,6 +307,7 @@ class PageTests(Base):
 
     def test_every_block_is_there(self):
         self.spend(100)
+        self.schedule('Rent', 100, 3)
         html = self.page().content.decode()
         for block in ('id="simple-coming-up"', 'id="simple-recent"', 'id="bento-card-networth"', 'id="simple-goals"',
                       'id="simple-switch-nudge"', 'sdx-links'):
@@ -327,9 +329,18 @@ class PageTests(Base):
         self.spend(1500)
         html = self.page().content.decode()
         hero = html.split('id="tour-hero-card"')[1].split('</section>')[0]
-        self.assertIn('over budget', hero)
-        self.assertIn('sdx-chip-warn', hero)
+        self.assertIn('Over budget this month', hero)
+        self.assertIn('₹500 over', hero)             # how far over, not a percentage
+        self.assertIn('Keep new spending to essentials', hero)
+        self.assertNotIn('sdx-chip-warn', hero)      # the chip would only repeat it
         self.assertNotIn('danger', hero)
+
+    def test_the_hero_amounts_follow_the_lakh_rule_of_the_tiles(self):
+        self.budget(300000)
+        self.spend(125450)
+        hero = self.page().content.decode().split('id="tour-hero-card"')[1].split('</section>')[0]
+        self.assertIn('₹1.25L', hero)
+        self.assertNotIn('125,450', hero)
 
     def test_a_new_account_is_invited_to_add_a_first_expense(self):
         html = self.page().content.decode()
@@ -376,17 +387,19 @@ class PageTests(Base):
     def test_the_tour_assets_load_only_when_the_tour_will_start(self):
         self.assertNotIn('tutorial.js', self.page().content.decode())
         UserProfile.objects.filter(user=self.user).update(app_tour_pending=True)
-        self.assertIn('tutorial.js', self.page().content.decode())
+        self.assertNotIn('tutorial.js', self.page().content.decode())        # offered, never started by itself
+        self.assertIn('id="tour-offer"', self.page().content.decode())
+        self.assertIn('tutorial.js', self.client.get(reverse('home') + '?tour=true').content.decode())
 
     def test_an_unfinished_setup_is_shown_with_what_is_next(self):
         UserProfile.objects.filter(user=self.user).update(onboarding_completed_at=timezone.now())
         html = self.page().content.decode()
-        self.assertIn('id="simple-setup"', html)
+        self.assertIn('id="setup-card"', html)
         self.assertIn('Finish setting up', html)
 
     def test_a_dismissed_setup_is_not_shown(self):
         UserProfile.objects.filter(user=self.user).update(onboarding_completed_at=timezone.now(), dismissed_onboarding_checklist=True)
-        self.assertNotIn('id="simple-setup"', self.page().content.decode())
+        self.assertNotIn('id="setup-card"', self.page().content.decode())
 
     def test_a_signed_out_visitor_is_sent_to_sign_in(self):
         self.client.logout()
@@ -495,14 +508,88 @@ class StyleTests(TestCase):
         css = pathlib.Path('static/css/dashboard_simple.css').read_text()
         self.assertIn('[data-bs-theme="dark"] .sdx-card', css)
         self.assertIn('[data-bs-theme="dark"] .sdx-chip-link', css)
-        self.assertIn('[data-bs-theme="dark"] .sdx-stat', css)
+        self.assertIn('[data-bs-theme="dark"] .sdx-stats', css)
 
     def test_the_three_totals_look_like_the_other_cards(self):
         css = pathlib.Path('static/css/dashboard_simple.css').read_text()
-        stat = css.split('.sdx-stat {')[1].split('}')[0]
+        stat = css.split('.sdx-stats {')[1].split('}')[0]           # one card holds the three
         card = css.split('.sdx-card {')[1].split('}')[0]
-        for rule in ('background-color: var(--color-surface', 'border: 1px solid var(--border-color', 'border-radius: 1rem', 'box-shadow'):
+        for rule in ('background-color: var(--color-surface', 'border: 1px solid var(--border-color', 'border-radius: var(--r-lg)', 'box-shadow'):
             self.assertIn(rule, stat)
             self.assertIn(rule, card)
         self.assertIn('[data-bs-theme="dark"] { --sdx-green: #4cc9a0; }', css)         # one green for text, lighter on dark
         self.assertIn('.sdx-link { font-size: 0.78rem; color: var(--sdx-green)', css)
+
+
+class CalendarStripTests(Base):
+    """The week card under the figures. The days themselves are read from the Calendar page by static/js/day_log.js."""
+
+    def test_it_comes_after_the_figures_and_before_the_other_cards(self):
+        self.earn(100000)
+        html = self.page().content.decode()
+        order = [html.index(m) for m in ('id="tour-hero-card"', 'class="sdx-stats"', 'id="simple-calendar"', 'id="simple-recent"')]
+        self.assertEqual(order, sorted(order))
+        self.assertEqual(html.count('class="sdx-stats"'), 1)
+
+    def test_figures_moved_down_keep_their_place(self):
+        self.earn(100000)
+        profile = self.user.profile
+        profile.simple_layout = {'blocks': [{'id': 'recent', 'on': True}, {'id': 'stats', 'on': True}]}
+        profile.save()
+        html = self.page().content.decode()
+        order = [html.index(m) for m in ('id="tour-hero-card"', 'id="simple-calendar"', 'id="simple-recent"', 'class="sdx-stats"')]
+        self.assertEqual(order, sorted(order))
+        self.assertEqual(html.count('class="sdx-stats"'), 1)
+
+    def test_an_empty_account_is_not_asked_about_blank_days(self):
+        html = self.page().content.decode()
+        self.assertNotIn('id="simple-calendar"', html)
+        self.assertEqual(html.count('class="sdx-stats"'), 1)
+
+    def test_the_calendar_gives_each_day_its_numbers_for_the_script(self):
+        self.spend(250)
+        html = self.client.get(reverse('calendar'), HTTP_HX_REQUEST='true').content.decode()
+        self.assertRegex(html, r'data-count="1"[^>]*data-expense="250(\.0+)?" data-expense-count="1"')
+
+
+class GreetingTests(Base):
+    """A phone has no top bar, so the page itself greets the person and holds the way to their notifications."""
+
+    def test_the_greeting_and_the_bell_are_on_the_page_for_a_phone(self):
+        html = self.page().content.decode()
+        self.assertRegex(html, r'class="sdx-greeting d-lg-none">[^<]+, Riya</p>')
+        bell = html[html.index('id="simple-bell"'):html.index('</a>', html.index('id="simple-bell"'))]
+        self.assertIn(f'href="{reverse("notification-list")}"', bell)
+
+    def test_the_count_shows_only_when_something_is_unread(self):
+        from expenses.models import Notification
+        Notification.objects.filter(user=self.user).delete()
+        self.assertNotIn('sdx-bell-count', self.page().content.decode())
+        Notification.objects.create(user=self.user, title='Rent is due', message='Tomorrow')
+        cache.clear()
+        self.assertRegex(self.page().content.decode(), r'sdx-bell-count" aria-hidden="true">1<')
+
+
+class SafeToSpendMatchesTheBudgetPageTests(TestCase):
+    """Spending in a category without a limit is not taken off the budget, here as on the Budget page."""
+
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user('same-figure', password='pw')
+        UserProfile.objects.get_or_create(user=self.user)
+        food = Category.objects.create(user=self.user, name='Rations')
+        set_limit(self.user, food, current_budget_month(self.user, today()), D(49000), EVERY_MONTH)
+        for category, amount in (('Rations', 46158), ('Gifts', 1223)):
+            Expense.objects.create(user=self.user, category=category, amount=D(amount), date=today(), description='x')
+
+    def test_the_two_pages_agree(self):
+        data = simple.build(self.user, today())
+        page = build_budget_page(self.user, current_budget_month(self.user, today()), today())
+        hero = data['hero']
+        self.assertEqual((hero['spent'], hero['unbudgeted'], hero['left']), (D(46158), D(1223), D(2842)))
+        self.assertEqual(data['totals']['spent'], D(47381))                     # the Spent tile still says all of it
+        self.assertEqual(float(hero['spent']), page['spent'])
+        self.assertEqual(hero['safe_today'], int(page['safe_to_spend_per_day']))
+        UserProfile.objects.filter(user=self.user).update(has_seen_tutorial=True)
+        self.client.force_login(User.objects.get(pk=self.user.pk))
+        self.assertContains(self.client.get(reverse('budget')), f'class="bdx-amount">₹{int(hero["safe_today"]):,}<')

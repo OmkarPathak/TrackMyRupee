@@ -63,9 +63,13 @@ class LinkTests(Base):
         self.assertIn('1 fund', html)
         self.assertNotIn('1 funds', html)
 
-    def test_the_link_is_on_the_computer_row_and_the_phone_card(self):
+    def test_the_link_is_on_the_computer_row_and_the_phone_sheet_lists_the_funds(self):
         rt = self.three_funds(is_active=False)         # (one list: an active one is also in "renewing soon")
-        self.assertEqual(self.page().count(f'data-fund-open="{rt.pk}"'), 2)
+        html = self.page()
+        self.assertEqual(html.count(f'data-fund-open="{rt.pk}"'), 1)      # (the computer's; a phone's row has no button)
+        phone = html[html.index('id="mobileGridView"'):]
+        self.assertIn('tx-sheet__funds', phone)
+        self.assertIn('Alpha Small Cap Fund', phone)
 
     def test_an_active_schedule_has_the_link_in_every_list_it_is_in(self):
         rt = self.three_funds()
@@ -169,15 +173,21 @@ class PageTests(Base):
         self.assertIn('d-md-none', sheet)
 
     def test_more_schedules_with_funds_cost_no_more_queries(self):
+        from django.core.cache import cache
+        cache.set('has_blog_posts', False, 300)      # (the menus' Blog check is cached after the first page)
         later = timezone.localdate() + timedelta(days=40)      # (nothing is due, so loading the page posts nothing)
         self.three_funds(description='SIP 1', start_date=later)
-        with CaptureQueriesContext(connection) as one:
-            self.page()
+        def queries():
+            self.page()                              # (adding a schedule empties caches the next visit fills again)
+            with CaptureQueriesContext(connection) as captured:
+                self.page()
+            # (each schedule is handled in its own transaction: under a test that shows as a savepoint, not a query)
+            return [q for q in captured.captured_queries if not q['sql'].startswith(('SAVEPOINT', 'RELEASE SAVEPOINT'))]
+
+        one = queries()
         for number in range(2, 7):
             self.three_funds(description=f'SIP {number}', start_date=later)
-        with CaptureQueriesContext(connection) as many:
-            self.page()
-        self.assertEqual(len(many), len(one))
+        self.assertEqual(len(queries()), len(one))
 
 
 class TranslationTests(Base):

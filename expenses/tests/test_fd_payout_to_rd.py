@@ -328,8 +328,8 @@ class ReviewCardTests(Base):
         self.assertEqual(card['RD tenure (months)'], '36 months')
 
     def test_the_other_rates_are_unchanged(self):
-        basics = self.cards(self.review())['Deposit Basics']
-        self.assertEqual(basics['Annual Rate'], '7.5%')
+        basics = self.cards(self.review())['Deposit basics']
+        self.assertEqual(basics['Annual interest rate (%)'], '7.5%')
 
     def test_a_payout_that_is_not_monthly_leaves_the_rd_card_off_the_review(self):
         """(the RD's fields are still posted from the step that is not showing, and the form puts them aside)"""
@@ -343,7 +343,7 @@ class ReviewCardTests(Base):
 
     def test_a_value_that_failed_validation_is_still_shown_so_it_can_be_corrected(self):
         review = self.review(annual_rate='not a number')
-        self.assertIn('Deposit Basics', self.cards(review))
+        self.assertIn('Deposit basics', self.cards(review))
 
 
 class PayoutCurrencyTests(Base):

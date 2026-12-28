@@ -1,10 +1,12 @@
 {% extends 'expenses/settings_base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Import expenses" %} · TrackMyRupee{% endblock %}
 {% load i18n digit_filters static %}
 
 {% block settings_content %}
 <div class="fade-in">
-    <div class="py-3 mb-2">
-        <h2 class="h4 mb-0 fw-bold">{% trans "Import expenses" %}</h2>
+    <div class="pb-1 mb-0">
+        <h1 class="h4 mb-0 fw-bold">{% trans "Import expenses" %}</h1>
     </div>
     {% include 'expenses/partials/_import_tabs.html' %}
     <div>
@@ -14,8 +16,8 @@
             {% endblocktrans %}
         </p>
 
-        <div class="alert alert-info border-0 shadow-sm mb-4">
-            <h6 class="alert-heading fw-bold">{% trans "Flexible Matching" %}</h6>
+        <div class="alert alert-info border-0 shadow-sm mb-4 pe-5 position-relative" data-tmr-hint="import-matching">
+            <button type="button" class="btn-close position-absolute top-0 end-0 m-2" data-tmr-hint-close aria-label="{% trans 'Close' %}"></button>
             <p class="mb-2 small">
                 {% blocktrans %}
                 Our parser automatically detects columns for <b>Date</b>, <b>Amount</b>, <b>Description</b>, and <b>Category</b>.
@@ -191,8 +193,9 @@
             <div class="mb-3">
                 <label for="account" class="form-label">{% trans "Account" %}</label>
                 <select name="account" id="account" class="form-select shadow-sm" required {% if not accounts %}disabled{% endif %}>
+                    {% if accounts.count != 1 %}<option value="" disabled {% if not selected_account_id %}selected{% endif %}>{% trans "Choose an account" %}</option>{% endif %}
                     {% for account in accounts %}
-                        <option value="{{ account.id }}" {% if selected_account_id|stringformat:"s" == account.id|stringformat:"s" or not selected_account_id and forloop.first %}selected{% endif %}>
+                        <option value="{{ account.id }}" {% if selected_account_id|stringformat:"s" == account.id|stringformat:"s" or not selected_account_id and accounts.count == 1 %}selected{% endif %}>
                             {{ account.name }} ({{ account.currency }})
                         </option>
                     {% endfor %}
@@ -238,7 +241,7 @@
             </div>
 
             <div class="d-flex flex-wrap gap-2">
-                <button type="button" class="btn btn-primary px-4" {% if not accounts %}disabled{% endif %}
+                <button type="button" class="btn btn-action-primary" {% if not accounts %}disabled{% endif %}
                         hx-post="{% url 'upload-preview' %}" hx-encoding="multipart/form-data"
                         hx-target="#import-preview" hx-swap="innerHTML" hx-disabled-elt="this">
                     <i class="bi bi-eye me-2"></i>{% trans "Preview" %}

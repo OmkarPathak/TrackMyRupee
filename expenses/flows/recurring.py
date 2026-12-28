@@ -9,11 +9,11 @@ from django.utils.translation import gettext_lazy as _
 from ..models import Account, CURRENCY_CHOICES, RecurringTransaction
 from ..forms import MoneyInput
 from ..services_recurring import RecurringService
-from .base import CreateStep, Flow, FlowSnapshot, FlowWizardStep, default_funding_account
+from .base import CreateStep, Flow, FlowSnapshot, FlowWizardStep, default_funding_account, FlowFieldLabels
 from .registry import register_flow
 
 
-class RentBillFlowForm(forms.Form):
+class RentBillFlowForm(FlowFieldLabels, forms.Form):
     description = forms.CharField(widget=forms.TextInput(attrs={'class': 'form-control'}), help_text=_('Short description that appears on the recurring transaction.'))
     amount = forms.DecimalField(min_value=Decimal('0.01'), max_digits=15, decimal_places=2, widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}), help_text=_('The amount that repeats on each occurrence.'))
     category = forms.CharField(max_length=255, required=False, initial='Rent', widget=forms.TextInput(attrs={'class': 'form-control'}), help_text=_('Category for this bill (e.g. Rent, Utilities).'))
@@ -70,7 +70,7 @@ class RentBillFlow(Flow):
     limit_map = {'recurring_transactions': RecurringTransaction}
     form_class = RentBillFlowForm
     wizard_steps = [
-        FlowWizardStep('bill_basics', _('Bill Details'), ['description', 'amount', 'category', 'currency', 'account'], _('Basic bill information and the payment account.')),
+        FlowWizardStep('bill_basics', _('Bill details'), ['description', 'amount', 'category', 'currency', 'account'], _('Basic bill information and the payment account.')),
         FlowWizardStep('bill_schedule', _('Schedule'), ['frequency', 'start_date', 'create_historical_entries'], _('How often it should repeat and when it starts.')),
     ]
 

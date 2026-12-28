@@ -406,7 +406,8 @@ class UploadViewTest(TestCase):
         from expenses.models import Expense
         columns = [f for f in Expense._meta.concrete_fields if not f.primary_key]
         insert_statements = ceil(50 / connection.ops.bulk_batch_size(columns, range(50)))
-        with self.assertNumQueries(38 + insert_statements):
+        # (-1: the profile arrives with the person now, instead of a query of its own)
+        with self.assertNumQueries(37 + insert_statements):
             response = self.client.post(reverse('upload'), {
                 'account': self.account.id,
                 'currency': '₹',

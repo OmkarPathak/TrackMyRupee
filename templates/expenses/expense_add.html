@@ -1,15 +1,16 @@
 {% extends 'base.html' %}
 {% load i18n static %}
 
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/expense_composer.css' %}?v=5.5">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/expense_composer.css' %}?v=6.4">{% endblock %}
 
-{% block title %}{% trans "New expense" %} | TrackMyRupee{% endblock %}
+{% block title %}{% trans "New expense" %} · TrackMyRupee{% endblock %}
 
 {% block content %}
 {% include 'components/expense_composer_card.html' %}
+{% if again %}{{ again|json_script:"tmr-c-again" }}{% endif %}
 <noscript>
   <p class="text-center my-5">{% trans "JavaScript is needed to add an expense." %}</p>
 </noscript>
 {% endblock %}
 
-{% block scripts %}<script defer src="{% static 'js/expense_composer.js' %}?v=3.7"></script>{% endblock %}
+{% block scripts %}<script defer src="{% static 'js/expense_composer.js' %}?v=5.3"></script>{% endblock %}

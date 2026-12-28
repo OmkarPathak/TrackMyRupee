@@ -1,4 +1,7 @@
 {% extends 'expenses/settings_base.html' %}
+{% load nav_tags %}
+{% load i18n %}
+{% block title %}{% trans "Delete income" %} · TrackMyRupee{% endblock %}
 {% load i18n %}
 
 {% block settings_content %}
@@ -15,10 +18,12 @@
                     <strong>{{ object.source }} - {{ currency_symbol }}{{ object.amount }} on {{ object.date }}</strong>
                 </p>
                 
+                {% cancel_url 'income-list' as back %}
                 <form method="post">
+                    {% if back.carried %}<input type="hidden" name="cancel_to" value="{{ back.carried }}">{% endif %}
                     {% csrf_token %}
                     <div class="d-flex justify-content-end gap-2">
-                        <a href="{% url 'income-list' %}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
+                        <a href="{{ back.url }}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
                         <button type="submit" class="btn btn-action-danger">{% trans "Delete" %}</button>
                     </div>
                 </form>

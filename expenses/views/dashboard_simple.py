@@ -16,7 +16,7 @@ from .dashboard_networth import get_net_worth_card
 
 # Anything in the address other than these means the person asked for the Detailed dashboard's filters (a link from
 # elsewhere, an old bookmark): that visit shows the Detailed page, so those links keep working.
-SIMPLE_PARAMS = {'tour'}
+SIMPLE_PARAMS = {'tour', 'checkin', 'add'}         # (checkin, add: the daily check-in, static/js/day_drawer.js)
 
 
 def wants_simple(request) -> bool:
@@ -26,7 +26,7 @@ def wants_simple(request) -> bool:
 
 def simple_home_view(request):
     from ..models import Expense
-    from .dashboard import _apply_prompts, should_show_tutorial
+    from .dashboard import _apply_prompts, should_offer_tour, should_show_tutorial
 
     user, profile = request.user, request.user.profile
     today = timezone.localdate()
@@ -40,6 +40,7 @@ def simple_home_view(request):
     context.update({
         'currency_symbol': profile.currency,
         'show_tutorial': show_tutorial,
+        'offer_tour': should_offer_tour(request),
         'is_net_worth_locked': not profile.has_net_worth_access,
         'show_year_in_review': bool(window_year and Expense.objects.filter(user=user, date__year=window_year).exists()),
         'year_in_review_year': window_year,

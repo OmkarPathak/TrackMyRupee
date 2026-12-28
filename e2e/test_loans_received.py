@@ -7,7 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from e2e.base import E2ETestCase, make_account, make_user
-from e2e.loan_helpers import make_loan
+from e2e.loan_helpers import make_loan, open_delete
 
 D = Decimal
 MODAL = '#disbursementModal'
@@ -172,8 +172,9 @@ class DeleteTests(Base):
     def test_deleting_it_from_the_accounts_activity_does_the_same(self):
         page = self.new_page(self.user)
         self.open(page, reverse('account-detail', kwargs={'pk': self.bank.uuid}))
-        page.click('button.dropdown-toggle.no-caret:visible >> nth=0') if page.locator('button.no-caret:visible').count() == 0 else \
-            page.click('button.no-caret:visible >> nth=0')
+        # the three-dot menu of this entry's own row (the page has other menus, such as the one in the account's header)
+        row_url = reverse("loan-disbursement-delete", kwargs={"pk": self.received.uuid})
+        page.locator(f'.dropdown:has(button[data-url*="{row_url}"]) > button[data-bs-toggle="dropdown"]:visible').first.click()
         page.click(f'button[data-url*="{reverse("loan-disbursement-delete", kwargs={"pk": self.received.uuid})}"]:visible')
         page.wait_for_selector('#deleteModal.show')
         page.click('#deleteModalConfirmBtn')
@@ -184,8 +185,7 @@ class DeleteTests(Base):
         from expenses.models import Loan
         page = self.new_page(self.user)
         self.open(page, reverse('loan-list'))
-        page.click(f'button[data-url="{reverse("loan-delete", kwargs={"pk": self.loan.uuid})}"]')
-        page.wait_for_selector('#deleteModal.show')
+        open_delete(page, f'button[data-url="{reverse("loan-delete", kwargs={"pk": self.loan.uuid})}"]')
         page.click('#deleteModalConfirmBtn')
         self.wait_until(lambda: not Loan.objects.filter(pk=self.loan.pk).exists())
         self.assertEqual(self.balance(), D('40000.00'))

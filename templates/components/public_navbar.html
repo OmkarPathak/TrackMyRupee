@@ -17,7 +17,7 @@
                 {% endif %}
                 <li><a href="{% url 'demo_login' %}" class="text-decoration-none">{% trans "Live Demo" %}</a></li>
                 <li><a href="{% docs_url '' 'public-navbar' %}" data-docs-path="" data-docs-src="public-navbar" target="_blank" rel="noopener" class="text-decoration-none">{% trans "Guide" %}</a></li>
-                <li><a href="{% url 'blog_list' %}" class="text-decoration-none">{% trans "Blog" %}</a></li>
+                {% if has_blog_posts %}<li><a href="{% url 'blog_list' %}" class="text-decoration-none">{% trans "Blog" %}</a></li>{% endif %}
                 <li><a href="{% url 'account_login' %}" class="text-decoration-none">{% trans "Login" %}</a></li>
                 <li><a class="nav-cta text-decoration-none" href="{% url 'account_signup' %}">{% trans "Start Free" %}</a></li>
             </ul>
@@ -49,7 +49,7 @@
     <a href="{% url 'landing' %}#pricing" onclick="toggleMenu()">{% trans "Pricing" %}</a>
     {% endif %}
     <a href="{% docs_url '' 'public-navbar' %}" data-docs-path="" data-docs-src="public-navbar" target="_blank" rel="noopener">{% trans "Guide" %}</a>
-    <a href="{% url 'blog_list' %}">{% trans "Blog" %}</a>
+    {% if has_blog_posts %}<a href="{% url 'blog_list' %}">{% trans "Blog" %}</a>{% endif %}
     <a href="{% url 'demo_login' %}">{% trans "Live Demo" %}</a>
     <a href="{% url 'account_signup' %}" class="nav-cta">{% trans "Start Free" %}</a>
 </nav>

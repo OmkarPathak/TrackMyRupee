@@ -27,16 +27,17 @@ class ShortcutsTests(Base):
             except NoReverseMatch:
                 self.fail(key)
 
-    def test_the_standard_links_are_the_ones_the_page_always_had(self):
+    def test_the_standard_links_are_five_tiles_and_an_all_pages_tile(self):
         icons = self.shown()
-        self.assertEqual(icons[:9], ['speedometer2', 'list-columns-reverse', 'credit-card', 'cash-coin', 'wallet2', 'arrow-repeat',
-                                     'calendar3', 'bank', 'pie-chart'])
-        self.assertIn('gem', icons)
-        self.assertEqual(icons[-1], 'gear')
+        self.assertEqual(icons, ['list-columns-reverse', 'wallet2', 'bank', 'pie-chart', 'bullseye', 'grid'])
+        html = self.page().content.decode()
+        self.assertIn('id="simple-all-pages"', html)
+        self.assertIn('data-bs-target="#moreMenuSheet"', html)
+        self.assertIn('d-lg-none', html[html.index('id="simple-all-pages"') - 120:html.index('id="simple-all-pages"')])   # phone only
 
     def test_only_the_chosen_links_in_the_chosen_order(self):
         self.lay(['goals', 'accounts', 'settings'])
-        self.assertEqual(self.shown(), ['bullseye', 'bank', 'gear'])
+        self.assertEqual(self.shown(), ['bullseye', 'bank', 'gear', 'grid'])      # the last is the All pages tile
 
     def test_the_detailed_link_keeps_its_id_and_address(self):
         self.lay(['detailed'])
@@ -50,9 +51,9 @@ class ShortcutsTests(Base):
         self.assertEqual(icons.count('bullseye'), 1)
         self.assertEqual('shield-lock' in icons, bool(self.user.profile.can_track_loans))
 
-    def test_a_link_that_does_not_exist_is_dropped_and_none_means_all(self):
+    def test_a_link_that_does_not_exist_is_dropped_and_none_means_the_standard_five(self):
         self.assertEqual(resolve({'blocks': [{'id': 'shortcuts', 'opts': {'links': ['ghost', 'goals', 'goals']}}]}).opts('shortcuts')['links'], ['goals'])
-        self.assertEqual(resolve({'blocks': [{'id': 'shortcuts', 'opts': {'links': ['ghost']}}]}).opts('shortcuts')['links'], list(simple_layout.SHORTCUTS))
+        self.assertEqual(resolve({'blocks': [{'id': 'shortcuts', 'opts': {'links': ['ghost']}}]}).opts('shortcuts')['links'], list(simple_layout.DEFAULT_SHORTCUTS))
 
     def test_the_card_off_shows_no_links(self):
         self.lay(['goals'], on=False)

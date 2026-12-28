@@ -444,6 +444,8 @@ class AccountDetailViewTest(BaseComprehensiveTest):
             )
             history.append(('INCOME', obj))
 
+        if transfer_out_count:                                  # money can only leave an account that has it
+            account.balance += Decimal('100000'); account.save()
         for index in range(transfer_out_count):
             obj = Transfer.objects.create(
                 user=self.user,
@@ -455,6 +457,8 @@ class AccountDetailViewTest(BaseComprehensiveTest):
             )
             history.append(('TRANSFER_OUT', obj))
 
+        if transfer_in_count:
+            self.other_account.balance += Decimal('100000'); self.other_account.save()
         for index in range(transfer_in_count):
             obj = Transfer.objects.create(
                 user=self.user,
@@ -613,6 +617,7 @@ class AccountDetailViewTest(BaseComprehensiveTest):
             date=date.today() - timedelta(days=1),
             currency='₹',
         )
+        self.account.balance = Decimal('10000'); self.account.save()
         Transfer.objects.create(
             user=self.user,
             from_account=self.account,
@@ -1599,6 +1604,7 @@ class AllTransactionsViewTest(BaseComprehensiveTest):
             category='Food',
             date=date.today()
         )
+        self.account.balance = Decimal('5000'); self.account.save()
         transfer = Transfer.objects.create(
             user=self.user,
             from_account=self.account,

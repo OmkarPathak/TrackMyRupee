@@ -1,9 +1,13 @@
 {% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Transactions" %} · TrackMyRupee{% endblock %}
 {% load static i18n digit_filters expense_extras humanize %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=2.8">
-    <script src="{% static 'js/tmr_filter.js' %}?v=2.1" defer></script>
+    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=5.0">
+    <script src="{% static 'js/tmr_filter.js' %}?v=3.8" defer></script>
+    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.1">
+    <script src="{% static 'js/tx_phone.js' %}?v=1.5" defer></script>
 {% endblock %}
 
 {% block content %}
@@ -22,53 +26,6 @@
         .table-responsive table {
             min-width: 800px;
         }
-
-        #mobileGridView .expense-card .card-body > .mobile-card-inner {
-            display: grid !important;
-            grid-template-columns: 38px minmax(0, 1fr) 95px 30px !important;
-            grid-template-areas: "icon info amount menu" !important;
-            align-items: center !important;
-            gap: 0 !important;
-        }
-
-        #mobileGridView .expense-card .category-icon-container {
-            grid-area: icon;
-            margin: 0 !important;
-            width: 32px !important;
-            height: 32px !important;
-            justify-self: center;
-        }
-
-        #mobileGridView .expense-card .flex-grow-1 {
-            grid-area: info;
-            margin: 0 !important;
-            padding-left: 0.5rem !important;
-            padding-right: 0.5rem !important;
-            overflow: hidden;
-        }
-
-        #mobileGridView .expense-card .flex-shrink-0.text-end {
-            grid-area: amount;
-            margin: 0 !important;
-            width: 100% !important;
-            padding-right: 4px;
-        }
-
-        #mobileGridView .expense-card .dropdown {
-            grid-area: menu;
-            margin: 0 !important;
-            justify-self: center;
-        }
-    }
-
-    .expense-card {
-        border-radius: 16px !important;
-        border: 1px solid #8A7C65 !important;
-        background-color: var(--bs-body-bg);
-    }
-
-    [data-bs-theme="dark"] .expense-card {
-        border-color: rgba(255, 255, 255, 0.1) !important;
     }
 
     .view-toggle-btn,
@@ -136,7 +93,7 @@
         justify-content: center;
         text-align: center;
         padding: 4rem 2rem;
-        border-radius: 20px;
+        border-radius: var(--r-lg);
         margin: 2rem 0;
     }
 
@@ -160,7 +117,7 @@
     }
 
     .stats-count {
-        font-size: 0.72rem;
+        font-size: 0.75rem;
         font-weight: 400;
         color: var(--bs-secondary-color);
     }
@@ -218,4 +175,7 @@
 </style>
 
 {% include 'expenses/partials/_transaction_list.html' %}
+
+{# Phones: the sheet a tapped row opens; its contents are copied from the row #}
+{% include 'components/tx_sheet_host.html' %}
 {% endblock %}

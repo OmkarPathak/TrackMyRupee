@@ -3,6 +3,8 @@ import math
 from django import template
 from django.contrib.humanize.templatetags.humanize import intcomma
 
+from ..utils import amount_unit
+
 register = template.Library()
 
 @register.filter
@@ -38,9 +40,9 @@ def humanize_currency(value, currency_symbol='₹'):
     # Promote when rounding would print 1000k / 100L: 999,999 reads as 1M, not 1000k
     if currency_symbol == '₹':
         if abs_value >= 10000000 or round(abs_value / 100000, 2) >= 100: # 1 Crore
-            return format_num(value, 10000000, 'Cr')
+            return format_num(value, 10000000, amount_unit('Cr'))
         elif abs_value >= 100000: # 1 Lakh
-            return format_num(value, 100000, 'L')
+            return format_num(value, 100000, amount_unit('L'))
     else:
         if abs_value >= 1000000000 or round(abs_value / 1000000, 2) >= 1000: # 1 Billion
             return format_num(value, 1000000000, 'B')

@@ -109,7 +109,7 @@ def scenario(*, budgets: list[tuple] | None = None, salary_day: int = 1, languag
     ctx._cache['dismissed_suggestions'] = frozenset(dismissed)
     ctx._cache['recent'] = list(recent)
     ctx._cache['rows'] = list(rows)
-    ctx._cache['inventory'] = {'loans': bool(loans), 'cards': bool(cards), 'recurring': True, 'goals': bool(goals),
+    ctx._cache['inventory'] = {'loans': bool(loans), 'cards': bool(cards), 'recurring': True, 'goals': bool(goals), 'nothing_days': True,
                                'holdings': bool(holdings), 'investments': bool(holdings or investments)}
     ctx._cache['income_rows'] = list(income_rows)
     ctx._cache['goals'] = list(goals)
@@ -123,6 +123,7 @@ def scenario(*, budgets: list[tuple] | None = None, salary_day: int = 1, languag
     ctx._cache['pending'] = dict(pending or {})
     ctx._cache['cash'] = cash or SimpleNamespace(idle=D('150000'))
     ctx._cache['cards'] = list(cards)
+    ctx._cache['nothing_days'] = 4
     ctx._cache['loans'] = list(loans)
     ctx._cache['accounts_all'] = list(accounts_all)
     ctx._cache['reconciliations'] = dict(reconciliations or {})

@@ -44,8 +44,12 @@ CAPITAL_SUBTYPE_CHOICES = [
     ('gift_given', _('Gift Given')),
     ('gift_received', _('Gift Received')),
     ('investment_lump_sum', _('Investment Lump Sum')),
+    ('investment_loss', _('Investment loss')),     # made by selling a holding for less than it cost; not chosen by hand
     ('other', _('Other')),
 ]
+
+from .capital_kinds import CAPITAL_INFLOW_SUBTYPES, capital_account_sign  # noqa: E402,F401  (re-exported)
+
 
 logger = logging.getLogger(__name__)
 
@@ -1244,6 +1248,21 @@ class BudgetSuggestionDismissal(models.Model):
             cls.objects.filter(pk__in=extra).delete()
 
 
+class NothingSpentDay(models.Model):
+    """A day this person told us they spent nothing on. It fills the day like an entry does, and stops that day's reminder.
+
+    A note about the day, not money: an expense added to the same day later simply counts instead."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='nothing_spent_days')
+    date = models.DateField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['user', 'date'], name='unique_nothing_spent_day')]
+
+    def __str__(self):
+        return f'{self.user_id}: {self.date}'
+
+
 class ExpenseKeywordHint(models.Model):
     """What a user usually picks for a merchant/keyword ("swiggy" -> Food, SBI, UPI).
 
@@ -1542,6 +1561,8 @@ class Transfer(models.Model):
     exchange_rate = models.DecimalField(max_digits=15, decimal_places=6, default=1.0, verbose_name=_('Exchange Rate'))
     converted_amount = models.DecimalField(max_digits=15, decimal_places=2, default=0.0, verbose_name=_('Amount in Base Currency'))
     import_batch = models.ForeignKey('ImportBatch', on_delete=models.SET_NULL, null=True, blank=True, related_name='transfers', verbose_name=_('Import'))
+    # the schedule that posted this transfer (an instalment of a SIP), so a schedule's history survives edits to the schedule
+    recurring_schedule = models.ForeignKey('RecurringTransaction', on_delete=models.SET_NULL, null=True, blank=True, related_name='posted_transfers', verbose_name=_('Posted by schedule'))
 
     @property
     def base_amount(self):
@@ -1565,6 +1586,48 @@ class Transfer(models.Model):
 
         if self.user_id and self.to_account and self.to_account.user_id != self.user_id:
             raise ValidationError({'to_account': _('To account must belong to the current user.')})
+
+        self._check_available_balance()
+
+    def _check_available_balance(self):
+        """Money cannot be moved out of a cash or bank account that does not have it: neither now, nor on the day of
+        the transfer (a back-dated transfer must not leave the account short on that day). Cards, loans and the other
+        account types may go below zero, and rows brought in by an import are history, so they are not checked."""
+        from .account_types import available_cash_codes
+        if self.import_batch_id or getattr(self, '_skip_balance_check', False):
+            return
+        if not (self.from_account_id and self.amount and self.amount > 0):
+            return
+        account = self.from_account
+        if account.account_type not in available_cash_codes():
+            return
+        from .ledger_read_service import LedgerReadService
+        old = (Transfer.objects.filter(pk=self.pk, is_deleted=False).values('amount', 'from_account_id', 'date').first()
+               if self.pk else None)
+        old_amount = old['amount'] if old and old['from_account_id'] == account.id else Decimal('0')
+        today = timezone.localdate()
+        day = self.date.date() if hasattr(self.date, 'date') else self.date
+        if old_amount and self.amount <= old_amount and day and day >= old['date']:
+            return                                   # no more money leaves than before, so an account already short stays editable
+        fresh = Account.objects.get(pk=account.pk)
+        available = LedgerReadService.get_account_balance(fresh) + old_amount       # the old copy is being replaced
+        label = None
+        if day and day < today:
+            then = LedgerReadService._roll_back_balances([fresh], {fresh.id: available - old_amount}, day)[fresh.id]
+            if old and old['from_account_id'] == account.id and old['date'] <= day:
+                then += old_amount
+            if then < available:
+                available, label = then, day
+        if self.amount - available > Decimal('0.005'):
+            from .holdings_service import money
+            figure = money(max(available, Decimal('0')), account.currency)
+            if label:
+                message = _('%(account)s only had %(left)s available on %(date)s, so %(amount)s cannot be moved out of it on that day.')
+            else:
+                message = _('%(account)s has only %(left)s available, so %(amount)s cannot be moved out of it.')
+            raise ValidationError({'amount': message % {
+                'account': account.name, 'left': figure, 'amount': money(self.amount, account.currency),
+                'date': label.strftime('%d %b %Y') if label else ''}})
 
     def save(self, *args, **kwargs):
         self.full_clean()
@@ -2080,6 +2143,7 @@ class UserProfile(models.Model):
     last_drip_email_day = models.IntegerField(default=0)
     expiry_reminder_sent = models.BooleanField(default=False)
     daily_reminder = models.BooleanField(default=True, verbose_name=_('Daily Expense Reminder'))
+    reminder_amounts = models.BooleanField(default=True, verbose_name=_('Show amounts in the reminder'))
     
     # Which dashboard this person sees: a calm one with what is needed each day, or the one with every chart.
     # Existing accounts keep the detailed one; the first-time setup offers both.
@@ -2369,6 +2433,7 @@ class InsightState(models.Model):
     bell_at = models.DateTimeField(null=True, blank=True)
     push_at = models.DateTimeField(null=True, blank=True)
     email_at = models.DateTimeField(null=True, blank=True)
+    note_on = models.DateField(null=True, blank=True)       # the day it was Today's note
 
     KEEP_DAYS = 60
 
@@ -2440,7 +2505,6 @@ class SavingsGoal(models.Model):
     target_amount = models.DecimalField(max_digits=15, decimal_places=2, verbose_name=_('Target Amount'))
     current_amount = models.DecimalField(max_digits=15, decimal_places=2, default=Decimal('0.00'), verbose_name=_('Current Amount'))
     target_date = models.DateField(blank=True, null=True, verbose_name=_('Target Date'))
-    icon = models.CharField(max_length=10, default='🎯', verbose_name=_('Icon'))
     color = models.CharField(max_length=20, default='primary', verbose_name=_('Color Theme'))
     is_completed = models.BooleanField(default=False)
     
@@ -2699,7 +2763,18 @@ class EmailLog(models.Model):
     body = models.TextField()
     html_body = models.TextField(blank=True, null=True)
     sent_at = models.DateTimeField(auto_now_add=True)
-    status = models.CharField(max_length=20, default='SENT') # SENT, FAILED
+    SENT, DELIVERED, FAILED, BOUNCED, BLOCKED, CONSOLE = 'SENT', 'DELIVERED', 'FAILED', 'BOUNCED', 'BLOCKED', 'CONSOLE'
+    STATUS_CHOICES = [
+        (SENT, 'Sent (accepted by the mail service)'),
+        (DELIVERED, 'Delivered'),
+        (FAILED, 'Failed (not accepted)'),
+        (BOUNCED, 'Bounced'),
+        (BLOCKED, 'Blocked'),
+        (CONSOLE, 'Printed to the console (debug)'),
+    ]
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=SENT)
+    # Brevo's id for the message, without the angle brackets: finds it in Brevo, and matches its webhook events to this row
+    message_id = models.CharField(max_length=255, blank=True, default='', db_index=True)
     error_message = models.TextField(blank=True, null=True)
 
     class Meta:
@@ -3389,6 +3464,11 @@ class CapitalEvent(models.Model):
         return f"{self.date} – {self.get_subtype_display()} – {self.currency}{self.amount}"
 
     @property
+    def account_sign(self) -> int:
+        """+1 if this event adds to its account (a gift received), -1 if it takes from it."""
+        return capital_account_sign(self.subtype)
+
+    @property
     def report_category(self):
         """The name this event goes under in category reports: its category, else its subtype name."""
         return self.category or str(self.get_subtype_display())
@@ -3406,9 +3486,10 @@ class CapitalEvent(models.Model):
                     if old_instance.currency != old_account.currency:
                         rate = get_exchange_rate(old_instance.currency, old_account.currency)
                         reversal_amount = (old_instance.amount * rate).quantize(Decimal('0.01'))
-                    reversal_amount = _undo_amount('CAPITAL_EVENT', old_instance.pk, old_account, inflow=False, fallback=reversal_amount)
+                    reversal_amount = _undo_amount('CAPITAL_EVENT', old_instance.pk, old_account,
+                                                   inflow=old_instance.account_sign > 0, fallback=reversal_amount)
                     kept_amount = reversal_amount
-                    old_account.balance += reversal_amount
+                    old_account.balance -= old_instance.account_sign * reversal_amount      # (takes back what it did)
                     old_account.save(update_fields=['balance', 'updated_at'])
 
             # Multi-currency normalisation
@@ -3430,7 +3511,7 @@ class CapitalEvent(models.Model):
                     apply_amount = (self.amount * rate).quantize(Decimal('0.01'))
                 if kept_amount is not None and _ledger_inputs_unchanged(old_instance, self):
                     apply_amount = kept_amount
-                locked_account.balance -= apply_amount
+                locked_account.balance += self.account_sign * apply_amount
                 locked_account.save(update_fields=['balance', 'updated_at'])
 
             def _post_shadow_entry():
@@ -3466,6 +3547,7 @@ class CapitalEvent(models.Model):
                         'currency': self.currency,
                         'subtype': self.subtype,
                         'account_id': self.account_id,
+                        'include_in_net_worth': self.include_in_net_worth,
                         'source_id': self.id,
                     },
                 },
@@ -3491,8 +3573,9 @@ class CapitalEvent(models.Model):
                 if self.currency != locked_account.currency:
                     rate = get_exchange_rate(self.currency, locked_account.currency)
                     apply_amount = (self.amount * rate).quantize(Decimal('0.01'))
-                apply_amount = _undo_amount('CAPITAL_EVENT', self.pk, locked_account, inflow=False, fallback=apply_amount)
-                locked_account.balance += apply_amount
+                apply_amount = _undo_amount('CAPITAL_EVENT', self.pk, locked_account, inflow=self.account_sign > 0,
+                                            fallback=apply_amount)
+                locked_account.balance -= self.account_sign * apply_amount      # (takes back what it did)
                 locked_account.save(update_fields=['balance', 'updated_at'])
 
             def _post_shadow_entry():
@@ -3517,6 +3600,7 @@ class CapitalEvent(models.Model):
                         'currency': self.currency,
                         'subtype': self.subtype,
                         'account_id': self.account_id,
+                        'include_in_net_worth': self.include_in_net_worth,
                         'source_id': self.id,
                     },
                 },
@@ -3621,7 +3705,9 @@ class HoldingTransaction(models.Model):
     A purchase may be tied to the Transfer that funded it; deleting that transfer removes the purchase."""
     BUY = 'BUY'
     SELL = 'SELL'
-    KIND_CHOICES = [(BUY, 'Buy'), (SELL, 'Sell')]
+    # A correction to the totals: signed units and amount, so they match the statement. No money moves and no price.
+    ADJUST = 'ADJ'
+    KIND_CHOICES = [(BUY, 'Buy'), (SELL, 'Sell'), (ADJUST, 'Correction')]
 
     holding = models.ForeignKey(Holding, on_delete=models.CASCADE, related_name='transactions')
     kind = models.CharField(max_length=4, choices=KIND_CHOICES, default=BUY)

@@ -52,6 +52,7 @@ parts).
 | **Django (server-rendered templates), htmx for partial updates, vanilla JS for widgets** | One codebase, fast first paint, SEO for public pages, no build pipeline or API versioning, easy for one person to keep consistent. | A rich client-side app feel. Some interactions (instant tile filters, charts) need hand-written JS that is not shared with a component framework. |
 | **Managed Postgres** (SQLite locally and in tests) | No database to operate. | We cannot run Postgres locally in tests, so Postgres-only behaviour (UNION column typing, locking) is checked by reasoning and by compiling SQL for the Postgres backend, not by executing it. See [8.3](#83-combine-per-table-aggregates-into-one-query). |
 | **Bootstrap (purged build) + Bootstrap Icons, self-hosted** | Familiar components and consistent look; purged CSS is about half the size. | A generated file (`bootstrap.purged.min.css`) that a test keeps in sync; new classes need `purge_css`. |
+| **Small icon font (30 KB) first, full one (128 KB) only when needed** | Every page loads icons; the app uses about 425 of 2,000. | A generated font that a test keeps in sync; a new icon needs `subset_icons` (`pip install fonttools brotli`). An icon outside it still shows, from the full font. |
 | **English, Hindi, Marathi** via Django i18n | The audience. | Every new string needs two translations. We edit `.po` files by appending text, never by re-saving them with a tool that re-wraps the whole file (huge diffs). |
 
 ## 3. Money correctness

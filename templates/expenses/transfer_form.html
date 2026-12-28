@@ -1,13 +1,16 @@
 {% extends 'base.html' %}
+{% load nav_tags %}
 {% load i18n %}
+{% block title %}{% if form.instance.pk %}{% trans "Edit transfer" %}{% else %}{% trans "Add transfer" %}{% endif %} · TrackMyRupee{% endblock %}
+{% load i18n digit_filters %}
 
 {% block content %}
 <div class="row justify-content-center fade-in">
-    <div class="col-md-6 col-lg-6">
-        <div class="card shadow-lg border-0">
+    <div class="col-md-6 col-lg-6 tmr-form-col">
+        <div class="card shadow-lg border-0 tmr-form">
             <div class="card-header bg-transparent py-3">
                 <div class="d-flex align-items-center justify-content-between">
-                    <h1 class="h4 mb-0 fw-bold">{% if form.instance.pk %}{% trans "Edit Transfer" %}{% else %}{% trans "Move Money" %}{% endif %}</h1>
+                    <h1 class="h4 mb-0 fw-bold">{% if form.instance.pk %}{% trans "Edit transfer" %}{% else %}{% trans "Move Money" %}{% endif %}</h1>
                     {% if form.has_two_accounts %}
                     <button type="button" class="btn btn-link btn-sm text-decoration-none p-0 tmr-ic" data-bs-toggle="modal" data-bs-target="#quickAddAccountModal">
                         <i class="bi bi-plus-lg"></i>{% trans "Add Account" %}
@@ -16,7 +19,9 @@
                 </div>
             </div>
             <div class="card-body p-4">
+                {% cancel_url 'transfer-list' as back %}
                 <form method="post"{% if request.GET.next %} action="?next={{ request.GET.next|urlencode }}"{% endif %}>
+                    {% if back.carried %}<input type="hidden" name="cancel_to" value="{{ back.carried }}">{% endif %}
                     {% csrf_token %}
                     {% for hidden in form.hidden_fields %}
                         {{ hidden }}
@@ -137,10 +142,22 @@
                                     {% for tx in existing_allocations %}
                                     <li class="d-flex justify-content-between border-bottom py-1">
                                         <a href="{% url 'holding-detail' tx.holding_id %}" class="text-decoration-none text-truncate me-2">{{ tx.holding.instrument_name }}</a>
-                                        <span class="text-nowrap">{{ tx.holding.currency }}{{ tx.amount }} &middot; {{ tx.units }} {% trans "units" %}</span>
+                                        <span class="text-nowrap">{{ tx.amount|money_exact:tx.holding.currency }} &middot; {{ tx.units }} {% trans "units" %}</span>
                                     </li>
                                     {% endfor %}
                                 </ul>
+                                <div class="border rounded-3 p-3 mb-3 d-none" id="datePurchasesBox" data-original="{{ form.instance.date|date:'Y-m-d' }}">
+                                    <div class="fw-semibold small mb-2">{% blocktrans count counter=existing_allocations|length %}This transfer paid for {{ counter }} fund purchase{% plural %}This transfer paid for {{ counter }} fund purchases{% endblocktrans %}</div>
+                                    <div class="form-check mb-1">
+                                        <input class="form-check-input" type="radio" name="purchase_dates" id="purchaseDatesMove" value="move" checked>
+                                        <label class="form-check-label small" for="purchaseDatesMove">{% trans "Move the purchases to the new date and price the units again with that day's NAV" %}</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="purchase_dates" id="purchaseDatesKeep" value="keep">
+                                        <label class="form-check-label small" for="purchaseDatesKeep">{% trans "Keep the purchases on their current dates" %}</label>
+                                    </div>
+                                    <div class="form-text small">{% trans "Units you confirmed from your statement keep their units and price; only their date moves." %}</div>
+                                </div>
                                 {% endif %}
                                 <div id="allocRows"></div>
                                 <div class="mt-2 d-none" id="allocCutoffBox">
@@ -162,12 +179,12 @@
                         </div>
                     </div>
 
-                    <div class="d-flex justify-content-end gap-2 mt-4">
-                        <a href="{% if request.GET.next %}{{ request.GET.next }}{% else %}{% url 'transfer-list' %}{% endif %}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
+                    <div class="tmr-form-actions">
+                        <a href="{{ back.url }}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
                         {% if form.instance.pk %}
-                        <button type="submit" class="btn btn-action-primary flex-grow-1 flex-sm-grow-0">{% trans "Edit" %}</button>
+                        <button type="submit" class="btn btn-action-primary">{% trans "Save changes" %}</button>
                         {% else %}
-                        <button type="submit" class="btn btn-action-primary flex-grow-1 flex-sm-grow-0" id="moveMoneySubmit" data-with-amount="{% trans 'Move {amount}' %}">{% trans "Move Money" %}</button>
+                        <button type="submit" class="btn btn-action-primary" id="moveMoneySubmit" data-with-amount="{% trans 'Move {amount}' %}">{% trans "Add transfer" %}</button>
                         {% endif %}
                     </div>
                 </form>
@@ -192,12 +209,12 @@
                     <div id="quickAddAlert" class="d-none"></div>
                     <form id="quickAddAccountForm">
                         <div class="mb-3">
-                            <label class="form-label text-muted small text-uppercase fw-bold" for="quick_account_name">{% trans "Account Name" %}</label>
+                            <label class="form-label text-muted small fw-bold" for="quick_account_name">{% trans "Account Name" %}</label>
                             <input type="text" name="name" id="quick_account_name" class="form-control" placeholder="{% trans 'e.g. HDFC Bank' %}" required>
                         </div>
                         <div class="row g-3 mb-3">
                             <div class="col-6">
-                                <label class="form-label text-muted small text-uppercase fw-bold" for="quick_account_type">{% trans "Account Type" %}</label>
+                                <label class="form-label text-muted small fw-bold" for="quick_account_type">{% trans "Account Type" %}</label>
                                 <select name="account_type" id="quick_account_type" class="form-select">
                                     <option value="BANK">{% trans "Bank Account" %}</option>
                                     <option value="CASH">{% trans "Cash" %}</option>
@@ -207,7 +224,7 @@
                                 </select>
                             </div>
                             <div class="col-6">
-                                <label class="form-label text-muted small text-uppercase fw-bold" for="quick_currency">{% trans "Currency" %}</label>
+                                <label class="form-label text-muted small fw-bold" for="quick_currency">{% trans "Currency" %}</label>
                                 <select name="currency" id="quick_currency" class="form-select">
                                     <option value="₹">₹ INR</option>
                                     <option value="$">$ USD</option>
@@ -223,7 +240,7 @@
                             </div>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label text-muted small text-uppercase fw-bold" for="quick_initial_balance">{% trans "Initial Balance" %}</label>
+                            <label class="form-label text-muted small fw-bold" for="quick_initial_balance">{% trans "Initial Balance" %}</label>
                             <div class="input-group">
                                 <span class="input-group-text bg-transparent"><i class="bi bi-wallet2"></i></span>
                                 <input type="number" data-money name="balance" id="quick_initial_balance" class="form-control" step="0.01" value="0.00">
@@ -430,7 +447,7 @@ document.addEventListener('DOMContentLoaded', function() {
         let symbol = '';
         try { symbol = JSON.parse(from.dataset.currencies || '{}')[from.value] || ''; } catch (e) {}
         // grouped the way the amount field groups it: lakhs for rupees, thousands for the rest
-        const shown = new Intl.NumberFormat(symbol === '₹' || !symbol ? 'en-IN' : 'en-US', { maximumFractionDigits: 2 }).format(value);
+        const shown = new Intl.NumberFormat(symbol === '₹' || !symbol ? 'en-IN' : 'en-US', { minimumFractionDigits: Number.isInteger(Number(value)) ? 0 : 2, maximumFractionDigits: 2 }).format(value);
         btn.textContent = btn.dataset.withAmount.replace('{amount}', symbol + shown);
     }
     ['input', 'change', 'blur'].forEach(ev => amount.addEventListener(ev, refresh));
@@ -514,8 +531,12 @@ document.addEventListener('DOMContentLoaded', function() {
         summary.classList.toggle('d-none', !rows.length);
         if (rows.length && acct) {
             const left = transfer - total;
-            summary.textContent = acct.currency + total.toFixed(2) + ' {% trans "allocated of" %} ' + acct.currency + transfer.toFixed(2) +
-                ' · ' + (left >= 0 ? acct.currency + left.toFixed(2) + ' {% trans "stays as cash" %}' : '{% trans "more than the transfer" %}');
+            const fmt = function (n) {
+                const locale = (acct.currency === '₹' || String(acct.currency).toUpperCase() === 'INR') ? 'en-IN' : 'en-US';
+                return acct.currency + Number(n).toLocaleString(locale, { minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2, maximumFractionDigits: 2 });
+            };
+            summary.textContent = fmt(total) + ' {% trans "allocated of" %} ' + fmt(transfer) +
+                ' · ' + (left >= 0 ? fmt(left) + ' {% trans "stays as cash" %}' : '{% trans "more than the transfer" %}');
             summary.classList.toggle('text-danger', left < 0);
             summary.classList.toggle('text-muted', left >= 0);
         }
@@ -548,5 +569,16 @@ document.addEventListener('DOMContentLoaded', function() {
     document.getElementById('allocCutoff').addEventListener('change', refresh);
     if (form) form.addEventListener('submit', refresh);
 })();
+
+    // Editing the date of a transfer that paid for fund purchases: ask what to do with them
+    (function () {
+        const box = document.getElementById('datePurchasesBox');
+        const dateInput = document.getElementById('{{ form.date.id_for_label }}');
+        if (!box || !dateInput) return;
+        const sync = () => box.classList.toggle('d-none', dateInput.value === box.dataset.original);
+        dateInput.addEventListener('change', sync);
+        dateInput.addEventListener('input', sync);
+        sync();
+    })();
 </script>
 {% endblock %}

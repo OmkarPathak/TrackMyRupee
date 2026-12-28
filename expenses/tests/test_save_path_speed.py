@@ -111,7 +111,8 @@ class SavePathTests(TestCase):
         with CaptureQueriesContext(connection) as ctx:
             response = self.client.post(reverse('expense-edit', args=[expense.uuid]), form)
         self.assertEqual(response.status_code, 302)
-        # the profile is loaded once, for the request itself: saving the expense does not fetch it again
-        self.assertEqual(sum('FROM "expenses_userprofile"' in q['sql'] for q in ctx.captured_queries), 1)
+        # the profile arrives with the person (one query), so there is no query for it at all, and saving the expense
+        # does not fetch it again
+        self.assertEqual(sum('FROM "expenses_userprofile"' in q['sql'] for q in ctx.captured_queries), 0)
         expense.refresh_from_db()
         self.assertEqual(expense.amount, Decimal('120.00'))

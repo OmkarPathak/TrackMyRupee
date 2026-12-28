@@ -50,6 +50,7 @@ class Surface(StrEnum):
     DIGEST = 'digest'
     MONTHLY = 'monthly'
     YEAR_IN_REVIEW = 'year_in_review'
+    NOTE = 'note'                    # only ever Today's note (rules/daily.py)
 
 
 class Plan(IntEnum):

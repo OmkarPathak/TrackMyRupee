@@ -27,6 +27,15 @@ Almost every list in TrackMyRupee has the same bar across the top, so once you l
 
 The bar appears on the Dashboard, Expenses, Income, Transactions, Accounts, Subscriptions, big purchases, Categories, and on the detail pages for an account and a savings goal.
 
+### On a phone
+
+All Transactions, Expenses, Income, Transfers, Subscriptions, big purchases and an account's history work the same way on a phone:
+
+- **The round buttons** beside the title search the list and open filtering and sorting. Where the page can add something, **+** is there too.
+- **The large figure** is the total for what you are looking at. Tap the line above it to change the time period. Where it has a small arrow, tap the figure to see the breakdown. (An account's page shows its balance here, with its usual toolbar below.)
+- **Rows are grouped by day**, with **Today** and **Yesterday** named. Subscriptions are grouped by the next due date.
+- **Tap a row** to open its details and every action for it: **Edit**, **Delete** and, where they apply, **Make recurring**, **Add refund** or converting between an expense and a big purchase.
+
 ---
 
 ## 2. Choosing a Time Period

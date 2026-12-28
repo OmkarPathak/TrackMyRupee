@@ -2,11 +2,13 @@
 {% load static i18n digit_filters expense_extras humanize %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=2.8">
-    <script src="{% static 'js/tmr_filter.js' %}?v=2.1" defer></script>
+    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=5.0">
+    <script src="{% static 'js/tmr_filter.js' %}?v=3.8" defer></script>
+    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.1">
+    <script src="{% static 'js/tx_phone.js' %}?v=1.5" defer></script>
 {% endblock %}
 
-{% block title %}{% trans "Big purchases" %}{% endblock %}
+{% block title %}{% trans "Big purchases" %} · TrackMyRupee{% endblock %}
 
 {% block content %}
 <style>
@@ -26,11 +28,6 @@
     }
 
     /* Card View Styles */
-    .expense-card {
-        border-radius: 16px !important;
-        border: 1px solid var(--bs-border-color-translucent) !important;
-        background-color: var(--bs-body-bg);
-    }
     .line-clamp-2 {
         display: -webkit-box;
         -webkit-line-clamp: 2;
@@ -62,24 +59,6 @@
     }
 
     /* Category Icon Alignment */
-    .category-icon-container {
-        width: 40px;
-        height: 40px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.25rem;
-        flex-shrink: 0;
-        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-        color: var(--bs-secondary-color);
-        border-radius: 12px;
-        background-color: transparent;
-    }
-    .expense-card:hover .category-icon-container {
-        background-color: var(--bs-tertiary-bg);
-        transform: scale(1.08);
-        color: var(--bs-primary);
-    }
 
     /* Clean bottom border of the last row in desktop table */
     #tableView table tbody tr:last-child td {
@@ -87,11 +66,6 @@
     }
     
     @media (max-width: 576px) {
-        .category-icon-container {
-            width: 32px;
-            height: 32px;
-            font-size: 1rem;
-        }
     }
 
     @media (max-width: 767.98px) {
@@ -113,42 +87,11 @@
         .table-responsive table {
             min-width: 700px;
         }
-        #mobileGridView .expense-card .card-body > .mobile-card-inner {
-            display: grid !important;
-            grid-template-columns: 38px minmax(0, 1fr) 110px 30px !important;
-            grid-template-areas: "icon info amount menu" !important;
-            align-items: center !important;
-            gap: 0 !important;
-        }
-        #mobileGridView .expense-card .category-icon-container { 
-            grid-area: icon; 
-            margin: 0 !important; 
-            width: 32px !important;
-            height: 32px !important;
-            justify-self: center;
-        }
-        #mobileGridView .expense-card .flex-grow-1 { 
-            grid-area: info; 
-            margin: 0 !important; 
-            padding-left: 0.5rem !important;
-            padding-right: 0.5rem !important;
-            overflow: hidden;
-        }
-        #mobileGridView .expense-card .flex-shrink-0.text-end { 
-            grid-area: amount; 
-            margin: 0 !important; 
-            width: 100% !important;
-            padding-right: 4px;
-        }
-        #mobileGridView .expense-card .dropdown { 
-            grid-area: menu; 
-            margin: 0 !important; 
-            justify-self: center;
-        }
     }
 </style>
 <div class="fade-in">
     {% include 'expenses/partials/_capital_event_list.html' %}
+    {% include 'components/tx_sheet_host.html' %}
 </div>
 {% endblock %}
 

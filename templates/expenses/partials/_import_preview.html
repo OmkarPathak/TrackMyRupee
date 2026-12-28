@@ -175,7 +175,7 @@
         <input type="hidden" name="shown" value="{{ shown_ids }}">
 
         <div class="d-flex flex-wrap gap-2 mt-3">
-            <button type="submit" class="btn btn-primary px-4" id="import-submit" {% if not ticked %}disabled{% endif %}>
+            <button type="submit" class="btn btn-action-primary" id="import-submit" {% if not ticked %}disabled{% endif %}>
                 <i class="bi bi-check2-circle me-2"></i><span>{% blocktrans with count=ticked %}Import <span id="import-count">{{ count }}</span> rows{% endblocktrans %}</span>
             </button>
         </div>

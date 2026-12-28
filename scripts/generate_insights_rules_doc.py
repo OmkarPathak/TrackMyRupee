@@ -20,7 +20,7 @@ from expenses.insights import registry  # noqa: E402
 
 PLAN = {0: 'Free', 1: 'Plus', 2: 'Pro'}
 SURFACE = {'dashboard': 'Dashboard', 'module': 'Module page', 'analytics': 'Analytics', 'bell': 'Bell', 'push': 'Push',
-           'digest': 'Digest', 'monthly': 'Monthly report', 'year_in_review': 'Year in Review'}
+           'digest': 'Digest', 'monthly': 'Monthly report', 'year_in_review': 'Year in Review', 'note': "Today's note"}
 
 
 def cell(text: str) -> str:

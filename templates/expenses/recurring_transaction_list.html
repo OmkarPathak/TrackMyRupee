@@ -1,9 +1,13 @@
 {% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Subscriptions" %} · TrackMyRupee{% endblock %}
 {% load static i18n digit_filters humanize %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=2.8">
-    <script src="{% static 'js/tmr_filter.js' %}?v=2.1" defer></script>
+    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=5.0">
+    <script src="{% static 'js/tmr_filter.js' %}?v=3.8" defer></script>
+    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.1">
+    <script src="{% static 'js/tx_phone.js' %}?v=1.5" defer></script>
 {% endblock %}
 
 {% block content %}
@@ -76,72 +80,12 @@
             min-width: 700px;
         }
 
-        #mobileGridView .expense-card .card-body > .mobile-card-inner {
-            display: grid !important;
-            grid-template-columns: 38px minmax(0, 1fr) 95px 30px !important;
-            grid-template-areas: "icon info amount menu" !important;
-            align-items: center !important;
-            gap: 0 !important;
-        }
 
-        #mobileGridView .expense-card .category-icon-container { 
-            grid-area: icon; 
-            margin: 0 !important; 
-            width: 32px !important;
-            height: 32px !important;
-            justify-self: center;
-        }
-        #mobileGridView .expense-card .flex-grow-1 { 
-            grid-area: info; 
-            margin: 0 !important; 
-            padding-left: 0.5rem !important;
-            padding-right: 0.5rem !important;
-            overflow: hidden;
-        }
-        #mobileGridView .expense-card .flex-shrink-0.text-end { 
-            grid-area: amount; 
-            margin: 0 !important; 
-            width: 100% !important;
-            padding-right: 4px;
-        }
-        #mobileGridView .expense-card .dropdown { 
-            grid-area: menu; 
-            margin: 0 !important; 
-            justify-self: center;
-        }
     }
 
-    .expense-card {
-        border-radius: 16px !important;
-        border: 1px solid var(--bs-border-color-translucent) !important;
-        background-color: var(--bs-body-bg);
-    }
 
-    .category-icon-container {
-        width: 40px;
-        height: 40px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.25rem;
-        flex-shrink: 0;
-        border-radius: 12px;
-        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-        color: var(--bs-secondary-color);
-        background-color: transparent;
-    }
-    .expense-card:hover .category-icon-container {
-        background-color: var(--bs-tertiary-bg);
-        transform: scale(1.08);
-        color: var(--bs-primary);
-    }
     
     @media (max-width: 576px) {
-        .category-icon-container {
-            width: 32px;
-            height: 32px;
-            font-size: 1rem;
-        }
     }
 
     /* Clean bottom border of the last row in desktop tables */
@@ -152,6 +96,7 @@
 
 <div class="fade-in">
     {% include 'expenses/partials/_recurring_transaction_list.html' %}
+    {% include 'components/tx_sheet_host.html' %}
 </div>
 {% endblock %}
 
@@ -182,34 +127,6 @@
     </div>
 </div>
 
-{# The funds of a recurring transfer: a modal on a computer, a bottom sheet on a phone (static/js/recurring_funds.js) #}
-<div class="modal fade" id="fundSplitsModal" tabindex="-1" aria-labelledby="fundSplitsModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content border-0 shadow rounded-4 overflow-hidden">
-            <div class="modal-header border-0 pb-0">
-                <div>
-                    <h5 class="modal-title fw-bold" id="fundSplitsModalLabel" data-fund-title></h5>
-                    <div class="text-muted small">{% trans "Funds bought each time" %}</div>
-                </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% trans 'Close' %}"></button>
-            </div>
-            <div class="modal-body" data-fund-body></div>
-        </div>
-    </div>
-</div>
-
-<div class="offcanvas offcanvas-bottom mobile-bottom-sheet d-md-none" tabindex="-1" id="fundSplitsSheet" aria-labelledby="fundSplitsSheetLabel">
-    <div class="drawer-handle-pill"></div>
-    <div class="offcanvas-header border-bottom-0 pt-2 pb-2 px-3 w-100 d-flex align-items-center justify-content-between">
-        <div class="min-width-0">
-            <h5 class="offcanvas-title fw-bold mb-0 text-truncate" id="fundSplitsSheetLabel" data-fund-title></h5>
-            <div class="text-muted small">{% trans "Funds bought each time" %}</div>
-        </div>
-        <button type="button" class="btn-close-drawer ms-auto" data-bs-dismiss="offcanvas" aria-label="{% trans 'Close' %}">
-            <i class="bi bi-x-lg"></i>
-        </button>
-    </div>
-    <div class="offcanvas-body p-3 pt-0" data-fund-body></div>
-</div>
+{% trans "Funds bought each time" as funds_note %}{% include 'expenses/partials/_fund_sheet.html' with note=funds_note %}
 <script defer src="{% static 'js/recurring_funds.js' %}"></script>
 {% endblock %}

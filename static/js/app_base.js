@@ -33,8 +33,11 @@
                 if (el && el.parentNode) el.parentNode.removeChild(el);
             };
 
-            window.showLoader = function (destinationUrl) {
-                restartBar();
+            // A phone shows only the thin bar at first, so a page that arrives quickly does not flash a placeholder
+            const PHONE_WAIT = 300;
+            let revealTimeout;
+
+            const reveal = function (destinationUrl) {
                 // Show skeleton loader with page-specific layout (or the fallback if it is not loaded yet)
                 if (typeof window.showSkeletonLoader === 'function') {
                     try {
@@ -46,6 +49,17 @@
                 } else {
                     showFallback();
                 }
+            };
+
+            window.showLoader = function (destinationUrl) {
+                restartBar();
+                clearTimeout(revealTimeout);
+                const phone = window.matchMedia && window.matchMedia('(max-width: 991.98px)').matches;
+                if (phone && !document.getElementById('skeleton-loader-overlay')) {
+                    revealTimeout = setTimeout(function () { reveal(destinationUrl); }, PHONE_WAIT);
+                } else {
+                    reveal(destinationUrl);
+                }
                 
                 // Reset safety timeout (10s) to automatically hide if navigation fails
                 clearTimeout(loaderTimeout);
@@ -54,6 +68,7 @@
 
             window.hideLoader = function () {
                 document.documentElement.style.cursor = '';
+                clearTimeout(revealTimeout);
                 hideFallback();
                 // Hide skeleton loader
                 if (typeof window.hideSkeletonLoader === 'function') {
@@ -75,6 +90,10 @@
                 // click (which a scroll never produces) may start the loader; a touch pointerdown left the
                 // progress bar stuck "active" and the next real tap then showed nothing.
                 if (e.type === 'pointerdown' && e.pointerType === 'touch') return;
+
+                // A rounded amount shows its exact value on a tap (static/js/exact_amounts.js), even inside a link or card:
+                // that tap goes nowhere, so it must not start the page loader.
+                if (e.target.closest && e.target.closest('.tmr-amt')) return;
 
                 // Find closest element
                 const clickable = e.target.closest('a, [onclick], [data-href]');
@@ -110,7 +129,15 @@
                     
                     // Full Skeleton (only on click to avoid multiple triggers on touch-scroll)
                     if (e.type === 'click') {
-                        window.showLoader(destinationUrl);
+                        // A bottom-bar tab keeps the current page on screen while the highlight glides across, so the next page can swap in
+                        // smoothly; the skeleton only steps in if the server is slow (the timer dies with this page when the next one arrives).
+                        const inTabBar = clickable.closest && clickable.closest('.mobile-nav-capsule');
+                        const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                        if (inTabBar && !calm && window.matchMedia && window.matchMedia('(max-width: 991.98px)').matches) {
+                            setTimeout(function () { window.showLoader(destinationUrl); }, 900 - PHONE_WAIT);
+                        } else {
+                            window.showLoader(destinationUrl);
+                        }
                         e._loaderTriggered = true;
                     }
                 }
@@ -334,15 +361,15 @@
                     const current = sel.options[sel.selectedIndex];
                     if (placeholder) {
                         const has = !!(current && current.value !== '');
-                        btn.textContent = has ? current.text : placeholder;
+                        btn.textContent = has ? (current.dataset.short || current.text) : placeholder;
                         btn.classList.toggle('searchable-select-placeholder', !has);
                         clearBtn.hidden = !has || sel.disabled;
                     } else if (current) {
-                        btn.textContent = current.text;
+                        btn.textContent = current.dataset.short || current.text;   // an account shows its name only; its balance is written under the field
                     }
                     if (typeof nameBtn === 'function') nameBtn();
                 }
-                btn.textContent = sel.options[sel.selectedIndex]?.text || gettext('Select...');
+                { const first = sel.options[sel.selectedIndex]; btn.textContent = (first && (first.dataset.short || first.text)) || gettext('Select...'); }
                 btn.setAttribute('aria-haspopup', 'listbox');
                 btn.setAttribute('aria-expanded', 'false');
                 // The button's own text is only the chosen value: name it after the field too ("Currency: ₹ INR")
@@ -549,14 +576,35 @@
             });
         }
 
+        // Under a dropdown whose options carry a balance (an account), the chosen option's balance is written as a quiet hint
+        function initBalanceHints(root) {
+            (root || document).querySelectorAll('select[data-searchable-init]').forEach(function (sel) {
+                if (sel.dataset.balanceHint || !sel.querySelector('option[data-balance]')) return;
+                sel.dataset.balanceHint = '1';
+                const hint = document.createElement('div');
+                hint.className = 'form-text';
+                const anchor = sel.closest('.searchable-select-wrapper') || sel;
+                anchor.insertAdjacentElement('afterend', hint);
+                const update = function () {
+                    const opt = sel.options[sel.selectedIndex];
+                    const balance = opt && opt.dataset.balance;
+                    hint.textContent = balance ? gettext('Balance') + ' ' + balance : '';
+                };
+                sel.addEventListener('change', update);
+                update();
+            });
+        }
+
         // Run on DOM ready and expose for dynamic forms
         if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', function() { initSearchableSelects(); });
+            document.addEventListener('DOMContentLoaded', function() { initSearchableSelects(); initBalanceHints(); });
         } else {
             initSearchableSelects();
+            initBalanceHints();
         }
         document.addEventListener('htmx:afterSwap', function(e) {
             initSearchableSelects(e.target);
+            initBalanceHints(e.target);
         });
         // When a swap replaces an element that kept its id, htmx copies the server's attributes onto it once the
         // swap has settled. That wipes the display:none the widget put on the original <select>, so both the
@@ -1190,4 +1238,55 @@
             }
         }
     });
-    
+
+// Explainer banners that can be closed for good: <div data-tmr-hint="key"> with a [data-tmr-hint-close] button.
+(function () {
+    function key(el) { return 'tmr_hint_' + el.getAttribute('data-tmr-hint'); }
+    function init() {
+        document.querySelectorAll('[data-tmr-hint]').forEach(function (el) {
+            try { if (localStorage.getItem(key(el))) el.hidden = true; } catch (e) { /* private mode */ }
+        });
+    }
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-tmr-hint-close]');
+        if (!btn) return;
+        var el = btn.closest('[data-tmr-hint]');
+        if (!el) return;
+        el.hidden = true;
+        try { localStorage.setItem(key(el), '1'); } catch (err) { /* private mode */ }
+    });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+
+/* Bottom bar: the tapped tab turns active (filled icon, green label) the instant it is tapped, so there is feedback while the next page loads.
+   Plain navigation is untouched; this only restyles the tabs, and the next page draws the same state. */
+(function () {
+    var SWAP = { 'bi-bank': 'bi-bank2', 'bi-bank2': 'bi-bank' };
+    function flip(item, toActive) {
+        var ic = item.querySelector(':scope > i.bi');
+        if (!ic) return;
+        var cls = Array.prototype.slice.call(ic.classList).filter(function (x) { return x.indexOf('bi-') === 0; })[0];
+        if (!cls) return;
+        var next = SWAP[cls] || (/-fill$/.test(cls) ? cls.replace(/-fill$/, '') : cls + '-fill');
+        // only flip when the icon is not already in the wanted state
+        var isFilled = /-fill$/.test(cls) || cls === 'bi-bank2';
+        if (isFilled === toActive) return;
+        ic.classList.remove(cls); ic.classList.add(next);
+    }
+    document.addEventListener('click', function (e) {
+        var a = e.target.closest && e.target.closest('.mobile-nav-capsule a.mobile-nav-item');
+        if (!a || a.classList.contains('active') || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;
+        var cur = a.closest('.mobile-nav-capsule').querySelector('.mobile-nav-item.active');
+        if (cur) { cur.classList.remove('active'); flip(cur, false); }
+        a.classList.add('active'); flip(a, true);
+    });
+})();
+
+/* Focus ring only for the keyboard: the ring (a WCAG requirement) is for people who tab through the page. After a tap or a click,
+   Bootstrap hands focus back to the button that opened a sheet or menu, which drew the ring around it (very bright in dark mode).
+   The class is set on the first pointer press and cleared on the first key press, so keyboard users always see the ring. */
+(function () {
+    var root = document.documentElement;
+    document.addEventListener('pointerdown', function () { root.classList.add('tmr-pointer'); }, true);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Tab' || e.key.indexOf('Arrow') === 0) root.classList.remove('tmr-pointer'); }, true);
+})();

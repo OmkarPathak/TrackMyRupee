@@ -10,7 +10,7 @@ Each amount is written twice: whole (a wide screen) and rounded (a phone, where 
         <div class="iv-total-num" data-iv-total="value"><span class="iv-amt-full">{{ user_currency }}{{ t.value|ind_comma:user_currency|translate_digits }}</span><span class="iv-amt-short">{{ t.value|short_money:user_currency|translate_digits }}</span></div>
     </div>
     <div class="iv-total">
-        <div class="iv-total-label">{% trans "Gain" %}</div>
+        <div class="iv-total-label">{% trans "Gain" %}{% if scope %} &middot; {{ scope }}{% endif %}</div>
         {% if t.gain is not None %}
         <div class="iv-total-num {% if t.gain >= 0 %}text-success{% else %}text-danger{% endif %}" data-iv-total="gain">
             <span class="iv-amt-full">{% if t.gain >= 0 %}+{% endif %}{{ user_currency }}{{ t.gain|ind_comma:user_currency|translate_digits }}</span><span class="iv-amt-short">{% if t.gain >= 0 %}+{% endif %}{{ t.gain|short_money:user_currency|translate_digits }}</span>

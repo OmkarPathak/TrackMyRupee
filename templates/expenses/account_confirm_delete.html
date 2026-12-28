@@ -1,4 +1,7 @@
 {% extends 'base.html' %}
+{% load nav_tags %}
+{% load i18n %}
+{% block title %}{% trans "Delete account" %} · TrackMyRupee{% endblock %}
 
 {% load i18n %}
 {% block content %}
@@ -26,10 +29,12 @@
                     </ul>
                 </div>
                 
+                {% cancel_url 'settings-home' as back %}
                 <form method="post">
+                    {% if back.carried %}<input type="hidden" name="cancel_to" value="{{ back.carried }}">{% endif %}
                     {% csrf_token %}
                     <div class="d-flex justify-content-center gap-2 mt-4">
-                        <a href="{% url 'settings-home' %}" class="btn btn-outline-secondary px-2 w-50 text-nowrap">
+                        <a href="{{ back.url }}" class="btn btn-outline-secondary px-2 w-50 text-nowrap">
                             {% trans "Cancel" %}
                         </a>
                         <button type="submit" class="btn btn-danger px-2 fw-bold w-50 text-nowrap">

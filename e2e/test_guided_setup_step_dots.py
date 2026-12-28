@@ -45,12 +45,12 @@ class PhoneTests(Base):
     def test_the_current_steps_name_is_written_out_in_full(self):
         page = self.new_page(self.user, phone=True)
         self.open_flow(page)
-        self.assertEqual(page.inner_text(TITLE).strip(), 'Deposit Basics')
+        self.assertEqual(page.inner_text(TITLE).strip(), 'Deposit basics')
         page.fill('input[name="name"]', 'Big FD')
         page.fill('input[name="principal"]', '100000')
         page.fill('input[name="annual_rate"]', '7')
         self.next(page)
-        self.assertEqual(page.inner_text(TITLE).strip(), 'Deposit Terms')
+        self.assertEqual(page.inner_text(TITLE).strip(), 'Deposit terms')
 
     def test_a_finished_step_shows_a_tick_and_the_current_one_is_marked(self):
         page = self.new_page(self.user, phone=True)
@@ -79,7 +79,7 @@ class PhoneTests(Base):
         self.assertEqual(self.counter(page)[0], 2)
         page.locator(DOTS).nth(0).tap()
         page.wait_for_timeout(300)
-        self.assertEqual(page.inner_text(TITLE).strip(), 'Deposit Basics')
+        self.assertEqual(page.inner_text(TITLE).strip(), 'Deposit basics')
 
     def test_the_last_circle_is_the_review(self):
         page = self.new_page(self.user, phone=True)

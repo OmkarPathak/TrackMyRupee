@@ -120,6 +120,8 @@ INSTALLED_APPS = [
     'anymail',
     'django_recaptcha',
     'webpush',
+    'oauth2_provider',
+    'connector',
 ]
 
 # Web Push Configuration
@@ -175,10 +177,12 @@ TEMPLATES = [
                 'expenses.insights.context_processors.insights_flags',
                 'expenses.family.context_processors.family_flags',
                 'finance_tracker.context_processors.google_analytics',
+                'finance_tracker.context_processors.blog_flags',
                 'finance_tracker.context_processors.canonical_url',
                 'finance_tracker.context_processors.posthog',
                 'finance_tracker.context_processors.plan_details',
                 'expenses.help_links.help_page',
+                'connector.context_processors.connector_flags',
 
             ],
         },
@@ -348,42 +352,20 @@ except ValueError:
 ANALYTICS_CACHE_SECONDS = 0 if IS_TESTING else 300
 
 # ---------------------------------------------------------------------------
-# Cache — single definition that handles all environments.
-# Priority: test → Redis (if REDIS_URL set) → LocMemCache
-#
-# Production (no Redis): LocMemCache — in-process, no disk I/O.
-# Capped at 500 entries (~10–20 MB) to stay safe on the 512 MB server.
-# Per-process (not shared across gunicorn workers), but all cache TTLs
-# are intentionally short (60–300 s) so stale data is bounded.
+# Cache — see finance_tracker/cache_config.py. Tests: in-memory. REDIS_URL set: Redis (kept across restarts and
+# deploys, sessions read through it). Neither: the process's own memory, as before.
 # ---------------------------------------------------------------------------
-_redis_url = os.environ.get('REDIS_URL')
+from .cache_config import build_cache_settings  # noqa: E402
 
-if 'test' in sys.argv:
-    CACHES = {
-        'default': {
-            'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
-            'LOCATION': 'test-cache',
-        }
-    }
-elif _redis_url:
-    CACHES = {
-        'default': {
-            'BACKEND': 'django.core.cache.backends.redis.RedisCache',
-            'LOCATION': _redis_url,
-        }
-    }
-    SESSION_ENGINE = 'django.contrib.sessions.backends.cache'
-    SESSION_CACHE_ALIAS = 'default'
-else:
-    CACHES = {
-        'default': {
-            'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
-            'OPTIONS': {
-                'MAX_ENTRIES': 500,  # ~10-20 MB; safe for 512 MB RAM
-            }
-        }
-    }
+_cache_settings = build_cache_settings(os.environ.get('REDIS_URL'), 'test' in sys.argv)
+CACHES = _cache_settings['CACHES']
+if 'SESSION_ENGINE' in _cache_settings:
+    SESSION_ENGINE = _cache_settings['SESSION_ENGINE']
+    SESSION_CACHE_ALIAS = _cache_settings['SESSION_CACHE_ALIAS']
 
+
+# Forms draw optional fields with a small x that clears them (see expenses/form_rendering.py)
+FORM_RENDERER = 'expenses.form_rendering.AppFormRenderer'
 
 LOGIN_REDIRECT_URL = 'home'
 LOGOUT_REDIRECT_URL = 'landing'
@@ -391,11 +373,48 @@ LOGIN_URL = 'account_login'
 
 # Allauth Settings
 AUTHENTICATION_BACKENDS = [
+    # These load the profile with the person (one query fewer on every page); the stock two stay for the sessions
+    # that were signed in through them (see expenses/auth_backends.py)
+    'expenses.auth_backends.ProfileModelBackend',
+    'expenses.auth_backends.ProfileAllauthBackend',
     'django.contrib.auth.backends.ModelBackend',
     'allauth.account.auth_backends.AuthenticationBackend',
 ]
 
 SITE_ID = int(os.environ.get('SITE_ID', 1))
+
+# ---------------------------------------------------------------------------
+# AI assistant connections (MCP): see connector/. Off unless MCP_ENABLED is set; MCP_ALLOWED_USER_IDS (comma
+# separated) limits it to those people for a beta.
+# ---------------------------------------------------------------------------
+MCP_ENABLED = os.getenv('MCP_ENABLED', 'False').lower() in {'1', 'true', 'yes', 'on'}
+_mcp_beta = os.getenv('MCP_ALLOWED_USER_IDS', '').strip()
+# (a list that is set but holds no number is a mistake: it allows nobody, not everybody; no account has id 0)
+MCP_ALLOWED_USER_IDS = tuple(int(i) for i in _mcp_beta.split(',') if i.strip().isdigit()) or ((0,) if _mcp_beta else ())
+
+OAUTH2_PROVIDER = {
+    'SCOPES': {'accounts': 'Accounts', 'transactions': 'Transactions', 'budgets': 'Budgets'},
+    'DEFAULT_SCOPES': ['accounts', 'transactions', 'budgets'],
+    # Clients identify themselves with a published description (CIMD); only Claude's and ChatGPT's are read
+    'CIMD_ENABLED': True,
+    'CIMD_METADATA_FETCHER': 'connector.clients.MetadataFetcher',
+    'CIMD_REGISTRATION_PERMISSION_CLASSES': ('oauth2_provider.cimd.HostAllowlistCIMDPermission',),
+    'CIMD_ALLOWED_HOSTS': ['claude.ai', 'chatgpt.com'],
+    'ALLOW_LOCALHOST_LOOPBACK': True,                # Claude Code returns to a port on the person's own computer
+    'PKCE_REQUIRED': True,
+    'ACCESS_TOKEN_EXPIRE_SECONDS': 60 * 60,
+    'REFRESH_TOKEN_EXPIRE_SECONDS': 60 * 60 * 24 * 60,
+    'ROTATE_REFRESH_TOKEN': True,
+    'REFRESH_TOKEN_REUSE_PROTECTION': True,
+    'REFRESH_TOKEN_GRACE_PERIOD_SECONDS': 0,
+    'COMPLIANT_BCP_RFC9700_TOKEN_STORAGE': True,     # only hashes are stored
+    'COMPLIANT_BCP_RFC9700_PKCE_METHOD': True,
+    'COMPLIANT_BCP_RFC9700_PKCE_REQUIRED': True,
+    'COMPLIANT_BCP_RFC9700_IMPLICIT_GRANT': True,
+    'COMPLIANT_BCP_RFC9700_PASSWORD_GRANT': True,
+    'COMPLIANT_BCP_RFC9700_ACCESS_TOKEN_TRANSPORT': True,
+    'COMPLIANT_BCP_RFC9700_AUTHZ_RESPONSE_ISS': True,
+}
 
 # Google Analytics
 GOOGLE_ANALYTICS_ID = os.environ.get('GOOGLE_ANALYTICS_ID')
@@ -414,8 +433,8 @@ DOCS_BASE_URL = os.environ.get('DOCS_BASE_URL', 'https://docs.trackmyrupee.com')
 # Optional exchange rate source, tried before Frankfurter when set
 ALLRATESTODAY_API_KEY = os.environ.get('ALLRATESTODAY_API_KEY', '').strip()
 
-# Sign up with email + username; log in with either (allauth >= 65.4 settings).
-ACCOUNT_SIGNUP_FIELDS = ['email*', 'username*', 'password1*', 'password2*']
+# Sign up with email (the username is generated from it); log in with either (allauth >= 65.4 settings).
+ACCOUNT_SIGNUP_FIELDS = ['email*', 'password1*', 'password2*']
 ACCOUNT_LOGIN_METHODS = {'username', 'email'}
 # A changed email stays pending until its confirmation link is used, then replaces the old one.
 ACCOUNT_CHANGE_EMAIL = True

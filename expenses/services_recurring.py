@@ -125,14 +125,24 @@ class RecurringService:
     @staticmethod
     def last_due_before_today(start_date: date, frequency: str, is_last_day_of_month: bool = False,
                               is_last_working_day: bool = False) -> date | None:
-        """Return the most recent real occurrence on or before today.
+        """The most recent real occurrence strictly before today, or None.
+
+        Today's own occurrence is left out on purpose: it is still due, so the engine posts it. (Counting it as done made
+        a schedule moved onto today skip today and wait a whole period.)
+        """
+        return RecurringService.last_due_on_or_before(
+            timezone.localdate() - timedelta(days=1), start_date, frequency, is_last_day_of_month, is_last_working_day)
+
+    @staticmethod
+    def last_due_on_or_before(day: date, start_date: date, frequency: str, is_last_day_of_month: bool = False,
+                              is_last_working_day: bool = False) -> date | None:
+        """The most recent real occurrence on or before ``day``.
 
         Occurrences follow the same calendar rules as the recurring engine
         (RecurringTransaction.get_next_date): day-based frequencies step by exact
-        days, month-based ones keep the start day of month (clamped to month length),
-        so the next due date derived from this value is always in the future.
+        days, month-based ones keep the start day of month (clamped to month length).
         """
-        today = timezone.localdate()
+        today = day
         if start_date > today:
             return None
 

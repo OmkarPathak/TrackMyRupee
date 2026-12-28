@@ -32,7 +32,7 @@
 .tp-sim .sb .find .bi{margin-right:4px}
 .tp-sim .sb .find{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--surface-3);border-radius:10px;padding:8px 10px;color:var(--ink-600);font-size:12.5px;background:var(--white);margin-bottom:8px}
 .tp-sim .sb .find kbd{font:inherit;font-size:10px;border:1px solid var(--surface-3);border-radius:4px;padding:0 5px}
-.tp-sim .sb .sec{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-400);padding:10px 10px 4px}
+.tp-sim .sb .sec{font-size:10px;font-weight:700;color:var(--ink-400);padding:10px 10px 4px}
 .tp-sim .ni{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:10px;color:var(--ink-800);font-size:13px;font-weight:500;position:relative;transition:background .25s,color .25s}
 .tp-sim .ni .bi{width:17px;flex:none;font-size:16px;line-height:1;text-align:center;color:var(--ink-600)}
 .tp-sim .ni.on{background:#E3EFE9;color:var(--teal-800);font-weight:700}
@@ -103,7 +103,7 @@
 .tp-sim .amt{text-align:right;font-weight:700;white-space:nowrap}
 .tp-sim .cat{white-space:nowrap}
 .tp-sim .safe{display:grid;grid-template-columns:1fr 170px;gap:16px;align-items:center}
-.tp-sim .eyb{font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--ink-600);text-transform:uppercase}
+.tp-sim .eyb{font-size:10px;font-weight:700;color:var(--ink-600);}
 .tp-sim .seg{display:inline-flex;border:1px solid var(--surface-3);border-radius:10px;padding:3px;background:var(--surface-1);margin-top:10px;font-size:12px;font-weight:600}
 .tp-sim .seg span{padding:5px 12px;border-radius:8px;color:var(--ink-600)}
 .tp-sim .seg span.on{background:var(--white);color:var(--ink-900);box-shadow:0 1px 3px rgba(0,0,0,.08)}
@@ -197,7 +197,7 @@
 .tp-pause[hidden]{display:none}
 @media (max-width:859px){.tp-dev .tp-tg{display:none}}
 .tp-more{margin-top:var(--space-10)}
-.tp-more-label{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--tmr-teal-600);margin-bottom:var(--space-3)}
+.tp-more-label{font-size:10px;font-weight:800;color:var(--tmr-teal-600);margin-bottom:var(--space-3)}
 .tp-vp{aspect-ratio:1200/700}
 .tp-frame.tp-ph .tp-vp{aspect-ratio:390/800}
 @media (prefers-reduced-motion:reduce){.tp-callout,.tp-sim *{animation-duration:.001s!important;animation-iteration-count:1!important;animation-delay:0s!important}.tp-sim .caret{animation:none}}
@@ -218,7 +218,7 @@
 .tp-sim .ab{padding:14px 16px}
 .tp-sim .ush{margin:12px 0 6px;font-size:12px;font-weight:700;color:var(--teal-800)}
 .tp-sim .hint{margin-top:10px;font-size:11.5px;color:var(--ink-600)}
-.tp-sim .hint kbd{font:inherit;font-size:10.5px;border:1px solid var(--surface-3);border-radius:5px;padding:1px 7px;background:var(--surface-1)}
+.tp-sim .hint kbd{font:inherit;font-size:10.5px;border:1px solid var(--surface-3);border-radius:5px;padding:1px 7px;background:var(--surface-1);color:var(--ink-900)}
 .tp-sim .manual{margin-top:12px;border-top:1px solid var(--surface-2);padding-top:10px;color:var(--teal-800);font-weight:600;font-size:12.5px}
 .tp-sim .manual .bi{font-size:10px;margin-left:3px}
 .tp-sim .fnote{font-size:11.5px;color:var(--ink-600);margin-bottom:8px}
@@ -447,3 +447,18 @@
 .tp-frame.tp-ph .tp-vp{overflow:hidden}
 .tp-frame.tp-ph .tp-cap{clip-path:inset(0 round 0 0 38px 38px)}
 .tp-frame.tp-ph .tp-cap::before{background:linear-gradient(to top,#faf9f6,rgba(250,249,246,.98) 78%,rgba(250,249,246,0));-webkit-mask-image:none;mask-image:none}
+
+/* the phone lists, as the app draws them */
+.tp-sim .ph-btns{display:flex;gap:8px}
+.tp-sim .ph-btns .bi{width:36px;height:36px;border-radius:50%;border:1px solid var(--surface-3);display:grid;place-items:center;font-size:15px;color:var(--ink-800)}
+.tp-sim .pfig{display:flex;flex-direction:column;margin-bottom:10px}
+.tp-sim .pfig small{font-size:12.5px;color:var(--ink-600)}
+.tp-sim .pfig b{font-size:38px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.tp-sim .pfig b .bi{font-size:12px;color:var(--ink-600)}
+.tp-sim .pfig span{font-size:12px;color:var(--ink-600)}
+.tp-sim .dh{display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:var(--ink-600);margin:14px 4px 6px}
+.tp-sim .grp{background:var(--white);border-radius:18px;overflow:hidden}
+.tp-sim .grp .txc{position:relative;background:none;border:0;border-radius:0;margin:0;padding:13px}
+.tp-sim .grp .txc+.txc::before{content:"";position:absolute;top:0;right:13px;left:59px;border-top:1px solid var(--surface-2)}
+.tp-sim .grp .txc.nrw{background:#EAF6F0}
+

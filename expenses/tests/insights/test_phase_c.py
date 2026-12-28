@@ -386,7 +386,7 @@ class RealLoaderTests(InsightBase):
     def test_the_inventory_says_what_the_person_has_in_one_query(self):
         with self.assertNumQueries(1):
             self.assertEqual(self.ctx().inventory, {'loans': False, 'cards': False, 'recurring': False, 'goals': False, 'holdings': False,
-                                                    'investments': False})
+                                                    'nothing_days': False, 'investments': False})
         self.loan()
         Account.objects.create(user=self.user, name='Card', account_type='CREDIT_CARD', currency='₹',
                                balance=D('0'), credit_card_billing_day=5)
@@ -394,7 +394,7 @@ class RealLoaderTests(InsightBase):
                                             description='x', category='Food', frequency='MONTHLY',
                                             start_date=TODAY - timedelta(days=5), account=self.cash, is_active=True)
         self.assertEqual(self.ctx().inventory, {'loans': True, 'cards': True, 'recurring': True, 'goals': False, 'holdings': False,
-                                                'investments': False})
+                                                'nothing_days': False, 'investments': False})
 
     def test_loans_arrive_totalled_and_the_loan_services_maths_runs_without_more_queries(self):
         loan = self.loan()
@@ -482,7 +482,7 @@ class SettingsAndStripsTests(InsightBase):
         self.assertIn('6 months of spending', html)
         UserProfile.objects.filter(pk=self.profile.pk).update(language='hi')
         hindi = self.client.get(reverse('profile-settings'), HTTP_ACCEPT_LANGUAGE='hi').content.decode()
-        self.assertIn('६ महीनों का खर्च', hindi)
+        self.assertIn('6 महीनों का खर्च', hindi)      # digits stay 0-9
 
     @ENGINE_ON
     def test_the_other_pages_embed_their_strip_only_when_the_engine_is_on(self):

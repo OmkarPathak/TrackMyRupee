@@ -1,0 +1,23 @@
+{% load i18n digit_filters %}{% comment %}
+  One subscription on a phone, laid out like All Transactions: tapping it opens the sheet (static/js/tx_phone.js) with what
+  is in the <template>. `cancelled` marks a row of the Cancelled tab.
+{% endcomment %}
+<div class="expense-card tx-row">
+    <button type="button" class="tx-row__hit" data-tx-open aria-label="{% trans 'Subscription actions' %}: {{ sub.description }}" aria-haspopup="dialog"></button>
+    <span class="tx-row__icon"><i class="bi {% if sub.is_locked %}bi-lock-fill{% elif cancelled %}bi-x-circle{% elif sub.transaction_type == 'TRANSFER' %}bi-arrow-left-right{% else %}bi-arrow-repeat{% endif %}" aria-hidden="true"></i></span>
+    <span class="tx-row__info">
+        <span class="tx-row__title{% if cancelled %} text-decoration-line-through text-muted{% elif sub.is_locked %} text-muted{% endif %}">{{ sub.description }}</span>
+        {% if sub.account or sub.from_account and sub.to_account %}
+        <span class="tx-row__meta">
+            {% if sub.transaction_type == 'TRANSFER' and sub.from_account and sub.to_account %}<span class="tmr-tx-accounts"><a class="tmr-account-link" href="{% url 'account-detail' sub.from_account.uuid %}"><span class="tmr-account-name">{{ sub.from_account.name }}</span></a> <span class="tmr-account-to">&rarr; <a class="tmr-account-link" href="{% url 'account-detail' sub.to_account.uuid %}"><span class="tmr-account-name">{{ sub.to_account.name }}</span></a></span></span>{% elif sub.account %}<span class="tmr-tx-accounts"><a class="tmr-account-link" href="{% url 'account-detail' sub.account.uuid %}"><span class="tmr-account-name">{{ sub.account.name }}</span></a></span>{% endif %}
+        </span>
+        {% endif %}
+        <span class="tx-row__meta">
+            {% if cancelled %}{% trans "Cancelled" %}{% else %}{{ sub.get_frequency_display }} &middot;
+            <span class="{% if sub.is_locked %}{% elif sub.transaction_type != 'INCOME' and sub.annotated_days_until <= 3 %}text-danger fw-semibold{% elif sub.transaction_type != 'INCOME' and sub.annotated_days_until <= 7 %}amount-due-soon fw-semibold{% endif %}">{% if sub.is_locked %}{% trans "Locked" %}{% elif sub.annotated_next_date %}{% if sub.annotated_days_until == 0 %}{% trans "Due today" %}{% elif sub.annotated_days_until > 0 and sub.annotated_days_until <= 7 %}{% blocktrans count days=sub.annotated_days_until with num=sub.annotated_days_until|translate_digits %}Due in {{ num }} day{% plural %}Due in {{ num }} days{% endblocktrans %}{% else %}{% blocktrans with date=sub.annotated_next_date|date:"j M"|translate_digits %}Due {{ date }}{% endblocktrans %}{% endif %}{% endif %}</span>{% endif %}
+        </span>
+        {% with splits=sub.fund_splits.all %}{% if sub.transaction_type == 'TRANSFER' and splits %}<span class="tx-row__meta"><i class="bi bi-pie-chart" aria-hidden="true"></i> {% blocktrans count n=splits|length %}{{ n }} fund{% plural %}{{ n }} funds{% endblocktrans %}</span>{% endif %}{% endwith %}
+    </span>
+    <span class="tx-row__amount"><span class="{% if cancelled or sub.is_locked %}text-muted{% elif sub.transaction_type == 'INCOME' %}amount-income{% else %}tx-out{% endif %}">{% if not cancelled and sub.transaction_type == 'INCOME' %}+{% endif %}{{ currency_symbol }}{{ sub.base_amount|compact_amount:currency_symbol|translate_digits }}</span></span>
+    <template>{% include 'expenses/partials/_recurring_row_sheet.html' %}</template>
+</div>

@@ -1,11 +1,11 @@
-<!DOCTYPE html>
+{% load digit_filters %}<!DOCTYPE html>
 <html>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Your Monthly Financial Summary</title>
     <style>
-        body { font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; background-color: #f4f7f6; }
+        body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; background-color: #f4f7f6; }
         .wrapper { width: 100%; table-layout: fixed; background-color: #f4f7f6; padding: 20px 0; }
         .container { width: 600px; max-width: 100%; margin: 0 auto; background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.05); }
         .header { background-color: #ffffff; padding: 30px 40px; text-align: center; border-bottom: 1px solid #f0f0f0; }
@@ -18,7 +18,7 @@
         /* Metric Cards */
         .metric-grid { margin-top: 25px; margin-bottom: 25px; }
         .metric-card { background-color: #fcfdfd; border: 1px solid #edf2f6; border-radius: 12px; padding: 18px; margin-bottom: 15px; }
-        .metric-label { font-size: 11px; font-weight: 700; color: #8898aa; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 4px; }
+        .metric-label { font-size: 11px; font-weight: 700; color: #8898aa; letter-spacing: 0.8px; margin-bottom: 4px; }
         .metric-value { font-size: 20px; font-weight: 800; color: #0F7657; }
         .metric-value.val-expense { color: #E05C45; }
         .metric-value.val-neutral { color: #2D3748; }
@@ -36,7 +36,7 @@
 
         /* Capital Events Block */
         .capital-events { background-color: #fdf8f7; border-radius: 12px; padding: 20px; border-left: 4px solid #E05C45; margin-top: 30px; }
-        .capital-events h3 { font-size: 14px; font-weight: 700; margin: 0 0 12px 0; color: #E05C45; text-transform: uppercase; letter-spacing: 0.5px; }
+        .capital-events h3 { font-size: 14px; font-weight: 700; margin: 0 0 12px 0; color: #E05C45; letter-spacing: 0.5px; }
         .event-item { padding: 6px 0; border-bottom: 1px solid #f5e6e3; font-size: 14px; }
         .event-item:last-child { border-bottom: none; }
         .event-label { color: #2d3748; font-weight: 500; }
@@ -44,12 +44,12 @@
 
         /* AI Insight Block */
         .ai-insight { background-color: #e9f7f2; border-radius: 12px; padding: 20px; border-left: 4px solid #0F7657; margin-top: 30px; }
-        .ai-insight h3 { font-size: 14px; font-weight: 700; margin: 0 0 10px 0; color: #0F7657; text-transform: uppercase; letter-spacing: 0.5px; }
+        .ai-insight h3 { font-size: 14px; font-weight: 700; margin: 0 0 10px 0; color: #0F7657; letter-spacing: 0.5px; }
         .ai-insight p { margin: 0; font-size: 14px; color: #2D3748; }
 
         /* Insights block */
         .insights { margin-top: 30px; }
-        .insights h3 { font-size: 14px; font-weight: 700; margin: 0 0 10px 0; color: #2D3748; text-transform: uppercase; letter-spacing: 0.5px; }
+        .insights h3 { font-size: 14px; font-weight: 700; margin: 0 0 10px 0; color: #2D3748; letter-spacing: 0.5px; }
         .insight-item { padding: 10px 0; border-bottom: 1px solid #f0f0f0; font-size: 14px; color: #4a5568; }
         .insight-item:last-child { border-bottom: none; }
         .insight-item b { color: #2d3748; }
@@ -68,7 +68,7 @@
     <div class="wrapper">
         <div class="container">
             <div class="header">
-                <a href="https://trackmyrupee.com" class="logo">TrackMyRupee</a>
+                <a href="https://trackmyrupee.com" class="logo" style="color:#0F7657 !important;text-decoration:none;">TrackMyRupee</a>
                 <div class="h1">Greetings, {{ user.username }}!</div>
                 <div class="text-muted">Your Financial Report for {{ end_date|date:"F Y" }}</div>
             </div>
@@ -83,14 +83,14 @@
                             <td width="48%">
                                 <div class="metric-card">
                                     <div class="metric-label">Total Income</div>
-                                    <div class="metric-value">{{ currency_symbol }}{{ data.income|default:0|floatformat:0 }}</div>
+                                    <div class="metric-value">{{ currency_symbol }}{{ data.income|default:0|ind_comma_plain:currency_symbol }}</div>
                                 </div>
                             </td>
                             <td width="4%">&nbsp;</td>
                             <td width="48%">
                                 <div class="metric-card">
                                     <div class="metric-label">Total Expenses</div>
-                                    <div class="metric-value val-expense">{{ currency_symbol }}{{ data.expense|default:0|floatformat:0 }}</div>
+                                    <div class="metric-value val-expense">{{ currency_symbol }}{{ data.expense|default:0|ind_comma_plain:currency_symbol }}</div>
                                 </div>
                             </td>
                         </tr>
@@ -100,14 +100,14 @@
                             <td width="48%">
                                 <div class="metric-card">
                                     <div class="metric-label">Total Investments</div>
-                                    <div class="metric-value val-neutral">{{ currency_symbol }}{{ data.total_investments|default:0|floatformat:0 }}</div>
+                                    <div class="metric-value val-neutral">{{ currency_symbol }}{{ data.total_investments|default:0|ind_comma_plain:currency_symbol }}</div>
                                 </div>
                             </td>
                             <td width="4%">&nbsp;</td>
                             <td width="48%">
                                 <div class="metric-card">
                                     <div class="metric-label">Credit Card Pending</div>
-                                    <div class="metric-value val-expense">{{ currency_symbol }}{{ data.credit_card_pending|default:0|floatformat:0 }}</div>
+                                    <div class="metric-value val-expense">{{ currency_symbol }}{{ data.credit_card_pending|default:0|ind_comma_plain:currency_symbol }}</div>
                                 </div>
                             </td>
                         </tr>
@@ -129,7 +129,7 @@
                                     <div class="metric-label">Net Worth Growth</div>
                                     <div class="metric-value">{{ data.nw_change_pct|default:0 }}%</div>
                                     <div class="metric-trend {% if data.nw_change and data.nw_change >= 0 %}trend-up{% else %}trend-down{% endif %}">
-                                        {{ currency_symbol }}{{ data.nw_change|default:0|floatformat:0 }} {% if data.nw_change and data.nw_change >= 0 %}increase{% else %}decrease{% endif %}
+                                        {{ currency_symbol }}{{ data.nw_change|default:0|ind_comma_plain:currency_symbol }} {% if data.nw_change and data.nw_change >= 0 %}increase{% else %}decrease{% endif %}
                                     </div>
                                 </div>
                             </td>
@@ -139,11 +139,11 @@
 
                 <!-- Calculation Transparency Note -->
                 <div style="background-color: #f8faf9; border: 1px solid #e0edea; border-radius: 10px; padding: 14px 18px; margin-bottom: 25px; font-size: 12px; color: #4a5568;">
-                    <div style="font-weight: 700; color: #0F7657; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; font-size: 11px;">
+                    <div style="font-weight: 700; color: #0F7657; margin-bottom: 6px; letter-spacing: 0.5px; font-size: 11px;">
                         🔍 Calculation & Transparency Note
                     </div>
                     <ul style="margin: 0; padding-left: 18px; line-height: 1.6;">
-                        <li><b>Total Expenses (Outflow):</b> Sum of regular expenses ({{ currency_symbol }}{{ data.regular_expense|default:0|floatformat:0 }}), loan repayments ({{ currency_symbol }}{{ data.loan_repayments|default:0|floatformat:0 }}), and capital events ({{ currency_symbol }}{{ data.capital_events_total|default:0|floatformat:0 }}).</li>
+                        <li><b>Total Expenses (Outflow):</b> Sum of regular expenses ({{ currency_symbol }}{{ data.regular_expense|default:0|ind_comma_plain:currency_symbol }}), loan repayments ({{ currency_symbol }}{{ data.loan_repayments|default:0|ind_comma_plain:currency_symbol }}), and capital events ({{ currency_symbol }}{{ data.capital_events_total|default:0|ind_comma_plain:currency_symbol }}).</li>
                         <li><b>Savings Rate:</b> Calculated as <code>(Income − Expenses − Loan Interest − big purchases counted in averages) / (Income − Refunds/Cashbacks)</code>. Loan principal is repaying borrowed money, so it is not counted as spending. (If you turned on “Count all loan payments as spending” in Settings, the whole EMI is counted instead.) Refunds and cashbacks are excluded from the base so rewards don't distort your savings rate. This is the same rate you see on your dashboard.</li>
                         <li><b>Investments & Credit Card Pending:</b> Computed as of {{ end_date|date:"N j, Y" }} directly from your double-entry ledger account balances.</li>
                         <li><b>Top Categories:</b> Highlights your top 4 regular expense categories by spend.</li>
@@ -156,7 +156,7 @@
                     <div class="category-item">
                         <div class="category-header">
                             <span class="category-name">{{ cat.category }}</span>
-                            <span class="category-amount">{{ currency_symbol }}{{ cat.total|floatformat:0 }}</span>
+                            <span class="category-amount">{{ currency_symbol }}{{ cat.total|ind_comma_plain:currency_symbol }}</span>
                         </div>
                         <div class="bar-bg">
                             <div class="bar-fill" style="width: {{ cat.pct }}%;"></div>
@@ -173,7 +173,7 @@
                     {% for event in data.capital_events %}
                     <div class="event-item">
                         <span class="event-label">{{ event.label }} ({{ event.date|date:"M d" }})</span>
-                        <span class="event-amount">{{ currency_symbol }}{{ event.amount|floatformat:0 }}</span>
+                        <span class="event-amount">{{ currency_symbol }}{{ event.amount|ind_comma_plain:currency_symbol }}</span>
                     </div>
                     {% endfor %}
                 </div>
@@ -201,7 +201,7 @@
                 {% endif %}
 
                 <div style="text-align: center;">
-                    <a href="https://trackmyrupee.com/dashboard/" class="btn">View Full Dashboard</a>
+                    <a href="https://trackmyrupee.com/dashboard/" class="btn" style="display:inline-block;background-color:#0F7657;color:#ffffff !important;text-decoration:none;font-weight:600;padding:14px 36px;border-radius:50px;font-size:16px;"><span style="color:#ffffff !important;text-decoration:none;">View Full Dashboard</span></a>
                 </div>
             </div>
 

@@ -1,17 +1,22 @@
 {% extends 'expenses/settings_base.html' %}
+{% load nav_tags %}
+{% load i18n %}
+{% block title %}{% if object %}{% trans "Edit category" %}{% else %}{% trans "Add category" %}{% endif %} · TrackMyRupee{% endblock %}
 {% load i18n %}
 
 {% block settings_content %}
 <div class="row justify-content-center fade-in">
-    <div class="col-md-6">
-        <div class="card shadow-lg border-0">
+    <div class="col-md-6 tmr-form-col">
+        <div class="card shadow-lg border-0 tmr-form">
             <div class="card-header bg-transparent py-3">
                 <div class="d-flex justify-content-between align-items-center">
-                    <h1 class="h4 mb-0 fw-bold">{% if object %}{% trans "Edit Category" %}{% else %}{% trans "New Category" %}{% endif %}</h1>
+                    <h1 class="h4 mb-0 fw-bold">{% if object %}{% trans "Edit category" %}{% else %}{% trans "Add category" %}{% endif %}</h1>
                 </div>
             </div>
             <div class="card-body p-4">
+                {% cancel_url 'category-list' as back %}
                 <form method="post" {% if reached_limit %}class="opacity-50 pointer-events-none"{% endif %}>
+                    {% if back.carried %}<input type="hidden" name="cancel_to" value="{{ back.carried }}">{% endif %}
                     {% csrf_token %}
                     
                     {% for field in form %}
@@ -138,7 +143,7 @@
                         {% elif field.field.widget.input_type == 'checkbox' %}
                             <div class="form-check form-switch pt-1">
                                 <input type="checkbox" name="{{ field.name }}" id="{{ field.id_for_label }}" class="form-check-input" {% if field.value %}checked{% endif %} {% if reached_limit %}disabled{% endif %}>
-                                <label class="form-check-label text-muted small text-uppercase ms-2" for="{{ field.id_for_label }}">
+                                <label class="form-check-label text-muted small ms-2" for="{{ field.id_for_label }}">
                                     {{ field.label }}
                                 </label>
                             </div>
@@ -158,9 +163,9 @@
                     </div>
                     {% endfor %}
 
-                    <div class="d-flex justify-content-end gap-2 mt-4">
+                    <div class="tmr-form-actions">
                         <input type="hidden" name="next" value="{{ next_url }}">
-                        <a href="{{ next_url|default:'/category/list/' }}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
+                        <a href="{{ back.url }}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
 
                         {% if reached_limit %}
                             <button type="button" class="btn btn-action-primary" data-bs-toggle="modal" data-bs-target="#comparePlansModal">
@@ -168,7 +173,7 @@
                             </button>
                         {% else %}
                             <button type="submit" class="btn btn-action-primary">
-                                {% if object %}{% trans "Edit" %}{% else %}{% trans "Add" %}{% endif %}
+                                {% if object %}{% trans "Save changes" %}{% else %}{% trans "Add" %}{% endif %}
                             </button>
                         {% endif %}
                     </div>

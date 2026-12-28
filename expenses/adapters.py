@@ -2,11 +2,18 @@ import logging
 from datetime import timedelta
 
 from allauth.account.adapter import DefaultAccountAdapter
+from allauth.core import context as allauth_context
+from django.conf import settings
 from django.contrib.auth.models import User
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 logger = logging.getLogger(__name__)
+
+# Set in the visitor's session when the last email they asked for could not be sent; the page they land on says so
+SEND_FAILED = 'email_send_failed'
+RETRY_ADDRESS = 'email_retry_address'      # ... and, for a confirmation, the address "Try again" sends to
 
 
 class CustomAccountAdapter(DefaultAccountAdapter):
@@ -61,8 +68,7 @@ class CustomAccountAdapter(DefaultAccountAdapter):
             to_email__iexact=recipient_email,
             subject__icontains=self.VERIFICATION_SUBJECT,
             sent_at__gte=fifteen_minutes_ago,
-            status='SENT',
-        ).exists()
+        ).exclude(status='FAILED').exists()
 
         if recent_sends:
             logger.warning("Email rate limit cooldown triggered")
@@ -75,8 +81,7 @@ class CustomAccountAdapter(DefaultAccountAdapter):
             to_email__iexact=recipient_email,
             subject__icontains=self.VERIFICATION_SUBJECT,
             sent_at__gte=twenty_four_hours_ago,
-            status='SENT',
-        ).count()
+        ).exclude(status='FAILED').count()
 
         if daily_count >= self.DAILY_LIMIT:
             logger.warning("Email daily limit reached (%d)", daily_count)
@@ -102,9 +107,29 @@ class CustomAccountAdapter(DefaultAccountAdapter):
                 # Fail gracefully by not calling super().send_mail()
                 return
 
+        session = getattr(allauth_context.request, 'session', None)
+        if session is not None:
+            session.pop(SEND_FAILED, None)
+            session.pop(RETRY_ADDRESS, None)
         try:
             super().send_mail(template_prefix, email, context)
         except Exception:
-            # A delivery failure must not turn sign-up or password reset into a 500: the user
-            # can ask for another email, and the failure is already in EmailLog.
+            # A delivery failure must not turn sign-up or password reset into a 500: the page they land on says
+            # it could not be sent, and the failure is already in EmailLog.
             logger.exception("Could not send allauth email (template=%s)", template_prefix)
+            if session is not None:
+                session[SEND_FAILED] = True
+                if is_verification_email and user:
+                    session[RETRY_ADDRESS] = [user.pk, email]
+
+    def add_message(self, request, level, message_template=None, *args, **kwargs):
+        """No "Confirmation email sent" message for one that was not."""
+        if (message_template or '').endswith('email_confirmation_sent.txt') and request.session.get(SEND_FAILED):
+            return
+        super().add_message(request, level, message_template, *args, **kwargs)
+
+    def get_email_confirmation_url(self, request, emailconfirmation):
+        if request is None and allauth_context.request is None:       # the scheduled retry has no request
+            site_url = getattr(settings, 'SITE_URL', 'https://trackmyrupee.com').rstrip('/')
+            return site_url + reverse('account_confirm_email', args=[emailconfirmation.key])
+        return super().get_email_confirmation_url(request, emailconfirmation)

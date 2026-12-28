@@ -336,7 +336,7 @@ class CurrencyRecalculationTests(TestCase):
         """Capital events, loan repayments and transfers were left in the old currency before."""
         from expenses.models import Account, CapitalEvent, Loan, LoanRepayment, Transfer
         mock_rate.side_effect = lambda frm, to: Decimal('1.0') if frm == to else Decimal('0.0125')
-        a = Account.objects.create(user=self.user, name='A', balance=Decimal('10000'), currency='₹')
+        a = Account.objects.create(user=self.user, name='A', balance=Decimal('100000'), currency='₹')
         b = Account.objects.create(user=self.user, name='B', balance=Decimal('0'), currency='₹')
         ce = CapitalEvent.objects.create(user=self.user, account=a, date=date.today(), amount=Decimal('8000'))
         loan = Loan.objects.create(user=self.user, name='L', loan_type='HOME', initial_principal=Decimal('50000'),

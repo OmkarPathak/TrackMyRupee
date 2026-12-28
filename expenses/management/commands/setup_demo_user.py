@@ -410,8 +410,8 @@ class Command(BaseCommand):
 
         # 6. Savings Goals & Contributions
         goals = [
-            {'name': 'Emergency Fund', 'target': 100000, 'current': 0, 'icon': '🛡️', 'color': 'success'},
-            {'name': 'New iPad Pro', 'target': 80000, 'current': 0, 'icon': '📱', 'color': 'info'},
+            {'name': 'Emergency Fund', 'target': 100000, 'current': 0, 'color': 'success'},
+            {'name': 'New iPad Pro', 'target': 80000, 'current': 0, 'color': 'info'},
         ]
 
         # Initial savings seed transfer to keep SBI Savings positive
@@ -429,7 +429,6 @@ class Command(BaseCommand):
                 user=user,
                 name=g_data['name'],
                 target_amount=Decimal(g_data['target']),
-                icon=g_data['icon'],
                 color=g_data['color'],
                 target_date=today + timedelta(days=random.randint(180, 500))
             )

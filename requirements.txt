@@ -4,7 +4,7 @@ cffi>=1.16.0
 charset-normalizer==3.4.4
 crispy-bootstrap5==2025.6
 dj-database-url==3.0.1
-Django==5.2.18
+Django==5.2.20
 django-allauth==65.14.1
 django-crispy-forms==2.5
 django-htmx==1.21.0
@@ -20,7 +20,7 @@ pycparser==2.23
 PyJWT==2.15.0
 python-dotenv==1.2.2
 requests==2.33.0
-sqlparse==0.6.0
+sqlparse==0.6.1
 typing_extensions==4.15.0
 urllib3==2.8.0
 whitenoise==6.11.0
@@ -31,6 +31,8 @@ markdown==3.9
 bleach==6.4.0
 django-recaptcha==4.0.0
 django-webpush==0.3.6
+django-redis==6.0.0
+redis==8.2.0
 python-dateutil==2.9.0.post0
 beautifulsoup4==4.15.0
 dnspython==2.9.2
@@ -39,3 +41,7 @@ tblib>=3.0.0
 # Pulled in by other packages; pinned here so a security fix is not held back by the package that needs them
 cryptography==50.0.0
 soupsieve==4.0.0
+# Sign-in for AI assistant connections (connector/)
+django-oauth-toolkit==3.4.2
+oauthlib==4.0.1
+jwcrypto==1.6.4

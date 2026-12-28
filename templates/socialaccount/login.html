@@ -1,4 +1,7 @@
 {% extends "account/base.html" %}
+{% load nav_tags %}
+{% load i18n %}
+{% block title %}{% trans "Sign In Via Google" %} · TrackMyRupee{% endblock %}
 {% load i18n %}
 
 {% block account_content %}
@@ -12,13 +15,15 @@
     </p>
 </div>
 
+{% cancel_url 'account_login' as back %}
 <form method="post">
+    {% if back.carried %}<input type="hidden" name="cancel_to" value="{{ back.carried }}">{% endif %}
     {% csrf_token %}
     <div class="d-grid gap-2">
         <button type="submit" class="btn btn-primary btn-lg py-3 fw-bold">
             {% trans "Continue" %}
         </button>
-        <a href="{% url 'account_login' %}" class="btn btn-link text-decoration-none text-muted small">
+        <a href="{{ back.url }}" class="btn btn-link text-decoration-none text-muted small">
             {% trans "Cancel" %}
         </a>
     </div>

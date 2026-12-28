@@ -7,6 +7,7 @@ from decimal import Decimal
 from pathlib import Path
 from unittest.mock import patch
 
+from django.utils import timezone
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
@@ -56,7 +57,7 @@ class Base(TestCase):
 
     def form(self, funds=None, **kw):
         post = {'instrument_type': 'SIP', 'name': 'Index SIP', 'amount': '15000', 'frequency': 'MONTHLY',
-                'from_account': self.bank.pk, 'deposit_start_date': '2026-10-05', 'deposit_compounding': 'QUARTERLY'}
+                'from_account': self.bank.pk, 'deposit_start_date': timezone.localdate().isoformat(), 'deposit_compounding': 'QUARTERLY'}
         if funds is not None:
             post['fund_splits'] = json.dumps(funds)
         post.update(kw)
@@ -123,10 +124,16 @@ class FormTests(Base):
         form = self.form(funds=[NIFTY, FLEXI])
         self.assertTrue(form.is_valid(), form.errors)
 
+    def test_a_sip_that_buys_funds_cannot_start_in_the_past(self):
+        form = self.form(funds=[NIFTY, FLEXI], deposit_start_date='2026-10-05')
+        self.assertFalse(form.is_valid())
+        self.assertIn('cannot start in the past', str(form.errors['deposit_start_date']))
+        self.assertIn('units and average NAV', str(form.errors['deposit_start_date']))
+
     def test_funds_adding_up_to_more_than_the_instalment_are_refused_on_the_form(self):
         form = self.form(funds=[dict(NIFTY, amount='10000'), dict(FLEXI, amount='6000')])
         self.assertFalse(form.is_valid())
-        self.assertIn('more than the transfer', str(form.errors['fund_splits']))
+        self.assertIn('more than the ₹15,000 each instalment', str(form.errors['fund_splits']))
 
     def test_the_same_fund_twice_is_refused(self):
         form = self.form(funds=[NIFTY, dict(NIFTY, amount='1000')])

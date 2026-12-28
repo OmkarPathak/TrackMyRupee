@@ -6,7 +6,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from e2e.base import E2ETestCase, make_account, make_user
-from e2e.loan_helpers import confirm_delete, emi, make_loan, make_repayment
+from e2e.loan_helpers import confirm_delete, emi, make_loan, make_repayment, open_delete
 
 D = Decimal
 
@@ -162,8 +162,7 @@ class EditAndDeleteTests(Base):
         loan = make_loan(self.user, 'Keep me')
         page = self.new_page(self.user)
         self.open(page, reverse('loan-list'))
-        page.click(f'button[data-url="{reverse("loan-delete", kwargs={"pk": loan.uuid})}"]')
-        page.wait_for_selector('#deleteModal.show')
+        open_delete(page, f'button[data-url="{reverse("loan-delete", kwargs={"pk": loan.uuid})}"]')
         page.click('#deleteModal button[data-bs-dismiss="modal"]')
         page.wait_for_timeout(500)
         self.assertTrue(Loan.objects.filter(pk=loan.pk).exists())
@@ -209,8 +208,8 @@ class ListTests(Base):
     def test_a_person_with_no_loans_is_invited_to_add_one(self):
         page = self.new_page(self.user)
         self.open(page, reverse('loan-list'))
-        self.assertIn('Add Your First Loan', page.inner_text('body'))
-        page.click('a:has-text("Add Your First Loan")')
+        self.assertIn('Add your first loan', page.inner_text('body'))
+        page.click('a:has-text("Add your first loan")')
         page.wait_for_url(lambda url: '/flows/loan' in url)
 
     def test_a_card_shows_what_is_left_and_what_is_paid(self):

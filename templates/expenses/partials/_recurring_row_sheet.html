@@ -1,0 +1,43 @@
+{% load i18n digit_filters %}{% comment %}What a phone's sheet shows for one subscription, with every action the row's menu has on a computer.{% endcomment %}
+<div class="drawer-handle-pill" aria-hidden="true"></div>
+<div class="d-flex align-items-center gap-3">
+    <span class="tx-row__icon"><i class="bi {% if sub.is_locked %}bi-lock-fill{% elif cancelled %}bi-x-circle{% elif sub.transaction_type == 'TRANSFER' %}bi-arrow-left-right{% else %}bi-arrow-repeat{% endif %}" aria-hidden="true"></i></span>
+    <h2 class="h6 fw-bold mb-0 flex-grow-1 min-width-0 text-break" id="txSheetTitle">{{ sub.description }}</h2>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{% trans 'Close' %}"></button>
+</div>
+<div class="tx-sheet__amount"><span class="{% if cancelled or sub.is_locked %}text-muted{% elif sub.transaction_type == 'INCOME' %}amount-income{% else %}tx-out{% endif %}">{% if not cancelled and sub.transaction_type == 'INCOME' %}+{% endif %}{{ sub.base_amount|money_exact:currency_symbol }}</span>{% if sub.currency != user.profile.currency %}<span class="tx-row__other">{{ sub.amount|money_exact:sub.currency }}</span>{% endif %}</div>
+<dl class="tx-sheet__rows">
+    <div><dt>{% trans "Type" %}</dt><dd>{% if sub.transaction_type == 'INCOME' %}{% trans "Income" %}{% elif sub.transaction_type == 'TRANSFER' %}{% if sub.is_investment_transfer %}{% trans "Investment" %}{% else %}{% trans "Transfer" %}{% endif %}{% elif sub.transaction_type == 'CAPITAL' %}{% trans "Big purchase" %}{% else %}{% trans "Expense" %}{% endif %}</dd></div>
+    {% if sub.transaction_type == 'EXPENSE' and sub.category %}<div><dt>{% trans "Category" %}</dt><dd>{{ sub.category }}</dd></div>{% endif %}
+    {% if sub.transaction_type == 'TRANSFER' and sub.from_account and sub.to_account %}
+    <div><dt>{% trans "From" %}</dt><dd><a class="tmr-account-link" href="{% url 'account-detail' sub.from_account.uuid %}"><span class="tmr-account-name">{{ sub.from_account.name }}</span></a></dd></div>
+    <div><dt>{% trans "To" context "transfer" %}</dt><dd><a class="tmr-account-link" href="{% url 'account-detail' sub.to_account.uuid %}"><span class="tmr-account-name">{{ sub.to_account.name }}</span></a></dd></div>
+    {% elif sub.account %}<div><dt>{% trans "Account" %}</dt><dd><a class="tmr-account-link" href="{% url 'account-detail' sub.account.uuid %}"><span class="tmr-account-name">{{ sub.account.name }}</span></a></dd></div>{% endif %}
+    <div><dt>{% trans "Frequency" %}</dt><dd>{{ sub.get_frequency_display }}</dd></div>
+    {% if not cancelled and not sub.is_locked and sub.annotated_next_date %}<div><dt>{% trans "Next Renewal" %}</dt><dd>{{ sub.annotated_next_date|date:"D, j M Y"|translate_digits }}</dd></div>{% endif %}
+    {% if sub.end_date %}<div><dt>{% trans "Ends" %}</dt><dd>{{ sub.end_date|date:"D, j M Y"|translate_digits }}</dd></div>{% endif %}
+</dl>
+{% with splits=sub.fund_splits.all %}{% if sub.transaction_type == 'TRANSFER' and splits %}
+<h3 class="tx-sheet__heading"><i class="bi bi-pie-chart" aria-hidden="true"></i> {% blocktrans count n=splits|length %}{{ n }} fund{% plural %}{{ n }} funds{% endblocktrans %}</h3>
+<dl class="tx-sheet__rows tx-sheet__funds">
+    {% for split in splits %}<div><dt>{{ split.holding.instrument_name }}</dt><dd class="text-nowrap">{{ split.amount|money_exact:sub.currency }}</dd></div>{% endfor %}
+    {% if sub.fund_cash_remainder > 0 %}<div><dt class="text-muted">{% trans "Stays as cash in the account" %}</dt><dd class="text-nowrap">{{ sub.fund_cash_remainder|money_exact:sub.currency }}</dd></div>{% endif %}
+</dl>
+{% endif %}{% endwith %}
+{% if not sub.is_locked and sub.is_active %}
+<ul class="tx-sheet__more">
+    <li>
+        <form method="post" action="{% url 'recurring-run-now' sub.uuid %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+            {% if sub.next_due_date and sub.next_due_date > today and sub.last_processed_date != today %}<input type="hidden" name="mode" value="early"><button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2"><i class="bi bi-fast-forward-circle text-success" aria-hidden="true"></i><span>{% blocktrans with day=sub.next_due_date|date:"j M Y" %}Run {{ day }} now{% endblocktrans %}</span></button>{% else %}<button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2"><i class="bi bi-play-circle text-success" aria-hidden="true"></i><span>{% trans "Run now" %}</span></button>{% endif %}
+        </form>
+    </li>
+</ul>
+{% endif %}
+<div class="tx-sheet__actions">
+    {% if sub.is_locked %}<a class="btn btn-action-primary" href="{% url 'pricing' %}">{% trans "Unlock" %}</a>
+    {% elif cancelled %}<a class="btn btn-action-primary" href="{% url 'recurring-edit' sub.uuid %}?next={{ request.path }}">{% trans "Reactivate" %}</a>
+    {% else %}
+    <button type="button" class="btn btn-action-cancel text-danger delete-btn" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'recurring-delete' sub.uuid %}" data-message="{% blocktrans with name=sub.description %}Are you sure you want to delete subscription '{{ name }}'?{% endblocktrans %}">{% trans "Delete" %}</button>
+    <a class="btn btn-action-primary" href="{% url 'recurring-edit' sub.uuid %}?next={{ request.path }}">{% trans "Edit" %}</a>
+    {% endif %}
+</div>

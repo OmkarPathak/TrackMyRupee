@@ -1,0 +1,20 @@
+{% load i18n digit_filters expense_extras currency_filters humanize %}{% comment %}
+  One big purchase on a phone, laid out like All Transactions: tapping it opens the sheet (static/js/tx_phone.js) with what
+  is in the <template>.
+{% endcomment %}
+<div class="expense-card tx-row">
+    <button type="button" class="tx-row__hit" data-tx-open aria-label="{% trans 'Big purchase actions' %}: {{ event.note|default:event.get_subtype_display }}" aria-haspopup="dialog"></button>
+    <span class="tx-row__icon" title="{{ event.get_subtype_display }}">{% include 'expenses/partials/_capital_row_icon.html' %}</span>
+    <span class="tx-row__info">
+        <span class="tx-row__title">{{ event.note|default:event.get_subtype_display }}</span>
+        <span class="tx-row__meta">
+            {% if show_date %}{% if event.date == today %}{% trans "Today" %}{% elif event.date == yesterday %}{% trans "Yesterday" %}{% else %}{{ event.date|date:"j M"|translate_digits }}{% endif %} &middot; {% endif %}{% if event.subtype != 'other' and event.note %}{{ event.get_subtype_display }}{% if event.category or event.account %} &middot; {% endif %}{% endif %}{% if event.category %}{{ event.category }}{% if event.account %} &middot; {% endif %}{% endif %}{% if event.account %}<span class="text-muted tmr-tx-accounts"><a class="tmr-account-link" href="{% url 'account-detail' event.account.uuid %}"><span class="tmr-account-name">{{ event.account.name }}</span></a></span>{% endif %}
+        </span>
+        {% if event.linked_loan %}<span class="tx-row__meta"><i class="bi bi-link-45deg" aria-hidden="true"></i> {{ event.linked_loan.name }}</span>{% endif %}
+        {% if event.refunded_total %}<span class="tx-row__meta text-success"><i class="bi bi-arrow-return-left" aria-hidden="true"></i> {% trans "Net" %} {{ user.profile.currency }}{{ event.net_total|ind_comma:user.profile.currency|translate_digits }}</span>{% endif %}
+        {% if event.exclude_from_averages %}<span class="tx-row__meta">{% trans "Not in averages" %}</span>{% endif %}
+        {% if not event.include_in_net_worth %}<span class="tx-row__meta">{% trans "Not in net worth" %}</span>{% endif %}
+    </span>
+    <span class="tx-row__amount"><span class="signed-amount {% if event.subtype == 'gift_received' %}amount-income{% else %}tx-out{% endif %}">{% if event.subtype == 'gift_received' %}+{% endif %}{{ event.currency }}{{ event.amount|ind_comma:event.currency|translate_digits }}</span></span>
+    <template>{% include 'expenses/partials/_capital_row_sheet.html' %}</template>
+</div>

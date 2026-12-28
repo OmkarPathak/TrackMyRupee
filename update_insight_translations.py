@@ -29,6 +29,18 @@ ENTRIES = {
         None, 'केवल तब भेजा जाता है जब कुछ कहने लायक हो, और हर ईमेल में सदस्यता छोड़ने का लिंक होता है। अगर आपने इनसाइट्स केवल पृष्ठों पर देखना चुना है तो यह नहीं भेजा जाता।',
         'फक्त काही सांगण्यासारखे असेल तेव्हाच पाठवले जाते, आणि प्रत्येक ईमेलमध्ये सदस्यता रद्द करण्याची लिंक असते. तुम्ही इनसाइट्स फक्त पेजेसवर पाहणे निवडले असेल तर ते पाठवले जात नाही.'),
 
+    # ---- Today's note: the small everyday facts (rules/daily.py) ----
+    ('', '%(category)s is %(amount)s higher than this time last month.'): (None, '%(category)s पिछले महीने इसी समय से %(amount)s ज़्यादा है।', '%(category)s मागच्या महिन्यात याच वेळेपेक्षा %(amount)s जास्त आहे.'),
+    ('', '%(category)s is %(amount)s lower than this time last month.'): (None, '%(category)s पिछले महीने इसी समय से %(amount)s कम है।', '%(category)s मागच्या महिन्यात याच वेळेपेक्षा %(amount)s कमी आहे.'),
+    ('', 'Where most of it went'): (None, 'ज़्यादातर पैसा कहाँ गया', 'बहुतेक पैसे कुठे गेले'),
+    ('', '%(category)s is the largest part of your spending so far this month, about %(pct)s.'): (
+        None, 'इस महीने अब तक आपके खर्च का सबसे बड़ा हिस्सा %(category)s है, लगभग %(pct)s।', 'या महिन्यात आतापर्यंत तुमच्या खर्चाचा सर्वात मोठा भाग %(category)s आहे, सुमारे %(pct)s.'),
+    ('', 'Room left in a limit'): (None, 'सीमा में बची गुंजाइश', 'मर्यादेत शिल्लक जागा'),
+    ('', '%(category)s has %(left)s left for the next %(days)s days.'): (None, 'अगले %(days)s दिनों के लिए %(category)s में %(left)s बचे हैं।', 'पुढच्या %(days)s दिवसांसाठी %(category)s मध्ये %(left)s शिल्लक आहेत.'),
+    ('', 'Days with nothing spent'): (None, 'बिना खर्च वाले दिन', 'काहीही खर्च न झालेले दिवस'),
+    ('', '%(n)s days this month had nothing spent.'): (None, 'इस महीने %(n)s दिन कुछ भी खर्च नहीं हुआ।', 'या महिन्यात %(n)s दिवस काहीही खर्च झाला नाही.'),
+    ('', 'See more'): (None, 'और देखें', 'अधिक पहा'),
+
     # ---- module names (Settings) ----
     ('', 'Expenses'): (None, 'खर्च', 'खर्च'),
     ('', 'Income'): (None, 'आय', 'उत्पन्न'),

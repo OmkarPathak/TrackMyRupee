@@ -1,5 +1,7 @@
 {% extends 'base.html' %}
 {% load i18n %}
+{% block title %}{% trans "Privacy Policy" %} · TrackMyRupee{% endblock %}
+{% load i18n %}
 
 {% block meta_tags %}
 <meta name="description" content="TrackMyRupee Privacy Policy — how we collect, use, and protect your data. No SMS access, No bank linking. No data selling.">
@@ -12,7 +14,7 @@
     <div class="row justify-content-center">
         <div class="col-lg-10 col-xl-8">
             <h1 class="display-4 fw-bold mb-4 text-center">{% trans "Privacy Policy" %}</h1>
-            <p class="text-muted text-center mb-5">{% trans "Last updated: November 2026" %}</p>
+            <p class="text-muted text-center mb-5">{% trans "Last updated: December 2026" %}</p>
 
                     <p class="lead mb-4">
                         {% blocktrans %}
@@ -179,6 +181,21 @@
                                 <strong>{% trans "Other Members of Your Family" %}:</strong>
                                 {% blocktrans trimmed %}
                                 If you join a family, the other members can see the accounts you choose to share, at the level you choose, and your emergency sheet if you allow them to ask for it. They never see transactions, categories, notes, receipts, the holdings inside an account or account numbers, and they cannot tell that an account you did not share exists. Nothing is shared until you choose it, and you can stop at any time.
+                                {% endblocktrans %}
+                            </li>
+                            <li class="mb-2" id="ai-assistants">
+                                <strong>{% trans "AI Assistants You Connect (optional)" %}:</strong>
+                                {% blocktrans trimmed %}
+                                If you connect an AI assistant such as Claude or ChatGPT, it reads data from your account when you ask it something, and only the kinds you ticked when you connected it: account names, types and balances; transactions (date, amount, type, category, description and account, including the names of loans and investments they involve) and their totals; and budgets. It can only read: it cannot add, change or delete anything.
+                                {% endblocktrans %}
+                                {% blocktrans trimmed %}
+                                We do not send your private notes on big purchases, your password or your payment details. Anything you typed into a name or a description is sent as you wrote it.
+                                {% endblocktrans %}
+                                {% blocktrans trimmed %}
+                                What the assistant reads goes to the company that runs it (for Claude, Anthropic; for ChatGPT, OpenAI), which may process it outside India and handles it under its own terms and your settings there. It is your choice to share it, and that company is not one of our service providers.
+                                {% endblocktrans %}
+                                {% blocktrans trimmed %}
+                                We keep a record of each request (which app asked, what kind of question, when and how many entries were returned, not the entries themselves) for 90 days. You can disconnect an assistant at any time under Settings, Connect with your AI, and changing your password disconnects it too. Disconnecting stops further access; it does not delete what the assistant has already read.
                                 {% endblocktrans %}
                             </li>
                             <li class="mb-2">

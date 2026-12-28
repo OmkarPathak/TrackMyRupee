@@ -31,6 +31,11 @@
         <a href="{% url 'payment-history' %}" class="tmr-tab {% if request.resolver_match.url_name == 'payment-history' %}active{% endif %}">
             {% trans "Payments" %}
         </a>
+        {% if connected_apps_available %}
+        <a href="{% url 'connected-apps' %}" class="tmr-tab {% if request.resolver_match.url_name == 'connected-apps' %}active{% endif %}">
+            {% trans "Connect with your AI" %}
+        </a>
+        {% endif %}
     </nav>
 
     <!-- Main Content Area -->
@@ -76,7 +81,7 @@
             
             {% if request.resolver_match.url_name != 'settings-home' %}
             <div class="d-md-none mb-3">
-                <a href="{% url 'settings-home' %}" class="text-decoration-none text-muted fw-medium d-flex align-items-center">
+                <a href="{% url 'settings-home' %}" class="settings-back-link text-decoration-none text-muted fw-medium d-flex align-items-center">
                     <i class="bi bi-chevron-left me-1"></i> {% trans "Settings" %}
                 </a>
             </div>

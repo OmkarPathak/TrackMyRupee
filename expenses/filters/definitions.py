@@ -1,9 +1,11 @@
 from decimal import Decimal
 from typing import Any, Dict, List, Optional
 from django.core.cache import cache
+from django.utils.translation import gettext
 from django.db.models import Q, QuerySet
 
 from .schema import FilterDef, FilterSetConfig
+from ..investments_sort import sort_groups as investments_sort_groups
 
 
 # --- Dynamic Option Providers ---
@@ -145,7 +147,7 @@ def get_user_account_types(user=None, q: Optional[str] = None) -> List[Dict[str,
         for group_name, choices in ACCOUNT_TYPES:
             if any(code in used for code, _label in choices):
                 group_id = re.sub(r'[^A-Z0-9_]', '_', group_name.upper())
-                groups.append((group_id, f"{group_name} (all)"))
+                groups.append((group_id, gettext('%(group)s (all)') % {'group': gettext(str(group_name))}))
     types = groups + types
     if q and q.strip():
         query = q.strip().lower()
@@ -302,6 +304,8 @@ def filter_recurring_accounts(queryset: QuerySet, values: List[str]) -> QuerySet
 
 EXPENSE_FILTERS = FilterSetConfig(
     page_key="expenses",
+    phone_sheet=True,
+    sheet_sort=True,
     filters=[
         FilterDef(
             key="category",
@@ -367,6 +371,8 @@ EXPENSE_FILTERS = FilterSetConfig(
 
 INCOME_FILTERS = FilterSetConfig(
     page_key="income",
+    phone_sheet=True,
+    sheet_sort=True,
     filters=[
         FilterDef(
             key="source_type",
@@ -430,6 +436,8 @@ INCOME_FILTERS = FilterSetConfig(
 
 ALL_TRANSACTIONS_FILTERS = FilterSetConfig(
     page_key="transactions",
+    phone_sheet=True,
+    sheet_sort=True,
     filters=[
         FilterDef(
             key="type",
@@ -444,6 +452,8 @@ ALL_TRANSACTIONS_FILTERS = FilterSetConfig(
                 {"value": "TRANSFER", "label": "All transfers"},
                 {"value": "LOAN", "label": "Loan Repayments"},
                 {"value": "LOAN_RECEIVED", "label": "Loan received"},
+                {"value": "INVESTMENT_BUY", "label": "Investments bought"},
+                {"value": "INVESTMENT_SALE", "label": "Investments sold"},
                 {"value": "CAPITAL_EVENT", "label": "Big purchases"},
             ],
         ),
@@ -486,6 +496,7 @@ ALL_TRANSACTIONS_FILTERS = FilterSetConfig(
 
 ACCOUNT_LIST_FILTERS = FilterSetConfig(
     page_key="accounts",
+    phone_sheet=True,
     filters=[
         FilterDef(
             key="type",
@@ -526,13 +537,13 @@ ACCOUNT_LIST_FILTERS = FilterSetConfig(
         ),
     ],
     sort_options=[
-        {"key": "attention", "label": "Needs update first"},
         {"key": "balance_desc", "label": "Balance, highest"},
         {"key": "balance_asc", "label": "Balance, lowest"},
+        {"key": "attention", "label": "Needs update first"},
         {"key": "name_asc", "label": "Name, A to Z"},
         {"key": "name_desc", "label": "Name, Z to A"},
     ],
-    default_sort="attention",
+    default_sort="balance_desc",
     supports_time_period=False,
     supports_search=True,
     search_placeholder="Search accounts...",
@@ -542,6 +553,8 @@ ACCOUNT_LIST_FILTERS = FilterSetConfig(
 
 INVESTMENT_FILTERS = FilterSetConfig(
     page_key="investments",
+    phone_sheet=True,
+    sheet_count=False,
     filters=[
         FilterDef(
             key="type",
@@ -556,6 +569,7 @@ INVESTMENT_FILTERS = FilterSetConfig(
     ],
     sort_options=[],
     default_sort="",
+    sort_groups=investments_sort_groups,
     supports_time_period=False,
     supports_search=False,
     supports_sort=False,
@@ -564,6 +578,7 @@ INVESTMENT_FILTERS = FilterSetConfig(
 
 ACCOUNT_DETAIL_FILTERS = FilterSetConfig(
     page_key="account_detail",
+    phone_sheet=True,
     filters=[
         FilterDef(
             key="tx_type",
@@ -614,6 +629,8 @@ ACCOUNT_DETAIL_FILTERS = FilterSetConfig(
 
 RECURRING_FILTERS = FilterSetConfig(
     page_key="recurring",
+    phone_sheet=True,
+    sheet_sort=True,
     filters=[
         FilterDef(
             key="category",
@@ -696,6 +713,8 @@ RECURRING_FILTERS = FilterSetConfig(
 
 CAPITAL_EVENT_FILTERS = FilterSetConfig(
     page_key="capital_events",
+    phone_sheet=True,
+    sheet_sort=True,
     filters=[
         FilterDef(
             key="subtype",
@@ -710,6 +729,7 @@ CAPITAL_EVENT_FILTERS = FilterSetConfig(
                 {"value": "gift_given", "label": "Gift Given"},
                 {"value": "gift_received", "label": "Gift Received"},
                 {"value": "investment_lump_sum", "label": "Investment Lump Sum"},
+                {"value": "investment_loss", "label": "Investment loss"},
                 {"value": "other", "label": "Other"},
             ],
             field_name="subtype",
@@ -758,6 +778,8 @@ CAPITAL_EVENT_FILTERS = FilterSetConfig(
 
 TRANSFER_FILTERS = FilterSetConfig(
     page_key="transfers",
+    phone_sheet=True,
+    sheet_sort=True,
     filters=[
         FilterDef(
             key="from_account",
@@ -804,6 +826,8 @@ TRANSFER_FILTERS = FilterSetConfig(
 
 DASHBOARD_FILTERS = FilterSetConfig(
     page_key="dashboard",
+    phone_sheet=True,
+    sheet_count=False,
     filters=[
         FilterDef(
             key="category",
@@ -851,6 +875,8 @@ DASHBOARD_FILTERS = FilterSetConfig(
 
 ANALYTICS_FILTERS = FilterSetConfig(
     page_key="analytics",
+    phone_sheet=True,
+    sheet_count=False,
     filters=[
         FilterDef(
             key="category",
@@ -889,6 +915,7 @@ ANALYTICS_FILTERS = FilterSetConfig(
 
 GOAL_DETAIL_FILTERS = FilterSetConfig(
     page_key="goal_detail",
+    phone_sheet=True,
     filters=[
         FilterDef(
             key="account",
@@ -938,6 +965,7 @@ def filter_category_budget_status(queryset: QuerySet, values: List[str]) -> Quer
 
 CATEGORY_LIST_FILTERS = FilterSetConfig(
     page_key="category",
+    phone_sheet=True,
     filters=[
         FilterDef(
             key="budget_status",
@@ -975,6 +1003,7 @@ def filter_budget_status(queryset: QuerySet, values: List[str]) -> QuerySet:
 
 BUDGET_FILTERS = FilterSetConfig(
     page_key="budget",
+    phone_sheet=True,
     filters=[
         FilterDef(
             key="status",

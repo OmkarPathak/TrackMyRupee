@@ -710,6 +710,111 @@
     'generic':     buildGeneric
   };
 
+  // ── Phones ───────────────────────────────────────────────
+  // Below the desktop breakpoint the placeholder has the shape of the phone page and sits under the bottom bar. Only a few
+  // shapes, and nothing for what a page may not have (tips, insight lines). A page unlike all of them gets the plain one.
+
+  var ID = '(\\d+|[0-9a-f]{8}-[0-9a-f-]{27})';
+  var PHONE_ROUTES = [
+    ['home',      '^/(dashboard/)?$'],
+    ['list',      '^/(transactions|expenses|income/list|transfers|capital-events|recurring|notifications|category/list)/?$'],
+    ['detail',    '^/(accounts|goals|loans)/' + ID + '/?$'],
+    ['cards',     '^/(goals|loans)/?$'],
+    ['form',      '^/(.+/(add|create|edit)|flows/.+|settings/(currency|language|profile))/?$'],
+    ['menu',      '^/settings/?$'],
+    ['analytics', '^/analytics/((cashflow|net-worth|mom)/)?$']
+  ].map(function (r) { return [r[0], new RegExp(r[1])]; });
+
+  function getPhoneShape(url) {
+    try {
+      var to = new URL(url, window.location.origin);
+      var found = PHONE_ROUTES.filter(function (r) { return r[1].test(to.pathname); })[0];
+      var shape = found ? found[0] : 'plain';
+      // The detailed dashboard is a different page from the Simple one
+      if (shape === 'home') {
+        var mode = to.searchParams.get('mode') || localStorage.getItem('tmr_dashboard_mode');
+        if (mode === 'full') return 'plain';
+      }
+      return shape;
+    } catch (e) { return 'plain'; }
+  }
+
+  function bar(width, height, style) {
+    return '<i class="skeleton-block" style="width:' + width + ';height:' + (height || 12) + 'px;' + (style || '') + '"></i>';
+  }
+  function pill(width, height) { return bar(width, height || 30, 'border-radius:999px'); }
+  function box(inner, style) { return '<div class="skp-card" style="' + (style || '') + '">' + inner + '</div>'; }
+  function line(items, style) { return '<div class="skp-row" style="' + (style || '') + '">' + items.join('') + '</div>'; }
+  function stack(items, gap, style) { return '<div class="skp-col" style="gap:' + (gap || 8) + 'px;' + (style || '') + '">' + items.join('') + '</div>'; }
+  function times(n, make) { var out = []; for (var i = 0; i < n; i++) out.push(make(i)); return out; }
+  var APART = 'justify-content:space-between';
+
+  function heading(width) {
+    return stack([line([bar(width, 22), pill('72px', 34)], APART), bar('82%', 10), bar('48%', 10)], 9);
+  }
+  function listTools() {
+    return box(bar('46%', 10), 'padding:13px 14px;border-radius:10px') + line([pill('96px'), pill('68px'), pill('112px')], 'gap:8px');
+  }
+  function entry(title, meta) {
+    return box(line([bar('30px', 30, 'border-radius:9px'), stack([bar(title, 12), bar(meta, 9)], 8, 'flex:1'), bar('58px', 13)], 'gap:14px'));
+  }
+  function entries() {
+    var day = line([bar('84px', 10), bar('44px', 10)], APART + ';margin-top:4px');
+    return day + entry('46%', '62%') + entry('34%', '48%') + day + entry('52%', '70%') + entry('40%', '55%') + entry('30%', '50%');
+  }
+  function tiles() {
+    return line(times(2, function () { return box(stack([bar('60%', 9), bar('78%', 17)]), 'flex:1'); }), 'gap:8px');
+  }
+
+  var PHONE = {
+    home: function () {
+      return stack([bar('38%', 9), bar('62%', 20)]) +
+        box(line([bar('52%', 11), bar('50px', 10)], APART)) +
+        box(stack([bar('34%', 9), bar('46%', 34), bar('88%', 10), bar('100%', 8, 'margin-top:6px'),
+          line([bar('22%', 9), bar('28%', 9)], APART)], 10)) +
+        box(line(times(3, function () { return stack([bar('60%', 9), bar('86%', 16), bar('50%', 8)], 8, 'flex:1'); }), 'gap:12px')) +
+        box(stack([line([bar('44%', 12), bar('62px', 10)], APART),
+          line(times(7, function () { return bar('30px', 30, 'border-radius:50%'); }), APART)], 16));
+    },
+    list: function () { return heading('50%') + bar('58%', 10) + listTools() + entries(); },
+    detail: function () {
+      return box(stack([line([bar('50%', 18), bar('30px', 30, 'border-radius:50%')], APART), pill('96px', 18),
+          bar('30%', 9, 'margin-top:12px'), bar('44%', 30)], 10)) +
+        bar('56%', 18, 'margin-top:6px') + bar('64%', 10) + listTools() + entries();
+    },
+    cards: function () {
+      return heading('54%') + box(stack([bar('64px', 9), bar('80px', 18)]), 'width:max-content') + times(3, function () {
+        return box(stack([bar('40%', 15), bar('32%', 9), line([bar('22%', 18), bar('38%', 11)], APART + ';margin-top:8px'),
+          bar('100%', 8), pill('96px', 32)], 11));
+      }).join('');
+    },
+    form: function () {
+      var rule = '1px solid var(--bs-border-color)';
+      return box(stack([bar('40%', 18)], 8, 'padding-bottom:14px;border-bottom:' + rule) +
+        stack(['18%', '28%', '34%', '24%'].map(function (w) { return stack([bar(w, 9), box('', 'height:38px;border-radius:10px')]); }),
+          18, 'margin-top:18px') +
+        line([pill('70px', 36), pill('56px', 36)], 'justify-content:flex-end;gap:8px;margin-top:22px;padding-top:16px;border-top:' + rule));
+    },
+    menu: function () {
+      var row = function (w) {
+        return line([bar('18px', 18, 'border-radius:5px'), bar(w, 12), bar('10px', 10, 'margin-left:auto')], 'gap:14px;padding:14px 0');
+      };
+      return bar('38%', 22) + box(bar('46%', 10), 'padding:13px 14px;border-radius:10px') +
+        [['34%', '46%'], ['32%', '24%', '36%'], ['28%', '30%', '26%']].map(function (group) {
+          return bar('22%', 9, 'margin-top:6px') + box(group.map(row).join(''), 'padding:0 16px');
+        }).join('');
+    },
+    analytics: function () {
+      return heading('40%') + line(times(3, function () { return pill('30%', 28); }), APART) + line([pill('96px'), pill('68px')], 'gap:8px') +
+        box(stack([bar('62%', 13), tiles(), tiles()], 14)) +
+        box(stack([bar('52%', 13), line([50, 86, 40, 118, 70, 96].map(function (h) { return bar('11%', h); }),
+          APART + ';align-items:flex-end;height:130px')], 18));
+    },
+    plain: function () {
+      return heading('50%') + times(3, function () { return box(stack([bar('46%', 15), bar('80%', 10), bar('64%', 10)], 12)); }).join('');
+    }
+  };
+
   // ── Show / Hide API ──────────────────────────────────────
 
   var overlayEl = null;
@@ -717,8 +822,17 @@
   window.showSkeletonLoader = function (destinationUrl) {
     hideSkeletonInternal();
 
-    var type = destinationUrl ? getSkeletonType(destinationUrl) : 'generic';
-    var builder = BUILDERS[type] || BUILDERS['generic'];
+    var phone = window.innerWidth < 992;
+    var type, builder;
+    if (phone) {
+      type = destinationUrl ? getPhoneShape(destinationUrl) : 'plain';
+      // Without the bottom bar (signed out, the setup wizard) none of the app's shapes fits
+      if (!document.querySelector('.mobile-bottom-nav')) type = 'plain';
+      builder = PHONE[type];
+    } else {
+      type = destinationUrl ? getSkeletonType(destinationUrl) : 'generic';
+      builder = BUILDERS[type] || BUILDERS['generic'];
+    }
 
     // 1. Static Progress Bar (handled by base.html for speed, but we can nudge it here)
     var bar = document.getElementById('global-progress-bar');
@@ -730,6 +844,12 @@
     overlayEl = document.createElement('div');
     overlayEl.className = 'skeleton-overlay';
     overlayEl.id = 'skeleton-loader-overlay';
+    if (phone) {
+      overlayEl.className += ' sk-phone';
+      overlayEl.setAttribute('data-shape', type);
+      overlayEl.style.background = getComputedStyle(document.body).backgroundColor;      // the page's own, so nothing flashes
+      if (!document.querySelector('.mobile-bottom-nav')) overlayEl.style.paddingTop = '64px';
+    }
     overlayEl.innerHTML = '<div class="skeleton-inner">' + builder() + '</div>';
     document.body.appendChild(overlayEl);
 

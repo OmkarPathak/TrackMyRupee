@@ -464,7 +464,7 @@ class AnalyticsViewTest(BaseViewTest):
             index = first.year * 12 + first.month - 1 - months_back
             Expense.objects.create(user=self.user, amount=amount, category='Food', currency='₹',
                                    date=date(index // 12, index % 12 + 1, 1))
-        response = self.client.get(reverse('analytics-networth'))
+        response = self.client.get(reverse('analytics'))
         self.assertEqual(response.status_code, 200)
         self.assertEqual([row['name'] for row in response.context['rising']], ['Food'])
 

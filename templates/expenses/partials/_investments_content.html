@@ -1,4 +1,4 @@
-{% load i18n humanize currency_filters digit_filters expense_extras filter_tags %}
+{% load insights_tags %}{% load i18n humanize currency_filters digit_filters expense_extras filter_tags %}
 <div id="investments-shell">
     {% if filter_config %}
     {% render_filter_toolbar filter_config applied_state %}
@@ -8,21 +8,21 @@
     <div class="row g-3 mb-3 d-none d-md-flex" id="investments-overview">
         <div class="col-12 col-md-3">
             <div class="card border-0 rounded-4 p-3 shadow-sm h-100" style="background-color: rgba(var(--bs-primary-rgb), 0.08); border: 1px solid rgba(15, 118, 87, 0.15) !important;">
-                <div class="text-uppercase small fw-bold text-muted mb-1" style="font-size: 0.72rem; letter-spacing: 0.8px;">{% trans "Current value" %}</div>
+                <div class=" small fw-bold text-muted mb-1" style="font-size: 0.75rem; ">{% trans "Current value" %}</div>
                 <div class="fs-3 fw-bold text-success mb-1" data-iv="value">{{ user_currency }}{{ overview.investments_value|ind_comma:user_currency|translate_digits }}</div>
                 <div class="small text-muted">{% blocktrans count n=investment_count %}across {{ n }} investment{% plural %}across {{ n }} investments{% endblocktrans %}</div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="card border-0 rounded-4 p-3 shadow-sm h-100 bg-body-tertiary">
-                <div class="text-uppercase small fw-bold text-muted mb-1" style="font-size: 0.72rem; letter-spacing: 0.8px;">{% trans "Invested" %}</div>
+                <div class=" small fw-bold text-muted mb-1" style="font-size: 0.75rem; ">{% trans "Invested" %}</div>
                 <div class="fs-4 fw-bold text-body-emphasis mb-1" data-iv="invested">{{ user_currency }}{{ overview.invested|ind_comma:user_currency|translate_digits }}</div>
                 <div class="small text-muted">{% trans "What you put in" %}</div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="card border-0 rounded-4 p-3 shadow-sm h-100 bg-body-tertiary">
-                <div class="text-uppercase small fw-bold text-muted mb-1" style="font-size: 0.72rem; letter-spacing: 0.8px;">{% trans "Gain" %}</div>
+                <div class=" small fw-bold text-muted mb-1" style="font-size: 0.75rem; ">{% trans "Gain" %}</div>
                 {% if overview.returns is not None %}
                 <div class="fs-4 fw-bold text-nowrap {% if overview.returns >= 0 %}text-success{% else %}text-danger{% endif %} mb-1" data-iv="gain">{% if overview.returns >= 0 %}+{% endif %}{{ user_currency }}{{ overview.returns|ind_comma:user_currency|translate_digits }}</div>
                 <div class="small {% if overview.returns >= 0 %}text-success{% else %}text-danger{% endif %}">{{ overview.returns_pct|translate_digits }}% {% trans "on tracked investments" %}</div>
@@ -34,9 +34,9 @@
         </div>
         <div class="col-12 col-md-3">
             <div class="card border-0 rounded-4 p-3 shadow-sm h-100 bg-body-tertiary">
-                <div class="text-uppercase small fw-bold text-muted mb-1" style="font-size: 0.72rem; letter-spacing: 0.8px;">{% trans "Monthly SIPs" %}</div>
+                <div class=" small fw-bold text-muted mb-1" style="font-size: 0.75rem; ">{% trans "Monthly SIPs" %}</div>
                 <div class="fs-4 fw-bold text-body-emphasis mb-1" data-iv="sip">{{ user_currency }}{{ overview.monthly_sip|ind_comma:user_currency|translate_digits }}</div>
-                <div class="small text-muted">{% blocktrans count n=overview.sip_rows|length %}{{ n }} schedule{% plural %}{{ n }} schedules{% endblocktrans %}</div>
+                <div class="small text-muted">{% blocktrans count n=overview.sip_totals.count %}{{ n }} schedule{% plural %}{{ n }} schedules{% endblocktrans %}</div>
             </div>
         </div>
     </div>
@@ -57,7 +57,7 @@
             <div class="tmr-stat-label">{% trans "Gain" %}</div>
             {% if overview.returns is not None %}
             <div class="tmr-stat-value text-truncate {% if overview.returns >= 0 %}text-success{% else %}text-danger{% endif %}" data-ivm="gain">{% if overview.returns >= 0 %}+{% endif %}{{ user_currency }}{{ overview.returns|compact_amount:user_currency|translate_digits }}</div>
-            <div class="tmr-stat-note {% if overview.returns >= 0 %}text-success{% else %}text-danger{% endif %}">{{ overview.returns_pct|translate_digits }}% {% trans "return" %}</div>
+            <div class="tmr-stat-note {% if overview.returns >= 0 %}text-success{% else %}text-danger{% endif %}">{{ overview.returns_pct|translate_digits }}% {% trans "return across all investments" %}</div>
             {% else %}
             <div class="tmr-stat-value" data-ivm="gain">&ndash;</div>
             <div class="tmr-stat-note">{% trans "Shown once a value is recorded" %}</div>
@@ -66,7 +66,7 @@
         <div class="col"><div class="tmr-edge tmr-stat-card card rounded-4 h-100">
             <div class="tmr-stat-label">{% trans "Monthly SIPs" %}</div>
             <div class="tmr-stat-value text-truncate" data-ivm="sip">{{ user_currency }}{{ overview.monthly_sip|compact_amount:user_currency|translate_digits }}</div>
-            <div class="tmr-stat-note">{% blocktrans count n=overview.sip_rows|length %}{{ n }} schedule{% plural %}{{ n }} schedules{% endblocktrans %}</div>
+            <div class="tmr-stat-note">{% blocktrans count n=overview.sip_totals.count %}{{ n }} schedule{% plural %}{{ n }} schedules{% endblocktrans %}</div>
         </div></div>
     </div>
 
@@ -115,36 +115,36 @@
     </div>
     {% endif %}
 
-    {% if cash_rows %}
-    <div class="card border-0 rounded-4 shadow-sm p-3 p-md-4 mb-4" id="uninvestedCash">
-        <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-2">
-            <h2 class="h6 fw-bold mb-0">{% trans "Cash in your investment accounts" %}</h2>
-            {% if total_cash %}<div class="fw-bold">{{ user_currency }}{{ total_cash|ind_comma:user_currency|translate_digits }}</div>{% endif %}
-        </div>
-        <ul class="list-unstyled small mb-2">
-            {% for row in cash_rows %}
-            <li class="d-flex justify-content-between align-items-start gap-3 py-1 {% if not forloop.last %}border-bottom{% endif %}">
-                <a href="{% url 'account-detail' row.account.uuid %}" class="text-decoration-none">{{ row.account.name }}</a>
-                {% if row.shortfall %}
-                    <span class="text-muted text-end tmr-ic justify-content-end"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>{% blocktrans with amount=row.shortfall|ind_comma:row.account.currency cur=row.account.currency %}Holdings cost {{ cur }}{{ amount }} more than the money recorded in this account. A transfer into it may be missing.{% endblocktrans %}</span></span>
-                {% else %}
-                    <span class="fw-semibold text-nowrap">{{ row.account.currency }}{{ row.uninvested|ind_comma:row.account.currency|translate_digits }}</span>
-                {% endif %}
-            </li>
-            {% endfor %}
-        </ul>
-        <div class="small text-muted">{% blocktrans with total=total_with_cash|ind_comma:user_currency cur=user_currency %}Together with your holdings that is {{ cur }}{{ total }}, the figure these accounts add to your net worth.{% endblocktrans %}</div>
+    {% if unlinked_cash.rows or leftover_cash.rows or short_cash.rows %}
+    <div id="uninvestedCash">
+        {% if unlinked_cash.rows %}
+            {% trans "Not linked to a fund" as title %}
+            {% trans "These values don't change with the market. Add the fund and units to track them." as help %}
+            {% include 'expenses/partials/_investment_cash_group.html' with group=unlinked_cash title=title help=help action='add' first=5 key='unlinked' %}
+        {% endif %}
+        {% if leftover_cash.rows %}
+            {% trans "Left over after units" as title %}
+            {% trans "Balance above what you paid for your units. Not really there? Set the balance to what you paid." as help %}
+            {% include 'expenses/partials/_investment_cash_group.html' with group=leftover_cash title=title help=help action='fix' first=3 key='leftover' %}
+        {% endif %}
+        {% if short_cash.rows %}
+            {% trans "Units cost more than the balance" as title %}
+            {% trans "Check these accounts for a missing transfer." as help %}
+            {% include 'expenses/partials/_investment_cash_group.html' with group=short_cash title=title help=help action='fix' first=3 key='short' %}
+        {% endif %}
+        <div class="small text-muted mb-4">{% blocktrans with total=total_with_cash|ind_comma:user_currency cur=user_currency %}Together with your holdings that is {{ cur }}{{ total }}, the figure these accounts add to your net worth.{% endblocktrans %}</div>
     </div>
     {% endif %}
 
     <!-- Insights about holdings: one compact line each -->
-    {% if INSIGHTS_ON %}<div hx-get="{% url 'insights-panel' %}?surface=module&modules=holdings&strip=1" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}
+    {% insight_strip 'holdings' %}
 
     <div class="tmr-tabs" id="investmentTabs" role="tablist">
         <button class="tmr-tab active" id="iv-tab-market" data-bs-toggle="tab" data-bs-target="#iv-pane-market" type="button" role="tab" aria-controls="iv-pane-market" aria-selected="true">{% trans "Market" %}</button>
         <button class="tmr-tab" id="iv-tab-deposits" data-bs-toggle="tab" data-bs-target="#iv-pane-deposits" type="button" role="tab" aria-controls="iv-pane-deposits" aria-selected="false">{% trans "Deposits" %}</button>
         <button class="tmr-tab" id="iv-tab-schemes" data-bs-toggle="tab" data-bs-target="#iv-pane-schemes" type="button" role="tab" aria-controls="iv-pane-schemes" aria-selected="false">{% trans "Schemes" %}</button>
         <button class="tmr-tab" id="iv-tab-sips" data-bs-toggle="tab" data-bs-target="#iv-pane-sips" type="button" role="tab" aria-controls="iv-pane-sips" aria-selected="false">{% trans "SIPs" %}</button>
+        {% if has_sales %}<button class="tmr-tab" id="iv-tab-sold" data-bs-toggle="tab" data-bs-target="#iv-pane-sold" type="button" role="tab" aria-controls="iv-pane-sold" aria-selected="false">{% trans "Sold" %}</button>{% endif %}
     </div>
 
     <!-- Main Holdings Card Container -->
@@ -152,7 +152,7 @@
         <div class="card-body p-0">
           <div class="tab-content">
            <div class="tab-pane fade show active" id="iv-pane-market" role="tabpanel" aria-labelledby="iv-tab-market" tabindex="0">
-            {% if holdings %}{% include 'components/investments_tab_totals.html' with t=overview.market_totals id='iv-totals-market' %}{% endif %}
+            {% if holdings %}{% include 'components/investments_tab_totals.html' with t=overview.market_totals id='iv-totals-market' scope=_('market holdings') %}{% endif %}
             {% if holdings %}
                 <!-- Desktop Table View -->
                 <div class="table-responsive d-none d-md-block">
@@ -183,8 +183,8 @@
                                             {{ h.account.name }}
                                         </a>
                                     </td>
-                                    <td class="tmr-amount">{{ h.units|ind_comma|translate_digits }}</td>
-                                    <td class="tmr-amount">{{ h.currency }}{{ h.avg_cost|ind_comma:h.currency|translate_digits }}</td>
+                                    <td class="tmr-amount">{{ h.units|plain_decimal|grouped_number:h.currency|translate_digits }}</td>
+                                    <td class="tmr-amount">{{ h.avg_cost|money_exact:h.currency }}</td>
                                     <td class="tmr-amount">
                                         {% with val=h.valuations.all.0 %}
                                             {% if val %}
@@ -257,42 +257,49 @@
                 </div>
 
                 <style>
+                    /* More room between the rows of every table on this page */
+                    .hld-outer .table.tmr-table > tbody > tr > td { padding-top: 1.05rem; padding-bottom: 1.05rem; }
+                    .hld-outer .table.tmr-table > tbody > tr > td > div.text-muted { margin-top: .2rem; }
                     /* Phone cards: name and source on top, then labelled figures (same look as the Accounts rows) */
                     /* On a phone every holding is its own card on the page background, not a row in one big card */
                     @media (max-width: 767.98px) {
                         .hld-outer { background: transparent !important; box-shadow: none !important; --hld-outer-border: transparent; }
                         .hld-outer .card-header { padding-left: .25rem !important; padding-right: .25rem !important; }
                     }
-                    .hld-cards { display: grid; gap: .75rem; }
-                    .hld-card { padding: 1rem; border: 1px solid var(--bs-border-color-translucent); border-radius: 1rem; background: var(--bs-body-bg); box-shadow: 0 1px 3px rgba(0, 0, 0, .05); }
+                    .hld-cards { display: grid; gap: .5rem; }
+                    .hld-card { padding: .75rem 1rem; min-height: 80px; justify-content: center; }
+                    .hld-toggle { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; color: var(--bs-body-color); font-weight: 600; font-size: .95rem; line-height: 1.3; overflow-wrap: anywhere; }
                     .hld-sub { font-size: .78rem; color: var(--bs-secondary-color); margin-top: .15rem; overflow-wrap: anywhere; }
+                    .hld-sub a { display: inline-block; min-height: 24px; line-height: 24px; }   /* 24px target (WCAG 2.5.8) */
                     .hld-sep { display: inline-block; width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: .5; margin: 0 .45rem; vertical-align: middle; }
-                    .hld-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem .75rem; padding-top: .75rem; margin-top: .6rem; border-top: 1px solid var(--bs-border-color-translucent); }
+                    .hld-menu { width: 24px; height: 44px; }
+                    .hld-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem .75rem; padding-top: .65rem; margin-top: .65rem; border-top: 1px solid rgba(var(--bs-body-color-rgb), .08); }
                     .hld-span2 { grid-column: span 2; }
-                    .hld-label { font-size: .66rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--bs-secondary-color); margin-bottom: .1rem; }
-                    .hld-value { font-size: 1rem; font-weight: 800; letter-spacing: -.01em; font-variant-numeric: tabular-nums; line-height: 1.25; }
-                    .hld-pct { font-size: .78rem; font-weight: 700; }
-                    .hld-num { font-size: .88rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-                    .hld-note { font-size: .7rem; color: var(--bs-secondary-color); }
+                    .hld-label { font-size: .75rem; color: var(--bs-secondary-color); }
+                    .hld-value { font-weight: 700; font-variant-numeric: tabular-nums; }
+                    .hld-pct { font-size: .78rem; font-weight: 600; }
+                    .hld-num { font-size: .85rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+                    .hld-note { font-size: .75rem; color: var(--bs-secondary-color); }
                 </style>
                 <!-- Mobile List View (Clean Single Card Container) -->
                 <div class="d-md-none hld-cards">
                     {% for h in holdings %}
-                        <div class="hld-card">
-                            <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-                                <div class="min-w-0 flex-grow-1">
-                                    <a href="{% url 'holding-detail' h.pk %}" class="fw-bold text-body-emphasis text-wrap text-decoration-none d-block" style="font-size: 0.95rem; line-height: 1.3;">{{ h.instrument_name }}</a>
-                                    <div class="hld-sub">
-                                        <a href="{% url 'account-detail' h.account.uuid %}" class="text-reset text-decoration-none">{{ h.account.name }}</a>
-                                        {% if h.scheme_code %}<span class="hld-sep"></span>{% trans "AMFI Code:" %} {{ h.scheme_code }}{% endif %}
-                                    </div>
+                        {% with val=h.valuations.all.0 %}
+                        <div class="tmr-edge card rounded-4 border-0 hld-card">
+                            {# the name's button is stretched over this line: a tap anywhere on it opens the figures below #}
+                            <div class="tmr-row position-relative">
+                                <div class="tmr-row-main">
+                                    <button type="button" class="hld-toggle stretched-link collapsed" data-bs-toggle="collapse" data-bs-target="#hld-more-{{ h.pk }}" aria-expanded="false" aria-controls="hld-more-{{ h.pk }}">{{ h.instrument_name }}</button>
+                                    <div class="hld-sub">{{ h.account.name }}</div>
                                 </div>
-
-                                <!-- 3-Dot Actions Menu -->
-                                <div class="dropdown flex-shrink-0">
-                                    <button class="btn btn-link text-body-secondary p-0 border-0 d-flex align-items-center justify-content-center" style="width: 30px; height: 30px;" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{% trans 'Holding actions' %}" title="{% trans 'Holding actions' %}" data-bs-popper-config='{"strategy":"fixed"}' data-bs-boundary="viewport">
-                                        <i class="bi bi-three-dots-vertical fs-6" aria-hidden="true"></i>
-                                        <span class="visually-hidden">{% trans "Holding actions" %}</span>
+                                <div class="tmr-row-end">
+                                    <div class="hld-value"><span class="visually-hidden">{% trans "Current value" %}</span> {{ h.currency }}{{ h.current_value|ind_comma:h.currency|translate_digits }}</div>
+                                    {% if not val %}<div class="hld-note">({% trans "Cost Basis" %})</div>
+                                    {% elif h.has_gain %}<div class="hld-pct {% if h.gain >= 0 %}text-success{% else %}text-danger{% endif %}"><span class="visually-hidden">{% trans "Gain / Loss" %}</span> {% if h.gain >= 0 %}+{% else %}&minus;{% endif %}{{ h.currency }}{{ h.gain|abs_val|ind_comma:h.currency|translate_digits }} &middot; {{ h.gain_pct|abs_val|translate_digits }}%</div>{% endif %}
+                                </div>
+                                <div class="dropdown flex-shrink-0 position-relative z-2">
+                                    <button class="btn btn-link text-body-secondary p-0 border-0 d-flex align-items-center justify-content-center hld-menu" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{% trans 'Holding actions' %}" data-bs-popper-config='{"strategy":"fixed"}' data-bs-boundary="viewport">
+                                        <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
                                     </button>
                                     <ul class="dropdown-menu dropdown-menu-end shadow border-0 py-1">
                                         <li><a class="dropdown-item py-2 px-3 small" href="{% url 'holding-detail' h.pk %}"><i class="bi bi-list-ul me-2"></i>{% trans "Purchases" %}</a></li>
@@ -326,40 +333,38 @@
                                     </ul>
                                 </div>
                             </div>
-
-                            {% with val=h.valuations.all.0 %}
-                            <div class="hld-grid">
-                                <div>
-                                    <div class="hld-label">{% trans "Current value" %}</div>
-                                    <div class="hld-value {% if val %}text-success{% endif %}">{{ h.currency }}{{ h.current_value|ind_comma:h.currency|translate_digits }}</div>
-                                    {% if not val %}<div class="hld-note">({% trans "Cost Basis" %})</div>{% endif %}
-                                </div>
-                                <div class="hld-span2">
-                                    <div class="hld-label">{% trans "Gain / Loss" %}</div>
-                                    {% if h.has_gain %}
-                                        <div class="hld-value {% if h.gain >= 0 %}text-success{% else %}text-danger{% endif %}">
-                                            {% if h.gain >= 0 %}+{% else %}&minus;{% endif %}{{ h.currency }}{{ h.gain|abs_val|ind_comma:h.currency|translate_digits }}
-                                            <span class="hld-pct">({% if h.gain >= 0 %}+{% else %}&minus;{% endif %}{{ h.gain_pct|abs_val|translate_digits }}%)</span>
-                                        </div>
-                                    {% else %}
-                                        <div class="hld-value text-muted">&mdash;</div>
+                            <div class="collapse" id="hld-more-{{ h.pk }}">
+                                <div class="hld-grid">
+                                    <div>
+                                        <div class="hld-label">{% trans "Units" %}</div>
+                                        <div class="hld-num">{{ h.units|plain_decimal|grouped_number:h.currency|translate_digits }}</div>
+                                    </div>
+                                    <div>
+                                        <div class="hld-label">{% trans "Avg Cost" %}</div>
+                                        <div class="hld-num">{{ h.avg_cost|money_exact:h.currency }}</div>
+                                    </div>
+                                    <div>
+                                        <div class="hld-label">{% trans "NAV" %}</div>
+                                        <div class="hld-num">{% if val and val.unit_nav %}{{ h.currency }}{{ val.unit_nav|plain_decimal|translate_digits }}{% else %}&mdash;{% endif %}</div>
+                                    </div>
+                                    <div>
+                                        <div class="hld-label">{% trans "Invested" %}</div>
+                                        <div class="hld-num">{{ h.currency }}{{ h.cost_basis|ind_comma:h.currency|translate_digits }}</div>
+                                    </div>
+                                    {% if val %}
+                                    <div class="hld-span2">
+                                        <div class="hld-label">{% if val.unit_nav %}{% trans "NAV date" %}{% else %}{% trans "As of" %}{% endif %}</div>
+                                        <div class="hld-num">{{ val.as_of_date|date:"d M Y"|translate_digits }}</div>
+                                    </div>
                                     {% endif %}
                                 </div>
-                                <div>
-                                    <div class="hld-label">{% trans "Units" %}</div>
-                                    <div class="hld-num">{{ h.units|ind_comma|translate_digits }}</div>
-                                </div>
-                                <div>
-                                    <div class="hld-label">{% trans "Avg Cost" %}</div>
-                                    <div class="hld-num">{{ h.currency }}{{ h.avg_cost|ind_comma:h.currency|translate_digits }}</div>
-                                </div>
-                                <div>
-                                    <div class="hld-label">{% trans "NAV" %}</div>
-                                    <div class="hld-num">{% if val and val.unit_nav %}{{ h.currency }}{{ val.unit_nav|translate_digits }}{% else %}&mdash;{% endif %}</div>
+                                <div class="hld-sub mt-2">
+                                    <a href="{% url 'holding-detail' h.pk %}">{% trans "Purchases" %}</a><span class="hld-sep"></span><a href="{% url 'account-detail' h.account.uuid %}">{{ h.account.name }}</a>
+                                    {% if h.scheme_code %}<span class="hld-sep"></span>{% trans "AMFI Code:" %} {{ h.scheme_code }}{% endif %}
                                 </div>
                             </div>
-                            {% endwith %}
                         </div>
+                        {% endwith %}
                     {% endfor %}
                 </div>
             {% elif applied_state.filters %}
@@ -368,7 +373,7 @@
                 <div class="p-5 text-center text-muted">
                     <i class="bi bi-pie-chart fs-1 opacity-50 mb-3 d-block"></i>
                     <div class="h5">{% trans "No Holdings Found" %}</div>
-                    <p class="mb-3 text-muted small">{% trans "You haven't added any mutual funds or stock holdings yet." %}</p>
+                    <p class="mb-3 text-muted small">{% if sold_holdings %}{% trans "You have sold everything you held. See the Sold tab for what you sold." %}{% else %}{% trans "You haven't added any mutual funds or stock holdings yet." %}{% endif %}</p>
                     {% if user_accounts %}
                     <button type="button" class="btn btn-sm btn-primary rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#addHoldingModal">
                         {% trans "Add First Holding" %}
@@ -383,7 +388,7 @@
            </div>
 
            <div class="tab-pane fade" id="iv-pane-deposits" role="tabpanel" aria-labelledby="iv-tab-deposits" tabindex="0">
-            {% if overview.deposits %}{% include 'components/investments_tab_totals.html' with t=overview.deposit_totals id='iv-totals-deposits' %}{% endif %}
+            {% if overview.deposits %}{% include 'components/investments_tab_totals.html' with t=overview.deposit_totals id='iv-totals-deposits' scope=_('deposits') %}{% endif %}
             {% if overview.deposits %}
             <div class="table-responsive d-none d-md-block">
                 <table class="table table-hover align-middle mb-0 tmr-table" id="iv-deposits-table">
@@ -429,13 +434,13 @@
                 <i class="bi bi-bank fs-1 opacity-50 mb-3 d-block" aria-hidden="true"></i>
                 <div class="h5">{% trans "No deposits yet" %}</div>
                 <p class="mb-3 small">{% trans "Fixed and recurring deposits you add as accounts show up here with their rate, maturity and value." %}</p>
-                <a href="{% url 'account-create' %}" class="btn btn-sm btn-primary rounded-pill px-4">{% trans "Add a deposit" %}</a>
+                <a href="{% url 'flow-detail' 'fd' %}" class="btn btn-sm btn-primary rounded-pill px-4">{% trans "Add a deposit" %}</a>
             </div>
             {% endif %}
            </div>
 
            <div class="tab-pane fade" id="iv-pane-schemes" role="tabpanel" aria-labelledby="iv-tab-schemes" tabindex="0">
-            {% if overview.schemes %}{% include 'components/investments_tab_totals.html' with t=overview.scheme_totals id='iv-totals-schemes' %}{% endif %}
+            {% if overview.schemes %}{% include 'components/investments_tab_totals.html' with t=overview.scheme_totals id='iv-totals-schemes' scope=_('schemes') %}{% endif %}
             {% if overview.schemes %}
             <div class="table-responsive d-none d-md-block">
                 <table class="table table-hover align-middle mb-0 tmr-table" id="iv-schemes-table">
@@ -483,7 +488,7 @@
                 <i class="bi bi-piggy-bank fs-1 opacity-50 mb-3 d-block" aria-hidden="true"></i>
                 <div class="h5">{% trans "No schemes yet" %}</div>
                 <p class="mb-3 small">{% trans "PPF, EPF, NPS, Sukanya Samriddhi and similar schemes you add as accounts show up here with their balance." %}</p>
-                <a href="{% url 'account-create' %}" class="btn btn-sm btn-primary rounded-pill px-4">{% trans "Add a scheme" %}</a>
+                <a href="{% url 'flow-detail' 'ppfepfnps' %}" class="btn btn-sm btn-primary rounded-pill px-4">{% trans "Add a scheme" %}</a>
             </div>
             {% endif %}
            </div>
@@ -548,10 +553,74 @@
                 <i class="bi bi-arrow-repeat fs-1 opacity-50 mb-3 d-block" aria-hidden="true"></i>
                 <div class="h5">{% trans "No SIPs yet" %}</div>
                 <p class="mb-3 small">{% trans "A recurring transfer into an investment account shows up here with its amount and next date." %}</p>
-                <a href="{% url 'recurring-create' %}" class="btn btn-sm btn-primary rounded-pill px-4">{% trans "Set up a SIP" %}</a>
+                <a href="{% url 'flow-detail' 'sip' %}" class="btn btn-sm btn-primary rounded-pill px-4">{% trans "Set up a SIP" %}</a>
             </div>
             {% endif %}
            </div>
+           {% if has_sales %}
+           <div class="tab-pane fade" id="iv-pane-sold" role="tabpanel" aria-labelledby="iv-tab-sold" tabindex="0">
+            <div class="iv-totals iv-totals-two iv-totals-action" id="iv-totals-sold">
+                {% if sold_holdings %}
+                <div class="iv-total">
+                    <div class="iv-total-label">{% trans "Received" %} &middot; {% trans "sold out" %}</div>
+                    <div class="iv-total-num"><span class="iv-amt-full">{{ user_currency }}{{ sold_totals.received|ind_comma:user_currency|translate_digits }}</span><span class="iv-amt-short">{{ sold_totals.received|short_money:user_currency|translate_digits }}</span></div>
+                </div>
+                <div class="iv-total">
+                    <div class="iv-total-label">{% trans "Realised gain / loss" %}</div>
+                    <div class="iv-total-num {% if sold_totals.realized >= 0 %}text-success{% else %}text-danger{% endif %}"><span class="iv-amt-full">{% if sold_totals.realized >= 0 %}+{% else %}&minus;{% endif %}{{ user_currency }}{{ sold_totals.realized|abs_val|ind_comma:user_currency|translate_digits }}</span><span class="iv-amt-short">{% if sold_totals.realized >= 0 %}+{% else %}&minus;{% endif %}{{ sold_totals.realized|abs_val|short_money:user_currency|translate_digits }}</span></div>
+                </div>
+                {% else %}
+                <div class="iv-total"><div class="iv-total-label">{% trans "Sold" %}</div><div class="iv-total-num small fw-normal text-muted">{% trans "Nothing sold out completely yet" %}</div></div>
+                {% endif %}
+                <div class="iv-total-action">
+                    <a href="{% url 'all-transactions' %}?type=INVESTMENT_SALE&amp;time_period=all" class="btn btn-action-outline btn-sm d-inline-flex align-items-center gap-2" id="investments-sales-link">
+                        <i class="bi bi-graph-down-arrow" aria-hidden="true"></i><span>{% trans "View all sales" %}</span>
+                    </a>
+                </div>
+            </div>
+            {% if sold_holdings %}
+            <div class="table-responsive d-none d-md-block">
+                <table class="table table-hover align-middle mb-0 tmr-table" id="iv-sold-table">
+                    <thead><tr>
+                        <th class="ps-4">{% trans "Holding / Fund" %}</th><th>{% trans "Account" %}</th><th>{% trans "Last sold" %}</th>
+                        <th class="text-end">{% trans "Received" %}</th><th class="text-end pe-4">{% trans "Gain / Loss" %}</th>
+                    </tr></thead>
+                    <tbody>
+                    {% for r in sold_holdings %}
+                    <tr>
+                        <td class="ps-4"><a href="{% url 'holding-detail' r.holding.pk %}" class="fw-bold text-body-emphasis text-decoration-none tmr-truncate d-block">{{ r.holding.instrument_name }}</a></td>
+                        <td>{{ r.holding.account.name }}</td>
+                        <td>{% if r.last %}{{ r.last|date:"d M Y"|translate_digits }}{% else %}<span class="text-muted">&mdash;</span>{% endif %}</td>
+                        <td class="text-end tmr-amount">{{ r.holding.currency }}{{ r.received|ind_comma:r.holding.currency|translate_digits }}</td>
+                        <td class="text-end pe-4 tmr-amount {% if r.realized >= 0 %}text-success{% else %}text-danger{% endif %}">{% if r.realized >= 0 %}+{% else %}&minus;{% endif %}{{ r.holding.currency }}{{ r.realized|abs_val|ind_comma:r.holding.currency|translate_digits }}</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="d-md-none px-1 pb-2" id="iv-sold-cards">
+                {% for r in sold_holdings %}
+                <a href="{% url 'holding-detail' r.holding.pk %}" class="iv-row text-decoration-none text-body">
+                    <div style="min-width: 0; flex: 1 1 auto;">
+                        <div class="fw-bold text-truncate">{{ r.holding.instrument_name }}</div>
+                        <div class="small text-muted">{{ r.holding.account.name }}{% if r.last %} &middot; {% blocktrans with date=r.last|date:"d M Y" %}last sold {{ date }}{% endblocktrans %}{% endif %}</div>
+                    </div>
+                    <div class="text-end flex-shrink-0">
+                        <div class="fw-bold">{{ r.holding.currency }}{{ r.received|ind_comma:r.holding.currency|translate_digits }}</div>
+                        <div class="small {% if r.realized >= 0 %}text-success{% else %}text-danger{% endif %}">{% if r.realized >= 0 %}+{% else %}&minus;{% endif %}{{ r.holding.currency }}{{ r.realized|abs_val|ind_comma:r.holding.currency|translate_digits }}</div>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="p-5 text-center text-muted" id="iv-sold-empty">
+                <i class="bi bi-graph-down-arrow fs-1 opacity-50 mb-3 d-block" aria-hidden="true"></i>
+                <div class="h5">{% trans "Nothing sold out completely" %}</div>
+                <p class="mb-0 small">{% trans "You have sold part of some holdings. A holding appears here once every unit is sold. Use View all sales to see every sale." %}</p>
+            </div>
+            {% endif %}
+           </div>
+           {% endif %}
           </div>
         </div>
     </div>

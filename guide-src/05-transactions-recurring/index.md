@@ -17,7 +17,7 @@ You can also navigate to **Sidebar → Subscriptions → Add** on desktop.
 
 ### Or start from something you already recorded
 
-Already logged this month's rent, salary or a monthly transfer? Open the row's **⋮** menu on **Transactions**, **Expenses**, **Income** or **Transfers** and choose **Make recurring**. The form opens with the type, amount, account, category (or source) and description filled in, set to repeat **monthly**. Change anything you like, then save.
+Already logged this month's rent, salary or a monthly transfer? Open the row's **⋮** menu on **Transactions**, **Expenses**, **Income** or **Transfers** (on a phone, tap the row) and choose **Make recurring**. The form opens with the type, amount, account, category (or source) and description filled in, set to repeat **monthly**. Change anything you like, then save.
 
 The first repeat is set to **one month after** that transaction, never on it, so the original is not created a second time. If that date has already passed (an older transaction), it moves on to the next one from today.
 You can also navigate to **Sidebar → Subscriptions → Add** on desktop.
@@ -104,6 +104,8 @@ A subscription **stops and turns inactive** by itself when:
 
 The Subscriptions list at `/recurring/` shows a **Renewing Soon** section for every subscription that takes money out and is due within the next 30 days, soonest first. That includes expenses, transfers (such as SIPs), loan EMIs, insurance premiums, and big purchases. Recurring **income** is not listed, because nothing is leaving your account. The sidebar also shows a due-soon badge when subscriptions are coming up.
 
+On a phone the monthly cost is the large figure at the top; tap it for the daily and yearly figures.
+
 Above the list you will see your **monthly, daily, and yearly cost**: every active expense, loan EMI, insurance premium, and big purchase converted to a per-month and per-year figure (a quarterly bill of Rs. 1,200 counts as Rs. 400 a month). Income and transfers are not costs, so they are left out.
 
 
@@ -135,7 +137,7 @@ If you ever have more active subscriptions than your plan allows (for example af
 ---
 
 !!! tip "A transfer that buys several funds"
-    In the list, a transfer into an investment account that buys more than one fund shows **3 funds** (or however many). Click it to see how much of each instalment buys each fund, in a window on a computer and a sheet from the bottom on a phone.
+    In the list, a transfer into an investment account that buys more than one fund shows **3 funds** (or however many). Click it to see how much of each instalment buys each fund. On a phone, tap the row: the funds are listed in its details.
 
 ## Related Links
 - [Adding Expenses](../03-transactions-expenses/index.md)

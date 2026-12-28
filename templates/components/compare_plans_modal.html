@@ -24,14 +24,14 @@
                     <div class="col-md-6">
                         <div class="p-3 rounded-3 bg-body-tertiary h-100">
                             {% if user.profile.is_plus %}
-                                <h5 class="fw-bold mb-3 small text-uppercase text-muted">{% trans "Current: Plus Plan" %}</h5>
+                                <h5 class="fw-bold mb-3 small text-muted">{% trans "Current: Plus Plan" %}</h5>
                                 <ul class="list-unstyled mb-0">
                                     <li class="mb-2 small text-muted"><i class="bi bi-check2 text-success me-2"></i> {% trans "Unlimited Categories" %}</li>
                                     <li class="mb-2 small text-muted"><i class="bi bi-check2 text-success me-2"></i> {% trans "Basic Analytics" %}</li>
                                     <li class="mb-2 small text-muted opacity-50"><i class="bi bi-x text-danger me-2"></i> {% trans "No Advanced Forecasts" %}</li>
                                 </ul>
                             {% else %}
-                                <h5 class="fw-bold mb-3 small text-uppercase text-muted">{% trans "Free Plan" %}</h5>
+                                <h5 class="fw-bold mb-3 small text-muted">{% trans "Free Plan" %}</h5>
                                 <ul class="list-unstyled mb-0">
                                     <li class="mb-2 small text-muted"><i class="bi bi-check2 text-success me-2"></i> {% trans "5 Categories" %}</li>
                                     <li class="mb-2 small text-muted"><i class="bi bi-check2 text-success me-2"></i> {% trans "Basic Analytics" %}</li>
@@ -42,7 +42,7 @@
                     </div>
                     <div class="col-md-6">
                         <div class="p-3 rounded-3 bg-primary bg-opacity-10 border border-primary border-opacity-25 h-100">
-                            <h5 class="fw-bold mb-3 small text-uppercase text-primary">{% trans "Pro Plan" %}</h5>
+                            <h5 class="fw-bold mb-3 small text-primary">{% trans "Pro Plan" %}</h5>
                             <ul class="list-unstyled mb-0">
                                 <li class="mb-2 small"><i class="bi bi-check2-all text-primary me-2"></i> <strong>{% trans "Advanced Analytics" %}</strong></li>
                                 <li class="mb-2 small"><i class="bi bi-check2-all text-primary me-2"></i> <strong>{% trans "Cashflow Forecasts" %}</strong></li>

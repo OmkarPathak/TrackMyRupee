@@ -3,7 +3,7 @@
    variables, so light and dark themes follow automatically. */
 
 .tmr-c {
-  --tmr-radius: 10px;
+  --tmr-radius: var(--r-input);
   --tmr-tint-success: rgba(15, 118, 87, 0.08);
   --tmr-tint-warning: rgba(212, 131, 26, 0.16);
   --tmr-control-h: 38px;
@@ -25,11 +25,11 @@
 .tmr-c__card {
   color: var(--bs-body-color);
   padding: 1.5rem;
-  border-radius: 24px;
+  border-radius: var(--r-lg);
   box-shadow: 0 8px 30px rgba(15, 40, 30, 0.07);
 }
 @media (max-width: 575.98px) {
-  .tmr-c__card { padding: 1rem; border-radius: 20px; }
+  .tmr-c__card { padding: 1rem; border-radius: var(--r-lg); }
 }
 
 /* ── Page header: title and a one-line subtitle ───────────────────────────── */
@@ -39,7 +39,7 @@
   gap: 14px;
   margin-bottom: 1.25rem;
 }
-.tmr-c__title { margin: 0; font-size: 1.6rem; line-height: 1.2; }
+.tmr-c__title { margin: 0; font-size: 1.5rem; line-height: 1.2; }
 .tmr-c__sub { margin: 2px 0 0; color: var(--color-muted-text, var(--bs-secondary-color)); font-size: 0.95rem; }
 @media (max-width: 575.98px) {
   .tmr-c__title { font-size: 1.35rem; }
@@ -87,7 +87,7 @@
   height: 2.56rem;                 /* the same height as every other .form-control in the form card */
   padding: 0 4px 0 0.8rem;
   border: 1.5px solid color-mix(in srgb, var(--color-success, #0F7657) 40%, var(--bs-border-color));
-  border-radius: 10px;
+  border-radius: var(--r-md);
   background: var(--bs-body-bg);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-success, #0F7657) 10%, transparent);
 }
@@ -141,7 +141,7 @@
   height: 30px;
   padding: 0 14px;
   border: 0;
-  border-radius: 8px;
+  border-radius: calc(var(--r-md) - 5.5px);
   background: var(--color-secondary, #0F7657);
   color: #fff;
   font-weight: 700;
@@ -152,7 +152,8 @@
 @media (max-width: 575.98px) {
   .tmr-quick { padding-left: 0.7rem; }
   .tmr-go { min-width: 36px; padding: 0 10px; }
-  .tmr-go span { display: none; }       /* the arrow alone on a narrow phone */
+  /* the arrow alone on a narrow phone; the word stays for screen readers (display:none would leave the button nameless) */
+  .tmr-go span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 
 .tmr-datenote {
@@ -254,7 +255,7 @@
   border-radius: 999px;
   background: var(--bs-tertiary-bg);
   color: var(--color-muted-text, var(--bs-secondary-color));
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 .tmr-uchip__amount { flex: none; font-weight: 700; color: var(--color-success-text, #0F7657); }
@@ -324,7 +325,7 @@
   gap: 4px;
   padding: 1px 8px;
   border-radius: 999px;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.5;
   background: var(--tmr-tint-success);
@@ -342,8 +343,6 @@
   color: var(--color-warning-text, #9C5400);
   border-color: color-mix(in srgb, var(--color-warning, #D4831A) 55%, transparent);
   font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
 }
 
 /* Inputs are Bootstrap's .form-control. Selects copy .form-select's metrics exactly but use their
@@ -387,7 +386,8 @@
   position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1;
 }
 .tmr-sel input[type="date"] { z-index: 2; }
-.tmr-sel:focus-within { outline: 2px solid var(--color-success, #0F7657); outline-offset: 2px; }
+/* for the keyboard only: a click or a tap leaves no ring round the tile */
+.tmr-sel:has(input:focus-visible) { outline: 2px solid var(--color-success, #0F7657); outline-offset: 2px; }
 .tmr-field.is-check .tmr-sel.tmr-flow-cat,
 .tmr-field.is-check .payment-method-item .icon-wrapper {
   border-color: var(--color-warning, #D4831A);
@@ -398,7 +398,7 @@
 #tmr-cat-inline { grid-column: 1 / -1; }
 .tmr-inline__actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.75rem; }
 
-/* ── Footer: sits under the card, right-aligned, like the Edit Expense form ───────── */
+/* ── Footer: inside the card, right-aligned, like every other add/edit form ───────── */
 .tmr-c__foot {
   display: flex;
   flex-wrap: wrap;
@@ -406,10 +406,10 @@
   justify-content: flex-end;
   gap: 0.5rem;
   margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--bs-border-color-translucent);
 }
 .tmr-c__foot[hidden] { display: none; }
-/* Cancel sits at the left edge; the add buttons stay right-aligned. */
-.tmr-c__foot .tmr-btn--cancel { margin-right: auto; }
 
 @media (prefers-reduced-motion: reduce) {
   .tmr-mic.is-listening { animation: none !important; }
@@ -418,7 +418,7 @@
 
 /* Phones: the quick-add row matches the 43px fields of the edit form. */
 @media (max-width: 576px) {
-  .tmr-quick { height: 43px; border-radius: 10px; }
+  .tmr-quick { height: 43px; border-radius: var(--r-md); }
   .tmr-mic, .tmr-go { height: 34px; }
   .tmr-mic { width: 34px; }
 }
@@ -442,7 +442,10 @@
   .tmr-long { display: none; }
   .tmr-short { display: inline; }
   .tmr-c__foot { flex-wrap: nowrap; gap: 0.4rem; }
-  .tmr-c__foot .tmr-btn { padding-left: 1rem !important; padding-right: 1rem !important; white-space: nowrap; }
+  .tmr-c__foot .tmr-btn { padding-left: 0.8rem !important; padding-right: 0.8rem !important; white-space: nowrap; }
+  /* Cancel is quiet text on the left so the two real actions get the row. */
+  .tmr-c__foot { justify-content: flex-end; }
+  .tmr-c__foot .tmr-btn--cancel { background: none !important; border-color: transparent !important; color: var(--bs-secondary-color) !important; padding-left: 0.4rem !important; padding-right: 0.4rem !important; margin-right: auto; }
 }
 
 /* ── Phones: fit the whole form (title to buttons) on one screen ─────────────── */
@@ -469,7 +472,7 @@
   .tmr-c__foot .btn-action-outline { padding-left: 1rem !important; padding-right: 1rem !important; }
 }
 
-.tmr-c__title { font-size: 1.65rem; line-height: 1.25; }
+.tmr-c__title { font-size: 1.5rem; line-height: 1.25; }
 @media (max-width: 575.98px) {
   .tmr-c__foot .tmr-btn { font-size: 0.85rem !important; }
 }
@@ -486,3 +489,10 @@
 
 /* Category with nothing chosen: the placeholder reads as hint text, not as a value. */
 .searchable-select-btn.tmr-placeholder { color: var(--bs-secondary-color); }
+
+/* Very narrow phones (320px): a touch smaller so Cancel and both buttons stay inside the card. */
+@media (max-width: 340px) {
+  .tmr-c__foot { gap: 0.25rem; }
+  .tmr-c__foot .tmr-btn { font-size: 0.78rem !important; padding-left: 0.6rem !important; padding-right: 0.6rem !important; }
+  .tmr-c__foot .tmr-btn--cancel { padding-left: 0.2rem !important; padding-right: 0.2rem !important; }
+}

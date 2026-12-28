@@ -85,6 +85,8 @@ class BudgetTests(Base):
         page.fill('#bdx-new-amount', '1000')
         page.click('#bdx-new-save')
         page.wait_for_selector('#bdx-new', state='hidden')
+        # the page refreshes its list in the background after the toast, so wait for it rather than read at once
+        page.wait_for_function("document.body.innerText.includes('₹1,000')")
         self.assertIn('₹1,000', page.inner_text('body'))          # the planned budget is now ₹1,000
         # spend more than the limit, and the page says so
         Expense.objects.create(user=self.user, category='Food', amount=Decimal('1400'), base_amount=Decimal('1400'),

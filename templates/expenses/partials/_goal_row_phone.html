@@ -1,0 +1,10 @@
+{% load i18n digit_filters %}{# One contribution to a goal on a phone: tapping it opens the sheet (static/js/tx_phone.js) with what is in the <template>. #}
+<div class="tx-row">
+    <button type="button" class="tx-row__hit" data-tx-open aria-label="{% trans 'Contribution actions' %}" aria-haspopup="dialog"></button>
+    <span class="tx-row__icon"><i class="bi bi-piggy-bank" aria-hidden="true"></i></span>
+    <span class="tx-row__info">
+        <span class="tx-row__title">{% if contrib.account %}{% blocktrans with name=contrib.account.name %}From {{ name }}{% endblocktrans %}{% else %}{% trans "No source account" %}{% endif %}</span>
+    </span>
+    <span class="tx-row__amount"><span class="signed-amount amount-income">+{{ goal.currency }}{{ contrib.amount|ind_comma:goal.currency|translate_digits }}</span></span>
+    <template>{% include 'expenses/partials/_goal_row_sheet.html' %}</template>
+</div>

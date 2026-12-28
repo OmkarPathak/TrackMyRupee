@@ -1,4 +1,4 @@
-{% load i18n l10n %}
+{% load i18n l10n digit_filters %}
 <div class="dropdown d-inline-block">
     <button class="btn btn-link btn-sm text-decoration-none p-0 no-caret" type="button" data-bs-toggle="dropdown" aria-expanded="false"
             aria-label="{% trans 'Purchase actions' %}" data-bs-popper-config='{"strategy":"fixed"}' data-bs-boundary="viewport">
@@ -6,22 +6,24 @@
         <span class="visually-hidden">{% trans "Purchase actions" %}</span>
     </button>
     <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+        {% if tx.kind != 'ADJ' %}
         <li>
             <button type="button" class="dropdown-item py-2 border-0 bg-transparent w-100 text-start"
                     data-bs-toggle="modal" data-bs-target="#purchaseModal" data-mode="edit"
                     data-url="{% url 'holding-purchase-edit' tx.pk %}" data-date="{{ tx.date|date:'Y-m-d' }}"
-                    data-units="{% if tx.units is not None %}{{ tx.units|unlocalize }}{% endif %}" data-price="{% if tx.price is not None %}{{ tx.price|unlocalize }}{% endif %}"
-                    data-amount="{{ tx.amount|unlocalize }}" data-note="{{ tx.note }}"
+                    data-units="{% if tx.units is not None %}{{ tx.units|plain_decimal }}{% endif %}" data-price="{% if tx.price is not None %}{{ tx.price|plain_decimal }}{% endif %}"
+                    data-amount="{{ tx.amount|plain_decimal }}" data-note="{{ tx.note }}"
                     data-cutoff="{% if tx.before_cutoff %}before{% else %}after{% endif %}" data-kind="{{ tx.kind }}">
                 <i class="bi bi-pencil-square me-2" aria-hidden="true"></i>{% trans "Edit" %}
             </button>
         </li>
+        {% endif %}
         {% if tx_total > 1 %}
         <li>
             <button type="button" class="dropdown-item py-2 text-danger border-0 bg-transparent w-100 text-start"
                     data-bs-toggle="modal" data-bs-target="#deleteModal"
                     data-url="{% url 'holding-purchase-delete' tx.pk %}"
-                    data-message="{% trans 'Remove this purchase? The units and average cost of the holding are worked out again.' %}">
+                    data-message="{% if tx.kind == 'SELL' %}{% if sold_out %}{% trans 'Delete this sale? The units go back into your Investments, and the profit or loss recorded when you sold is removed.' %}{% else %}{% trans 'Delete this sale? The units go back to the holding, and the profit or loss recorded when you sold is removed.' %}{% endif %}{% elif tx.kind == 'ADJ' %}{% trans 'Remove this correction? The units and amount invested go back to what they were.' %}{% else %}{% trans 'Remove this purchase? The units and average cost of the holding are worked out again.' %}{% endif %}">
                 <i class="bi bi-trash me-2" aria-hidden="true"></i>{% trans "Delete" %}
             </button>
         </li>

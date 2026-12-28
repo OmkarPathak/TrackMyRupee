@@ -3,6 +3,7 @@ down by content nobody has asked for yet."""
 
 import re
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
@@ -29,6 +30,11 @@ class TestServiceWorker(TestCase):
         precache = re.search(r'const ASSETS_TO_CACHE = \[(.*?)\];', self.js, re.S).group(1)
         for entry in re.findall(r"'([^']*)'", precache):
             self.assertTrue(entry.startswith('/static/'), entry)
+
+    def test_the_precached_script_is_the_version_pages_load(self):
+        cached = re.search(r'app_base\.js\?v=([\d.]+)', self.js).group(1)
+        with open(settings.BASE_DIR / 'templates' / 'base.html') as base:
+            self.assertIn("app_base.js' %}?v=" + cached + '"', base.read())
 
     def test_one_missing_asset_does_not_abort_the_install(self):
         self.assertNotIn('cache.addAll', self.js)

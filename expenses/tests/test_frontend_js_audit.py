@@ -17,7 +17,8 @@ const vm = require('vm');
 const fs = require('fs');
 const code = fs.readFileSync(process.argv[2], 'utf8');
 const handlers = {};
-const log = { shown: [], opened: [], focused: 0, navigated: [] };
+const log = { shown: [], opened: [], focused: 0, navigated: [], fetched: [] };
+let answer = null;
 const mkClient = (url) => ({
   url,
   focus() { log.focused++; return Promise.resolve(this); },
@@ -26,6 +27,7 @@ const mkClient = (url) => ({
 let windowClients = [];
 const sandbox = {
   URL, console, Promise, Date,
+  fetch: (u, o) => { log.fetched.push([u, JSON.parse(o.body)]); return answer ? Promise.resolve({ ok: true, json: () => Promise.resolve(answer) }) : Promise.reject(new Error('offline')); },
   self: {
     location: { origin: 'https://app.example' },
     addEventListener: (n, fn) => { handlers[n] = fn; },
@@ -43,8 +45,10 @@ vm.runInContext(code, sandbox);
 const run = async (scenario) => {
   const waits = [];
   const ev = Object.assign({ waitUntil: (p) => waits.push(p) }, scenario.event);
+  if (scenario.push) ev.data = { json: () => scenario.push };
   if (scenario.event.notification) ev.notification = { close() {}, data: scenario.event.notification.data };
   windowClients = (scenario.clients || []).map(mkClient);
+  answer = scenario.answer || null;
   handlers[scenario.type](ev);
   await Promise.all(waits);
 };
@@ -99,6 +103,34 @@ class ServiceWorkerBehaviourTest(TestCase):
     def test_click_without_data_goes_home(self):
         log = self.run_sw([{'type': 'notificationclick', 'event': {'notification': {}}}])
         self.assertEqual(log['opened'], ['https://app.example/'])
+
+    REMINDER = {'head': 'How was today?', 'body': 'Nothing logged yet.', 'icon': '/i.png', 'url': '/day-check/?day=2026-12-24', 'tag': 'day-check-2026-12-24',
+                'actions': [{'action': 'nothing', 'title': 'Spent nothing'}, {'action': 'add', 'title': 'Add one'}],
+                'day_check': {'answer_url': '/api/day-check/answer/', 'token': 'tok', 'add_url': '/day-check/?day=2026-12-24&add=1',
+                              'failed': {'head': "We couldn't save that", 'body': 'Tap to open the app.'}}}
+
+    def tap(self, action, answer=None):
+        shown = self.run_sw([{'type': 'push', 'event': {'data': 'x'}, 'push': self.REMINDER}])['shown'][0]
+        self.assertEqual(shown[1]['actions'], self.REMINDER['actions'])
+        return self.run_sw([{'type': 'notificationclick', 'answer': answer,
+                             'event': {'action': action, 'notification': {'data': shown[1]['data']}}}])
+
+    def test_spent_nothing_is_answered_without_opening_the_app(self):
+        log = self.tap('nothing', {'notification': {'head': 'Thursday is filled', 'body': '24 of 24', 'tag': 'day-check-2026-12-24'}})
+        self.assertEqual(log['fetched'], [['https://app.example/api/day-check/answer/', {'token': 'tok', 'on': True}]])
+        self.assertEqual((log['shown'][0][0], log['shown'][0][1]['tag'], log['shown'][0][1]['icon']), ('Thursday is filled', 'day-check-2026-12-24', '/i.png'))
+        self.assertEqual(log['opened'], [])
+
+    def test_undo_takes_it_back(self):
+        self.assertEqual(self.tap('undo', {'notification': {'head': 'How was today?'}})['fetched'][0][1], {'token': 'tok', 'on': False})
+
+    def test_an_answer_that_could_not_be_saved_says_so_and_leads_to_the_app(self):
+        log = self.tap('nothing')
+        self.assertEqual((log['shown'][0][0], log['shown'][0][1]['data']['url']), ("We couldn't save that", '/day-check/?day=2026-12-24'))
+
+    def test_add_one_and_a_plain_tap_open_the_check_in(self):
+        self.assertEqual(self.tap('add')['opened'], ['https://app.example/day-check/?day=2026-12-24&add=1'])
+        self.assertEqual(self.tap('')['opened'], ['https://app.example/day-check/?day=2026-12-24'])
 
     def test_stale_duplicate_worker_file_is_gone(self):
         self.assertFalse(Path(settings.BASE_DIR, 'static', 'js', 'service-worker.js').exists())

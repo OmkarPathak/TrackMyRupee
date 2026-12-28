@@ -1,4 +1,5 @@
 
+from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib import messages
@@ -23,7 +24,7 @@ from ..models import Account, CapitalEvent, Category, Expense, Income, Loan
 from ..services import LoanService
 from ..templatetags.digit_filters import ind_comma
 from ..posthog_utils import ph_capture
-from .mixins import HtmxPartialTemplateMixin, UUIDOrIntLookupMixin
+from .mixins import FilterSheetCountMixin, HtmxPartialTemplateMixin, UUIDOrIntLookupMixin, phone_filter_count
 from .utils import (
     apply_date_filters,
     get_object_by_uuid_or_pk,
@@ -53,7 +54,7 @@ def refunded_total_subquery():
                     Value(0), output_field=DecimalField(max_digits=15, decimal_places=2))
 
 
-class CapitalEventListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
+class CapitalEventListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
     model = CapitalEvent
     template_name = 'expenses/capital_event_list.html'
     htmx_template_name = 'expenses/partials/_capital_event_list.html'
@@ -107,6 +108,9 @@ class CapitalEventListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListVie
         if time_period != 'this_month':
             active_filters += 1
         ctx['active_filters_count'] = active_filters
+        ctx['today'] = timezone.localdate()
+        ctx['yesterday'] = ctx['today'] - timedelta(days=1)
+        ctx['phone_filter_count'] = phone_filter_count(applied_state)
 
         return ctx
 
@@ -329,6 +333,10 @@ class CapitalEventConvertToExpenseView(LoginRequiredMixin, View):
 
     def post(self, request, pk):
         event = get_object_by_uuid_or_pk(CapitalEvent, pk, user=request.user)
+        if event.account_sign > 0:
+            # A gift received brought money in; as an expense it would take the same amount out.
+            messages.error(request, _("A gift you received brought money in, so it cannot be turned into an expense."))
+            return redirect('capital-event-list')
         if not (event.account_id and event.include_in_net_worth):
             # An expense must always be charged to an account; this event never moved one.
             messages.error(request, _("Choose an account and turn on 'Include in Cash Flow / Net Worth' for this purchase first, so the expense is charged to an account."))

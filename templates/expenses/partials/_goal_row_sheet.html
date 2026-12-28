@@ -1,0 +1,16 @@
+{% load i18n digit_filters %}{# What a phone's sheet shows for one contribution, with every action the row's menu has on a computer. #}
+<div class="drawer-handle-pill" aria-hidden="true"></div>
+<div class="d-flex align-items-center gap-3">
+    <span class="tx-row__icon"><i class="bi bi-piggy-bank" aria-hidden="true"></i></span>
+    <h2 class="h6 fw-bold mb-0 flex-grow-1 min-width-0 text-break" id="txSheetTitle">{% trans "Goal Contribution" %}</h2>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{% trans 'Close' %}"></button>
+</div>
+<div class="tx-sheet__amount"><span class="signed-amount amount-income">+{{ contrib.amount|money_exact:goal.currency }}</span></div>
+<dl class="tx-sheet__rows">
+    <div><dt>{% trans "Account" %}</dt><dd>{% if contrib.account %}<a class="tmr-account-link" href="{% url 'account-detail' contrib.account.uuid %}"><span class="tmr-account-name">{{ contrib.account.name }}</span></a>{% else %}{% trans "No source account" %}{% endif %}</dd></div>
+    <div><dt>{% trans "Date" %}</dt><dd>{{ contrib.date|date:"D, j M Y"|translate_digits }}</dd></div>
+</dl>
+<div class="tx-sheet__actions">
+    <button type="button" class="btn btn-action-cancel text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'goal-contribution-delete' contrib.uuid %}?next={{ request.get_full_path|urlencode }}" data-message="{% trans 'Are you sure you want to delete this contribution? The amount will be refunded to your account balance.' %}">{% trans "Delete" %}</button>
+    <a class="btn btn-action-primary" href="{% url 'goal-contribution-edit' contrib.uuid %}">{% trans "Edit" %}</a>
+</div>

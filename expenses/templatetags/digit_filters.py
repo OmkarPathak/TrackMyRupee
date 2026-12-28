@@ -8,7 +8,7 @@ from django.utils.html import format_html
 from django.utils.safestring import SafeData, mark_safe
 from django.utils.translation import get_language
 
-from ..utils import format_indian_number
+from ..utils import amount_unit, format_indian_number
 from ..utils import translate_digits as utils_translate_digits
 
 register = template.Library()
@@ -33,6 +33,37 @@ def translate_digits(value):
             parts.append(part)
         return mark_safe(''.join(parts))
     return utils_translate_digits(value)
+
+@register.filter
+def grouped_number(value, currency='₹'):
+    """Commas in the whole part of an already formatted number, the decimals left as they are: 12500.5 is 12,500.5."""
+    text = str(value)
+    sign, digits = ('-', text[1:]) if text.startswith('-') else ('', text)
+    whole, point, fraction = digits.partition('.')
+    if not whole.isdigit():
+        return value
+    return f'{sign}{ind_comma(whole, currency)}{point}{fraction}'
+
+
+@register.filter
+def unsigned(value):
+    """A number without its sign, for a template that writes the sign itself (before the currency symbol)."""
+    return abs(value) if value is not None else value
+
+
+@register.filter
+def plain_decimal(value):
+    """A number as plain digits without the zeros a decimal column pads it with: 2890.500000 is 2890.5, 10000.00 is 10000.
+    For the value of an input field (never localised or grouped, so a form can read it back)."""
+    try:
+        number = Decimal(str(value))
+    except (InvalidOperation, ValueError, TypeError):
+        return value
+    if not number.is_finite():
+        return value
+    text = format(number, 'f')
+    return text.rstrip('0').rstrip('.') if '.' in text else text
+
 
 def ind_comma(value, currency_symbol='₹'):
     """
@@ -83,9 +114,9 @@ def compact_amount(value, currency=''):
     if str(currency).upper() in ['INR', '₹']:
         # Indian Numbering System (Lakhs, Crores)
         if abs_num >= 10000000 or round(abs_num / 100000, 2) >= 100:  # 1 Crore
-            res = _short(abs_num / 10000000, 'Cr')
+            res = _short(abs_num / 10000000, amount_unit('Cr'))
         elif abs_num >= 100000:  # 1 Lakh
-            res = _short(abs_num / 100000, 'L')
+            res = _short(abs_num / 100000, amount_unit('L'))
         else:
             res = intcomma(f"{abs_num:,.0f}")
     else:
@@ -160,7 +191,7 @@ def with_exact_tip(text, value, currency='', whole_amount=False):
     if not isinstance(exact, str):
         return text
     return format_html(
-        '<span class="tmr-amt" data-exact="{0}" aria-label="{0}" tabindex="0" role="button">{1}</span>', exact, text)
+        '<span class="tmr-amt" data-exact="{0}" aria-label="{1} ({0})" tabindex="0" role="button">{1}</span>', exact, text)
 
 
 def compact_amount_tip(value, currency=''):
@@ -183,7 +214,7 @@ def short_money_tip(value, currency='₹'):
     exact = _exact_money(value, currency)
     if not isinstance(exact, str):
         return text
-    return format_html('<span class="tmr-amt" data-exact="{0}" aria-label="{0}" tabindex="0" role="button">{1}</span>', exact, text)
+    return format_html('<span class="tmr-amt" data-exact="{0}" aria-label="{1} ({0})" tabindex="0" role="button">{1}</span>', exact, text)
 
 
 def ind_comma_tip(value, currency_symbol='₹'):
@@ -219,6 +250,23 @@ def money_exact(value, currency='₹'):
 
 
 @register.filter
+def money_whole(value, currency='₹'):
+    """Amount rounded to whole rupees, sign in front of the symbol: -₹450, ₹1,235. For totals where paise are noise."""
+    try:
+        value = Decimal(str(value)).quantize(Decimal('1'), rounding='ROUND_HALF_UP')
+    except (InvalidOperation, ValueError, TypeError):
+        return value
+    return utils_translate_digits(_exact_money(value, currency))
+
+
+@register.filter
 def money_exact_signed(value, currency='₹'):
     """Like money_exact, with an explicit + for positive amounts: +₹249."""
     return utils_translate_digits(_exact_money(value, currency, plus=True))
+
+
+@register.filter
+def is_just_now(moment):
+    """True when `moment` is under a minute old (shown as "Just now" instead of "0 minutes ago")."""
+    from django.utils import timezone
+    return bool(moment) and (timezone.now() - moment).total_seconds() < 60

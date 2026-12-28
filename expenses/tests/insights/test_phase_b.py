@@ -370,7 +370,7 @@ class StripTests(InsightBase):
         self.assertIn('@media (min-width: 768px) { .insight-title { font-weight: 600; } }', html)
         self.assertIn('.insight-row:not(.collapsed) .insight-summary { display: none !important; }', html)   # not said twice
         self.assertNotIn('class="btn-action-outline"', html.split('insight-body-')[0])        # nothing but the line until it is opened
-        self.assertIn('mt-3 mb-3', html)                              # breathing room from what is above it
+        self.assertIn('.insight-strip { margin: 0 0 1rem; }', html)   # spaced like the page's own cards
         self.assertNotIn('btn-action-outline', html)                  # the next step is a quiet link here, not a button
         self.assertIn('bi-arrow-right', html)
         self.assertIn('Spending is running a little higher', html)

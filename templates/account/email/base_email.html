@@ -6,11 +6,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}TrackMyRupee{% endblock %}</title>
     <!-- Import Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:wght@400;500;600&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         /* Base styles */
         body {
-            font-family: 'DM Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            font-family: 'Plus Jakarta Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
             background-color: #F3F4F6; /* Fresh Gray Background */
             margin: 0;
             padding: 0;
@@ -32,10 +32,10 @@
         }
 
         .brand-name {
-            font-family: 'Instrument Serif', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            font-family: 'Plus Jakarta Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
             color: #1a1a18; /* Warm Ink Black */
             font-size: 28px;
-            font-weight: 600;
+            font-weight: 800;
             margin: 0;
             letter-spacing: -0.5px;
             text-decoration: none;
@@ -60,7 +60,9 @@
 
         /* Typography */
         h1, h2, h3 {
-            font-family: 'Instrument Serif', sans-serif;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-weight: 800;
+            letter-spacing: -0.02em;
             color: #1a1a18;
             margin-top: 0;
         }
@@ -138,7 +140,7 @@
     <div class="email-container">
         <!-- Header -->
         <div class="email-header">
-            <a href="https://trackmyrupee.com" class="brand-name">TrackMyRupee</a>
+            <a href="https://trackmyrupee.com" class="brand-name" style="color:#1a1a18 !important;text-decoration:none;">TrackMyRupee</a>
             <div class="brand-subtitle">{% trans "Master Your Money" %}</div>
         </div>
 

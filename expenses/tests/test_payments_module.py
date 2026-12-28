@@ -253,6 +253,12 @@ class ExpiryTests(CheckoutBase):
         self.set_plan('FREE', None)
         self.assertEqual(self.client.post(reverse('start-trial')).status_code, 400)  # already used
 
+    def test_the_pricing_page_defines_the_function_its_trial_button_calls(self):
+        # pricing.html sits on marketing_base.html, which has none of base.html's scripts
+        page = self.client.get(reverse('pricing'))
+        self.assertContains(page, 'onclick="startTrial()"')
+        self.assertContains(page, 'window.startTrial = function')
+
     def test_a_paying_user_cannot_start_a_trial(self):
         self.set_plan('PLUS', timezone.now() + timedelta(days=30))
         self.assertEqual(self.client.post(reverse('start-trial')).status_code, 400)
@@ -277,7 +283,9 @@ class FeatureGatingTests(CheckoutBase):
         self.assertRedirects(self.client.get(reverse('year_in_review', args=[2025])), reverse('pricing'),
                              fetch_redirect_response=False)
         self.tier('PLUS')
-        self.assertEqual(self.client.get(reverse('year_in_review', args=[2025])).status_code, 200)
+        # (this year: a year before anything was tracked now goes to the nearest year that makes sense)
+        from django.utils import timezone
+        self.assertEqual(self.client.get(reverse('year_in_review', args=[timezone.localdate().year])).status_code, 200)
 
     def test_net_worth_history_is_limited_by_plan(self):
         from finance_tracker.plans import get_limit

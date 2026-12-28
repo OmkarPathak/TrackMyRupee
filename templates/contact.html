@@ -1,4 +1,6 @@
 {% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Contact Us" %} · TrackMyRupee{% endblock %}
 {% load i18n help_tags %}
 
 {% block content %}
@@ -67,7 +69,9 @@
                         {% endif %}
                     </div>
                     
-                    <!-- Google reCAPTCHA v3 (Invisible) -->
+                    <!-- Google reCAPTCHA v3 (Invisible). Its floating badge covers the page on a phone, so it is hidden
+                         and the notice Google asks for is written under the form instead. -->
+                    <style>.grecaptcha-badge { visibility: hidden !important; }</style>
                     {% if form.captcha %}
                     <div class="mb-3">
                         {{ form.captcha }}
@@ -77,11 +81,20 @@
                     </div>
                     {% endif %}
 
-                    <div class="d-grid">
+                    <div>
                         <button type="submit" class="btn btn-primary btn-lg">
                             <i class="bi bi-send me-2"></i> {% trans "Send Message" %}
                         </button>
                     </div>
+                    {% if form.captcha %}
+                    <p class="text-muted small mt-3 mb-0">
+                        {% trans "This site is protected by reCAPTCHA and the Google" %}
+                        <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">{% trans "Privacy Policy" %}</a>
+                        {% trans "and" %}
+                        <a href="https://policies.google.com/terms" target="_blank" rel="noopener">{% trans "Terms of Service" %}</a>
+                        {% trans "apply." %}
+                    </p>
+                    {% endif %}
                 </form>
             </div>
 

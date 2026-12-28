@@ -11,6 +11,7 @@ from .categories import *
 from .composer import *
 from .analytics import *
 from .dashboard import *
+from .day_check import day_check, day_check_answer, day_check_drawer, day_check_mark, day_check_status
 from .expenses import *
 from .family import *
 from .export import *

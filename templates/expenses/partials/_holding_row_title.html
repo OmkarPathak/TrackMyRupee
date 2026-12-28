@@ -1,0 +1,1 @@
+{% load i18n digit_filters %}{% if tx.kind == 'SELL' %}{% trans "Sold" %}{% elif tx.kind == 'ADJ' %}{% trans "Correction:" %}{% else %}{% trans "Bought" %}{% endif %}{% if tx.units is not None %} {% if tx.kind == 'ADJ' and tx.units > 0 %}+{% endif %}{{ tx.units|floatformat:'-4'|grouped_number:holding.currency|translate_digits }} {% trans "units" %}{% endif %}

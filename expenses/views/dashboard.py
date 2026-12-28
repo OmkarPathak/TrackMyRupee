@@ -50,6 +50,7 @@ from ..budgets import (
     normalize_category,
 )
 from ..refunds import net_sum
+from ..capital_kinds import CAPITAL_INFLOW_SUBTYPES
 from ..savings import (
     LINKED_REFUND,
     LINKED_TO_COUNTED,
@@ -58,6 +59,7 @@ from ..savings import (
     period_totals,
     savings_for_period,
     savings_from_querysets,
+    status_for_rate,
     totals_by_period,
     user_counts_loan_payments,
 )
@@ -152,6 +154,7 @@ def home_view(request):
             context['nw'] = cached_net_worth_card(request.user.pk)    # None: the page asks for it after it paints
         context['is_ai_locked'] = not request.user.profile.has_ai_access
         context['show_tutorial'] = should_show_tutorial(request)
+        context['offer_tour'] = should_offer_tour(request)
         context['is_new_user'] = not has_any_data
         context['filter_config'] = DASHBOARD_FILTERS
         if 'applied_state' not in context:
@@ -491,7 +494,8 @@ def home_view(request):
             merged_category_map[cat_name] = amount
 
     # Fetch capital events in the viewed period with exclude_from_budget=False
-    budget_events = CapitalEvent.objects.filter(user=request.user, exclude_from_budget=False)
+    budget_events = (CapitalEvent.objects.filter(user=request.user, exclude_from_budget=False)
+                     .exclude(subtype__in=CAPITAL_INFLOW_SUBTYPES))
     if selected_accounts:
         budget_events = budget_events.filter(account_id__in=selected_accounts)
     if effective_start_date or effective_end_date:
@@ -601,6 +605,8 @@ def home_view(request):
 
     # Compute limits and usage per category for chart display
     category_limits = []
+    # each category's share of everything spent in the period, for the Top categories card
+    spent_in_categories = sum(float(item['total']) for item in category_data) or 0.0
 
     is_current_month_view = (len(selected_months) == 1 and str(now.month) in selected_months and str(now.year) in selected_years)
 
@@ -624,6 +630,7 @@ def home_view(request):
         category_limits.append({
             'name': cat_name,
             'total': item['total'],
+            'share_percent': round(float(item['total']) / spent_in_categories * 100, 1) if spent_in_categories else 0,
             'limit': limit,
             'monthly_limit': raw_limit,
             'used_percent': used_percent,
@@ -712,7 +719,8 @@ def home_view(request):
     top_amounts = [float(e.base_amount) for e in top_expenses_qs]
 
     # Include capital events that are NOT excluded from averages (i.e. exclude_from_averages=False)
-    included_events_qs = CapitalEvent.objects.filter(user=request.user, exclude_from_averages=False)
+    included_events_qs = (CapitalEvent.objects.filter(user=request.user, exclude_from_averages=False)
+                          .exclude(subtype__in=CAPITAL_INFLOW_SUBTYPES))      # (a gift received is not spending)
     # Loan prepayments and down payments kept out of averages: spending only when the person counts all loan payments as
     # spending (Settings → Profile), so they are looked up only then. Same filters as the counted events.
     count_loan_payments = user_counts_loan_payments(request.user)
@@ -1038,11 +1046,7 @@ def home_view(request):
 
     # Calculate Hero Metrics for the Ideal Layout
     savings_rate_value = float(current_savings.rate)
-    hero_status = 'needs_attention'
-    if savings_rate_value >= 20:
-        hero_status = 'excellent'
-    elif savings_rate_value > 0:
-        hero_status = 'good'
+    hero_status = status_for_rate(savings_rate_value)
         
     trend_text = None
     trend_type = None
@@ -1392,13 +1396,33 @@ def home_view(request):
 
         # Ideal spending pace: how much should have been spent by now
         pace_budget = total_period_budget
+        # Only spending in categories with a limit is compared with the budget (as on the Budget page); the rest is
+        # shown separately. One whole budget month with no filters is read the way the Budget page reads it.
+        pace_spent, unbudgeted_spent = float(total_expenses), 0.0
+        if pace_budget > 0:
+            budgeted_keys = {normalize_category(c.name) for c in budget_categories
+                             if period_limit_map.get(normalize_category(c.name)) is not None}
+            one_budget_month = time_period in ('this_month', 'last_month') or _exact_key is not None
+            if one_budget_month and not (selected_categories or selected_payment_methods or selected_accounts):
+                from ..budgets import monthly_spend_by_category
+                month_key = budget_month_weights[0][0]
+                by_category, grand_total = monthly_spend_by_category(request.user, month_key.year, month_key.month)
+            else:
+                by_category = {}
+                for item in category_data:
+                    key = normalize_category(item['category'])
+                    by_category[key] = by_category.get(key, 0) + item['total']
+                grand_total = sum(by_category.values())
+            pace_spent = float(sum(by_category.get(key, 0) for key in budgeted_keys))
+            unbudgeted_spent = max(float(grand_total) - pace_spent, 0.0)
         ideal_spent_so_far = (pace_budget / num_days * days_elapsed) if (pace_budget > 0 and num_days > 0) else 0
-        budget_diff = round(ideal_spent_so_far - float(total_expenses), 0)  # positive = under budget
-        spent_percent = round(float(total_expenses) / pace_budget * 100, 1) if pace_budget > 0 else 0
+        budget_diff = round(ideal_spent_so_far - pace_spent, 0)  # positive = under budget
+        spent_percent = round(pace_spent / pace_budget * 100, 1) if pace_budget > 0 else 0
         ideal_percent = round(days_elapsed / num_days * 100, 1) if num_days > 0 else 0
         daily_spending_pace_value = round(daily_burn, 0)
         remaining_days = max(num_days - days_elapsed, 0)
-        projected_month_spend = round(float(total_expenses) + (daily_spending_pace_value * remaining_days), 0)
+        budget_burn = round(pace_spent / days_elapsed, 0) if days_elapsed > 0 else 0
+        projected_month_spend = round(pace_spent + (budget_burn * remaining_days), 0)
         projected_budget_diff = round(pace_budget - projected_month_spend, 0) if pace_budget > 0 else 0
 
         # Daily burn comparison with last month
@@ -1409,6 +1433,8 @@ def home_view(request):
         spending_pace = {
             'daily_spending_pace': daily_spending_pace_value,
             'projected_month_spend': projected_month_spend,
+            'spent': pace_spent,
+            'unbudgeted': unbudgeted_spent,
             'status': 'on_track',
             'diff_amount': max(0, round(projected_month_spend - pace_budget, 0)),
             'budget_multiplier': round(projected_month_spend / pace_budget, 1) if pace_budget > 0 else 0,
@@ -1833,7 +1859,8 @@ def home_view(request):
         if selected_months:
             capital_events_qs = capital_events_qs.filter(date__month__in=selected_months)
 
-    capital_events_list = list(capital_events_qs)
+    # (a gift received brings money in: it is not a big purchase to call out or to mark on the spending chart)
+    capital_events_list = list(capital_events_qs.exclude(subtype__in=CAPITAL_INFLOW_SUBTYPES))
 
     # Build chart annotation data: one marker per event, sorted by date
     capital_event_annotations = [
@@ -2428,6 +2455,7 @@ def home_view(request):
         'prev_month_url': prev_month_url,
         'next_month_url': next_month_url,
         'show_tutorial': should_show_tutorial(request),
+        'offer_tour': should_offer_tour(request),
         'has_any_budget': any((c.get('limit') or 0) > 0 for c in category_limits),
         'show_year_in_review': show_year_in_review,
         'year_in_review_year': year_in_review_year,
@@ -2566,21 +2594,40 @@ def home_view(request):
 
 
 def _apply_prompts(request, context, has_any_data) -> None:
-    """Decide, for this visit only, which of the daily-reminder card and the year in review banner the page shows
-    (never both at once, and neither beside an announcement or the cookie question). Done after the context is cached,
-    so a dismissal is felt on the next page view; costs no query (the answers sit on the profile the request has)."""
+    """Decide, for this visit only, which cards the page's stack holds (see prompts.inline_flags). Done after the context is
+    cached, so a dismissal is felt on the next page view."""
+    # "Finish setting up" shows one step at a time (templates/components/setup_card.html); both dashboards hand it the same shape
+    if context.get('show_onboarding_checklist'):
+        if 'onboarding_checklist_items' in context:       # as many steps as this kind of account has, not a fixed number
+            left = [(item['label'], item['url']) for item in context['onboarding_checklist_items'] if not item['done']]
+            done, total = context['onboarding_checklist_completed_count'], len(context['onboarding_checklist_items'])
+        else:
+            left = [(item['title'], item.get('flow_url', '')) for item in context['checklist_next']]
+            done, total = context['checklist_done'], context['checklist_total']
+        title, url = left[0] if left else ('', '')
+        context['setup'] = {'done': done, 'total': total, 'title': title, 'url': url}
+    steps = context.get('onboarding_checklist_items') or []
+    context['setup_done'] = (bool(steps) and context['onboarding_checklist_completed_count'] == len(steps)
+                             and not request.user.profile.dismissed_onboarding_checklist)
     window_year = prompts.yir_year(timezone.localdate())
     candidate = window_year if (context.get('show_year_in_review') and context.get('year_in_review_year') == window_year) else None
     context.update(prompts.inline_flags(request, has_any_data=has_any_data, yir_candidate_year=candidate,
-                                        tour_pending=bool(context.get('show_tutorial'))))
+                                        tour_pending=bool(context.get('show_tutorial') or context.get('offer_tour'))))
     context['year_in_review_year'] = window_year
 
 
 def should_show_tutorial(request) -> bool:
-    """The app tour runs for someone who has never seen a tour (an older account), for someone who has just finished
-    onboarding, and whenever it is asked for with ?tour=true (Settings, "Tutorial")."""
+    """The app tour only runs when it is asked for: ?tour=true (the "Take the tour" link in Settings or the offer strip)."""
+    return request.GET.get('tour') == 'true'
+
+
+def should_offer_tour(request) -> bool:
+    """A quiet one-line offer on Home, for someone who has not seen the tour (a new account or an older one).
+    It never opens by itself; Start or closing it marks the tour as seen."""
     profile = request.user.profile
-    return (not profile.has_seen_tutorial) or profile.app_tour_pending or request.GET.get('tour') == 'true'
+    if request.GET.get('tour') == 'true':
+        return False
+    return (not profile.has_seen_tutorial) or profile.app_tour_pending
 
 
 @login_required
@@ -2599,6 +2646,11 @@ class BudgetDashboardView(HtmxPartialTemplateMixin, LoginRequiredMixin, Template
     categories, Sort orders them. The shell is swapped over htmx; limit edits go through api/budgets/."""
     template_name = 'expenses/budget_dashboard.html'
     htmx_template_name = 'expenses/partials/_budget_dashboard_content.html'
+
+    def get(self, request, *args, **kwargs):
+        if request.GET.get('count_only'):   # the phone's filter sheet: how many categories would show
+            return JsonResponse({'count': len(self.get_context_data(**kwargs)['rows'])})
+        return super().get(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
         from ..budget_page import build_budget_page
@@ -2634,6 +2686,8 @@ class BudgetDashboardView(HtmxPartialTemplateMixin, LoginRequiredMixin, Template
         sort_param = state['sort'] if state['sort'] in ('urgent', 'spent', 'limit', 'name') else 'urgent'
         page = build_budget_page(user, month_start, today, sort_param)
         page['unbudgeted_spent'] = page['unbudgeted_spent'] or 0
+        # rounded down, as on the Simple dashboard: the same figure on both, and never more than is there (it is never negative)
+        page['safe_today_whole'] = int(page['safe_to_spend_per_day'] or 0)
 
         # the Smart move banner needs three months of history, so the page asks for it after it paints
         from ..budget_suggestions import may_have_suggestion
@@ -2717,9 +2771,10 @@ class YearInReviewView(LoginRequiredMixin, TemplateView):
         _, year = parse_month_year(self.request)
         # /year-in-review/<year>/ (the link on Analytics) names the year in the path
         path_year = self.kwargs.get('year')
-        if path_year is not None and 2000 <= path_year <= timezone.localdate().year + 5:
+        if path_year is not None:
             year = path_year
         context['year'] = year
+        context['is_current_year'] = year == timezone.localdate().year
         context['review_data'] = generate_year_in_review_data(self.request.user, year)
         from ..wrapped import build_wrapped
         context['wrapped'] = build_wrapped(self.request.user, year, context['review_data'])
@@ -2734,4 +2789,13 @@ class YearInReviewView(LoginRequiredMixin, TemplateView):
         if not request.user.profile.is_plus:
             messages.info(request, _("Year in Review is a Premium feature. Upgrade to Plus or Pro to unlock your personalized financial story!"))
             return redirect('pricing')
+        # a year outside what the person has tracked (1999, 2035) goes to the nearest one that makes sense
+        year = kwargs.get('year')
+        if year is not None:
+            this_year = timezone.localdate().year
+            first = Expense.objects.filter(user=request.user).order_by('date').values_list('date__year', flat=True).first()
+            lowest = min(first or this_year, this_year)
+            nearest = max(lowest, min(year, this_year))
+            if nearest != year:
+                return redirect('year_in_review', year=nearest)
         return super().dispatch(request, *args, **kwargs)

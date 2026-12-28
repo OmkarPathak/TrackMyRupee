@@ -203,6 +203,15 @@ class SavingsGoalTests(TestCase):
         self.assertEqual(self.goal.contributions.count(), 1)
         self.assertEqual(self.goal.contributions.first().amount, Decimal('250.00'))
 
+    def test_confetti_flag_is_false_unless_a_contribution_was_just_added(self):
+        self.client.login(username='testuser', password='testpassword')
+        url = reverse('goal-detail', kwargs={'pk': self.goal.pk})
+        self.assertContains(self.client.get(url), '<script id="goal-confetti-flag" type="application/json">"false"</script>', html=False)
+        session = self.client.session
+        session['trigger_confetti'] = True
+        session.save()
+        self.assertContains(self.client.get(url), '<script id="goal-confetti-flag" type="application/json">"true"</script>', html=False)
+
     def test_goal_detail_clear_confetti_ajax(self):
         self.client.login(username='testuser', password='testpassword')
         session = self.client.session
@@ -280,7 +289,7 @@ class SavingsGoalTests(TestCase):
         
         # Verify content rendering
         content = response.content.decode('utf-8')
-        self.assertIn('Needed/month to hit target', content)
+        self.assertIn('Needed a month to hit the target', content)
         self.assertIn('Target date', content)
         self.assertIn('At current pace', content)
 

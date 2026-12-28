@@ -1,0 +1,18 @@
+{% load i18n digit_filters expense_extras %}{% comment %}
+  The large figure above a phone's list: verb, amount (base currency), count. With details, tapping the amount opens it.
+  "extra" is a short note after the number of entries.
+{% endcomment %}<div class="tmr-tx-summary tx-figure mb-2">
+    <button type="button" class="btn btn-link tx-figure__period" data-tx-period>
+        {{ verb }} &middot; {% include "components/_time_period_label.html" with readable_dates=True %} <i class="bi bi-chevron-down" aria-hidden="true"></i>
+    </button>
+    {% if details %}
+    <button type="button" class="btn btn-link tx-figure__amount tmr-tx-details" data-bs-toggle="collapse" data-bs-target="#{{ details }}" aria-expanded="false" aria-controls="{{ details }}">
+        {{ currency }}{{ amount|compact_amount:currency|translate_digits }} <i class="bi bi-chevron-down" aria-hidden="true"></i><span class="visually-hidden">{% trans "Details" %}</span>
+    </button>
+    {% else %}
+    <div class="tx-figure__amount">{{ currency }}{{ amount|compact_amount:currency|translate_digits }}</div>
+    {% endif %}
+    <div class="small text-muted">
+        {% blocktrans count n=count with num=count|grouped_number:currency|translate_digits %}{{ num }} entry{% plural %}{{ num }} entries{% endblocktrans %}{% if days_left is not None %} &middot; {{ days_left|translate_digits }} {% trans "days left in cycle" %}{% endif %}{% if sort_by and sort_by != 'date_desc' %}{% for opt in filter_config.sort_options %}{% if opt.key == sort_by %} &middot; {% trans opt.label %}{% endif %}{% endfor %}{% endif %}
+    </div>
+</div>

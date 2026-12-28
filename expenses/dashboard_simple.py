@@ -35,15 +35,15 @@ def cycle_of(user, today: date) -> tuple[date, date]:
     return user_budget_range(user, current_budget_month(user, today))
 
 
-def safe_to_spend(user, today: date, *, spent, cycle: tuple[date, date] | None = None) -> dict:
+def safe_to_spend(user, today: date, *, spent, cycle: tuple[date, date] | None = None, budget: Decimal | None = None) -> dict:
     """The figure the page is built around: what is left of the budget, spread over the days that are left.
 
     `status` is 'no_budget' (nothing to measure against), 'on_track', 'ahead' (spending a little faster than an even pace)
     or 'over' (the budget is used up). The even-pace marker is where spending would be if it were spread evenly over the
     cycle, so a person can see at a glance whether they are ahead of it."""
     start, end = cycle or cycle_of(user, today)
-    month = current_budget_month(user, today)
-    budget = total_budget(user, month, plan_allowed_categories(user))
+    if budget is None:
+        budget = total_budget(user, current_budget_month(user, today), plan_allowed_categories(user))
     days_total = max((end - start).days + 1, 1)
     days_elapsed = min(max((today - start).days + 1, 1), days_total)
     days_left = max((end - today).days + 1, 1)                 # today still counts: it is a day to spend in
@@ -62,6 +62,16 @@ def safe_to_spend(user, today: date, *, spent, cycle: tuple[date, date] | None =
     out.update(left=_whole(left), safe_today=_whole(left / Decimal(days_left)),
                status='ahead' if spent > ideal + budget * AHEAD_OF_PACE else 'on_track')
     return out
+
+
+def budget_spending(user, today: date) -> tuple[Decimal, Decimal, Decimal]:
+    """(the budget, spent in categories that have a limit, spent outside them) this month, from the Budget page's own figures.
+
+    Only the first counts against the budget, so what is "left" here and on the Budget page is the same number."""
+    from .budget_page import build_budget_page
+
+    page = build_budget_page(user, current_budget_month(user, today), today)
+    return Decimal(str(page['total'] or 0)), Decimal(str(page['spent'] or 0)), Decimal(str(page['unbudgeted_spent'] or 0))
 
 
 def month_totals(user, start: date, end: date) -> dict:
@@ -187,12 +197,13 @@ def build(user, today: date, layout=None) -> dict:
     layout = layout or simple_layout.resolve({})
     start, end = cycle_of(user, today)
     totals = month_totals(user, start, end)
+    budget, budgeted, unbudgeted = budget_spending(user, today)
     up, rec, goals, stats = layout.opts('coming_up'), layout.opts('recent'), layout.opts('goals'), layout.opts('stats')
     cards = layout.opts('cards')
     links = layout.opts('shortcuts').get('links', [])
     return {
         'cycle_start': start, 'cycle_end': end,
-        'hero': safe_to_spend(user, today, spent=totals['spent'], cycle=(start, end)),
+        'hero': {**safe_to_spend(user, today, spent=budgeted, cycle=(start, end), budget=budget), 'unbudgeted': unbudgeted},
         'hero_opts': layout.hero,
         'totals': totals,
         'stats_tiles': stats.get('tiles', ['income', 'spent', 'saved']),

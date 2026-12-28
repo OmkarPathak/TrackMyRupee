@@ -19,7 +19,15 @@
       placement: 'top',
       container: 'body',
       customClass: 'tmr-amt-tip',
-      fallbackPlacements: ['bottom', 'top']
+      fallbackPlacements: ['bottom', 'top'],
+      // never flush against the side of the screen (there, rounding can put it a fraction of a pixel outside)
+      popperConfig: function () {
+        var config = arguments[arguments.length - 1];       // (Bootstrap's own settings, passed last)
+        config.modifiers.forEach(function (modifier) {
+          if (modifier.name === 'preventOverflow') modifier.options = Object.assign({}, modifier.options, { padding: 8, tether: false });   // (tethered to the amount, it ignores the padding)
+        });
+        return config;
+      }
     });
   }
 
@@ -62,6 +70,21 @@
     event.preventDefault();
     toggle(el);
   });
+
+  /* An amount inside a link, button or card is not its own tab stop (a control may not hold another control):
+     a click or tap still shows the exact amount, the surrounding control stays the one keyboard target. */
+  function flatten(root) {
+    var list = (root && root.querySelectorAll ? root : document).querySelectorAll('.tmr-amt[tabindex]');
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      if (el.parentElement && el.parentElement.closest('a[href], button, [role="button"], [role="link"]')) {
+        el.removeAttribute('tabindex'); el.removeAttribute('role'); el.removeAttribute('aria-label');
+      }
+    }
+  }
+  flatten(document);
+  document.addEventListener('DOMContentLoaded', function () { flatten(document); });
+  document.addEventListener('htmx:afterSwap', function (e) { flatten(e.target); });
 
   window.addEventListener('scroll', close, true);
   window.addEventListener('resize', close);

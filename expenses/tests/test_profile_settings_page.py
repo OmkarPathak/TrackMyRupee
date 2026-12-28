@@ -30,12 +30,12 @@ class StructureTests(Base):
     def test_the_cards_are_in_the_planned_order(self):
         html = self.page()
         titles = ['About you', 'Your money month', 'Your dashboard', 'Reminders']
-        positions = [html.index(f'class="pf-title">{title}</h3>') for title in titles]
+        positions = [html.index(f'class="pf-title">{title}</h2>') for title in titles]
         self.assertEqual(positions, sorted(positions))
 
     def test_the_title_and_intro(self):
         html = self.page()
-        self.assertIn('>Profile</h2>', html)
+        self.assertIn('>Profile</h1>', html)
         self.assertIn('Who you are and how TrackMyRupee works for you.', html)
 
     def test_the_fields_belong_to_one_form_by_id(self):

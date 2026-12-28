@@ -3,7 +3,7 @@ from django.urls import path, register_converter
 from expenses.cache_utils import anonymous_cache_page
 from django.views.generic import RedirectView, TemplateView
 
-from . import views, views_payment
+from . import email_events, views, views_payment
 from .insights import views as insight_views
 from .views.dashboard_networth import dashboard_networth
 from .views.dashboard_simple import simple_cash, simple_layout_save, simple_networth
@@ -32,6 +32,7 @@ urlpatterns = [
     path('api/budgets/suggestion/', views.budgets_suggestion_fragment, name='budgets-api-suggestion'),
     path('api/budgets/suggestion/dismiss/', views.budgets_dismiss_suggestion, name='budgets-api-dismiss'),
     path('analytics/', views.AnalyticsView.as_view(tab='spend'), name='analytics'),
+    path('analytics/heatmap/', views.AnalyticsHeatmapView.as_view(), name='analytics-heatmap'),
     path('analytics/cashflow/', views.AnalyticsView.as_view(tab='cashflow'), name='analytics-cashflow'),
     path('analytics/net-worth/', views.AnalyticsView.as_view(tab='networth'), name='analytics-networth'),
     path('year-in-review/', views.YearInReviewView.as_view(), name='year_in_review_default'),
@@ -115,9 +116,12 @@ urlpatterns = [
     path('family/members/<int:pk>/make-owner/', views.family_member_make_owner_view, name='family-member-make-owner'),
     path('family/members/<int:pk>/remove/', views.family_member_remove_view, name='family-member-remove'),
     path('api/amfi-schemes/search/', views.search_amfi_schemes, name='search-amfi-schemes'),
+    path('api/amfi-schemes/<int:code>/nav/', views.amfi_scheme_nav, name='amfi-scheme-nav'),
     path('api/filters/options/', views.FilterOptionsView.as_view(), name='filter-options-api'),
     path('holdings/', views.HoldingsListView.as_view(), name='holding-list'),
     path('holdings/add/', views.holding_create_view, name='holding-create-global'),
+    path('holdings/invest/', views.holding_invest_view, name='holding-invest'),
+    path('holdings/invest/preview/', views.holding_invest_preview_view, name='holding-invest-preview'),
     path('holdings/<int:pk>/refresh-nav/', views.refresh_holding_nav, name='refresh-holding-nav'),
     path('accounts/<uuid_or_int:pk>/holdings/add/', views.holding_create_view, name='holding-create'),
     path('accounts/<uuid_or_int:pk>/refresh-nav/', views.refresh_account_navs, name='refresh-account-navs'),
@@ -127,6 +131,7 @@ urlpatterns = [
     path('holdings/<int:pk>/buy/', views.holding_buy_view, name='holding-buy'),
     path('holdings/<int:pk>/rename/', views.holding_rename_view, name='holding-rename'),
     path('holdings/<int:pk>/sell/', views.holding_sell_view, name='holding-sell'),
+    path('holdings/<int:pk>/correct/', views.holding_correct_view, name='holding-correct'),
     path('holdings/purchases/<int:pk>/edit/', views.holding_purchase_edit_view, name='holding-purchase-edit'),
     path('holdings/purchases/<int:pk>/delete/', views.holding_purchase_delete_view, name='holding-purchase-delete'),
     
@@ -146,6 +151,7 @@ urlpatterns = [
     path('onboarding/', views.OnboardingView.as_view(), name='onboarding'),
     path('recurring/create/', views.RecurringTransactionCreateView.as_view(), name='recurring-create'),
     path('recurring/<uuid_or_int:pk>/edit/', views.RecurringTransactionUpdateView.as_view(), name='recurring-edit'),
+    path('recurring/<uuid_or_int:pk>/run/', views.recurring_run_now, name='recurring-run-now'),
     path('recurring/<uuid_or_int:pk>/delete/', views.RecurringTransactionDeleteView.as_view(), name='recurring-delete'),
     path('settings/currency/', views.CurrencyUpdateView.as_view(), name='currency-settings'),
     path('settings/language/', views.LanguageUpdateView.as_view(), name='language-settings'),
@@ -207,12 +213,20 @@ urlpatterns = [
     path('api/razorpay-webhook/', views_payment.razorpay_webhook, name='razorpay-webhook'),
     path('api/cancel-subscription/', views_payment.cancel_subscription, name='cancel-subscription'),
     path('api/resend-verification/', views.resend_verification_email, name='resend-verification'),
+    path('retry-confirmation/', views.retry_confirmation_email, name='retry-confirmation'),
+    path('api/email/brevo-events/', email_events.brevo_events, name='brevo-events'),
     path('api/predict-category/', views.predict_category_view, name='predict-category'),
     path('api/parse-expense/', views.parse_expense_view, name='parse-expense'),
     path('api/expense-composer/', views.expense_composer_data, name='expense-composer-data'),
     path('api/expense-composer/save/', views.expense_composer_save, name='expense-composer-save'),
     path('api/expense-composer/event/', views.expense_composer_event, name='expense-composer-event'),
     path('expenses/<uuid:pk>/undo/', views.expense_composer_undo, name='expense-composer-undo'),
+    # The daily check-in, "How was today?" (expenses/day_log.py)
+    path('day-check/', views.day_check, name='day-check'),
+    path('day-check/drawer/', views.day_check_drawer, name='day-check-drawer'),
+    path('api/day-check/', views.day_check_status, name='day-check-status'),
+    path('api/day-check/nothing/', views.day_check_mark, name='day-check-mark'),
+    path('api/day-check/answer/', views.day_check_answer, name='day-check-answer'),
     path('api/start-trial/', views_payment.start_trial, name='start-trial'),
     path('api/update-pwa-login/', views.UpdatePWALoginView.as_view(), name='update-pwa-login'),
     path('api/prompts/', views.PromptStateView.as_view(), name='prompt-state'),
@@ -239,6 +253,7 @@ urlpatterns = [
     path('api/cron/send-daily-reminders/', views.trigger_daily_reminders_view, name='cron-send-daily-reminders'),
     path('api/cron/capture-net-worth-snapshots/', views.trigger_net_worth_snapshots_view, name='cron-capture-net-worth-snapshots'),
     path('api/cron/send-announcements/', views.trigger_announcements, name='cron-send-announcements'),
+    path('api/cron/retry-confirmation-emails/', views.trigger_retry_confirmation_emails, name='cron-retry-confirmation-emails'),
     path('api/cron/ledger/retry-failures/', views.trigger_ledger_retry_view, name='cron-ledger-retry-failures'),
     path('api/cron/ledger/reconcile/', views.trigger_ledger_reconcile_view, name='cron-ledger-reconcile'),
     path('api/cron/ledger/maintenance/', views.trigger_ledger_maintenance_view, name='cron-ledger-maintenance'),

@@ -422,8 +422,8 @@ class TestScheduleForm(SubBase):
     def test_month_end_flags_are_honoured_when_skipping_the_past(self):
         from expenses.services_recurring import RecurringService
         with patch('expenses.services_recurring.timezone.localdate', return_value=date(2026, 8, 31)):
-            self.assertEqual(RecurringService.last_due_before_today(date(2026, 1, 30), 'MONTHLY', False, True), date(2026, 8, 31))
-            self.assertEqual(RecurringService.last_due_before_today(date(2026, 1, 15), 'MONTHLY', True, False), date(2026, 8, 31))
+            self.assertEqual(RecurringService.last_due_before_today(date(2026, 1, 30), 'MONTHLY', False, True), date(2026, 7, 31))
+            self.assertEqual(RecurringService.last_due_before_today(date(2026, 1, 15), 'MONTHLY', True, False), date(2026, 7, 31))
         with patch('expenses.services_recurring.timezone.localdate', return_value=date(2026, 8, 30)):
             # Aug 30 is a Sunday; the last working day (Mon 31st) has not happened yet
             self.assertEqual(RecurringService.last_due_before_today(date(2026, 1, 30), 'MONTHLY', False, True), date(2026, 7, 31))

@@ -26,6 +26,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from .account_types import holdings_codes
+from .fund_search import fund_name_filter, fund_search_words
 
 D2 = Decimal('0.01')
 D6 = Decimal('0.000001')
@@ -110,6 +111,14 @@ def resolve_scheme_code(name, instrument_type):
         return known[0].scheme_code
     if known:
         return ''                      # (several: not for the network to guess between either)
+    # Written the way investment apps write it ("X Fund Direct Growth"), which is not how AMFI does
+    words = fund_search_words(name)
+    if 'direct' in words or 'regular' in words:
+        worded = list(AMFIScheme.objects.filter(fund_name_filter(words))[:2])
+        if len(worded) == 1:
+            return worded[0].scheme_code
+        if worded:
+            return ''
     try:
         import urllib.parse
 
@@ -126,6 +135,13 @@ def resolve_scheme_code(name, instrument_type):
     except Exception:
         pass
     return ''
+
+
+def money(value, currency):
+    """An amount for a sentence, grouped the way the currency is written (₹1,23,456.50, $123,456.50)."""
+    from .templatetags.digit_filters import _exact_money
+
+    return _exact_money(value, currency)
 
 
 def _check_date(date):
@@ -154,7 +170,7 @@ def _check_transfer(holding, transfer, amount, exclude_id=None):
         raise HoldingError(_('A transfer between accounts in different currencies cannot be allocated to funds.'))
     if amount > unallocated_amount(transfer, exclude_id):
         raise HoldingError(_('Only %(left)s of that transfer is left to allocate.') % {
-            'left': f'{account.currency}{unallocated_amount(transfer, exclude_id):,.2f}'})
+            'left': money(unallocated_amount(transfer, exclude_id), account.currency)})
 
 
 def recompute(holding_id, removed=False):
@@ -199,6 +215,20 @@ def recompute(holding_id, removed=False):
     invalidate_dashboard_cache(user_id=holding.account.user_id)
 
 
+def reopen_if_sold_out(holding_id):
+    """A sold-out holding whose sale was deleted or reduced holds units again: bring it back to the list. Call it only
+    for a holding that was sold out before the change (a holding the person removed stays removed)."""
+    from .models import Holding
+    from .signals import invalidate_dashboard_cache
+
+    holding = Holding.objects.select_related('account').filter(pk=holding_id, is_active=False, units__gt=0).first()
+    if holding is None:
+        return False
+    Holding.objects.filter(pk=holding_id).update(is_active=True, updated_at=timezone.now())
+    invalidate_dashboard_cache(user_id=holding.account.user_id)
+    return True
+
+
 def _sync_realized(holding, row, realized):
     """Make the account's ledger carry the profit or loss of one sale: Investment Returns income for a profit, a
     capital event for a loss, nothing for break-even. What already exists is updated, never duplicated."""
@@ -228,7 +258,7 @@ def _sync_realized(holding, row, realized):
         if event is None:
             event = CapitalEvent.objects.create(
                 user_id=account.user_id, date=row['date'], amount=loss, account=account, currency=account.currency,
-                subtype='other', note=_('Loss on selling %(name)s') % {'name': name})
+                subtype='investment_loss', note=_('Loss on selling %(name)s') % {'name': name})
         elif event.amount != loss or event.date != row['date']:
             event.amount, event.date = loss, row['date']
             event.save()
@@ -261,22 +291,44 @@ def remove_realized(tx):
 
 
 def _check_units_never_negative(holding, *, replace=None, drop_id=None, add=None):
-    """Raise unless the holding's purchases and sales, in date order, never sell more than is held at that point.
-    ``replace`` = (id, date, kind, units) swaps one row; ``add`` = (date, kind, units) is a row not saved yet."""
+    """Raise unless the holding's purchases and sales, in date order, never sell more than is held at that point,
+    and no correction is left taking away more than was paid.
+    ``replace`` = (id, date, kind, units, amount) swaps one row; ``add`` = (date, kind, units) is a row not saved yet."""
     from .models import HoldingTransaction
 
-    rows = [(r['date'], r['id'], r['kind'], r['units'])
-            for r in HoldingTransaction.objects.filter(holding=holding, units__isnull=False).values('id', 'kind', 'date', 'units')
+    rows = [(r['date'], r['id'], r['kind'], r['units'], r['amount'])
+            for r in HoldingTransaction.objects.filter(holding=holding, units__isnull=False)
+            .values('id', 'kind', 'date', 'units', 'amount')
             if r['id'] != drop_id and not (replace and r['id'] == replace[0])]
     if replace:
-        rows.append((replace[1], replace[0], replace[2], replace[3]))
+        rows.append((replace[1], replace[0], replace[2], replace[3], replace[4]))
     if add:
-        rows.append((add[0], 10 ** 12, add[1], add[2]))
-    held = Decimal('0')
-    for _date, _id, kind, units in sorted(rows, key=lambda r: (r[0], r[1])):
-        held += units if kind == 'BUY' else -units
+        rows.append((add[0], 10 ** 12, add[1], add[2], Decimal('0')))
+    held, cost = Decimal('0'), Decimal('0')
+    for _date, _id, kind, units, amount in sorted(rows, key=lambda r: (r[0], r[1])):
+        if kind == 'SELL':
+            cost -= cost / held * min(units, held) if held > 0 else Decimal('0')
+            held -= units
+        else:                                                   # (a correction carries its own sign)
+            held += units
+            cost += amount
         if held < Decimal('-0.0000005'):
             raise HoldingError(_('You cannot sell more units than you hold on that date.'))
+        if cost < Decimal('-0.005'):
+            raise HoldingError(_('A correction depends on this. Delete the correction first.'))
+
+
+def opening_notes():
+    """'Opening position' in every language the app speaks: the note is saved in the language that was active when the
+    row was made, so a row is recognised whatever language is active now."""
+    from django.conf import settings
+    from django.utils import translation
+
+    notes = set()
+    for code, _name in settings.LANGUAGES:
+        with translation.override(code):
+            notes.add(str(_('Opening position')))
+    return notes
 
 
 def ensure_opening(holding):
@@ -383,6 +435,8 @@ def update_purchase(tx, *, date=None, units=None, price=None, amount=None, note=
     """Change a purchase or a sale. For a purchase, giving units (or a price) confirms it as you know it from
     your statement; giving only the amount prices it from the NAV again. A sale always needs two of units,
     price and amount."""
+    if tx.kind == 'ADJ':
+        raise HoldingError(_('A correction cannot be edited. Delete it and correct the totals again.'))
     date = _check_date(date or tx.date)
     cutoff = tx.before_cutoff if before_cutoff is None else before_cutoff
     changes = {}
@@ -396,7 +450,8 @@ def update_purchase(tx, *, date=None, units=None, price=None, amount=None, note=
     with transaction.atomic():
         if tx.kind == 'BUY':
             _check_transfer(tx.holding, tx.transfer, a, exclude_id=tx.pk)
-        _check_units_never_negative(tx.holding, replace=(tx.pk, date, tx.kind, u if u is not None else Decimal('0')))
+        _check_units_never_negative(tx.holding, replace=(tx.pk, date, tx.kind, u if u is not None else Decimal('0'),
+                                              a if u is not None else Decimal('0')))
         tx.date, tx.units, tx.price, tx.amount, tx.before_cutoff = date, u, p, a, cutoff
         for key, value in changes.items():
             setattr(tx, key, value)
@@ -422,11 +477,158 @@ def add_sale(holding, *, date=None, units=None, price=None, amount=None, note=''
             holding=holding, kind='SELL', date=date, units=u, price=p, amount=a, note=(note or '')[:120])
 
 
+def correct_totals(holding, *, units, invested):
+    """Make a holding's totals match a statement: one dated entry for the difference in units and in the amount
+    invested. Earlier purchases stay as they are, no money moves, and deleting the entry undoes it."""
+    from .models import HoldingTransaction
+
+    u, a = _positive(units, _('Total units')), _positive(invested, _('Total invested'))
+    if u is None or a is None:
+        raise HoldingError(_('Enter the total units and the total invested.'))
+    if u >= MAX_UNITS or a >= MAX_AMOUNT:
+        raise HoldingError(_('That amount is too large.'))
+    with transaction.atomic():
+        if holding.transactions.filter(units__isnull=True).exists():
+            raise HoldingError(_('A purchase is still waiting for its NAV. Correct the totals once it has arrived.'))
+        ensure_opening(holding)
+        holding.refresh_from_db()
+        more_units = u.quantize(D6) - holding.units
+        more_amount = a.quantize(D2) - holding.cost_basis.quantize(D2)
+        if abs(more_units) < Decimal('0.000001') and abs(more_amount) < Decimal('0.01'):
+            raise HoldingError(_('Those are already the totals.'))
+        return HoldingTransaction.objects.create(
+            holding=holding, kind=HoldingTransaction.ADJUST, date=timezone.localdate(),
+            units=more_units, price=None, amount=more_amount)
+
+
+def invest_sources(holding):
+    """Where the money for buying a holding can come from: the cash accounts in the holding's currency, and the cash
+    already waiting in its own account. [{'value': 'cash' | 'account:<id>', 'label', 'balance'}], the waiting cash first."""
+    from .account_types import available_cash_codes
+    from .account_valuation import holdings_cash_summary
+    from .ledger_read_service import LedgerReadService
+    from .models import Account
+
+    account = holding.account
+    out = []
+    waiting = holdings_cash_summary([account]).get(account.id, {}).get('uninvested', Decimal('0'))
+    if waiting > 0:
+        out.append({'value': 'cash', 'label': _('Cash already in %(account)s') % {'account': account.name},
+                    'balance': waiting})
+    cash = list(Account.objects.filter(user_id=account.user_id, is_active=True, currency=account.currency,
+                                       account_type__in=available_cash_codes()).exclude(pk=account.pk).order_by('name'))
+    balances = LedgerReadService.get_account_balances(cash) if cash else {}
+    for a in cash:
+        out.append({'value': f'account:{a.pk}', 'label': a.name, 'balance': Decimal(str(balances.get(a.id, a.balance)))})
+    return out
+
+
+def invest(holding, *, amount, date, source=None, before_cutoff=True):
+    """Put an amount into a fund in one step: when the money comes from another account the transfer is recorded too,
+    and the units are worked out from the NAV. ``source`` is the paying account, or None to use the cash already waiting
+    in the fund's account. Returns (purchase, transfer or None)."""
+    from django.core.exceptions import ValidationError
+
+    from .account_types import available_cash_codes
+    from .account_valuation import holdings_cash_summary
+    from .models import Transfer
+
+    account = holding.account
+    a = _positive(amount, _('Amount'))
+    if a is None:
+        raise HoldingError(_('Enter the amount.'))
+    a = a.quantize(D2)
+    date = _check_date(date)
+    estimate = estimate_purchase_terms(holding.scheme_code, holding.instrument_name, date, a, before_cutoff)
+    if source is None:
+        waiting = holdings_cash_summary([account]).get(account.id, {}).get('uninvested', Decimal('0'))
+        if a > waiting:
+            raise HoldingError(_('Only %(left)s is waiting as cash in %(account)s. Choose an account to pay from.') % {
+                'left': money(waiting, account.currency), 'account': account.name})
+    elif (source.user_id != account.user_id or not source.is_active or source.pk == account.pk
+          or source.account_type not in available_cash_codes()):
+        raise HoldingError(_('Choose one of your cash or bank accounts to pay from.'))
+    elif source.currency != account.currency:
+        raise HoldingError(_('Pay from an account in %(currency)s, the currency of this fund.') % {'currency': account.currency})
+    with transaction.atomic():
+        transfer = None
+        if source is not None:
+            try:
+                transfer = Transfer.objects.create(
+                    user_id=account.user_id, from_account=source, to_account=account, amount=a, date=date,
+                    description=_('Invested in %(name)s') % {'name': holding.instrument_name})
+            except ValidationError as exc:
+                raise HoldingError('; '.join(exc.messages)) from None
+        purchase = add_purchase(holding, date=date, amount=a, transfer=transfer, estimate=estimate,
+                                before_cutoff=before_cutoff)
+    return purchase, transfer
+
+
+def sell_destinations(holding):
+    """Where the money of a sale can be moved to: the cash and bank accounts in the holding's currency, and which one it
+    most likely belongs in (the account that paid for the latest purchase). ([{'id', 'name'}], default id or None)."""
+    from .account_types import available_cash_codes
+    from .models import Account
+
+    account = holding.account
+    accounts = list(Account.objects.filter(user_id=account.user_id, is_active=True, currency=account.currency,
+                                           account_type__in=available_cash_codes()).exclude(pk=account.pk).order_by('name'))
+    last = (holding.transactions.filter(kind='BUY', transfer__isnull=False).select_related('transfer')
+            .order_by('-date', '-id').first())
+    wanted = last.transfer.from_account_id if last else None
+    default = wanted if any(a.pk == wanted for a in accounts) else (accounts[0].pk if accounts else None)
+    return [{'id': a.pk, 'name': a.name} for a in accounts], default
+
+
+def sell(holding, *, date=None, units=None, price=None, amount=None, note='', move_to=None):
+    """Sell units of a holding (see add_sale). With ``move_to`` (a cash or bank account in the same currency) the money
+    is moved there in the same step, as a transfer from the fund's account. Returns (sale, transfer or None)."""
+    from django.core.exceptions import ValidationError
+
+    from .account_types import available_cash_codes
+    from .models import Transfer
+
+    account = holding.account
+    if move_to is not None and (move_to.user_id != account.user_id or not move_to.is_active or move_to.pk == account.pk
+                                or move_to.account_type not in available_cash_codes()):
+        raise HoldingError(_('Choose one of your cash or bank accounts to move the money to.'))
+    if move_to is not None and move_to.currency != account.currency:
+        raise HoldingError(_('Move the money to an account in %(currency)s, the currency of this fund.') % {
+            'currency': account.currency})
+    with transaction.atomic():
+        sale = add_sale(holding, date=date, units=units, price=price, amount=amount, note=note)
+        transfer = None
+        if move_to is not None:
+            try:
+                transfer = Transfer.objects.create(
+                    user_id=account.user_id, from_account=account, to_account=move_to, amount=sale.amount, date=sale.date,
+                    description=_('Sold %(name)s') % {'name': holding.instrument_name})
+            except ValidationError as exc:
+                raise HoldingError('; '.join(exc.messages)) from None
+    return sale, transfer
+
+
+def move_purchases_to_date(transfer, new_date):
+    """A transfer was moved to another day: move the fund purchases it paid for with it. A purchase still waiting on
+    the NAV, or priced from it (Estimated), is priced again with that day's NAV; one whose units you confirmed from your
+    statement keeps its units and price and only changes its date. Returns how many purchases moved."""
+    moved = 0
+    for tx in list(transfer.holding_allocations.select_related('holding__account', 'transfer__from_account')):
+        if tx.date == new_date:
+            continue
+        if tx.status == 'CONFIRMED' and tx.units is not None:
+            update_purchase(tx, date=new_date, units=tx.units, amount=tx.amount)
+        else:
+            update_purchase(tx, date=new_date, amount=tx.amount)
+        moved += 1
+    return moved
+
+
 def delete_purchase(tx):
     """Remove one purchase. A holding keeps at least one; to drop the holding itself, remove the holding."""
     if tx.holding.transactions.count() <= 1:
         raise HoldingError(_('A holding needs at least one purchase. Remove the holding instead.'))
-    if tx.kind == 'BUY' and tx.units is not None:
+    if tx.kind != 'SELL' and tx.units is not None:
         _check_units_never_negative(tx.holding, drop_id=tx.pk)       # a later sale may depend on it
     tx.delete()
 
@@ -459,6 +661,34 @@ def create_holding(account, *, name, units=None, price=None, amount=None, date=N
                      estimate=estimate, before_cutoff=before_cutoff)
     holding.refresh_from_db()
     return holding
+
+
+def parse_new_funds(raw):
+    """The funds typed while a mutual fund account is being added. ``raw`` is the JSON the page sends:
+    [{"name": "", "scheme_code": "", "units": "12.5", "price": "525.66"}]. Returns (rows, what was paid for them);
+    raises HoldingError, so nothing is created when a row is incomplete."""
+    if raw in (None, '', '[]'):
+        return [], Decimal('0.00')
+    try:
+        data = json.loads(raw)
+    except (TypeError, ValueError):
+        data = None
+    if not isinstance(data, list) or not all(isinstance(item, dict) for item in data):
+        raise HoldingError(_('The funds could not be read. Please try again.'))
+    if len(data) > MAX_ALLOCATION_ROWS:
+        raise HoldingError(_('You can add at most %(n)d funds at once.') % {'n': MAX_ALLOCATION_ROWS})
+    rows, total = [], Decimal('0.00')
+    for item in data:
+        name, units, price = (str(item.get(key) or '').strip() for key in ('name', 'units', 'price'))
+        if not (name or units or price):
+            continue
+        if not (name and units and price):
+            raise HoldingError(_('Enter the fund name, units and average price for each fund.'))
+        _units, _price, paid = derive_purchase(units=units, price=price)
+        total += paid
+        rows.append({'name': name, 'scheme_code': clean_scheme_code(item.get('scheme_code')),
+                     'units': units, 'price': price})
+    return rows, total
 
 
 def parse_allocations(raw, *, user, to_account, from_currency, transfer_amount, transfer=None, order_date=None):
@@ -521,8 +751,9 @@ def parse_allocations(raw, *, user, to_account, from_currency, transfer_amount, 
     if transfer is not None and transfer.pk:
         already -= transfer.holding_allocations.aggregate(t=Sum('amount'))['t'] or Decimal('0')
     if total > already:
-        raise HoldingError(_('The funds add up to more than the transfer (%(total)s of %(left)s).') % {
-            'total': f'{to_account.currency}{total:,.2f}', 'left': f'{to_account.currency}{already:,.2f}'})
+        raise HoldingError(_('The funds add up to %(total)s, but only %(left)s of this transfer is not already in a fund. '
+                             'Lower an amount, or raise the transfer amount.') % {
+            'total': money(total, to_account.currency), 'left': money(already, to_account.currency)})
     return rows
 
 
@@ -614,8 +845,9 @@ def parse_fund_splits(raw, *, user, from_account, to_account, amount, recurring=
         total += part
         rows.append({'holding': holding, 'name': name, 'scheme_code': code, 'amount': part})
     if total > amount:
-        raise HoldingError(_('The funds add up to more than the transfer (%(total)s of %(left)s).') % {
-            'total': f'{to_account.currency}{total:,.2f}', 'left': f'{to_account.currency}{amount:,.2f}'})
+        raise HoldingError(_('The funds add up to %(total)s, more than the %(left)s each instalment moves. '
+                             'Lower an amount, or raise the SIP amount.') % {
+            'total': money(total, to_account.currency), 'left': money(amount, to_account.currency)})
     return rows
 
 
@@ -629,6 +861,28 @@ def apply_fund_splits(recurring, rows):
             holding = row['holding'] or create_empty_holding(
                 recurring.to_account, name=row['name'], scheme_code=row['scheme_code'])
             RecurringFundSplit.objects.create(recurring=recurring, holding=holding, amount=row['amount'])
+
+
+def _sip_transfers(recurring):
+    """The transfers this schedule has posted (linked when it posts them)."""
+    from .models import Transfer
+
+    if recurring.transaction_type != 'TRANSFER' or not recurring.pk:
+        return Transfer.objects.none()
+    return Transfer.objects.filter(recurring_schedule_id=recurring.pk)
+
+
+def sip_instalments(recurring, limit=5):
+    """The latest instalments a recurring transfer into a fund account has posted, newest first: [{'transfer', 'purchases'}],
+    where the purchases are what each fund bought (units, or waiting for its NAV)."""
+    transfers = (_sip_transfers(recurring).select_related('from_account')
+                 .prefetch_related('holding_allocations__holding').order_by('-date', '-id')[:limit])
+    return [{'transfer': t, 'purchases': sorted(t.holding_allocations.all(), key=lambda p: p.holding.instrument_name)}
+            for t in transfers]
+
+
+def sip_instalment_count(recurring):
+    return _sip_transfers(recurring).count()
 
 
 def record_instalment(recurring, transfer):

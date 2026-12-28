@@ -13,7 +13,7 @@ from expenses.models import Account, SavingsGoal, Transfer, UserProfile
 from expenses.simple_layout import describe, describe_hero, from_form, resolve, to_saved
 from expenses.tests.test_simple_dashboard import Base, today
 
-STANDARD = ['stats', 'coming_up', 'recent', 'net_worth', 'available_cash', 'goals', 'cards', 'insight', 'shortcuts']
+STANDARD = ['stats', 'insight', 'coming_up', 'recent', 'net_worth', 'available_cash', 'goals', 'cards', 'shortcuts']
 
 
 def post(*pairs):
@@ -242,14 +242,17 @@ class EffectTests(Base):
         self.assertEqual(dashboard_simple.coming_up(self.user, today()), [])
         self.assertEqual(len(dashboard_simple.coming_up(self.user, today(), days=30)), 1)
 
-    def test_the_empty_note_names_the_chosen_number_of_days(self):
-        self.assertIn('Nothing scheduled in the next 7 days.', self.html())
+    def test_nothing_scheduled_in_the_chosen_days_means_no_card(self):
+        self.assertNotIn('id="simple-coming-up"', self.html())
         self.lay(dict(id='coming_up', opts={'days': 14}))
-        self.assertIn('Nothing scheduled in the next 14 days.', self.html())
+        self.assertNotIn('id="simple-coming-up"', self.html())
+        self.schedule('Insurance', 12000, 10)
+        self.assertIn('id="simple-coming-up"', self.html())      # inside 14 days, so the card appears
 
     # recent
     def test_transfers_can_be_left_out_of_recent(self):
         other = Account.objects.create(user=self.user, name='Wallet', account_type='SAVINGS_ACCOUNT', balance=D('0'), currency='₹')
+        self.bank.balance = D('5000'); self.bank.save()
         Transfer.objects.create(user=self.user, from_account=self.bank, to_account=other, amount=D('300'), date=today(), description='Top up wallet')
         self.spend(50, 'Tea')
         self.assertIn('Top up wallet', [r['description'] for r in dashboard_simple.recent_transactions(self.user)])

@@ -1,4 +1,7 @@
 {% extends "account/base.html" %}
+{% load nav_tags %}
+{% load i18n %}
+{% block title %}{% trans "Sign Up" %} · TrackMyRupee{% endblock %}
 {% load i18n %}
 
 {% block account_content %}
@@ -12,7 +15,9 @@
     </p>
 </div>
 
+{% cancel_url 'account_login' as back %}
 <form class="signup" id="signup_form" method="post" action="{% url 'socialaccount_signup' %}">
+    {% if back.carried %}<input type="hidden" name="cancel_to" value="{{ back.carried }}">{% endif %}
     {% csrf_token %}
     
     {% if form.non_field_errors %}
@@ -47,7 +52,7 @@
         <button type="submit" class="btn btn-primary btn-lg py-3 fw-bold">
             {% trans "Complete Sign Up" %}
         </button>
-        <a href="{% url 'account_login' %}" class="btn btn-link text-decoration-none text-muted small">
+        <a href="{{ back.url }}" class="btn btn-link text-decoration-none text-muted small">
             {% trans "Cancel" %}
         </a>
     </div>

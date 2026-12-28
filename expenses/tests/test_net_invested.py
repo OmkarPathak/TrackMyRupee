@@ -106,7 +106,7 @@ class DashboardTests(Base):
 
 
 class AnalyticsTests(Base):
-    def tile(self, name='analytics'):
+    def tile(self, name='analytics-cashflow'):
         response = self.client.get(reverse(name) + '?time_period=this_month')
         self.assertEqual(response.status_code, 200)
         return {t['key']: t for t in response.context['tiles']}['invested']

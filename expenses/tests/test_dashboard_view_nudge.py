@@ -1,5 +1,5 @@
-"""Telling people about the Simple dashboard: a closable line on the Detailed one that never appears beside another prompt and
-never comes back once closed or once they pick Detailed themselves, and an announcement made hidden until it is switched on."""
+"""Telling people about the Simple dashboard: a card in the Detailed one's stack that backs off each time it is closed and never
+comes back once they pick Detailed themselves, and an announcement made hidden until it is switched on."""
 import json
 import tempfile
 from datetime import timedelta
@@ -46,17 +46,16 @@ class WhoSeesTheNudgeTests(Base):
 
     def test_it_offers_a_one_tap_switch_and_a_way_to_close_it(self):
         html = self.home()
-        self.assertIn('Too much to look at?', html)
+        self.assertIn('Try the Simple dashboard', html)
         self.assertIn(f'action="{reverse("dashboard-view")}"', html)
         self.assertIn('name="source" value="nudge"', html)
-        self.assertIn('id="dismiss-simple-nudge"', html)
-        self.assertIn("tmrPrompt('simple_nudge', 'dismiss')", html)
+        self.assertIn('data-nudge-close="simple_nudge"', html)
 
     def test_someone_on_simple_does_not(self):
         self.profile_update(dashboard_view='SIMPLE')
         self.assertFalse(self.has_nudge())
 
-    def test_nobody_sees_it_who_closed_it(self):
+    def test_nobody_sees_it_who_closed_it_before_it_backed_off(self):
         self.profile_update(prompt_state={**ACCEPTED, 'simple_nudge': {'dismissed': '2026-01-02T00:00:00+00:00'}})
         self.assertFalse(self.has_nudge())
 
@@ -77,22 +76,9 @@ class WhoSeesTheNudgeTests(Base):
         request.user = User.objects.get(pk=self.user.pk)
         return prompts.inline_flags(request, has_any_data=True, yir_candidate_year=kwargs.get('yir'), tour_pending=False)
 
-    def test_not_beside_the_daily_reminder_card(self):
-        flags = self.flags()                                  # nothing answered about the reminder yet: its card is due
-        self.assertTrue(flags['show_reminder_card'])
-        self.assertFalse(flags['show_simple_nudge'])
-
-    def test_it_shows_once_the_reminder_is_answered(self):
-        self.profile_update(prompt_state={**ACCEPTED, 'reminder': {'accepted': True}})
-        flags = self.flags()
-        self.assertFalse(flags['show_reminder_card'])
-        self.assertTrue(flags['show_simple_nudge'])
-
-    def test_not_beside_the_year_in_review(self):
-        self.profile_update(prompt_state={**ACCEPTED, 'reminder': {'accepted': True}})
+    def test_it_is_stacked_with_the_reminder_and_the_year_in_review(self):
         flags = self.flags(yir=2026)
-        self.assertTrue(flags['show_year_in_review'])
-        self.assertFalse(flags['show_simple_nudge'])
+        self.assertTrue(flags['show_reminder_card'] and flags['show_simple_nudge'] and flags['show_year_in_review'])
 
     def test_the_demo_account_never_sees_it(self):
         demo = User.objects.create_user('demo', 'demo@example.com', 'pw')
@@ -106,12 +92,16 @@ class WhoSeesTheNudgeTests(Base):
 
 
 class ClosingTests(Base):
-    def test_closing_it_is_kept_with_the_account_and_it_does_not_come_back(self):
+    def test_closing_it_hides_it_for_a_while_longer_each_time(self):
         response = self.client.post(reverse('prompt-state'), json.dumps({'key': 'simple_nudge', 'action': 'dismiss'}),
                                     content_type='application/json')
         self.assertEqual(response.json(), {'status': 'success'})
-        self.assertIn('simple_nudge', self.state())
         self.assertFalse(self.has_nudge())
+        state = self.state()
+        self.assertTrue(prompts.simple_nudge_due(state, timezone.now() + timedelta(days=4)))
+        for _ in range(3):
+            state = prompts.apply(state, 'simple_nudge', 'dismiss')
+        self.assertFalse(prompts.simple_nudge_due(state, timezone.now() + timedelta(days=400)))
 
     def test_only_closing_is_allowed_for_it(self):
         response = self.client.post(reverse('prompt-state'), json.dumps({'key': 'simple_nudge', 'action': 'accept'}),

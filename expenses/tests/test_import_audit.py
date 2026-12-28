@@ -293,9 +293,9 @@ class MoneyTests(Base):
     def test_the_dashboard_figures_move_at_once_after_an_import(self):
         from django.test import override_settings
         with override_settings(ANALYTICS_CACHE_SECONDS=300):
-            first = self.client.get(reverse('analytics')).context['tiles'][1]['value']
+            first = self.client.get(reverse('analytics')).context['tiles'][0]['value']
             self.results(csv_file([['Date', 'Description', 'Amount'], [today().isoformat(), 'new', 500]]))
-            second = self.client.get(reverse('analytics')).context['tiles'][1]['value']
+            second = self.client.get(reverse('analytics')).context['tiles'][0]['value']
         self.assertNotEqual(first, second)
         self.assertEqual(second, f"₹{int(first.replace('₹', '').replace(',', '')) + 500:,}")
 

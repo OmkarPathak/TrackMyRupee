@@ -440,14 +440,14 @@ class TestCalendarDayView(CalBase):
 
 
 class TestCalendarLayout(CalBase):
-    """The header is one row, the grid fits the screen, and a tapped day scrolls to its panel."""
+    """The header is one block, the grid fits the screen, and a tapped day scrolls to its panel."""
 
     def page(self):
         return self.client.get(reverse('calendar-month', args=[2026, 10])).content.decode()
 
     def test_month_and_search_share_one_header_row(self):
         html = self.page()
-        head = html[html.index('class="cal-head"'):html.index('<!-- Legend -->')]
+        head = html[html.index('class="cal-head"'):html.index('<!-- Grid -->')]
         self.assertIn('cal-nav', head)
         self.assertIn('cal-search-form', head)
         self.assertNotIn('Back to Dashboard', head)
@@ -455,7 +455,7 @@ class TestCalendarLayout(CalBase):
 
     def test_grid_height_is_tied_to_the_viewport(self):
         css = open('static/css/calendar.css').read()
-        self.assertRegex(css, r'\.cal-main\s*\{[^}]*height:\s*calc\(100dvh')
+        self.assertRegex(css, r'\.cal-month\s*\{[^}]*height:\s*calc\(100dvh')
         self.assertRegex(css, r'\.cal-weeks \.cal-week\s*\{[^}]*flex:\s*1 1 0')
 
     @pin_today()      # today's panel loads only when the month shown (October 2026, see page()) contains today
@@ -518,13 +518,15 @@ class TestCellShapeAndLegend(CalBase):
         css = self.css()
         block = css[css.index('@media (max-width: 991.98px)'):css.index('@media (min-width: 992px)')]
         self.assertIn('.cal-cell, .cal-cell-blank { aspect-ratio: 1 / 1; }', block)
-        self.assertIn('.cal-main { height: auto;', block)
+        self.assertIn('.cal-month { height: auto;', block)
 
     def test_wide_screens_cap_the_row_height_so_days_are_never_tall(self):
         css = self.css()
         wide = css[css.index('@media (min-width: 992px)'):]
         self.assertIn('container-type: inline-size', wide)
         self.assertRegex(wide, r'max-height:\s*calc\(\(100cqw[^;]*\) / 7 \* 0\.9\)')
+        # beside the side column the cells are narrow, so a row is a little taller than wide, whatever the screen
+        self.assertRegex(css[css.index('@media (min-width: 1200px)'):], r'height:\s*calc\(\(100cqw[^;]*\) / 7 \* 1\.25\)')
 
     def test_each_legend_item_keeps_its_marker_and_label_together(self):
         css = self.css()
@@ -546,7 +548,7 @@ class TestPhoneSpacing(CalBase):
         self.assertIn('--cal-gap: .45rem', phone)
         self.assertIn('row-gap: .85rem', phone)            # header rows
         self.assertIn('gap: .5rem 1rem', phone)            # legend items
-        self.assertIn('margin-top: 1.5rem', phone)         # air above the day card
+        self.assertIn('.cal-panel { margin-top: 1.5rem', phone)        # air above the day card
 
     def test_salary_star_sits_in_the_corner_so_it_never_pushes_the_dots_out(self):
         phone = self.phone_css()
@@ -574,15 +576,14 @@ class TestSharedSearchBox(CalBase):
         self.assertNotIn('.cal-search {', css)
         self.assertNotIn('.cal-search input', css)
 
-    def test_phone_order_is_month_search_legend_grid_heat_then_day(self):
+    def test_order_is_month_days_filled_search_grid_legend_day_then_the_months_cards(self):
         html = self.client.get(reverse('calendar-month', args=[2026, 10])).content.decode()
-        marks = ['cal-nav"', 'cal-search-form', 'class="cal-legend"', 'cal-weeks"', 'cal-heat-below', 'id="cal-day-panel"']
+        marks = ['cal-nav"', 'data-days ', 'cal-search-form', 'cal-weeks"', 'class="cal-legend"', 'id="cal-day-panel"', 'id="cal-coming-up"', 'data-earned ', 'data-sofar ']
         positions = [html.index(m) for m in marks]
         self.assertEqual(positions, sorted(positions))
         css = open('static/css/calendar.css').read()
         phone = css[css.index('@media (max-width: 767.98px)'):]
-        self.assertIn('.cal-nav { order: 1;', phone)
-        self.assertIn('.cal-search-form { order: 2;', phone)
+        self.assertIn('grid-template-areas: "nav" "days" "search"', phone)
         self.assertNotIn('cal-pill-back', html)
 
 
@@ -603,3 +604,50 @@ class TestViewInTransactionsLink(CalBase):
     def test_single_day_range_label_has_no_dash(self):
         js = open('static/js/tmr_filter.js').read()
         self.assertIn('if (sD === eD) return `${sD} ${months[sM - 1]} ${sY}`;', js)
+
+
+class TestDaysFilled(CalBase):
+    """What the page gives static/js/day_log.js to work with: each day's numbers, today, and where the answers go."""
+
+    def page(self, day=TODAY, **params):
+        with patch('expenses.views.misc.timezone.localdate', return_value=day):
+            return self.client.get(reverse('calendar-month', args=[2026, 10]), params).content.decode()
+
+    def test_a_day_carries_its_numbers_and_a_future_day_no_tick(self):
+        self.expense(300, d(5))
+        self.income(5000, d(5), source_type='Salary')
+        self.expense(40, d(20))
+        html = self.page()
+        cell = html[html.index('data-date="2026-10-05"'):html.index('data-date="2026-10-06"')]
+        for needle in ('data-count="2"', r'data-income="5000(\.0+)?"', r'data-expense="300(\.0+)?"', 'data-payday="1"', 'cal-coin is-logged'):
+            self.assertRegex(cell, needle)
+        ahead = html[html.index('data-date="2026-10-20"'):html.index('data-date="2026-10-21"')]
+        self.assertNotIn('is-logged', ahead)
+
+    def test_money_scheduled_to_come_in_is_not_counted_as_going_out(self):
+        self.schedule(description='Rent', amount=D('1000'), start_date=d(25))
+        self.schedule(description='Pay', transaction_type='INCOME', source='Other', amount=D('400'), start_date=d(25))
+        self.assertRegex(self.page(), r'data-pending="1000(\.0+)?" data-pending-count="1"')
+
+    def test_a_search_shows_matches_only_so_it_counts_no_days(self):
+        self.expense(300, d(5), description='Lunch')
+        html = self.page(search='lunch')
+        self.assertIn('data-searching="1"', html)
+        self.assertIn('hx-preserve="true"', html)        # the card on the page stays as it was
+        self.assertNotIn('data-coin ', html)
+        self.assertNotIn('data-sofar', html)
+
+    def test_only_an_empty_day_is_asked_about_and_add_one_opens_that_day(self):
+        empty = self.client.get(reverse('calendar-day', args=[2026, 10, 6]))
+        self.assertContains(empty, 'data-day-ask="2026-10-06"')
+        self.assertContains(empty, f'{reverse("expense-create")}?date=2026-10-06')
+        self.expense(5, d(6))
+        self.assertNotContains(self.client.get(reverse('calendar-day', args=[2026, 10, 6])), 'data-day-ask')
+        self.assertNotContains(self.client.get(reverse('calendar-day', args=[2026, 10, 7]), {'search': 'x'}), 'data-day-ask')
+
+    def test_coming_up_goes_to_its_own_place_and_is_cleared_when_there_is_none(self):
+        url = reverse('calendar-day', args=[2026, 10, 6])
+        self.assertContains(self.client.get(url), '<div id="cal-coming-up" hx-swap-oob="innerHTML"></div>')
+        self.schedule(description='Rent', start_date=d(9))
+        html = self.client.get(url).content.decode()
+        self.assertIn('Rent', html[html.index('id="cal-coming-up"'):])

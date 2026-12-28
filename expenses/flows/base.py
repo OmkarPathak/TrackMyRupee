@@ -47,6 +47,77 @@ class PlanLimitError(ValidationError):
     problem found while creating it."""
 
 
+# Plain sentence-case names for the fields the setup forms share, so every setup form (and its review page) shows a
+# translated label instead of Django's English guess from the field name. A form can override one in `label_overrides`.
+DEFAULT_FIELD_LABELS = {
+    'name': _('Name'),
+    'purchase_price': _('Purchase price'),
+    'acquisition_date': _('Acquisition date'),
+    'from_account': _('From account'),
+    'is_pinned': _('Pin this account'),
+    'custom_note': _('Note'),
+    'financed': _('Financed with a loan'),
+    'loan_name': _('Loan name'),
+    'annual_rate': _('Annual interest rate (%)'),
+    'tenure_months': _('Tenure (months)'),
+    'loan_start_date': _('Loan start date'),
+    'create_historical_entries': _('Create historical entries'),
+    'route': _('Gold type'),
+    'amount': _('Amount'),
+    'existing_account': _('Existing account'),
+    'balance': _('Balance'),
+    'currency': _('Currency'),
+    'credit_limit': _('Credit limit'),
+    'billing_day': _('Billing day'),
+    'salary_date': _('Salary date'),
+    'start_date': _('Start date'),
+    'account': _('Account'),
+    'policy_type': _('Policy type'),
+    'premium_amount': _('Premium amount'),
+    'premium_frequency': _('Premium frequency'),
+    'policy_number': _('Policy number'),
+    'sum_assured': _('Sum assured'),
+    'premium_payment_account': _('Premium payment account'),
+    'instrument_type': _('Instrument type'),
+    'frequency': _('Frequency'),
+    'deposit_principal': _('Deposit principal'),
+    'deposit_rate': _('Interest rate (% a year)'),
+    'deposit_compounding': _('Compounding'),
+    'deposit_maturity_date': _('Maturity date'),
+    'deposit_start_date': _('Start date'),
+    'deposit_closed_date': _('Closed on'),
+    'rd_installment_day': _('Instalment day'),
+    'show_accrued_balance': _('Show accrued balance'),
+    'record_maturity_income': _('Record maturity income'),
+    'end_date': _('End date'),
+    'principal': _('Principal'),
+    'maturity_date': _('Maturity date'),
+    'scheme_type': _('Scheme type'),
+    'annual_amount': _('Annual amount'),
+    'description': _('Description'),
+    'category': _('Category'),
+    'target_amount': _('Target amount'),
+    'current_amount': _('Current amount'),
+    'target_months': _('Target months'),
+    'color': _('Color'),
+}
+
+
+class FlowFieldLabels:
+    """Put first among a setup form's bases: gives every field that has no label of its own a translated one."""
+
+    label_overrides: dict = {}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name, form_field in self.fields.items():
+            if form_field.label is None:
+                label = self.label_overrides.get(name) or DEFAULT_FIELD_LABELS.get(name)
+                if label is not None:
+                    form_field.label = label
+
+
+
 class UniqueAccountNameMixin:
     """For a setup form that opens an account named by one of its fields: an active account of the same person cannot
     share that name, so the form says so on the field instead of the setup failing when it is confirmed."""
@@ -755,7 +826,7 @@ class Flow:
                     val_str = self._format_review_value(field, value, currency)
 
                 items.append({
-                    'label': field.label or field_name.replace('_', ' ').title(),
+                    'label': field.label or field_name.replace('_', ' ').capitalize(),
                     'value': val_str,
                     'subvalue': subvalue,
                 })

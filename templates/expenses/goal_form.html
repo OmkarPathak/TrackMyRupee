@@ -1,25 +1,28 @@
 {% extends 'base.html' %}
+{% load nav_tags %}
+{% load i18n %}
+{% block title %}{% if form.instance.pk %}{% trans "Edit goal" %}{% else %}{% trans "Add goal" %}{% endif %} · TrackMyRupee{% endblock %}
 {% load i18n crispy_forms_tags %}
 
 {% block content %}
-<div class="container fade-in py-4 max-w-md mx-auto" style="max-width: 600px;">
-    <div class="card border-0 shadow-lg">
+<div class="row justify-content-center fade-in">
+<div class="col-md-6 tmr-form-col">
+    <div class="card border-0 shadow-lg tmr-form">
         <div class="card-header bg-transparent py-3">
             <div class="d-flex justify-content-between align-items-center">
                 <h1 class="h4 mb-0 fw-bold">
                     {% if object %}
-                        {% trans "Edit Goal" %}
+                        {% trans "Edit goal" %}
                     {% else %}
-                        {% trans "New Savings Goal" %}
+                        {% trans "Add goal" %}
                     {% endif %}
                 </h1>
-                <a href="javascript:history.back()" class="btn btn-action-cancel" onclick="window.showLoader()">
-                    <i class="bi bi-arrow-left me-1"></i> {% trans "Back" %}
-                </a>
             </div>
         </div>
-        <div class="card-body p-4 p-md-5">
-            <form method="post" novalidate id="goalForm">
+        <div class="card-body p-4">
+            {% cancel_url 'goal-list' as back %}
+            <form method="post" id="goalForm">
+                {% if back.carried %}<input type="hidden" name="cancel_to" value="{{ back.carried }}">{% endif %}
                 {% csrf_token %}
                 <div class="row g-3">
                     <div class="col-12">
@@ -44,36 +47,28 @@
                     </div>
 
                     <div class="col-md-12">
-                        <label for="{{ form.target_date.id_for_label }}" class="form-label fw-bold">{{ form.target_date.label }} <span class="text-muted fw-normal">(Optional)</span></label>
+                        <label for="{{ form.target_date.id_for_label }}" class="form-label fw-bold">{{ form.target_date.label }} <span class="text-muted fw-normal">({% trans "Optional" %})</span></label>
                         {{ form.target_date }}
                         {{ form.target_date.errors }}
                     </div>
 
-                    <div class="col-md-6">
-                        <label for="{{ form.icon.id_for_label }}" class="form-label fw-bold">{{ form.icon.label }}</label>
-                        <div class="input-group">
-                            {{ form.icon }}
-                        </div>
-                        <small class="text-muted">{% trans "Use a single emoji e.g. 🚗, 🏖️" %}</small>
-                        {{ form.icon.errors }}
-                    </div>
-
-                    <div class="col-md-6">
+                    <div class="col-md-12">
                         <label for="{{ form.color.id_for_label }}" class="form-label fw-bold">{{ form.color.label }}</label>
                         {{ form.color }}
                         {{ form.color.errors }}
                     </div>
                 </div>
 
-                <div class="d-flex justify-content-end gap-2 mt-4">
-                    <a href="{% url 'goal-list' %}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
+                <div class="tmr-form-actions">
+                    <a href="{{ back.url }}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
                     <button type="submit" class="btn btn-action-primary">
-                        {% if object %}{% trans "Edit" %}{% else %}{% trans "Add" %}{% endif %}
+                        {% if object %}{% trans "Save changes" %}{% else %}{% trans "Add" %}{% endif %}
                     </button>
                 </div>
             </form>
         </div>
     </div>
+</div>
 </div>
 
 <script>

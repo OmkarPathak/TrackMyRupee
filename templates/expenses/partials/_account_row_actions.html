@@ -1,7 +1,7 @@
 {% load i18n %}{# Actions menu for one row of the account ledger; `item` is a decorated ledger row. #}
 <div class="dropdown">
-    <button class="btn btn-link btn-sm text-decoration-none p-0 no-caret" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-label="{% trans 'Transaction actions' %}">
-        <i class="bi bi-three-dots-vertical text-muted" aria-hidden="true"></i>
+    <button class="{% if phone_row %}tmr-tx-menu{% else %}btn btn-link btn-sm text-decoration-none p-0{% endif %} no-caret" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-label="{% trans 'Transaction actions' %}">
+        <i class="bi bi-three-dots-vertical{% if not phone_row %} text-muted{% endif %}" aria-hidden="true"></i>
         <span class="visually-hidden">{% trans "Transaction actions" %}</span>
     </button>
     <ul class="dropdown-menu dropdown-menu-end shadow border-0">

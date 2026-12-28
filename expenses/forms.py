@@ -23,6 +23,7 @@ from .account_valuation import get_baseline, get_current
 from .chip_select import ChipSelect, DateChipInput
 from .form_defaults import default_account, default_payer_account, last_used_account, most_used_account, only_choice
 from .investing import is_investment_type
+from .capital_kinds import CAPITAL_INFLOW_SUBTYPES
 from .models import (
     Account,
     CapitalEvent,
@@ -44,6 +45,23 @@ from .models import (
 )
 from .services_recurring import RecurringService
 from .utils import BOOTSTRAP_ICONS, get_exchange_rate
+
+
+class AccountSelect(forms.Select):
+    """The account dropdown. Each option carries the account's plain name and its balance separately, so the closed
+    dropdown can show just the name (a long name plus a balance ran under the arrow) with the balance written under it,
+    while the open list still shows both."""
+
+    def use_required_attribute(self, initial):
+        return False        # (the select is swapped for a searchable widget the browser cannot focus)
+
+    def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
+        option = super().create_option(name, value, label, selected, index, subindex=subindex, attrs=attrs)
+        instance = getattr(value, 'instance', None)
+        if instance is not None and getattr(instance, 'name', None):
+            option['attrs']['data-short'] = instance.name
+            option['attrs']['data-balance'] = f"{instance.currency}{instance.formatted_balance}"
+        return option
 
 
 class CachedModelChoiceField(forms.ModelChoiceField):
@@ -235,6 +253,7 @@ class ExpenseForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.ModelFo
                 }
 
             existing_field = self.fields['account']
+            account_widget = AccountSelect(attrs=dict(existing_field.widget.attrs))
             self.fields['account'] = CachedModelChoiceField(
                 queryset=accounts_qs,
                 object_cache=account_map,
@@ -242,7 +261,7 @@ class ExpenseForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.ModelFo
                 error_messages=existing_field.error_messages,
                 label=existing_field.label,
                 help_text=existing_field.help_text,
-                widget=existing_field.widget,
+                widget=account_widget,
             )
 
             # Start on the account they last paid from, else the one they use most, else Cash (see form_defaults).
@@ -341,7 +360,9 @@ class IncomeForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.ModelFor
         # page's search box, which fills in this hidden field; the queryset is what makes it the user's own, live events.
         refund_field = self.fields['refund_for_capital_event']
         refund_field.required = False
+        # (a gift you received was never spent, so there is nothing to pay back against it)
         refund_field.queryset = (CapitalEvent.objects.filter(user=self.user, is_deleted=False)
+                                 .exclude(subtype__in=CAPITAL_INFLOW_SUBTYPES)
                                  if self.user else CapitalEvent.objects.none())
         # ...or one of their own expenses (a repaid group dinner), found with the search box. Own, not deleted.
         expense_field = self.fields['refund_for_expense']
@@ -403,7 +424,8 @@ class IncomeForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.ModelFor
                 return expense_row(expense)
         event_id = current('refund_for_capital_event', 'refund_for_capital_event_id')
         if event_id:
-            event = CapitalEvent.objects.filter(pk=event_id, user=self.user, is_deleted=False).select_related('user__profile').first()
+            event = (CapitalEvent.objects.filter(pk=event_id, user=self.user, is_deleted=False)
+                     .exclude(subtype__in=CAPITAL_INFLOW_SUBTYPES).select_related('user__profile').first())
             if event is not None:
                 return event_row(event)
         return None
@@ -537,7 +559,8 @@ class RecurringTransactionForm(SearchableSelectFormMixin, forms.ModelForm):
         if self.instance and self.instance.pk and self.instance.transaction_type in ('LOAN', 'INSURANCE_PREMIUM'):
             self.fields['transaction_type'].disabled = True
 
-        self.fields['capital_subtype'].choices = [('', '---------')] + CapitalEvent.SUBTYPE_CHOICES
+        # (an investment loss is made by selling a fund, never chosen by hand)
+        self.fields['capital_subtype'].choices = [('', '---------')] + [c for c in CapitalEvent.SUBTYPE_CHOICES if c[0] != 'investment_loss']
         self.fields['capital_subtype'].required = False
 
         from .account_types import holdings_codes
@@ -692,6 +715,10 @@ class RecurringTransactionForm(SearchableSelectFormMixin, forms.ModelForm):
                 self.add_error('start_date', _('Start date must be between year 2000 and 50 years into the future.'))
         if start_date and end_date and end_date < start_date:
             self.add_error('end_date', _('End date must be after or equal to start date.'))
+        if (start_date and getattr(self, 'split_rows', None) and start_date < timezone.localdate()
+                and (not self.instance.pk or self.instance.start_date != start_date)):
+            # a SIP that buys funds would back-date purchases at NAVs nobody confirmed
+            self.add_error('start_date', _('A SIP that buys funds cannot start in the past. Start it today or later. To record units you already hold, use Add investment on the Investments page and enter your units and average NAV.'))
 
         user = getattr(self, 'user', None) or (self.instance.user if self.instance else None)
         is_active = cleaned_data.get('is_active', False)
@@ -795,6 +822,7 @@ class ProfileUpdateForm(SearchableSelectFormMixin, forms.ModelForm):
     first_name = forms.CharField(required=False, widget=forms.TextInput(attrs={'class': 'form-control'}))
     last_name = forms.CharField(required=False, widget=forms.TextInput(attrs={'class': 'form-control'}))
     daily_reminder = forms.BooleanField(required=False, label=_('Daily Expense Reminder'), widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}))
+    reminder_amounts = forms.BooleanField(required=False, label=_('Show amounts in the reminder'), widget=forms.CheckboxInput(attrs={'class': 'form-check-input', 'role': 'switch'}))
     salary_date = forms.ChoiceField(
         choices=SALARY_DATE_CHOICES,
         widget=forms.Select(attrs={'class': 'form-select'}),
@@ -819,6 +847,7 @@ class ProfileUpdateForm(SearchableSelectFormMixin, forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields['auth_email'].initial = self.instance.email
         self.fields['daily_reminder'].initial = self.instance.profile.daily_reminder
+        self.fields['reminder_amounts'].initial = self.instance.profile.reminder_amounts
         self.fields['count_loan_payments_as_spending'].initial = self.instance.profile.count_loan_payments_as_spending
         self.fields['dashboard_view'].initial = self.instance.profile.dashboard_view
         self.fields['salary_date'].initial = self.instance.profile.salary_date
@@ -870,6 +899,7 @@ class ProfileUpdateForm(SearchableSelectFormMixin, forms.ModelForm):
             user.save()
             profile = user.profile
             profile.daily_reminder = self.cleaned_data['daily_reminder']
+            profile.reminder_amounts = self.cleaned_data['reminder_amounts']
             profile.salary_date = int(self.cleaned_data['salary_date'])
             profile.count_loan_payments_as_spending = self.cleaned_data['count_loan_payments_as_spending']
             chosen = self.cleaned_data.get('dashboard_view')
@@ -931,7 +961,11 @@ class CustomSignupForm(forms.Form):
 
     def signup(self, request, user):
         from django.utils import timezone
-        profile, created = UserProfile.objects.get_or_create(user=user)
+
+        # The copy the user object already holds, not a second one fetched from the database: signing in saves the user, and
+        # a signal then saves that held copy too (signals.handle_user_post_save), which would put consent back to "no"
+        # and send a new person to the consent page to agree all over again.
+        profile = getattr(user, 'profile', None) or UserProfile.objects.get_or_create(user=user)[0]
         profile.consent_granted = True
         profile.consent_timestamp = timezone.now()
         profile.consent_version = 'v1.0'
@@ -979,13 +1013,12 @@ class ContactForm(forms.Form):
 class SavingsGoalForm(SearchableSelectFormMixin, forms.ModelForm):
     class Meta:
         model = SavingsGoal
-        fields = ['name', 'target_amount', 'currency', 'target_date', 'icon', 'color']
+        fields = ['name', 'target_amount', 'currency', 'target_date', 'color']
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('e.g. Dream Vacation')}),
             'target_amount': PrimaryMoneyInput(attrs={'class': 'form-control', 'step': '0.01'}),
             'currency': forms.Select(attrs={'class': 'form-select'}),
             'target_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
-            'icon': forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('e.g. ✈️')}),
             'color': forms.Select(attrs={'class': 'form-select'}, choices=[
                 ('primary', _('Blue')),
                 ('success', _('Green')),
@@ -1083,7 +1116,7 @@ class GoalContributionForm(AccountRequiredMixin, SearchableSelectFormMixin, form
  
  
 class CategoryForm(SearchableSelectFormMixin, forms.ModelForm):
-    icon = forms.ChoiceField(choices=BOOTSTRAP_ICONS, widget=forms.Select(attrs={'class': 'form-select'}), required=False)
+    icon = forms.ChoiceField(label=_('Icon'), choices=BOOTSTRAP_ICONS, widget=forms.Select(attrs={'class': 'form-select'}), required=False)
  
     class Meta:
         model = Category
@@ -1400,9 +1433,6 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
             self.fields['currency'].help_text = _('Locked: this account already has transactions.')
 
         if self.instance and self.instance.pk:
-            has_income = Income.objects.filter(account=self.instance, source_type='Investment Returns').exists()
-            if getattr(self.instance, 'record_maturity_income', False) or has_income:
-                self.initial['record_maturity_income'] = True
             if self.instance.linked_physical_asset:
                 asset = self.instance.linked_physical_asset
                 self.initial['create_new_asset'] = 'CREATE_NEW'
@@ -1423,6 +1453,12 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
                 ).first()
                 if rt and rt.account:
                     self.initial['premium_payment_account'] = rt.account
+
+    def _is_balance_only_deposit(self, account_type):
+        """An existing deposit of this type that was saved without a rate or a start date."""
+        saved = self.instance
+        return bool(saved.pk and saved.account_type == account_type
+                    and saved.deposit_rate is None and saved.deposit_start_date is None)
 
     def _has_activity(self):
         """True once anything has been posted to this account (its currency is then fixed)."""
@@ -1475,6 +1511,30 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
                 raise forms.ValidationError(_("An account with this name already exists."))
         return name
 
+    def _clean_new_funds(self, cleaned_data, account_type):
+        """A mutual fund account can be saved with funds typed on it. For a new account the balance is then what was
+        paid for them plus any money not yet invested, so a current value typed as the balance can't count the gain
+        twice. An existing account keeps the balance on its form: that money is normally in it already."""
+        self.new_funds, self.funds_error = [], ''
+        # 'funds_step' is set by the page's script; without it the balance field is shown and used as before
+        if not (account_type == 'MUTUAL_FUND' and self.data.get('funds_step')):
+            return
+        from .holdings_service import HoldingError, parse_new_funds
+        try:
+            rows, paid = parse_new_funds(self.data.get('funds'))
+            if not self.instance._state.adding:
+                self.new_funds = rows
+                return
+            waiting = forms.DecimalField(required=False, min_value=0, max_digits=15, decimal_places=2).clean(
+                (self.data.get('uninvested') or '').replace(',', '')) or Decimal('0.00')
+        except (HoldingError, forms.ValidationError) as exc:
+            self.funds_error = exc.messages[0] if isinstance(exc, forms.ValidationError) else str(exc)
+            self.add_error(None, self.funds_error)
+            return
+        self.new_funds = rows
+        self.errors.pop('balance', None)        # (the hidden balance field is not what the person filled in)
+        cleaned_data['balance'] = paid + waiting
+
     def clean(self):
         cleaned_data = super().clean()
         account_type = cleaned_data.get('account_type')
@@ -1483,6 +1543,7 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
 
         from .account_types import STRATEGY, get_fields_for_account_type, strategy_for
         strategy = strategy_for(account_type)
+        self._clean_new_funds(cleaned_data, account_type)
         allowed_fields = set(get_fields_for_account_type(account_type))
 
         linked_loan = cleaned_data.get('linked_loan')
@@ -1507,6 +1568,10 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
                     self.add_error('deposit_start_date', _('Enter the start date, or clear the rate.'))
                 elif start_date and not has_rate:
                     self.add_error('deposit_rate', _('Enter the assumed rate, or clear the start date.'))
+            elif self._is_balance_only_deposit(account_type) and all(
+                    cleaned_data.get(f) in (None, '') for f in
+                    ('deposit_rate', 'deposit_start_date', 'deposit_maturity_date', 'deposit_closed_date')):
+                pass        # an older account kept as a plain balance: it can be renamed or updated without terms
             else:
                 if cleaned_data.get('deposit_rate') is None:
                     self.add_error('deposit_rate', _('Interest rate is required for deposit accounts.'))
@@ -1575,6 +1640,10 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
             if field not in allowed_fields:
                 cleaned_data[field] = None
 
+        # The edit page has no pin checkbox (pinning is done from the list), so a save without one keeps the pin
+        if self.instance.pk and self.add_prefix('is_pinned') not in self.data:
+            cleaned_data['is_pinned'] = self.instance.is_pinned
+
         return cleaned_data
 
     def save(self, commit=True):
@@ -1590,6 +1659,7 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
             if not existing_asset and self.instance.linked_physical_asset_id:
                 existing_asset = PhysicalAsset.objects.filter(id=self.instance.linked_physical_asset_id).first()
 
+        old_asset_name = existing_asset.name if existing_asset else None
         account = super().save(commit=False)
         if self.user and not getattr(account, 'user_id', None):
             account.user = self.user
@@ -1709,42 +1779,7 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
                             transaction_type='INSURANCE_PREMIUM'
                         ).first()
 
-                        if prem_amt and prem_freq and policy_start and payment_acc:
-                            from .account_valuation import (
-                                PREMIUM_FREQUENCY_TO_RECURRING_FREQUENCY,
-                            )
-                            rec_freq = PREMIUM_FREQUENCY_TO_RECURRING_FREQUENCY.get(prem_freq, 'YEARLY')
-                            description = f"{asset.name} premium"
-                            if rt:
-                                rt.account = payment_acc
-                                rt.amount = prem_amt
-                                rt.frequency = rec_freq
-                                rt.start_date = policy_start
-                                rt.description = description
-                                rt.is_active = True
-                            else:
-                                rt = RecurringTransaction(
-                                    user=self.user,
-                                    transaction_type='INSURANCE_PREMIUM',
-                                    physical_asset=asset,
-                                    account=payment_acc,
-                                    amount=prem_amt,
-                                    frequency=rec_freq,
-                                    start_date=policy_start,
-                                    description=description,
-                                    is_active=True,
-                                )
-                            if not self.cleaned_data.get('create_historical_premiums') and not rt.last_processed_date:
-                                # Keep the premium day of the policy but schedule only upcoming premiums
-                                rt.last_processed_date = self._latest_premium_due_on_or_before(rt, timezone.localdate())
-                            rt.save()
-                            from .views.mixins import (
-                                process_user_recurring_transactions,
-                            )
-                            process_user_recurring_transactions(self.user, force=True)
-                        elif rt:
-                            rt.is_active = False
-                            rt.save(update_fields=['is_active'])
+                        self._sync_premium_schedule(rt, asset, old_asset_name, prem_amt, prem_freq, policy_start, payment_acc)
 
                 account.save()
                 if account.pk and account.is_deposit_type:
@@ -1756,6 +1791,52 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
                 if self.cleaned_data.get('record_maturity_income'):
                     self._record_maturity_income(account)
         return account
+
+    def _sync_premium_schedule(self, rt, asset, old_asset_name, amount, frequency, start, payment_account):
+        """Create or update a policy's premium schedule. An existing schedule may have been changed on its own page
+        (another date, another account, paused), so only what was changed in this form is copied onto it."""
+        from .account_valuation import PREMIUM_FREQUENCY_TO_RECURRING_FREQUENCY
+        from .views.mixins import process_user_recurring_transactions
+
+        changed = set(self.changed_data) & {'premium_amount', 'premium_frequency', 'policy_start_date', 'premium_payment_account'}
+        description = f"{asset.name} premium"
+        renamed = bool(rt and old_asset_name != asset.name and rt.description == f"{old_asset_name} premium")
+        if rt and not changed:
+            if renamed:
+                rt.description = description
+                rt.save(update_fields=['description'])
+            return
+        if not (amount and frequency and start and payment_account):
+            if rt:
+                rt.is_active = False
+                rt.save(update_fields=['is_active'])
+            return
+
+        recurring_frequency = PREMIUM_FREQUENCY_TO_RECURRING_FREQUENCY.get(frequency, 'YEARLY')
+        if rt:
+            if 'premium_amount' in changed:
+                rt.amount = amount
+            if 'premium_frequency' in changed:
+                rt.frequency = recurring_frequency
+            if 'policy_start_date' in changed:
+                rt.start_date = start
+            if 'premium_payment_account' in changed:
+                rt.account = payment_account
+            if renamed:
+                rt.description = description
+            rt.is_active = True
+        else:
+            rt = RecurringTransaction(
+                user=self.user, transaction_type='INSURANCE_PREMIUM', physical_asset=asset, account=payment_account,
+                amount=amount, frequency=recurring_frequency, start_date=start, description=description, is_active=True)
+
+        dates_changed = changed & {'premium_frequency', 'policy_start_date'}
+        if not self.cleaned_data.get('create_historical_premiums') and (dates_changed or not rt.last_processed_date):
+            # Keep the premium day of the policy but schedule only upcoming premiums
+            done = [d for d in (rt.last_processed_date, self._latest_premium_due_on_or_before(rt, timezone.localdate())) if d]
+            rt.last_processed_date = max(done) if done else None
+        rt.save()
+        process_user_recurring_transactions(self.user, force=True)
 
     @staticmethod
     def _latest_premium_due_on_or_before(rt, today):
@@ -1890,7 +1971,10 @@ class TransferForm(SearchableSelectFormMixin, forms.ModelForm):
             if to_account is not None and to_account.pk != self.instance.to_account_id:
                 raise forms.ValidationError(_("This transfer is allocated to funds. Remove those purchases before changing the account it went into."))
             if amount is not None and amount < allocated:
-                raise forms.ValidationError(_("This transfer is allocated to funds for more than that amount. Remove or reduce those purchases first."))
+                from .holdings_service import money
+                raise forms.ValidationError(_("%(amount)s is less than the %(allocated)s you put into funds from this transfer. Raise the amount, or reduce the purchases listed below first.") % {
+                    'amount': money(amount, from_account.currency if from_account else ''),
+                    'allocated': money(allocated, from_account.currency if from_account else '')})
         raw = cleaned_data.get('allocations')
         if not raw or not self.user or from_account is None or to_account is None or amount is None:
             return
@@ -2467,6 +2551,9 @@ class CapitalEventForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.Mo
         user = kwargs.pop('user', None)
         super().__init__(*args, **kwargs)
         self.fields['date'].initial = timezone.localdate
+        # an investment loss is made by selling a fund, never chosen by hand (the one being edited keeps its type)
+        kept = self.instance.subtype if self.instance and self.instance.pk else None
+        self.fields['subtype'].choices = [c for c in self.fields['subtype'].choices if c[0] != 'investment_loss' or c[0] == kept]
         # Optional category: one of the user's own categories (the ones used in budgets and reports)
         names = []
         if user:

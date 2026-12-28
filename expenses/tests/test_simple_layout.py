@@ -9,7 +9,7 @@ from expenses.models import UserProfile
 from expenses.simple_layout import arrange, resolve
 from expenses.tests.test_simple_dashboard import Base
 
-STANDARD = ['stats', 'coming_up', 'recent', 'net_worth', 'available_cash', 'goals', 'cards', 'insight', 'shortcuts']
+STANDARD = ['stats', 'insight', 'coming_up', 'recent', 'net_worth', 'available_cash', 'goals', 'cards', 'shortcuts']
 
 
 def ids(layout):
@@ -42,7 +42,7 @@ class ResolveTests(Base):
 
     def test_cards_left_out_come_after_the_others_and_unknown_or_repeated_ones_are_dropped(self):
         layout = resolve(saved('goals', 'ghost', 'goals', 'stats'))
-        self.assertEqual(ids(layout), ['goals', 'stats', 'coming_up', 'recent', 'net_worth', 'available_cash', 'cards', 'insight', 'shortcuts'])
+        self.assertEqual(ids(layout), ['goals', 'stats', 'insight', 'coming_up', 'recent', 'net_worth', 'available_cash', 'cards', 'shortcuts'])
 
     def test_a_switch_that_is_not_true_or_false_falls_back_to_the_cards_default(self):
         layout = resolve(saved(dict(id='goals', on='no'), dict(id='recent', on=0)))
@@ -73,7 +73,7 @@ class ResolveTests(Base):
 
 class ArrangeTests(Base):
     def test_the_standard_rows(self):
-        self.assertEqual(rows_of(resolve({})), [['stats'], ['coming_up', 'recent'], ['net_worth', 'goals'], ['insight'], ['shortcuts']])
+        self.assertEqual(rows_of(resolve({})), [['stats'], ['insight'], ['coming_up', 'recent'], ['net_worth', 'goals'], ['shortcuts']])
 
     def test_half_cards_pair_in_order_whatever_the_order(self):
         layout = resolve(saved('goals', 'recent', 'net_worth', 'coming_up'))
@@ -81,11 +81,11 @@ class ArrangeTests(Base):
 
     def test_a_half_card_alone_fills_its_row(self):
         rows = arrange(resolve(saved(dict(id='goals', on=False))))
-        self.assertEqual([r['kind'] for r in rows], ['full', 'pair', 'single', 'full', 'full'])
-        self.assertEqual(rows[2]['blocks'][0].id, 'net_worth')
+        self.assertEqual([r['kind'] for r in rows], ['full', 'full', 'pair', 'single', 'full'])
+        self.assertEqual(rows[3]['blocks'][0].id, 'net_worth')
 
     def test_a_full_card_between_half_cards_breaks_the_pairing(self):
-        rows = arrange(resolve(saved('coming_up', 'stats', 'recent')))
+        rows = arrange(resolve(saved('coming_up', 'stats', 'recent', 'net_worth')))
         self.assertEqual([[b.id for b in r['blocks']] for r in rows[:3]], [['coming_up'], ['stats'], ['recent', 'net_worth']])
         self.assertEqual([r['kind'] for r in rows[:3]], ['single', 'full', 'pair'])
 
@@ -108,6 +108,10 @@ class ArrangeTests(Base):
 
 
 class PageTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.schedule('Rent', 100, 3)          # Coming up only appears while something is scheduled
+
     def set_layout(self, layout):
         UserProfile.objects.filter(user=self.user).update(simple_layout=layout)
 
@@ -116,6 +120,13 @@ class PageTests(Base):
 
     def positions(self, html, *card_ids):
         return [html.index(f'id="{c}"') for c in card_ids]
+
+    def test_coming_up_is_left_out_while_nothing_is_scheduled(self):
+        from expenses.models import RecurringTransaction
+        RecurringTransaction.objects.filter(user=self.user).delete()
+        self.assertNotIn('id="simple-coming-up"', self.html())
+        self.schedule('Rent', 100, 3)
+        self.assertIn('id="simple-coming-up"', self.html())
 
     def test_a_new_account_has_the_standard_layout_saved_as_nothing(self):
         self.assertEqual(UserProfile.objects.get(user=self.user).simple_layout, {})

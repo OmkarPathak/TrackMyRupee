@@ -15,6 +15,7 @@ from webpush.models import PushInformation
 
 from expenses.budgets import budget_status, bulk_current_spend, has_limit, normalize_category, percent_used
 from expenses.goal_progress import milestone_reached
+from expenses.templatetags.digit_filters import money_exact
 from expenses.models import (
     Account,
     Category,
@@ -263,12 +264,12 @@ class Command(BaseCommand):
                 if rt.transaction_type == 'INSURANCE_PREMIUM':
                     policy_name = rt.physical_asset.name if rt.physical_asset else rt.description
                     title = f"Upcoming Insurance Premium: {policy_name}"
-                    message = f"Your {rt.get_frequency_display().lower()} insurance premium of {rt.currency}{rt.amount} for {policy_name} is due on {next_due.strftime('%b %d')}."
+                    message = f"Your {rt.get_frequency_display().lower()} insurance premium of {money_exact(rt.amount, rt.currency)} for {policy_name} is due on {next_due.strftime('%b %d')}."
                     linked_acc = rt.physical_asset.linked_accounts.first() if rt.physical_asset else None
                     link = f"/accounts/{linked_acc.uuid}/" if linked_acc else "/accounts/list/"
                 else:
                     title = f"Upcoming {rt.get_transaction_type_display()}: {rt.description}"
-                    message = f"Your {rt.get_frequency_display().lower()} {rt.get_transaction_type_display().lower()} of {rt.currency}{rt.amount} is due on {next_due.strftime('%b %d')}."
+                    message = f"Your {rt.get_frequency_display().lower()} {rt.get_transaction_type_display().lower()} of {money_exact(rt.amount, rt.currency)} is due on {next_due.strftime('%b %d')}."
                     
                     # Dynamic Link based on type
                     link = "/expenses/" if rt.transaction_type == 'EXPENSE' else "/income/list/"
@@ -317,13 +318,13 @@ class Command(BaseCommand):
             if status == 'over':
                 slug = f"budget-exceeded-{cat.id}-{budget_key.year}-{budget_key.month}"
                 title = f"Budget Exceeded: {cat.name}"
-                message = f"You have exceeded your budget for {cat.name}. Total spent: {user.profile.currency}{spent} (Limit: {user.profile.currency}{limit})"
+                message = f"You have exceeded your budget for {cat.name}. Total spent: {money_exact(spent, user.profile.currency)} (Limit: {money_exact(limit, user.profile.currency)})"
                 link = f"/expenses/?category={quote(cat.name, safe='')}"
                 self._create_notification(user, title, message, 'ANALYTICS', slug=slug, link=link)
             elif status == 'limit':
                 slug = f"budget-warning-{cat.id}-{budget_key.year}-{budget_key.month}"
                 title = f"Budget Alert: {cat.name}"
-                message = f"You have used {percent_used(spent, limit):.0f}% of your budget for {cat.name}. Total spent: {user.profile.currency}{spent} (Limit: {user.profile.currency}{limit})"
+                message = f"You have used {percent_used(spent, limit):.0f}% of your budget for {cat.name}. Total spent: {money_exact(spent, user.profile.currency)} (Limit: {money_exact(limit, user.profile.currency)})"
                 link = f"/expenses/?category={quote(cat.name, safe='')}"
                 self._create_notification(user, title, message, 'ANALYTICS', slug=slug, link=link)
 

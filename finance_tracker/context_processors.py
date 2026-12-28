@@ -9,6 +9,21 @@ def canonical_url(request):
     return {'canonical_url': f"{settings.SITE_URL}{request.path}"}
 
 
+def blog_flags(request):
+    """Whether the blog has any post: its links are left out of the menus until it does (an empty page helps nobody).
+    Kept for five minutes so a page does not cost a query."""
+    from django.core.cache import cache
+
+    def _any():
+        from blog.models import BlogPost
+        return BlogPost.objects.exists()
+
+    try:
+        return {'has_blog_posts': cache.get_or_set('has_blog_posts', _any, 300)}
+    except Exception:                    # the database is not reachable: the link is left out, the page still renders
+        return {'has_blog_posts': False}
+
+
 def google_analytics(request):
     """
     Adds GOOGLE_ANALYTICS_ID to the context if it exists in settings.

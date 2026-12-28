@@ -10,12 +10,12 @@ from django.urls import reverse
 
 from ..models import Account, AssetValuation, CapitalEvent, Holding, Loan, PhysicalAsset, RecurringTransaction
 from ..forms import MoneyInput
-from .base import CreateStep, Flow, FlowSnapshot, FlowWizardStep, UniqueAccountNameMixin, default_funding_account
+from .base import CreateStep, Flow, FlowSnapshot, FlowWizardStep, UniqueAccountNameMixin, default_funding_account, FlowFieldLabels
 from .loan import NewLoanFlow
 from .registry import register_flow
 
 
-class CarFlowForm(UniqueAccountNameMixin, forms.Form):
+class CarFlowForm(FlowFieldLabels, UniqueAccountNameMixin, forms.Form):
     name = forms.CharField(widget=forms.TextInput(attrs={'class': 'form-control'}))
     purchase_price = forms.DecimalField(min_value=Decimal('0.01'), max_digits=15, decimal_places=2, widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}))
     acquisition_date = forms.DateField(widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}))
@@ -50,7 +50,7 @@ class CarFlowForm(UniqueAccountNameMixin, forms.Form):
         return cleaned
 
 
-class GoldFlowForm(UniqueAccountNameMixin, forms.Form):
+class GoldFlowForm(FlowFieldLabels, UniqueAccountNameMixin, forms.Form):
     route = forms.ChoiceField(choices=[('physical', _('Physical')), ('digital', _('Digital SGB'))], widget=forms.Select(attrs={'class': 'form-select'}))
     name = forms.CharField(widget=forms.TextInput(attrs={'class': 'form-control'}))
     amount = forms.DecimalField(min_value=Decimal('0.01'), max_digits=15, decimal_places=2, widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}))
@@ -96,7 +96,7 @@ class CarFlow(Flow):
         'loan_name': 'financed', 'annual_rate': 'financed', 'tenure_months': 'financed', 'loan_start_date': 'financed',
     }
     wizard_steps = [
-        FlowWizardStep('car_basics', _('Car Details'), ['name', 'purchase_price', 'acquisition_date', 'from_account', 'is_pinned', 'custom_note'], _('Basic vehicle information and purchase account.')),
+        FlowWizardStep('car_basics', _('Car details'), ['name', 'purchase_price', 'acquisition_date', 'from_account', 'is_pinned', 'custom_note'], _('Basic vehicle information and purchase account.')),
         FlowWizardStep('car_financing', _('Financing'), ['financed', 'loan_name', 'annual_rate', 'tenure_months', 'loan_start_date', 'create_historical_entries'], _('Loan details if the car was financed.')),
     ]
 
@@ -240,7 +240,7 @@ class GoldFlow(Flow):
     limit_map = {'accounts': Account}
     form_class = GoldFlowForm
     wizard_steps = [
-        FlowWizardStep('gold_basics', _('Gold Details'), ['route', 'name', 'amount', 'acquisition_date', 'from_account', 'is_pinned'], _('Route, cost, and payment account for your gold purchase.')),
+        FlowWizardStep('gold_basics', _('Gold details'), ['route', 'name', 'amount', 'acquisition_date', 'from_account', 'is_pinned'], _('Route, cost, and payment account for your gold purchase.')),
     ]
 
     def is_configured(self, user, snapshot: FlowSnapshot | None = None) -> bool:

@@ -60,12 +60,12 @@ class LastScreenTests(Base):
     def html(self):
         return self.client.get(reverse('onboarding')).content.decode()
 
-    def test_both_dashboards_are_shown_with_a_drawing_each(self):
+    def test_both_dashboards_are_offered_as_two_compact_tiles(self):
         html = self.html()
         self.assertIn('id="dashboardChoice"', html)
         self.assertIn('id="onboarding-view-simple"', html)
         self.assertIn('id="onboarding-view-detailed"', html)
-        self.assertEqual(html.count('class="dv-thumb"'), 2)
+        self.assertEqual(html.count('class="dv-thumb"'), 0)   # no drawings: the last screen fits one phone screen
         self.assertIn('css/dashboard_view.css', html)
 
     def test_simple_is_the_one_that_is_selected(self):

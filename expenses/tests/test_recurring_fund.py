@@ -124,8 +124,12 @@ class ProcessingTests(Base):
                 raise RuntimeError('boom')
             return real(scheme_code, *args, **kwargs)
 
-        with patch('expenses.holdings_service.estimate_purchase_terms', side_effect=flaky):
+        # The failure is logged, as the app means it to be; capturing it keeps the CI log free of a traceback that looks like a failed test.
+        with patch('expenses.holdings_service.estimate_purchase_terms', side_effect=flaky), \
+                self.assertLogs('expenses.holdings_service', level='WARNING') as logs:
             process_user_recurring_transactions(self.user, force=True)
+        self.assertEqual(len(logs.records), 3)                         # one per transfer, for the fund that failed
+        self.assertTrue(all('not recorded: boom' in r.getMessage() for r in logs.records))
         self.assertEqual(Transfer.objects.count(), 3)
         funds_bought = set(HoldingTransaction.objects.filter(transfer__isnull=False).values_list('holding_id', flat=True))
         self.assertEqual(funds_bought, {self.a.pk, self.c.pk})
@@ -315,13 +319,29 @@ class FormTests(Base):
         saved = json.loads(form.fields['fund_splits'].initial)
         self.assertEqual({r['holding_id'] for r in saved}, {self.a.pk, self.b.pk, self.c.pk})
 
-    def test_creating_with_past_entries_buys_every_fund_for_each(self):
+    def test_a_sip_that_buys_funds_cannot_start_in_the_past(self):
         data = self.form_data(self.rows((self.a, 15000), (self.b, 15000), (self.c, 15000)),
                               start_date='2026-08-05', create_historical_entries='on')
         form = RecurringTransactionForm(data=data, user=self.user)
+        self.assertFalse(form.is_valid())
+        self.assertIn('cannot start in the past', str(form.errors['start_date']))
+        self.assertIn('units and average NAV', str(form.errors['start_date']))
+
+    def test_a_past_start_is_fine_without_funds_and_for_an_existing_sip_left_as_it_is(self):
+        no_funds = RecurringTransactionForm(data=self.form_data(self.rows(), start_date='2026-08-05'), user=self.user)
+        self.assertTrue(no_funds.is_valid(), no_funds.errors)
+        rt = self.schedule(start_date=date(2026, 8, 5))                       # already running
+        edit = RecurringTransactionForm(data=self.form_data(self.rows((self.a, 15000), (self.b, 15000), (self.c, 15000)),
+                                                            start_date='2026-08-05'), instance=rt, user=self.user)
+        self.assertTrue(edit.is_valid(), edit.errors)
+        moved = RecurringTransactionForm(data=self.form_data(self.rows((self.a, 15000), (self.b, 15000), (self.c, 15000)),
+                                                             start_date='2026-08-06'), instance=rt, user=self.user)
+        self.assertFalse(moved.is_valid())                                    # moving it into the past is not
+
+    def test_a_sip_starting_today_is_accepted(self):
+        data = self.form_data(self.rows((self.a, 15000), (self.b, 15000), (self.c, 15000)), start_date=TODAY.isoformat())
+        form = RecurringTransactionForm(data=data, user=self.user)
         self.assertTrue(form.is_valid(), form.errors)
-        self.save(form)
-        self.assertEqual(HoldingTransaction.objects.filter(transfer__isnull=False).count(), 9)
 
 
 class PageTests(Base):

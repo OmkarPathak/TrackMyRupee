@@ -1,0 +1,17 @@
+{% load i18n digit_filters %}{% comment %}
+  A tab's subscriptions on a phone: a block to a due date, or one block when sorted by amount or name.
+{% endcomment %}{% if cancelled or applied_state.sort and applied_state.sort != 'next_date_asc' %}
+<div class="tx-group mt-3">
+    {% for sub in subs %}{% include 'expenses/partials/_recurring_row_phone.html' %}{% endfor %}
+</div>
+{% else %}
+{% regroup subs by annotated_next_date as by_date %}
+{% for group in by_date %}
+<div class="tx-day">
+    <div class="tx-day__head"><span>{% if not group.grouper %}{% trans "No due date" %}{% elif group.grouper == today %}{% trans "Today" %}{% elif group.grouper == tomorrow %}{% trans "Tomorrow" %}{% elif group.grouper.year == today.year %}{{ group.grouper|date:"j M"|translate_digits }}{% else %}{{ group.grouper|date:"j M Y"|translate_digits }}{% endif %}</span></div>
+    <div class="tx-group">
+        {% for sub in group.list %}{% include 'expenses/partials/_recurring_row_phone.html' %}{% endfor %}
+    </div>
+</div>
+{% endfor %}
+{% endif %}

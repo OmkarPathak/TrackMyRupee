@@ -1,6 +1,6 @@
 /* Year in Review ("Wrapped"): the card viewer and the share sheet.
    Cards are plain HTML that scale with their width (cqw), so sharing draws a copy at 1080 x 1920 off screen and
-   turns it into a PNG with html2canvas, loaded only when someone shares. Nothing leaves the device. */
+   turns it into a PNG with html2canvas (our own copy), loaded only when someone shares. Nothing leaves the device. */
 (function () {
     'use strict';
     var root = document.getElementById('wr');
@@ -24,10 +24,20 @@
         progress.appendChild(bar);
     });
 
+    // a one-time "Tap to continue" on phones, where the arrows are hidden
+    var hint = document.getElementById('wrHint'), HINT_KEY = 'tmr_wrapped_hint';
+    function dismissHint() {
+        if (!hint) return;
+        hint.remove(); hint = null;
+        try { localStorage.setItem(HINT_KEY, '1'); } catch (e) { /* private mode */ }
+    }
+    try { if (localStorage.getItem(HINT_KEY)) { hint.remove(); hint = null; } } catch (e) { /* show it */ }
+
     function show(i) {
         index = Math.max(0, Math.min(cards.length - 1, i));
         cards.forEach(function (c, n) { c.classList.toggle('on', n === index); });
         Array.prototype.forEach.call(progress.children, function (b, n) { b.classList.toggle('done', n <= index); });
+        if (index > 0) dismissHint();
         prev.disabled = index === 0;
         next.disabled = index === cards.length - 1;
     }
@@ -36,6 +46,8 @@
 
     document.addEventListener('keydown', function (e) {
         if (sheet.classList.contains('open')) { if (e.key === 'Escape') closeSheet(); return; }
+        // Space on a focused button or link means "press it", not "next card"
+        if (e.key === ' ' && e.target.closest && e.target.closest('button, a, input, select, textarea, summary')) return;
         if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); show(index + 1); }
         else if (e.key === 'ArrowLeft') { show(index - 1); }
     });
@@ -43,6 +55,16 @@
     // tap the right 2/3 of the card for the next one, the left third for the previous; swipe works too
     var deck = document.getElementById('wrDeck'), startX = null, startY = null;
     deck.addEventListener('click', function (e) {
+        // a tap on a square of the Day by day strip shows that day; it never turns the card
+        var sq = e.target.closest && e.target.closest('.wr-sq[data-t]');
+        if (!sq && e.target.closest && e.target.closest('.wr-heat')) return;       // (the labels and empty squares do nothing)
+        if (sq) {
+            var read = document.getElementById('wrDayRead');
+            Array.prototype.forEach.call(deck.querySelectorAll('.wr-sq.on'), function (n) { n.classList.remove('on'); });
+            sq.classList.add('on');
+            if (read) read.textContent = sq.getAttribute('data-t') + ' · ' + (sq.getAttribute('data-a') || text.noSpend || '');
+            return;
+        }
         var box = deck.getBoundingClientRect();
         show(index + (e.clientX - box.left < box.width / 3 ? -1 : 1));
     });
@@ -63,12 +85,38 @@
     var all = document.getElementById('wrAll'), moneyRow = document.getElementById('wrMoneyRow');
     function chosen() {
         // the card in view; with "Share all cards", the whole set (the Money story only if asked for)
-        if (!all.checked) return [cards[index]];
-        return cards.filter(function (c) { return money.checked || !c.hasAttribute('data-money'); });
+        // (a card marked data-noshare, the Day by day strip, is for the person only and is never made into an image)
+        if (!all.checked) return cards[index].hasAttribute('data-noshare') ? [] : [cards[index]];
+        return cards.filter(function (c) { return !c.hasAttribute('data-noshare') && (money.checked || !c.hasAttribute('data-money')); });
     }
     function setStatus(msg) { statusEl.textContent = msg || ''; }
-    function openSheet() { setStatus(''); moneyRow.style.display = all.checked ? '' : 'none'; sheet.classList.add('open'); }
-    function closeSheet() { if (!busy) sheet.classList.remove('open'); }
+    var opener = null;
+    function focusable() {
+        return Array.prototype.filter.call(sheet.querySelectorAll('button, input, a[href]'),
+            function (el) { return !el.disabled && el.offsetParent !== null; });
+    }
+    function openSheet() {
+        setStatus(''); moneyRow.style.display = all.checked ? '' : 'none';
+        opener = document.activeElement;
+        sheet.classList.add('open');
+        var items = focusable();
+        if (items.length) items[0].focus();
+    }
+    function closeSheet() {
+        if (busy) return;
+        sheet.classList.remove('open');
+        if (opener && opener.focus) opener.focus();
+        opener = null;
+    }
+    // keep Tab inside the open dialog
+    sheet.addEventListener('keydown', function (e) {
+        if (e.key !== 'Tab') return;
+        var items = focusable();
+        if (!items.length) return;
+        var first = items[0], last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
     document.getElementById('wrShare').addEventListener('click', openSheet);
     document.getElementById('wrCancel').addEventListener('click', closeSheet);
     sheet.addEventListener('click', function (e) { if (e.target === sheet) closeSheet(); });
@@ -80,7 +128,7 @@
         if (window._wrH2c) return window._wrH2c;
         window._wrH2c = new Promise(function (resolve, reject) {
             var s = document.createElement('script');
-            s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+            s.src = root.getAttribute('data-h2c');      // served from our own static files, not a third-party host
             s.onload = resolve;
             s.onerror = function () { window._wrH2c = null; reject(new Error('html2canvas')); };
             document.head.appendChild(s);
@@ -106,7 +154,7 @@
 
     function makeFiles() {
         var list = chosen();
-        if (!list.length) { setStatus(text.pickOne || ''); return Promise.resolve(null); }
+        if (!list.length) { setStatus((!all.checked && cards[index].hasAttribute('data-noshare') ? text.noShare : text.pickOne) || ''); return Promise.resolve(null); }
         setStatus(text.saving || '');
         busy = true;
         var year = root.getAttribute('data-year');

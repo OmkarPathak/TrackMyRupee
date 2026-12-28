@@ -161,6 +161,7 @@ class FXService:
         currencies: set[str],
         base_ccy: str,
         as_of: date_type | None = None,
+        rows: dict | None = None,
     ) -> dict[str, Decimal]:
         """
         Build a {currency → rate_to_base} map for all currencies in one or few queries.
@@ -173,6 +174,7 @@ class FXService:
             currencies: Set of currency codes/symbols present in accounts/holdings/assets.
             base_ccy:   The user's base currency.
             as_of:      Optional historical date.
+            rows:       Optional dict the stored rates are kept in between calls for several past days (of one person).
 
         Returns:
             Dict mapping each currency to its rate_to_base Decimal.
@@ -216,7 +218,15 @@ class FXService:
         # Use DISTINCT ON if available (PostgreSQL), or Python-side dedup.
         # We fetch all rows ordered by (from_currency, -as_of_date) and keep first per currency.
         seen: set[str] = set()
-        for row in qs.order_by('from_currency', '-as_of_date', '-created_at'):
+        if rows is not None and as_of is not None:
+            key = frozenset(source_codes)
+            if key not in rows:
+                rows[key] = list(FXRate.objects.filter(from_currency__in=source_codes, to_currency=base_code)
+                                 .order_by('from_currency', '-as_of_date', '-created_at'))
+            found = [row for row in rows[key] if row.as_of_date <= as_of]
+        else:
+            found = qs.order_by('from_currency', '-as_of_date', '-created_at')
+        for row in found:
             if row.from_currency not in seen:
                 seen.add(row.from_currency)
                 # Store the rate under every input symbol that maps to this ISO code

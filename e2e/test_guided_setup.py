@@ -101,7 +101,7 @@ class EveryFlowTests(Base):
             try:
                 self.open(page, reverse('flow-detail', kwargs={'key': flow.key}))
                 self.walk_to_review(page, flow.key)
-                self.review_text(page, flow.key, 'WHAT WE')
+                self.review_text(page, flow.key, 'What we')
                 self.confirm(page)
                 self.wait_until(lambda key=flow.key: FinancialFlow.objects.filter(user=self.user, flow_key=key).exists(),
                                 f'{flow.key} created nothing', seconds=15)
@@ -159,7 +159,7 @@ class SipFundsTests(Base):
         self.pick_fund(page, 0, 'icici large and midcap direct', '10000')    # typed the way people type it
         page.click('#flowSplitAdd')
         self.pick_fund(page, 1, 'uti nifty 50', '5000')
-        self.assertIn('15000.00 of 15000.00', page.inner_text('#flowSplitSummary'))
+        self.assertIn('15,000 of 15,000', page.inner_text('#flowSplitSummary'))
         form.locator('button:has-text("Next") >> visible=true').first.click()
 
         page.wait_for_selector('#tmr-review-sip', state='visible')

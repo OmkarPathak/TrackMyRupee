@@ -12,13 +12,14 @@ from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
-from django.db.models import CharField, Count, IntegerField, Q, Sum, Value
+from django.db.models import CharField, Count, IntegerField, Max, Q, Sum, Value
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from django.utils.translation import ngettext
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView, View
@@ -26,8 +27,10 @@ from django.views.generic import CreateView, DeleteView, ListView, UpdateView, V
 from expenses.views.utils import get_safe_redirect_url
 from finance_tracker.plans import get_limit
 
+from ..fund_search import display_scheme_name, fund_name_filter, fund_name_matches, fund_search_words
 from .. import transfer_kinds
 from ..account_types import STRATEGY, deposit_codes, holdings_codes, strategy_for
+from ..asset_colors import asset_color
 from ..available_cash import available_cash
 from ..account_valuation import (
     get_baseline,
@@ -41,12 +44,14 @@ from ..account_valuation import (
 )
 from ..forms import AccountForm, TransferForm
 from ..investments_overview import build_investments_overview
+from ..cache_utils import user_cached
 from ..ledger_read_service import LedgerReadService, _compute_deposit_value
 from ..models import (
     Account,
     AccountReconciliation,
     CapitalEvent,
     Expense,
+    FundNAVCache,
     GoalContribution,
     Holding,
     Income,
@@ -55,6 +60,7 @@ from ..models import (
     RecurringTransaction,
     Transfer,
     _run_ledger_shadow,
+    capital_account_sign,
 )
 from ..filters.definitions import (
     ACCOUNT_DETAIL_FILTERS,
@@ -66,12 +72,16 @@ from ..filters.engine import apply_filter_config
 from ..posthog_utils import ph_capture
 from ..reconciliation import is_reconcilable
 from ..utils import get_exchange_rate
-from .mixins import (
+from ..phone_rows import transfer_rows
+from .mixins import (PhoneListMixin, 
+    FilterSheetCountMixin,
     HtmxPartialTemplateMixin,
     RecurringTransactionMixin,
     UUIDOrIntLookupMixin,
 )
 from .utils import (
+    one_off_description,
+    own_entry,
     apply_date_filters,
     get_object_by_uuid_or_pk,
     redirect_to_uuid_url_if_needed,
@@ -97,7 +107,7 @@ def _group_id_for(account_type):
 
 logger = logging.getLogger(__name__)
 
-class AccountListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
+class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
     model = Account
     template_name = 'expenses/account_list.html'
     htmx_template_name = 'expenses/partials/_account_list.html'
@@ -397,13 +407,13 @@ class AccountListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
             else:
                 p = category_palette[idx % len(category_palette)]
 
-            group['color'] = p['color']
+            group['color'] = p['color'] if gtype == 'PINNED' else asset_color(gtype)
             group['dot_class'] = p['dot_class']
             group['icon'] = p['icon']
             group['icon_bg'] = p['icon_bg']
 
         # Apply sort to grouped accounts
-        sort_by = self.request.GET.get('sort', 'attention')
+        sort_by = self.request.GET.get('sort', 'balance_desc')
         for group in grouped_accounts:
             if sort_by == 'balance_asc':
                 group['accounts'] = sorted(group['accounts'], key=lambda a: float(a.base_value))
@@ -483,7 +493,7 @@ class AccountListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
         """
         params = self.request.GET.copy()
         params.pop('page', None)
-        params['sort'] = params.get('sort') or 'attention'
+        params['sort'] = params.get('sort') or 'balance_desc'
         if (params.get('status') or 'active') == 'active':
             params.pop('status', None)
         for key, value in changes.items():
@@ -602,12 +612,6 @@ class AccountListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
     def _overview_groups(all_accounts):
         """Account groups with totals in the user's currency, share of what is held, and a colour."""
         import re
-        palette = {
-            'CASH': '#3b82f6', 'BANK': '#3b82f6', 'DEPOSIT': '#d97706', 'FIXED': '#d97706',
-            'INVEST': '#8b5cf6', 'MARKET': '#8b5cf6', 'EQUITY': '#8b5cf6', 'CREDIT': '#ec4899',
-            'LOAN': '#ef4444', 'LIABIL': '#ef4444', 'PHYSICAL': '#14b8a6', 'INSURANCE': '#64748b',
-        }
-        fallback = ['#3b82f6', '#d97706', '#8b5cf6', '#14b8a6', '#64748b']
         groups, seen = [], set()
         for group_name, choices in Account.ACCOUNT_TYPES:
             codes = {val for val, _label in choices}
@@ -620,7 +624,7 @@ class AccountListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
                 a.group_type = gtype_for_rows
             total = sum((a.base_value for a in members), Decimal('0.00')).quantize(Decimal('0.01'))
             gtype = re.sub(r'[^A-Z0-9_]', '_', group_name.upper())
-            color = next((c for token, c in palette.items() if token in gtype), fallback[len(groups) % len(fallback)])
+            color = asset_color(gtype)
             groups.append({'type': gtype, 'label': group_name, 'accounts': members, 'count': len(members),
                            'total': total, 'owed': abs(total), 'color': color})
         held = float(sum((g['total'] for g in groups if g['total'] > 0), Decimal('0.00')))
@@ -648,7 +652,18 @@ class AccountListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
             linked_loan_ids = {a.linked_loan_id for a in all_accounts
                                if strategy_for(a.account_type) == STRATEGY.LOAN_OUTSTANDING and a.linked_loan_id}
             unlinked_loans_owed = LedgerReadService._loans_outstanding_base(request.user, user_currency, exclude_ids=linked_loan_ids)
-        context['overall_total'] = (sum((a.base_value for a in all_accounts), Decimal('0.00')) - unlinked_loans_owed).quantize(Decimal('0.01'))
+        # Money saved towards a goal has left its account but is still theirs: net worth counts it, as the Dashboard does
+        goal_savings = LedgerReadService._goal_reserves_base(request.user, user_currency) if current_status == 'active' else Decimal('0.00')
+        held_in_accounts = float(sum((g['total'] for g in groups if g['total'] > 0), Decimal('0.00')))
+        context['goal_savings'] = goal_savings
+        context['goal_savings_pct'] = 0
+        if goal_savings > 0:
+            held = held_in_accounts + float(goal_savings)
+            for group in groups:
+                group['pct'] = round(float(group['total']) / held * 100, 1) if group['total'] > 0 else 0
+                group['pct_int'] = int(round(group['pct']))
+            context['goal_savings_pct'] = round(float(goal_savings) / held * 100, 1)
+        context['overall_total'] = (sum((a.base_value for a in all_accounts), Decimal('0.00')) + goal_savings - unlinked_loans_owed).quantize(Decimal('0.01'))
         context['overall_count'] = len(all_accounts)
         # What can be spent today: cash and bank accounts not set aside (net worth, above, is a different figure)
         context['available_cash'] = available_cash(all_accounts, lambda account: account.base_value) if current_status == 'active' else None
@@ -681,6 +696,7 @@ class AccountListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
         # Allocation summary: what is held vs. what is owed
         assets_total = sum((g['total'] for g in groups if g['total'] > 0), Decimal('0.00'))
         owed_total = sum((g['owed'] for g in groups if g['total'] < 0), Decimal('0.00')) + unlinked_loans_owed
+        assets_total += goal_savings
         context['assets_total'] = assets_total.quantize(Decimal('0.01'))
         context['owed_total'] = owed_total.quantize(Decimal('0.01'))
         context['owed_label'] = _('cards and loans') if (unlinked_loans_owed > 0 or any('LOAN' in g['type'] and g['total'] < 0 for g in groups)) \
@@ -717,7 +733,7 @@ class AccountListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
             'needs_update': self._query_url(pinned='', needs_update='1'),
         }
 
-        # The flat list: needs-update first, then balance, unless another order was picked
+        # The flat list: highest balance first, unless another order was picked
         # Every account is rendered; the ones outside the current view are only hidden. That lets the
         # tiles and tabs switch the list instantly in the browser instead of asking the server again.
         shown_ids = {a.id for a in accounts}
@@ -770,8 +786,25 @@ class AccountListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
         tile_types = {t['type'] for t in tiles}
         type_values = [t for t in request.GET.getlist('type') if t]
         custom_type = bool(type_values) and not (len(type_values) == 1 and type_values[0] in tile_types)
-        context['filters_active'] = bool(custom_type or current_status != 'active' or sort_by != 'attention')
+        context['filters_active'] = bool(custom_type or current_status != 'active' or sort_by != 'balance_desc')
 
+
+
+def _add_typed_funds(account, rows):
+    """Record the funds typed on the account form; returns the fund codes to price (after the save is in)."""
+    from .. import holdings_service as hs
+
+    holdings = [hs.create_holding(account, name=row['name'], units=row['units'], price=row['price'],
+                                  scheme_code=row['scheme_code']) for row in rows]
+    return {h.scheme_code for h in holdings if h.scheme_code}
+
+
+def _unit_price(price, currency):
+    """A price per unit to two places, grouped as its currency is written (525.66, not a rounded 526)."""
+    from ..templatetags.digit_filters import ind_comma
+
+    whole, paise = format(price or Decimal('0'), '.2f').split('.')
+    return f'{ind_comma(whole, currency)}.{paise}'
 
 
 class AccountCreateView(LoginRequiredMixin, CreateView):
@@ -818,8 +851,14 @@ class AccountCreateView(LoginRequiredMixin, CreateView):
             messages.error(self.request, _("You have reached the limit of %(limit)s accounts for your current plan. Please upgrade to add more.") % {'limit': limit})
             return redirect('pricing')
         form.instance.user = self.request.user
+        from ..nav_provider import NAVFetchService
+
+        with transaction.atomic():
+            response = super().form_valid(form)
+            codes = _add_typed_funds(self.object, form.new_funds)
+        for code in codes:
+            NAVFetchService().fetch_scheme(code, force=True)
         messages.success(self.request, _("Account created successfully!"))
-        response = super().form_valid(form)
         if self.object:
             ph_capture(self.request.user, 'account_created', {'account_type': self.object.account_type, 'currency': self.object.currency, 'has_credit_limit': bool(getattr(self.object, 'credit_limit', None))})
         return response
@@ -848,7 +887,31 @@ class AccountUpdateView(LoginRequiredMixin, UUIDOrIntLookupMixin, UpdateView):
             return redirect('pricing')
         return super().dispatch(request, *args, **kwargs)
 
+    def get_context_data(self, **kwargs):
+        from ..account_valuation import holdings_cash_summary
+
+        context = super().get_context_data(**kwargs)
+        account = self.object
+        holdings = list(account.holdings.filter(is_active=True, units__gt=0).order_by('instrument_name'))
+        context['account_funds'] = [
+            {'pk': h.pk, 'name': h.instrument_name, 'units': format(h.units.normalize(), 'f'), 'price': _unit_price(h.avg_cost, h.currency),
+             'currency': h.currency, 'paid': (h.units * (h.avg_cost or 0)).quantize(Decimal('0.01'))}
+            for h in holdings]
+        if holdings:
+            context['funds_paid'] = holdings_cash_summary([account])[account.id]['cost']
+        return context
+
     def form_valid(self, form):
+        from ..nav_provider import NAVFetchService
+
+        with transaction.atomic():
+            response = self._save_keeping_balance(form)
+            codes = _add_typed_funds(self.object, form.new_funds)
+        for code in codes:
+            NAVFetchService().fetch_scheme(code, force=True)
+        return response
+
+    def _save_keeping_balance(self, form):
         old_state = self.get_object()
         old_balance = old_state.balance
         messages.success(self.request, _("Account updated successfully!"))
@@ -1095,6 +1158,10 @@ class TransferCreateView(TransferAllocationMixin, LoginRequiredMixin, CreateView
 
     def get_initial(self):
         initial = super().get_initial()
+        past = own_entry(Transfer, self.request)        # "Add again": the same details, with today's date
+        if past is not None:
+            initial.update({'from_account': past.from_account_id, 'to_account': past.to_account_id, 'amount': past.amount,
+                            'description': one_off_description(past.description)})
         from_account_val = self.request.GET.get('from_account')
         if from_account_val:
             import uuid
@@ -1136,10 +1203,11 @@ class TransferCreateView(TransferAllocationMixin, LoginRequiredMixin, CreateView
             messages.error(self.request, _("Unable to complete transfer because currency conversion failed or transfer data is invalid."))
             return self.form_invalid(form)
 
-class TransferListView(HtmxPartialTemplateMixin, LoginRequiredMixin, RecurringTransactionMixin, ListView):
+class TransferListView(PhoneListMixin, FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequiredMixin, RecurringTransactionMixin, ListView):
     model = Transfer
     template_name = 'expenses/transfer_list.html'
     htmx_template_name = 'expenses/partials/_transfer_list.html'
+    phone_rows = staticmethod(transfer_rows)
     context_object_name = 'transfers'
     paginate_by = 20
 
@@ -1180,8 +1248,18 @@ class TransferUpdateView(TransferAllocationMixin, LoginRequiredMixin, UUIDOrIntL
 
     def form_valid(self, form):
         from ..holdings_service import HoldingError
+        from .. import holdings_service as hs
         try:
-            response = self.save_with_allocations(form, lambda: super(TransferUpdateView, self).form_valid(form))
+            old_date = Transfer.objects.filter(pk=self.object.pk).values_list('date', flat=True).first()
+            move = (self.request.POST.get('purchase_dates', 'move') != 'keep'
+                    and old_date is not None and form.cleaned_data.get('date') != old_date)
+            with transaction.atomic():
+                response = self.save_with_allocations(form, lambda: super(TransferUpdateView, self).form_valid(form))
+                moved = hs.move_purchases_to_date(self.object, self.object.date) if move else 0
+            if moved:
+                messages.info(self.request, ngettext(
+                    "%(n)d fund purchase moved to %(date)s.", "%(n)d fund purchases moved to %(date)s.", moved
+                ) % {'n': moved, 'date': self.object.date.strftime('%d %b %Y')})
             messages.success(self.request, _("Transfer updated successfully!"))
             ph_capture(self.request.user, 'transfer_updated', {})
             return response
@@ -1485,6 +1563,10 @@ class AccountDetailView(LoginRequiredMixin, View):
             loan_disbursements = loan_disbursements.filter(Q(loan__name__icontains=search_query) | Q(note__icontains=search_query))
             capital_events = capital_events.filter(Q(note__icontains=search_query) | Q(subtype__icontains=search_query))
 
+        if request.GET.get('count_only'):        # the phone's filter sheet: how many rows would these choices show?
+            return JsonResponse({'count': sum(qs.count() for qs in (
+                expenses, incomes, transfers_from, transfers_to, contributions, loan_repayments, loan_disbursements, capital_events))})
+
         base_currency = request.user.profile.currency if hasattr(request.user, 'profile') else '₹'
         
         # Calculate Net Total for Filtered Items (In Account's Currency)
@@ -1493,6 +1575,12 @@ class AccountDetailView(LoginRequiredMixin, View):
         def _get_total(qs, field='amount'):
             res = qs.aggregate(total=Sum(field))['total']
             return res if res is not None else Decimal('0.00')
+
+        def _total_and_foreign(qs, foreign_q):
+            """The plain total of ``qs`` and whether any row is in another currency (so the total must be converted
+            row by row): one query, where asking the two separately cost two for every kind of entry."""
+            res = qs.order_by().aggregate(total=Sum('amount'), foreign=Count('pk', filter=foreign_q))
+            return (res['total'] if res['total'] is not None else Decimal('0.00')), bool(res['foreign'])
 
         # Memoized FX lookup dictionary to eliminate N+1 queries in loops below
         _account_fx_cache = {}
@@ -1505,7 +1593,8 @@ class AccountDetailView(LoginRequiredMixin, View):
                     _account_fx_cache[pair] = Decimal('1.0')
             return _account_fx_cache[pair]
 
-        if expenses.filter(~Q(currency=account.currency)).exists():
+        exp_total, has_foreign = _total_and_foreign(expenses, ~Q(currency=account.currency))
+        if has_foreign:
             exp_total = Decimal('0.00')
             for e in expenses:
                 if e.currency != account.currency:
@@ -1513,10 +1602,9 @@ class AccountDetailView(LoginRequiredMixin, View):
                     exp_total += (e.amount * rate).quantize(Decimal('0.01'))
                 else:
                     exp_total += e.amount
-        else:
-            exp_total = _get_total(expenses)
 
-        if incomes.filter(~Q(currency=account.currency)).exists():
+        inc_total, has_foreign = _total_and_foreign(incomes, ~Q(currency=account.currency))
+        if has_foreign:
             inc_total = Decimal('0.00')
             for i in incomes:
                 if i.currency != account.currency:
@@ -1524,12 +1612,11 @@ class AccountDetailView(LoginRequiredMixin, View):
                     inc_total += (i.amount * rate).quantize(Decimal('0.01'))
                 else:
                     inc_total += i.amount
-        else:
-            inc_total = _get_total(incomes)
         
         out_total = _get_total(transfers_from)
                 
-        if transfers_to.filter(~Q(from_account__currency=account.currency)).exists():
+        in_total, has_foreign = _total_and_foreign(transfers_to, ~Q(from_account__currency=account.currency))
+        if has_foreign:
             in_total = Decimal('0.00')
             for t in transfers_to.select_related('from_account'):
                 if t.from_account.currency != account.currency:
@@ -1537,10 +1624,9 @@ class AccountDetailView(LoginRequiredMixin, View):
                     in_total += (t.amount * rate).quantize(Decimal('0.01'))
                 else:
                     in_total += t.amount
-        else:
-            in_total = _get_total(transfers_to)
         
-        if contributions.filter(~Q(goal__currency=account.currency)).exists():
+        sav_total, has_foreign = _total_and_foreign(contributions, ~Q(goal__currency=account.currency))
+        if has_foreign:
             sav_total = Decimal('0.00')
             for c in contributions.select_related('goal'):
                 if c.goal.currency != account.currency:
@@ -1548,10 +1634,9 @@ class AccountDetailView(LoginRequiredMixin, View):
                     sav_total += (c.amount * rate).quantize(Decimal('0.01'))
                 else:
                     sav_total += c.amount
-        else:
-            sav_total = _get_total(contributions)
         
-        if loan_repayments.filter(~Q(loan__currency=account.currency)).exists():
+        loan_total, has_foreign = _total_and_foreign(loan_repayments, ~Q(loan__currency=account.currency))
+        if has_foreign:
             loan_total = Decimal('0.00')
             for lr in loan_repayments.select_related('loan'):
                 if lr.loan.currency != account.currency:
@@ -1559,8 +1644,6 @@ class AccountDetailView(LoginRequiredMixin, View):
                     loan_total += (lr.amount * rate).quantize(Decimal('0.01'))
                 else:
                     loan_total += lr.amount
-        else:
-            loan_total = _get_total(loan_repayments)
 
         received_total = Decimal('0.00')           # loan amounts received: money in
         for ld in loan_disbursements:
@@ -1569,15 +1652,16 @@ class AccountDetailView(LoginRequiredMixin, View):
             else:
                 received_total += ld.amount
 
-        # Capital events are in the event's currency
+        # Capital events are in the event's currency; this is what went out net of what came in (a gift received)
         cap_total = Decimal('0.00')
         for ce in capital_events:
             if ce.include_in_net_worth:
                 if ce.currency != account.currency:
                     rate = _get_account_fx(ce.currency, account.currency)
-                    cap_total += (ce.amount * rate).quantize(Decimal('0.01'))
+                    amount = (ce.amount * rate).quantize(Decimal('0.01'))
                 else:
-                    cap_total += ce.amount
+                    amount = ce.amount
+                cap_total -= ce.account_sign * amount      # (a gift received comes off what went out)
 
         filtered_net_total = inc_total + in_total + received_total - exp_total - out_total - sav_total - loan_total - cap_total
 
@@ -1713,6 +1797,8 @@ class AccountDetailView(LoginRequiredMixin, View):
 
         context = {
             'account': account,
+            'today': timezone.localdate(),
+            'yesterday': timezone.localdate() - timedelta(days=1),
             'cash_summary': (
                 holdings_cash_summary([account]).get(account.id)
                 if strategy_for(account.account_type) == STRATEGY.HOLDINGS and account.is_active else None
@@ -1754,14 +1840,14 @@ class AccountDetailView(LoginRequiredMixin, View):
         return response
 
     ROW_KINDS = {
-        'EXPENSE': ('expense', _('Expense'), False),
-        'INCOME': ('income', _('Income'), True),
-        'TRANSFER_OUT': ('transfer', _('Transfer'), False),
-        'TRANSFER_IN': ('transfer', _('Transfer'), True),
-        'SAVINGS': ('savings', _('Savings'), False),
-        'LOAN_REPAYMENT': ('loan', _('Loan Repayment'), False),
-        'LOAN_DISBURSEMENT': ('loan', _('Loan received'), True),
-        'CAPITAL_EVENT': ('capital_event', _('Big purchase'), False),
+        'EXPENSE': ('expense', gettext_lazy('Expense'), False),
+        'INCOME': ('income', gettext_lazy('Income'), True),
+        'TRANSFER_OUT': ('transfer', gettext_lazy('Transfer'), False),
+        'TRANSFER_IN': ('transfer', gettext_lazy('Transfer'), True),
+        'SAVINGS': ('savings', gettext_lazy('Savings'), False),
+        'LOAN_REPAYMENT': ('loan', gettext_lazy('Loan Repayment'), False),
+        'LOAN_DISBURSEMENT': ('loan', gettext_lazy('Loan received'), True),
+        'CAPITAL_EVENT': ('capital_event', gettext_lazy('Big purchase'), False),
     }
 
     def _decorate_row(self, item, account):
@@ -1775,7 +1861,8 @@ class AccountDetailView(LoginRequiredMixin, View):
                 label = _('Investment')
         item.row_kind = kind
         item.row_label = label
-        item.row_is_inflow = is_inflow
+        # (a gift received is the one big purchase that brings money in)
+        item.row_is_inflow = item.account_sign > 0 if item.transaction_type == 'CAPITAL_EVENT' else is_inflow
         # A capital event that is left out of net worth never moved this account's balance.
         item.row_is_neutral = item.transaction_type == 'CAPITAL_EVENT' and not item.include_in_net_worth
 
@@ -1794,11 +1881,17 @@ class AccountDetailView(LoginRequiredMixin, View):
         elif tag in ('LOAN_REPAYMENT', 'LOAN_DISBURSEMENT'):
             badge, variant = item.loan.name, 'warning'
         elif tag == 'CAPITAL_EVENT':
-            badge, variant = item.get_subtype_display(), 'danger'
+            badge, variant = item.get_subtype_display(), 'success' if item.account_sign > 0 else 'danger'
         item.row_badge = badge
         item.row_badge_variant = variant
 
     def get_trend_data(self, account, user):
+        """The balance line of the account's chart. Kept until the person saves something (and for at most ten minutes):
+        it reads every entry of the last year."""
+        return user_cached(user.id, 'account_trend', (str(account.pk), str(timezone.localdate()), str(self._ledger_balance(account))), 600,
+                           lambda: self._build_trend_data(account, user))
+
+    def _build_trend_data(self, account, user):
         
         today = timezone.localdate()
         
@@ -1961,12 +2054,12 @@ class AccountDetailView(LoginRequiredMixin, View):
                 amt = (amt * rate).quantize(Decimal('0.01'))
             all_tx.append({'date': ld.date, 'net_amount': amt})
 
-        for ce in capital_events.values('date', 'amount', 'currency'):
+        for ce in capital_events.values('date', 'amount', 'currency', 'subtype'):
             amt = ce['amount']
             if ce['currency'] != account.currency:
                 rate = get_exchange_rate(ce['currency'], account.currency)
                 amt = (amt * rate).quantize(Decimal('0.01'))
-            all_tx.append({'date': ce['date'], 'net_amount': -amt})
+            all_tx.append({'date': ce['date'], 'net_amount': capital_account_sign(ce['subtype']) * amt})
             
         # Return as a simple list of dicts
         # Sort it if needed, but the grouping logic handles it
@@ -2054,38 +2147,18 @@ class RecordMaturityIncomeView(LoginRequiredMixin, View):
         return redirect(redirect_url)
 
 
-_FUND_FILLER_WORDS = {'and', 'the', 'of', 'fund', 'plan', 'option'}
-_FUND_CAP_WORD = re.compile(r'^(large|mid|small|flexi|multi|micro)-?cap$')
+def amfi_scheme_nav(request, code):
+    """The latest NAV of a fund, to show what the units typed in a form are worth today."""
+    if not request.user.is_authenticated:
+        return JsonResponse({'nav': None}, status=401)
+    from ..models import FundNAVCache
+    from ..nav_provider import NAVFetchService
 
-
-def fund_search_words(text, split_caps=False):
-    """The words of a fund search that carry meaning: "&" reads as "and", and filler words ("and", "fund") are dropped
-    because fund names write them differently ("Large & Mid Cap Fund", "Midcap Fund")."""
-    words = []
-    for word in re.split(r'[\s,/]+', text.lower().replace('&', ' and ')):
-        word = word.strip('.')
-        if not word or word in _FUND_FILLER_WORDS:
-            continue
-        match = _FUND_CAP_WORD.match(word)
-        if split_caps and match:
-            words.extend([match.group(1), 'cap'])
-        else:
-            words.append(word)
-    return words
-
-
-def fund_word_variants(word):
-    """Spellings a fund name may use for one typed word: "midcap" is also written "Mid Cap" and "Mid-Cap"."""
-    match = _FUND_CAP_WORD.match(word)
-    if match:
-        prefix = match.group(1)
-        return [f'{prefix}cap', f'{prefix} cap', f'{prefix}-cap']
-    return [word]
-
-
-def fund_name_matches(name, words):
-    lowered = name.lower().replace('&', ' and ')
-    return all(any(variant in lowered for variant in fund_word_variants(word)) for word in words)
+    cache = FundNAVCache.objects.filter(scheme_code=code).first()
+    if cache is None or not cache.latest_nav:
+        cache, _ok = NAVFetchService().fetch_scheme(code)
+    nav = cache.latest_nav if cache else None
+    return JsonResponse({'nav': str(nav) if nav else None})
 
 
 def search_amfi_schemes(request):
@@ -2105,16 +2178,9 @@ def search_amfi_schemes(request):
 
     # 1. Try local AMFIScheme table first
     query_words = fund_search_words(q) or [w for w in q.split() if w]
-    scheme_filter = Q()
-    for w in query_words:
-        word_filter = Q()
-        for variant in fund_word_variants(w):
-            word_filter |= Q(scheme_name__icontains=variant)
-        scheme_filter &= word_filter
 
-    schemes = list(AMFIScheme.objects.filter(
-        scheme_filter | Q(scheme_code__icontains=q)
-    )[:40])
+    # Ranked below, so take every likely match first: cutting early dropped funds before they could be ranked
+    schemes = list(AMFIScheme.objects.filter(fund_name_filter(query_words) | Q(scheme_code__icontains=q))[:500])
     
     if schemes:
         q_lower = q.lower()
@@ -2133,8 +2199,11 @@ def search_amfi_schemes(request):
                     plan_score = 2
             
             opt_score = 0
-            if not has_opt_preference:
-                if 'growth' in name_lower:
+            says_growth = 'growth' in name_lower or 'cumulative' in name_lower
+            if 'growth' in query_words:
+                opt_score = 0 if says_growth else 1        # a name with no option matches, but ranks below one that says it
+            elif not has_opt_preference:
+                if says_growth:
                     opt_score = 0
                 elif 'idcw' in name_lower or 'dividend' in name_lower:
                     opt_score = 1
@@ -2146,7 +2215,7 @@ def search_amfi_schemes(request):
 
         schemes.sort(key=sort_key)
         results = [
-            {'scheme_code': s.scheme_code, 'scheme_name': s.scheme_name, 'isin': s.isin}
+            {'scheme_code': s.scheme_code, 'scheme_name': display_scheme_name(s.scheme_name), 'isin': s.isin}
             for s in schemes[:15]
         ]
     else:
@@ -2157,7 +2226,8 @@ def search_amfi_schemes(request):
             import requests
             # The remote search matches words literally, so "large and midcap" finds nothing for "Large & Mid Cap".
             # Ask with the words that carry meaning, then keep only names that match every word the person typed.
-            remote_q = ' '.join(fund_search_words(q, split_caps=True)) or q
+            # (not "growth": see fund_search.py. The filter below still leaves out the options that pay out)
+            remote_q = ' '.join(w for w in fund_search_words(q, split_caps=True) if w != 'growth') or q
             encoded_q = urllib.parse.quote(remote_q)
             url = f"https://api.mfapi.in/mf/search?q={encoded_q}"
             resp = requests.get(url, headers={'User-Agent': 'TrackMyRupee/1.0'}, timeout=5)
@@ -2167,7 +2237,7 @@ def search_amfi_schemes(request):
                     code = str(item.get('schemeCode'))
                     name = item.get('schemeName')
                     if code and name and fund_name_matches(name, query_words):
-                        results.append({'scheme_code': code, 'scheme_name': name, 'isin': None})
+                        results.append({'scheme_code': code, 'scheme_name': display_scheme_name(name), 'isin': None})
                     if len(results) >= 15:
                         break
         except Exception:
@@ -2261,7 +2331,8 @@ def holding_create_view(request, pk=None):
     account_id = pk or request.POST.get('account_id')
 
     if not account_id:
-        messages.error(request, _("Please select an investment account."))
+        if request.method == 'POST':      # (opening this address directly is not an error, there is just nothing to add)
+            messages.error(request, _("Please select an investment account."))
         return redirect(next_url)
 
     account = get_object_by_uuid_or_pk(Account, account_id, user=request.user)
@@ -2357,13 +2428,27 @@ def holding_valuation_view(request, pk):
     return redirect(next_url)
 
 
-def _holding_for(request, pk):
+def _holding_for(request, pk, include_sold=False):
+    """The person's own holding. A sold-out one is only for looking at its history (``include_sold``)."""
     from django.shortcuts import get_object_or_404
 
     from ..models import Holding
 
-    return get_object_or_404(Holding.objects.select_related('account'), pk=pk, account__user=request.user,
-                             is_active=True)
+    holdings = Holding.objects.select_related('account').filter(account__user=request.user)
+    # (sold out = every unit sold; a holding the person removed is not one, and stays gone)
+    holdings = holdings.filter(Q(is_active=True) | Q(units__lte=0, transactions__kind='SELL')).distinct() if include_sold \
+        else holdings.filter(is_active=True)
+    return get_object_or_404(holdings, pk=pk)
+
+
+def _own_entries(request, *related):
+    """The person's purchases and sales, those of a sold-out holding included (a removed holding's stay gone)."""
+    from ..models import HoldingTransaction
+
+    return (HoldingTransaction.objects.select_related(*related)
+            .filter(holding__account__user=request.user)
+            .filter(Q(holding__is_active=True) | Q(holding__units__lte=0, holding__transactions__kind='SELL'))
+            .distinct())
 
 
 def _holding_detail_url(holding):
@@ -2380,9 +2465,9 @@ class HoldingDetailView(LoginRequiredMixin, View):
         from .. import holdings_service as hs
         from ..models import Transfer
 
-        holding = _holding_for(request, pk)
+        holding = _holding_for(request, pk, include_sold=True)
         account = holding.account
-        if holding.scheme_code and holding.transactions.filter(status='PENDING').exists():
+        if holding.is_active and holding.scheme_code and holding.transactions.filter(status='PENDING').exists():
             hs.resolve_pending(holding=holding)       # the NAV may have been published since
             holding.refresh_from_db()
         history = holding.transactions.all()
@@ -2397,28 +2482,38 @@ class HoldingDetailView(LoginRequiredMixin, View):
         latest = holding.valuations.first()
         units = holding.units or Decimal('0')
         value = latest.value_for(units) if latest else holding.cost_basis
+        if not latest and units and holding.scheme_code and getattr(account, 'show_accrued_balance', True):
+            # the same fallback net worth and the Investments page use: a fund's latest cached NAV beats its cost
+            cached_nav = FundNAVCache.objects.filter(scheme_code=holding.scheme_code).values_list('latest_nav', flat=True).first()
+            if cached_nav is not None:
+                value = (units * cached_nav).quantize(Decimal('0.01'))
         cost = holding.cost_basis
         gain = value - cost
         funding = []
         for t in (Transfer.objects.filter(user=request.user, to_account=account)
-                  .select_related('from_account').order_by('-date', '-id')[:25]):
+                  .select_related('from_account').order_by('-date', '-id')[:25] if holding.is_active else []):
             if t.from_account.currency != account.currency:
                 continue
             left = hs.unallocated_amount(t)
             if left > 0:
                 funding.append({'transfer': t, 'left': left})
+        sell_dest = hs.sell_destinations(holding) if holding.is_active else ([], None)
         return render(request, 'expenses/holding_detail.html', {
             'holding': holding, 'account': account, 'transactions': transactions,
             'page_obj': page_obj, 'is_paginated': paginator.num_pages > 1, 'tx_total': paginator.count,
             'opening_only': not paginator.count and units > 0,
             'valuation': latest, 'value': value, 'cost': cost, 'gain': gain,
             'gain_pct': ((gain / cost) * Decimal('100')).quantize(Decimal('0.1')) if cost > 0 else Decimal('0.0'),
-            'funding': funding, 'today': timezone.localdate(),
+            'funding': funding, 'today': timezone.localdate(), 'yesterday': timezone.localdate() - timedelta(days=1),
             'has_feed': bool(holding.scheme_code),
             'pending_count': pending['n'], 'pending_amount': pending['total'] or Decimal('0'),
             'has_estimates': history.filter(status='ESTIMATED').exists(),
             'realized': (sales['gain'] or Decimal('0')) - (sales['loss'] or Decimal('0')),
             'has_sales': bool(sales['n']),
+            'sold_out': not holding.is_active,
+            'sell_destinations': sell_dest[0], 'sell_default': sell_dest[1],
+            'bought_total': history.filter(kind__in=['BUY', 'ADJ']).aggregate(t=Sum('amount'))['t'] or Decimal('0'),
+            'received_total': history.filter(kind='SELL').aggregate(t=Sum('amount'))['t'] or Decimal('0'),
         })
 
 
@@ -2456,19 +2551,103 @@ def holding_buy_view(request, pk):
     return redirect(_holding_detail_url(holding))
 
 
+def _invest_inputs(request, data):
+    """(holding, amount, date, source account or None) from an Invest request; HoldingError says what is wrong."""
+    from django.shortcuts import get_object_or_404
+
+    from .. import holdings_service as hs
+
+    try:
+        holding = _holding_for(request, int(data.get('holding') or 0))
+    except (TypeError, ValueError):
+        raise hs.HoldingError(_('Choose a fund.')) from None
+    ref = (data.get('source') or '').strip()
+    source = None
+    if ref.startswith('account:'):
+        try:
+            source = get_object_or_404(Account, pk=int(ref.split(':', 1)[1]), user=request.user)
+        except ValueError:
+            raise hs.HoldingError(_('Choose where the money comes from.')) from None
+    elif ref != 'cash':
+        raise hs.HoldingError(_('Choose where the money comes from.'))
+    return holding, data.get('amount'), parse_date((data.get('date') or '').strip() or ''), source
+
+
+@require_POST
+def holding_invest_view(request):
+    """Put money into a fund in one step: records the transfer from the paying account (when there is one) and buys the units."""
+    if not request.user.is_authenticated:
+        return redirect('account_login')
+
+    from .. import holdings_service as hs
+
+    try:
+        holding, amount, date, source = _invest_inputs(request, request.POST)
+        purchase, transfer = hs.invest(holding, amount=amount, date=date, source=source,
+                                       before_cutoff=request.POST.get('cutoff') != 'after')
+    except hs.HoldingError as exc:
+        messages.error(request, str(exc))
+        return redirect('holding-list')
+    cur = holding.account.currency
+    parts = [_("Invested %(amount)s in '%(name)s'.") % {'amount': hs.money(purchase.amount, cur), 'name': holding.instrument_name}]
+    if transfer:
+        parts.append(_('%(amount)s moved from %(account)s.') % {'amount': hs.money(purchase.amount, cur),
+                                                              'account': transfer.from_account.name})
+    parts.append(_('Units: %(units)s at the NAV of %(price)s.') % {'units': f'{purchase.units:,.3f}', 'price': hs.money(purchase.price, cur)}
+                 if purchase.units is not None else _('The units are added as soon as the NAV is published.'))
+    messages.success(request, ' '.join(parts))
+    ph_capture(request.user, 'holding_invested', {'from_transfer': bool(transfer)})
+    return redirect(_holding_detail_url(holding))
+
+
+def holding_invest_preview_view(request):
+    """What the Invest dialog would buy: the NAV used, the stamp duty and the units, without saving anything."""
+    if not request.user.is_authenticated:
+        return JsonResponse({'ok': False}, status=401)
+
+    from .. import holdings_service as hs
+
+    try:
+        holding = _holding_for(request, int(request.GET.get('holding') or 0))
+        amount = hs._positive(request.GET.get('amount'), _('Amount'))
+        if amount is None:
+            return JsonResponse({'ok': False, 'error': ''})
+        date = hs._check_date(parse_date((request.GET.get('date') or '').strip() or ''))
+        terms = hs.estimate_purchase_terms(holding.scheme_code, holding.instrument_name, date, amount,
+                                           request.GET.get('cutoff') != 'after')
+    except (hs.HoldingError, TypeError, ValueError) as exc:
+        return JsonResponse({'ok': False, 'error': str(exc) if isinstance(exc, hs.HoldingError) else ''})
+    cur = holding.account.currency
+    return JsonResponse({
+        'ok': True, 'pending': terms['status'] == 'PENDING',
+        'nav': hs.money(terms['price'], cur) if terms['price'] is not None else '',
+        'nav_date': terms['nav_date'].strftime('%d %b'), 'units': f"{terms['units']:,.3f}" if terms['units'] is not None else '',
+        'duty': hs.money(terms['stamp_duty'], cur),
+    })
+
+
 @require_POST
 def holding_sell_view(request, pk):
     """Sell units of a holding: the money stays in the account as cash, the profit or loss goes in its ledger."""
     if not request.user.is_authenticated:
         return redirect('account_login')
 
+    from django.shortcuts import get_object_or_404
+
     from .. import holdings_service as hs
 
     holding = _holding_for(request, pk)
     fields = _post_purchase_fields(request)
     fields.pop('before_cutoff', None)
+    move_to = None
+    if request.POST.get('move_to'):
+        try:
+            move_to = get_object_or_404(Account, pk=int(request.POST['move_to']), user=request.user)
+        except ValueError:
+            messages.error(request, _('Choose where to move the money.'))
+            return redirect(_holding_detail_url(holding))
     try:
-        tx = hs.add_sale(holding, note=request.POST.get('note', '').strip(), **fields)
+        tx, transfer = hs.sell(holding, note=request.POST.get('note', '').strip(), move_to=move_to, **fields)
     except hs.HoldingError as exc:
         messages.error(request, str(exc))
         return redirect(_holding_detail_url(holding))
@@ -2476,18 +2655,42 @@ def holding_sell_view(request, pk):
     cur = holding.currency
     if tx.realized_income_id:
         result = _("a profit of %(amount)s is recorded as Investment Returns income") % {
-            'amount': f'{cur}{tx.realized_income.amount:,.2f}'}
+            'amount': hs.money(tx.realized_income.amount, cur)}
     elif tx.realized_loss_id:
-        result = _("a loss of %(amount)s is recorded as a big purchase") % {'amount': f'{cur}{tx.realized_loss.amount:,.2f}'}
+        result = _("a loss of %(amount)s is recorded as an investment loss") % {'amount': hs.money(tx.realized_loss.amount, cur)}
     else:
         result = _("it sold at your average cost, so no profit or loss is recorded")
-    messages.success(request, _("Sold from '%(name)s': %(amount)s is now cash in %(account)s, and %(result)s.") % {
-        'name': holding.instrument_name, 'amount': f'{cur}{tx.amount:,.2f}', 'account': holding.account.name,
-        'result': result})
-    ph_capture(request.user, 'holding_sold', {})
+    if transfer is None:
+        text = _("Sold from '%(name)s': %(amount)s is now cash in %(account)s, and %(result)s.") % {
+            'name': holding.instrument_name, 'amount': hs.money(tx.amount, cur), 'account': holding.account.name,
+            'result': result}
+    else:
+        text = _("Sold from '%(name)s': %(amount)s moved to %(account)s, and %(result)s.") % {
+            'name': holding.instrument_name, 'amount': hs.money(tx.amount, cur), 'account': transfer.to_account.name,
+            'result': result}
+    messages.success(request, text)
+    ph_capture(request.user, 'holding_sold', {'moved': transfer is not None})
     holding.refresh_from_db()
     # a fully sold holding leaves the list; go back to the list rather than to a page that no longer exists
     return redirect(_holding_detail_url(holding) if holding.is_active else reverse('holding-list'))
+
+
+@require_POST
+def holding_correct_view(request, pk):
+    """Set a holding's total units and amount invested to what a statement shows."""
+    if not request.user.is_authenticated:
+        return redirect('account_login')
+
+    from .. import holdings_service as hs
+
+    holding = _holding_for(request, pk)
+    try:
+        hs.correct_totals(holding, **{key: request.POST.get(key, '').replace(',', '') for key in ('units', 'invested')})
+    except hs.HoldingError as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.success(request, _("Totals corrected."))
+    return redirect(_holding_detail_url(holding))
 
 
 @require_POST
@@ -2500,14 +2703,17 @@ def holding_purchase_edit_view(request, pk):
     from .. import holdings_service as hs
     from ..models import HoldingTransaction
 
-    tx = get_object_or_404(HoldingTransaction.objects.select_related('holding__account', 'transfer__from_account'),
-                           pk=pk, holding__account__user=request.user, holding__is_active=True)
+    tx = get_object_or_404(_own_entries(request, 'holding__account', 'transfer__from_account'), pk=pk)
+    was_sold_out = not tx.holding.is_active
     try:
         hs.update_purchase(tx, note=request.POST.get('note', '').strip(), **_post_purchase_fields(request, keep_cutoff=True))
     except hs.HoldingError as exc:
         messages.error(request, str(exc))
     else:
-        messages.success(request, _("Purchase updated."))
+        if was_sold_out and hs.reopen_if_sold_out(tx.holding_id):
+            messages.success(request, _("Updated. You hold units of this fund again, so it is back in your Investments."))
+        else:
+            messages.success(request, _("Sale updated.") if tx.kind == 'SELL' else _("Purchase updated."))
     return redirect(_holding_detail_url(tx.holding))
 
 
@@ -2521,15 +2727,17 @@ def holding_purchase_delete_view(request, pk):
     from .. import holdings_service as hs
     from ..models import HoldingTransaction
 
-    tx = get_object_or_404(HoldingTransaction.objects.select_related('holding__account'),
-                           pk=pk, holding__account__user=request.user, holding__is_active=True)
-    holding = tx.holding
+    tx = get_object_or_404(_own_entries(request, 'holding__account'), pk=pk)
+    holding, kind, was_sold_out = tx.holding, tx.kind, not tx.holding.is_active
     try:
         hs.delete_purchase(tx)
     except hs.HoldingError as exc:
         messages.error(request, str(exc))
     else:
-        messages.success(request, _("Purchase removed."))
+        if was_sold_out and hs.reopen_if_sold_out(holding.pk):
+            messages.success(request, _("Sale deleted. You hold units of this fund again, so it is back in your Investments."))
+        else:
+            messages.success(request, _("Sale deleted.") if kind == 'SELL' else _("Purchase removed."))
     return redirect(_holding_detail_url(holding))
 
 
@@ -2581,6 +2789,21 @@ class HoldingsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
             queryset = queryset.filter(account__in=accounts)
         return queryset.select_related('account').prefetch_related('valuations')
 
+    def _sold_holdings(self, accounts, state):
+        """Holdings that were sold out entirely: they leave the list above but their history stays reachable here."""
+        sold = Holding.objects.filter(account__user=self.request.user, is_active=False, units__lte=0, transactions__kind='SELL')
+        if state['filters']:
+            sold = sold.filter(account__in=accounts)
+        rows = []
+        for h in sold.select_related('account').distinct():
+            sales = h.transactions.filter(kind='SELL').aggregate(
+                received=Sum('amount'), gain=Sum('realized_income__amount'), loss=Sum('realized_loss__amount'),
+                last=Max('date'))
+            rows.append({'holding': h, 'received': sales['received'] or Decimal('0'), 'last': sales['last'],
+                         'realized': (sales['gain'] or Decimal('0')) - (sales['loss'] or Decimal('0'))})
+        rows.sort(key=lambda r: r['last'] or timezone.localdate(), reverse=True)
+        return rows
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         holdings = context['holdings']
@@ -2615,24 +2838,65 @@ class HoldingsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
         context['investment_count'] = len(holdings) + len(overview['deposit_rows'])
         market_total = sum((b['total'] for b in overview['holding_blocks']), Decimal('0.00'))
         context['user_currency'] = user_currency
+        context['sold_holdings'] = self._sold_holdings(accounts, state=applied_state)
+        # Each tab in the order the person chose in the Sort menu (its own default when they chose nothing)
+        from .. import investments_sort
+        sort_value = applied_state.get('sort', '')
+        context['holdings'] = holdings = investments_sort.apply(holdings, 'market', sort_value, to_user_currency)
+        overview['deposits'] = investments_sort.apply(overview['deposits'], 'deposits', sort_value)
+        overview['schemes'] = investments_sort.apply(overview['schemes'], 'schemes', sort_value)
+        overview['sip_schedules'] = investments_sort.apply(overview['sip_schedules'], 'sips', sort_value)
+        context['sold_holdings'] = investments_sort.apply(context['sold_holdings'], 'sold', sort_value, to_user_currency)
+        # (the totals add up the ones in the person's own currency; a fund in another currency is only listed)
+        own = [r for r in context['sold_holdings'] if r['holding'].currency == user_currency]
+        context['sold_totals'] = {'received': sum((r['received'] for r in own), Decimal('0')),
+                                  'realized': sum((r['realized'] for r in own), Decimal('0'))}
+        context['has_sales'] = Holding.objects.filter(account__user=self.request.user, transactions__kind='SELL').exists()
         ph_capture(self.request.user, 'investments_viewed', {
             'holdings': len(holdings), 'deposits': len(overview['deposits']), 'schemes': len(overview['schemes']),
             'sips': len(overview['sip_schedules']), 'has_upcoming': bool(overview['upcoming']),
         })
         cash_accounts = [a for a in accounts if a.account_type in holdings_codes()]
         cash = holdings_cash_summary(cash_accounts)
-        cash_rows, total_cash = [], Decimal('0.00')
+        # Money in an account with no fund recorded in it needs a fund; money left beside recorded units needs a
+        # look at the balance. Two lists, because what to do about each is different.
+        with_units = set(Holding.objects.filter(account__in=cash_accounts, is_active=True).values_list('account_id', flat=True))
+        unlinked, leftover, short = ({'rows': [], 'total': Decimal('0.00')} for _ in range(3))
         for acct in cash_accounts:
             info = cash[acct.id]
             if info['uninvested'] or info['shortfall']:
-                cash_rows.append({'account': acct, **info})
-            total_cash += to_user_currency(info['uninvested'], acct.currency)
-        context['cash_rows'] = cash_rows
-        context['total_cash'] = total_cash
+                group = short if info['shortfall'] else leftover if acct.id in with_units else unlinked
+                group['rows'].append({'account': acct, **info})
+                group['total'] += to_user_currency(info['uninvested'], acct.currency)
+        for group in (unlinked, leftover, short):
+            group['rows'].sort(key=lambda row: -(row['uninvested'] or row['shortfall']))
+        context['unlinked_cash'] = unlinked
+        context['leftover_cash'] = leftover
+        context['short_cash'] = short
+        context['total_cash'] = unlinked['total'] + leftover['total']
         context['total_with_cash'] = market_total
         context['user_accounts'] = Account.objects.filter(
             user=self.request.user,
             is_active=True,
             account_type__in=holdings_codes(),
         ).order_by('name')
+        context['invest_funds'], context['invest_sources'] = self._invest_options()
         return context
+
+    def _invest_options(self):
+        """The funds the Invest dialog offers (tracked funds with a NAV) and, per account, where the money can come from."""
+        from .. import holdings_service as hs
+
+        accounts, state = self.filtered_accounts()
+        funds = Holding.objects.filter(account__user=self.request.user, is_active=True).exclude(scheme_code='')
+        if state['filters']:                  # the page, the Invest dialog included, follows the filter
+            funds = funds.filter(account__in=accounts)
+        funds = list(funds.select_related('account').order_by('instrument_name'))
+        sources, options = {}, []
+        for h in funds:
+            if h.account_id not in sources:
+                sources[h.account_id] = [{'value': r['value'], 'label': r['label'], 'balance': str(r['balance']),
+                                          'currency': h.account.currency} for r in hs.invest_sources(h)]
+            options.append({'id': h.pk, 'name': h.instrument_name, 'account': h.account.name,
+                            'account_id': h.account_id, 'currency': h.account.currency})
+        return options, {str(k): v for k, v in sources.items()}

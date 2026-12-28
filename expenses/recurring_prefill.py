@@ -11,10 +11,14 @@ from django.http import Http404
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from .models import Expense, Income, Transfer
+from .models import CapitalEvent, Category, Expense, Income, Transfer
 
-PARAMS = {'from_expense': (Expense, 'EXPENSE'), 'from_income': (Income, 'INCOME'), 'from_transfer': (Transfer, 'TRANSFER')}
-KIND_NAMES = {'EXPENSE': _('expense'), 'INCOME': _('income'), 'TRANSFER': _('transfer')}
+PARAMS = {'from_expense': (Expense, 'EXPENSE'), 'from_income': (Income, 'INCOME'), 'from_transfer': (Transfer, 'TRANSFER'),
+          'from_capital_event': (CapitalEvent, 'CAPITAL')}
+KIND_NAMES = {'EXPENSE': _('expense'), 'INCOME': _('income'), 'TRANSFER': _('transfer'), 'CAPITAL': _('big purchase')}
+# A loan prepayment or down payment changes the loan itself (its months, its EMI): a schedule only posts the money, so these
+# are not offered one.
+NOT_REPEATABLE_SUBTYPES = ('loan_prepayment', 'loan_down_payment')
 
 
 def first_repeat(when: date, today: date) -> date:
@@ -34,7 +38,7 @@ def _key(value):
 
 
 def prefill(user, params):
-    """(initial form values, note for the page) for ?from_expense=, ?from_income= or ?from_transfer=; (None, None) when there is no
+    """(initial form values, note for the page) for ?from_expense=, ?from_income=, ?from_transfer= or ?from_capital_event=; (None, None) when there is no
     such transaction of this user's (or it was deleted), so a wrong or stale link just opens the empty form."""
     from .views.utils import get_object_by_uuid_or_pk          # (here, not at the top: the views import this module)
 
@@ -48,11 +52,13 @@ def prefill(user, params):
             return None, None
         if getattr(obj, 'is_deleted', False):
             return None, None
-        return _initial(obj, kind)
+        if kind == 'CAPITAL' and (obj.subtype in NOT_REPEATABLE_SUBTYPES or obj.linked_loan_id):
+            return None, None
+        return _initial(obj, kind, user)
     return None, None
 
 
-def _initial(obj, kind):
+def _initial(obj, kind, user):
     when = obj.date.date() if hasattr(obj.date, 'date') else obj.date
     repeats = first_repeat(when, timezone.localdate())
     initial = {'transaction_type': kind, 'amount': obj.amount, 'frequency': 'MONTHLY', 'start_date': repeats}
@@ -63,6 +69,13 @@ def _initial(obj, kind):
     elif kind == 'INCOME':
         initial.update(account=obj.account_id, source=obj.source, currency=obj.currency, description=obj.description or obj.source)
         label, currency = obj.source, obj.currency
+    elif kind == 'CAPITAL':
+        label, currency = obj.note or obj.get_subtype_display(), obj.currency
+        # A big purchase's category is free text, but the schedule's form takes one of the person's own categories
+        category = obj.category if obj.category and Category.objects.filter(user=user, name=obj.category).exists() else ''
+        initial.update(account=obj.account_id, category=category, currency=currency, description=label, capital_subtype=obj.subtype,
+                       exclude_from_averages=obj.exclude_from_averages, exclude_from_budget=obj.exclude_from_budget,
+                       include_in_net_worth=obj.include_in_net_worth)
     else:
         currency = getattr(obj.from_account, 'currency', None) or '₹'
         label = obj.description or f'{obj.from_account.name} → {obj.to_account.name}'

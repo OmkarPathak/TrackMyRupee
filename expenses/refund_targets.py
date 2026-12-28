@@ -56,6 +56,7 @@ def search_refund_targets(user, query):
     """Rows (dicts, newest first) for the user's expenses and capital events: the latest few when `query` is empty,
     else the ones where every word matches the description / note, the category, the type (events), the amount
     (commas are ignored) or the date."""
+    from .capital_kinds import CAPITAL_INFLOW_SUBTYPES
     from .models import CapitalEvent, Expense
 
     words = [w for w in (query or '').split() if w]
@@ -66,7 +67,9 @@ def search_refund_targets(user, query):
                           _date_text=Cast('date', output_field=CharField())))
     from .views.capital_events import refunded_total_subquery
 
-    events = (CapitalEvent.objects.filter(user=user, is_deleted=False).select_related('user__profile')
+    # (a gift you received was never spent, so it cannot be paid back)
+    events = (CapitalEvent.objects.filter(user=user, is_deleted=False).exclude(subtype__in=CAPITAL_INFLOW_SUBTYPES)
+              .select_related('user__profile')
               .annotate(refunded_total=refunded_total_subquery(),
                         _amount_text=Cast('amount', output_field=CharField()),
                         _date_text=Cast('date', output_field=CharField())))

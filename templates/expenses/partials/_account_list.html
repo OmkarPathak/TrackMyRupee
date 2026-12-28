@@ -1,4 +1,4 @@
-{% load i18n digit_filters filter_tags expense_extras family_tags %}
+{% load insights_tags %}{% load i18n digit_filters filter_tags expense_extras family_tags %}
 
 <div id="account-list-shell" class="acx" data-view-type="{{ view_type }}" data-view-tab="{{ active_tab }}" data-status="{{ current_status }}" data-sort="{{ sort_by }}">
 <style>
@@ -6,12 +6,12 @@
     .acx { --acx-surface: var(--bs-card-bg, var(--bs-body-bg)); --acx-soft: var(--bs-tertiary-bg); --acx-line: rgba(26,26,24,.10); --acx-muted: var(--color-muted-text, #595855); --acx-green: var(--color-success-text, #0F7657); --acx-amber: var(--color-warning-text, #9C5400); --acx-red: var(--color-danger-text, #B93822); --acx-blue: var(--color-info-text, #165A9E); }
     [data-bs-theme="dark"] .acx { --acx-line: rgba(255,255,255,.10); }
     .acx *, .acx *::before, .acx *::after { box-sizing: border-box; }
-    .acx-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; flex-wrap: wrap; }
+    .acx-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; margin-bottom: .25rem; flex-wrap: nowrap; }
     .acx-title { display: flex; align-items: baseline; gap: .6rem; min-width: 0; }
-    .acx-title h1 { font-size: clamp(1.5rem, 4.5vw, 2rem); font-weight: 800; letter-spacing: -.03em; margin: 0; color: var(--bs-body-color); }
+    .acx-title h1 { font-size: min(calc(1.3rem + .6vw), 1.75rem); font-weight: 700; letter-spacing: normal; margin: 0; color: var(--bs-body-color); }
     .acx-count { color: var(--acx-muted); font-size: .85rem; font-weight: 500; white-space: nowrap; }
     @media (max-width: 767.98px) {
-        .acx-head { flex-wrap: wrap; row-gap: .6rem; }
+        .acx-head { flex-wrap: nowrap; }
         .acx-title { flex-direction: column; gap: 0; flex: 1 1 auto; }
         .acx-head-actions { gap: .4rem; }
         .acx-btn-icon, .acx-head-actions .acx-btn { height: 38px; min-width: 38px; }
@@ -44,7 +44,7 @@
 
     .acx-toolbar { margin-bottom: 1rem; }
 
-    .acx-card { background: var(--acx-surface); border: 1px solid var(--acx-line); border-radius: 20px; }
+    .acx-card { background: var(--acx-surface); border: 1px solid var(--acx-line); border-radius: var(--r-lg); }
     .acx-nw { padding: 1.25rem 1.5rem; display: grid; gap: 1rem 3.5rem; grid-template-columns: minmax(0, 1fr); margin-bottom: 1.5rem; }
     @media (min-width: 768px) { .acx-nw { grid-template-columns: auto minmax(0, 1fr); align-items: center; } }
     .acx-label { font-size: .85rem; color: var(--acx-muted); font-weight: 500; }
@@ -52,13 +52,13 @@
     .acx-nw-amount { font-size: clamp(2rem, 6.5vw, 3rem); font-weight: 800; letter-spacing: -.04em; line-height: 1.05; font-variant-numeric: tabular-nums; color: var(--bs-body-color); }
     .acx-nw-amount.is-negative { color: var(--acx-red); }
     .acx-chip { display: inline-flex; align-items: center; gap: .3rem; font-size: .78rem; font-weight: 600; color: var(--acx-muted); }
-    .acx-chip i { font-size: .65rem; }
+    .acx-chip i { font-size: 0.75rem; }
     .acx-chip.is-up { color: var(--acx-green); }
     .acx-chip.is-down { color: var(--acx-red); }
     .acx-bar { display: flex; gap: 2px; height: 10px; border-radius: 99px; overflow: hidden; }
     .acx-bar span { display: block; height: 100%; border-radius: 99px; flex-shrink: 0; }
     .acx-legend { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin-top: .6rem; font-size: .8rem; }
-    .acx-legend a { display: inline-flex; align-items: center; gap: .35rem; text-decoration: none; color: var(--acx-muted); }
+    .acx-legend a { min-height: 24px; display: inline-flex; align-items: center; gap: .35rem; text-decoration: none; color: var(--acx-muted); }
     .acx-legend a b { color: var(--bs-body-color); font-weight: 700; }
     .acx-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
     .acx-foot { font-size: .8rem; color: var(--acx-muted); }
@@ -77,13 +77,13 @@
     .acx-attn-wrap { margin-bottom: 1.5rem; }
     .acx-attn { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
     @media (max-width: 767.98px) { .acx-attn { display: flex; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: .25rem; scrollbar-width: none; } .acx-attn::-webkit-scrollbar { display: none; } .acx-attn > a { flex: 0 0 82%; max-width: 330px; scroll-snap-align: start; } }
-    .acx-attn > a { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .85rem 1rem; border-radius: 16px; text-decoration: none; color: var(--bs-body-color); background: var(--acx-surface); border: 1px solid var(--acx-line); min-width: 0; }
+    .acx-attn > a { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .85rem 1rem; border-radius: var(--r-lg); text-decoration: none; color: var(--bs-body-color); background: var(--acx-surface); border: 1px solid var(--acx-line); min-width: 0; }
     .acx-attn > a:hover { border-color: var(--acx-green); }
     .acx-attn .acx-attn-text { min-width: 0; }
     .acx-attn .acx-attn-main { font-weight: 400; font-size: .82rem; line-height: 1.35; display: block; overflow-wrap: anywhere; }
     .acx-attn .acx-attn-sub { font-size: .78rem; color: var(--acx-muted); display: block; margin-top: .15rem; }
     .acx-attn .acx-arrow { color: var(--acx-green); flex-shrink: 0; }
-    .acx-pill { display: inline-block; padding: .12rem .6rem; margin-bottom: .35rem; border-radius: 999px; font-size: .7rem; font-weight: 700; }
+    .acx-pill { display: inline-block; padding: .12rem .6rem; margin-bottom: .35rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
     .acx-pill.is-warning { background: rgba(212,131,26,.14); color: var(--acx-amber); }
     .acx-pill.is-info { background: rgba(22,90,158,.12); color: var(--acx-blue); }
     .acx-pill.is-muted { background: var(--acx-soft); color: var(--acx-muted); }
@@ -112,10 +112,10 @@
         .acx-attn .acx-arrow { display: inline-block; }
     }
     .acx-tiles { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); margin-bottom: 1.25rem; }
-    @media (max-width: 767.98px) { .acx-tiles { display: flex; overflow-x: auto; margin-bottom: 1rem; padding-bottom: .25rem; scroll-snap-type: x proximity; scrollbar-width: none; } .acx-tiles::-webkit-scrollbar { display: none; } .acx-tile { flex: 0 0 auto; min-width: 150px; scroll-snap-align: start; } }
-    .acx-tile { display: block; padding: .85rem 1rem; border-radius: 16px; background: var(--acx-soft); border: 1px solid var(--acx-line); text-decoration: none; color: var(--bs-body-color); min-width: 0; transition: border-color .15s; }
+    @media (max-width: 767.98px) { .acx-tiles { display: flex; overflow-x: auto; margin: 0 -3px 1rem; padding: 3px 3px .25rem; scroll-snap-type: x proximity; scrollbar-width: none; } .acx-tiles::-webkit-scrollbar { display: none; } .acx-tile { flex: 0 0 auto; min-width: 150px; scroll-snap-align: start; } }
+    .acx-tile { display: block; padding: .85rem 1rem; border-radius: var(--r-lg); background: var(--acx-soft); border: 1px solid var(--acx-line); text-decoration: none; color: var(--bs-body-color); min-width: 0; transition: border-color .15s; }
     .acx-tile:hover { border-color: var(--acx-green); color: var(--bs-body-color); }
-    .acx-tile.is-selected { border-color: var(--acx-green); background: var(--acx-surface); box-shadow: 0 0 0 .5px var(--acx-green); }
+    .acx-tile.is-selected { border-color: var(--acx-green); background: var(--acx-surface); box-shadow: inset 0 0 0 1px var(--acx-green); }
     .acx-tile-label { display: flex; align-items: center; gap: .4rem; font-size: .82rem; color: var(--acx-muted); font-weight: 500; }
     .acx-tile-amount { font-size: clamp(1.15rem, 3vw, 1.45rem); font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; margin: .2rem 0; white-space: nowrap; }
     .acx-tile-amount.is-owed { color: var(--acx-red); }
@@ -136,13 +136,14 @@
     .acx-list-head, .acx-row { display: grid; align-items: center; gap: .75rem; padding: .85rem 1.25rem; grid-template-columns: minmax(0, 1fr) auto auto; }
     @media (min-width: 768px) { .acx-list-head, .acx-row { grid-template-columns: minmax(0, 1fr) 190px 170px 32px; gap: 1rem; } }
     .acx-policy, .acx-x { font-size: .8rem; color: var(--acx-muted); overflow-wrap: anywhere; }
-    .acx-list-head { font-size: .7rem; letter-spacing: .08em; font-weight: 700; color: var(--acx-muted); text-transform: uppercase; border-bottom: 1px solid var(--acx-line); padding-top: .9rem; padding-bottom: .7rem; }
+    .acx-list-head { font-size: 0.75rem; font-weight: 700; color: var(--acx-muted); border-bottom: 1px solid var(--acx-line); padding-top: .9rem; padding-bottom: .7rem; }
     .acx-list-head .acx-h-balance { text-align: right; }
     @media (max-width: 767.98px) { .acx-list-head { display: none; } .acx-row { padding: .8rem 1rem; } }
     /* Extra columns follow the group in view (the tiles set data-view-type on the shell, in the browser too):
        Insurance shows the policy number; Fixed income the rate and maturity; Cards the limit, use and next bill.
        The "All" view and every other group keep just Last updated and Balance. */
     .acx-x { display: none; }
+    .acx-x-limit { white-space: nowrap; }
     @media (min-width: 768px) {
         .acx[data-view-type="INSURANCE"] .acx-list-head, .acx[data-view-type="INSURANCE"] .acx-row { grid-template-columns: minmax(0, 1fr) 170px 190px 170px 32px; }
         .acx[data-view-type="INSURANCE"] .acx-x-policy { display: block; }
@@ -151,7 +152,7 @@
         .acx[data-view-type="FIXED_INCOME"] .acx-list-head, .acx[data-view-type="FIXED_INCOME"] .acx-row { grid-template-columns: minmax(0, 1fr) 80px 130px 160px 150px 32px; }
         .acx[data-view-type="FIXED_INCOME"] .acx-x-rate, .acx[data-view-type="FIXED_INCOME"] .acx-x-maturity { display: block; }
         .acx[data-view-type="FIXED_INCOME"] .acx-sub-rate, .acx[data-view-type="FIXED_INCOME"] .acx-sub-maturity { display: none; }
-        .acx[data-view-type="SHORT_TERM_CREDIT"] .acx-list-head, .acx[data-view-type="SHORT_TERM_CREDIT"] .acx-row { grid-template-columns: minmax(0, 1fr) 100px 130px 80px 150px 140px 32px; }
+        .acx[data-view-type="SHORT_TERM_CREDIT"] .acx-list-head, .acx[data-view-type="SHORT_TERM_CREDIT"] .acx-row { grid-template-columns: minmax(0, 1fr) 150px 130px 80px 150px 140px 32px; }
         .acx[data-view-type="SHORT_TERM_CREDIT"] .acx-x-limit, .acx[data-view-type="SHORT_TERM_CREDIT"] .acx-x-used, .acx[data-view-type="SHORT_TERM_CREDIT"] .acx-x-bill { display: block; }
         .acx[data-view-type="SHORT_TERM_CREDIT"] .acx-credit, .acx[data-view-type="SHORT_TERM_CREDIT"] .acx-sub-bill { display: none; }
     }
@@ -170,7 +171,7 @@
     .acx-updated .acx-upd-link { color: var(--acx-green); font-weight: 700; text-decoration: none; }
     .acx-balance { text-align: right; font-weight: 800; font-size: 1.02rem; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--bs-body-color); white-space: nowrap; }
     .acx-balance.is-negative { color: var(--acx-red); }
-    .acx-balance small { display: block; font-size: .72rem; font-weight: 500; letter-spacing: 0; color: var(--acx-muted); }
+    .acx-balance small { display: block; font-size: 0.75rem; font-weight: 500; letter-spacing: 0; color: var(--acx-muted); }
     .acx-menu-btn { width: 32px; height: 32px; border-radius: 10px; border: 0; background: transparent; color: var(--acx-muted); display: inline-flex; align-items: center; justify-content: center; }
     .acx-menu-btn:hover { background: var(--acx-soft); color: var(--bs-body-color); }
     @media (max-width: 767.98px) {
@@ -179,10 +180,10 @@
     }
     .acx-util { display: flex; align-items: center; gap: .5rem; margin-top: .35rem; max-width: 260px; }
     .acx-util .progress { flex: 1; height: 5px; border-radius: 10px; background: var(--acx-soft); }
-    .acx-util span { font-size: .7rem; color: var(--acx-muted); white-space: nowrap; }
+    .acx-util span { font-size: 0.75rem; color: var(--acx-muted); white-space: nowrap; }
     /* Wide screens have the room: keep the usage bar on the limit line instead of a line of its own */
     @media (min-width: 768px) { .acx-util { display: inline-flex; width: 190px; margin: 0 0 0 .9rem; vertical-align: middle; } }
-    .acx-badge { display: inline-block; padding: .05rem .5rem; border-radius: 999px; font-size: .68rem; font-weight: 600; border: 1px solid var(--acx-line); color: var(--acx-muted); margin-left: .35rem; }
+    .acx-badge { display: inline-block; padding: .05rem .5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; border: 1px solid var(--acx-line); color: var(--acx-muted); margin-left: .35rem; }
     .acx-row.is-last { border-bottom: 0; }
     .acx-row.is-out { display: none !important; }
     .acx-rows:not(.is-expanded) > .acx-row.is-extra-m { display: none; }
@@ -195,7 +196,7 @@
     @media (min-width: 768px) { .acx-more.is-md-hidden { display: none; } }
     /* Same table look as every other list (see static/style.css "Premium Table Refinements" and .tmr-table):
        container tint + border, tinted header with 14px/700 sentence-case labels, 15px body, 13px secondary text. */
-    .acx-list { background-color: #fcfbfa; border: 1px solid rgba(0,0,0,.05); border-radius: 16px; }
+    .acx-list { background-color: #fcfbfa; border: 1px solid rgba(0,0,0,.05); border-radius: var(--r-lg); }
     [data-bs-theme="dark"] .acx-list { background-color: rgba(255,255,255,.02); border-color: rgba(255,255,255,.07); }
     .acx-list-head { border-radius: 15px 15px 0 0; background-color: var(--tmr-th-bg); color: var(--tmr-th-color); font-size: 14px; font-weight: 700; text-transform: none; letter-spacing: 0; border-bottom: 1px solid rgba(0,0,0,.04); }
     [data-bs-theme="dark"] .acx-list-head { border-bottom-color: rgba(255,255,255,.05); }
@@ -206,6 +207,13 @@
     .acx-name { font-size: 15px; }
     .acx-sub, .acx-updated { font-size: 13px; }
     .acx-balance { font-size: 15px; font-weight: 600; }
+    /* On a computer the figures beside the name (limit, used, next bill, rate, matures, updated, balance) read a little larger. */
+    @media (min-width: 992px) {
+        .acx-x, .acx-policy, .acx-updated { font-size: 14px; }
+        .acx-util span { font-size: .82rem; }
+        .acx-balance { font-size: 16px; }
+        .acx-balance small { font-size: .8rem; }
+    }
     .acx-more { border-top: 1px solid rgba(0,0,0,.04); }
     [data-bs-theme="dark"] .acx-more { border-top-color: rgba(255,255,255,.05); }
     .acx-empty { text-align: center; padding: 3rem 1rem; }
@@ -247,6 +255,7 @@
 
 <!-- HEADER -->
 <div class="acx-head">
+  <div style="min-width:0">
     <div class="acx-title">
         <h1>{% if current_status == 'inactive' %}{% trans "Inactive Accounts" %}{% else %}{% trans "Accounts" %}{% endif %}</h1>
         <span class="acx-count" id="acx-count" data-total="{{ overall_count }}"
@@ -255,8 +264,10 @@
             {% else %}{{ overall_count|translate_digits }} {% if overall_count == 1 %}{% trans "account" %}{% else %}{% trans "accounts" %}{% endif %}{% endif %}
         </span>
     </div>
+    <p class="page-sub">{% trans "Your bank accounts, cards, loans and investments, and what they add up to." %}</p>
+  </div>
     <div class="acx-head-actions">
-        <a href="{% url 'transfer-list' %}" class="header-action-btn d-inline-flex align-items-center gap-1 text-nowrap">
+        <a href="{% url 'transfer-list' %}" class="header-action-btn d-inline-flex align-items-center gap-1 text-nowrap" aria-label="{% trans 'History' %}">
             <i class="bi bi-clock-history" aria-hidden="true"></i>
             <span class="d-none d-sm-inline">{% trans "History" %}</span>
         </a>
@@ -270,7 +281,7 @@
         </a>
     </div>
 </div>
-<p class="text-muted small mb-3 d-none d-md-block">{% trans "Your bank accounts, cards, loans and investments, and what they add up to." %}</p>
+<div class="mb-3"></div>
 
 {% if filter_config %}
 <div id="acx-toolbar" class="acx-toolbar">
@@ -332,6 +343,7 @@
             {% for group in overview_groups %}{% if group.pct > 0 %}
                 <span style="width: {{ group.pct }}%; background-color: {{ group.color }};"></span>
             {% endif %}{% endfor %}
+            {% if goal_savings_pct > 0 %}<span style="width: {{ goal_savings_pct|stringformat:'s' }}%; background-color: #b97412;"></span>{% endif %}
         </div>
         <div class="acx-legend">
             {% for group in overview_groups %}{% if group.pct > 0 %}
@@ -340,6 +352,11 @@
                     <span class="acx-dot" style="background-color: {{ group.color }};"></span>{% if group.label == 'Cash & Bank' %}<span class="acx-long">{{ group.label }}</span><span class="acx-short">{% trans "Cash" %}</span>{% else %}{{ group.label }}{% endif %} <b>{{ group.pct_int|translate_digits }}%</b>
                 </a>
             {% endif %}{% endfor %}
+            {% if goal_savings > 0 %}
+                <a href="{% url 'goal-list' %}" id="acx-goal-savings">
+                    <span class="acx-dot" style="background-color: #b97412;"></span>{% trans "Saved in goals" %} <b>{{ total_balance_currency }}{{ goal_savings|ind_comma:total_balance_currency|translate_digits }}</b>
+                </a>
+            {% endif %}
         </div>
     </div>
     {% endif %}
@@ -365,7 +382,7 @@
 {% include 'partials/guide_accounts.html' %}
 
 <!-- Insights about accounts: a strip under the net worth card, fetched after the page paints -->
-{% if INSIGHTS_ON %}<div hx-get="{% url 'insights-panel' %}?surface=module&modules=accounts&strip=1" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}
+{% insight_strip 'accounts' %}
 
 <!-- NEEDS YOUR ATTENTION -->
 {% if attention_cards or stale_count %}
@@ -412,7 +429,7 @@
 <nav class="acx-tiles" aria-label="{% trans 'Account groups' %}">
     {% for tile in tiles %}
         <a class="acx-tile no-loader {% if tile.selected %}is-selected{% endif %}" href="{{ tile.url }}" data-acx-type="{{ tile.type }}"
-           aria-pressed="{% if tile.selected %}true{% else %}false{% endif %}"
+           {% if tile.selected %}aria-current="true"{% endif %}
            title="{% if tile.selected %}{% trans 'Show all accounts' %}{% else %}{% trans 'Show only these accounts' %}{% endif %}">
             <span class="acx-tile-label"><span class="acx-dot" style="background-color: {{ tile.color }};"></span>{{ tile.label }}</span>
             <div class="acx-tile-amount {% if tile.is_liability and tile.total < 0 %}is-owed{% endif %}">{% if tile.total < 0 %}&minus;{% endif %}{{ total_balance_currency }}{{ tile.owed|ind_comma:total_balance_currency|translate_digits }}</div>
@@ -452,7 +469,7 @@
             <div class="min-w-0" style="min-width: 0;">
                 <div>
                     {% if account.is_locked %}
-                        <span class="acx-name" title="{{ account.name }}"><i class="bi bi-lock-fill me-1" style="font-size: .7rem;" aria-hidden="true"></i>{{ account.name }}</span>
+                        <span class="acx-name" title="{{ account.name }}"><i class="bi bi-lock-fill me-1" style="font-size: 0.75rem;" aria-hidden="true"></i>{{ account.name }}</span>
                     {% else %}
                         <a href="{% url 'account-detail' account.uuid %}" class="acx-name" title="{{ account.name }}">{{ account.name }}</a>
                         {% if account.is_pinned %}<i class="bi bi-pin-angle-fill text-warning ms-1" style="font-size: .78rem;" title="{% trans 'Pinned Account' %}" aria-label="{% trans 'Pinned Account' %}"></i>{% endif %}
@@ -526,7 +543,7 @@
             {% if show_credit_columns %}
             <div class="acx-x acx-x-limit">
                 {% if account.has_credit_limit %}{{ account.currency }}{{ account.credit_limit|compact_amount:account.currency|translate_digits }}
-                {% elif account.account_type == 'CREDIT_CARD' %}{% trans "Not set" %}{% if not account.is_locked and account.is_active %} <a href="{% url 'account-edit' account.uuid %}">{% trans "Set limit" %}</a>{% endif %}
+                {% elif account.account_type == 'CREDIT_CARD' %}{% trans "Not set" %}{% if not account.is_locked and account.is_active %} <a href="{% url 'account-edit' account.uuid %}" class="text-body text-decoration-underline">{% trans "Set limit" %}</a>{% endif %}
                 {% else %}&mdash;{% endif %}
             </div>
             <div class="acx-x acx-x-used">
@@ -759,7 +776,7 @@
         try {
             var url = new URL(window.location.href);
             ['type', 'pinned', 'needs_update'].forEach(function (k) { url.searchParams.delete(k); });
-            url.searchParams.set('sort', shell.dataset.sort || 'attention');
+            url.searchParams.set('sort', shell.dataset.sort || 'balance_desc');
             if ((shell.dataset.status || 'active') !== 'active') url.searchParams.set('status', shell.dataset.status);
             else url.searchParams.delete('status');
             if (state.type) url.searchParams.set('type', state.type);

@@ -536,8 +536,10 @@ def holdings_cash_summary(accounts) -> dict:
     for a in accounts:
         bal = Decimal(str(ledger.get(a.id, a.balance)))
         gap = bal - cost[a.id]
-        out[a.id] = {'ledger': bal, 'cost': cost[a.id], 'uninvested': max(Decimal('0.00'), gap),
-                     'shortfall': max(Decimal('0.00'), -gap)}
+        # Cost is units x an average cost kept to six places, so a sale can leave a paisa or two of drift against the
+        # ledger. That is rounding, not a missing transfer, so only a gap of half a unit or more is called a shortfall.
+        shortfall = -gap if -gap >= Decimal('0.50') else Decimal('0.00')
+        out[a.id] = {'ledger': bal, 'cost': cost[a.id], 'uninvested': max(Decimal('0.00'), gap), 'shortfall': shortfall}
     return out
 
 
@@ -713,6 +715,23 @@ def premiums_paid_by_asset(asset_ids, as_of: date | None = None) -> dict:
     out: dict = {}
     for row in rows.values('linked_physical_asset_id', 'currency').annotate(total=Sum('amount')):
         out.setdefault(row['linked_physical_asset_id'], {})[row['currency']] = row['total'] or Decimal('0.00')
+    return out
+
+
+def premiums_by_day(asset_ids, last: date) -> list[dict]:
+    """The premiums of premiums_paid_by_asset with their dates, up to ``last``: for valuing several past days (premiums_until)."""
+    from .models import Expense
+
+    return list(Expense.objects.filter(linked_physical_asset_id__in=[i for i in set(asset_ids) if i], date__lte=last)
+                .values('linked_physical_asset_id', 'currency', 'date').annotate(total=Sum('amount')).order_by('date'))
+
+
+def premiums_until(rows: list[dict], as_of: date) -> dict:
+    out: dict = {}
+    for row in rows:
+        if row['date'] <= as_of:
+            paid = out.setdefault(row['linked_physical_asset_id'], {})
+            paid[row['currency']] = paid.get(row['currency'], Decimal('0.00')) + (row['total'] or Decimal('0.00'))
     return out
 
 

@@ -470,7 +470,7 @@ class RealLoaderTests(InsightBase):
     def test_the_inventory_knows_goals_and_holdings(self):
         with self.assertNumQueries(1):
             self.assertEqual(self.ctx().inventory, {'loans': False, 'cards': False, 'recurring': False, 'goals': False,
-                                                    'holdings': False, 'investments': False})
+                                                    'holdings': False, 'nothing_days': False, 'investments': False})
         self.goal()
         account = Account.objects.create(user=self.user, name='Fund', account_type='MUTUAL_FUND', currency='₹', balance=D('0'))
         Holding.objects.create(account=account, instrument_name='Nifty fund', instrument_type='MF', units=D('10'),

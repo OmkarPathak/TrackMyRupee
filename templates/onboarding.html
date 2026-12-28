@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load i18n static %}
 
-{% block title %}{% trans "Get Started" %} - TrackMyRupee{% endblock %}
+{% block title %}{% trans "Get Started" %} · TrackMyRupee{% endblock %}
 
 {% block content %}
 <link rel="stylesheet" href="{% static 'css/dashboard_view.css' %}">
@@ -78,7 +78,8 @@
         .why-we-ask-btn {
             background: none;
             border: none;
-            padding: 0;
+            padding: 0 0.25rem;
+            min-height: 36px;
             font-size: 0.85rem;
             color: var(--tmr-text-muted);
             text-decoration: underline;
@@ -196,8 +197,7 @@
 
         /* The last screen: the Simple or the Detailed dashboard (shared cards from static/css/dashboard_view.css, in this page's colours) */
         .onboarding-card-container .dv-options { --dv-accent: var(--tmr-primary); display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
-        @media (max-width: 480px) { .onboarding-card-container .dv-options { grid-template-columns: 1fr; } }
-        .onboarding-card-container .dv-option { background: transparent; border-color: var(--tmr-border); color: var(--tmr-text-main); }
+                .onboarding-card-container .dv-option { background: transparent; border-color: var(--tmr-border); color: var(--tmr-text-main); }
         .onboarding-card-container .dv-option:hover { background: var(--tmr-primary-light); }
         .onboarding-card-container .btn-check:checked + .dv-option { background: var(--tmr-primary-light); }
         .onboarding-card-container .dv-option-desc { color: var(--tmr-text-muted); }
@@ -222,15 +222,15 @@
             margin-bottom: 20px;
         }
 
+        /* The same look as the labels on the forms inside the app: bold, normal case, "(optional)" quiet */
         .form-label-caps {
             display: block;
-            text-transform: uppercase;
-            font-size: 0.76rem;
-            letter-spacing: 0.05em;
+            font-size: 1rem;
             font-weight: 700;
-            color: var(--tmr-text-muted);
+            color: var(--tmr-text-main);
             margin-bottom: 8px;
         }
+        .form-label-caps .opt-tag { font-weight: 400; color: var(--tmr-text-muted); }
 
         .chips-row {
             display: flex;
@@ -239,81 +239,13 @@
             margin-bottom: 8px;
         }
 
-        .choice-chip {
-            border: 1px solid var(--tmr-border);
-            background: transparent;
-            border-radius: 10px;
-            padding: 8px 14px;
-            font-size: 0.9rem;
-            font-weight: 600;
-            color: var(--tmr-text-main);
-            cursor: pointer;
-            transition: all 0.15s ease;
-            min-height: 44px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .choice-chip:hover {
-            border-color: var(--tmr-primary);
-            background: var(--tmr-primary-light);
-            color: var(--tmr-text-main);
-        }
-
-        .choice-chip.selected {
-            border-color: var(--tmr-primary);
-            background: var(--tmr-primary-light);
-            color: var(--tmr-primary-dark);
-            font-weight: 700;
-            box-shadow: 0 0 0 1.5px var(--tmr-primary);
-        }
-
-        [data-bs-theme="dark"] .choice-chip.selected {
-            background: rgba(93, 202, 165, 0.18);
-            border-color: #5DCAA5;
-            color: #5DCAA5;
-            box-shadow: 0 0 0 1.5px #5DCAA5;
-        }
+        /* Chips are the app's own (.tmr-chip inside .tmr-chip-select, static/style.css), so they match every form in the app */
+        .chips-row.tmr-chip-select { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
         .chip-helper-text {
             font-size: 0.84rem;
             color: var(--tmr-text-muted);
             margin-top: 4px;
-        }
-
-        .input-group-currency {
-            display: flex;
-            align-items: center;
-            border: 1.5px solid var(--tmr-border);
-            border-radius: 12px;
-            padding: 4px 14px;
-            background: var(--tmr-bg-card);
-            transition: border-color 0.2s, box-shadow 0.2s;
-        }
-        .input-group-currency:focus-within {
-            border-color: var(--tmr-primary);
-            box-shadow: 0 0 0 3px rgba(15, 118, 87, 0.15);
-        }
-
-        .currency-symbol {
-            font-size: 1.25rem;
-            font-weight: 700;
-            color: var(--tmr-text-main);
-            margin-right: 8px;
-            user-select: none;
-        }
-
-        .clean-currency-input {
-            border: none;
-            outline: none;
-            background: transparent;
-            font-size: 1.25rem;
-            font-weight: 700;
-            color: var(--tmr-text-main);
-            width: 100%;
-            padding: 8px 0;
-            min-height: 44px;
         }
 
         /* 1-31 mini grid for 'Other' payday */
@@ -369,55 +301,17 @@
         }
 
         /* Step 3: Quick Add */
+        .quick-add-input-row .form-control { flex: 1; min-width: 0; }
         .quick-add-input-row {
             display: flex;
             gap: 8px;
             margin-bottom: 12px;
         }
 
-        .quick-add-input {
-            flex: 1;
-            border: 1.5px solid var(--tmr-border);
-            border-radius: 12px;
-            padding: 10px 14px;
-            font-size: 1rem;
-            color: var(--tmr-text-main);
-            background: var(--tmr-bg-card);
-            outline: none;
-            min-height: 44px;
-        }
-        .quick-add-input:focus {
-            border-color: var(--tmr-primary);
-            box-shadow: 0 0 0 3px rgba(15, 118, 87, 0.15);
-        }
-
-        .btn-go {
-            background: var(--tmr-primary);
-            color: #ffffff;
-            border: none;
-            border-radius: 12px;
-            padding: 0 20px;
-            font-weight: 600;
-            font-size: 0.95rem;
-            cursor: pointer;
-            min-height: 44px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            transition: background 0.15s;
-        }
-        .btn-go:hover:not(:disabled) {
-            background: var(--tmr-primary-dark);
-        }
-        .btn-go:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-        }
 
         /* Step 3: Result Card */
         .understood-card {
-            border: 1.5px solid var(--tmr-primary);
+            border: 1px solid rgba(15, 118, 87, 0.18);   /* a quiet edge that reads on both themes */
             background: var(--tmr-primary-light);
             border-radius: 14px;
             padding: 16px;
@@ -426,11 +320,9 @@
             position: relative;
         }
         .understood-badge {
-            font-size: 0.72rem;
-            font-weight: 800;
-            letter-spacing: 0.06em;
+            font-size: 0.85rem;
+            font-weight: 700;
             color: var(--tmr-primary);
-            text-transform: uppercase;
             margin-bottom: 6px;
         }
         .understood-main-row {
@@ -538,11 +430,9 @@
         }
 
         .checklist-section-title {
-            font-size: 0.82rem;
+            font-size: 1rem;
             font-weight: 700;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
-            color: var(--tmr-text-muted);
+            color: var(--tmr-text-main);
             margin-bottom: 8px;
         }
 
@@ -647,6 +537,8 @@
         }
 
         .btn-skip-link {
+            white-space: nowrap;
+            margin-right: auto;
             background: none;
             border: none;
             padding: 8px 12px;
@@ -660,50 +552,14 @@
             color: var(--tmr-text-main);
         }
 
-        .btn-back {
-            background: transparent;
-            border: 1.5px solid var(--tmr-border);
-            border-radius: 12px;
-            padding: 10px 20px;
-            font-size: 0.95rem;
-            font-weight: 600;
-            color: var(--tmr-text-main);
-            cursor: pointer;
-            min-height: 46px;
-        }
-        .btn-back:hover {
-            border-color: var(--tmr-text-main);
-        }
-
-        .btn-primary-action {
-            background: var(--tmr-primary);
-            color: #ffffff;
-            border: none;
-            border-radius: 14px;
-            padding: 12px 28px;
-            font-size: 1rem;
-            font-weight: 700;
-            cursor: pointer;
-            min-height: 48px;
-            transition: all 0.2s ease-in-out;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            box-shadow: 0 4px 12px rgba(15, 118, 87, 0.25);
-        }
-        .btn-primary-action:hover:not(:disabled) {
-            background: var(--tmr-primary-dark);
-            box-shadow: 0 6px 16px rgba(15, 118, 87, 0.35);
-        }
-        .btn-primary-action:active:not(:disabled) {
-            transform: scale(0.98);
-        }
-        .btn-primary-action:disabled {
-            opacity: 0.55;
-            cursor: not-allowed;
-            box-shadow: none;
-        }
+        /* Back and the main button are the app's own .btn-action-cancel / .btn-action-primary (templates/base.html) */
+        .btn-action-primary:disabled { opacity: .5; cursor: default; }
+        .footer-right { margin-left: auto; }
+        #onboardingFooter.skip-centered { gap: 8px; }
+        #onboardingFooter.skip-centered #backBtn { margin-right: 0; }
+        #onboardingFooter.skip-centered .btn-skip-link { margin: 0 auto; padding: 8px 2px; font-size: 0.85rem; }
+                .field-error { color: #b42318; font-size: 0.85rem; margin-top: 6px; display: none; }
+        .field-error.show { display: block; }
 
         /* Why we ask Sheet/Modal - Matches TrackMyRupee Filter Bottom Sheet behavior */
         .why-we-ask-sheet {
@@ -795,7 +651,7 @@
         }
         .sheet-close-btn:hover {
             background: var(--tmr-primary-dark);
-            box-shadow: 0 6px 16px rgba(15, 118, 87, 0.35);
+            box-shadow: none !important;
         }
     </style>
 
@@ -812,6 +668,39 @@
         </div>
 
         <div class="onboarding-body">
+            <!-- STEP 0: Language and currency (before "Step 1 of 3") -->
+            <div class="step-panel" id="step0Panel">
+                <h1 class="step-title">{% trans "Welcome to TrackMyRupee" %}</h1>
+                <p class="step-subtitle">{% trans "Pick your language and currency. You can change both later in Settings." %}</p>
+
+                <div class="form-group">
+                    <label class="form-label-caps" id="languageLabel">{% trans "Language" %}</label>
+                    <div class="chips-row tmr-chip-select" role="radiogroup" aria-labelledby="languageLabel">
+                        <button type="button" class="tmr-chip choice-chip" data-lang="en">English</button>
+                        <button type="button" class="tmr-chip choice-chip" data-lang="hi">हिन्दी</button>
+                        <button type="button" class="tmr-chip choice-chip" data-lang="mr">मराठी</button>
+                    </div>
+                    <div class="chip-helper-text">{% trans "Tapping a language switches this page straight away." %}</div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label-caps" id="currencyLabel">{% trans "Currency" %}</label>
+                    <div class="chips-row tmr-chip-select" role="radiogroup" aria-labelledby="currencyLabel">
+                        <button type="button" class="tmr-chip choice-chip" data-currency="₹">₹ INR</button>
+                        <button type="button" class="tmr-chip choice-chip" data-currency="$">$ USD</button>
+                        <button type="button" class="tmr-chip choice-chip" data-currency="€">€ EUR</button>
+                        <button type="button" class="tmr-chip choice-chip" data-currency="£">£ GBP</button>
+                        <button type="button" class="tmr-chip choice-chip d-none" data-currency="¥" data-currency-extra>¥ JPY</button>
+                        <button type="button" class="tmr-chip choice-chip d-none" data-currency="A$" data-currency-extra>A$ AUD</button>
+                        <button type="button" class="tmr-chip choice-chip d-none" data-currency="C$" data-currency-extra>C$ CAD</button>
+                        <button type="button" class="tmr-chip choice-chip d-none" data-currency="CHF" data-currency-extra>CHF</button>
+                        <button type="button" class="tmr-chip choice-chip d-none" data-currency="元" data-currency-extra>元 CNY</button>
+                        <button type="button" class="tmr-chip choice-chip d-none" data-currency="₩" data-currency-extra>₩ KRW</button>
+                        <button type="button" class="tmr-chip choice-chip" id="currencyMoreBtn" aria-expanded="false">{% trans "More" %} <i class="bi bi-chevron-down" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+            </div>
+
             <!-- STEP 1: How do you earn? -->
             <div class="step-panel" id="step1Panel">
                 <h1 class="step-title">{% trans "How do you earn?" %}</h1>
@@ -850,13 +739,13 @@
                 <!-- Field 1: Payday -->
                 <div class="form-group">
                     <label class="form-label-caps" id="paydayLabel">{% trans "Salary usually arrives on" %}</label>
-                    <div class="chips-row" role="radiogroup" aria-labelledby="paydayLabel">
-                        <button type="button" class="choice-chip" data-payday="1">1st</button>
-                        <button type="button" class="choice-chip" data-payday="7">7th</button>
-                        <button type="button" class="choice-chip selected" data-payday="25">25th</button>
-                        <button type="button" class="choice-chip" data-payday="28">28th</button>
-                        <button type="button" class="choice-chip" data-payday="32">{% trans "Last day" %}</button>
-                        <button type="button" class="choice-chip" data-payday="other">{% trans "Other" %}</button>
+                    <div class="chips-row tmr-chip-select" role="radiogroup" aria-labelledby="paydayLabel">
+                        <button type="button" class="tmr-chip choice-chip" data-payday="1">{% trans "1st" %}</button>
+                        <button type="button" class="tmr-chip choice-chip" data-payday="7">{% trans "7th" %}</button>
+                        <button type="button" class="tmr-chip choice-chip" data-payday="25">{% trans "25th" %}</button>
+                        <button type="button" class="tmr-chip choice-chip" data-payday="28">{% trans "28th" %}</button>
+                        <button type="button" class="tmr-chip choice-chip" data-payday="32">{% trans "Last day" %}</button>
+                        <button type="button" class="tmr-chip choice-chip" data-payday="other">{% trans "Other" %}</button>
                     </div>
 
                     <!-- Mini 1-31 picker (hidden unless Other selected) -->
@@ -869,47 +758,46 @@
                         {% endfor %}
                     </div>
 
-                    <div class="chip-helper-text" id="cycleRangeHelper">{% trans "Your month runs 25 Sep to 24 Oct." %}</div>
+                    <div class="chip-helper-text" id="cycleRangeHelper">{{ state_json.cycle_text }}</div>
                 </div>
 
                 <!-- Field 2: Salary Amount -->
                 <div class="form-group">
-                    <label class="form-label-caps" id="salaryAmountLabel" for="salaryInput">{% trans "Monthly salary" %}</label>
-                    <div class="input-group-currency">
-                        <span class="currency-symbol">₹</span>
-                        <input type="text" inputmode="numeric" class="clean-currency-input" id="salaryInput" placeholder="50,000" autocomplete="off">
-                    </div>
+                    <label class="form-label-caps" id="salaryAmountLabel" for="salaryInput">{% trans "Monthly salary" %} <span class="opt-tag">{% trans "(optional)" %}</span></label>
+                    <div class="input-group tmr-money-group"><div class="tmr-money-cur is-static"><span class="tmr-money-sym" aria-hidden="true">{{ currency_symbol }}</span></div><input type="text" inputmode="decimal" class="form-control" id="salaryInput" placeholder="e.g. 50,000" autocomplete="off"></div>
+                    <div class="field-error" id="salaryError" role="alert"></div>
                 </div>
 
                 <!-- Field 3: Credited to -->
                 <div class="form-group">
                     <label class="form-label-caps" id="creditedToLabel">{% trans "Credited to" %}</label>
-                    <div class="chips-row" role="radiogroup" aria-labelledby="creditedToLabel">
-                        <button type="button" class="choice-chip selected" data-bank="SBI">SBI</button>
-                        <button type="button" class="choice-chip" data-bank="HDFC">HDFC</button>
-                        <button type="button" class="choice-chip" data-bank="ICICI">ICICI</button>
-                        <button type="button" class="choice-chip" data-bank="Axis">Axis</button>
-                        <button type="button" class="choice-chip" data-bank="Kotak">Kotak</button>
-                        <button type="button" class="choice-chip" data-bank="Cash">{% trans "Cash" %}</button>
-                        <button type="button" class="choice-chip" data-bank="Other">{% trans "Other" %}</button>
+                    <div class="chips-row tmr-chip-select" role="radiogroup" aria-labelledby="creditedToLabel">
+                        {% if currency_symbol == '₹' %}
+                        <button type="button" class="tmr-chip choice-chip" data-bank="SBI">SBI</button>
+                        <button type="button" class="tmr-chip choice-chip" data-bank="HDFC">HDFC</button>
+                        <button type="button" class="tmr-chip choice-chip" data-bank="ICICI">ICICI</button>
+                        <button type="button" class="tmr-chip choice-chip" data-bank="Axis">Axis</button>
+                        <button type="button" class="tmr-chip choice-chip" data-bank="Kotak">Kotak</button>
+                        {% endif %}
+                        <button type="button" class="tmr-chip choice-chip" data-bank="Cash">{% trans "Cash" %}</button>
+                        <button type="button" class="tmr-chip choice-chip" data-bank="Other">{% trans "Other" %}</button>
                     </div>
+                    <div class="field-error" id="bankError" role="alert"></div>
                     <div id="customBankInputContainer" style="display: none; margin-top: 8px;">
-                        <input type="text" class="quick-add-input" id="customBankInput" placeholder="{% trans 'e.g. Canara Bank' %}">
+                        <input type="text" class="form-control" id="customBankInput" placeholder="{% if currency_symbol == '₹' %}{% trans 'e.g. Canara Bank' %}{% else %}{% trans 'e.g. Chase' %}{% endif %}">
                     </div>
                 </div>
 
-                <!-- Field 4: Balance now (optional) -->
+                <!-- Field 4: Balance today (optional) -->
                 <div class="form-group">
-                    <label class="form-label-caps" for="balanceInput">{% trans "Balance now (optional)" %}</label>
-                    <div class="input-group-currency">
-                        <span class="currency-symbol">₹</span>
-                        <input type="text" inputmode="numeric" class="clean-currency-input" id="balanceInput" placeholder="35,000" autocomplete="off">
-                    </div>
-                    <div class="chip-helper-text">{% trans "Approximate is fine." %}</div>
+                    <label class="form-label-caps" for="balanceInput">{% trans "Balance today" %} <span class="opt-tag">{% trans "(optional)" %}</span></label>
+                    <div class="input-group tmr-money-group"><div class="tmr-money-cur is-static"><span class="tmr-money-sym" aria-hidden="true">{{ currency_symbol }}</span></div><input type="text" inputmode="decimal" class="form-control" id="balanceInput" placeholder="e.g. 35,000" autocomplete="off"></div>
+                    <div class="field-error" id="balanceError" role="alert"></div>
+                    <div class="chip-helper-text">{% trans "What the account holds today, before the expense you log next. Approximate is fine." %}</div>
                 </div>
 
                 <!-- Checkbox: Auto-log salary -->
-                <label class="checkbox-label-row">
+                <label class="checkbox-label-row" id="autoLogRow" style="display: none;">
                     <input type="checkbox" id="autoLogSalaryCheck" checked>
                     <span>{% trans "Log this salary automatically every month" %}</span>
                 </label>
@@ -921,18 +809,26 @@
                 <p class="step-subtitle">{% trans "Type it the way you would say it. English, Hindi or Marathi." %}</p>
 
                 <div class="quick-add-input-row">
-                    <input type="text" class="quick-add-input" id="quickAddInput" placeholder="{% trans 'e.g. swiggy dinner 450' %}" autocomplete="off">
-                    <button type="button" class="btn-go" id="quickAddGoBtn">
+                    <input type="text" class="form-control" id="quickAddInput" placeholder="{% if currency_symbol == '₹' %}{% trans 'e.g. swiggy dinner 450' %}{% else %}{% trans 'e.g. lunch 12' %}{% endif %}" autocomplete="off">
+                    <button type="button" class="btn btn-action-primary" id="quickAddGoBtn">
                         <span id="quickAddGoText">{% trans "Go" %}</span>
                         <span class="spinner-border spinner-border-sm" id="quickAddSpinner" style="display: none;" role="status"></span>
                     </button>
                 </div>
 
-                <div class="chips-row">
-                    <button type="button" class="choice-chip example-chip" data-example="chai 20">chai 20</button>
-                    <button type="button" class="choice-chip example-chip" data-example="uber 150">uber 150</button>
-                    <button type="button" class="choice-chip example-chip" data-example="ऑटो 80">ऑटो 80</button>
+                <div class="chips-row tmr-chip-select">
+                    {% get_current_language as ob_lang %}
+                    {% if currency_symbol == '₹' %}
+                    <button type="button" class="tmr-chip choice-chip example-chip" data-example="chai 20">chai 20</button>
+                    <button type="button" class="tmr-chip choice-chip example-chip" data-example="uber 150">uber 150</button>
+                    {% if ob_lang == 'en' %}<button type="button" class="tmr-chip choice-chip example-chip" data-example="auto 80">auto 80</button>{% else %}<button type="button" class="tmr-chip choice-chip example-chip" data-example="ऑटो 80">ऑटो 80</button>{% endif %}
+                    {% else %}
+                    <button type="button" class="tmr-chip choice-chip example-chip" data-example="lunch 12">lunch 12</button>
+                    <button type="button" class="tmr-chip choice-chip example-chip" data-example="uber 15">uber 15</button>
+                    <button type="button" class="tmr-chip choice-chip example-chip" data-example="coffee 4">coffee 4</button>
+                    {% endif %}
                 </div>
+                <div class="chip-helper-text" id="finishLaterNote">{% trans "Not ready? You can finish now and add one later." %}</div>
 
                 <div id="unparsedNotice" style="display: none; color: #dc3545; font-size: 0.88rem; margin-top: 8px;">
                     {% trans "We couldn't find an amount. Try something like 'chai 20'." %}
@@ -940,7 +836,7 @@
 
                 <!-- Result Card (shown when parsed) -->
                 <div class="understood-card" id="understoodCard" style="display: none;" aria-live="polite">
-                    <div class="understood-badge">{% trans "Understood" %}</div>
+                    <div class="understood-badge">{% trans "This is how we read it" %}</div>
                     <div class="understood-main-row">
                         <div class="understood-desc" id="resDescription">Swiggy dinner</div>
                         <div class="understood-amt" id="resAmount">₹450</div>
@@ -955,14 +851,14 @@
                     <!-- Inline edit fields (hidden by default) -->
                     <div id="inlineEditBox" style="display: none; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--tmr-border);">
                         <div class="form-group mb-2">
-                            <input type="text" class="quick-add-input mb-2" id="editDescInput" placeholder="{% trans "Description" %}">
-                            <input type="text" inputmode="numeric" class="quick-add-input mb-2" id="editAmountInput" placeholder="{% trans "Amount" %}">
-                            <select class="quick-add-input mb-2" id="editCategorySelect">
+                            <input type="text" class="form-control mb-2" id="editDescInput" placeholder="{% trans "Description" %}">
+                            <input type="text" inputmode="numeric" class="form-control mb-2" id="editAmountInput" placeholder="{% trans "Amount" %}">
+                            <select class="form-select mb-2" id="editCategorySelect">
                                 {% for cat in categories %}
                                 <option value="{{ cat }}">{{ cat }}</option>
                                 {% endfor %}
                             </select>
-                            <button type="button" class="btn-go btn-sm" id="saveInlineEditBtn">{% trans "Done editing" %}</button>
+                            <button type="button" class="btn btn-action-primary mt-3" id="saveInlineEditBtn">{% trans "Done editing" %}</button>
                         </div>
                     </div>
                 </div>
@@ -982,9 +878,9 @@
             <!-- FINAL SCREEN: You are set up. -->
             <div class="step-panel" id="finalPanel">
                 <h1 class="step-title">{% trans "You are set up." %}</h1>
-                <p class="step-subtitle">{% trans "Your dashboard is live. Here is what else TrackMyRupee can do for you." %}</p>
+                <p class="step-subtitle">{% trans "Your dashboard is live." %}</p>
 
-                <div class="final-dark-card">
+                <div class="final-dark-card" id="finalLeftCard" style="display: none;">
                     <div class="final-dark-label">{% trans "Left this month" %}</div>
                     <div class="final-dark-amount" id="finalLeftAmount">₹49,550</div>
                     <div class="final-dark-sub" id="finalPaydayDays">18 days to payday</div>
@@ -993,47 +889,34 @@
                 <div id="dashboardChoice">
                     <div class="checklist-section-title">{% trans "Choose your dashboard" %}</div>
                     <p class="step-subtitle" style="margin-bottom: 12px;">{% trans "Start simple. You can switch any time in Settings." %}</p>
-                    <div class="dv-options" role="radiogroup" aria-label="{% trans 'Dashboard' %}">
+                    <div class="dv-options" role="radiogroup" aria-label="{% trans 'Home' %}">
                         <div>
                             <input type="radio" class="btn-check" name="dashboard_view" id="onboarding-view-simple" value="SIMPLE" autocomplete="off" checked>
                             <label class="dv-option" for="onboarding-view-simple">
-                                {% include 'components/dashboard_view_preview.html' with kind='simple' %}
                                 <span class="dv-option-title">{% trans "Simple" %}</span>
-                                <span class="dv-option-desc">{% trans "What you can spend today, what is coming up, and a link to everything else." %}</span>
+                                <span class="dv-option-desc">{% trans "Today's spend and what is coming up" %}</span>
                             </label>
                         </div>
                         <div>
                             <input type="radio" class="btn-check" name="dashboard_view" id="onboarding-view-detailed" value="DETAILED" autocomplete="off">
                             <label class="dv-option" for="onboarding-view-detailed">
-                                {% include 'components/dashboard_view_preview.html' with kind='detailed' %}
                                 <span class="dv-option-title">{% trans "Detailed" %}</span>
-                                <span class="dv-option-desc">{% trans "Every chart, breakdown and forecast." %}</span>
+                                <span class="dv-option-desc">{% trans "Every chart and forecast" %}</span>
                             </label>
                         </div>
                     </div>
                 </div>
 
                 {% include 'components/reminder_optin.html' with variant='onboarding' %}
-
-                <div class="checklist-section-title" id="checklistHeader">{% trans "NEXT STEPS · 1 OF 6 DONE" %}</div>
-                <div class="checklist-progress-bar">
-                    <div class="checklist-progress-fill" id="checklistProgressFill" style="width: 16%;"></div>
-                </div>
-
-                <div class="checklist-items-list" id="checklistRowsContainer">
-                    <!-- Populated dynamically via JS -->
-                </div>
             </div>
         </div>
 
         <!-- Footer Buttons -->
         <div class="onboarding-footer" id="onboardingFooter">
-            <div class="footer-left">
-                <button type="button" class="btn-skip-link" id="skipLink">{% trans "Skip for now" %}</button>
-                <button type="button" class="btn-back" id="backBtn" style="display: none;">{% trans "Back" %}</button>
-            </div>
+            <button type="button" class="btn btn-action-cancel" id="backBtn" style="display: none;">{% trans "Back" %}</button>
+            <button type="button" class="btn-skip-link" id="skipLink">{% trans "Skip for now" %}</button>
             <div class="footer-right">
-                <button type="button" class="btn-primary-action" id="primaryBtn">
+                <button type="button" class="btn btn-action-primary" id="primaryBtn">
                     <span id="primaryBtnText">{% trans "Continue" %}</span>
                     <i class="bi bi-arrow-right" id="primaryBtnIcon"></i>
                 </button>
@@ -1052,21 +935,26 @@
 </div>
 
 {{ state_json|json_script:"initial-state-data" }}
-{{ checklist_json|json_script:"initial-checklist-data" }}
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const initialState = JSON.parse(document.getElementById('initial-state-data').textContent || '{}');
-    const initialChecklist = JSON.parse(document.getElementById('initial-checklist-data').textContent || '{}');
 
     // State machine
-    let currentStep = initialState.current_step || 1;
+    let currentStep = Number.isInteger(initialState.current_step) ? initialState.current_step : 1;
     if (currentStep > 4) currentStep = 4;
     let selectedPersona = initialState.persona || 'SALARIED';
     let selectedPayday = initialState.salary_day || 25;
-    let salaryAmount = initialState.salary_amount || '50000';
-    let selectedBank = initialState.bank_chip || 'SBI';
-    let balanceNow = initialState.balance_now || '35000';
+    let salaryAmount = initialState.salary_amount || '';
+    let selectedBank = initialState.bank_chip || '';
+    let balanceNow = initialState.balance_now || '';
+    let paydayTouched = false;
+    const MAX_AMOUNT = 100000000; // the limit the server enforces (₹10 crore)
+    const CUR = initialState.currency || '₹';
+    let selectedLang = initialState.language || 'en';
+    let selectedCurrency = CUR;
+    const OPTIONAL_TAG = "{% trans '(optional)' %}";
+    let busy = false;
     let autoLogSalary = initialState.auto_log_salary !== false;
     let parsedExpense = initialState.expense || null;
     let customBankName = '';
@@ -1117,6 +1005,9 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('balanceInput').value = formatIndianNumber(balanceNow);
     }
     document.getElementById('autoLogSalaryCheck').checked = autoLogSalary;
+    document.querySelectorAll('#step2Panel [data-bank]').forEach(c => {
+        c.classList.toggle('active', !!selectedBank && c.getAttribute('data-bank') === selectedBank);
+    });
 
     // Attach Indian formatters
     ['salaryInput', 'balanceInput', 'editAmountInput'].forEach(id => {
@@ -1125,9 +1016,44 @@ document.addEventListener('DOMContentLoaded', function() {
             el.addEventListener('input', function(e) {
                 let cursor = this.selectionStart;
                 this.value = formatIndianNumber(this.value);
+                refreshStep2Ui();
             });
         }
     });
+
+    // Step 2: nothing is made up. Empty fields stay empty, and the button says what Next will do.
+    let step2Attempted = false;
+    function step2Number(id) {
+        const n = parseFloat(cleanNumber(document.getElementById(id).value));
+        return isNaN(n) ? 0 : n;
+    }
+    function step2Entered() {
+        return cleanNumber(document.getElementById('salaryInput').value) !== ''
+            || cleanNumber(document.getElementById('balanceInput').value) !== ''
+            || !!selectedBank || paydayTouched;
+    }
+    function setFieldError(id, message) {
+        const el = document.getElementById(id);
+        el.textContent = message || '';
+        el.classList.toggle('show', !!message);
+    }
+    const OVER_LIMIT_MSG = initialState.over_limit_msg;
+    function refreshStep2Ui() {
+        if (currentStep !== 2) return;
+        const salary = step2Number('salaryInput');
+        const balance = step2Number('balanceInput');
+        const salaryTooBig = salary > MAX_AMOUNT;
+        const balanceTooBig = balance > MAX_AMOUNT;
+        setFieldError('salaryError', salaryTooBig ? OVER_LIMIT_MSG : '');
+        setFieldError('balanceError', balanceTooBig ? OVER_LIMIT_MSG : '');
+        const needsAccount = (salary > 0 || cleanNumber(document.getElementById('balanceInput').value) !== '') && !selectedBank;
+        setFieldError('bankError', (step2Attempted && needsAccount)
+            ? "{% trans 'Pick the account this money is in.' %}" : '');
+        document.getElementById('autoLogRow').style.display = salary > 0 ? '' : 'none';
+        document.getElementById('primaryBtnText').textContent = step2Entered()
+            ? "{% trans 'Next' %}" : "{% trans 'Skip this step' %}";
+        document.getElementById('primaryBtn').disabled = salaryTooBig || balanceTooBig;
+    }
 
     // Compute cycle range helper text
     async function updateCycleHelper(payday) {
@@ -1142,14 +1068,69 @@ document.addEventListener('DOMContentLoaded', function() {
             });
             const data = await res.json();
             if (data.success) {
-                document.getElementById('cycleRangeHelper').textContent = 
-                    "{% trans 'Your month runs' %} " + data.start_str + " {% trans 'to' %} " + data.end_str + ".";
+                document.getElementById('cycleRangeHelper').textContent = data.text;
                 if (data.days_left !== undefined) {
                     document.getElementById('finalPaydayDays').textContent = data.days_left + " {% trans 'days to payday' %}";
                 }
             }
         } catch (e) {
             console.error("Failed to update cycle range", e);
+        }
+    }
+
+    // Step 0: language and currency
+    function paintStep0() {
+        document.querySelectorAll('#step0Panel [data-lang]').forEach(c => c.classList.toggle('active', c.getAttribute('data-lang') === selectedLang));
+        document.querySelectorAll('#step0Panel [data-currency]').forEach(c => c.classList.toggle('active', c.getAttribute('data-currency') === selectedCurrency));
+        const picked = document.querySelector('#step0Panel [data-currency-extra].active');
+        if (picked) setCurrencyMore(true);
+    }
+    function setCurrencyMore(open) {
+        document.querySelectorAll('[data-currency-extra]').forEach(c => c.classList.toggle('d-none', !open));
+        const more = document.getElementById('currencyMoreBtn');
+        more.classList.toggle('d-none', open);
+        more.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    async function saveStep0(proceed) {
+        const res = await fetch("{% url 'onboarding' %}", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
+            body: JSON.stringify({ action: "step0", language: selectedLang, currency: selectedCurrency, proceed: proceed })
+        });
+        return res.json();
+    }
+    document.querySelectorAll('#step0Panel [data-lang]').forEach(chip => {
+        chip.addEventListener('click', async function() {
+            if (busy) return;
+            const lang = this.getAttribute('data-lang');
+            if (lang === selectedLang) return;
+            selectedLang = lang;
+            paintStep0();
+            busy = true;
+            try {
+                const data = await saveStep0(false);
+                if (data.success) { window.location.reload(); return; }
+            } catch (e) { console.error("Saving the language failed", e); }
+            busy = false;
+        });
+    });
+    document.querySelectorAll('#step0Panel [data-currency]').forEach(chip => {
+        chip.addEventListener('click', function() {
+            selectedCurrency = this.getAttribute('data-currency');
+            paintStep0();
+        });
+    });
+    document.getElementById('currencyMoreBtn').addEventListener('click', function() { setCurrencyMore(true); });
+    async function submitStep0() {
+        try {
+            const data = await saveStep0(true);
+            if (!data.success) { showOnboardingError(data.error); return; }
+            if (selectedCurrency !== CUR) { window.location.reload(); return; }   // the pages after this show the new symbol
+            currentStep = 1;
+            renderStepUI();
+        } catch (e) {
+            console.error("Step 0 failed", e);
+            showOnboardingError();
         }
     }
 
@@ -1168,30 +1149,57 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
+    function setSalaryLabel(text) {
+        const label = document.getElementById('salaryAmountLabel');
+        label.textContent = text + ' ';
+        const tag = document.createElement('span');
+        tag.className = 'opt-tag';
+        tag.textContent = OPTIONAL_TAG;
+        label.appendChild(tag);
+    }
+
     function adaptCopyForPersona(persona) {
         const paydayLabel = document.getElementById('paydayLabel');
         const salaryLabel = document.getElementById('salaryAmountLabel');
         if (persona === 'FREELANCER') {
             paydayLabel.textContent = "{% trans 'Income usually arrives on' %}";
-            salaryLabel.textContent = "{% trans 'Typical monthly income' %}";
+            setSalaryLabel("{% trans 'Typical monthly income' %}");
         } else if (persona === 'STUDENT') {
             paydayLabel.textContent = "{% trans 'Allowance or income arrives on' %}";
-            salaryLabel.textContent = "{% trans 'Monthly allowance / income' %}";
+            setSalaryLabel("{% trans 'Monthly allowance / income' %}");
         } else {
             paydayLabel.textContent = "{% trans 'Salary usually arrives on' %}";
-            salaryLabel.textContent = "{% trans 'Monthly salary' %}";
+            setSalaryLabel("{% trans 'Monthly salary' %}");
         }
     }
     adaptCopyForPersona(selectedPersona);
+
+    // Show the saved (or offered) payday on the chips: a day with no chip of its own lights "Other" and its grid
+    function paintPayday() {
+        const chips = document.querySelectorAll('#step2Panel [data-payday]');
+        let found = false;
+        chips.forEach(c => {
+            const on = c.getAttribute('data-payday') === String(selectedPayday);
+            c.classList.toggle('active', on);
+            found = found || on;
+        });
+        if (!found) {
+            document.querySelector('#step2Panel [data-payday="other"]').classList.add('active');
+            document.getElementById('otherPaydayGrid').style.display = 'grid';
+            document.querySelectorAll('.day-cell-btn').forEach(b => b.classList.toggle('selected', b.getAttribute('data-day') === String(selectedPayday)));
+        }
+    }
+    paintPayday();
 
     // Payday Chips Selection
     const paydayChips = document.querySelectorAll('#step2Panel .chips-row .choice-chip[data-payday]');
     const otherGrid = document.getElementById('otherPaydayGrid');
     paydayChips.forEach(chip => {
         chip.addEventListener('click', function() {
-            paydayChips.forEach(c => c.classList.remove('selected'));
-            this.classList.add('selected');
+            paydayChips.forEach(c => c.classList.remove('active'));
+            this.classList.add('active');
             const val = this.getAttribute('data-payday');
+            paydayTouched = true;
             if (val === 'other') {
                 otherGrid.style.display = 'grid';
             } else {
@@ -1208,6 +1216,7 @@ document.addEventListener('DOMContentLoaded', function() {
             document.querySelectorAll('.day-cell-btn').forEach(b => b.classList.remove('selected'));
             this.classList.add('selected');
             selectedPayday = parseInt(this.getAttribute('data-day'), 10);
+            paydayTouched = true;
             updateCycleHelper(selectedPayday);
         });
     });
@@ -1217,9 +1226,10 @@ document.addEventListener('DOMContentLoaded', function() {
     const customBankContainer = document.getElementById('customBankInputContainer');
     bankChips.forEach(chip => {
         chip.addEventListener('click', function() {
-            bankChips.forEach(c => c.classList.remove('selected'));
-            this.classList.add('selected');
+            bankChips.forEach(c => c.classList.remove('active'));
+            this.classList.add('active');
             selectedBank = this.getAttribute('data-bank');
+            refreshStep2Ui();
             if (selectedBank === 'Other') {
                 customBankContainer.style.display = 'block';
             } else {
@@ -1268,7 +1278,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     "Content-Type": "application/json",
                     "X-CSRFToken": getCsrfToken()
                 },
-                body: JSON.stringify({ text: text })
+                body: JSON.stringify({ text: text, closest_category: true })
             });
             const data = await res.json();
             if (data.success && data.data && data.data.amount) {
@@ -1301,21 +1311,35 @@ document.addEventListener('DOMContentLoaded', function() {
     function displayParsedCard(exp) {
         document.getElementById('understoodCard').style.display = 'block';
         document.getElementById('resDescription').textContent = exp.description || 'Expense';
-        document.getElementById('resAmount').textContent = '₹' + formatIndianNumber(exp.amount);
+        document.getElementById('resAmount').textContent = CUR + formatIndianNumber(exp.amount);
         document.getElementById('resCategoryTag').textContent = exp.category || 'Other';
         document.getElementById('resAccountTag').textContent = exp.account || 'Account';
         document.getElementById('resDateTag').textContent = "{% trans 'Today' %}";
+        syncEditBox();
+    }
+
+    // The edit fields always show what the card shows (also after another line is parsed while they are open)
+    function syncEditBox() {
+        if (!parsedExpense) return;
+        document.getElementById('editDescInput').value = parsedExpense.description || '';
+        document.getElementById('editAmountInput').value = formatIndianNumber(parsedExpense.amount || '');
+        const catSelect = document.getElementById('editCategorySelect');
+        const wanted = parsedExpense.category || 'Miscellaneous';
+        if (![...catSelect.options].some(o => o.value === wanted)) {   // a category the person does not have yet: the expense creates it
+            const extra = document.createElement('option');
+            extra.value = wanted;
+            extra.textContent = wanted;
+            catSelect.appendChild(extra);
+        }
+        catSelect.value = wanted;
+        catSelect.dispatchEvent(new Event('change', { bubbles: true }));   // the app's dropdown repaints on this
     }
 
     // Inline edit parsed expense
     document.getElementById('editParsedLink').addEventListener('click', function() {
         const box = document.getElementById('inlineEditBox');
         box.style.display = box.style.display === 'none' ? 'block' : 'none';
-        if (parsedExpense) {
-            document.getElementById('editDescInput').value = parsedExpense.description || '';
-            document.getElementById('editAmountInput').value = formatIndianNumber(parsedExpense.amount || '');
-            document.getElementById('editCategorySelect').value = parsedExpense.category || 'Food & Dining';
-        }
+        syncEditBox();
     });
 
     document.getElementById('saveInlineEditBtn').addEventListener('click', function() {
@@ -1343,12 +1367,15 @@ document.addEventListener('DOMContentLoaded', function() {
             container.style.display = 'block';
             const left = Math.max(0, sAmt - eAmt);
             document.getElementById('leftMonthText').textContent = 
-                '₹' + formatIndianNumber(left) + ' {% trans "of" %} ₹' + formatIndianNumber(sAmt);
+                CUR + formatIndianNumber(left) + ' {% trans "of" %} ' + CUR + formatIndianNumber(sAmt);
             const pct = Math.max(0, Math.min(100, Math.round((left / sAmt) * 100)));
             document.getElementById('leftMonthFill').style.width = pct + '%';
-            document.getElementById('finalLeftAmount').textContent = '₹' + formatIndianNumber(left);
+            document.getElementById('finalLeftAmount').textContent = CUR + formatIndianNumber(left);
+            document.getElementById('finalLeftCard').style.display = '';
         } else {
+            // No salary was entered: there is nothing to say is "left", so no figure is made up
             container.style.display = 'none';
+            document.getElementById('finalLeftCard').style.display = 'none';
         }
     }
 
@@ -1374,7 +1401,32 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     // Skip Link Click
-    document.getElementById('skipLink').addEventListener('click', async function() {
+    // One tap at a time: the button locks and says "Saving…", so a double tap cannot send a step twice.
+    async function runOnce(button, work) {
+        if (busy) return;
+        busy = true;
+        const label = document.getElementById('primaryBtnText');
+        const stepBefore = currentStep;
+        const labelBefore = label.textContent;
+        const disabledBefore = document.getElementById('primaryBtn').disabled;
+        document.getElementById('primaryBtn').disabled = true;
+        document.getElementById('skipLink').disabled = true;
+        label.textContent = "{% trans 'Saving…' %}";
+        try {
+            await work();
+        } finally {
+            busy = false;
+            document.getElementById('skipLink').disabled = false;
+            if (currentStep === stepBefore) {   // it did not move on (an error): give the button back
+                label.textContent = labelBefore;
+                document.getElementById('primaryBtn').disabled = disabledBefore;
+                if (currentStep === 2) refreshStep2Ui();
+            }
+        }
+    }
+
+    document.getElementById('skipLink').addEventListener('click', function() {
+        runOnce(this, async function() {
         if (currentStep === 1) {
             await submitStep1(true);
         } else if (currentStep === 2) {
@@ -1382,6 +1434,7 @@ document.addEventListener('DOMContentLoaded', function() {
         } else if (currentStep === 3) {
             await submitStep3(true);
         }
+        });
     });
 
     // Back Button Click
@@ -1393,17 +1446,21 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     // Primary Action Button Click
-    document.getElementById('primaryBtn').addEventListener('click', async function() {
-        if (currentStep === 1) {
+    document.getElementById('primaryBtn').addEventListener('click', function() {
+        runOnce(this, async function() {
+        if (currentStep === 0) {
+            await submitStep0();
+        } else if (currentStep === 1) {
             await submitStep1(false);
         } else if (currentStep === 2) {
-            await submitStep2(false);
+            await submitStep2(!step2Entered());
         } else if (currentStep === 3) {
-            await submitStep3(false);
+            await submitStep3(!parsedExpense);
         } else if (currentStep === 4) {
             await saveDashboardChoice();
             window.location.href = "{% url 'home' %}";
         }
+        });
     });
 
     // The Simple or the Detailed dashboard, as picked on the last screen. Going on to the dashboard never waits on this
@@ -1451,6 +1508,12 @@ document.addEventListener('DOMContentLoaded', function() {
 
     async function submitStep2(isSkip) {
         if (!isSkip) {
+            step2Attempted = true;
+            refreshStep2Ui();
+            const typedSalary = step2Number('salaryInput');
+            const typedBalance = cleanNumber(document.getElementById('balanceInput').value);
+            if (typedSalary > MAX_AMOUNT || step2Number('balanceInput') > MAX_AMOUNT) return;
+            if ((typedSalary > 0 || typedBalance !== '') && !selectedBank) return;
             salaryAmount = cleanNumber(document.getElementById('salaryInput').value);
             balanceNow = cleanNumber(document.getElementById('balanceInput').value);
             autoLogSalary = document.getElementById('autoLogSalaryCheck').checked;
@@ -1504,6 +1567,10 @@ document.addEventListener('DOMContentLoaded', function() {
     async function submitStep3(isSkip) {
         try {
             const payload = { action: "step3_confirm", skip: isSkip };
+            if (!isSkip && parsedExpense && parseFloat(parsedExpense.amount) > MAX_AMOUNT) {
+                showOnboardingError(initialState.over_limit_msg);
+                return;
+            }
             if (!isSkip && parsedExpense) {
                 payload.amount = parsedExpense.amount;
                 payload.description = parsedExpense.description;
@@ -1527,7 +1594,6 @@ document.addEventListener('DOMContentLoaded', function() {
                     headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
                     body: JSON.stringify({ action: "finish" })
                 });
-                await loadChecklist();
                 currentStep = 4;
                 renderStepUI();
             } else {
@@ -1537,77 +1603,6 @@ document.addEventListener('DOMContentLoaded', function() {
             console.error("Step 3 failed", e);
             showOnboardingError();
         }
-    }
-
-    async function loadChecklist() {
-        try {
-            const res = await fetch("{% url 'onboarding' %}", {
-                method: "POST",
-                headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
-                body: JSON.stringify({ action: "checklist" })
-            });
-            const data = await res.json();
-            if (data.success) {
-                renderChecklist(data.items, data.done_count, data.total_count);
-            }
-        } catch (e) {
-            console.error("Failed to load checklist", e);
-        }
-    }
-
-    function renderChecklist(items, done, total) {
-        const header = document.getElementById('checklistHeader');
-        header.textContent = `NEXT STEPS · ${done} OF ${total} DONE`;
-        const pct = Math.round((done / Math.max(1, total)) * 100);
-        document.getElementById('checklistProgressFill').style.width = pct + '%';
-
-        const listContainer = document.getElementById('checklistRowsContainer');
-        listContainer.innerHTML = '';
-
-        items.forEach(item => {
-            const a = document.createElement(item.flow_url ? 'a' : 'div');
-            if (item.flow_url) a.href = item.flow_url;
-            a.className = 'checklist-row' + (item.done ? ' completed' : '');
-
-            const leftDiv = document.createElement('div');
-            leftDiv.className = 'checklist-row-left';
-
-            const circle = document.createElement('div');
-            circle.className = 'checklist-circle';
-            if (item.done) {
-                circle.innerHTML = '<i class="bi bi-check-lg"></i>';
-            }
-            leftDiv.appendChild(circle);
-
-            const texts = document.createElement('div');
-            texts.className = 'checklist-row-texts';
-            const title = document.createElement('div');
-            title.className = 'checklist-item-title';
-            title.textContent = item.title;
-            const desc = document.createElement('div');
-            desc.className = 'checklist-item-desc';
-            desc.textContent = item.description;
-            texts.appendChild(title);
-            texts.appendChild(desc);
-            leftDiv.appendChild(texts);
-
-            a.appendChild(leftDiv);
-
-            if (item.time) {
-                const time = document.createElement('div');
-                time.className = 'checklist-item-time';
-                time.textContent = item.time;
-                a.appendChild(time);
-            }
-
-            if (item.flow_url) {
-                a.addEventListener('click', function() {
-                    postEvent('checklist_item_opened', { item_id: item.id });
-                });
-            }
-
-            listContainer.appendChild(a);
-        });
     }
 
     function renderStepUI() {
@@ -1625,8 +1620,18 @@ document.addEventListener('DOMContentLoaded', function() {
         const stepIndicator = document.getElementById('stepIndicator');
 
         postEvent('onboarding_step_viewed', { step: currentStep });
+        document.getElementById('onboardingFooter').classList.toggle('skip-centered', currentStep === 3);
 
-        if (currentStep === 1) {
+        if (currentStep === 0) {
+            header.style.display = 'none';
+            document.getElementById('step0Panel').classList.add('active');
+            paintStep0();
+            backBtn.style.display = 'none';
+            skipLink.style.display = 'none';
+            primaryText.textContent = "{% trans 'Continue' %}";
+            primaryIcon.style.display = 'none';
+            primaryBtn.disabled = false;
+        } else if (currentStep === 1) {
             header.style.display = 'flex';
             document.getElementById('step1Panel').classList.add('active');
             stepIndicator.textContent = "{% trans 'Step 1 of 3' %}";
@@ -1648,6 +1653,7 @@ document.addEventListener('DOMContentLoaded', function() {
             primaryText.textContent = "{% trans 'Next' %}";
             primaryIcon.style.display = 'none';
             primaryBtn.disabled = false;
+            refreshStep2Ui();
         } else if (currentStep === 3) {
             header.style.display = 'flex';
             document.getElementById('step3Panel').classList.add('active');
@@ -1655,13 +1661,15 @@ document.addEventListener('DOMContentLoaded', function() {
             progressFill.style.width = '100%';
             progressBar.setAttribute('aria-valuenow', '100');
             backBtn.style.display = 'inline-block';
-            skipLink.style.display = parsedExpense ? 'none' : 'inline-block';
-            primaryText.textContent = "{% trans 'Looks right, finish' %}";
+            skipLink.style.display = 'none';
+            document.getElementById('finishLaterNote').style.display = parsedExpense ? 'none' : '';
+            primaryText.textContent = "{% trans 'Finish' %}";
             primaryIcon.style.display = 'none';
-            primaryBtn.disabled = !parsedExpense;
+            primaryBtn.disabled = false;
         } else if (currentStep === 4) {
             header.style.display = 'none'; // Final screen has no progress header
             document.getElementById('finalPanel').classList.add('active');
+            updateLeftThisMonthBar(parsedExpense ? parsedExpense.amount : 0);
             backBtn.style.display = 'none';
             skipLink.style.display = 'none';
             primaryText.textContent = "{% trans 'Go to Dashboard' %}";
@@ -1693,9 +1701,6 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // Initial load
-    if (initialChecklist && initialChecklist.items) {
-        renderChecklist(initialChecklist.items, initialChecklist.done_count, initialChecklist.total_count);
-    }
     updateCycleHelper(selectedPayday);
     if (parsedExpense) {
         displayParsedCard(parsedExpense);

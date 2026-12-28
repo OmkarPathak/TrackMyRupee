@@ -65,6 +65,7 @@ class ExportTests(Base):
     def test_each_transfer_says_what_kind_it_is(self):
         fund = Account.objects.create(user=self.user, name='Nifty Fund', account_type='MUTUAL_FUND', balance=D('0'), currency='₹')
         other = Account.objects.create(user=self.user, name='Other bank', account_type='SAVINGS_ACCOUNT', balance=D('0'), currency='₹')
+        self.bank.balance = D('50000'); self.bank.save()                       # enough to move money out of
         Transfer.objects.create(user=self.user, from_account=self.bank, to_account=fund, amount=D('5000'), converted_amount=D('5000'),
                                 description='SIP', date=today())
         Transfer.objects.create(user=self.user, from_account=self.bank, to_account=other, amount=D('900'), converted_amount=D('900'),

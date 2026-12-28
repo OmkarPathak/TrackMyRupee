@@ -1,0 +1,82 @@
+{% load i18n digit_filters %}
+{# Step 2 of a mutual fund account: its funds. static/js/account_funds.js adds the rows; for a new account it also works out the balance. #}
+<div id="accountFunds" x-show="accountType === 'MUTUAL_FUND'" x-cloak class="mb-3"
+     data-rows="{{ form.data.funds|default:'[]' }}"
+     data-search-url="{% url 'search-amfi-schemes' %}"
+     data-held="{{ account_funds|length }}"
+     data-paid="{{ funds_paid|default_if_none:''|stringformat:'s' }}"
+     data-label-more="{% trans 'The balance is {amount} more than you paid for these funds. If that money is not waiting to be invested, lower the balance.' %}"
+     data-label-change="{% trans 'Change balance to {amount}' %}"
+     data-label-changed="{% trans 'Balance changed from {old} to {amount}. Save changes to keep it.' %}"
+     data-label-paid="{% trans 'Paid {amount}' %}"
+     data-label-worth="{% trans 'Worth {amount} today' %}"
+     data-label-incomplete="{% trans 'Enter the fund name, units and average price for each fund.' %}"
+     data-label-waiting="{% trans 'Money not yet invested (optional)' %}"
+     data-label-only="{% trans 'Amount in this account (optional)' %}">
+    <h2 class="h6 fw-bold mb-1">{% trans "Your funds" %}</h2>
+    {% if not account_funds %}<p class="text-muted small mb-3">{% trans "Optional. Copy the units and average price from your statement." %}</p>{% endif %}
+    {% if account_funds %}
+    <div class="border rounded-3 px-3 mb-2">
+        {% for f in account_funds %}
+        <div class="d-flex justify-content-between align-items-start gap-2 py-2 border-bottom">
+            <div>
+                <div>{{ f.name }}</div>
+                <div class="small text-muted">{% blocktrans with units=f.units|translate_digits cur=f.currency price=f.price|translate_digits %}{{ units }} units at {{ cur }}{{ price }}{% endblocktrans %}</div>
+                <a href="{% url 'holding-detail' f.pk %}#edit" class="btn btn-sm btn-action-cancel mt-2"><i class="bi bi-pencil me-1" aria-hidden="true"></i>{% trans "Edit units or price" %}</a>
+            </div>
+            <strong class="text-nowrap">{{ f.currency }}{{ f.paid|ind_comma:f.currency }}</strong>
+        </div>
+        {% endfor %}
+        <div class="d-flex justify-content-between gap-2 py-2">
+            <span>{% trans "Paid for these funds" %}</span>
+            <strong class="text-nowrap">{{ object.currency }}{{ funds_paid|ind_comma:object.currency }}</strong>
+        </div>
+        <div class="d-flex justify-content-between gap-2 py-2 border-top">
+            <span>{% trans "Account balance" %}</span>
+            <strong class="text-nowrap" id="fundsInAccount"></strong>
+        </div>
+    </div>
+    <p class="form-text mb-2 d-none" id="fundsGap"></p>
+    <button type="button" id="useFundsPaid" class="btn btn-sm btn-action-cancel mb-2 d-none"></button>
+    <div class="form-text mb-2 d-none" id="fundsPaidSet"></div>
+    {% endif %}
+    <div class="text-danger small mb-2 d-none" id="fundsOverBalance">{% trans "Your funds cost more than the balance." %}</div>
+    {% if form.funds_error %}<div class="text-danger small mb-2">{{ form.funds_error }}</div>{% endif %}
+    <input type="hidden" name="funds_step" value="" id="fundsStep">
+    <input type="hidden" name="funds" value="" id="fundsJson">
+    <div id="fundRows"></div>
+    <button type="button" id="addFundRow" class="btn btn-link p-0 text-decoration-none mb-3"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{% if form.instance.pk and not account_funds %}{% trans "Add a fund" %}{% else %}{% trans "Add another fund" %}{% endif %}</button>
+    {% if not form.instance.pk %}
+    <label class="form-label fw-bold d-block" for="fundsUninvested" id="fundsUninvestedLabel">{% trans "Amount in this account (optional)" %}</label>
+    <input type="number" step="0.01" min="0" data-money name="uninvested" id="fundsUninvested" class="form-control" value="{{ form.data.uninvested }}" placeholder="0">
+    <div class="d-flex justify-content-between gap-2 rounded-3 bg-body-tertiary px-3 py-2 mt-3">
+        <span>{% trans "Account balance" %}</span>
+        <strong id="fundsBalance"></strong>
+    </div>
+    <div class="form-text">{% trans "What you paid, plus money not yet invested. Its value follows the latest price." %}</div>
+    {% endif %}
+
+    <template id="fundRowTemplate">
+        <div class="fund-row border rounded-3 p-3 mb-2">
+            <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                <label class="form-label text-muted small fw-bold mb-0">{% trans "Fund name" %}</label>
+                <button type="button" class="btn-close fund-remove" aria-label="{% trans 'Remove fund' %}"></button>
+            </div>
+            <div class="position-relative">
+                <input type="text" class="form-control fund-name" autocomplete="off" placeholder="{% trans 'Search, e.g. Parag Parikh Flexi Cap' %}" aria-label="{% trans 'Fund name' %}">
+                <div class="dropdown-menu shadow w-100 mt-1 overflow-auto fund-results" style="max-height: 220px;"></div>
+            </div>
+            <div class="row g-2 mt-1">
+                <div class="col-6">
+                    <label class="form-label text-muted small fw-bold">{% trans "Units" %}</label>
+                    <input type="text" inputmode="decimal" class="form-control fund-units" placeholder="0.000" aria-label="{% trans 'Units' %}">
+                </div>
+                <div class="col-6">
+                    <label class="form-label text-muted small fw-bold">{% trans "Average price paid" %}</label>
+                    <input type="number" step="0.0001" min="0" data-money data-money-decimals="4" class="form-control fund-price" placeholder="0.00" aria-label="{% trans 'Average price paid' %}">
+                </div>
+            </div>
+            <div class="form-text fund-worth"></div>
+        </div>
+    </template>
+</div>

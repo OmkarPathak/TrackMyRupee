@@ -15,11 +15,11 @@ from django.urls import reverse
 from ..models import Account, CURRENCY_CHOICES, FinancialFlow, Income, RecurringTransaction, UserProfile
 from ..forms import MoneyInput
 from ..services_recurring import RecurringService
-from .base import CreateStep, Flow, FlowSnapshot, FlowWizardStep, default_funding_account
+from .base import CreateStep, Flow, FlowSnapshot, FlowWizardStep, default_funding_account, FlowFieldLabels
 from .registry import register_flow
 
 
-class SalaryFlowForm(forms.Form):
+class SalaryFlowForm(FlowFieldLabels, forms.Form):
     amount = forms.DecimalField(min_value=Decimal('0.01'), max_digits=15, decimal_places=2, widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}), help_text=_('Monthly salary amount.'))
     currency = forms.ChoiceField(choices=CURRENCY_CHOICES, required=False, widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('Currency used for salary tracking.'))
     account = forms.ModelChoiceField(queryset=Account.objects.none(), widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('Account where salary is received.'))
@@ -78,8 +78,8 @@ class SalaryFlow(Flow):
     limit_map = {'recurring_transactions': RecurringTransaction}
     form_class = SalaryFlowForm
     wizard_steps = [
-        FlowWizardStep('salary_basics', _('Salary Basics'), ['amount', 'currency', 'account'], _('Core salary and receiving-account details.')),
-        FlowWizardStep('salary_schedule', _('Salary Schedule'), ['salary_date', 'start_date', 'create_historical_entries'], _('When salary is received, when to begin tracking, and whether to backfill missed entries.')),
+        FlowWizardStep('salary_basics', _('Salary basics'), ['amount', 'currency', 'account'], _('Core salary and receiving-account details.')),
+        FlowWizardStep('salary_schedule', _('Salary schedule'), ['salary_date', 'start_date', 'create_historical_entries'], _('When salary is received, when to begin tracking, and whether to backfill missed entries.')),
     ]
 
     def is_configured(self, user, snapshot: FlowSnapshot | None = None) -> bool:

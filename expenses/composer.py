@@ -70,6 +70,33 @@ def visible_categories(user):
     return form_category_names(user)
 
 
+# Names that mean the same kind of spending: the parser's "Dining Out" is the starter category "Food" for someone who has it.
+_CATEGORY_FAMILIES = (
+    {'food', 'food & dining', 'food and dining', 'dining', 'dining out', 'groceries', 'grocery', 'restaurants', 'eating out'},
+    {'transport', 'transportation', 'travel', 'commute', 'fuel', 'taxi', 'cab'},
+    {'shopping', 'clothes', 'clothing'},
+    {'bills', 'bills & utilities', 'utilities', 'recharge'},
+    {'health', 'medical', 'healthcare', 'medicine', 'pharmacy'},
+    {'entertainment', 'movies', 'fun'},
+)
+
+
+def closest_category(suggested, categories):
+    """One of the person's own categories that means the same as the name the parser suggested, or None."""
+    name = (suggested or '').strip().lower()
+    if not name:
+        return None
+    own = {c.lower(): c for c in categories}
+    if name in own:
+        return own[name]
+    for family in _CATEGORY_FAMILIES:
+        if name in family:
+            for key, original in own.items():
+                if key in family:
+                    return original
+    return None
+
+
 def account_info(accounts):
     return [{'id': a.id, 'name': a.name, 'type': a.account_type} for a in accounts]
 

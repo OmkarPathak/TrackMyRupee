@@ -10,7 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from e2e.base import E2ETestCase, make_account, make_user
-from e2e.loan_helpers import confirm_delete, emi, make_loan, make_repayment
+from e2e.loan_helpers import confirm_delete, emi, make_loan, make_repayment, open_delete
 
 D = Decimal
 MODAL = '#topupModal'
@@ -39,7 +39,7 @@ class Base(E2ETestCase):
         return page
 
     def open_window(self, page):
-        page.click('.col-lg-5 button[data-bs-target="#topupModal"]:visible')
+        page.locator('button[data-bs-target="#topupModal"]:visible').first.click()
         page.wait_for_selector(MODAL + '.show')
         page.wait_for_timeout(400)
 
@@ -360,8 +360,7 @@ class ReopenAndDeleteTests(Base):
         page = self.open_loan()
         self.top_up(page, amount=200000, account=self.bank)
         self.open(page, reverse('loan-list'))
-        page.click(f'button[data-url="{reverse("loan-delete", kwargs={"pk": self.loan.uuid})}"]')
-        page.wait_for_selector('#deleteModal.show')
+        open_delete(page, f'button[data-url="{reverse("loan-delete", kwargs={"pk": self.loan.uuid})}"]')
         page.click('#deleteModalConfirmBtn')
         self.wait_until(lambda: not Loan.objects.filter(pk=self.loan.pk).exists())
         self.assertEqual(self.balance(), D('100000.00'))

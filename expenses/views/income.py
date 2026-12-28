@@ -21,19 +21,22 @@ from ..models import INCOME_GROUP_TYPES, Income, RecurringTransaction
 from ..posthog_utils import ph_capture
 from ..savings import LINKED_REFUND
 from ..services_recurring import RecurringService
-from .mixins import (
+from ..phone_rows import income_rows
+from .mixins import (PhoneListMixin, 
+    FilterSheetCountMixin,
     HtmxPartialTemplateMixin,
     RecurringTransactionMixin,
     UUIDOrIntLookupMixin,
 )
 from ..filters import INCOME_FILTERS, apply_filter_config
-from .utils import apply_date_filters
+from .utils import apply_date_filters, one_off_description, own_entry
 
 
-class IncomeListView(HtmxPartialTemplateMixin, LoginRequiredMixin, RecurringTransactionMixin, ListView):
+class IncomeListView(PhoneListMixin, FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequiredMixin, RecurringTransactionMixin, ListView):
     model = Income
     template_name = 'expenses/income_list.html'
     htmx_template_name = 'expenses/partials/_income_list.html'
+    phone_rows = staticmethod(income_rows)
     context_object_name = 'incomes'
     paginate_by = 20
 
@@ -180,6 +183,8 @@ class IncomeListView(HtmxPartialTemplateMixin, LoginRequiredMixin, RecurringTran
             'source_types': self.request.GET.getlist('source_type'),
             'income_groups': self.request.GET.getlist('income_group'),
         }
+        # An empty list means "nothing matches" unless there is no income at all
+        context['has_income'] = bool(context['object_list']) or Income.objects.filter(user=self.request.user).exists()
         return context
 
 def _create_recurring_from_income(request, form):
@@ -265,6 +270,9 @@ class IncomeCreateView(LoginRequiredMixin, CreateView):
         """The "Add refund" action on a capital event links here with ?refund_for=<event>: open the form as a refund
         for that event, in its currency and account. Anything that is not the user's own event is ignored."""
         initial = super().get_initial()
+        past = own_entry(Income, self.request)          # "Add again": the same details, with today's date
+        if past is not None:
+            initial.update({'amount': past.amount, 'currency': past.currency, 'account': past.account_id, 'source_type': past.source_type, 'description': one_off_description(past.description)})
         raw = self.request.GET.get('refund_for')
         if raw:
             from ..models import CapitalEvent
@@ -281,7 +289,7 @@ class IncomeCreateView(LoginRequiredMixin, CreateView):
         # "Add the interest you earned" on a deposit that has matured links with ?account=<account>&source_type=...
         raw_account = self.request.GET.get('account')
         if raw_account and 'refund_for_capital_event' not in initial:
-            from ..models import Account, Income
+            from ..models import Account
             from .utils import get_object_by_uuid_or_pk
             try:
                 account = get_object_by_uuid_or_pk(Account, raw_account, user=self.request.user)

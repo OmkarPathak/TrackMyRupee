@@ -1,3 +1,4 @@
+import hashlib
 import json
 import random
 import threading
@@ -36,6 +37,7 @@ from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 from django.utils.decorators import method_decorator
 from django.utils.cache import patch_vary_headers
+from django.views.decorators.http import require_POST
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 from django.views.generic import TemplateView
@@ -51,6 +53,7 @@ from ..models import (
     Category,
     Expense,
     Income,
+    OnboardingEvent,
     SubscriptionPlan,
     UserProfile,
 )
@@ -74,8 +77,10 @@ class OnboardingView(LoginRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         from ..onboarding_v2 import (
             compute_cycle_range,
+            cycle_sentence,
             get_checklist_items,
             get_or_create_onboarding_state,
+            over_limit_message,
             record_onboarding_event,
         )
 
@@ -84,24 +89,29 @@ class OnboardingView(LoginRequiredMixin, TemplateView):
         state = get_or_create_onboarding_state(user)
 
         today = timezone.localdate()
-        payday = state.salary_day or user.profile.salary_date or 1
+        # the 25th is what the page offers until the person picks another day
+        payday = state.salary_day or 25
         cycle_start, cycle_end, days_to_payday = compute_cycle_range(payday, today)
 
         checklist, done_count, total_count = get_checklist_items(user)
 
         state_data = {
             'current_step': state.current_step,
+            'language': user.profile.language or 'en',
+            'currency': user.profile.currency or '₹',
+            'over_limit_msg': str(over_limit_message(user.profile)),
             'persona': state.persona or getattr(user.profile, 'persona', 'SALARIED'),
             'salary_day': payday,
             'salary_amount': str(state.salary_amount) if state.salary_amount else '',
             'balance_now': str(state.balance_now) if state.balance_now is not None else '',
-            'bank_chip': state.bank_chip or 'SBI',
+            'bank_chip': state.bank_chip or '',
             'auto_log_salary': state.auto_log_salary,
             'step1_skipped': state.step1_skipped,
             'step2_skipped': state.step2_skipped,
             'step3_skipped': state.step3_skipped,
             'cycle_start_str': cycle_start.strftime('%d %b'),
             'cycle_end_str': cycle_end.strftime('%d %b'),
+            'cycle_text': cycle_sentence(cycle_start, cycle_end),
             'days_to_payday': days_to_payday,
             'expense': {
                 'id': state.expense.id if state.expense else None,
@@ -113,8 +123,10 @@ class OnboardingView(LoginRequiredMixin, TemplateView):
             } if state.expense else None,
         }
 
-        context['state_json'] = json.dumps(state_data)
-        context['checklist_json'] = json.dumps({
+        # Plain dicts: the template's json_script encodes them once (a pre-encoded string came out double-encoded, so the page
+        # never saw the saved step, salary or bank and always started from its defaults).
+        context['state_json'] = state_data
+        context['checklist_json'] = ({
             'items': checklist,
             'done_count': done_count,
             'total_count': total_count,
@@ -126,7 +138,9 @@ class OnboardingView(LoginRequiredMixin, TemplateView):
         context['accounts'] = list(Account.objects.filter(user=user, is_active=True).values('id', 'name'))
 
         # Track event when onboarding opens
-        record_onboarding_event(user, 'onboarding_started', {'current_step': state.current_step})
+        # once per person, not on every page load
+        if not OnboardingEvent.objects.filter(user=user, event='onboarding_started').exists():
+            record_onboarding_event(user, 'onboarding_started', {'current_step': state.current_step})
         record_onboarding_event(user, 'onboarding_step_viewed', {'step': state.current_step})
 
         return context
@@ -137,6 +151,8 @@ class OnboardingView(LoginRequiredMixin, TemplateView):
             compute_cycle_range,
             get_checklist_items,
             get_or_create_onboarding_state,
+            cycle_sentence,
+            handle_step0,
             handle_step1,
             handle_step2,
             handle_step3_confirm,
@@ -168,8 +184,13 @@ class OnboardingView(LoginRequiredMixin, TemplateView):
                     'success': True,
                     'start_str': c_start.strftime('%d %b'),
                     'end_str': c_end.strftime('%d %b'),
+                    'text': cycle_sentence(c_start, c_end),
                     'days_left': days_left,
                 })
+
+            elif action == 'step0':
+                res = handle_step0(request.user, data.get('language'), data.get('currency'), bool(data.get('proceed', False)))
+                return JsonResponse(res)
 
             elif action == 'step1':
                 persona = data.get('persona')
@@ -570,7 +591,40 @@ class PricingView(TemplateView):
         context['plans'] = context['plans_yearly']
         return context
 
-@login_required
+def _resend_for_visitor(request):
+    """'Resend Email' for someone not signed in (the usual case right after sign-up). The answer is the same whether or
+    not the address has an account, so this cannot be used to find out who has one."""
+    from allauth.account.models import EmailAddress
+    from django.core.cache import cache
+    from django.core.exceptions import ValidationError
+    from django.core.validators import validate_email
+
+    from finance_tracker.client_ip import client_ip
+
+    from expenses.adapters import RETRY_ADDRESS, SEND_FAILED, CustomAccountAdapter
+
+    try:
+        email = str(json.loads(request.body or b'{}').get('email') or '').strip().lower()
+        validate_email(email)
+    except (ValueError, AttributeError, ValidationError):
+        return JsonResponse({'success': False, 'error': _("Please enter a valid email address.")}, status=400)
+
+    ip_key = f'resend_verify_ip_{client_ip(request)}'
+    cache.add(ip_key, 0, 3600)
+    if cache.incr(ip_key) > 10:
+        return JsonResponse({'success': False, 'error': _("Too many requests. Please try again later.")}, status=429)
+    if not cache.add(f'resend_verify_to_{hashlib.sha256(email.encode()).hexdigest()}', True, 900):
+        return JsonResponse({'success': False, 'error': _("Please wait 15 minutes before requesting another email.")}, status=429)
+
+    address = EmailAddress.objects.filter(email__iexact=email, verified=False, user__is_active=True).first()
+    if address and not CustomAccountAdapter().is_email_bomb_risk(address.email, user=address.user)[0]:
+        address.send_confirmation(request, signup=True)
+        # a failure here must not show on the next page: only an address with an account can fail
+        request.session.pop(SEND_FAILED, None)
+        request.session.pop(RETRY_ADDRESS, None)
+    return JsonResponse({'success': True, 'message': _("If that address is waiting to be confirmed, we've sent the email.")})
+
+
 def resend_verification_email(request):
     """
     AJAX view to resend verification email.
@@ -587,10 +641,13 @@ def resend_verification_email(request):
         send_verification_email_for_user,
     )
     from allauth.account.models import EmailAddress
-    from expenses.adapters import CustomAccountAdapter
+    from expenses.adapters import SEND_FAILED, CustomAccountAdapter
 
     if request.method != 'POST':
         return JsonResponse({'success': False}, status=400)
+
+    if not request.user.is_authenticated:
+        return _resend_for_visitor(request)
 
     user = request.user
 
@@ -634,7 +691,10 @@ def resend_verification_email(request):
     try:
         email_address = EmailAddress.objects.get(user=user, email=email)
         if not email_address.verified:
+            request.session.pop(SEND_FAILED, None)
             send_verification_email_for_user(request, user)
+            if request.session.get(SEND_FAILED):       # not sent: no cooldown, they can try again
+                return JsonResponse({'success': False, 'error': _("We couldn't send the email. Please try again.")}, status=502)
 
             # Arm cooldown and increment daily counter
             cache.set(cooldown_key, True, timeout=COOLDOWN_SECONDS)
@@ -644,6 +704,23 @@ def resend_verification_email(request):
         return JsonResponse({'success': False, 'error': 'Already verified'})
     except EmailAddress.DoesNotExist:
         return JsonResponse({'success': False, 'error': 'Email not found'})
+
+@require_POST
+def retry_confirmation_email(request):
+    """'Try again' on the page after sign-up, where nobody is signed in yet: sends only to the address whose email
+    just failed for this visitor."""
+    from allauth.account.models import EmailAddress
+    from django.core.cache import cache
+
+    from expenses.adapters import RETRY_ADDRESS, CustomAccountAdapter
+
+    user_id, email = request.session.get(RETRY_ADDRESS) or (None, '')
+    address = EmailAddress.objects.filter(user_id=user_id, email__iexact=email, verified=False, user__is_active=True).first()
+    if address and cache.add(f'retry_confirmation_{address.pk}', True, 30):
+        if not CustomAccountAdapter().is_email_bomb_risk(address.email, user=address.user)[0]:
+            address.send_confirmation(request, signup=True)
+    return redirect('account_email_verification_sent')
+
 
 class PromptStateView(LoginRequiredMixin, View):
     """Remember what this person answered or closed (see expenses/prompts.py). Sent by the page when they tap, never
@@ -675,6 +752,8 @@ class PromptStateView(LoginRequiredMixin, View):
             if new is None:
                 return JsonResponse({'status': 'error'}, status=400)
             prompts.save(request.user.pk, new)
+            if data['key'] == 'reminder_amounts' and request.user.username != 'demo':
+                UserProfile.objects.filter(pk=profile.pk).update(reminder_amounts=data['value'] == 'on')
         return JsonResponse({'status': 'success'})
 
 

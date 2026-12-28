@@ -104,6 +104,8 @@
     show(chosen, stageName === 'chosen');
     show(fields, stageName === 'chosen');
     show(typeColumn, false);                                    // the chosen type is shown above instead
+    var nextHint = document.getElementById('nextHint');
+    if (nextHint) nextHint.classList.toggle('d-none', stageName === 'chosen');
     if (nextBtn) nextBtn.disabled = stageName !== 'chosen';     // nothing to continue with until a type is picked
     if (searching) {
       var hits = find(query);
@@ -132,7 +134,9 @@
     } else {
       fill(list, items, false);
     }
-    title.textContent = which ? which + ' · ' + category.title : category.title;
+    title.textContent = '';
+    if (which) { var w = document.createElement('span'); w.className = 'type-which'; w.textContent = which; title.appendChild(w); }
+    var cat = document.createElement('span'); cat.className = 'type-which-cat'; cat.textContent = (which ? ' \u00b7 ' : '') + category.title; title.appendChild(cat);
     stage('types');
     title.focus();
   }

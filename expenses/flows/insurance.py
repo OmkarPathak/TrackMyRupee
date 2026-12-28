@@ -8,11 +8,11 @@ from django.utils.translation import gettext_lazy as _
 from ..models import Account, PhysicalAsset, RecurringTransaction
 from ..forms import MoneyInput
 from ..services_recurring import RecurringService
-from .base import CreateStep, Flow, FlowSnapshot, FlowWizardStep, UniqueAccountNameMixin, default_funding_account
+from .base import CreateStep, Flow, FlowSnapshot, FlowWizardStep, UniqueAccountNameMixin, default_funding_account, FlowFieldLabels
 from .registry import register_flow
 
 
-class InsuranceFlowForm(UniqueAccountNameMixin, forms.Form):
+class InsuranceFlowForm(FlowFieldLabels, UniqueAccountNameMixin, forms.Form):
     name = forms.CharField(widget=forms.TextInput(attrs={'class': 'form-control'}), help_text=_('Policy or plan name.'))
     policy_type = forms.ChoiceField(choices=PhysicalAsset.POLICY_TYPE_SHORT_CHOICES, initial='PROTECTION', required=False, widget=forms.Select(attrs={'class': 'form-select'}), help_text=_('Term and health cover is a cost, not an asset. Choose Savings / endowment only if the policy pays back on maturity: its premiums then count as its value.'))
     premium_amount = forms.DecimalField(min_value=Decimal('0.01'), max_digits=15, decimal_places=2, widget=MoneyInput(attrs={'class': 'form-control', 'step': '0.01'}), help_text=_('Amount of each premium payment.'))
@@ -58,8 +58,8 @@ class InsuranceFlow(Flow):
     }
     form_class = InsuranceFlowForm
     wizard_steps = [
-        FlowWizardStep('policy_details', _('Policy Details'), ['name', 'policy_type', 'policy_number', 'sum_assured'], _('Basic policy information for your records.')),
-        FlowWizardStep('premium_schedule', _('Premium Schedule'), ['premium_amount', 'premium_frequency', 'premium_payment_account', 'start_date', 'create_historical_entries'], _('How and when premiums should be tracked.')),
+        FlowWizardStep('policy_details', _('Policy details'), ['name', 'policy_type', 'policy_number', 'sum_assured'], _('Basic policy information for your records.')),
+        FlowWizardStep('premium_schedule', _('Premium schedule'), ['premium_amount', 'premium_frequency', 'premium_payment_account', 'start_date', 'create_historical_entries'], _('How and when premiums should be tracked.')),
     ]
 
     def is_configured(self, user, snapshot: FlowSnapshot | None = None) -> bool:

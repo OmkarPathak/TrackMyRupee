@@ -22,7 +22,7 @@ from ..forms import GoalContributionForm, SavingsGoalForm
 from ..models import GoalContribution, SavingsGoal
 from ..posthog_utils import ph_capture
 from ..utils import get_exchange_rate
-from .mixins import UUIDOrIntLookupMixin
+from .mixins import UUIDOrIntLookupMixin, phone_filter_count
 from .utils import (
     get_object_by_uuid_or_pk,
     get_redirect_pk_or_uuid,
@@ -436,6 +436,9 @@ class SavingsGoalDetailView(LoginRequiredMixin, View):
             'search_query': search_query,
             'filter_config': GOAL_DETAIL_FILTERS,
             'applied_state': applied_state,
+            'phone_filter_count': phone_filter_count(applied_state),
+            'today': timezone.localdate(),
+            'yesterday': timezone.localdate() - timedelta(days=1),
             'trend_data': trend_data,
             'form': form or GoalContributionForm(user=request.user),
             'completion_status': completion_status,
@@ -450,6 +453,9 @@ class SavingsGoalDetailView(LoginRequiredMixin, View):
         redirect_response = redirect_to_uuid_url_if_needed(request, goal)
         if redirect_response:
             return redirect_response
+        if request.GET.get('count_only'):
+            rows, _state = apply_filter_config(goal.contributions.all(), request, GOAL_DETAIL_FILTERS)
+            return JsonResponse({'count': rows.count()})
         return render(request, self.template_name, self._get_context_data(request, goal))
 
     def post(self, request, pk):

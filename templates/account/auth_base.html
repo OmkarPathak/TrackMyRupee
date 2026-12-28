@@ -8,15 +8,13 @@
     <title>{% block title %}TrackMyRupee{% endblock %}</title>
     
     <!-- Favicon -->
-    <link rel="icon" type="image/svg+xml" href="{% static 'icon.svg' %}">
-    <link rel="icon" type="image/png" href="{% static 'icon.png' %}">
+    {% include 'components/head_icons.html' %}
     
     <!-- PWA -->
     <meta name="theme-color" content="#0F7657">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="TrackMyRupee">
-    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'img/pwa-icon-512.png' %}">
 
     
     <!-- Bootstrap, its icons and the fonts come from this site: no third-party connection before first paint -->
@@ -24,7 +22,7 @@
     <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
     <link rel="stylesheet" href="{% static 'vendor/fonts.css' %}">
     
-    <link rel="stylesheet" href="{% static 'style.css' %}?v=1.9">
+    <link rel="stylesheet" href="{% static 'style.css' %}?v=10.90">
     
     <script>
         // Force Light Theme for Auth Pages (Login / Signup)
@@ -45,6 +43,11 @@
         .auth-container {
             min-height: 100vh;
         }
+
+        /* Skip link: hidden until a keyboard user tabs to it */
+        .auth-skip-link { position: absolute; left: 8px; top: -60px; z-index: 2000; background: #0F7657; color: #fff; padding: 8px 14px; border-radius: 8px; font-weight: 600; text-decoration: none; }
+        .auth-skip-link:focus { top: 8px; color: #fff; }
+        .auth-form-side:focus { outline: none; }
 
         .auth-marketing-side {
             background-color: #1a1a18;
@@ -129,11 +132,9 @@
 
         .form-label {
             font-family: 'DM Sans', 'Inter', sans-serif;
-            font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            color: var(--tmr-ink-400, #8A8880);
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--tmr-ink-900, #1a1a18);
         }
 
         .form-control-xl {
@@ -152,84 +153,61 @@
             outline: none;
         }
 
-        .btn-auth-primary {
-            background-color: var(--auth-primary);
-            color: #ffffff;
-            font-family: 'DM Sans', 'Inter', sans-serif;
-            font-weight: 700;
-            border: none;
-            border-radius: 12px;
-            padding: 0.85rem 1.25rem;
-            font-size: 1rem;
-            letter-spacing: -0.01em;
-            transition: all 0.2s ease;
+        /* The same action buttons as inside the app (copied from base.html, which this page does not load) */
+        .btn-action-cancel {
+            border-radius: 50rem !important;
+            padding: 0.5rem 1.4rem !important;
+            font-weight: 600 !important;
+            font-size: 0.9rem !important;
+            background-color: rgba(0, 0, 0, 0.06) !important;
+            color: #1e293b !important;
+            border: none !important;
+            transition: all 0.2s ease-in-out !important;
+            text-decoration: none !important;
             display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 100%;
+            align-items: center !important;
+            justify-content: center !important;
         }
-        .btn-auth-primary:hover,
-        .btn-auth-primary:focus,
-        .btn-auth-primary:active {
-            background-color: var(--auth-primary-dark);
-            color: #ffffff;
-            box-shadow: 0 4px 14px rgba(var(--auth-primary-rgb), 0.3);
-            transform: translateY(-1px);
+        .btn-action-cancel:hover, .btn-action-cancel:focus {
+            background-color: rgba(0, 0, 0, 0.12) !important;
+            color: #0f172a !important;
+        }
+        [data-bs-theme="dark"] .btn-action-cancel {
+            background-color: rgba(255, 255, 255, 0.1) !important;
+            color: #f8f9fa !important;
+        }
+        [data-bs-theme="dark"] .btn-action-cancel:hover, [data-bs-theme="dark"] .btn-action-cancel:focus {
+            background-color: rgba(255, 255, 255, 0.18) !important;
+            color: #ffffff !important;
         }
 
-        .btn-auth-demo {
-            background-color: rgba(var(--auth-primary-rgb), 0.08);
-            color: var(--auth-primary);
-            font-family: 'DM Sans', 'Inter', sans-serif;
-            font-weight: 700;
-            border: 1px solid rgba(var(--auth-primary-rgb), 0.3);
-            border-radius: 12px;
-            padding: 0.85rem 1.25rem;
-            font-size: 0.95rem;
-            letter-spacing: -0.01em;
-            transition: all 0.2s ease;
+        .btn-action-primary {
+            border-radius: 50rem !important;
+            padding: 0.5rem 1.4rem !important;
+            font-weight: 600 !important;
+            font-size: 0.9rem !important;
+            background-color: var(--color-secondary, #0F7657) !important;
+            color: #ffffff !important;
+            border: none !important;
+            transition: all 0.2s ease-in-out !important;
             display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 100%;
-            text-decoration: none;
+            align-items: center !important;
+            justify-content: center !important;
+            box-shadow: 0 2px 6px rgba(15, 118, 87, 0.25) !important;
         }
-        .btn-auth-demo:hover,
-        .btn-auth-demo:focus,
-        .btn-auth-demo:active {
-            background-color: rgba(var(--auth-primary-rgb), 0.16);
-            color: var(--auth-primary-dark);
-            border-color: var(--auth-primary);
-            transform: translateY(-1px);
+        .btn-action-primary:hover, .btn-action-primary:focus {
+            background-color: var(--color-secondary-dark, #0A5C42) !important;
+            color: #ffffff !important;
+            box-shadow: none !important;
         }
 
-        .social-btn {
-            border: 1px solid var(--tmr-surface-3, #EBEBEA);
-            background: #ffffff;
-            color: var(--tmr-ink-900, #1a1a18);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 0.85rem 1.25rem;
-            border-radius: 12px;
-            font-family: 'DM Sans', 'Inter', sans-serif;
-            font-weight: 600;
-            font-size: 0.95rem;
-            transition: all 0.2s ease;
-            text-decoration: none;
-        }
-        .social-btn:hover {
-            background: var(--tmr-surface-1, #F4F3EF);
-            border-color: var(--auth-primary);
-            color: var(--tmr-ink-900, #1a1a18);
-            transform: translateY(-1px);
-        }
+        [data-bs-theme="dark"] .btn-action-primary { box-shadow: none !important; }
 
         /* Links, checkboxes, switches and the social icon follow the same colour */
-        .auth-card a:not(.btn-auth-primary):not(.btn-auth-demo):not(.social-btn):not(.btn) {
+        .auth-card a:not(.btn) {
             color: var(--auth-primary);
         }
-        .auth-card a:not(.btn-auth-primary):not(.btn-auth-demo):not(.social-btn):not(.btn):hover {
+        .auth-card a:not(.btn):hover {
             color: var(--auth-primary-dark);
             text-decoration: underline !important;
         }
@@ -241,7 +219,7 @@
             border-color: var(--auth-primary);
             box-shadow: 0 0 0 0.2rem rgba(var(--auth-primary-rgb), 0.2);
         }
-        .auth-card .social-btn i { color: var(--auth-primary) !important; }
+        .auth-card .btn-action-cancel .bi-google { color: var(--auth-primary) !important; }
 
         .auth-illustration-wrapper {
             max-width: 420px;
@@ -335,16 +313,17 @@
 </head>
 <body>
 {% include 'partials/clear_saved_filters.html' %}
+    <a class="auth-skip-link" href="#main">{% trans "Skip to main content" %}</a>
     <div class="container-fluid p-0 auth-container">
         <div class="row g-0">
             <!-- Left Side: Marketing (Desktop Only: d-none d-lg-flex) -->
-            <div class="col-lg-6 auth-marketing-side d-none d-lg-flex">
+            <aside class="col-lg-6 auth-marketing-side d-none d-lg-flex" aria-label="{% trans 'About TrackMyRupee' %}">
                 <a href="/" class="text-decoration-none">
                     <img src="{% static 'img/logo.svg' %}" alt="TrackMyRupee" class="auth-logo shadow-lg">
                 </a>
-                <h1 class="marketing-headline">
+                <p class="marketing-headline">
                     {% block marketing_headline %}{% trans "Never worry about money again." %}{% endblock %}
-                </h1>
+                </p>
                 <p class="marketing-subheadline">
                     {% block marketing_subheadline %}
                     {% trans "Turn your transactions into a clear financial story. Track exactly where every rupee goes." %}
@@ -359,10 +338,10 @@
                 <div class="mt-3 d-flex align-items-center gap-3 opacity-75">
                     <span class="small fw-medium">{% trans "Trusted by 500+ professionals across India" %}</span>
                 </div>
-            </div>
+            </aside>
 
             <!-- Right Side: Form (Full width on Mobile, 50% on Desktop) -->
-            <div class="col-lg-6 auth-form-side position-relative">
+            <main id="main" class="col-lg-6 auth-form-side position-relative">
                 <!-- Desktop Back Button -->
                 <div class="position-absolute top-0 start-0 p-4 d-none d-lg-block">
                     <a href="/" class="text-decoration-none text-muted small fw-medium d-flex align-items-center gap-2 back-link">
@@ -371,6 +350,10 @@
                 </div>
 
                 <div class="auth-card">
+                    <a href="/" class="d-lg-none d-flex align-items-center gap-2 text-decoration-none mb-4 auth-mobile-brand">
+                        <img src="{% static 'img/logo.svg' %}" alt="" aria-hidden="true" width="32" height="32" class="rounded-3">
+                        <span class="fw-bold fs-5" style="color: var(--tmr-ink-900, #1a1a18);">TrackMyRupee</span>
+                    </a>
                     {% if messages %}
                     <div class="mb-3">
                         {% for message in messages %}
@@ -380,7 +363,7 @@
                     {% endif %}
                     {% block auth_content %}{% endblock %}
                 </div>
-            </div>
+            </main>
         </div>
     </div>
 

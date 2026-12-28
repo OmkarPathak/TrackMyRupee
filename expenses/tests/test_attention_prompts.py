@@ -95,8 +95,9 @@ class AnnouncementAudienceTests(TestCase):
 
 
 class InlineFlagsTests(TestCase):
-    """The daily-reminder card and the year in review banner: at most one is decided, and neither beside an
-    announcement or an unanswered cookie question."""
+    """Which cards go in the dashboard's stack: none beside an announcement or an unanswered cookie question."""
+
+    NONE = {'show_reminder_card': False, 'show_simple_nudge': False, 'show_install_card': False, 'show_year_in_review': False}
 
     def setUp(self):
         cache.clear()
@@ -104,27 +105,24 @@ class InlineFlagsTests(TestCase):
         self.user.date_joined = timezone.now() - timedelta(days=30)
         self.user.save()
         self.profile = self.user.profile
-        self.profile.prompt_state = {'cookie': {'choice': 'accepted'}}
+        self.profile.prompt_state = {'cookie': {'choice': 'accepted'}, 'simple_nudge': {'dismissed': 'x'}}
 
     def flags(self, *, data=True, yir=2026, tour=False):
         request = RequestFactory().get('/')
         request.user = self.user
         return prompts.inline_flags(request, has_any_data=data, yir_candidate_year=yir, tour_pending=tour)
 
-    def test_the_reminder_card_goes_first_and_the_banner_waits_behind_it(self):
-        flags = self.flags()
-        self.assertEqual(flags, {'show_reminder_card': True, 'show_year_in_review': True, 'yir_waits_for_reminder': True,
-                                 'show_simple_nudge': False})
+    def test_the_reminder_card_and_the_banner_are_stacked(self):
+        self.assertEqual(self.flags(), {**self.NONE, 'show_reminder_card': True, 'show_year_in_review': True})
 
     def test_without_a_year_in_review_only_the_card_shows(self):
         flags = self.flags(yir=None)
         self.assertTrue(flags['show_reminder_card'])
         self.assertFalse(flags['show_year_in_review'])
 
-    def test_once_reminders_are_on_the_banner_has_the_page_to_itself(self):
+    def test_once_reminders_are_on_only_the_banner_is_left(self):
         self.profile.prompt_state['reminder'] = {'accepted': True}
-        self.assertEqual(self.flags(), {'show_reminder_card': False, 'show_year_in_review': True, 'yir_waits_for_reminder': False,
-                                         'show_simple_nudge': False})
+        self.assertEqual(self.flags(), {**self.NONE, 'show_year_in_review': True})
 
     def test_a_card_that_was_dismissed_recently_lets_the_banner_through(self):
         self.profile.prompt_state = prompts.apply(self.profile.prompt_state, 'reminder', 'dismiss')
@@ -142,13 +140,11 @@ class InlineFlagsTests(TestCase):
 
     def test_the_cookie_question_comes_first(self):
         self.profile.prompt_state = {}
-        self.assertEqual(self.flags(), {'show_reminder_card': False, 'show_year_in_review': False, 'yir_waits_for_reminder': False,
-                                         'show_simple_nudge': False})
+        self.assertEqual(self.flags(), self.NONE)
 
     def test_an_announcement_takes_the_visit(self):
         Announcement.objects.create(title='News', body='Hello', show_modal=True, status='SENT')
-        self.assertEqual(self.flags(), {'show_reminder_card': False, 'show_year_in_review': False, 'yir_waits_for_reminder': False,
-                                         'show_simple_nudge': False})
+        self.assertEqual(self.flags(), self.NONE)
 
     def test_the_first_tour_takes_the_visit(self):
         self.assertFalse(self.flags(tour=True)['show_reminder_card'])

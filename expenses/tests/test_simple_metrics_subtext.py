@@ -1,5 +1,5 @@
-"""The Income, Spent and Saved tiles on the Simple dashboard each carry a short second line. A phone shows it (so the three tiles are
-the same height and not left empty beside a Saved tile whose rate wrapped); a wider screen keeps the rate beside the amount."""
+"""The Income, Spent and Saved tiles on the Simple dashboard each carry a short second line, at every width, so the
+three are the same height. The saving rate is that line's text, not a second figure beside the amount."""
 import pathlib
 import re
 
@@ -49,18 +49,16 @@ class TileTextTests(Base):
     def test_saved_falls_back_to_the_cycle_without_income(self):
         self.assertEqual(self.sub(self.tiles()[2]), 'this cycle')
 
-    def test_the_rate_is_still_beside_the_amount_for_wider_screens(self):
+    def test_the_rate_is_said_once(self):
         self.earn(100000)
-        self.assertIn('class="sdx-rate">', self.tiles()[2])
+        self.assertEqual(self.tiles()[2].count('100%'), 1)
 
 
 class StyleTests(SimpleTestCase):
-    def test_the_second_line_is_for_a_phone_only(self):
+    def test_the_second_line_shows_at_every_width(self):
         css = CSS.read_text()
-        self.assertIn('.sdx-sub { display: none; }', css)
-        phone = css.split('@media (max-width: 575.98px)')[1].split('\n}')[0]
-        self.assertIn('.sdx-sub { display: block;', phone)
-        self.assertIn('.sdx-rate { display: none; }', phone)
+        self.assertIn('.sdx-sub { display: block;', css)
+        self.assertNotIn('.sdx-sub { display: none', css)
 
     def test_it_uses_theme_colours(self):
         css = CSS.read_text()

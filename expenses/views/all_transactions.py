@@ -1,4 +1,6 @@
+from datetime import timedelta
 from decimal import Decimal
+from types import SimpleNamespace
 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import (
@@ -15,182 +17,332 @@ from django.db.models import (
     When,
 )
 from django.db.models.functions import Cast, Concat
+from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.views.generic import ListView
 
+from .. import holdings_service as hs
+from ..cache_utils import user_cached
 from ..ledger_read_service import LedgerReadService
-from ..models import Account, CapitalEvent, Expense, Income, LoanDisbursement, LoanRepayment, Transfer
+from ..models import CAPITAL_INFLOW_SUBTYPES, Account, CapitalEvent, capital_account_sign, Expense, HoldingTransaction, Income, LoanDisbursement, LoanRepayment, Transfer
 from ..refunds import net_sum
 from ..savings import LINKED_REFUND, savings_from_querysets, user_counts_loan_payments
 from ..transfer_kinds import investing, kind_annotation
 from ..utils import get_exchange_rate
 from ..filters.definitions import ALL_TRANSACTIONS_FILTERS
 from ..periods import get_cycle_context, resolve_period
-from .mixins import HtmxPartialTemplateMixin
+from .mixins import FilterSheetCountMixin, HtmxPartialTemplateMixin
 from .utils import apply_date_filters
 
 
-class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
+def _say_in_the_users_language(tx):
+    """Words the database query builds in English (it also searches them) are translated for showing."""
+    kind = tx.get('type')
+    if kind == 'INCOME':
+        tx['cat'] = str(dict(Income.SOURCE_TYPE_CHOICES).get(tx['cat'], tx['cat']))
+    elif kind == 'LOAN':
+        tx['tx_description'] = _('Loan repayment - %(name)s') % {'name': tx['cat']}
+    elif kind == 'LOAN_RECEIVED':
+        tx['tx_description'] = _('Loan received - %(name)s') % {'name': tx['cat']}
+    elif kind in ('INVESTMENT_SALE', 'INVESTMENT_BUY'):
+        sold = kind == 'INVESTMENT_SALE'
+        name = tx['tx_description'].removeprefix('Sold ' if sold else 'Bought ')
+        tx['tx_description'] = (_('Sold %(name)s') if sold else _('Bought %(name)s')) % {'name': name}
+        tx['cat'] = _('Investment sale') if sold else _('Investment purchase')
+
+
+def filtered_querysets(user, params, search_notes=True):
+    """One queryset per kind of money movement, narrowed by the page's filters (``params`` reads like request.GET).
+
+    Shared with the assistant connector (connector/tools.py), so both find the same rows. The connector passes
+    ``search_notes=False``: it never sends private notes, so a search must not reveal what is in them either."""
+    # 1. Normalize Expenses
+    expenses = Expense.objects.filter(user=user).annotate(
+        uuid_str=Cast(F('uuid'), output_field=CharField()),
+        type=Cast(Value('EXPENSE'), output_field=CharField()),
+        cat=Cast(F('category'), output_field=CharField()),
+        acc=Cast(F('account__name'), output_field=CharField()),
+        unified_amount=Cast(F('base_amount'), output_field=DecimalField(max_digits=15, decimal_places=2)),
+        tx_description=Cast(F('description'), output_field=CharField()),
+        loan_pk=Cast(Value(None), output_field=CharField()),
+        source_account_id=Cast(F('account_id'), output_field=BigIntegerField()),
+        target_account_id=Cast(Value(None), output_field=BigIntegerField()),
+        transfer_kind=Cast(Value(''), output_field=CharField()),
+    )
+
+    # 2. Normalize Incomes
+    incomes = Income.objects.filter(user=user).annotate(
+        uuid_str=Cast(F('uuid'), output_field=CharField()),
+        type=Cast(Value('INCOME'), output_field=CharField()),
+        cat=Cast(F('source_type'), output_field=CharField()),
+        acc=Cast(F('account__name'), output_field=CharField()),
+        unified_amount=Cast(F('base_amount'), output_field=DecimalField(max_digits=15, decimal_places=2)),
+        tx_description=Cast(F('description'), output_field=CharField()),
+        loan_pk=Cast(Value(None), output_field=CharField()),
+        source_account_id=Cast(F('account_id'), output_field=BigIntegerField()),
+        target_account_id=Cast(Value(None), output_field=BigIntegerField()),
+        transfer_kind=Cast(Value(''), output_field=CharField()),
+    )
+
+    # 3. Normalize Transfers
+    transfers = Transfer.objects.filter(user=user).annotate(
+        uuid_str=Cast(F('uuid'), output_field=CharField()),
+        type=Cast(Value('TRANSFER'), output_field=CharField()),
+        cat=Cast(Value('Transfer'), output_field=CharField()),
+        acc=Cast(Concat(F('from_account__name'), Value(' → '), F('to_account__name'), output_field=CharField()), output_field=CharField()),
+        unified_amount=Cast(F('converted_amount'), output_field=DecimalField(max_digits=15, decimal_places=2)),
+        tx_description=Cast(F('description'), output_field=CharField()),
+        loan_pk=Cast(Value(None), output_field=CharField()),
+        source_account_id=Cast(F('from_account_id'), output_field=BigIntegerField()),
+        target_account_id=Cast(F('to_account_id'), output_field=BigIntegerField()),
+        transfer_kind=kind_annotation(),
+    )
+
+    # 4. Normalize Loan Repayments
+    loan_repayments = LoanRepayment.objects.filter(loan__user=user).annotate(
+        uuid_str=Cast(F('uuid'), output_field=CharField()),
+        type=Cast(Value('LOAN'), output_field=CharField()),
+        cat=Cast(F('loan__name'), output_field=CharField()),
+        acc=Cast(F('from_account__name'), output_field=CharField()),
+        unified_amount=Cast(F('base_amount'), output_field=DecimalField(max_digits=15, decimal_places=2)),
+        tx_description=Cast(Concat(Value('Loan repayment - '), F('loan__name'), output_field=CharField()), output_field=CharField()),
+        loan_pk=Cast(F('loan__uuid'), output_field=CharField()),
+        source_account_id=Cast(F('from_account_id'), output_field=BigIntegerField()),
+        target_account_id=Cast(Value(None), output_field=BigIntegerField()),
+        transfer_kind=Cast(Value(''), output_field=CharField()),
+    )
+
+    # 4b. Loan amounts received: money in for an account that is neither income nor spending (never in the totals)
+    loan_received = LoanDisbursement.active.filter(loan__user=user).annotate(
+        uuid_str=Cast(F('uuid'), output_field=CharField()),
+        type=Cast(Value('LOAN_RECEIVED'), output_field=CharField()),
+        cat=Cast(F('loan__name'), output_field=CharField()),
+        acc=Cast(F('account__name'), output_field=CharField()),
+        unified_amount=Cast(F('base_amount'), output_field=DecimalField(max_digits=15, decimal_places=2)),
+        tx_description=Cast(Concat(Value('Loan received - '), F('loan__name'), output_field=CharField()), output_field=CharField()),
+        loan_pk=Cast(F('loan__uuid'), output_field=CharField()),
+        source_account_id=Cast(F('account_id'), output_field=BigIntegerField()),
+        target_account_id=Cast(Value(None), output_field=BigIntegerField()),
+        transfer_kind=Cast(Value(''), output_field=CharField()),
+    )
+
+    # 4c. Investments sold or bought: units turned into cash, or a purchase noted without money moving from an account.
+    #     Not income and not spending, so (like loan amounts received) they never enter the totals. A purchase paid by a
+    #     transfer is that transfer's row already, and an opening position is only what the holding started with.
+    #     (loan_pk carries the holding to link to)
+    # An account kept in another currency shows its amounts in the user's own, like every other row here.
+    base_currency = getattr(getattr(user, 'profile', None), 'currency', None) or '₹'
+    other_currencies = set(Account.objects.filter(user=user).exclude(currency=base_currency)
+                           .values_list('currency', flat=True).distinct())
+    rate_cases = []
+    for code in other_currencies:
+        try:
+            rate_cases.append(When(holding__account__currency=code, then=Value(get_exchange_rate(code, base_currency))))
+        except Exception:
+            continue            # no rate to be had: that account's rows show their own amounts
+
+    def converted(field):
+        if not rate_cases:
+            return Cast(F(field), output_field=DecimalField(max_digits=15, decimal_places=2))
+        return Cast(F(field) * Case(*rate_cases, default=Value(Decimal('1')), output_field=DecimalField(max_digits=18, decimal_places=8)),
+                    output_field=DecimalField(max_digits=15, decimal_places=2))
+
+    def holding_rows(queryset, kind, label):
+        return queryset.annotate(
+            uuid_str=Cast(F('id'), output_field=CharField()),
+            type=Cast(Value(kind), output_field=CharField()),
+            cat=Cast(Value(label), output_field=CharField()),
+            acc=Cast(F('holding__account__name'), output_field=CharField()),
+            unified_amount=converted('amount'),
+            tx_description=Cast(Concat(Value('Sold ' if kind == 'INVESTMENT_SALE' else 'Bought '), F('holding__instrument_name'),
+                                       output_field=CharField()), output_field=CharField()),
+            loan_pk=Cast(F('holding_id'), output_field=CharField()),
+            source_account_id=Cast(F('holding__account_id'), output_field=BigIntegerField()),
+            target_account_id=Cast(Value(None), output_field=BigIntegerField()),
+            transfer_kind=Cast(Value(''), output_field=CharField()),
+        )
+
+    mine = HoldingTransaction.objects.filter(holding__account__user=user)
+    holding_sales = holding_rows(mine.filter(kind=HoldingTransaction.SELL), 'INVESTMENT_SALE', 'Investment sale')
+    holding_buys = holding_rows(
+        mine.filter(kind=HoldingTransaction.BUY, transfer__isnull=True).exclude(note__in=hs.opening_notes()),
+        'INVESTMENT_BUY', 'Investment purchase')
+
+    # 5. Normalize Capital Events
+    capital_events = CapitalEvent.objects.filter(user=user).annotate(
+        uuid_str=Cast(F('uuid'), output_field=CharField()),
+        type=Cast(Value('CAPITAL_EVENT'), output_field=CharField()),
+        cat=Cast(
+            Case(
+                *[When(subtype=k, then=Value(str(v))) for k, v in CapitalEvent.SUBTYPE_CHOICES],
+                default=Value('Other'),
+                output_field=CharField()
+            ),
+            output_field=CharField()
+        ),
+        acc=Cast(F('account__name'), output_field=CharField()),
+        unified_amount=Cast(F('base_amount'), output_field=DecimalField(max_digits=15, decimal_places=2)),
+        tx_description=Cast(F('note'), output_field=CharField()),
+        loan_pk=Cast(F('linked_loan__uuid'), output_field=CharField()),
+        source_account_id=Cast(F('account_id'), output_field=BigIntegerField()),
+        target_account_id=Cast(Value(None), output_field=BigIntegerField()),
+        # (the one column left empty for a big purchase carries whether it brought money in: a gift received)
+        transfer_kind=Case(When(subtype__in=CAPITAL_INFLOW_SUBTYPES, then=Value('INFLOW')),
+                           When(subtype='investment_loss', then=Value('INVESTMENT_LOSS')), default=Value(''),
+                           output_field=CharField()),
+    )
+
+    # Handle filtering
+    search_query = params.get('search')
+    selected_accounts = [a for a in params.getlist('account') if a]
+    if not selected_accounts and params.get('account'):
+        selected_accounts = [params.get('account')]
+    selected_amounts = [a for a in params.getlist('amount_range') if a]
+    if not selected_amounts and params.get('amount_range'):
+        selected_amounts = [params.get('amount_range')]
+
+    # Apply time period filters
+    asked = SimpleNamespace(user=user, GET=params)
+    expenses = apply_date_filters(expenses, asked)
+    incomes = apply_date_filters(incomes, asked)
+    transfers = apply_date_filters(transfers, asked)
+    loan_repayments = apply_date_filters(loan_repayments, asked)
+    loan_received = apply_date_filters(loan_received, asked)
+    capital_events = apply_date_filters(capital_events, asked)
+    holding_sales = apply_date_filters(holding_sales, asked)
+    holding_buys = apply_date_filters(holding_buys, asked)
+
+    # Filter querysets individually before union if possible, or filter the union
+    # Filtering individual querysets is more efficient
+    if search_query:
+        expenses = expenses.filter(Q(description__icontains=search_query) | Q(category__icontains=search_query))
+        incomes = incomes.filter(Q(description__icontains=search_query) | Q(source__icontains=search_query) | Q(source_type__icontains=search_query))
+        transfers = transfers.filter(description__icontains=search_query)
+        loan_repayments = loan_repayments.filter(loan__name__icontains=search_query)
+        in_note = Q(note__icontains=search_query) if search_notes else Q(pk__in=[])
+        loan_received = loan_received.filter(Q(loan__name__icontains=search_query) | in_note)
+        capital_events = capital_events.filter(Q(subtype__icontains=search_query) | in_note)
+        holding_sales = holding_sales.filter(Q(holding__instrument_name__icontains=search_query) | in_note)
+        holding_buys = holding_buys.filter(Q(holding__instrument_name__icontains=search_query) | in_note)
+
+    if selected_accounts:
+        expenses = expenses.filter(account_id__in=selected_accounts)
+        incomes = incomes.filter(account_id__in=selected_accounts)
+        transfers = transfers.filter(Q(from_account_id__in=selected_accounts) | Q(to_account_id__in=selected_accounts))
+        loan_repayments = loan_repayments.filter(from_account_id__in=selected_accounts)
+        loan_received = loan_received.filter(account_id__in=selected_accounts)
+        capital_events = capital_events.filter(account_id__in=selected_accounts)
+        holding_sales = holding_sales.filter(holding__account_id__in=selected_accounts)
+        holding_buys = holding_buys.filter(holding__account_id__in=selected_accounts)
+
+    # Only expenses and capital events have a category, so a category filter leaves just those two
+    selected_categories = [c for c in params.getlist('category') if c]
+    if selected_categories:
+        expenses = expenses.filter(category__in=selected_categories)
+        capital_events = capital_events.filter(category__in=selected_categories)
+        incomes = incomes.none()
+        transfers = transfers.none()
+        loan_repayments = loan_repayments.none()
+        loan_received = loan_received.none()
+        holding_sales = holding_sales.none()
+        holding_buys = holding_buys.none()
+
+    if selected_amounts:
+        from ..filters.definitions import filter_amount_range
+        expenses = filter_amount_range(expenses, selected_amounts)
+        incomes = filter_amount_range(incomes, selected_amounts)
+        transfers = filter_amount_range(transfers, selected_amounts)
+        loan_repayments = filter_amount_range(loan_repayments, selected_amounts)
+        loan_received = filter_amount_range(loan_received, selected_amounts)
+        capital_events = filter_amount_range(capital_events, selected_amounts)
+        holding_sales = filter_amount_range(holding_sales, selected_amounts)
+        holding_buys = filter_amount_range(holding_buys, selected_amounts)
+
+    return {
+        'expenses': expenses,
+        'incomes': incomes,
+        'transfers': transfers,
+        'loan_repayments': loan_repayments,
+        'loan_received': loan_received,
+        'capital_events': capital_events,
+        'holding_sales': holding_sales,
+        'holding_buys': holding_buys,
+    }
+
+
+def combined(filtered_qs, selected_types, sort_by):
+    """The chosen kinds as one sorted list of rows."""
+    expenses = filtered_qs['expenses']
+    incomes = filtered_qs['incomes']
+    transfers = filtered_qs['transfers']
+    loan_repayments = filtered_qs['loan_repayments']
+    loan_received = filtered_qs['loan_received']
+    capital_events = filtered_qs['capital_events']
+    holding_sales = filtered_qs['holding_sales']
+    holding_buys = filtered_qs['holding_buys']
+
+    # Filter by Transaction Type
+    active_qs = []
+    if not selected_types:
+        active_qs = [expenses, incomes, transfers, loan_repayments, loan_received, capital_events, holding_sales, holding_buys]
+    else:
+        if 'EXPENSE' in selected_types: active_qs.append(expenses)
+        if 'INCOME' in selected_types: active_qs.append(incomes)
+        # "Transfers" is both kinds; the two kinds can be asked for on their own
+        if 'TRANSFER' in selected_types or {'INVESTMENT', 'ACCOUNT_TRANSFER'} <= set(selected_types):
+            active_qs.append(transfers)
+        elif 'INVESTMENT' in selected_types:
+            active_qs.append(transfers.filter(investing()))
+        elif 'ACCOUNT_TRANSFER' in selected_types:
+            active_qs.append(transfers.exclude(investing()))
+        if 'LOAN' in selected_types: active_qs.append(loan_repayments)
+        if 'LOAN_RECEIVED' in selected_types: active_qs.append(loan_received)
+        if 'CAPITAL_EVENT' in selected_types: active_qs.append(capital_events)
+        if 'INVESTMENT_SALE' in selected_types: active_qs.append(holding_sales)
+        if 'INVESTMENT_BUY' in selected_types:
+            # money put into investments is the transfer that paid for it; a purchase noted without one is its own row
+            active_qs.append(holding_buys)
+            if not ({'TRANSFER', 'INVESTMENT'} & set(selected_types)):
+                active_qs.append(transfers.filter(investing()))
+
+    if not active_qs:
+        return Expense.objects.none()
+
+    # Combine using Union
+    # Django union() requires all querysets to have exactly the same fields in the same order.
+    # SQLite disallows ORDER BY inside UNION subqueries, so clear ordering first.
+    normalized_qs = [
+        qs.values(
+            'date', 'created_at', 'tx_description', 'type', 'cat', 'acc', 
+            'unified_amount', 'loan_pk', 'source_account_id', 'target_account_id', 'transfer_kind', 
+            pk=F('uuid_str')
+        ).order_by() 
+        for qs in active_qs
+    ]
+
+    queryset = normalized_qs[0].union(*normalized_qs[1:])
+
+    # Apply sorting
+    if sort_by == 'date_asc':
+        queryset = queryset.order_by('date', 'created_at')
+    elif sort_by == 'amount_desc':
+        queryset = queryset.order_by('-unified_amount')
+    elif sort_by == 'amount_asc':
+        queryset = queryset.order_by('unified_amount')
+    else:
+        queryset = queryset.order_by('-date', '-created_at')
+
+    return queryset
+
+
+class AllTransactionsListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
     template_name = 'expenses/all_transactions.html'
     htmx_template_name = 'expenses/partials/_transaction_list.html'
     context_object_name = 'transactions'
     paginate_by = 25
 
     def _build_filtered_querysets(self):
-        user = self.request.user
-        
-        # 1. Normalize Expenses
-        expenses = Expense.objects.filter(user=user).annotate(
-            uuid_str=Cast(F('uuid'), output_field=CharField()),
-            type=Cast(Value('EXPENSE'), output_field=CharField()),
-            cat=Cast(F('category'), output_field=CharField()),
-            acc=Cast(F('account__name'), output_field=CharField()),
-            unified_amount=Cast(F('base_amount'), output_field=DecimalField(max_digits=15, decimal_places=2)),
-            tx_description=Cast(F('description'), output_field=CharField()),
-            loan_pk=Cast(Value(None), output_field=CharField()),
-            source_account_id=Cast(F('account_id'), output_field=BigIntegerField()),
-            target_account_id=Cast(Value(None), output_field=BigIntegerField()),
-            transfer_kind=Cast(Value(''), output_field=CharField()),
-        )
-
-        # 2. Normalize Incomes
-        incomes = Income.objects.filter(user=user).annotate(
-            uuid_str=Cast(F('uuid'), output_field=CharField()),
-            type=Cast(Value('INCOME'), output_field=CharField()),
-            cat=Cast(F('source_type'), output_field=CharField()),
-            acc=Cast(F('account__name'), output_field=CharField()),
-            unified_amount=Cast(F('base_amount'), output_field=DecimalField(max_digits=15, decimal_places=2)),
-            tx_description=Cast(F('description'), output_field=CharField()),
-            loan_pk=Cast(Value(None), output_field=CharField()),
-            source_account_id=Cast(F('account_id'), output_field=BigIntegerField()),
-            target_account_id=Cast(Value(None), output_field=BigIntegerField()),
-            transfer_kind=Cast(Value(''), output_field=CharField()),
-        )
-
-        # 3. Normalize Transfers
-        transfers = Transfer.objects.filter(user=user).annotate(
-            uuid_str=Cast(F('uuid'), output_field=CharField()),
-            type=Cast(Value('TRANSFER'), output_field=CharField()),
-            cat=Cast(Value('Transfer'), output_field=CharField()),
-            acc=Cast(Concat(F('from_account__name'), Value(' → '), F('to_account__name'), output_field=CharField()), output_field=CharField()),
-            unified_amount=Cast(F('converted_amount'), output_field=DecimalField(max_digits=15, decimal_places=2)),
-            tx_description=Cast(F('description'), output_field=CharField()),
-            loan_pk=Cast(Value(None), output_field=CharField()),
-            source_account_id=Cast(F('from_account_id'), output_field=BigIntegerField()),
-            target_account_id=Cast(F('to_account_id'), output_field=BigIntegerField()),
-            transfer_kind=kind_annotation(),
-        )
-
-        # 4. Normalize Loan Repayments
-        loan_repayments = LoanRepayment.objects.filter(loan__user=user).annotate(
-            uuid_str=Cast(F('uuid'), output_field=CharField()),
-            type=Cast(Value('LOAN'), output_field=CharField()),
-            cat=Cast(F('loan__name'), output_field=CharField()),
-            acc=Cast(F('from_account__name'), output_field=CharField()),
-            unified_amount=Cast(F('base_amount'), output_field=DecimalField(max_digits=15, decimal_places=2)),
-            tx_description=Cast(Concat(Value('Loan repayment - '), F('loan__name'), output_field=CharField()), output_field=CharField()),
-            loan_pk=Cast(F('loan__uuid'), output_field=CharField()),
-            source_account_id=Cast(F('from_account_id'), output_field=BigIntegerField()),
-            target_account_id=Cast(Value(None), output_field=BigIntegerField()),
-            transfer_kind=Cast(Value(''), output_field=CharField()),
-        )
-
-        # 4b. Loan amounts received: money in for an account that is neither income nor spending (never in the totals)
-        loan_received = LoanDisbursement.active.filter(loan__user=user).annotate(
-            uuid_str=Cast(F('uuid'), output_field=CharField()),
-            type=Cast(Value('LOAN_RECEIVED'), output_field=CharField()),
-            cat=Cast(F('loan__name'), output_field=CharField()),
-            acc=Cast(F('account__name'), output_field=CharField()),
-            unified_amount=Cast(F('base_amount'), output_field=DecimalField(max_digits=15, decimal_places=2)),
-            tx_description=Cast(Concat(Value('Loan received - '), F('loan__name'), output_field=CharField()), output_field=CharField()),
-            loan_pk=Cast(F('loan__uuid'), output_field=CharField()),
-            source_account_id=Cast(F('account_id'), output_field=BigIntegerField()),
-            target_account_id=Cast(Value(None), output_field=BigIntegerField()),
-            transfer_kind=Cast(Value(''), output_field=CharField()),
-        )
-
-        # 5. Normalize Capital Events
-        capital_events = CapitalEvent.objects.filter(user=user).annotate(
-            uuid_str=Cast(F('uuid'), output_field=CharField()),
-            type=Cast(Value('CAPITAL_EVENT'), output_field=CharField()),
-            cat=Cast(
-                Case(
-                    *[When(subtype=k, then=Value(str(v))) for k, v in CapitalEvent.SUBTYPE_CHOICES],
-                    default=Value('Other'),
-                    output_field=CharField()
-                ),
-                output_field=CharField()
-            ),
-            acc=Cast(F('account__name'), output_field=CharField()),
-            unified_amount=Cast(F('base_amount'), output_field=DecimalField(max_digits=15, decimal_places=2)),
-            tx_description=Cast(F('note'), output_field=CharField()),
-            loan_pk=Cast(F('linked_loan__uuid'), output_field=CharField()),
-            source_account_id=Cast(F('account_id'), output_field=BigIntegerField()),
-            target_account_id=Cast(Value(None), output_field=BigIntegerField()),
-            transfer_kind=Cast(Value(''), output_field=CharField()),
-        )
-
-        # Handle filtering
-        search_query = self.request.GET.get('search')
-        selected_accounts = [a for a in self.request.GET.getlist('account') if a]
-        if not selected_accounts and self.request.GET.get('account'):
-            selected_accounts = [self.request.GET.get('account')]
-        selected_amounts = [a for a in self.request.GET.getlist('amount_range') if a]
-        if not selected_amounts and self.request.GET.get('amount_range'):
-            selected_amounts = [self.request.GET.get('amount_range')]
-
-        # Apply time period filters
-        expenses = apply_date_filters(expenses, self.request)
-        incomes = apply_date_filters(incomes, self.request)
-        transfers = apply_date_filters(transfers, self.request)
-        loan_repayments = apply_date_filters(loan_repayments, self.request)
-        loan_received = apply_date_filters(loan_received, self.request)
-        capital_events = apply_date_filters(capital_events, self.request)
-
-        # Filter querysets individually before union if possible, or filter the union
-        # Filtering individual querysets is more efficient
-        if search_query:
-            expenses = expenses.filter(Q(description__icontains=search_query) | Q(category__icontains=search_query))
-            incomes = incomes.filter(Q(description__icontains=search_query) | Q(source__icontains=search_query) | Q(source_type__icontains=search_query))
-            transfers = transfers.filter(description__icontains=search_query)
-            loan_repayments = loan_repayments.filter(loan__name__icontains=search_query)
-            loan_received = loan_received.filter(Q(loan__name__icontains=search_query) | Q(note__icontains=search_query))
-            capital_events = capital_events.filter(Q(note__icontains=search_query) | Q(subtype__icontains=search_query))
-
-        if selected_accounts:
-            expenses = expenses.filter(account_id__in=selected_accounts)
-            incomes = incomes.filter(account_id__in=selected_accounts)
-            transfers = transfers.filter(Q(from_account_id__in=selected_accounts) | Q(to_account_id__in=selected_accounts))
-            loan_repayments = loan_repayments.filter(from_account_id__in=selected_accounts)
-            loan_received = loan_received.filter(account_id__in=selected_accounts)
-            capital_events = capital_events.filter(account_id__in=selected_accounts)
-
-        # Only expenses and capital events have a category, so a category filter leaves just those two
-        selected_categories = [c for c in self.request.GET.getlist('category') if c]
-        if selected_categories:
-            expenses = expenses.filter(category__in=selected_categories)
-            capital_events = capital_events.filter(category__in=selected_categories)
-            incomes = incomes.none()
-            transfers = transfers.none()
-            loan_repayments = loan_repayments.none()
-            loan_received = loan_received.none()
-
-        if selected_amounts:
-            from ..filters.definitions import filter_amount_range
-            expenses = filter_amount_range(expenses, selected_amounts)
-            incomes = filter_amount_range(incomes, selected_amounts)
-            transfers = filter_amount_range(transfers, selected_amounts)
-            loan_repayments = filter_amount_range(loan_repayments, selected_amounts)
-            loan_received = filter_amount_range(loan_received, selected_amounts)
-            capital_events = filter_amount_range(capital_events, selected_amounts)
-
-        return {
-            'expenses': expenses,
-            'incomes': incomes,
-            'transfers': transfers,
-            'loan_repayments': loan_repayments,
-            'loan_received': loan_received,
-            'capital_events': capital_events,
-        }
+        return filtered_querysets(self.request.user, self.request.GET)
 
     def _get_filtered_querysets(self):
         """Builds the five per-type querysets (expenses, incomes, transfers, loan_repayments, capital_events)
@@ -203,62 +355,8 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
 
     def get_queryset(self):
         filtered_qs = self._get_filtered_querysets()
-        expenses = filtered_qs['expenses']
-        incomes = filtered_qs['incomes']
-        transfers = filtered_qs['transfers']
-        loan_repayments = filtered_qs['loan_repayments']
-        loan_received = filtered_qs['loan_received']
-        capital_events = filtered_qs['capital_events']
-
         selected_types = [t for t in self.request.GET.getlist('type') if t]
-
-        # Filter by Transaction Type
-        active_qs = []
-        if not selected_types:
-            active_qs = [expenses, incomes, transfers, loan_repayments, loan_received, capital_events]
-        else:
-            if 'EXPENSE' in selected_types: active_qs.append(expenses)
-            if 'INCOME' in selected_types: active_qs.append(incomes)
-            # "Transfers" is both kinds; the two kinds can be asked for on their own
-            if 'TRANSFER' in selected_types or {'INVESTMENT', 'ACCOUNT_TRANSFER'} <= set(selected_types):
-                active_qs.append(transfers)
-            elif 'INVESTMENT' in selected_types:
-                active_qs.append(transfers.filter(investing()))
-            elif 'ACCOUNT_TRANSFER' in selected_types:
-                active_qs.append(transfers.exclude(investing()))
-            if 'LOAN' in selected_types: active_qs.append(loan_repayments)
-            if 'LOAN_RECEIVED' in selected_types: active_qs.append(loan_received)
-            if 'CAPITAL_EVENT' in selected_types: active_qs.append(capital_events)
-
-        if not active_qs:
-            return Expense.objects.none()
-
-        # Combine using Union
-        # Django union() requires all querysets to have exactly the same fields in the same order.
-        # SQLite disallows ORDER BY inside UNION subqueries, so clear ordering first.
-        normalized_qs = [
-            qs.values(
-                'date', 'created_at', 'tx_description', 'type', 'cat', 'acc', 
-                'unified_amount', 'loan_pk', 'source_account_id', 'target_account_id', 'transfer_kind', 
-                pk=F('uuid_str')
-            ).order_by() 
-            for qs in active_qs
-        ]
-        
-        queryset = normalized_qs[0].union(*normalized_qs[1:])
-
-        # Apply sorting
-        sort_by = self.request.GET.get('sort', 'date_desc')
-        if sort_by == 'date_asc':
-            queryset = queryset.order_by('date', 'created_at')
-        elif sort_by == 'amount_desc':
-            queryset = queryset.order_by('-unified_amount')
-        elif sort_by == 'amount_asc':
-            queryset = queryset.order_by('unified_amount')
-        else:
-            queryset = queryset.order_by('-date', '-created_at')
-
-        return queryset
+        return combined(filtered_qs, selected_types, self.request.GET.get('sort', 'date_desc'))
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -323,53 +421,75 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
         context['salary_date'] = cycle_ctx['salary_date']
 
 
-        filtered_qs = self._get_filtered_querysets()
-        expenses = filtered_qs['expenses']
-        incomes = filtered_qs['incomes']
-        transfers = filtered_qs['transfers']
-        loan_repayments = filtered_qs['loan_repayments']
-        capital_events = filtered_qs['capital_events']
-        from django.db.models import Count
+        def build_figures():
+            figures = {}
+            filtered_qs = self._get_filtered_querysets()
+            expenses = filtered_qs['expenses']
+            incomes = filtered_qs['incomes']
+            transfers = filtered_qs['transfers']
+            loan_repayments = filtered_qs['loan_repayments']
+            capital_events = filtered_qs['capital_events']
+            from django.db.models import Count
 
-        # (spent is net of refunds; income leaves out the entries that pay back an expense or a capital event: the
-        # same definition the savings figure below uses)
-        exp_stats = expenses.aggregate(cnt=Count('uuid'), total=net_sum())
-        inc_stats = incomes.aggregate(cnt=Count('uuid'), total=Sum('base_amount'),
-                                      linked=Sum('base_amount', filter=LINKED_REFUND))
-        inc_stats['total'] = (inc_stats['total'] or 0) - (inc_stats['linked'] or 0)
-        trf_stats = transfers.aggregate(cnt=Count('uuid'), total=Sum('converted_amount'))
-        # the two kinds of transfer apart: money put into investments, and money moved between a person's own accounts
-        kinds = transfers.order_by().aggregate(
-            invest_cnt=Count('uuid', filter=investing()), invest_total=Sum('converted_amount', filter=investing()),
-            account_cnt=Count('uuid', filter=~investing()), account_total=Sum('converted_amount', filter=~investing()))
-        loan_stats = loan_repayments.aggregate(cnt=Count('uuid'), total=Sum('base_amount'))
-        cap_stats = capital_events.aggregate(cnt=Count('uuid'), total=Sum('base_amount'))
+            # (spent is net of refunds; income leaves out the entries that pay back an expense or a capital event: the
+            # same definition the savings figure below uses)
+            exp_stats = expenses.aggregate(cnt=Count('uuid'), total=net_sum())
+            inc_stats = incomes.aggregate(cnt=Count('uuid'), total=Sum('base_amount'),
+                                          linked=Sum('base_amount', filter=LINKED_REFUND))
+            inc_stats['total'] = (inc_stats['total'] or 0) - (inc_stats['linked'] or 0)
+            trf_stats = transfers.aggregate(cnt=Count('uuid'), total=Sum('converted_amount'))
+            # the two kinds of transfer apart: money put into investments, and money moved between a person's own accounts
+            kinds = transfers.order_by().aggregate(
+                invest_cnt=Count('uuid', filter=investing()), invest_total=Sum('converted_amount', filter=investing()),
+                account_cnt=Count('uuid', filter=~investing()), account_total=Sum('converted_amount', filter=~investing()))
+            loan_stats = loan_repayments.aggregate(cnt=Count('uuid'), total=Sum('base_amount'))
+            cap_stats = capital_events.aggregate(cnt=Count('uuid'), total=Sum('base_amount', filter=~Q(subtype__in=CAPITAL_INFLOW_SUBTYPES)))
 
-        context['expense_count'] = exp_stats['cnt'] or 0
-        context['income_count'] = inc_stats['cnt'] or 0
-        context['transfer_count'] = trf_stats['cnt'] or 0
-        context['loan_count'] = loan_stats['cnt'] or 0
-        context['capital_event_count'] = cap_stats['cnt'] or 0
-        context['filtered_count'] = context['expense_count'] + context['income_count'] + context['transfer_count'] + context['loan_count'] + context['capital_event_count']
+            figures['expense_count'] = exp_stats['cnt'] or 0
+            figures['income_count'] = inc_stats['cnt'] or 0
+            figures['transfer_count'] = trf_stats['cnt'] or 0
+            figures['loan_count'] = loan_stats['cnt'] or 0
+            figures['capital_event_count'] = cap_stats['cnt'] or 0
+            figures['filtered_count'] = figures['expense_count'] + figures['income_count'] + figures['transfer_count'] + figures['loan_count'] + figures['capital_event_count']
 
-        context['expense_amount'] = exp_stats['total'] or 0
-        context['income_amount'] = inc_stats['total'] or 0
-        context['transfer_amount'] = trf_stats['total'] or 0
-        context['investment_count'] = kinds['invest_cnt'] or 0
-        context['investment_amount'] = kinds['invest_total'] or 0
-        context['account_transfer_count'] = kinds['account_cnt'] or 0
-        context['account_transfer_amount'] = kinds['account_total'] or 0
-        context['loan_amount'] = loan_stats['total'] or 0
-        context['capital_event_amount'] = cap_stats['total'] or 0
+            figures['expense_amount'] = exp_stats['total'] or 0
+            figures['income_amount'] = inc_stats['total'] or 0
+            figures['transfer_amount'] = trf_stats['total'] or 0
+            figures['investment_count'] = kinds['invest_cnt'] or 0
+            figures['investment_amount'] = kinds['invest_total'] or 0
+            figures['account_transfer_count'] = kinds['account_cnt'] or 0
+            figures['account_transfer_amount'] = kinds['account_total'] or 0
+            figures['loan_amount'] = loan_stats['total'] or 0
+            figures['capital_event_amount'] = cap_stats['total'] or 0
 
-        # Net remaining and its rate come from the single savings definition (expenses/savings.py),
-        # applied to whatever the active filters left on the page.
-        savings_result = savings_from_querysets(incomes, expenses, loan_repayments, capital_events,
-                                                count_loan_payments=user_counts_loan_payments(user))
-        net_remaining = savings_result.savings
-        context['net_remaining'] = net_remaining
-        context['net_saved'] = net_remaining
-        context['savings_rate'] = float(savings_result.rate_rounded(1))
+            # Net remaining and its rate come from the single savings definition (expenses/savings.py),
+            # applied to whatever the active filters left on the page.
+            savings_result = savings_from_querysets(incomes, expenses, loan_repayments, capital_events,
+                                                    count_loan_payments=user_counts_loan_payments(user))
+            net_remaining = savings_result.savings
+            figures['net_remaining'] = net_remaining
+            figures['net_saved'] = net_remaining
+            figures['savings_rate'] = float(savings_result.rate_rounded(1))
+            return figures
+
+        # The counts, totals and savings of everything the filters let through take a handful of queries; they only change
+        # when the person saves something, so they are kept until then (and for at most ten minutes).
+        context.update(user_cached(user.id, 'alltx_figures',
+                                   (sorted(self.request.GET.lists()), str(timezone.localdate())), 600, build_figures))
+
+        # The phone's large figure is about what the list shows, so a type filter leaves out the other kinds (the figures
+        # above are of everything the other filters let through).
+        kinds_shown = {
+            'expense': {'EXPENSE'}, 'income': {'INCOME'}, 'investment': {'TRANSFER', 'INVESTMENT', 'INVESTMENT_BUY'},
+            'account_transfer': {'TRANSFER', 'ACCOUNT_TRANSFER'}, 'loan': {'LOAN'}, 'capital_event': {'CAPITAL_EVENT'},
+        }
+        phone = {}
+        for kind, types in kinds_shown.items():
+            shown = not selected_types or bool(types & set(selected_types))
+            for part in ('count', 'amount'):
+                phone[f'{kind}_{part}'] = context[f'{kind}_{part}'] if shown else 0
+        phone['has_figure'] = not selected_types or any(phone[f'{kind}_count'] for kind in kinds_shown)
+        context['phone'] = phone
 
         # Convert transactions to list and calculate CC running balance
         tx_list = list(context.get('transactions', []))
@@ -382,6 +502,7 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
         for tx in tx_list:
             tx['source_account'] = accounts_by_id.get(tx.get('source_account_id'))
             tx['target_account'] = accounts_by_id.get(tx.get('target_account_id'))
+            _say_in_the_users_language(tx)
         
         # 1. Identify CREDIT_CARD accounts of this user
         cc_accounts = Account.objects.filter(user=user, account_type='CREDIT_CARD')
@@ -406,7 +527,7 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
             acc_transfers_out = Transfer.objects.filter(user=user, from_account_id__in=target_cc_ids).values('uuid', 'date', 'created_at', 'amount', 'from_account_id')
             acc_transfers_in = Transfer.objects.filter(user=user, to_account_id__in=target_cc_ids).select_related('from_account')
             acc_loan_repayments = LoanRepayment.objects.filter(loan__user=user, from_account_id__in=target_cc_ids).select_related('loan')
-            acc_capital_events = CapitalEvent.objects.filter(user=user, account_id__in=target_cc_ids, include_in_net_worth=True).values('uuid', 'date', 'created_at', 'amount', 'currency', 'account_id')
+            acc_capital_events = CapitalEvent.objects.filter(user=user, account_id__in=target_cc_ids, include_in_net_worth=True).values('uuid', 'date', 'created_at', 'amount', 'currency', 'account_id', 'subtype')
             
             # Group transactions by CC account in memory
             tx_by_cc = {cc_id: [] for cc_id in target_cc_ids}
@@ -493,7 +614,7 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
                     'type': 'CAPITAL_EVENT',
                     'date': ce['date'],
                     'created_at': ce['created_at'],
-                    'net_change': -amt
+                    'net_change': capital_account_sign(ce['subtype']) * amt
                 })
                 
             # Calculate running balances chronologically backward for each account
@@ -521,7 +642,29 @@ class AllTransactionsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, List
                             tx['to_account_name'] = cc_account.name
                             tx['to_account_currency'] = cc_account.currency
                             
+        # A phone's transaction sheet says how an expense was paid (one query for the page)
+        expense_ids = [tx['pk'] for tx in tx_list if tx.get('type') == 'EXPENSE']
+        if expense_ids:
+            names = dict(Expense._meta.get_field('payment_method').flatchoices)
+            paid = {uid.hex: str(names.get(method, method)) for uid, method in Expense.objects.filter(user=user, uuid__in=expense_ids).values_list('uuid', 'payment_method')}
+            for tx in tx_list:
+                if tx.get('type') == 'EXPENSE':
+                    tx['payment_method'] = paid.get(str(tx['pk']).replace('-', ''))
+
+        # ...and which funds a transfer bought (one query for the page)
+        transfer_ids = [tx['pk'] for tx in tx_list if tx.get('type') == 'TRANSFER']
+        if transfer_ids:
+            funds = {}
+            for part in HoldingTransaction.objects.filter(transfer__user=user, transfer__uuid__in=transfer_ids).select_related('holding', 'transfer').order_by('pk'):
+                funds.setdefault(part.transfer.uuid.hex, []).append(part)
+            for tx in tx_list:
+                if tx.get('type') == 'TRANSFER':
+                    tx['funds'] = funds.get(str(tx['pk']).replace('-', ''))
+
         context['transactions'] = tx_list
+        context['today'] = timezone.localdate()
+        context['yesterday'] = context['today'] - timedelta(days=1)
+        context['phone_filter_count'] = len(applied_filters) + (self.request.GET.get('sort', 'date_desc') != 'date_desc')
 
         # Total amount (Base Currency) - reuse pre-calculated section sums to save 5 DB queries
         context['filtered_amount'] = (

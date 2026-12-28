@@ -1,0 +1,3 @@
+{% load i18n digit_filters %}{# A phone's Search and Filter buttons beside a list's title; static/js/tx_phone.js works them #}
+<button type="button" class="btn rounded-circle icon-btn tmr-more-btn tx-head-btn" data-tx-search aria-label="{% trans 'Search' %}">{% include 'components/tx_head_icon.html' with name='search' %}</button>
+<button type="button" class="btn rounded-circle icon-btn tmr-more-btn tx-head-btn position-relative" data-tx-filter aria-label="{% trans 'Filter and sort' %}">{% include 'components/tx_head_icon.html' with name='filter' %}{% if phone_filter_count %}<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-primary">{{ phone_filter_count|translate_digits }}</span>{% endif %}</button>

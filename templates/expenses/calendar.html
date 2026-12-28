@@ -1,9 +1,12 @@
 {% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Calendar" %} · TrackMyRupee{% endblock %}
 {% load i18n static %}
 
 {% block content %}
-<link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=2.8">
-<link rel="stylesheet" href="{% static 'css/calendar.css' %}">
+<link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=5.0">
+<link rel="stylesheet" href="{% static 'css/calendar.css' %}?v=3.4">
+<script defer src="{% static 'js/day_log.js' %}?v=2.2"></script>
 <div class="fade-in">
     {% include 'expenses/partials/_calendar_content.html' %}
 </div>

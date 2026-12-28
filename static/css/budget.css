@@ -17,7 +17,7 @@
     --bdx-chip: #eeece6;
     --bdx-track: #e8e5de;
     --bdx-dark: #1a1a18;
-    --bdx-radius: 20px;
+    --bdx-radius: var(--r-lg);
     color: var(--bdx-ink);
 }
 .bdx { position: relative; }
@@ -38,8 +38,8 @@
 }
 
 /* ---- header ---- */
-.bdx-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
-.bdx-title { font-size: 1.5rem; font-weight: 700; letter-spacing: -.02em; margin: 0; }
+.bdx-header { display: flex; flex-wrap: nowrap; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.bdx-title { font-size: min(calc(1.3rem + .6vw), 1.75rem); font-weight: 700; letter-spacing: normal; margin: 0; }
 .bdx-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .bdx-month { display: inline-flex; align-items: center; gap: 4px; }
 .bdx-iconbtn {
@@ -70,7 +70,7 @@
 
 /* ---- hero ---- */
 .bdx-hero { display: grid; grid-template-columns: 1fr auto; gap: 20px; padding: 22px 26px; align-items: center; }
-.bdx-eyebrow { font-size: .68rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--bdx-muted); margin: 0 0 6px; }
+.bdx-eyebrow { font-size: 0.75rem; font-weight: 700; color: var(--bdx-muted); margin: 0 0 6px; }
 .bdx-big { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin: 0 0 10px; }
 .bdx-amount { font-size: clamp(1.9rem, 6vw, 2.5rem); font-weight: 700; letter-spacing: -.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .bdx-big-unit { color: var(--bdx-muted); font-size: .88rem; }
@@ -83,7 +83,7 @@
 .bdx-pace-fill { height: 100%; border-radius: 6px; background: var(--bdx-green); }
 .bdx-pace-fill.is-over { background: var(--bdx-red); }
 .bdx-pace-marker { position: absolute; top: -6px; bottom: -6px; width: 2px; background: var(--bdx-amber); border-radius: 1px; }
-.bdx-pace-legend { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: .72rem; color: var(--bdx-muted); font-variant-numeric: tabular-nums; }
+.bdx-pace-legend { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 0.75rem; color: var(--bdx-muted); font-variant-numeric: tabular-nums; }
 .bdx-pace-exp { color: var(--bdx-amber-text); font-weight: 700; }
 .bdx-ring { position: relative; width: 132px; height: 132px; }
 .bdx-ring svg { transform: rotate(-90deg); }
@@ -93,7 +93,7 @@
 .bdx-ring-arc.is-over { stroke: var(--bdx-red); }
 .bdx-ring-label { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .bdx-ring-label strong { font-size: 1.6rem; font-weight: 700; letter-spacing: -.03em; line-height: 1; }
-.bdx-ring-label span { font-size: .66rem; color: var(--bdx-muted); margin-top: 4px; }
+.bdx-ring-label span { font-size: 0.75rem; color: var(--bdx-muted); margin-top: 4px; }
 
 /* ---- chips ---- */
 .bdx-chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 14px 0 0; }
@@ -119,7 +119,7 @@
 .bdx-cat-name { font-size: .92rem; font-weight: 600; margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
 .bdx-pct { font-size: 1.05rem; font-weight: 700; color: var(--bdx-green-text); font-variant-numeric: tabular-nums; }
 .bdx-cat--untouched .bdx-pct { color: var(--bdx-muted); }
-.bdx-badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: .7rem; font-weight: 700; white-space: nowrap; }
+.bdx-badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
 .bdx-badge--limit { background: #f3dba6; color: #5b3200; }
 .bdx-badge--over { background: #f6c9c0; color: #7d1f10; }
 .bdx-bar { height: 6px; border-radius: 3px; background: var(--bdx-track); overflow: hidden; margin-bottom: 10px; }
@@ -154,7 +154,7 @@
 @media (prefers-reduced-motion: reduce) { .bdx-skel-block { animation: none; } .bdx-bar-fill { transition: none; } }
 
 /* ---- sheet / dialog ---- */
-.bdx-sheet { border: 0; border-radius: 24px; background: var(--bs-body-bg); color: var(--bs-body-color); box-shadow: 0 8px 30px rgba(15, 40, 30, .12); }
+.modal-content.bdx-sheet { border: 0; border-radius: var(--r-lg); background: var(--bs-body-bg); color: var(--bs-body-color); box-shadow: 0 8px 30px rgba(15, 40, 30, .12); }
 .bdx-bulk-rows { display: grid; gap: 10px; }
 .bdx-bulk-row { display: grid; grid-template-columns: 1fr 160px; gap: 12px; align-items: center; }
 
@@ -164,13 +164,11 @@
 @media (max-width: 767.98px) {
     .bdx-ctl, .bdx-btn, .bdx-setchip { min-height: 44px; }
     .bdx-iconbtn { width: 44px; height: 44px; }
-    .bdx-title { font-size: 1.35rem; }
     .bdx-hero { grid-template-columns: 1fr; padding: 16px; gap: 0; }
     .bdx-ring { display: none; }
     .bdx-amount { font-size: 2rem; }
     .bdx-grid--2, .bdx-grid--3 { grid-template-columns: 1fr; gap: 12px; }
     .bdx-cat { padding: 14px; }
-    .bdx-header { align-items: center; }
     .bdx-controls { width: 100%; }
         .bdx-chips { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; }
     .bdx-chip { white-space: nowrap; }
@@ -190,7 +188,7 @@
 .bdx .info-hint::after { content: ''; position: absolute; inset: -8px; }
 
 /* ---- smart suggestion ---- */
-.bdx-suggest { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 12px 14px; border-radius: 16px; background: var(--bdx-green-soft); color: var(--bdx-ink); }
+.bdx-suggest { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 12px 14px; border-radius: var(--r-lg); background: var(--bdx-green-soft); color: var(--bdx-ink); }
 .bdx-suggest > i { color: var(--bdx-green-text); font-size: 1.1rem; }
 .bdx-suggest p { margin: 0; flex: 1; font-size: .82rem; line-height: 1.45; }
 .bdx-suggest strong { color: var(--bdx-green-text); }
@@ -211,14 +209,14 @@
 }
 .bdx-sheet-head { display: flex; align-items: center; gap: 12px; padding: 20px 22px 4px; }
 .bdx-sheet-titles { flex: 1; min-width: 0; }
-.bdx-sheet-title { margin: 0; font-size: 1.15rem; font-weight: 700; line-height: 1.25; }
+.bdx-sheet-title { margin: 0; font-size: 1.25rem; font-weight: 700; line-height: 1.25; }
 .bdx-sheet-sub { margin: 2px 0 0; color: var(--color-muted-text, var(--bs-secondary-color)); font-size: .85rem; }
 .bdx-sheet-body { padding: 14px 22px 4px; }
 .bdx-sheet-foot { display: flex; align-items: center; justify-content: flex-end; gap: .5rem; padding: 16px 22px 20px; }
 .bdx-sheet-foot .bdx-linkbtn { margin-right: auto; }
 .bdx-modal .form-label { font-size: .75rem; font-weight: 600; color: var(--color-muted-text, var(--bs-secondary-color)); margin: 14px 0 4px; padding: 0; }
-.bdx-modal .form-select { border-radius: 10px; font-size: .9rem; min-height: var(--bdx-ctl-h); border: 1.5px solid var(--bs-border-color); }
-.bdx-tag { display: inline-flex; align-items: center; padding: 1px 8px; margin-left: 4px; border-radius: 999px; font-size: .68rem; font-weight: 600; background: var(--bdx-tint); color: var(--color-success-text, #0F7657); }
+.bdx-modal .form-select { border-radius: var(--r-input); font-size: .9rem; min-height: var(--bdx-ctl-h); border: 1.5px solid var(--bs-border-color); }
+.bdx-tag { display: inline-flex; align-items: center; padding: 1px 8px; margin-left: 4px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; background: var(--bdx-tint); color: var(--color-success-text, #0F7657); }
 .bdx-tag:empty { display: none; }
 
 /* scope: two pill choices like the composer's chips */
@@ -265,9 +263,9 @@
    white cards, generous space, quiet actions. Overrides the denser rules above.
    ====================================================================================== */
 .bdx { --bdx-gap: 32px; }
-.bdx-header { margin-bottom: 20px; }
+.bdx-header { margin-bottom: 1rem; }
 /* where a sub heading follows the title (tablet and up), sit it as close as on the other pages */
-@media (min-width: 768px) { .bdx-header { margin-bottom: .25rem; } }
+
 .bdx-h2 { margin: var(--bdx-gap) 0 12px; font-size: 1rem; font-weight: 600; }
 .bdx-h2-row { align-items: center; }
 
@@ -276,9 +274,9 @@
 .bdx-ring { width: 176px; height: 176px; margin-right: 8px; }
 .bdx-ring-track, .bdx-ring-arc { stroke-width: 11; }
 .bdx-ring-label strong { font-size: 1.9rem; }
-.bdx-ring-label span { font-size: .72rem; }
+.bdx-ring-label span { font-size: 0.75rem; }
 .bdx-pace { max-width: 760px; }
-.bdx-eyebrow { font-weight: 600; letter-spacing: .06em; }
+.bdx-eyebrow { font-weight: 600; }
 .bdx-amount { font-weight: 800; letter-spacing: -.04em; }
 .bdx-note { color: var(--bdx-muted); max-width: 60ch; margin-bottom: 20px; }
 .bdx-note strong { font-weight: 600; }
@@ -348,7 +346,7 @@
 /* ---- phones: give the hero room to breathe ---- */
 @media (max-width: 767.98px) {
     .bdx-hero { padding: 20px 18px 22px; }
-    .bdx-eyebrow { margin-bottom: 8px; font-size: .7rem; }
+    .bdx-eyebrow { margin-bottom: 8px; font-size: 0.75rem; }
     .bdx-big { margin-bottom: 14px; gap: 2px 10px; }
     .bdx-big-unit { font-size: .9rem; }
     .bdx-note { font-size: .92rem; line-height: 1.6; margin-bottom: 22px; }

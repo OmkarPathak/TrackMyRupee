@@ -1,0 +1,16 @@
+{% load i18n static %}{# The dashboard's cards that ask something: one in front, the rest behind it, each closed on its own (static/js/nudge_stack.js). Which are due: expenses/prompts.py. #}
+{% if setup_done or offer_tour or setup or show_reminder_card or show_simple_nudge or show_install_card or show_year_in_review %}
+<div class="nudge-stack" data-nudge-stack data-count-text="{% trans '1 of %s' %}" data-setup-url="{% url 'onboarding' %}" data-csrf="{{ csrf_token }}">
+    {% if setup_done %}<div class="nudge-item" data-nudge="setup-done">{% include 'components/setup_done_card.html' %}</div>{% endif %}
+    {% if offer_tour %}<div class="nudge-item" data-nudge="tour">{% include 'components/tour_offer.html' %}</div>{% endif %}
+    {% if setup %}<div class="nudge-item" data-nudge="setup">{% include 'components/setup_card.html' %}</div>{% endif %}
+    {% if show_reminder_card %}<div class="nudge-item" data-nudge="reminder">{% include 'components/reminder_optin.html' with variant='card' %}</div>{% endif %}
+    {% if show_simple_nudge %}<div class="nudge-item" data-nudge="simple">{% include 'components/simple_dashboard_nudge.html' %}</div>{% endif %}
+    {% if show_install_card %}<div class="nudge-item" data-nudge="install">{% include 'components/install_card.html' %}</div>{% endif %}
+    {% if show_year_in_review and user.username != 'demo' %}<div class="nudge-item" data-nudge="yir">{% include 'components/yir_card.html' %}</div>{% endif %}
+    <div class="nudge-peek" aria-hidden="true" hidden></div>
+    <div class="nudge-peek" aria-hidden="true" hidden></div>
+    <div class="nudge-count text-muted text-center" aria-live="polite" hidden></div>
+</div>
+<script defer src="{% static 'js/nudge_stack.js' %}?v=1.0"></script>
+{% endif %}

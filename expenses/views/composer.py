@@ -17,6 +17,7 @@ from ..composer import (
     ComposerError,
     account_info,
     build_payload,
+    closest_category,
     display_amount,
     fetch_hints,
     usual_cache_key,
@@ -35,7 +36,7 @@ COMPOSER_FIELDS = {'amount', 'currency', 'date', 'description', 'category', 'acc
 COMPOSER_ENTRIES = {
     'fab', 'shortcut_key', 'sidebar', 'navbar', 'mobile_sheet',
     'deep_link', 'pwa_shortcut', 'empty_state', 'other',
-    'share_target', 'prefill_link',
+    'share_target', 'prefill_link', 'day_check', 'page_button',
 }
 COMPOSER_LANGS = {'en', 'hi', 'mr'}
 
@@ -102,7 +103,14 @@ def parse_expense_view(request):
 
     # Only offer a category the user actually has; anything else is a guess the user must confirm.
     canonical = {c.lower(): c for c in categories}
-    matched = canonical.get((result.get('category') or '').lower())
+    suggested = result.get('category')
+    matched = canonical.get((suggested or '').lower())
+    if not matched:
+        # A new person has only a few starter categories: offer the closest of them ("Dining Out" is their "Food").
+        matched = closest_category(suggested, categories)
+    if not matched and body.get('closest_category'):
+        # Onboarding only: the parser's own name, which the first expense then creates.
+        matched = suggested or None
     if matched:
         result['category'] = matched
     else:
@@ -242,6 +250,11 @@ def expense_composer_event(request):
         props['field'] = field
     elif name == 'voice_used':
         props['lang'] = raw.get('lang') if raw.get('lang') in COMPOSER_LANGS else 'en'
+    elif name == 'day_drawer_opened':                 # the daily check-in (views/day_check.py)
+        props['view'] = 'add' if raw.get('view') == 'add' else 'ask'
+        props['entry'] = raw.get('entry') if raw.get('entry') in COMPOSER_ENTRIES else 'other'
+    elif name == 'day_filled':
+        props.update(how='expense', via='app', today=bool(raw.get('today')))
     elif name == 'your_usual_chip_used':
         pass
     elif name == 'paste_used':

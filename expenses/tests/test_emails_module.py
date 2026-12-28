@@ -616,3 +616,58 @@ class UpgradeThankYouTests(TestCase):
             self.assertEqual(self.verify('order_4').status_code, 200)
         self.user.profile.refresh_from_db()
         self.assertEqual(self.user.profile.tier, 'PLUS')
+
+
+class EmailButtonAndAmountTests(TestCase):
+    """Mail apps restyle links (blue) unless the colour is on the link itself; and amounts read with their commas."""
+
+    TEMPLATE_DIRS = ('templates/email', 'templates/emails', 'templates/account/email')
+
+    def test_every_button_and_logo_link_carries_its_own_colour(self):
+        base = Path(settings.BASE_DIR)
+        anchor = re.compile(r'<a\s[^>]*class="([^"]*)"[^>]*>', re.S)
+        checked = 0
+        for folder in self.TEMPLATE_DIRS:
+            for path in sorted((base / folder).glob('*.html')):
+                text = path.read_text()
+                for match in anchor.finditer(text):
+                    words = match.group(1).split()
+                    tag = match.group(0)
+                    if 'btn' in words or 'cta-btn' in words:
+                        checked += 1
+                        self.assertIn('color:#ffffff !important', tag, f'{path.name}: {tag[:80]}')
+                        self.assertIn('background-color:#0F7657', tag, path.name)
+                        end = text.index('</a>', match.end())
+                        self.assertIn('<span style="color:#ffffff !important', text[match.end():end], path.name)
+                    elif 'logo' in words or 'brand-name' in words:
+                        checked += 1
+                        self.assertRegex(tag, r'style="[^"]*color:#[0-9A-Fa-f]{6} !important', f'{path.name}: {tag[:80]}')
+        self.assertGreater(checked, 12)
+
+    def test_the_monthly_report_amounts_have_commas(self):
+        from django.template.loader import render_to_string
+        data = {'has_data': True, 'income': 254516, 'expense': 347064, 'total_investments': 3353363, 'credit_card_pending': 182991,
+                'nw_change': 120026, 'savings_rate': 74, 'regular_expense': 100000, 'loan_repayments': 5000, 'capital_events_total': 0,
+                'categories': [{'category': 'Food', 'total': 1234567}], 'top_categories': [{'category': 'Food', 'total': 1234567}]}
+        html = render_to_string('emails/monthly_report.html', {
+            'data': data, 'user': User(username='u'), 'currency_symbol': '₹', 'month_name': 'X', 'report_url': '#',
+            'period_label': 'X', 'start_date': date.today(), 'end_date': date.today()})
+        for shown in ('₹2,54,516', '₹3,47,064', '₹33,53,363', '₹1,82,991', '₹1,20,026'):
+            self.assertIn(shown, html)
+        self.assertNotIn('₹254516', html)
+
+    def test_the_thank_you_email_shows_the_amount_paid_with_commas(self):
+        from django.template.loader import render_to_string
+        user = User.objects.create_user('payer', 'payer@example.com', 'pw')
+        html = render_to_string('email/upgrade_thank_you.html', {'user': user, 'amount': Decimal('1499.00'), 'tier_name': 'Plus',
+                                                                 'base_url': 'https://trackmyrupee.com'})
+        self.assertIn('₹1,499', html)
+        text = render_to_string('email/upgrade_thank_you.txt', {'user': user, 'amount': Decimal('12999.50'), 'tier_name': 'Plus'})
+        self.assertIn('₹12,999.50', text)
+
+    def test_reminder_and_budget_messages_have_commas(self):
+        from expenses.templatetags.digit_filters import money_exact
+        self.assertEqual(money_exact(Decimal('45000.00'), '₹'), '₹45,000')
+        self.assertEqual(money_exact(Decimal('1550.00'), '₹'), '₹1,550')
+        self.assertEqual(money_exact(Decimal('1234567.50'), '₹'), '₹12,34,567.50')
+        self.assertEqual(money_exact(Decimal('1234567'), '$'), '$1,234,567')

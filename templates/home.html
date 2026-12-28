@@ -1,14 +1,17 @@
 {% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Home" %} · TrackMyRupee{% endblock %}
 {% load static currency_filters i18n digit_filters expense_extras humanize filter_tags bento_tags %}{% load help_tags %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=2.8">
-    <script src="{% static 'js/tmr_filter.js' %}?v=2.1" defer></script>
+    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=5.0">
+    <link rel="stylesheet" href="{% static 'css/metric_card.css' %}?v=2.1">
+    <script src="{% static 'js/tmr_filter.js' %}?v=3.8" defer></script>
     {% if show_tutorial %}
     {# Product tour assets only ship when the tour will actually start (new users / ?tour=true). #}
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.css" />
     <script defer src="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.js.iife.js"></script>
-    <script defer src="{% static 'js/tutorial.js' %}?v=2.0"></script>
+    <script defer src="{% static 'js/tutorial.js' %}?v=2.1"></script>
     {% endif %}
     <script>
         window.tutorialCompleteUrl = "{% url 'complete-tutorial' %}";
@@ -68,13 +71,13 @@
     ─────────────────────────────────────────────────────────── */
     :root,
     [data-bs-theme="dark"] {
-        --alloc-cash:        #137959;  /* Forest Green  – Cash & Bank (app primary)  */
-        --alloc-fixed:       #09738A;  /* Deep Teal     – Fixed-Income / Deposits    */
-        --alloc-invest:      #3D72B4;  /* Steel Blue    – Investments / Equity       */
-        --alloc-credit:      #4C7085;  /* Slate Blue    – Credit / Retirement / PF   */
-        --alloc-loan:        #9E7220;  /* Gold          – Loans / Gold / Commodities */
-        --alloc-physical:    #99593D;  /* Terracotta    – Physical / Real Estate     */
-        --alloc-other:       #6E5F99;  /* Muted Purple  – Legacy / Alternative       */
+        --alloc-cash:        var(--asset-cash);      /* Cash & Bank              */
+        --alloc-fixed:       var(--asset-deposit);   /* Fixed-income / Deposits  */
+        --alloc-invest:      var(--asset-invest);    /* Investments / Equity     */
+        --alloc-credit:      var(--asset-debt);      /* Credit cards             */
+        --alloc-loan:        var(--asset-debt);      /* Loans                    */
+        --alloc-physical:    var(--asset-property);  /* Physical / Real Estate   */
+        --alloc-other:       var(--asset-other);     /* Legacy / Alternative     */
     }
 
     /* SVG Gauge Styles */
@@ -264,7 +267,7 @@
     .bento-metric-card {
         background-color: var(--color-surface, var(--bs-card-bg, #ffffff)) !important;
         border: 1px solid var(--border-color, var(--bs-border-color, rgba(0,0,0,0.08))) !important;
-        border-radius: 1rem;
+        border-radius: var(--r-lg);
         padding: 0.9rem 1rem 0;
         display: flex;
         flex-direction: column;
@@ -314,7 +317,7 @@
     }
     /* One short line under the change figure, never two: the cards must stay as short as before it was added */
     .bento-available-cash {
-        font-size: 0.74rem;
+        font-size: 0.75rem;
         font-weight: 500;
         line-height: 1.2;
         color: var(--bs-secondary-color, #6c757d);
@@ -403,7 +406,7 @@
         font-weight: 600;
         color: #344054;
         margin-bottom: 5px;
-        font-size: 11px;
+        font-size: 0.75rem;
         border-bottom: 1px solid rgba(0, 0, 0, 0.06);
         padding-bottom: 4px;
         white-space: nowrap;
@@ -452,11 +455,11 @@
     /* Compact on small screens */
     @media (max-width: 576px) {
         .custom-chart-tooltip {
-            font-size: 11px;
+            font-size: 0.75rem;
             padding: 6px 9px;
             border-radius: 6px;
         }
-        .custom-chart-tooltip .tooltip-header { font-size: 10px; }
+        .custom-chart-tooltip .tooltip-header { font-size: 0.75rem; }
         .custom-chart-tooltip .tooltip-row { gap: 10px; }
     }
 
@@ -619,205 +622,12 @@
             font-size: 0.88rem;
         }
 
-        #onboarding-checklist-card {
-            padding: 14px 14px !important;
-            border-radius: 16px !important;
-        }
-        .onboarding-checklist-items {
-            display: grid !important;
-            grid-template-columns: repeat(2, 1fr) !important;
-            gap: 8px !important;
-        }
-        .onboarding-item {
-            display: flex !important;
-            align-items: center !important;
-            gap: 7px !important;
-            padding: 8px 10px !important;
-            border-radius: 10px !important;
-            min-height: 42px;
-            font-size: 0.8rem !important;
-            line-height: 1.25 !important;
-            white-space: normal !important;
-            text-decoration: none !important;
-            transition: all 0.15s ease;
-        }
-        .onboarding-item-done {
-            background-color: rgba(15, 118, 87, 0.05) !important;
-            border: 1px solid rgba(15, 118, 87, 0.14) !important;
-            color: #6c757d !important;
-        }
-        .onboarding-item-pending {
-            background-color: var(--color-surface, var(--bs-card-bg, #ffffff)) !important;
-            border: 1px solid rgba(15, 118, 87, 0.25) !important;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03) !important;
-        }
-        .onboarding-item-pending:active {
-            background-color: rgba(15, 118, 87, 0.08) !important;
-            transform: scale(0.98);
-        }
-        .onboarding-item .item-icon {
-            font-size: 0.95rem !important;
-            flex-shrink: 0;
-        }
-        .onboarding-item .item-text {
-            font-size: 0.8rem !important;
-            word-break: break-word;
-        }
-    }
-
-    /* Desktop checklist items default */
-    @media (min-width: 768px) {
-        .onboarding-checklist-items {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            column-gap: 20px;
-            row-gap: 8px;
-        }
-        .onboarding-item {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 0.875rem;
-            white-space: nowrap;
-        }
-        .onboarding-item .item-icon {
-            font-size: 0.9rem;
-        }
     }
 </style>
 
 
 <!-- Full Report View (Main Dashboard) -->
 <div id="full-report-view">
-
-{% if show_onboarding_checklist %}
-<div id="onboarding-checklist-card" class="card border-0 rounded-4 shadow-sm mb-4 p-3" style="background-color: var(--color-surface, var(--bs-card-bg, #ffffff)); border: 1.5px solid var(--border-color, var(--bs-border-color, rgba(26,26,24,0.1))) !important; transition: all 0.3s ease;">
-    <!-- Desktop Checklist Header -->
-    <div class="d-none d-md-flex justify-content-between align-items-center gap-2 mb-3 pb-2" style="border-bottom: 1px solid var(--border-color, rgba(26,26,24,0.08));">
-        <div class="d-flex align-items-center gap-2">
-            <div class="fw-bold mb-0 d-flex align-items-center gap-2" style="color: var(--color-text, var(--ink, #1a1a18)); font-size: 0.9rem;">
-                <i class="bi bi-patch-check-fill text-primary"></i>
-                {% trans "Your setup is" %} {{ onboarding_checklist_completed_count }} {% trans "of 6 complete" %}
-            </div>
-            <div style="height: 5px; width: 100px; background-color: rgba(0,0,0,0.1); border-radius: 999px; overflow: hidden;">
-                <div style="height: 100%; width: {% widthratio onboarding_checklist_completed_count 6 100 %}%; min-width: 4px; background-color: #0F7657; border-radius: 999px;"></div>
-            </div>
-        </div>
-        <div class="d-flex align-items-center gap-3">
-            <a href="{% docs_url '' 'home' %}" target="_blank" rel="noopener" data-docs-path="" data-docs-src="home" class="text-primary text-decoration-none fw-bold small">
-                {% trans "Read complete guide" %} &rarr;
-            </a>
-            <button type="button" class="btn btn-sm btn-link text-muted text-decoration-none p-0 border-0 small" onclick="dismissOnboardingChecklist()">
-                {% trans "Dismiss" %}
-            </button>
-        </div>
-    </div>
-
-    <!-- Mobile Checklist Header -->
-    <div class="d-md-none mb-3">
-        <div class="d-flex justify-content-between align-items-center">
-            <div class="fw-bold d-flex align-items-center gap-2" style="color: var(--color-text, var(--ink, #1a1a18)); font-size: 0.92rem;">
-                <i class="bi bi-patch-check-fill text-primary" style="font-size: 1.05rem;"></i>
-                <span>{% trans "Your setup is" %} <strong class="text-primary">{{ onboarding_checklist_completed_count }}</strong> {% trans "of 6 complete" %}</span>
-            </div>
-            <button type="button" class="btn btn-sm btn-link text-muted text-decoration-none p-0 border-0" onclick="dismissOnboardingChecklist()" style="font-size: 0.84rem;">
-                {% trans "Dismiss" %}
-            </button>
-        </div>
-        <div class="mt-2" style="height: 5px; width: 100%; background-color: rgba(0,0,0,0.06); border-radius: 999px; overflow: hidden;">
-            <div style="height: 100%; width: {% widthratio onboarding_checklist_completed_count 6 100 %}%; min-width: 6px; background-color: var(--color-primary, #0F7657); border-radius: 999px;"></div>
-        </div>
-    </div>
-
-    <!-- Checklist Items: Desktop Flex, Mobile 2-Column Grid -->
-    <div class="onboarding-checklist-items">
-        {% for item in onboarding_checklist_items %}
-            {% if item.done %}
-                <div class="onboarding-item onboarding-item-done">
-                    <i class="bi bi-check-circle-fill text-success item-icon"></i>
-                    <span class="item-text text-muted text-decoration-line-through">{{ item.label }}</span>
-                </div>
-            {% else %}
-                <a href="{{ item.url }}" class="onboarding-item onboarding-item-pending text-decoration-none">
-                    <i class="bi bi-circle text-muted item-icon"></i>
-                    <span class="item-text text-primary fw-bold">{{ item.label }} &rarr;</span>
-                </a>
-            {% endif %}
-        {% endfor %}
-    </div>
-
-    <!-- Mobile Footer: Read guide -->
-    <div class="d-md-none mt-2 pt-2 text-center" style="border-top: 1px solid var(--border-color, rgba(26,26,24,0.06));">
-        <a href="{% docs_url '' 'home' %}" target="_blank" rel="noopener" data-docs-path="" data-docs-src="home" class="text-primary text-decoration-none fw-semibold" style="font-size: 0.8rem;">
-            {% trans "Read complete guide" %} &rarr;
-        </a>
-    </div>
-</div>
-
-<script>
-    function dismissOnboardingChecklist() {
-        fetch("{% url 'onboarding' %}", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "X-CSRFToken": "{{ csrf_token }}"
-            },
-            body: JSON.stringify({ step: "dismiss_checklist" })
-        })
-        .then(res => res.json())
-        .then(data => {
-            if (data.success) {
-                const card = document.getElementById("onboarding-checklist-card");
-                if (card) {
-                    card.style.opacity = "0";
-                    card.style.transform = "translateY(-10px)";
-                    setTimeout(() => card.remove(), 300);
-                }
-            }
-        });
-    }
-</script>
-{% endif %}
-
-{% if onboarding_checklist_completed_count == 6 and not user.profile.dismissed_onboarding_checklist %}
-<div id="onboarding-success-card" class="card border-0 rounded-4 overflow-hidden shadow-sm mb-4 bg-success bg-opacity-10 text-success p-4 d-flex justify-content-between align-items-center flex-md-row gap-3">
-    <div class="d-flex align-items-center gap-3">
-        <span class="fs-1">🏆</span>
-        <div>
-            <div class="fw-bold mb-1 fs-5">{% trans "You've set up the basics!" %}</div>
-            <p class="mb-0 small text-muted">{% trans "Want to explore everything TrackMyRupee can do?" %}</p>
-        </div>
-    </div>
-    <div class="d-flex gap-2">
-        <a href="{% docs_url '' 'home' %}" target="_blank" rel="noopener" data-docs-path="" data-docs-src="home" class="btn btn-sm btn-success rounded-pill px-3 fw-bold">{% trans "View full tutorial" %} &rarr;</a>
-        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="dismissOnboardingSuccess()">{% trans "Got it" %}</button>
-    </div>
-</div>
-<script>
-    function dismissOnboardingSuccess() {
-        fetch("{% url 'onboarding' %}", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "X-CSRFToken": "{{ csrf_token }}"
-            },
-            body: JSON.stringify({ step: "dismiss_checklist" })
-        })
-        .then(res => res.json())
-        .then(data => {
-            if (data.success) {
-                const card = document.getElementById("onboarding-success-card");
-                if (card) {
-                    card.style.opacity = "0";
-                    card.style.transform = "translateY(-10px)";
-                    setTimeout(() => card.remove(), 300);
-                }
-            }
-        });
-    }
-</script>
-{% endif %}
 
 <div class="dashboard-header-container mb-2 fade-in" style="position: relative; z-index: 100;">
     <div class="dashboard-header-main d-flex align-items-center justify-content-between">
@@ -834,7 +644,7 @@
                 {% elif selected_month %}
                     {{ selected_month }}
                 {% else %}
-                    {% trans "Dashboard" %}
+                    {% trans "Home" %}
                 {% endif %}
             </h1>
             {% if next_month_url %}
@@ -883,51 +693,7 @@
     </div>
 </div>
 
-{% if show_reminder_card %}
-{% include 'components/reminder_optin.html' with variant='card' %}
-{% endif %}
-
-{% if show_simple_nudge %}
-{% include 'components/simple_dashboard_nudge.html' %}
-{% endif %}
-
-<!-- Year in Review Banner -->
-{% if show_year_in_review and user.username != 'demo' %}
-<div id="yir-banner-container"{% if yir_waits_for_reminder %} hidden data-prompt-fallback-for="reminder"{% endif %}>
-    <div class="alert alert-primary border-0 shadow-sm d-flex flex-column flex-sm-row align-items-sm-center justify-content-between fade-in mb-4 gap-3 position-relative pe-5" role="alert" style="background-color: rgba(15, 118, 87, 0.06);">
-        
-        <!-- Dismiss Button -->
-        <button type="button" class="btn-close position-absolute top-0 end-0 m-2 mt-2 me-2" id="dismiss-yir-btn" aria-label="{% trans "Close" %}" style="font-size: 0.75rem;"></button>
-
-        <div class="d-flex align-items-center gap-3">
-            <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center flex-shrink-0" style="width: 40px; height: 40px;">
-                <i class="bi bi-stars fs-5"></i>
-            </div>
-            <div>
-                <div class="alert-heading fw-bold mb-0 text-primary" style="font-family: 'Instrument Serif', sans-serif; font-size: 1rem;">{% blocktrans %}Your {{ year_in_review_year }} in Review is Ready ✨{% endblocktrans %}</div>
-                <p class="mb-0 small text-muted">{% trans "See your financial year wrapped and discover your top spending habits." %}</p>
-            </div>
-        </div>
-        <a href="{% url 'year_in_review' year_in_review_year %}" class="btn btn-primary btn-sm rounded-pill px-4 py-2 fw-bold text-nowrap flex-shrink-0 shadow-sm mt-2 mt-sm-0 me-sm-4">{% trans "View Now" %}</a>
-    </div>
-</div>
-
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    const yirContainer = document.getElementById('yir-banner-container');
-    const dismissBtn = document.getElementById('dismiss-yir-btn');
-    if (yirContainer && dismissBtn) {
-        dismissBtn.addEventListener('click', function(e) {
-            e.preventDefault();
-            if (window.tmrPrompt) window.tmrPrompt('yir:{{ year_in_review_year }}', 'dismiss');   // kept with the account
-            yirContainer.style.transition = 'opacity 0.3s ease';
-            yirContainer.style.opacity = '0';
-            setTimeout(() => { yirContainer.style.display = 'none'; }, 300);
-        });
-    }
-});
-</script>
-{% endif %}
+{% include 'components/nudge_stack.html' %}
 
 <style>
     .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -1027,9 +793,7 @@ document.addEventListener('DOMContentLoaded', function() {
         font-weight: 700;
     }
     .hero-metric-card .metric-label {
-        font-size: 0.72rem;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
+        font-size: 0.75rem;
         font-weight: 700;
         line-height: 1.2;
     }
@@ -1075,76 +839,6 @@ document.addEventListener('DOMContentLoaded', function() {
         font-weight: 700;
     }
 
-    /* Compact redesign for Spending Pace + Financial Health */
-    .metric-redesign .header-chip {
-        font-size: 0.72rem;
-        font-weight: 700;
-        padding: 4px 10px;
-        border-radius: 999px;
-        border: 1px solid transparent;
-    }
-    .metric-redesign .metric-main {
-        font-size: clamp(2.1rem, 2.8vw, 2.45rem);
-        line-height: 1;
-        letter-spacing: -0.02em;
-        font-weight: 800;
-    }
-    .metric-redesign .metric-subline {
-        font-size: 0.9rem;
-        color: var(--bs-secondary-color);
-        line-height: 1.3;
-    }
-    .metric-redesign .metric-label-sm {
-        font-size: 0.78rem;
-        text-transform: uppercase;
-        letter-spacing: 0.07em;
-        font-weight: 700;
-        color: var(--bs-secondary-color);
-    }
-    .metric-redesign .metric-track {
-        height: 8px;
-        border-radius: 999px;
-        background: var(--bs-tertiary-bg);
-        overflow: hidden;
-    }
-    .metric-redesign .metric-track-bar {
-        height: 100%;
-        border-radius: 999px;
-        transition: width 0.9s ease;
-    }
-    .metric-redesign .metric-mini-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0.55rem;
-    }
-    .metric-redesign .metric-mini-card {
-        background: var(--bs-tertiary-bg);
-        border: 1px solid rgba(var(--bs-secondary-rgb), 0.1);
-        border-radius: 0.85rem;
-        padding: 0.7rem 0.75rem;
-    }
-    .metric-redesign .metric-mini-value {
-        font-size: 1.35rem;
-        line-height: 1.1;
-        font-weight: 800;
-        letter-spacing: -0.01em;
-    }
-    .metric-redesign .metric-mini-text {
-        font-size: 0.82rem;
-        line-height: 1.25;
-    }
-    .metric-redesign .metric-help-icon {
-        display: inline-block;
-        font-size: 0.72rem;
-        line-height: 1;
-        vertical-align: middle;
-        transform: translateY(-1px);
-        opacity: 0.5;
-        transition: opacity 0.15s ease;
-    }
-    .metric-redesign .metric-help-icon:hover {
-        opacity: 0.8;
-    }
 
     /* Spending Pace custom tab nav */
     .spending-pace-tabs {
@@ -1168,7 +862,6 @@ document.addEventListener('DOMContentLoaded', function() {
         border-radius: 0;
         cursor: pointer;
         transition: color 0.18s ease, border-color 0.18s ease;
-        letter-spacing: 0.01em;
         line-height: 1;
     }
     .spending-pace-tab-btn:hover {
@@ -1215,6 +908,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 </style>
+
 
 <!-- LAYER 2: FINANCIAL HEALTH & SPENDING PACE -->
 <div class="row g-4 mb-4 fade-in" id="tour-hero-card" style="animation-delay: 0.1s;">
@@ -1556,16 +1250,19 @@ document.addEventListener('DOMContentLoaded', function() {
                                 <div class="metric-track-bar {% if salary_breakdown.spending_pace.spent_percent > 100 %}bg-danger{% elif salary_breakdown.spending_pace.spent_percent > 80 %}bg-warning{% else %}bg-success{% endif %}" style="width: {% if salary_breakdown.spending_pace.spent_percent > 100 %}100{% else %}{{ salary_breakdown.spending_pace.spent_percent|floatformat:1 }}{% endif %}%;"></div>
                             </div>
                             <div class="d-flex justify-content-between metric-mini-text text-muted mb-2">
-                                <span>{{ currency_symbol }}{{ hero_metrics.spent|floatformat:0|humanize_currency:currency_symbol|translate_digits }} {% trans "spent" %}</span>
+                                <span>{{ currency_symbol }}{{ salary_breakdown.spending_pace.spent|floatformat:0|humanize_currency:currency_symbol|translate_digits }} {% trans "spent" %}</span>
                                 <span>{{ currency_symbol }}{{ salary_breakdown.total_monthly_budget|floatformat:0|humanize_currency:currency_symbol|translate_digits }} {% trans "budget" %}</span>
                             </div>
+                            {% if salary_breakdown.spending_pace.unbudgeted >= 1 %}
+                            <div class="metric-mini-text text-muted">{% with amount=salary_breakdown.spending_pace.unbudgeted|floatformat:0|humanize_currency:currency_symbol|translate_digits %}{% blocktrans with cs=currency_symbol %}Not in budget: {{ cs }}{{ amount }}{% endblocktrans %}{% endwith %}</div>
+                            {% endif %}
                         </div>
 
                         <div class="metric-mini-grid">
                             <div class="metric-mini-card">
                                 <div class="metric-mini-value text-body-emphasis mb-2">{{ currency_symbol }}{{ salary_breakdown.spending_pace.projected_month_spend|floatformat:0|humanize_currency:currency_symbol|translate_digits }}</div>
                                 <div class="metric-mini-text text-muted" data-bs-toggle="tooltip" data-bs-placement="top" title="{% trans 'Estimated month-end spend = current spent + daily pace × remaining days.' %}">
-                                    {% trans "Projected total spend" %}
+                                    {% if salary_breakdown.spending_pace.unbudgeted >= 1 %}{% trans "Projected budget spend" %}{% else %}{% trans "Projected total spend" %}{% endif %}
                                 </div>
                             </div>
                             <div class="metric-mini-card">
@@ -1608,7 +1305,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             <div class="small fw-bold d-flex align-items-center gap-1 text-muted">
                                 {% trans "Impulse vs planned spend ratio" %}
                             </div>
-                            <span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill px-2 py-1 fw-bold" style="font-size: 0.72rem;">{{ salary_breakdown.impulse_ratio.period_label }}</span>
+                            <span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill px-2 py-1 fw-bold" style="font-size: 0.75rem;">{{ salary_breakdown.impulse_ratio.period_label }}</span>
                         </div>
 
                         <!-- Two ratio boxes -->
@@ -1664,7 +1361,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         {% include 'illustrations/empty_chart_pace.svg' %}
                     </div>
                     <p class="text-muted small mb-0">{% trans "Log your first expense for this month to see your pace." %}</p>
-                    <a href="{% url 'expense-create' %}" class="btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add Expense" %}</a>
+                    <a href="{% url 'expense-create' %}" class="btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add expense" %}</a>
                 </div>
             </div>
             {% endif %}
@@ -1701,8 +1398,8 @@ document.addEventListener('DOMContentLoaded', function() {
         </div>
     </div>
 
-    <!-- Financial Health Card -->
-    <div class="col-lg-4">
+    <!-- Financial Health Card (its figure is the savings rate; shown from a desktop width up, not on a phone) -->
+    <div class="col-lg-4 d-none d-lg-block">
         <div class="card shadow-lg border-0 rounded-4 h-100 overflow-hidden transition-all hero-metric-card financial-health-card metric-redesign">
             <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold">
                 <div class="d-inline-flex align-items-center" style="line-height: 1;">
@@ -1792,7 +1489,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         {% include 'illustrations/empty_chart_health.svg' %}
                     </div>
                     <p class="text-muted small mb-0">{% trans "Your financial overview will appear here." %}</p>
-                    <a href="{% url 'expense-create' %}" class="btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add Expense" %}</a>
+                    <a href="{% url 'expense-create' %}" class="btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add expense" %}</a>
                 </div>
             </div>
             {% endif %}
@@ -1801,7 +1498,7 @@ document.addEventListener('DOMContentLoaded', function() {
 </div>
 
 <!-- SECTION: SPENDING -->
-<h2 class="h6 text-muted small text-uppercase fw-bold mb-4 mt-4 px-1 d-flex align-items-center fade-in" style="letter-spacing: 1px;">
+<h2 class="h6 text-muted small fw-bold mb-4 mt-4 px-1 d-flex align-items-center fade-in" style="">
     <span class="me-2 text-primary">●</span> {% trans "Spending Analysis" %}
 </h2>
 
@@ -1847,7 +1544,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         {% include 'illustrations/empty_chart_daily.svg' %}
                     </div>
                     <p class="text-muted mb-0">{% trans "Start tracking to see your spending trends." %}</p>
-                    <a href="{% url 'expense-create' %}" class="btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add Expense" %}</a>
+                    <a href="{% url 'expense-create' %}" class="btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add expense" %}</a>
                 </div>
                 {% endif %}
             </div>
@@ -1856,7 +1553,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     <!-- Category Summary List -->
     <div class="col-md-6">
-        <div class="card shadow-lg border-0 h-100 rounded-4">
+        <div class="card shadow-lg border-0 h-100 rounded-4" id="topCategoriesCard" data-mode="share">
             <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center fw-bold">
                 <div class="mb-0 d-inline-flex align-items-center">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="me-1 text-muted flex-shrink-0"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z" class="anim-tag"/><line x1="7" y1="7" x2="7.01" y2="7" class="anim-tag"/></svg> 
@@ -1869,6 +1566,14 @@ document.addEventListener('DOMContentLoaded', function() {
             </div>
             <div class="card-body p-0 d-flex flex-column">
                 <div class="d-flex flex-column flex-grow-1">
+                    {% if category_limits %}
+                    <div class="px-3 pt-2 pb-0" style="border-bottom: 1px solid var(--bs-border-color);">
+                        <ul class="nav spending-pace-tabs mb-0" id="topCatsTabs" role="tablist" style="gap: 2px;" aria-label="{% trans 'How to show each category' %}">
+                            <li class="nav-item" role="presentation"><button class="spending-pace-tab-btn active" type="button" role="tab" data-set="share" aria-selected="true">{% trans "Spend share" %}</button></li>
+                            <li class="nav-item" role="presentation"><button class="spending-pace-tab-btn" type="button" role="tab" data-set="budget" aria-selected="false">{% trans "Budget used" %}</button></li>
+                        </ul>
+                    </div>
+                    {% endif %}
                     {% for item in category_limits|slice:":5" %}
                     <div class="list-group-item border-0 d-flex align-items-center py-2 px-4 hover-bg-light position-relative" style="cursor: pointer;" onclick="filterByCategory('{{ item.name|escapejs }}')">
                         <!-- Left: Name -->
@@ -1890,32 +1595,32 @@ document.addEventListener('DOMContentLoaded', function() {
                         <!-- Middle: Amount & Progress -->
                         <div class="d-flex flex-column align-items-end flex-grow-1">
                             <div class="d-flex justify-content-between w-100 mb-1 small">
-                                <span class="fw-bold">{{ currency_symbol }}{{ item.total|compact_amount:currency_symbol|translate_digits }}</span>
-                                {% if item.limit %}
-                                    <span class="text-muted">{{ currency_symbol }}{{ item.limit|compact_amount:currency_symbol|translate_digits }}</span>
-                                {% endif %}
+                                <span class="text-nowrap"><span class="fw-bold">{{ currency_symbol }}{{ item.total|compact_amount:currency_symbol|translate_digits }}</span>
+                                    <span class="text-muted tc-share">· {{ item.share_percent|floatformat:0|translate_digits }}%</span>
+                                    <span class="text-muted tc-budget">{% if item.limit %}{% blocktrans with limit=item.limit|compact_amount:currency_symbol|translate_digits %}of {{ currency_symbol }}{{ limit }}{% endblocktrans %}{% else %}· {% trans "No budget set" %}{% endif %}</span></span>
                             </div>
-                            
-                            <!-- Progress Bar -->
-                            {% if item.limit %}
-                            <div class="progress w-100 progress-thin progress-animate">
-                                <div class="progress-bar {% if item.status == 'over' %}progress-gradient-danger{% elif item.status == 'limit' %}progress-gradient-warning{% else %}progress-gradient-success{% endif %}" 
-                                     role="progressbar" 
-                                     style="--progress-width: {{ item.used_percent }}%; width: {{ item.used_percent }}%" 
-                                     aria-valuenow="{{ item.used_percent }}" 
-                                     aria-valuemin="0" 
+
+                            <!-- Progress bar: the share of all spending, or how much of the budget is used; its colour shows how the budget is going -->
+                            <div class="progress w-100 progress-thin tc-share">
+                                <div class="progress-bar {% if item.status == 'over' %}progress-gradient-danger{% elif item.status == 'limit' %}progress-gradient-warning{% elif item.limit %}progress-gradient-success{% else %}progress-gradient-info{% endif %}"
+                                     role="progressbar"
+                                     style="--progress-width: {{ item.share_percent|stringformat:'s' }}%; width: {{ item.share_percent|stringformat:'s' }}%"
+                                     aria-valuenow="{{ item.share_percent|floatformat:0 }}"
+                                     aria-valuemin="0"
                                      aria-valuemax="100"
                                      aria-label="{{ item.name }}"></div>
                             </div>
-                            {% else %}
-                            <div class="progress w-100 progress-thin progress-animate">
-                                <div class="progress-bar progress-gradient-info" 
-                                     role="progressbar" 
-                                     style="--progress-width: 100%; width: 100%; opacity: 0.5;" 
-                                     title="{% trans 'No limit set' %}"
-                                     aria-label="{{ item.name }} - {% trans 'No limit set' %}"></div>
+                            <div class="progress w-100 progress-thin tc-budget">
+                                {% if item.limit %}
+                                <div class="progress-bar {% if item.status == 'over' %}progress-gradient-danger{% elif item.status == 'limit' %}progress-gradient-warning{% else %}progress-gradient-success{% endif %}"
+                                     role="progressbar"
+                                     style="--progress-width: {% if item.used_percent > 100 %}100{% else %}{{ item.used_percent|stringformat:'s' }}{% endif %}%; width: {% if item.used_percent > 100 %}100{% else %}{{ item.used_percent|stringformat:'s' }}{% endif %}%"
+                                     aria-valuenow="{{ item.used_percent|floatformat:0 }}"
+                                     aria-valuemin="0"
+                                     aria-valuemax="100"
+                                     aria-label="{{ item.name }}"></div>
+                                {% endif %}
                             </div>
-                            {% endif %}
                         </div>
                     </div>
                     {% empty %}
@@ -1924,7 +1629,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             {% include 'illustrations/empty_chart_categories.svg' %}
                         </div>
                         <p class="text-muted mb-0">{% trans "Add an expense to watch your breakdown appear." %}</p>
-                        <a href="{% url 'expense-create' %}" class="btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add Expense" %}</a>
+                        <a href="{% url 'expense-create' %}" class="btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add expense" %}</a>
                     </div>
                     {% endfor %}
                 </div>
@@ -1932,6 +1637,31 @@ document.addEventListener('DOMContentLoaded', function() {
         </div>
     </div>
 </div>
+
+<script>
+(function () {
+    var card = document.getElementById('topCategoriesCard');
+    if (!card) return;
+    var tabs = card.querySelectorAll('#topCatsTabs [data-set]');
+    function apply(mode) {
+        card.setAttribute('data-mode', mode);
+        tabs.forEach(function (t) {
+            var on = t.getAttribute('data-set') === mode;
+            t.classList.toggle('active', on);
+            t.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+    }
+    var saved = null;
+    try { saved = localStorage.getItem('tmr.topCategories.mode'); } catch (e) {}
+    apply(saved === 'budget' ? 'budget' : 'share');
+    tabs.forEach(function (t) {
+        t.addEventListener('click', function () {
+            apply(t.getAttribute('data-set'));
+            try { localStorage.setItem('tmr.topCategories.mode', t.getAttribute('data-set')); } catch (e) {}
+        });
+    });
+})();
+</script>
 
 <!-- Charts Row 3: Category Distribution + Top Categories -->
 <div class="row g-4 mb-4 fade-in" style="animation-delay: 0.8s;">
@@ -1990,7 +1720,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         {% include 'illustrations/empty_chart_distribution.svg' %}
                     </div>
                     <p class="text-muted mb-0">{% trans "Your categories will appear as you track." %}</p>
-                    <a href="{% url 'expense-create' %}" class="btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add Expense" %}</a>
+                    <a href="{% url 'expense-create' %}" class="btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add expense" %}</a>
                 </div>
                 {% endif %}
             </div>
@@ -2070,7 +1800,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             {% include 'illustrations/empty_recent_activity.svg' %}
                         </div>
                         <p class="text-muted mb-0">{% trans "Your transactions will show up here." %}</p>
-                        <a href="{% url 'expense-create' %}" class="btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add Expense" %}</a>
+                        <a href="{% url 'expense-create' %}" class="btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add expense" %}</a>
                     </div>
                     {% endfor %}
                 </div>
@@ -2080,7 +1810,7 @@ document.addEventListener('DOMContentLoaded', function() {
 </div>
 
 <!-- SECTION: CASHFLOW -->
-<h2 class="h6 text-muted small text-uppercase fw-bold mb-4 mt-4 px-1 d-flex align-items-center fade-in" style="letter-spacing: 1px; animation-delay: 0.8s;">
+<h2 class="h6 text-muted small fw-bold mb-4 mt-4 px-1 d-flex align-items-center fade-in" style="animation-delay: 0.8s;">
     <span class="me-2 text-success">●</span> {% trans "Cashflow & Commitments" %}
 </h2>
 <div class="row g-4 mb-4 fade-in" style="animation-delay: 0.9s;">
@@ -2104,26 +1834,26 @@ document.addEventListener('DOMContentLoaded', function() {
                 <div class="border-bottom bg-transparent bg-opacity-10">
                     <div class="row g-2 text-center py-4">
                         <div class="col-3 border-end">
-                            <p class="text-muted small-xs text-uppercase fw-bold mb-1" style="font-size: 0.8rem;">{% trans "Income" %}</p>
+                            <p class="text-muted small-xs fw-bold mb-1" style="font-size: 0.8rem;">{% trans "Income" %}</p>
                             <span class="text-success fw-bold" style="font-size: 0.9rem;">{{ currency_symbol }}{{ recurring_groups.INCOME.total|compact_amount:currency_symbol|translate_digits }}</span>
                         </div>
                         <div class="col-3 border-end">
-                            <p class="text-muted small-xs text-uppercase fw-bold mb-1" style="font-size: 0.8rem;">{% trans "Expenses" %}</p>
+                            <p class="text-muted small-xs fw-bold mb-1" style="font-size: 0.8rem;">{% trans "Expenses" %}</p>
                             <span class="text-danger fw-bold" style="font-size: 0.9rem;">{{ currency_symbol }}{{ recurring_groups.EXPENSE.total|compact_amount:currency_symbol|translate_digits }}</span>
                         </div>
                         <div class="col-3 border-end">
-                            <p class="text-muted small-xs text-uppercase fw-bold mb-1" style="font-size: 0.8rem;">{% trans "Invest" %}</p>
+                            <p class="text-muted small-xs fw-bold mb-1" style="font-size: 0.8rem;">{% trans "Invest" %}</p>
                             <span class="text-info fw-bold" style="font-size: 0.9rem;">{{ currency_symbol }}{{ recurring_groups.INVESTMENT.total|compact_amount:currency_symbol|translate_digits }}</span>
                         </div>
                         <div class="col-3">
-                            <p class="text-muted small-xs text-uppercase fw-bold mb-1" style="font-size: 0.8rem;">{% trans "Transfers" %}</p>
+                            <p class="text-muted small-xs fw-bold mb-1" style="font-size: 0.8rem;">{% trans "Transfers" %}</p>
                             <span class="text-secondary fw-bold" style="font-size: 0.9rem;">{{ currency_symbol }}{{ recurring_groups.TRANSFER.total|compact_amount:currency_symbol|translate_digits }}</span>
                         </div>
                     </div>
                     
                     <div class="d-flex justify-content-between align-items-center p-3 border-top border-secondary border-opacity-10">
                         <div>
-                            <span class="text-muted text-uppercase fw-bold d-block" style="font-size: 0.85rem; letter-spacing: 0.3px;">{% trans "Recurring Net Commitment" %}</span>
+                            <span class="text-muted fw-bold d-block" style="font-size: 0.85rem; ">{% trans "Recurring Net Commitment" %}</span>
                             <small class="text-muted opacity-50" style="font-size: 0.75rem;">{% trans "Based on recurring transactions" %}</small>
                         </div>
                         <div class="text-end">
@@ -2146,7 +1876,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <!-- 2. Simplified Item List -->
                 {% if recurring_groups.INCOME.items or recurring_groups.EXPENSE.items or recurring_groups.INVESTMENT.items or recurring_groups.TRANSFER.items or recurring_groups.LOAN.items or recurring_groups.CAPITAL.items or recurring_groups.INSURANCE_PREMIUM.items %}
                     <div class="px-3 py-2 bg-transparent bg-opacity-10 border-bottom">
-                        <small class="text-muted bg-transparent fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
+                        <small class="text-muted bg-transparent fw-bold" style="font-size: 0.75rem; ">
                             {% trans "Recurring Items" %}
                         </small>
                     </div>
@@ -2216,7 +1946,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         {% include 'illustrations/empty_chart_payment.svg' %}
                     </div>
                     <p class="text-muted mb-0">{% trans "Your transaction payment methods will appear here." %}</p>
-                    <a href="{% url 'expense-create' %}" class="btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add Expense" %}</a>
+                    <a href="{% url 'expense-create' %}" class="btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add expense" %}</a>
                 </div>
                 {% endif %}
             </div>
@@ -2225,7 +1955,7 @@ document.addEventListener('DOMContentLoaded', function() {
 </div>
 
 <!-- SECTION: FORECAST -->
-<h2 class="h6 text-muted small text-uppercase fw-bold mb-4 mt-4 px-1 d-flex align-items-center fade-in" style="letter-spacing: 1px; animation-delay: 1.0s;">
+<h2 class="h6 text-muted small fw-bold mb-4 mt-4 px-1 d-flex align-items-center fade-in" style="animation-delay: 1.0s;">
     <span class="me-2 text-success">●</span> {% trans "Future Forecast" %}
 </h2>
 <div class="row g-4 mb-4 fade-in" style="animation-delay: 1.1s;">
@@ -2259,7 +1989,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         {% include 'illustrations/empty_chart_projection.svg' %}
                     </div>
                     <p class="text-muted mb-0">{% trans "Not enough data yet to generate a projection. Keep tracking for a few months!" %}</p>
-                    <a href="{% url 'expense-create' %}" class="btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add Expense" %}</a>
+                    <a href="{% url 'expense-create' %}" class="btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add expense" %}</a>
                 </div>
                 {% endif %}
 

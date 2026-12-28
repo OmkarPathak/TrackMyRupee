@@ -15,7 +15,9 @@ import statistics
 from collections import Counter, defaultdict
 from decimal import Decimal
 
+from django.db.models import Sum
 from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 
 ZERO = Decimal('0')
@@ -24,6 +26,9 @@ ZERO = Decimal('0')
 MIN_EXPENSES = 20
 MIN_MONTHS = 3
 FOOD_WORDS = ('food', 'dining', 'restaurant', 'cafe', 'coffee', 'swiggy', 'zomato', 'snack', 'eating')
+DRINK_WORDS = ('coffee', 'cafe', 'café', 'chai', 'tea', 'starbucks')
+# "small stuff" is a purchase under this much, in the person's own currency; a currency without a figure has no such card
+SMALL_PURCHASE = {'₹': 200, '$': 5, '€': 5, '£': 5}
 TRAVEL_WORDS = ('travel', 'trip', 'flight', 'hotel', 'vacation', 'holiday', 'cab', 'taxi')
 
 
@@ -171,7 +176,8 @@ def build_wrapped(user, year: int, review: dict) -> dict:
         'busiest_weekday': {'name': weekday_names[busy_day], 'pct': _pct(busy_count, len(rows))},
         'no_spend_streak': ({'days': gap, 'start': gap_start, 'end': gap_start + datetime.timedelta(days=gap - 1)}
                             if gap >= 3 and gap_start else None),
-        'favourite_stop': ({'name': stop_names[stop_key], 'count': stop_count} if stop_count >= 3 else None),
+        'favourite_stop': ({'name': stop_names[stop_key], 'count': stop_count,
+                            'icon': '☕' if _contains(stop_names[stop_key], DRINK_WORDS) else '📍'} if stop_count >= 3 else None),
         'purchases': len(rows),
         'per_day': round(len(rows) / span, 1),
     }
@@ -219,6 +225,8 @@ def build_wrapped(user, year: int, review: dict) -> dict:
         'steadiness': steadiness,
     }
 
+    out.update(_deeper_cards(user, year, start, end, rows, total, by_month, stops, stop_names, days_with_spend, span,
+                             month_names, weekday_names))
     out.update({
         'has_story': True,
         'personality': _personality(facts_for_rules),
@@ -270,3 +278,166 @@ def _insight_lines(user, year: int, today: datetime.date) -> list[dict]:
         return []
     cache.set(key, lines, 6 * 3600 if year < today.year else 600)
     return lines
+
+
+def _spending_by_day(rows) -> dict:
+    by_day: dict[datetime.date, Decimal] = defaultdict(lambda: ZERO)
+    for day, amount, _description, _category in rows:
+        by_day[day] += amount or ZERO
+    return by_day
+
+
+def _deeper_cards(user, year, start, end, rows, total, by_month, stops, stop_names, days_with_spend, span,
+                  month_names, weekday_names) -> dict:
+    """The cards beyond the first few: month by month, the weekly shape, regulars, small stuff, and (income based)
+    the months saved and the payday effect. Each is left out when there is too little behind it to say anything."""
+    out: dict = {}
+    by_day = _spending_by_day(rows)
+
+    def short_month(m):
+        return date_format(datetime.date(year, m, 1), 'M')
+
+    # ---- month by month (percent only) ----
+    if len(by_month) >= MIN_MONTHS:
+        peak_month = max(by_month, key=lambda m: by_month[m])
+        peak = by_month[peak_month]
+        out['months'] = {
+            'bars': [{'label': short_month(m), 'h': max(5, int(round(float(by_month[m]) / float(peak) * 100))) if by_month.get(m) else 0,
+                      'peak': m == peak_month} for m in range(1, 13)],
+            'peak_name': month_names[peak_month - 1], 'peak_pct': _pct(peak, total)}
+
+    # ---- the shape of a week (percent only) ----
+    if len(by_month) >= MIN_MONTHS and total > 0:
+        count = Counter()
+        day = start
+        while day <= end:
+            count[day.weekday()] += 1
+            day += datetime.timedelta(days=1)
+        per_day = {wd: float(sum((a for d, a in by_day.items() if d.weekday() == wd), ZERO)) / count[wd] for wd in count}
+        average = float(total) / span
+        top_wd = max(per_day, key=lambda w: per_day[w])
+        ratio = per_day[top_wd] / average if average else 0
+        if ratio >= 1.2:
+            highest = per_day[top_wd] or 1
+            out['week'] = {
+                'bars': [{'label': date_format(datetime.date(2024, 1, 1 + wd), 'D'), 'h': max(5, int(round(per_day.get(wd, 0) / highest * 100))) if per_day.get(wd) else 0,
+                          'peak': wd == top_wd} for wd in range(7)],
+                'day': weekday_names[top_wd], 'ratio': f'{ratio:.1f}'}
+
+    # ---- regulars: the places and things that keep coming back ----
+    regulars = [(stop_names[k], n) for k, n in stops.most_common(5) if n >= 3]
+    if len(regulars) >= 2:
+        out['regulars'] = [{'name': name, 'count': n, 'width': max(8, int(round(n / regulars[0][1] * 100)))} for name, n in regulars]
+
+    # ---- small stuff adds up ----
+    symbol = getattr(getattr(user, 'profile', None), 'currency', '') or '₹'
+    limit = SMALL_PURCHASE.get(symbol)
+    if limit and len(rows) >= MIN_EXPENSES:
+        small = [(a or ZERO) for _d, a, _x, _c in rows if 0 < (a or ZERO) < limit]
+        if len(small) >= 5 and total > 0:
+            out['small'] = {'limit': f'{symbol}{limit}', 'count': len(small), 'count_pct': _pct(len(small), len(rows)),
+                            'spend_pct': _pct(sum(small, ZERO), total)}
+
+    # ---- day by day: one small square per day, down the card (for the person only: it is not shared as an image) ----
+    out['days'] = _day_strip(year, start, end, by_day, month_names) if len(by_month) >= MIN_MONTHS else None
+
+    # ---- the big moments: capital events, kept out of everything above ----
+    out['moments'] = _big_moments(user, start, end, month_names)
+
+    # ---- the income based pair: months saved, and what happens after payday ----
+    from .analytics.facts import load_income_rows
+    incomes = load_income_rows(user, start, end)
+    income_by_month: dict[int, Decimal] = defaultdict(lambda: ZERO)
+    biggest_by_month: dict[int, tuple] = {}
+    for row in incomes:
+        income_by_month[row.date.month] += row.amount
+        if row.date.month not in biggest_by_month or row.amount > biggest_by_month[row.date.month][1]:
+            biggest_by_month[row.date.month] = (row.date, row.amount)
+    months_with_income = [m for m in income_by_month if income_by_month[m] > 0]
+    if len(months_with_income) >= MIN_MONTHS:
+        dots, run, best_run, best, best_rate = [], 0, 0, None, None
+        for m in range(1, 13):
+            earned = income_by_month.get(m, ZERO)
+            if earned <= 0:
+                dots.append({'label': short_month(m), 'state': 'none'})
+                run = 0
+                continue
+            kept = earned - by_month.get(m, ZERO)
+            state = 'saved' if kept > 0 else 'over'
+            dots.append({'label': short_month(m), 'state': state})
+            run = run + 1 if state == 'saved' else 0
+            best_run = max(best_run, run)
+            rate = float(kept) / float(earned)
+            if state == 'saved' and (best_rate is None or rate > best_rate):
+                best, best_rate = m, rate
+        saved_count = sum(1 for d in dots if d['state'] == 'saved')
+        if saved_count:
+            out['saved'] = {'dots': dots, 'saved': saved_count, 'of': len(months_with_income), 'run': best_run,
+                            'best': month_names[best - 1] if best else '', 'best_pct': int(round((best_rate or 0) * 100))}
+        window_days = set()
+        for payday, _amount in biggest_by_month.values():
+            for k in range(7):
+                day = payday + datetime.timedelta(days=k)
+                if day <= end:
+                    window_days.add(day)
+        after = sum((by_day.get(d, ZERO) for d in window_days), ZERO)
+        if total > 0 and window_days:
+            out['payday'] = {'share': _pct(after, total), 'days_pct': _pct(len(window_days), span)}
+    return out
+
+
+def _day_strip(year, start, end, by_day, month_names) -> dict | None:
+    """The year as rows of seven days (Monday first), for the tall "Day by day" strip."""
+    from .analytics.heatmap import _levels, longest_quiet_run
+    from .utils import translate_digits
+
+    amounts = {d: a for d, a in by_day.items() if a > 0}
+    if not amounts:
+        return None
+    levels = _levels(list(amounts.values()))
+    jan1, dec31 = datetime.date(year, 1, 1), datetime.date(year, 12, 31)
+    rows, monday = [], jan1 - datetime.timedelta(days=jan1.weekday())
+    while monday <= dec31:
+        cells, month = [], ''
+        for k in range(7):
+            day = monday + datetime.timedelta(days=k)
+            if day < jan1 or day > dec31:
+                cells.append({'kind': 'pad'})
+            elif day > end:
+                cells.append({'kind': 'future'})
+            else:
+                amount = amounts.get(day)
+                tip = f"{translate_digits(date_format(day, 'D j M'))}"
+                cells.append({'kind': 'day', 'l': levels.get(amount, 0) if amount else 0, 'tip': tip, 'amount': amount or ZERO})
+            if day.day == 1 and jan1 <= day <= dec31:
+                month = date_format(day, 'M')
+        rows.append({'cells': cells, 'month': month})
+        monday += datetime.timedelta(days=7)
+    quiet, quiet_start = longest_quiet_run(set(amounts), start, end)
+    priciest = max(amounts.items(), key=lambda kv: kv[1])[0]
+    return {'rows': rows,
+            'weekdays': [date_format(datetime.date(2024, 1, 1 + k), 'D')[:1] for k in range(7)],
+            'days_with': len(amounts), 'days_total': (end - start).days + 1,
+            'quiet': quiet if quiet >= 3 else 0,
+            'quiet_from': date_format(quiet_start, 'j M') if quiet >= 3 and quiet_start else '',
+            'priciest': date_format(priciest, 'j M')}
+
+
+def _big_moments(user, start, end, month_names) -> dict | None:
+    """The year's capital events (a down payment, a big medical bill, a gift): up to four biggest, kept out of the
+    monthly figures. A gift received brings money in, so it is shown with a plus and left out of the total."""
+    from .models import CapitalEvent
+
+    labels = {value: str(label) for value, label in CapitalEvent.SUBTYPE_CHOICES}
+    year_events = CapitalEvent.objects.filter(user=user, is_deleted=False, date__range=(start, end))
+    shown = list(year_events.order_by('-base_amount')[:4])
+    if not shown:
+        return None
+    spent = year_events.exclude(subtype='gift_received')
+    biggest = next((e.pk for e in shown if e.subtype != 'gift_received'), None)
+    return {
+        'items': [{'month': month_names[e.date.month - 1], 'type': labels.get(e.subtype, e.subtype), 'amount': e.base_amount,
+                   'received': e.subtype == 'gift_received', 'biggest': e.pk == biggest} for e in shown],
+        'count': year_events.count(), 'spent_count': spent.count(),
+        'total': spent.aggregate(t=Sum('base_amount'))['t'] or ZERO,
+    }

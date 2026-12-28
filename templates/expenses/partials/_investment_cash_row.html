@@ -1,0 +1,18 @@
+{% load insights_tags %}{% load i18n humanize currency_filters digit_filters expense_extras filter_tags %}
+<li class="d-flex align-items-center gap-2 gap-md-3 py-2 border-top">
+    <div class="flex-grow-1 min-w-0">
+        <a href="{% url 'account-detail' row.account.uuid %}" class="text-decoration-none">{{ row.account.name }}</a>
+        {% if action == 'fix' and row.cost %}
+        <div class="text-muted">{% blocktrans with amount=row.cost|ind_comma:row.account.currency cur=row.account.currency %}Paid for units: {{ cur }}{{ amount }}{% endblocktrans %}</div>
+        {% endif %}
+        {% if row.shortfall %}
+        <div class="text-muted tmr-ic"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>{% blocktrans with amount=row.shortfall|ind_comma:row.account.currency cur=row.account.currency %}Holdings cost {{ cur }}{{ amount }} more than the money recorded in this account. A transfer into it may be missing.{% endblocktrans %}</span></div>
+        {% endif %}
+    </div>
+    {% if not row.shortfall %}<span class="fw-semibold text-nowrap">{{ row.account.currency }}{{ row.uninvested|ind_comma:row.account.currency|translate_digits }}</span>{% endif %}
+    {% if action == 'add' %}
+    <button type="button" class="btn btn-sm btn-action-cancel text-nowrap flex-shrink-0" data-bs-toggle="modal" data-bs-target="#addHoldingModal" data-account="{{ row.account.pk }}">{% trans "Add fund" %}</button>
+    {% else %}
+    <a class="btn btn-sm btn-action-cancel text-nowrap flex-shrink-0" href="{% url 'account-edit' row.account.uuid %}#accountFunds">{% trans "Fix balance" %}</a>
+    {% endif %}
+</li>

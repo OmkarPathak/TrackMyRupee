@@ -1,6 +1,6 @@
 """Net worth at the end of each step of a period, and what it is made of.
 
-``LedgerReadService.get_net_worth`` already knows how to value every account on any past day; this module calls
+``LedgerReadService.get_net_worth`` already knows how to value every account on any past day; this module asks
 it for a handful of dates (never more than ``MAX_POINTS``) and keeps the answers in the cache until something
 the net worth depends on changes (the same signals that clear the other dashboard caches).
 """
@@ -73,12 +73,7 @@ def _cache_key(user_id: int) -> str:
     return f'analytics_nw_points_{user_id}'
 
 
-def _point(user, accounts, as_of: date, today: date) -> NetWorthPoint:
-    if as_of >= today:
-        total, balances = LedgerReadService.get_net_worth(user)
-        as_of = today
-    else:
-        total, balances = LedgerReadService.get_net_worth(user, as_of=as_of)
+def _point(accounts, as_of: date, total: Decimal, balances: dict) -> NetWorthPoint:
     groups: dict[str, Decimal] = {}
     held: dict[str, Decimal] = {}
     for account in accounts:
@@ -98,15 +93,17 @@ def net_worth_points(user, days: Iterable[date], today: date) -> list[NetWorthPo
     """The net worth on each of ``days`` (the last may be today), computing only the ones not already cached."""
     days = list(days)
     stored: dict[str, dict] = cache.get(_cache_key(user.id)) or {}
-    accounts = None
+    wanted = {min(day, today) for day in days if min(day, today).isoformat() not in stored}
+    values: dict[date, tuple] = LedgerReadService.get_net_worth_on_days(user, [day for day in wanted if day < today])
+    if today in wanted:
+        values[today] = LedgerReadService.get_net_worth(user)
+    accounts = list(user.accounts.filter(is_active=True)) if wanted else []
     out: list[NetWorthPoint] = []
     for day in days:
         key = min(day, today).isoformat()
         hit = stored.get(key)
         if hit is None:
-            if accounts is None:
-                accounts = list(user.accounts.filter(is_active=True))
-            point = _point(user, accounts, day, today)
+            point = _point(accounts, min(day, today), *values[min(day, today)])
             hit = {'total': str(point.total), 'groups': {k: str(v) for k, v in point.groups.items()},
                    'held': {k: str(v) for k, v in point.held.items()}}
             stored[key] = hit
