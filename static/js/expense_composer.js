@@ -336,6 +336,65 @@
       S.origin.payment = 'default';
       S.tag.payment = null;
     });
+    matchPayment();
+  }
+
+  // ── Account and payment method go together ────────────────────────────────
+  // A cash wallet pays in cash and a credit card by card (or UPI, for a card linked to it); a credit card payment does not
+  // come out of a bank account. Whichever of the two the person was clearer about stays, and the other follows it.
+  var BANKS = ['SAVINGS_ACCOUNT', 'SALARY_ACCOUNT', 'CURRENT_ACCOUNT', 'DIGITAL_WALLET'];
+  var RANK = { user: 3, typed: 2, parser: 1, usual: 1 };
+  function accountType(id) {
+    var a = S.data && S.data.accounts.filter(function (x) { return x.id === id; })[0];
+    return a ? a.type : '';
+  }
+  function usualFor(type, method) {          // what one would expect
+    if (type === 'CASH_WALLET') return method === 'Cash';
+    if (type === 'CREDIT_CARD') return method === 'Credit Card';
+    return BANKS.indexOf(type) < 0 || ['UPI', 'Debit Card', 'NetBanking'].indexOf(method) >= 0;
+  }
+  function possibleFor(type, method) {       // what can be: cash is often noted against a bank account when there is no wallet
+    if (type === 'CREDIT_CARD' && method === 'UPI') return true;
+    if (BANKS.indexOf(type) >= 0 && method === 'Cash') return true;
+    return usualFor(type, method);
+  }
+  function methodFor(id) {
+    var type = accountType(id);
+    var last = (S.data.last_methods || []).filter(function (r) { return r.account_id === id; })[0];
+    if (last && possibleFor(type, last.payment_method)) return last.payment_method;
+    if (type === 'CASH_WALLET') return 'Cash';
+    if (type === 'CREDIT_CARD') return 'Credit Card';
+    return S.v.currency === '₹' ? 'UPI' : 'Debit Card';
+  }
+  function accountFor(method) {              // the one used most recently, else the first in the money being spent
+    var type = { Cash: ['CASH_WALLET'], 'Credit Card': ['CREDIT_CARD'] }[method] || BANKS;
+    var fits = S.data.accounts.filter(function (a) { return type.indexOf(a.type) >= 0; });
+    var order = (S.data.last_methods || []).map(function (r) { return r.account_id; });
+    function place(a) {
+      var i = order.indexOf(a.id);
+      return (a.currency === S.v.currency ? 0 : 1000) + (i < 0 ? 500 : i);
+    }
+    fits.sort(function (a, b) { return place(a) - place(b); });
+    return fits[0];
+  }
+  function matchPayment(changed) {
+    if (!S.data || !S.v.accountId || !S.v.payment) return;
+    var type = accountType(S.v.accountId);
+    var account = RANK[S.origin.account] || 0, payment = RANK[S.origin.payment] || 0;
+    if (payment > account) {
+      if (usualFor(type, S.v.payment) || (type === 'CREDIT_CARD' && S.v.payment === 'UPI')) return;
+      var other = accountFor(S.v.payment);
+      if (!other) return;
+      S.v.accountId = other.id; S.tag.account = null;
+      if (changed === 'payment') live(t('fAccount') + ': ' + other.name);
+      return;
+    }
+    if (account === payment && possibleFor(type, S.v.payment)) return;
+    if (account > payment && usualFor(type, S.v.payment)) return;
+    if (account === payment && account === 2) { S.tag.payment = 'check'; return; }      // both were typed: ask
+    if (account === payment && account === 3 && changed !== 'account') return;           // both were chosen
+    S.v.payment = methodFor(S.v.accountId); S.origin.payment = 'default'; S.tag.payment = null;
+    if (changed === 'account') live(t('fPayment') + ': ' + S.v.payment);
   }
 
   // Fetch balances and "Your usual" again (after an Undo). What they have typed or chosen is left as it is.
@@ -466,6 +525,7 @@
       ['amount', 'currency', 'description', 'category', 'account', 'payment'].forEach(function (f) { S.origin[f] = 'usual'; S.tag[f] = null; });
       S.tag.date = S.stickyDate ? null : 'today';
       if (!S.v.category) S.tag.category = 'check';
+      matchPayment();
       showB();
       paint();
       sendEvent('your_usual_chip_used', {});
@@ -563,23 +623,24 @@
     }
     if (editable('account')) {
       if (r.account_id) {
-        S.v.accountId = r.account_id; S.origin.account = 'parser';
+        S.v.accountId = r.account_id; S.origin.account = conf.account === 'high' ? 'typed' : 'parser';
         S.tag.account = checks.indexOf('account') >= 0 ? 'check' : 'auto';
-      } else if (S.origin.account === 'parser') { applyDefaults(false); }
+      } else if (S.origin.account === 'parser' || S.origin.account === 'typed') { S.origin.account = 'default'; applyDefaults(true); }
     }
     if (editable('payment')) {
       if (r.payment_method) {
-        S.v.payment = r.payment_method; S.origin.payment = 'parser';
+        S.v.payment = r.payment_method; S.origin.payment = conf.payment_method === 'high' ? 'typed' : 'parser';
         S.tag.payment = checks.indexOf('payment_method') >= 0 ? 'check' : 'auto';
       } else if (r.payment_ambiguous) {
         S.v.payment = ''; S.origin.payment = 'parser'; S.tag.payment = 'check';
-      } else if (S.origin.payment === 'parser') {
+      } else if (S.origin.payment === 'parser' || S.origin.payment === 'typed') {
         S.v.payment = S.data ? S.data.default_payment_method : 'Cash'; S.origin.payment = 'default'; S.tag.payment = null;
       }
     }
+    matchPayment();
     paint();
 
-    var filled = FIELDS.filter(function (f) { return S.origin[f] === 'parser'; }).length;
+    var filled = FIELDS.filter(function (f) { return S.origin[f] === 'parser' || S.origin[f] === 'typed'; }).length;
     var checked = FIELDS.filter(function (f) { return S.tag[f] === 'check'; });
     var names = { amount: 'fAmount', date: 'fDate', description: 'fDescription', category: 'fCategory', account: 'fAccount', payment: 'fPayment' };
     var msg = t('filled', { n: filled });
@@ -631,10 +692,11 @@
     updateCapitalHint();
   });
   el.description.addEventListener('input', function () { S.v.description = el.description.value; userEdit('description'); if (!el.capHint.hidden) el.capLink.href = capitalUrl(); });
-  el.account.addEventListener('change', function () { S.v.accountId = el.account.value ? +el.account.value : ''; userEdit('account'); if (!el.capHint.hidden) el.capLink.href = capitalUrl(); el.accountMsg.hidden = true; fieldEl.account.classList.remove('is-invalid'); });
+  el.account.addEventListener('change', function () { S.v.accountId = el.account.value ? +el.account.value : ''; userEdit('account'); if (!el.capHint.hidden) el.capLink.href = capitalUrl(); el.accountMsg.hidden = true; fieldEl.account.classList.remove('is-invalid'); matchPayment('account'); paint(); });
   el.payGroup.addEventListener('change', function (e) {
     if (e.target.name !== 'tmr-pay') return;
-    S.v.payment = e.target.value; userEdit('payment'); el.payMsg.hidden = true; syncActive();
+    S.v.payment = e.target.value; userEdit('payment'); el.payMsg.hidden = true;
+    matchPayment('payment'); paint();
   });
   el.dateGroup.addEventListener('change', function (e) {
     if (e.target.name !== 'tmr-date') return;
@@ -813,6 +875,8 @@
       populateSelects();
       S.data.default_account_id = j.account_id; S.data.default_account_source = 'last_used';
       S.data.default_payment_method = S.v.payment || S.data.default_payment_method;
+      S.data.last_methods = [{ account_id: j.account_id, payment_method: S.v.payment }].concat(
+        (S.data.last_methods || []).filter(function (r) { return r.account_id !== j.account_id; }));
       S.data.usuals = [];  // refreshed on the next page load
     }
     var parts = [j.expense.amount_display, j.expense.category];

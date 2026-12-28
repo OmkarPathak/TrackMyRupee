@@ -287,6 +287,14 @@ class DataEndpointTests(ComposerBase):
         self.assertEqual(data['default_account_source'], 'last_used')
         self.assertEqual(data['default_payment_method'], 'Cash')
 
+    def test_it_says_how_each_account_was_last_paid_from(self):
+        for account, method in ((self.sbi, 'NetBanking'), (self.cash, 'Cash'), (self.sbi, 'UPI')):      # (oldest first)
+            Expense.objects.create(user=self.user, date=date.today(), amount=10, description='x',
+                                   category='Transport', account=account, payment_method=method)
+        data = self.client.get(reverse('expense-composer-data')).json()['data']
+        self.assertEqual(data['last_methods'], [{'account_id': self.sbi.id, 'payment_method': 'UPI'},
+                                                {'account_id': self.cash.id, 'payment_method': 'Cash'}])
+
     def test_other_users_data_is_not_exposed(self):
         other = User.objects.create_user(username='other', password='password')
         Category.objects.create(user=other, name='Secret')

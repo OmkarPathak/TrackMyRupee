@@ -169,6 +169,9 @@ def usual_expenses(user, limit=4):
     return usuals[:limit]
 
 
+RECENT_EXPENSES = 60        # looked at to tell which accounts are in use, and how each one is paid from
+
+
 # ── Composer bootstrap payload ──────────────────────────────────────────────────
 
 def _account_label(account):
@@ -180,13 +183,17 @@ def build_payload(user):
     accounts = visible_accounts(user)
     categories = visible_categories(user)
 
-    last = (
+    recent = list(
         Expense.objects.filter(user=user)
         .order_by('-date', '-created_at')
-        .values('account_id', 'payment_method')
-        .first()
+        .values('account_id', 'payment_method')[:RECENT_EXPENSES]
     )
+    last = recent[0] if recent else None
     account_ids = [a.id for a in accounts]
+    last_methods = {}                       # how each account was last paid from, the most recently used account first
+    for row in recent:
+        if row['account_id'] in account_ids:
+            last_methods.setdefault(row['account_id'], row['payment_method'])
     default_account_id, account_source = None, None
     if last and last['account_id'] in account_ids:
         default_account_id, account_source = last['account_id'], 'last_used'
@@ -210,6 +217,7 @@ def build_payload(user):
         'default_account_id': default_account_id,
         'default_account_source': account_source,
         'default_payment_method': (last or {}).get('payment_method') or 'Cash',
+        'last_methods': [{'account_id': a, 'payment_method': m} for a, m in last_methods.items()],
         'default_currency': profile.currency,
         'currencies': [
             {'symbol': sym, 'code': CURRENCY_CODES.get(sym, sym), 'label': str(label)}
