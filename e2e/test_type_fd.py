@@ -64,9 +64,9 @@ class CreationTests(Base):
     def save(self, page):
         page.locator('form button[type="submit"]:visible, form input[type="submit"]:visible').first.click()
 
-    def error_text(self, page):
-        page.wait_for_timeout(500)
-        return page.inner_text('body')
+    def assert_refused(self, page, message):
+        """The form comes back with the message. (It opens on its first step, then moves to the one with the error.)"""
+        self.wait_until(lambda: message in page.inner_text('body'), f'the form never said "{message}"', seconds=15)
 
     def test_a_deposit_is_created_in_two_steps_and_its_terms_and_value_are_right(self):
         from expenses.models import Account
@@ -125,7 +125,7 @@ class CreationTests(Base):
                 page = self.new_page(self.user)
                 self.fill_terms(page, **terms)
                 self.save(page)
-                self.assertIn(message, self.error_text(page))
+                self.assert_refused(page, message)
                 self.assertFalse(Account.objects.filter(user=self.user, name='Edge FD').exists(), label)
 
     def test_a_rate_of_zero_and_a_rate_of_one_hundred_are_accepted(self):
@@ -151,7 +151,7 @@ class CreationTests(Base):
         page = self.new_page(self.user)
         self.fill_terms(page, start=TODAY - relativedelta(months=6), maturity=TODAY + relativedelta(months=6))
         self.save(page)
-        self.assertIn('already exists', self.error_text(page))
+        self.assert_refused(page, 'already exists')
         self.assertEqual(Account.objects.filter(user=self.user, name='Edge FD').count(), 1)
 
 
