@@ -1,0 +1,48 @@
+{% extends "account/base.html" %}
+{% load i18n static %}
+{% block title %}{% trans "Connect an AI assistant" %} · TrackMyRupee{% endblock %}
+
+{% block account_container_class %}col-md-8 col-lg-6{% endblock %}
+
+{% block account_body_class %}p-3 p-md-4{% endblock %}
+
+{% block account_content %}
+<div class="d-flex align-items-center gap-2 mb-3">
+    <img src="{% static 'img/logo.svg' %}" alt="" aria-hidden="true" width="28" height="28" class="rounded-2">
+    <span class="fw-bold">TrackMyRupee</span>
+</div>
+{% if error %}
+    <h1 class="h4 fw-bold mb-2">{% trans "This request cannot be completed" %}</h1>
+    <p class="text-muted mb-0">{% trans "Remove the connector in your assistant, add your link again and retry." %}</p>
+    <p class="small text-muted mt-2 mb-0">{{ error.error }}{% if error.description %}: {{ error.description }}{% endif %}</p>
+{% else %}
+    <h1 class="h4 fw-bold mb-2">{% blocktrans with app=application.name %}Connect {{ app }}?{% endblocktrans %}</h1>
+    <p class="text-muted small mb-4">{% blocktrans with app=application.name email=request.user.email %}{{ app }} will be able to read what you choose from the account {{ email }}. It cannot add, change or delete anything.{% endblocktrans %}</p>
+
+    <form method="post">
+        {% csrf_token %}
+        {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+
+        {% if may_connect %}
+        <fieldset class="mb-4">
+            <legend class="fs-6 fw-bold">{% trans "What to share" %}</legend>
+            {% for name, label in shareable %}
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="share" value="{{ name }}" id="share-{{ name }}" checked>
+                <label class="form-check-label" for="share-{{ name }}">{{ label }}</label>
+            </div>
+            {% endfor %}
+        </fieldset>
+        <p class="small text-muted mb-4">{% trans "What the assistant reads is handled under its own privacy terms. You can disconnect at any time in Settings." %}</p>
+        {% else %}
+        <p class="mb-4">{% trans "Connecting an AI assistant needs TrackMyRupee Pro." %} <a href="{% url 'pricing' %}">{% trans "See plans" %}</a></p>
+        {% endif %}
+
+        <div class="d-flex flex-wrap gap-2">
+            <button type="submit" name="allow" value="1" class="btn btn-action-primary"{% if not may_connect %} disabled{% endif %}>{% trans "Allow" %}</button>
+            <button type="submit" class="btn btn-action-cancel">{% trans "Cancel" %}</button>
+        </div>
+        <p class="small text-muted mt-3 mb-0">{% blocktrans with address=redirect_uri %}You will be sent back to {{ address }}{% endblocktrans %}</p>
+    </form>
+{% endif %}
+{% endblock %}

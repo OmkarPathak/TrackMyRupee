@@ -1,0 +1,17 @@
+{% extends "account/base.html" %}
+{% load i18n static %}
+{% block title %}{% trans "Connect an AI assistant" %} · TrackMyRupee{% endblock %}
+
+{% block account_container_class %}col-md-8 col-lg-6{% endblock %}
+
+{% block account_body_class %}p-3 p-md-4{% endblock %}
+
+{% block account_content %}
+<div class="d-flex align-items-center gap-2 mb-3">
+    <img src="{% static 'img/logo.svg' %}" alt="" aria-hidden="true" width="28" height="28" class="rounded-2">
+    <span class="fw-bold">TrackMyRupee</span>
+</div>
+    <h1 class="h4 fw-bold mb-2">{% trans "This request cannot be completed" %}</h1>
+    <p class="text-muted mb-4">{{ message }}</p>
+    <a href="{% url 'connected-apps' %}" class="btn btn-action-cancel">{% trans "Connect with your AI" %}</a>
+{% endblock %}

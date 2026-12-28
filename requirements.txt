@@ -41,3 +41,7 @@ tblib>=3.0.0
 # Pulled in by other packages; pinned here so a security fix is not held back by the package that needs them
 cryptography==50.0.0
 soupsieve==4.0.0
+# Sign-in for AI assistant connections (connector/)
+django-oauth-toolkit==3.4.2
+oauthlib==4.0.1
+jwcrypto==1.6.4

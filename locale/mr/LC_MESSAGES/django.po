@@ -28403,3 +28403,164 @@ msgstr "सुरुवातीला घेतलेली रक्कम, �
 
 msgid "The amount can be edited once the entries under Money received and Top-ups are deleted. Add them again afterwards."
 msgstr "मिळालेले पैसे आणि टॉप-अपच्या नोंदी हटवल्यावर रक्कम बदलता येते. नंतर त्या पुन्हा जोडा."
+
+msgid "AI assistant connections"
+msgstr "AI सहाय्यक जोडण्या"
+
+msgid "Account names and balances"
+msgstr "खात्यांची नावे आणि शिल्लक"
+
+msgid "Transactions: date, amount, category and description"
+msgstr "व्यवहार: तारीख, रक्कम, वर्ग आणि वर्णन"
+
+msgid "Budgets and spending by category"
+msgstr "बजेट आणि वर्गानुसार खर्च"
+
+msgid "This request was not made for TrackMyRupee. Copy your link again and retry."
+msgstr "ही विनंती TrackMyRupee साठी नव्हती. तुमची लिंक पुन्हा कॉपी करा आणि पुन्हा प्रयत्न करा."
+
+msgid "Connecting an AI assistant needs TrackMyRupee Pro."
+msgstr "AI सहाय्यक जोडण्यासाठी TrackMyRupee Pro लागते."
+
+msgid "Choose at least one thing to share, or press Cancel."
+msgstr "शेअर करण्यासाठी किमान एक गोष्ट निवडा, किंवा रद्द करा दाबा."
+
+#, python-format
+msgid "%(app)s is disconnected."
+msgstr "%(app)s ची जोडणी काढली आहे."
+
+msgid "The app"
+msgstr "ॲप"
+
+msgid "Connect an AI assistant"
+msgstr "AI सहाय्यक जोडा"
+
+msgid "This request cannot be completed"
+msgstr "ही विनंती पूर्ण होऊ शकत नाही"
+
+msgid "Remove the connector in your assistant, add your link again and retry."
+msgstr "तुमच्या सहाय्यकातून कनेक्टर काढा, लिंक पुन्हा जोडा आणि पुन्हा प्रयत्न करा."
+
+#, python-format
+msgid "Connect %(app)s?"
+msgstr "%(app)s जोडायचे?"
+
+#, python-format
+msgid "%(app)s will be able to read what you choose from the account %(email)s. It cannot add, change or delete anything."
+msgstr "%(app)s ला %(email)s या खात्यातून तुम्ही निवडलेली माहितीच वाचता येईल. ते काहीही जोडू, बदलू किंवा हटवू शकत नाही."
+
+msgid "What to share"
+msgstr "काय शेअर करायचे"
+
+msgid "What the assistant reads is handled under its own privacy terms. You can disconnect at any time in Settings."
+msgstr "सहाय्यक जे वाचतो त्यावर त्याच्या स्वतःच्या गोपनीयता अटी लागू होतात. तुम्ही कधीही सेटिंग्जमधून जोडणी काढू शकता."
+
+msgid "Allow"
+msgstr "परवानगी द्या"
+
+#, python-format
+msgid "You will be sent back to %(address)s"
+msgstr "तुम्हाला %(address)s येथे परत पाठवले जाईल"
+
+msgid "Connected apps"
+msgstr "जोडलेली ॲप्स"
+
+msgid "AI assistants that can read your data. None of them can add, change or delete anything."
+msgstr "तुमचा डेटा वाचू शकणारे AI सहाय्यक. यापैकी कोणीही काहीही जोडू, बदलू किंवा हटवू शकत नाही."
+
+#, python-format
+msgid "Connected %(date)s"
+msgstr "%(date)s रोजी जोडले"
+
+msgid "Disconnect"
+msgstr "जोडणी काढा"
+
+msgid "Nothing is connected."
+msgstr "काहीही जोडलेले नाही."
+
+msgid "Your link"
+msgstr "तुमची लिंक"
+
+msgid "In Claude, add a custom connector and paste this link."
+msgstr "Claude मध्ये कस्टम कनेक्टर जोडा आणि ही लिंक पेस्ट करा."
+
+msgid "Let an AI assistant read your data, or disconnect it."
+msgstr "AI सहाय्यकाला तुमचा डेटा वाचू द्या, किंवा त्याची जोडणी काढा."
+
+msgid "Connect with your AI"
+msgstr "तुमच्या AI शी जोडा"
+
+msgid "Ask Claude about your money. It can only read."
+msgstr "Claude ला तुमच्या पैशांबद्दल विचारा. ते फक्त वाचू शकते."
+
+msgid "Ask Claude about your money in your own words. It can only read what you choose to share: it cannot add, change or delete anything."
+msgstr "तुमच्या स्वतःच्या शब्दांत Claude ला तुमच्या पैशांबद्दल विचारा. तुम्ही शेअर कराल तेवढेच ते वाचू शकते: ते काहीही जोडू, बदलू किंवा हटवू शकत नाही."
+
+msgid "Copy your link."
+msgstr "तुमची लिंक कॉपी करा."
+
+msgid "On claude.ai or the Claude desktop app, open Customize, then Connectors, and choose Add custom connector."
+msgstr "claude.ai किंवा Claude डेस्कटॉप ॲपमध्ये Customize उघडा, मग Connectors, आणि Add custom connector निवडा."
+
+msgid "Paste your link and choose Add, then Connect."
+msgstr "तुमची लिंक पेस्ट करा आणि Add, मग Connect निवडा."
+
+msgid "Choose what to share and allow it. It then works in the Claude phone app too."
+msgstr "काय शेअर करायचे ते निवडा आणि परवानगी द्या. त्यानंतर ते Claude च्या फोन ॲपमध्येही चालते."
+
+msgid "Try asking"
+msgstr "हे विचारून पाहा"
+
+msgid "How much did I spend last month, by category?"
+msgstr "मागच्या महिन्यात मी वर्गवारीनुसार किती खर्च केला?"
+
+msgid "Which budgets am I close to crossing?"
+msgstr "कोणती बजेट्स मी ओलांडण्याच्या जवळ आहे?"
+
+msgid "What are my account balances?"
+msgstr "माझ्या खात्यांमध्ये किती शिल्लक आहे?"
+
+msgid "Last updated: December 2026"
+msgstr "शेवटचे अद्यतन: डिसेंबर 2026"
+
+msgid "AI Assistants You Connect (optional)"
+msgstr "तुम्ही जोडलेले AI सहाय्यक (ऐच्छिक)"
+
+msgid "If you connect an AI assistant such as Claude, it reads data from your account when you ask it something, and only the kinds you ticked when you connected it: account names, types and balances; transactions (date, amount, type, category, description and account, including the names of loans and investments they involve) and their totals; and budgets. It can only read: it cannot add, change or delete anything."
+msgstr "तुम्ही Claude सारखा AI सहाय्यक जोडल्यास, तुम्ही काही विचारता तेव्हा तो तुमच्या खात्यातील डेटा वाचतो, आणि जोडताना तुम्ही निवडलेले प्रकारच: खात्यांची नावे, प्रकार आणि शिल्लक; व्यवहार (तारीख, रक्कम, प्रकार, वर्गवारी, वर्णन आणि खाते, त्यांच्याशी संबंधित कर्जे व गुंतवणुकींच्या नावांसह) आणि त्यांच्या बेरजा; आणि बजेट्स. तो फक्त वाचू शकतो: काहीही जोडू, बदलू किंवा हटवू शकत नाही."
+
+msgid "We do not send your private notes on big purchases, your password or your payment details. Anything you typed into a name or a description is sent as you wrote it."
+msgstr "आम्ही मोठ्या खरेदीवरील तुमच्या खाजगी नोंदी, तुमचा पासवर्ड किंवा तुमचे पेमेंट तपशील पाठवत नाही. नावात किंवा वर्णनात तुम्ही जे लिहिले आहे, ते तसेच पाठवले जाते."
+
+msgid "What the assistant reads goes to the company that runs it (for Claude, Anthropic), which may process it outside India and handles it under its own terms and your settings there. It is your choice to share it, and that company is not one of our service providers."
+msgstr "सहाय्यक जे वाचतो ते तो चालवणाऱ्या कंपनीकडे (Claude साठी Anthropic) जाते; ती भारताबाहेर त्यावर प्रक्रिया करू शकते आणि स्वतःच्या अटी व तेथील तुमच्या सेटिंग्जनुसार ते हाताळते. ते शेअर करणे ही तुमची निवड आहे, आणि ती कंपनी आमच्या सेवा पुरवठादारांपैकी नाही."
+
+msgid "We keep a record of each request (which app asked, what kind of question, when and how many entries were returned, not the entries themselves) for 90 days. You can disconnect an assistant at any time under Settings, Connect with your AI, and changing your password disconnects it too. Disconnecting stops further access; it does not delete what the assistant has already read."
+msgstr "आम्ही प्रत्येक विनंतीची नोंद (कोणत्या ॲपने विचारले, कोणत्या प्रकारचा प्रश्न, केव्हा आणि किती नोंदी परत दिल्या, नोंदी स्वतः नाहीत) 90 दिवस ठेवतो. सेटिंग्जमधील \"तुमच्या AI शी जोडा\" येथून तुम्ही सहाय्यक कधीही डिस्कनेक्ट करू शकता, आणि पासवर्ड बदलल्यासही तो डिस्कनेक्ट होतो. डिस्कनेक्ट केल्याने पुढील प्रवेश थांबतो; सहाय्यकाने आधीच वाचलेले पुसले जात नाही."
+
+msgid "Transactions: date, amount, category, description and account"
+msgstr "व्यवहार: तारीख, रक्कम, वर्गवारी, वर्णन आणि खाते"
+
+msgid "Ask Claude or ChatGPT about your money. It can only read."
+msgstr "Claude किंवा ChatGPT ला तुमच्या पैशांबद्दल विचारा. ते फक्त वाचू शकते."
+
+msgid "Ask Claude or ChatGPT about your money in your own words. It can only read what you choose to share: it cannot add, change or delete anything."
+msgstr "तुमच्या स्वतःच्या शब्दांत Claude किंवा ChatGPT ला तुमच्या पैशांबद्दल विचारा. तुम्ही शेअर कराल तेवढेच ते वाचू शकते: ते काहीही जोडू, बदलू किंवा हटवू शकत नाही."
+
+msgid "Add it to your assistant:"
+msgstr "तो तुमच्या सहाय्यकात जोडा:"
+
+msgid "Needs a ChatGPT Business, Enterprise or Edu account, on the web."
+msgstr "यासाठी वेबवर ChatGPT Business, Enterprise किंवा Edu खाते हवे."
+
+msgid "Open Plugins, choose the plus button, then Add custom MCP server."
+msgstr "Plugins उघडा, प्लस बटण निवडा, मग Add custom MCP server."
+
+msgid "Paste your link, then choose what to share and allow it."
+msgstr "तुमची लिंक पेस्ट करा, मग काय शेअर करायचे ते निवडा आणि परवानगी द्या."
+
+msgid "If you connect an AI assistant such as Claude or ChatGPT, it reads data from your account when you ask it something, and only the kinds you ticked when you connected it: account names, types and balances; transactions (date, amount, type, category, description and account, including the names of loans and investments they involve) and their totals; and budgets. It can only read: it cannot add, change or delete anything."
+msgstr "तुम्ही Claude किंवा ChatGPT सारखा AI सहाय्यक जोडल्यास, तुम्ही काही विचारता तेव्हा तो तुमच्या खात्यातील डेटा वाचतो, आणि जोडताना तुम्ही निवडलेले प्रकारच: खात्यांची नावे, प्रकार आणि शिल्लक; व्यवहार (तारीख, रक्कम, प्रकार, वर्गवारी, वर्णन आणि खाते, त्यांच्याशी संबंधित कर्जे व गुंतवणुकींच्या नावांसह) आणि त्यांच्या बेरजा; आणि बजेट्स. तो फक्त वाचू शकतो: काहीही जोडू, बदलू किंवा हटवू शकत नाही."
+
+msgid "What the assistant reads goes to the company that runs it (for Claude, Anthropic; for ChatGPT, OpenAI), which may process it outside India and handles it under its own terms and your settings there. It is your choice to share it, and that company is not one of our service providers."
+msgstr "सहाय्यक जे वाचतो ते तो चालवणाऱ्या कंपनीकडे (Claude साठी Anthropic, ChatGPT साठी OpenAI) जाते; ती भारताबाहेर त्यावर प्रक्रिया करू शकते आणि स्वतःच्या अटी व तेथील तुमच्या सेटिंग्जनुसार ते हाताळते. ते शेअर करणे ही तुमची निवड आहे, आणि ती कंपनी आमच्या सेवा पुरवठादारांपैकी नाही."
