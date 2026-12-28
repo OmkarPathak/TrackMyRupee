@@ -48,7 +48,7 @@ CAPITAL_SUBTYPE_CHOICES = [
     ('other', _('Other')),
 ]
 
-from .capital_kinds import CAPITAL_INFLOW_SUBTYPES, capital_account_sign  # noqa: E402,F401  (re-exported)
+from .capital_kinds import CAPITAL_INFLOW_SUBTYPES, LOAN_PAYDOWN_SUBTYPES, capital_account_sign  # noqa: E402,F401  (re-exported)
 
 
 logger = logging.getLogger(__name__)
@@ -2904,7 +2904,7 @@ class Loan(models.Model):
         capital_prepaid = getattr(self, 'capital_prepaid', None)
         if capital_prepaid is None:
             capital_prepaid = self.capital_events.filter(
-                subtype__in=['loan_down_payment', 'loan_prepayment']
+                subtype__in=LOAN_PAYDOWN_SUBTYPES
             ).aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
 
         rem = (
@@ -2954,7 +2954,7 @@ def annotate_loan_principal_totals(queryset, as_of=None):
     zero = Value(Decimal('0.00'))
     repayments = LoanRepayment.objects.filter(loan=OuterRef('pk'))
     prepayments = CapitalEvent.objects.filter(
-        linked_loan=OuterRef('pk'), subtype__in=['loan_down_payment', 'loan_prepayment']
+        linked_loan=OuterRef('pk'), subtype__in=LOAN_PAYDOWN_SUBTYPES
     )
     if as_of is not None:
         # Only what had been paid by that date (net worth "as of" a past day)
@@ -3095,7 +3095,7 @@ class LoanRepayment(models.Model):
         )['total_principal'] or Decimal('0.00')
         capital_prepaid = (
             self.loan.capital_events
-            .filter(subtype__in=['loan_down_payment', 'loan_prepayment'], date__lte=self.date)      # (a later prepayment is not owed off yet)
+            .filter(subtype__in=LOAN_PAYDOWN_SUBTYPES, date__lte=self.date)      # (a later prepayment is not owed off yet)
             .aggregate(total=models.Sum('amount'))['total']
         ) or Decimal('0.00')
         topped_up = self.loan.topups.filter(date__lte=self.date).aggregate(total=models.Sum('amount'))['total'] or Decimal('0.00')

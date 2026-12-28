@@ -39,6 +39,7 @@ from django.db.models import Case, Count, DecimalField, F, Q, Sum, When
 from django.utils import timezone
 
 from .account_types import KIND, STRATEGY, classify, strategy_for, resolve_category_selector
+from .capital_kinds import LOAN_PAYDOWN_SUBTYPES
 from .fx import FXService
 from .ledger_rollout import is_user_in_read_cohort
 from .models import (
@@ -430,7 +431,7 @@ class LedgerReadService:
         moves = cls._once(history, (key, 'moves'), lambda: {
             'paid_principal': list(LoanRepayment.objects.filter(loan_id__in=ids, **until)
                                    .order_by().values_list('loan_id', 'date', 'principal_portion')),
-            'capital_prepaid': list(CapitalEvent.objects.filter(linked_loan_id__in=ids, subtype__in=['loan_down_payment', 'loan_prepayment'], **until)
+            'capital_prepaid': list(CapitalEvent.objects.filter(linked_loan_id__in=ids, subtype__in=LOAN_PAYDOWN_SUBTYPES, **until)
                                     .order_by().values_list('linked_loan_id', 'date', 'amount')),
             'topups': list(LoanTopUp.objects.filter(loan_id__in=ids, **until)
                            .order_by().values_list('loan_id', 'date', 'amount', 'extra_months')),
@@ -489,7 +490,7 @@ class LedgerReadService:
             if latest:
                 prepaid_after = set()
                 for ev in cls._once(history, 'prepayments', lambda: list(CapitalEvent.objects.filter(
-                    linked_loan_id__in=emi_loan_ids, subtype__in=['loan_down_payment', 'loan_prepayment']
+                    linked_loan_id__in=emi_loan_ids, subtype__in=LOAN_PAYDOWN_SUBTYPES
                 ).values('linked_loan_id', 'date'))):
                     if ev['linked_loan_id'] not in latest or (as_of is not None and ev['date'] > as_of):
                         continue

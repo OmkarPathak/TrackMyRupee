@@ -137,7 +137,7 @@ class FlowOptionTests(Base):
         loan = self.made('Flat loan')
         event = CapitalEvent.objects.get(linked_loan=loan)
         self.assertEqual((event.subtype, event.amount, event.account_id), ('loan_down_payment', D('250000.00'), self.bank.pk))
-        self.assertEqual(loan.remaining_principal, D('950000.00'))
+        self.assertEqual(loan.remaining_principal, D('1200000.00'))       # (it went to the seller)
         self.assertEqual(self.balance(), D('250000.00'))
 
     def test_the_past_emis_can_be_posted_at_once(self):

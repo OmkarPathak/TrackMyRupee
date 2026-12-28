@@ -8,6 +8,7 @@ from django.db.models import Sum
 from django.utils import timezone
 
 from .account_types import STRATEGY, strategy_for
+from .capital_kinds import LOAN_PAYDOWN_SUBTYPES
 
 if TYPE_CHECKING:
     from django.contrib.auth.models import User
@@ -661,7 +662,7 @@ def get_current_loan(account: Account, ledger_balance: Decimal | None = None, to
         if latest_paid:
             latest_prep = CapitalEvent.objects.filter(
                 linked_loan=loan,
-                subtype__in=['loan_down_payment', 'loan_prepayment'],
+                subtype__in=LOAN_PAYDOWN_SUBTYPES,
                 date__gt=latest_paid.due_date,
             ).exists()
             if not latest_prep:

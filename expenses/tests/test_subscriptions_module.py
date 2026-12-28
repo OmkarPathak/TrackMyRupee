@@ -726,7 +726,7 @@ class TestLoanSchedules(SubBase):
         self.assertFalse(rt.is_active)
         self.assertEqual(LoanRepayment.objects.count(), 0)
 
-    def test_opening_paid_principal_and_down_payment_reduce_the_balance(self):
+    def test_opening_paid_principal_reduces_the_balance(self):
         loan = self.make_loan()
         Loan.objects.filter(pk=loan.pk).update(opening_paid_principal=D('50000'))
         self.rt('LOAN', amount='5000', loan=loan, description='EMI')

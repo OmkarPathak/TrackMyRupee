@@ -314,7 +314,7 @@ class GuidedLoanSetupTests(Base):
         loan = self.loan_made('Flat Loan')
         self.assertEqual(loan.disbursements.get().amount, D('1200000.00'))
         self.assertEqual(self.balance(self.cash), D('3000') - D('300000'))
-        self.assertEqual(loan.remaining_principal, D('900000.00'))
+        self.assertEqual(loan.remaining_principal, D('1200000.00'))       # (the down payment went to the seller)
 
     def test_it_works_with_no_repayment_schedule(self):
         from expenses.models import RecurringTransaction

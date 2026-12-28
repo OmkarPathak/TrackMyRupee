@@ -181,8 +181,8 @@ class TestLoanSummary(LoanBase):
         self.prepay(loan, 5000, 'loan_prepayment')
         s = LoanService.get_loan_summary(Loan.objects.get(pk=loan.pk))
         self.assertEqual((s['principal_paid'], s['capital_prepaid'], s['opening_paid_principal'], s['interest_paid'],
-                          s['total_paid'], s['remaining_principal']), (3000.0, 25000.0, 10000.0, 1000.0, 4000.0, 62000.0))
-        self.assertEqual(Loan.objects.get(pk=loan.pk).remaining_principal, D('62000.00'))
+                          s['total_paid'], s['remaining_principal']), (3000.0, 5000.0, 10000.0, 1000.0, 4000.0, 82000.0))
+        self.assertEqual(Loan.objects.get(pk=loan.pk).remaining_principal, D('82000.00'))
 
     def test_only_loan_related_subtypes_reduce_principal(self):
         loan = self.loan('100000')

@@ -28369,3 +28369,37 @@ msgid "Check %(n)s row"
 msgid_plural "Check %(n)s rows"
 msgstr[0] "%(n)s ओळ तपासा"
 msgstr[1] "%(n)s ओळी तपासा"
+
+msgid "Your down payment no longer lowers this loan"
+msgstr "तुमचे डाउन पेमेंट आता हे लोन कमी करत नाही"
+
+#, python-format
+msgid "The %(currency)s%(amount)s went to the seller, not the bank, so it is no longer taken off what you owe. If you entered the full price as the loan amount, change it to what the bank lent you."
+msgstr "%(currency)s%(amount)s बँकेला नाही, विक्रेत्याला गेले होते, त्यामुळे ते आता तुमच्या बाकी रकमेतून वजा होत नाहीत. लोन रक्कम म्हणून पूर्ण किंमत भरली असेल, तर ती बदलून बँकेने दिलेली रक्कम लिहा."
+
+msgid "Change the loan amount"
+msgstr "लोन रक्कम बदला"
+
+msgid "Prepayments lower what you owe. A down payment went to the seller, so it is only kept here for your records."
+msgstr "प्रीपेमेंटमुळे तुमची बाकी रक्कम कमी होते. डाउन पेमेंट विक्रेत्याला गेले होते, त्यामुळे ते येथे फक्त नोंदीसाठी आहे."
+
+msgid "A down payment goes to the seller, so it does not lower the loan. For extra money paid to the bank, choose Loan Prepayment instead."
+msgstr "डाउन पेमेंट विक्रेत्याला जाते, त्यामुळे लोन कमी होत नाही. बँकेला जास्तीचे पैसे दिले असतील तर लोनचे प्रीपेमेंट निवडा."
+
+msgid "The amount the lender gave you. Leave out any down payment."
+msgstr "लोन देणाऱ्याने दिलेली रक्कम. डाउन पेमेंट यात धरू नका."
+
+msgid "Cash paid upfront toward the purchase. It goes to the seller, so it does not lower the loan."
+msgstr "खरेदीसाठी आधी दिलेले पैसे. ते विक्रेत्याला जातात, त्यामुळे लोन कमी होत नाही."
+
+msgid "Prepayments"
+msgstr "प्रीपेमेंट"
+
+msgid "It went to the seller, not the bank, so what you owe on this loan may now show higher. If you entered the full price as the loan amount, change it to what the bank lent you."
+msgstr "ते बँकेला नाही, विक्रेत्याला गेले होते, त्यामुळे या लोनची बाकी रक्कम आता जास्त दिसू शकते. लोन रक्कम म्हणून पूर्ण किंमत भरली असेल, तर ती बदलून बँकेने दिलेली रक्कम लिहा."
+
+msgid "The amount first borrowed, without any down payment. To borrow more on this loan, use Top up on the loan page instead."
+msgstr "सुरुवातीला घेतलेली रक्कम, डाउन पेमेंट न धरता. या लोनवर आणखी घेण्यासाठी लोन पेजवरील टॉप-अप वापरा."
+
+msgid "The amount can be edited once the entries under Money received and Top-ups are deleted. Add them again afterwards."
+msgstr "मिळालेले पैसे आणि टॉप-अपच्या नोंदी हटवल्यावर रक्कम बदलता येते. नंतर त्या पुन्हा जोडा."

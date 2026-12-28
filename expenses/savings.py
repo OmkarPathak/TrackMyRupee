@@ -33,7 +33,7 @@ from .capital_kinds import CAPITAL_INFLOW_SUBTYPES
 from .refunds import net_sum
 
 CASHBACK_REFUND_TYPES = ('Cashback & Rewards', 'Refund / Reimbursement')
-LOAN_CAPITAL_SUBTYPES = ('loan_down_payment', 'loan_prepayment')       # big purchases that pay a loan down
+LOAN_CAPITAL_SUBTYPES = ('loan_down_payment', 'loan_prepayment')       # loan payments a person can choose to count as spending
 
 ZERO = Decimal('0')
 

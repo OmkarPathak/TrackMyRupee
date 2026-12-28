@@ -694,12 +694,12 @@ class TestLoanLinking(CapBase):
         loan = Loan.objects.get(pk=loan.pk)
         return LoanService.get_loan_summary(loan)
 
-    def test_down_payment_and_prepayment_reduce_the_remaining_principal(self):
+    def test_a_prepayment_reduces_the_remaining_principal_and_a_down_payment_does_not(self):
         loan = self.loan('100000')
         self.event('20000', subtype='loan_down_payment', linked_loan=loan, account=None)
         self.event('5000', subtype='loan_prepayment', linked_loan=loan, account=None)
         s = self.summary(loan)
-        self.assertEqual((s['capital_prepaid'], s['remaining_principal']), (25000.0, 75000.0))
+        self.assertEqual((s['capital_prepaid'], s['remaining_principal']), (5000.0, 95000.0))
 
     def test_other_subtypes_linked_to_a_loan_do_not_reduce_principal(self):
         loan = self.loan('100000')
@@ -728,7 +728,8 @@ class TestLoanLinking(CapBase):
 
     def test_total_liabilities_include_the_prepayment(self):
         loan = self.loan('100000')
-        self.event('40000', subtype='loan_down_payment', linked_loan=loan, account=None)
+        self.event('40000', subtype='loan_prepayment', linked_loan=loan, account=None)
+        self.event('30000', subtype='loan_down_payment', linked_loan=loan, account=None)
         self.assertEqual(LoanService.get_total_liabilities(self.user), 60000.0)
 
     def test_over_prepaying_never_goes_negative(self):

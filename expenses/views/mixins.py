@@ -13,6 +13,7 @@ from django.utils.cache import patch_vary_headers
 
 from ..templatetags.digit_filters import grouped_number
 
+from ..capital_kinds import LOAN_PAYDOWN_SUBTYPES
 from ..models import (
     CapitalEvent,
     Expense,
@@ -164,10 +165,10 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None, onl
             row['loan_id']: Decimal(str(row['total_principal'] or 0))
             for row in repayment_totals
         }
-        # Prepayments (and down payments) lower the balance and top-ups raise it, each from its own date: an
+        # Prepayments lower the balance and top-ups raise it, each from its own date: an
         # instalment being caught up for an earlier month must not see a later prepayment or top-up.
         for row in (CapitalEvent.objects
-                    .filter(linked_loan_id__in=loan_ids, subtype__in=['loan_down_payment', 'loan_prepayment'])
+                    .filter(linked_loan_id__in=loan_ids, subtype__in=LOAN_PAYDOWN_SUBTYPES)
                     .values('linked_loan_id', 'date', 'amount')):
             loan_balance_changes.setdefault(row['linked_loan_id'], []).append((row['date'], -Decimal(str(row['amount'] or 0))))
         for row in LoanTopUp.objects.filter(loan_id__in=loan_ids).values('loan_id', 'date', 'amount'):

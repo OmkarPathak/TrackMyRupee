@@ -16,6 +16,7 @@ from django.views.generic import CreateView, DeleteView, ListView, UpdateView, V
 from expenses.views.utils import get_safe_redirect_url
 from finance_tracker.plans import get_limit
 
+from ..capital_kinds import LOAN_PAYDOWN_SUBTYPES
 from ..form_defaults import default_payer_account
 from ..forms import (LoanDisbursementForm, LoanForm, LoanInterestRateForm, LoanPreEmiRecordForm, LoanPreEmiSetupForm,
                      LoanRepaymentForm, LoanTopUpForm)
@@ -27,6 +28,7 @@ from ..models import (
     LoanInterestRate,
     LoanRepayment,
     LoanTopUp,
+    Notification,
     RecurringTransaction,
 )
 from ..posthog_utils import ph_capture
@@ -90,7 +92,7 @@ class LoanListView(HtmxPartialTemplateMixin, LoginRequiredMixin, LoanFeatureGate
 
         capital_prepayment_totals = (
             CapitalEvent.objects
-            .filter(linked_loan__user=self.request.user, subtype__in=['loan_down_payment', 'loan_prepayment'])
+            .filter(linked_loan__user=self.request.user, subtype__in=LOAN_PAYDOWN_SUBTYPES)
             .values('linked_loan_id')
             .annotate(total_prepaid=Sum('amount'))
         )
@@ -389,6 +391,12 @@ class LoanDetailView(LoginRequiredMixin, LoanFeatureGateMixin, View):
             linked_loan=loan
         ).select_related('account').order_by('date')
         linked_capital_total = sum(float(e.amount) for e in linked_capital_events)
+        # Only these went to the lender: a down payment (or anything else linked) is listed but does not lower the loan
+        paydowns = [e for e in linked_capital_events if e.subtype in LOAN_PAYDOWN_SUBTYPES]
+        down_payment_notice = None
+        if any(e.subtype == 'loan_down_payment' for e in linked_capital_events):
+            # (written by migration 0163 for the loans whose balance used to be lowered by a down payment)
+            down_payment_notice = Notification.objects.filter(user=request.user, slug=f'down-payment-loan-{loan.pk}').first()
 
         principal_paid_total = round(summary['principal_paid'] + summary['capital_prepaid'] + summary['opening_paid_principal'], 2)
         interest_paid_total = round(summary['interest_paid'], 2)
@@ -444,7 +452,7 @@ class LoanDetailView(LoginRequiredMixin, LoanFeatureGateMixin, View):
             return h_labels, h_principals, h_interests, h_balances
 
         # Check if there's any prior payment history (EMIs or capital events)
-        has_prior_history = repayments.exists() or linked_capital_events.exists() or loan.topups.exists()
+        has_prior_history = repayments.exists() or bool(paydowns) or loan.topups.exists()
 
         amortization_chart_data = {}
         if schedule:
@@ -452,7 +460,7 @@ class LoanDetailView(LoginRequiredMixin, LoanFeatureGateMixin, View):
             if has_prior_history:
                 hist_labels, hist_principals, hist_interests, hist_balances = _build_historical_months(
                     loan.repayments.order_by('date'),
-                    linked_capital_events,
+                    paydowns,
                     loan.initial_principal,
                 )
             amortization_chart_data = {
@@ -472,7 +480,7 @@ class LoanDetailView(LoginRequiredMixin, LoanFeatureGateMixin, View):
                     'principal': float(r.principal_portion or 0),
                     'interest': float(r.interest_portion or 0),
                 })
-            for c in linked_capital_events:
+            for c in paydowns:
                 all_events.append({
                     'date': c.date,
                     'principal': float(c.amount or 0),
@@ -573,8 +581,8 @@ class LoanDetailView(LoginRequiredMixin, LoanFeatureGateMixin, View):
             'ends_on': schedule[-1]['date'] if schedule else None,
             'months_left': len(schedule),
             'bar_paid_pct': bar_paid, 'bar_interest_pct': bar_interest,
-            'principal_paid_all': round(summary['principal_paid'] + summary['capital_prepaid'] + summary['opening_paid_principal'], 2),     # (repaid, and paid by prepayments and down payments)
-            'grand_total_paid': round(float(linked_capital_total) + summary['total_paid'], 2),
+            'principal_paid_all': round(summary['principal_paid'] + summary['capital_prepaid'] + summary['opening_paid_principal'], 2),     # (repaid, and paid by prepayments)
+            'grand_total_paid': round(sum(float(e.amount) for e in paydowns) + summary['total_paid'], 2),
             'current_rate': in_force.interest_rate if in_force else None,
             'rate_rows': rate_rows,
             'schedule': schedule,
@@ -591,6 +599,9 @@ class LoanDetailView(LoginRequiredMixin, LoanFeatureGateMixin, View):
             'extra_emi_savings': extra_emi_savings,
             'linked_capital_events': linked_capital_events,
             'linked_capital_total': linked_capital_total,
+            'down_payment_notice': down_payment_notice,
+            # (the edit form keeps the loan amount as it is while money received or top-ups are recorded: LoanForm)
+            'loan_amount_locked': bool(down_payment_notice) and (loan.disbursements.filter(is_deleted=False).exists() or loan.topups.exists()),
             'breakdown_chart_data': breakdown_chart_data,
             'amortization_chart_data': amortization_chart_data,
             'trend_chart_data': trend_chart_data,
@@ -600,7 +611,7 @@ class LoanDetailView(LoginRequiredMixin, LoanFeatureGateMixin, View):
         # and the page says when it was cleared instead.
         is_paid_off = not schedule and remaining_principal_total <= 0 and (has_prior_history or loan.initial_principal > 0)
         if is_paid_off:
-            last_dates = [r.date for r in repayments[:1]] + [e.date for e in linked_capital_events]
+            last_dates = [r.date for r in repayments[:1]] + [e.date for e in paydowns]
             context['paid_off_on'] = max(last_dates) if last_dates else None
         context['is_paid_off'] = is_paid_off
         return render(request, self.template_name, context)

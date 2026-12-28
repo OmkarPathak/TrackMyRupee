@@ -2117,8 +2117,9 @@ class LoanForm(SearchableSelectFormMixin, forms.ModelForm):
                          'pre_emi_day', 'pre_emi_account'):
                 del self.fields[name]
 
+        self.fields['initial_principal'].help_text = _('The amount the lender gave you. Leave out any down payment.')
         if self.instance.pk:
-            self.fields['initial_principal'].help_text = _('The amount first borrowed. To borrow more on this loan, use Top up on the loan page instead.')
+            self.fields['initial_principal'].help_text = _('The amount first borrowed, without any down payment. To borrow more on this loan, use Top up on the loan page instead.')
             latest_rate = self.instance.interest_rates.order_by('-effective_date').first()
             if latest_rate:
                 self.fields['interest_rate'].initial = latest_rate.interest_rate

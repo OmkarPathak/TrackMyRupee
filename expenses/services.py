@@ -11,6 +11,7 @@ from django.db.models import F, Sum
 from django.db.models.functions import TruncMonth
 from django.utils import timezone
 
+from .capital_kinds import LOAN_PAYDOWN_SUBTYPES
 from .models import (
     CapitalEvent,
     Expense,
@@ -731,10 +732,10 @@ class LoanService:
         interest_paid = repayments['total_interest'] or Decimal('0.00')
         total_paid = repayments['total_amount'] or Decimal('0.00')
 
-        # Factor in lump-sum payments recorded as CapitalEvents (down payments and prepayments)
+        # Factor in lump-sum payments recorded as CapitalEvents (prepayments; a down payment never reached the lender)
         capital_prepaid = (
             CapitalEvent.objects
-            .filter(linked_loan=loan, subtype__in=['loan_down_payment', 'loan_prepayment'])
+            .filter(linked_loan=loan, subtype__in=LOAN_PAYDOWN_SUBTYPES)
             .aggregate(total=Sum('amount'))['total']
         ) or Decimal('0.00')
 
