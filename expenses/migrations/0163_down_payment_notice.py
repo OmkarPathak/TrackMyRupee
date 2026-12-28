@@ -23,7 +23,8 @@ def tell(apps, schema_editor):
             notices.append(Notification(
                 user_id=loan.user_id, notification_type='SYSTEM', slug=SLUG % loan.pk, link=f'/loans/{loan.uuid}/',
                 title=gettext('Your down payment no longer lowers this loan') + f': {loan.name}'[:150],
-                message=gettext('It went to the seller, not the bank, so what you owe on this loan may now show higher. '
+                message=gettext('It went to the seller, not the bank, so what you owe on this loan may now show higher '
+                                'and your net worth lower. '
                                 'If you entered the full price as the loan amount, change it to what the bank lent you.'),
                 metadata={'amount': str(totals[loan.pk])}))
     Notification.objects.bulk_create(notices, batch_size=500)

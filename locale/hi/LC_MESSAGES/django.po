@@ -28310,8 +28310,8 @@ msgid "Your down payment no longer lowers this loan"
 msgstr "आपका डाउन पेमेंट अब इस लोन को कम नहीं करता"
 
 #, python-format
-msgid "The %(currency)s%(amount)s went to the seller, not the bank, so it is no longer taken off what you owe. If you entered the full price as the loan amount, change it to what the bank lent you."
-msgstr "%(currency)s%(amount)s बैंक को नहीं, विक्रेता को गए थे, इसलिए अब यह आपकी बकाया रकम से नहीं घटाया जाता। अगर आपने लोन राशि में पूरी कीमत भरी थी, तो उसे बदलकर वह रकम लिखें जो बैंक ने दी थी।"
+msgid "The %(currency)s%(amount)s went to the seller, not the bank, so it is no longer taken off what you owe. Your net worth is lower by the same amount. If you entered the full price as the loan amount, change it to what the bank lent you."
+msgstr "%(currency)s%(amount)s बैंक को नहीं, विक्रेता को गए थे, इसलिए अब यह आपकी बकाया रकम से नहीं घटाया जाता। आपकी कुल संपत्ति भी उतनी ही कम दिखेगी। अगर आपने लोन राशि में पूरी कीमत भरी थी, तो उसे बदलकर वह रकम लिखें जो बैंक ने दी थी।"
 
 msgid "Change the loan amount"
 msgstr "लोन राशि बदलें"
@@ -28331,8 +28331,8 @@ msgstr "खरीद के लिए पहले दिया गया पै
 msgid "Prepayments"
 msgstr "पूर्व-भुगतान"
 
-msgid "It went to the seller, not the bank, so what you owe on this loan may now show higher. If you entered the full price as the loan amount, change it to what the bank lent you."
-msgstr "यह बैंक को नहीं, विक्रेता को गया था, इसलिए इस लोन पर आपकी बकाया रकम अब ज़्यादा दिख सकती है। अगर आपने लोन राशि में पूरी कीमत भरी थी, तो उसे बदलकर वह रकम लिखें जो बैंक ने दी थी।"
+msgid "It went to the seller, not the bank, so what you owe on this loan may now show higher and your net worth lower. If you entered the full price as the loan amount, change it to what the bank lent you."
+msgstr "यह बैंक को नहीं, विक्रेता को गया था, इसलिए इस लोन पर आपकी बकाया रकम अब ज़्यादा और कुल संपत्ति कम दिख सकती है। अगर आपने लोन राशि में पूरी कीमत भरी थी, तो उसे बदलकर वह रकम लिखें जो बैंक ने दी थी।"
 
 msgid "The amount first borrowed, without any down payment. To borrow more on this loan, use Top up on the loan page instead."
 msgstr "पहली बार उधार ली गई रकम, डाउन पेमेंट के बिना। इस लोन पर और उधार लेने के लिए लोन पेज पर टॉप-अप का उपयोग करें।"

@@ -48,7 +48,7 @@
         <button type="button" class="btn-close position-absolute top-0 end-0 m-2" data-tmr-hint-close aria-label="{% trans 'Close' %}"></button>
         <div class="alert-heading fw-bold mb-1 small">{% trans "Your down payment no longer lowers this loan" %}</div>
         <p class="mb-0 small">
-            {% blocktrans with amount=down_payment_notice.metadata.amount|ind_comma:loan.currency|translate_digits currency=loan.currency %}The {{ currency }}{{ amount }} went to the seller, not the bank, so it is no longer taken off what you owe. If you entered the full price as the loan amount, change it to what the bank lent you.{% endblocktrans %}
+            {% blocktrans with amount=down_payment_notice.metadata.amount|ind_comma:loan.currency|translate_digits currency=loan.currency %}The {{ currency }}{{ amount }} went to the seller, not the bank, so it is no longer taken off what you owe. Your net worth is lower by the same amount. If you entered the full price as the loan amount, change it to what the bank lent you.{% endblocktrans %}
             {% if loan_amount_locked %}{% trans "The amount can be edited once the entries under Money received and Top-ups are deleted. Add them again afterwards." %}
             {% else %}<a href="{% url 'loan-edit' loan.uuid %}" class="fw-semibold text-nowrap">{% trans "Change the loan amount" %}</a>{% endif %}
         </p>

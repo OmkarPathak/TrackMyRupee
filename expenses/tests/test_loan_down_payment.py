@@ -92,6 +92,8 @@ class DownPaymentTests(TestCase):
                                                              reverse('loan-detail', args=[self.loan.uuid])))
         page = self.client.get(reverse('loan-detail', args=[self.loan.uuid]))
         self.assertContains(page, 'The ₹2,00,000 went to the seller, not the bank')
+        self.assertContains(page, 'Your net worth is lower by the same amount.')
+        self.assertIn('and your net worth lower', note.message)
         self.assertContains(page, reverse('loan-edit', args=[self.loan.uuid]))
         LoanDisbursement.objects.create(loan=self.loan, amount=D('1000000'), date=self.day,
                                         account=Account.objects.create(user=self.user, name='Bank', account_type='BANK', currency='₹'))
