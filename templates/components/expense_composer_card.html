@@ -7,6 +7,7 @@ With drawer=True it sits in the day drawer (day_drawer.html): the day it is for 
      data-save-url="{% url 'expense-composer-save' %}"
      data-event-url="{% url 'expense-composer-event' %}"
      data-category-url="{% url 'category-create-ajax' %}"
+     data-account-url="{% url 'account-create' %}"
      data-capital-url="{% url 'capital-event-create' %}"
      data-pricing-url="{% url 'pricing' %}">
   <span data-k="filled">{% trans "Filled {n} details from what you typed." %}</span>
@@ -50,6 +51,13 @@ With drawer=True it sits in the day drawer (day_drawer.html): the day it is for 
   <span data-k="fDescription">{% trans "Description" %}</span>
   <span data-k="fCategory">{% trans "Category" %}</span>
   <span data-k="fAccount">{% trans "Account" %}</span>
+  <span data-k="chooseOne">{% trans "Choose one" %}</span>
+  <span data-k="more">{% trans "More" %}</span>
+  <span data-k="addAccount">{% trans "Add account" %}</span>
+  <span data-k="allAccounts">{% trans "All accounts" %}</span>
+  <span data-k="edit">{% trans "Edit" %}</span>
+  <span data-k="done">{% trans "Done" %}</span>
+  <span data-k="noDescription">{% trans "No description" %}</span>
   <span data-k="fPayment">{% trans "Payment method" %}</span>
   <span data-k="ex1">{% trans "chai 20" %}</span>
   <span data-k="ex2">{% trans "auto 80" %}</span>
@@ -122,7 +130,13 @@ With drawer=True it sits in the day drawer (day_drawer.html): the day it is for 
           </div>
         </div>
 
-        <div class="tmr-grid">
+        {# Once the text has been read these fields are shown as a summary (.is-sum): a line each, which opens its choices #}
+        <div class="tmr-grid" id="tmr-grid">
+          <div class="tmr-sum" id="tmr-sum" hidden>
+            <span class="visually-hidden">{% trans "Amount" %}</span>
+            <span class="tmr-sum__amount" id="tmr-sum-amount"></span>
+            <button type="button" class="tmr-linkbtn" id="tmr-sum-edit" aria-expanded="false"></button>
+          </div>
           <div class="tmr-field" data-field="amount">
             <label class="tmr-field__label form-label" for="tmr-amount">
               <span>{% trans "Amount" %}</span><span class="tmr-tag" data-tag hidden></span>
@@ -135,7 +149,12 @@ With drawer=True it sits in the day drawer (day_drawer.html): the day it is for 
             <p class="tmr-field__msg" id="tmr-amount-msg" hidden></p>
           </div>
 
-          <div class="tmr-field" data-field="date">
+          <div class="tmr-field tmr-field--line" data-field="date">
+            <button type="button" class="tmr-line" data-row="date" aria-expanded="false">
+              <span class="tmr-line__label">{% trans "Date" %}</span>
+              <span class="tmr-line__value" data-value></span>
+              <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </button>
             <span class="tmr-field__label form-label" id="tmr-date-label">
               <span>{% trans "Date" %}</span><span class="tmr-tag" data-tag hidden></span>
             </span>
@@ -156,7 +175,12 @@ With drawer=True it sits in the day drawer (day_drawer.html): the day it is for 
             <p class="tmr-capital-hint__text"><span id="tmr-capital-hint-text"></span> <a class="tmr-capital-hint__link" id="tmr-capital-link" href="#"></a></p>
           </div>
 
-          <div class="tmr-field tmr-field--wide" data-field="description">
+          <div class="tmr-field tmr-field--wide tmr-field--line" data-field="description">
+            <button type="button" class="tmr-line" data-row="description" aria-expanded="false">
+              <span class="tmr-line__label">{% trans "Description" %}</span>
+              <span class="tmr-line__value" data-value></span>
+              <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </button>
             <label class="tmr-field__label form-label" for="tmr-description">
               <span>{% trans "Description" %}</span><span class="tmr-tag" data-tag hidden></span>
             </label>
@@ -164,7 +188,13 @@ With drawer=True it sits in the day drawer (day_drawer.html): the day it is for 
                    placeholder="{% trans 'What did you spend on?' %}">
           </div>
 
-          <div class="tmr-field" data-field="category">
+          <div class="tmr-field tmr-field--line" data-field="category">
+            <button type="button" class="tmr-line" data-row="category" aria-expanded="false">
+              <span class="tmr-line__label">{% trans "Category" %}</span>
+              <span class="tmr-line__value" data-value></span>
+              <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </button>
+            <div class="tmr-sels tmr-line__pills" data-pills role="group" aria-label="{% trans 'Category' %}"></div>
             <label class="tmr-field__label form-label" for="tmr-category">
               <span>{% trans "Category" %}</span><span class="tmr-tag" data-tag hidden></span>
             </label>
@@ -172,7 +202,13 @@ With drawer=True it sits in the day drawer (day_drawer.html): the day it is for 
             <p class="tmr-field__msg" id="tmr-category-msg" hidden></p>
           </div>
 
-          <div class="tmr-field" data-field="account">
+          <div class="tmr-field tmr-field--line" data-field="account">
+            <button type="button" class="tmr-line" data-row="account" aria-expanded="false">
+              <span class="tmr-line__label">{% trans "Paid from" %}</span>
+              <span class="tmr-line__value" data-value></span>
+              <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </button>
+            <div class="tmr-sels tmr-line__pills" data-pills role="group" aria-label="{% trans 'Paid from' %}"></div>
             <label class="tmr-field__label form-label" for="tmr-account">
               <span>{% trans "Account" %}</span><span class="tmr-tag" data-tag hidden></span>
             </label>
@@ -191,7 +227,12 @@ With drawer=True it sits in the day drawer (day_drawer.html): the day it is for 
             </div>
           </div>
 
-          <div class="tmr-field tmr-field--wide" data-field="payment">
+          <div class="tmr-field tmr-field--wide tmr-field--line" data-field="payment">
+            <button type="button" class="tmr-line" data-row="payment" aria-expanded="false">
+              <span class="tmr-line__label">{% trans "Payment method" %}</span>
+              <span class="tmr-line__value" data-value></span>
+              <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </button>
             <span class="tmr-field__label form-label" id="tmr-pay-label">
               <span>{% trans "Payment method" %}</span><span class="tmr-tag" data-tag hidden></span>
             </span>

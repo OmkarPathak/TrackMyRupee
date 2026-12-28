@@ -63,26 +63,40 @@ _MONTH_RE = (
     r'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|'
     r'sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?'
 )
+_YEAR = r'(?:\s*,?\s*(?P<y>20\d\d)|(?P<sep>[-/.]?)(?P<y2>\d{2}))?'       # "27 Dec 2026", "27-Dec-26", "27Dec26"
 _DATE_DM_RE = re.compile(
-    _L + r'(?P<d>\d{1,2})(?:st|nd|rd|th)?\s*(?:of\s+)?(?P<m>' + _MONTH_RE + r')\.?'
-    r'(?:\s*,?\s*(?P<y>\d{4}))?' + _R, re.IGNORECASE)
+    _L + r'(?P<d>\d{1,2})(?:st|nd|rd|th)?[\s-]*(?:of\s+)?(?P<m>' + _MONTH_RE + r')\.?' + _YEAR + _R, re.IGNORECASE)
 _DATE_MD_RE = re.compile(
     _L + r'(?P<m>' + _MONTH_RE + r')\.?\s+(?P<d>\d{1,2})(?:st|nd|rd|th)?'
-    r'(?:\s*,?\s*(?P<y>\d{4}))?' + _R, re.IGNORECASE)
+    r'(?:\s*,?\s*(?P<y>20\d\d))?' + _R, re.IGNORECASE)
 _DATE_ISO_RE = re.compile(
     _L + r'(?P<y>\d{4})[/-](?P<m>\d{1,2})[/-](?P<d>\d{1,2})' + _R)
 _DATE_SLASH_RE = re.compile(
-    _L + r'(?P<d>\d{1,2})[/-](?P<m>\d{1,2})(?:[/-](?P<y>\d{2,4}))?' + _R)
+    _L + r'(?P<d>\d{1,2})[/-](?P<m>\d{1,2})(?:[/-](?P<y>\d{2,4}))?' + _R
+    + r'(?!\s*(?:kg|kilo|litre|liter|ltr|l|plate|dozen|cup)' + _R + ')', re.IGNORECASE)            # ("1/2 kg paneer" is no date)
+_DATE_DOT_RE = re.compile(_L + r'(?P<d>\d{1,2})\.(?P<m>\d{1,2})\.(?P<y>\d{4}|\d{2})' + _R)
 
 # "kal" means yesterday or tomorrow; an expense is something already spent, so yesterday.
 _DATE_WORDS = {
-    'day before yesterday': -2, 'yesterday': -1, 'today': 0,
+    'day before yesterday': -2, 'yesterday': -1, 'yest': -1, 'yday': -1, 'last night': -1, 'last evening': -1,
+    'today': 0, 'this morning': 0, 'this afternoon': 0, 'this evening': 0, 'tonight': 0, 'just now': 0,
+    'day after tomorrow': 2, 'tomorrow': 1, 'tmrw': 1, 'last week': -7,
     'parso': -2, 'parson': -2, 'kal': -1, 'aaj': 0,
-    'परसों': -2, 'परसो': -2, 'कल': -1, 'आज': 0, 'परवा': -2, 'काल': -1,
+    'परसों': -2, 'परसो': -2, 'कल': -1, 'आज': 0, 'परवा': -2, 'काल': -1, 'उद्या': 1,
 }
+_PART_OF_DAY = r'(?:\s+(?:morning|afternoon|evening|night|subah|dopahar|shaam|sham|raat|सुबह|शाम|रात|सकाळी|संध्याकाळी|रात्री)' + _R + ')?'
 _DATE_WORD_RE = re.compile(
-    _L + '(?P<w>' + '|'.join(re.escape(w) for w in sorted(_DATE_WORDS, key=len, reverse=True)) + ')' + _R,
+    _L + '(?P<w>' + '|'.join(re.escape(w) for w in sorted(_DATE_WORDS, key=len, reverse=True)) + ')' + _R + _PART_OF_DAY,
     re.IGNORECASE)
+_SMALL_NUMBERS = {'a': 1, 'an': 1, 'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6, 'ek': 1, 'do': 2, 'teen': 3, 'char': 4}
+_DATE_AGO_RE = re.compile(
+    _L + r'(?P<n>\d{1,3}|' + '|'.join(_SMALL_NUMBERS) + r')\s+(?P<u>day|week|din|दिन)s?\s+(?:ago|back|before|earlier|pehle|pahle|पहले)' + _R, re.IGNORECASE)
+_WEEKDAYS = {'mon': 0, 'tue': 1, 'wed': 2, 'thu': 3, 'fri': 4, 'sat': 5, 'sun': 6}
+_WEEKDAY_RE = re.compile(
+    r'(?<!black )(?<!good )(?<!next )' + _L + r'(?:(?P<how>on|last|this)\s+)?'
+    r'(?P<w>mon|tue|wed|thu|fri|sat|sun)(?P<full>(?:s|nes|rs|ur)?day)?' + _R + _PART_OF_DAY, re.IGNORECASE)
+_DAY_OF_MONTH_RE = re.compile(_L + r'on\s+(?:the\s+)?(?P<d>\d{1,2})(?:st|nd|rd|th)' + _R, re.IGNORECASE)
+_TIME_RE = re.compile(_L + r'(?:(?:at|around|by)\s+)?\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.)' + _R, re.IGNORECASE)
 
 # ── Payment methods (values match Expense.PAYMENT_OPTIONS exactly) ────────────
 _PAYMENT_PHRASES = {
@@ -96,7 +110,10 @@ _PAYMENT_LOOKUP = {p: m for m, phrases in _PAYMENT_PHRASES.items() for p in phra
 _PAYMENT_RE = re.compile(
     _L + '(?P<p>' + '|'.join(re.escape(p) for p in sorted(_PAYMENT_LOOKUP, key=len, reverse=True)) + ')' + _R,
     re.IGNORECASE)
-_BARE_CARD_RE = re.compile(_L + r'card' + _R, re.IGNORECASE)
+# ("birthday card", "metro card": something bought, not a way to pay)
+_BARE_CARD_RE = re.compile(
+    r'(?<!birthday )(?<!greeting )(?<!wedding )(?<!invitation )(?<!pan )(?<!sim )(?<!metro )(?<!gift )(?<!memory )(?<!sd )(?<!id )'
+    r'(?<!aadhar )(?<!aadhaar )(?<!visiting )(?<!business )(?<!smart )(?<!library )(?<!report )' + _L + r'card' + _R, re.IGNORECASE)
 
 _BANK_TYPES = {'SAVINGS_ACCOUNT', 'SALARY_ACCOUNT', 'CURRENT_ACCOUNT', 'BANK'}
 
@@ -111,6 +128,12 @@ _CONNECTORS = {
     'spent', 'paid', 'pay', 'on', 'for', 'at', 'via', 'using', 'by', 'with', 'from', 'in', 'through',
     'liye', 'ko', 'se', 'mein', 'me', 'par', 'ka', 'ki', 'ke',
 }
+
+# "I spent 200 on lunch", "bought shoes": only what it was for is kept
+_OPENING_RE = re.compile(
+    r'^(?:(?:i|we)\s+)?(?:(?:have|had|just)\s+)*(?:(?:spent|paid|bought|purchased|ordered|gave|got|kharida)' + _R + r'\s*)?'
+    r'(?:(?:to|for|on)\s+)?(?:(?:a|an|some|the)\s+)?', re.IGNORECASE)
+_CLOSING_RE = re.compile(r'\s+(?:dala|dali|diya|diye|liya|liye|kharida|bhara|kharch|kharcha|hua|lage|laga|दिए|दिया|लिया|दिले|घेतले)$', re.IGNORECASE)
 
 _KEYWORD_STOPWORDS = _CONNECTORS | {'a', 'an', 'the', 'and', 'to', 'of', 'my', 'expense'}
 
@@ -171,10 +194,11 @@ def _extract_date(text, today):
     for rx in (_DATE_DM_RE, _DATE_MD_RE):
         m = rx.search(text)
         if m:
-            found = _resolve_year(int(m.group('d')), _MONTHS[m.group('m')[:3].lower()], m.group('y'), today)
+            year = m.group('y') or (m.groupdict().get('y2') if rx is _DATE_DM_RE else None)
+            found = _resolve_year(int(m.group('d')), _MONTHS[m.group('m')[:3].lower()], year, today)
             if found:
                 return found, m.span()
-    m = _DATE_SLASH_RE.search(text)
+    m = _DATE_DOT_RE.search(text) or _DATE_SLASH_RE.search(text)
     if m:
         day, month = int(m.group('d')), int(m.group('m'))
         if 1 <= day <= 31 and 1 <= month <= 12:
@@ -184,6 +208,26 @@ def _extract_date(text, today):
     m = _DATE_WORD_RE.search(text)
     if m:
         return today + timedelta(days=_DATE_WORDS[m.group('w').lower()]), m.span()
+    m = _DATE_AGO_RE.search(text)
+    if m:
+        number = m.group('n').lower()
+        days = _SMALL_NUMBERS.get(number) or int(number)
+        return today - timedelta(days=days * (7 if m.group('u').lower() == 'week' else 1)), m.span()
+    m = _DAY_OF_MONTH_RE.search(text)
+    if m:                                        # the latest day with that number: "on the 3rd"
+        day, year, month = int(m.group('d')), today.year, today.month
+        for _i in range(3):
+            found = _safe_date(year, month, day)
+            if found and found <= today:
+                return found, m.span()
+            year, month = (year, month - 1) if month > 1 else (year - 1, 12)
+    for m in _WEEKDAY_RE.finditer(text):         # the latest one: "on friday", "last friday", "lunch sunday 240"
+        if not (m.group('full') or m.group('how')):
+            continue                             # ("sun", "sat" and "wed" are words as well)
+        back = (today.weekday() - _WEEKDAYS[m.group('w').lower()]) % 7
+        if back == 0 and (m.group('how') or '').lower() == 'last':
+            back = 7
+        return today - timedelta(days=back), m.span()
     return None, None
 
 
@@ -199,8 +243,67 @@ def _to_decimal(raw, mult):
     return value.quantize(Decimal('0.01'))
 
 
+# A number with one of these next to it counts or measures something: it is not the price while there is another number.
+_QUANTITY_RE = re.compile(
+    r'\s*(?:%|(?:kgs?|kilos?|gms?|grams?|g|ltrs?|litres?|liters?|l|ml|pcs?|pieces?|plates?|packets?|packs?|dozen|cups?|bottles?|'
+    r'people|persons?|ppl|pax|friends|kids|nights?|days?|weeks?|months?|years?|yrs?|hrs?|hours?|mins?|minutes?|tickets?|items?|'
+    r'kms?|inch(?:es)?|gb|mb|st|nd|rd|th|किलो|लीटर)' + _R + ')', re.IGNORECASE)
+# "200+50", "20 x 3"
+_SUM_RE = re.compile(r'(?<![\w.,])(?:' + _NUM + r')(?:\s*\+\s*(?:' + _NUM + r'))+' + _R)
+_TIMES_RE = re.compile(r'(?<![\w.,])(?P<a>' + _NUM + r')\s*[xX*×]\s*(?P<b>' + _NUM + ')' + _R)
+_GLUED_RE = re.compile(r'(?<![^\s])[^\W\d_]{3,}(?P<num>\d{2,6})(?![^\s])')       # "lunch450"
+_OTHER_CURRENCY_RE = re.compile(_L + r'(?:aed|dirhams?|sgd|thb|baht|hkd|nzd|myr|idr|lkr|npr|sar|qar|omr|kwd)' + _R, re.IGNORECASE)
+
+_WORD_UNITS = {
+    'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6, 'seven': 7, 'eight': 8, 'nine': 9, 'ten': 10, 'eleven': 11, 'twelve': 12,
+    'thirteen': 13, 'fourteen': 14, 'fifteen': 15, 'sixteen': 16, 'seventeen': 17, 'eighteen': 18, 'nineteen': 19, 'twenty': 20,
+    'thirty': 30, 'forty': 40, 'fifty': 50, 'sixty': 60, 'seventy': 70, 'eighty': 80, 'ninety': 90,
+    'ek': 1, 'do': 2, 'teen': 3, 'char': 4, 'chaar': 4, 'paanch': 5, 'panch': 5, 'chhe': 6, 'saat': 7, 'aath': 8, 'nau': 9, 'das': 10,
+    'pandrah': 15, 'bees': 20, 'pachees': 25, 'tees': 30, 'chalis': 40, 'pachas': 50, 'pachaas': 50, 'sattar': 70, 'assi': 80, 'nabbe': 90,
+    'dedh': Decimal('1.5'), 'dhai': Decimal('2.5'), 'एक': 1, 'दो': 2, 'दोन': 2, 'तीन': 3, 'चार': 4, 'पांच': 5, 'पाँच': 5, 'पाच': 5, 'छह': 6, 'सहा': 6, 'सात': 7,
+    'आठ': 8, 'नौ': 9, 'नऊ': 9, 'दस': 10, 'दहा': 10, 'बीस': 20, 'वीस': 20, 'तीस': 30, 'चालीस': 40, 'चाळीस': 40, 'पचास': 50, 'पन्नास': 50,
+}
+_WORD_SCALES = {'hundred': 100, 'sau': 100, 'सौ': 100, 'शे': 100, 'शंभर': 100, **{w: v for w, v in _MULTIPLIERS.items() if len(w) > 2}}
+_ANY_WORD = '|'.join(re.escape(w) for w in sorted({**_WORD_UNITS, **_WORD_SCALES}, key=len, reverse=True))
+_WORD_AMOUNT_RE = re.compile(
+    _L + r'(?P<words>(?:a\s+)?(?:' + _ANY_WORD + r')(?:[\s-]+(?:and\s+)?(?:' + _ANY_WORD + r'))*)' + _R
+    + r'\s*(?P<post>(?:' + _CUR_RE + ')' + _R + ')?', re.IGNORECASE)
+
+
+def _amount_in_words(text):
+    """(value, currency, span) of "five hundred", "two hundred fifty rupees" or "do sau", or None. Small counts ("two coffees") are not prices."""
+    for m in _WORD_AMOUNT_RE.finditer(text):
+        total, part = Decimal(0), Decimal(0)
+        scaled = False
+        for word in re.split(r'[\s-]+', m.group('words').lower()):
+            if word in _WORD_SCALES:
+                scale, scaled = _WORD_SCALES[word], True
+                if scale == 100:
+                    part = (part or 1) * 100
+                else:
+                    total, part = total + (part or 1) * scale, Decimal(0)
+            elif word in _WORD_UNITS:
+                part += _WORD_UNITS[word]
+        value = total + part
+        if value < MAX_AMOUNT and (scaled or m.group('post') or value >= 20):
+            post = m.group('post')
+            return value.quantize(Decimal('0.01')), CURRENCY_WORDS[post.lower()] if post else None, m.span()
+    return None
+
+
 def _extract_amount(text):
     """Return (Decimal|None, currency symbol|None, span|None, confidence)."""
+    m = _TIMES_RE.search(text)
+    if m:
+        value = _to_decimal(m.group('a'), None) * _to_decimal(m.group('b'), None)
+        if 0 < value < MAX_AMOUNT:
+            return value.quantize(Decimal('0.01')), None, m.span(), 'high'
+    m = _SUM_RE.search(text)
+    if m:
+        value = sum(_to_decimal(part.strip(), None) or 0 for part in m.group(0).split('+'))
+        if 0 < value < MAX_AMOUNT:
+            return value.quantize(Decimal('0.01')), None, m.span(), 'high'
+
     candidates = []
     for m in _AMOUNT_RE.finditer(text):
         value = _to_decimal(m.group('num'), m.group('mult'))
@@ -211,45 +314,112 @@ def _extract_amount(text):
         if not marked and len(re.sub(r'\D', '', m.group('num').split('.')[0])) >= 10:
             continue  # ten digits or more with no currency: a phone or reference number, not a price
         currency = CURRENCY_WORDS[marker.lower()] if marker else None
-        candidates.append((marked, value, currency, m.span()))
+        measure = not marked and bool(_QUANTITY_RE.match(text, m.end()))
+        candidates.append((marked, value, currency, m.span(), measure, bool(marker)))
     if not candidates:
+        words = _amount_in_words(text)
+        if words:
+            return words[0], words[1], words[2], 'medium'
+        m = _GLUED_RE.search(text)
+        if m:
+            return Decimal(m.group('num')).quantize(Decimal('0.01')), None, m.span('num'), 'medium'
         return None, None, None, None
     marked = [c for c in candidates if c[0]]
+    if not any(c[5] for c in marked) and any(not c[0] and c[1] > max([m[1] for m in marked] or [MAX_AMOUNT]) for c in candidates):
+        candidates, marked = [c for c in candidates if not c[0]], []           # ("4k tv 45000")
     if marked:
         pick = marked[0]
-        return pick[1], pick[2], pick[3], 'high' if len(marked) == 1 else 'medium'
-    if len(candidates) == 1:
-        return candidates[0][1], None, candidates[0][3], 'high'
-    # Several bare numbers ("pizza 2 450"): the biggest is almost always the price.
+        return pick[1], pick[2], pick[3], 'high' if len({c[1] for c in marked}) == 1 else 'low'
+    candidates = [c for c in candidates if not c[4]] or candidates
+    # Several bare numbers ("pizza 2 450"): the biggest is almost always the price, for certain when the others are only counts.
     pick = max(candidates, key=lambda c: c[1])
-    return pick[1], None, pick[3], 'low'
+    counts = all(c is pick or (c[1] <= 20 and c[1] == int(c[1]) and pick[1] >= 5 * c[1]) for c in candidates)
+    sure = counts and not _OTHER_CURRENCY_RE.search(text)
+    return pick[1], None, pick[3], 'high' if sure else 'low'
 
 
-def _match_account(text, accounts):
-    """Return (account dict|None, span|None, confidence)."""
+# Shops that lend their name to an account ("ICICI Amazon Pay Credit Card"): "amazon 999" is where it was spent, not what paid.
+_SHOP_WORDS = {'amazon', 'flipkart', 'myntra', 'swiggy', 'zomato', 'ola', 'uber', 'airtel', 'jio', 'tata', 'reliance', 'paytm', 'makemytrip', 'ajio', 'bigbasket'}
+_PAID_WITH = r'(?:from|via|using|with|through|by|se|से)\s+(?:my\s+|the\s+)?'
+_METHOD_TYPES = {
+    'Credit Card': {'CREDIT_CARD'}, 'Cash': {'CASH_WALLET'},
+    'Debit Card': {'SAVINGS_ACCOUNT', 'SALARY_ACCOUNT', 'CURRENT_ACCOUNT', 'BANK'},
+}
+_METHOD_TYPES['NetBanking'] = _METHOD_TYPES['Debit Card']
+_METHOD_TYPES['UPI'] = _METHOD_TYPES['Debit Card'] | {'DIGITAL_WALLET'}
+
+
+def _match_account(text, accounts, payment_method=None):
+    """Return (account dict|None, spans, confidence).
+
+    The account with the most of its name in the text wins; when several are level ("hdfc"), the payment method decides if it can.
+    """
     best = []
     for acc in accounts:
         name = acc['name']
         full = re.search(_L + re.escape(name) + _R, text, re.IGNORECASE)
         if full:
-            best.append((len(name) + 100, acc, full.span()))
+            best.append((len(name) + 100, acc, [full.span()]))
             continue
-        # The most specific word of the name that appears in the text ("regalia" beats the shared "hdfc").
-        found = None
-        for tok in re.findall(r'[^\W_]+', name, re.UNICODE):
+        words = re.findall(r'[^\W_]+', name, re.UNICODE)
+        spans, score = [], 0
+        for i, tok in enumerate(words):
             if len(tok) < 3 or tok.lower() in _ACCOUNT_GENERIC:
                 continue
-            m = re.search(_L + re.escape(tok) + _R, text, re.IGNORECASE)
-            if m and (found is None or len(tok) > found[0]):
-                found = (len(tok), m.span())
-        if found:
-            best.append((found[0], acc, found[1]))
+            pattern = _L + re.escape(tok) + _R
+            if tok.lower() in _SHOP_WORDS:
+                follows = re.escape(words[i + 1]) if i + 1 < len(words) else None
+                forms = [_L + _PAID_WITH + re.escape(tok) + _R] + ([pattern + r'\s+' + follows + _R] if follows else [])
+                pattern = '|'.join('(?:' + f + ')' for f in forms)
+            m = re.search(pattern, text, re.IGNORECASE)
+            if m:
+                spans.append(m.span())
+                score += len(tok)
+        if spans:
+            best.append((score, acc, spans))
     if not best:
-        return None, None, None
-    best.sort(key=lambda b: -b[0])
-    top = best[0]
-    tied = [b for b in best if b[0] == top[0] and b[1] is not top[1]]
-    return top[1], top[2], ('low' if tied else 'high')
+        return None, [], None
+    top = max(b[0] for b in best)
+    level = [b for b in best if b[0] == top]
+    if len(level) > 1 and payment_method in _METHOD_TYPES:
+        fits = [b for b in level if b[1].get('type') in _METHOD_TYPES[payment_method]]
+        level = fits or level
+    _score, account, spans = level[0]
+    # "sbi account", "hdfc bank": those words go with the name
+    taken = []
+    for start, end in spans:
+        more = re.compile(r'(?:\s+(?:bank|account|acct|acc|a/c|savings|salary|wallet)' + _R + ')+', re.IGNORECASE).match(text, end)
+        taken.append((start, more.end() if more else end))
+    return account, taken, 'high' if len(level) == 1 else 'low'
+
+
+# ── Bank messages ("Rs 450.00 debited from a/c XX1234 on 27-12-26 to VPA swiggy@ybl UPI Ref 6361...") ─────────────
+_MESSAGE_RE = re.compile(
+    r'debited|avl\.?\s*(?:lmt|limit|bal)|a/c\s*(?:no\.?\s*)?[*x]+\s*\d|(?:card|a/c)\s+(?:ending|[x*]{2,})|ref\s*(?:no)?\.?\s*:?\s*\d{6,}|vpa\s+\S+@', re.IGNORECASE)
+_END = r'(?=\s*(?:\.(?:\s|$)|,|;|\(|\s-|\bon\b|\bref|\bupi\b|\bavl|\binfo\b|\bvia\b|\busing\b|\bfrom\b|\bnot you|$))'
+_MERCHANT_RES = [re.compile(p, re.IGNORECASE) for p in (
+    r'\bvpa\s+(?P<m>[\w.-]+)@',
+    r'\bat\s+(?P<m>[^\W\d][\w&*\' ./-]*?)' + _END,
+    r'\bto\s+(?P<m>[^\W\d][\w&*\' .-]*?)(?:@\w+)?' + _END,
+    r';\s*(?P<m>[^\W\d][\w&*\' .-]*?)\s+credited',
+    r'\b(?:towards|for)\s+(?!(?:rs|inr|dispute)\b)(?P<m>[^\W\d][\w&*\' .-]*?)' + _END,
+)]
+
+
+def _read_message(text):
+    """What matters in a pasted bank message: who was paid, and the text without the balance, limit and reference numbers. Else None."""
+    if len(text) < 40 or not _MESSAGE_RE.search(text):
+        return None
+    useful = re.sub(r'(?:avl|available|bal|total)[a-z.]*\s*(?:lmt|limit|bal(?:ance)?|amt)?[:.\s]*(?:is\s*)?(?:' + _CUR_RE + r')?[\s.]*[\d,.]+', ' ', text, flags=re.IGNORECASE)
+    useful = re.sub(r'ref(?:no|\s*no)?[.:\s]*(?:no[.:\s]*)?\d{5,}', ' ', useful, flags=re.IGNORECASE)
+    useful = re.sub(r'(?:ending\s+(?:with\s+|in\s+)?|[x*]+\s*)\d{3,}', ' ', useful, flags=re.IGNORECASE)
+    for rx in _MERCHANT_RES:
+        for m in rx.finditer(useful):
+            name = re.sub(r'\s+', ' ', m.group('m')).strip(' .-*')
+            if name and not re.match(r'(?:your|a/c|account|vpa|bank)\b', name, re.IGNORECASE):
+                shown = re.sub(r'[._]+', ' ', name).capitalize() if name.islower() or name.isupper() else name
+                return shown, useful, name
+    return '', useful, ''
 
 
 def parse_expense_nl(text, user_categories=None, user_accounts=None, user=None, account_info=None,
@@ -278,6 +448,12 @@ def parse_expense_nl(text, user_categories=None, user_accounts=None, user=None, 
     consumed = []
     confidence = {}
 
+    message = _read_message(text)
+    if message:
+        text = message[1]
+        if re.search(r'a/c|acct|account', text, re.IGNORECASE) and not re.search(_L + 'card' + _R, text, re.IGNORECASE):
+            account_info = [a for a in account_info if a.get('type') != 'CREDIT_CARD']
+
     # 1. Date first, so "3 oct" / "03/10" are never mistaken for amounts.
     parsed_date, span = _extract_date(text, today)
     date = parsed_date or today
@@ -287,11 +463,16 @@ def parse_expense_nl(text, user_categories=None, user_accounts=None, user=None, 
     is_clue_found = bool(span)
 
     # 2. Amount and currency.
+    times = [m.span() for m in _TIME_RE.finditer(_mask(text, consumed))]         # ("at 1pm" is neither a price nor part of the name)
+    consumed.extend(times)
     amount, currency, span, amount_conf = _extract_amount(_mask(text, consumed))
     if span:
-        consumed.append(span)
+        only = re.compile(r'\s*/-|\s*/=').match(text, span[1])                     # "450/-"
+        consumed.append((span[0], only.end() if only else span[1]))
         is_clue_found = True
         confidence['amount'] = amount_conf
+        if message and re.search('credited|received', text, re.IGNORECASE) and not re.search('debited|spent|sent|paid|txn', text, re.IGNORECASE):
+            confidence['amount'] = 'low'                                     # money that came in is not an expense
     if currency:
         confidence['currency'] = 'high'
 
@@ -310,10 +491,11 @@ def parse_expense_nl(text, user_categories=None, user_accounts=None, user=None, 
         is_clue_found = True
 
     # 4. Account hint (bank / account name in the text).
-    account, span, account_conf = _match_account(text, account_info)
+    # (in a bank message the shop is known: its name says nothing about the account)
+    account, spans, account_conf = _match_account(text.replace(message[2], ' ' * len(message[2])) if message and message[2] else text, account_info, payment_method)
     if account:
         confidence['account'] = account_conf
-        consumed.append(span)
+        consumed.extend(spans)
         is_clue_found = True
 
     # 5. A bare "card" is only usable when the account tells us which kind.
@@ -337,13 +519,17 @@ def parse_expense_nl(text, user_categories=None, user_accounts=None, user=None, 
     for start, end in consumed:
         for i in range(start, end):
             blanked[i] = '\x00'
-    blanked = ''.join(blanked)
+    blanked = re.sub(r'(?<=\x00)\s*only' + _R, '\x00', ''.join(blanked), flags=re.IGNORECASE)
     conn = '|'.join(sorted(_CONNECTORS, key=len, reverse=True))
     blanked = re.sub(_L + r'(?:' + conn + r')' + _R + r'\s*\x00', '\x00', blanked, flags=re.IGNORECASE)
     blanked = re.sub(r'\x00\s*' + _L + r'(?:' + conn + r')' + _R, '\x00', blanked, flags=re.IGNORECASE)
     description = re.sub(r'\x00+', ' ', blanked)
-    description = re.sub(r'\s+', ' ', description).strip(' \t,.;:-')
-    description = re.sub(r'^(?:' + conn + r')\s+', '', description, flags=re.IGNORECASE).strip()
+    description = re.sub(r'\s+', ' ', description).strip(' \t,.;:-=/+')
+    description = _OPENING_RE.sub('', description)
+    description = re.sub(r'^(?:' + conn + r')\s+', '', description, flags=re.IGNORECASE)
+    description = _CLOSING_RE.sub('', description).strip()
+    if message:
+        description = message[0]
 
     # 7. Category: user's own category named in the text > learned hint > rules/history.
     category = 'Other'

@@ -51,8 +51,13 @@ class AmountTests(TestCase):
         r = parse('recharge 9876543210 299')
         self.assertEqual((r['amount'], r['confidence']['amount']), ('299.00', 'high'))
 
-    def test_two_bare_numbers_pick_the_larger_but_ask_for_a_check(self):
+    def test_a_number_that_only_counts_something_is_not_a_second_price(self):
         r = parse('uber 250 for 2 people')
+        self.assertEqual(r['amount'], '250.00')
+        self.assertNotIn('amount', r['check'])
+
+    def test_two_possible_prices_pick_the_larger_but_ask_for_a_check(self):
+        r = parse('uber 250 snacks 180')
         self.assertEqual(r['amount'], '250.00')
         self.assertIn('amount', r['check'])
 

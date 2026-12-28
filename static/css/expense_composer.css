@@ -499,3 +499,46 @@
   .tmr-c__foot .tmr-btn { font-size: 0.78rem !important; padding-left: 0.6rem !important; padding-right: 0.6rem !important; }
   .tmr-c__foot .tmr-btn--cancel { padding-left: 0.2rem !important; padding-right: 0.2rem !important; }
 }
+
+/* ── What was read, as a summary: the look of a transaction's details, a line each that opens its choices ── */
+.tmr-line, .tmr-line__pills { display: none; }
+.tmr-sum { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.tmr-sum[hidden] { display: none; }
+.tmr-grid.is-sum { display: block; margin-top: 0.75rem; }
+.tmr-sum__amount { padding: 0.25rem 0; font-size: 2rem; font-weight: 800; line-height: 1.5; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.is-sum .tmr-field[data-field="amount"] { display: none; padding: 0.25rem 0 0.75rem; }
+.is-sum.is-editing .tmr-field[data-field="amount"] { display: block; }
+.is-sum .tmr-capital-hint { margin: 0.5rem 0; }
+.is-sum .tmr-tag { display: none; }
+.is-sum .tmr-line {
+  display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 44px; padding: 0.25rem 0;
+  border: 0; background: none; color: var(--bs-body-color); text-align: left;
+}
+.is-sum .tmr-field--line { border-bottom: 1px solid rgba(var(--bs-body-color-rgb), .08); scroll-margin-bottom: 6rem; }
+.is-sum .tmr-field[data-field="date"] { border-bottom: 0; }
+.tmr-line__label { flex: none; color: var(--bs-secondary-color); }
+.tmr-line__value { flex: 1 1 auto; min-width: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.tmr-line__value small { display: block; font-size: 0.78rem; font-weight: 400; color: var(--bs-secondary-color); }
+.tmr-line__value.is-empty { font-weight: 400; color: var(--bs-secondary-color); }
+.tmr-line__value.is-unsure { color: var(--color-warning-text, #9C5400); }
+.tmr-line > .bi { flex: none; font-size: 0.8rem; color: var(--bs-secondary-color); transition: transform 0.15s ease; }
+.tmr-line[aria-expanded="true"] > .bi { transform: rotate(90deg); }
+/* closed: the line and any message; open: the choices as well (the label is read out, the line already shows it) */
+.is-sum .tmr-field--line:not(.is-open) > :not(.tmr-line, .tmr-field__msg) { display: none; }
+.is-sum .tmr-field.is-open { padding-bottom: 0.9rem; }
+.is-sum .tmr-field.is-open > .tmr-line__pills { display: flex; }
+.tmr-line__pills > .tmr-flow-cat { flex: 0 1 auto; max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; }
+.is-sum .searchable-select-dropdown { scroll-margin: 1rem; }
+.is-sum .tmr-field.is-open > .tmr-sels { padding-top: 0.35rem; }
+.is-sum .tmr-field--line > .tmr-field__label {
+  position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0);
+}
+.is-sum .tmr-field:not(.is-more) > .tmr-line__pills ~ :is(select, .searchable-select-wrapper) { display: none; }
+.is-sum .tmr-field.is-more > .tmr-line__pills { display: none !important; }
+.is-sum .tmr-field--line .tmr-field__msg { margin: 0 0 0.6rem; text-align: right; }
+.is-sum .tmr-field.is-check .tmr-sel.tmr-flow-cat,
+.is-sum .tmr-field.is-check .searchable-select-btn,
+.is-sum .tmr-field.is-check .payment-method-item .icon-wrapper { border-color: var(--bs-border-color); box-shadow: none; }
+.is-sum #tmr-cat-inline { padding: 0.75rem 0; }
+.tmr-c__foot .tmr-btn.is-waiting { opacity: 0.45; }
+@media (prefers-reduced-motion: reduce) { .tmr-line > .bi { transition: none; } }

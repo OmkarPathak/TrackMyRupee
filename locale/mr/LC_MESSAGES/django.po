@@ -28635,3 +28635,11 @@ msgstr "तुमच्याकडे \"%(name)s\" आधीच आहे, त�
 
 msgid "Cards in credit"
 msgstr "कार्डांवर जमा"
+
+#: templates/components/expense_composer_card.html
+msgid "Choose one"
+msgstr "एक निवडा"
+
+#: templates/components/expense_composer_card.html
+msgid "No description"
+msgstr "वर्णन नाही"

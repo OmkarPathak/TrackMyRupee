@@ -24,6 +24,7 @@
     save: meta.dataset.saveUrl,
     event: meta.dataset.eventUrl,
     category: meta.dataset.categoryUrl,
+    account: meta.dataset.accountUrl,
     capital: meta.dataset.capitalUrl,
     addPath: T.URLS.addPath,
     pricing: meta.dataset.pricingUrl
@@ -60,6 +61,7 @@
     stateA: $('tmr-state-a'), stateB: $('tmr-state-b'), usual: $('tmr-usual'), manual: $('tmr-manual'), quickBlock: $('tmr-quick-block'),
     bHelp: $('tmr-b-help'), bNotice: $('tmr-b-notice'), bError: $('tmr-b-error'),
     bErrorText: $('tmr-b-error-text'), bErrorActions: $('tmr-b-error-actions'),
+    grid: $('tmr-grid'), sum: $('tmr-sum'), sumEdit: $('tmr-sum-edit'), sumAmount: $('tmr-sum-amount'),
     amount: $('tmr-amount'), currency: $('tmr-currency'), amountMsg: $('tmr-amount-msg'),
     dateGroup: $('tmr-date-group'), dateInput: $('tmr-date-input'), dateCustom: $('tmr-date-custom'),
     pickFace: $('tmr-pick-face'), dateMsg: $('tmr-date-msg'),
@@ -80,7 +82,7 @@
 
   // ── State ─────────────────────────────────────────────────────────────────
   var S = {
-    open: false, view: 'A', data: null, loading: null,
+    open: false, view: 'A', sum: false, row: null, data: null, loading: null,
     v: { amount: '', currency: '₹', date: '', description: '', category: '', accountId: '', payment: 'Cash' },
     origin: {}, tag: {}, check: {}, edited: {}, usedParse: false,
     key: '', openedAt: 0, entry: 'other', stickyDate: null, saving: false,
@@ -237,6 +239,7 @@
     FIELDS.forEach(paintTag);
     updateDateNote();
     updateCapitalHint();
+    paintSum();
   }
   // The app's searchable-select component hides the real <select> and shows its own button; it must
   // be told when options or the value change from script, and focus goes to its button.
@@ -309,6 +312,147 @@
     refreshSelect(el.category);
   }
 
+  // ── The summary ───────────────────────────────────────────────────────────
+  // Once the text has been read (or a usual was tapped) the same six fields are shown as a summary: the amount, then a line for
+  // each of the rest, which opens its choices right below it. Only what the app is not sure of starts open.
+  var ROWS = ['description', 'category', 'account', 'payment', 'date'];
+  var PILLS = 5;
+  var fullOrder = Array.prototype.slice.call(el.grid.children);
+  var sumOrder = [el.sum, fieldEl.amount, el.capHint, fieldEl.description, fieldEl.category, el.catInline, fieldEl.account, fieldEl.payment, fieldEl.date];
+  var rowBtn = {};
+  ROWS.forEach(function (f) { rowBtn[f] = el.stateB.querySelector('[data-row="' + f + '"]'); });
+  var byPointer = false;                     // the arrow keys move through radios: only a tap or a click is a choice made
+  el.stateB.addEventListener('pointerdown', function () { byPointer = true; }, true);
+  el.stateB.addEventListener('keydown', function () { byPointer = false; }, true);
+
+  function setSum(on) {
+    if (on !== S.sum) (on ? sumOrder : fullOrder).forEach(function (n) { el.grid.appendChild(n); });
+    S.sum = on;
+    el.grid.classList.toggle('is-sum', on);
+    show(el.sum, on);
+    setRow(null);
+  }
+  function unsure(f) {
+    if (f === 'description') return false;                 // (it can be left out)
+    var value = { category: S.v.category, account: S.v.accountId, payment: S.v.payment, date: S.v.date }[f];
+    return !value || S.tag[f] === 'check';
+  }
+  function firstUnsure() { return ROWS.filter(unsure)[0] || null; }
+  function setRow(f) {                       // 'edit' is the amount
+    S.row = f;
+    ROWS.forEach(function (r) {
+      fieldEl[r].classList.toggle('is-open', S.sum && r === f);
+      fieldEl[r].classList.remove('is-more');
+      rowBtn[r].setAttribute('aria-expanded', String(r === f));
+    });
+    if (f !== 'category') show(el.catInline, false);
+    paintSum();
+  }
+  function openRow(f) {
+    setRow(f);
+    if (f && f !== 'edit') fieldEl[f].scrollIntoView({ block: 'nearest' });
+  }
+  function picked(f) {                       // chosen: close it, and go on to the next one that needs a choice
+    if (!S.sum) return;
+    show(el.bNotice, false);
+    var next = amountNumber() > 0 ? firstUnsure() : 'edit';
+    openRow(next);
+    if (next === 'edit') el.amount.focus(); else rowBtn[next || f].focus({ preventScroll: true });
+  }
+  function accountsByUse() {
+    var order = (S.data.last_methods || []).map(function (r) { return r.account_id; });
+    function place(a) { var i = order.indexOf(a.id); return i < 0 ? order.length : i; }
+    return S.data.accounts.slice().sort(function (a, b) { return place(a) - place(b); });
+  }
+  function drawPills(f, sel, choices, current, moreText) {
+    var box = fieldEl[f].querySelector('[data-pills]');
+    box.textContent = '';
+    var at = choices.map(function (c) { return c.value; }).indexOf(current);
+    var shown = choices.slice(0, PILLS);
+    if (at >= PILLS) shown = [choices[at]].concat(choices.slice(0, PILLS - 1));      // what is chosen is always among them
+    function pill(text, onClick, on) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'tmr-flow-cat' + (on ? ' active' : ''); b.textContent = text;
+      if (on !== undefined) b.setAttribute('aria-pressed', String(on));
+      b.addEventListener('click', onClick);
+      box.appendChild(b);
+    }
+    shown.forEach(function (c) {
+      pill(c.text, function () { sel.value = c.value; refreshSelect(sel); sel.dispatchEvent(new Event('change', { bubbles: true })); },
+           c.value === current && !unsure(f));
+    });
+    if (moreText) pill(moreText + '…', function () {
+      fieldEl[f].classList.add('is-more');
+      setTimeout(function () {
+        ctl(sel).click();
+        var list = fieldEl[f].querySelector('.searchable-select-dropdown');
+        if (list) list.scrollIntoView({ block: 'nearest' });       // in the sheet it could open below the screen
+      }, 0);       // (after this click has gone past the list's own "click outside closes")
+    });
+  }
+  function offerFirstAccount() {             // nothing to pay from yet
+    var link = document.createElement('a');
+    link.className = 'tmr-flow-cat text-decoration-none'; link.href = URLS.account; link.textContent = t('addAccount');
+    fieldEl.account.querySelector('[data-pills]').appendChild(link);
+  }
+  function paintSum() {
+    var waiting = S.sum && (!(amountNumber() > 0) || !!firstUnsure());
+    [el.add, el.addAnother].forEach(function (b) {
+      b.classList.toggle('is-waiting', waiting);
+      if (waiting) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
+    });
+    if (!S.sum || !S.data) return;
+    var editing = S.row === 'edit', words = S.v.description.trim();
+    var amount = S.v.amount && S.v.amount.indexOf('.') >= 0 ? amountNumber().toFixed(2) : S.v.amount;      // 1,234.50, not 1,234.5
+    el.sumAmount.textContent = S.v.currency + (formatAmount(amount, S.v.currency) || '0');
+    el.sumEdit.textContent = t(editing ? 'done' : 'edit');
+    el.sumEdit.setAttribute('aria-label', el.sumEdit.textContent + ': ' + t('fAmount'));
+    el.sumEdit.setAttribute('aria-expanded', String(editing));
+    el.grid.classList.toggle('is-editing', editing);
+
+    var account = S.data.accounts.filter(function (a) { return a.id === S.v.accountId; })[0];
+    var kind = dateKind(S.v.date);
+    var pay = el.payGroup.querySelector('input:checked');
+    var values = {
+      description: words || t('noDescription'),
+      category: S.v.category, account: account ? account.name : '', payment: pay ? pay.closest('label').textContent.trim() : '',
+      date: (kind === 'custom' ? '' : t(kind) + ', ') + fmtDate(S.v.date)
+    };
+    ROWS.forEach(function (f) {
+      var node = rowBtn[f].querySelector('[data-value]'), ask = unsure(f);
+      node.classList.toggle('is-unsure', ask);
+      node.classList.toggle('is-empty', f === 'description' && !words);
+      node.textContent = '';
+      if (ask) {
+        var warn = document.createElement('i');
+        warn.className = 'bi bi-exclamation-circle-fill'; warn.setAttribute('aria-hidden', 'true');
+        node.appendChild(warn);
+        node.appendChild(document.createTextNode(' ' + t('chooseOne')));
+        return;
+      }
+      node.textContent = values[f];
+      if (S.tag[f] === 'lastused') {
+        var small = document.createElement('small');
+        small.textContent = t('tagLastUsed');
+        node.appendChild(small);
+      }
+    });
+
+    var names = [];
+    (S.tag.category === 'check' && S.v.category ? [S.v.category] : [])       // the app's best guess first
+      .concat(S.data.frequent_categories || [], S.data.categories)
+      .forEach(function (c) { if (names.indexOf(c) < 0) names.push(c); });
+    drawPills('category', el.category, names.map(function (c) { return { value: c, text: c }; }), S.v.category, t('more'));
+    drawPills('account', el.account, accountsByUse().map(function (a) { return { value: String(a.id), text: a.name }; }),
+              String(S.v.accountId), S.data.accounts.length > PILLS ? t('allAccounts') : '');
+    if (!S.data.accounts.length) offerFirstAccount();
+  }
+  ROWS.forEach(function (f) { rowBtn[f].addEventListener('click', function () { openRow(S.row === f ? null : f); if (S.row === 'description') el.description.focus(); }); });
+  el.sumEdit.addEventListener('click', function () {
+    if (S.row === 'edit') { picked('description'); if (S.row === null) el.sumEdit.focus(); return; }
+    openRow('edit'); el.amount.focus();
+  });
+
   // ── Defaults & reset ──────────────────────────────────────────────────────
   // With only one category to pick from, it is the category (nothing to decide)
   function onlyCategory() {
@@ -379,7 +523,10 @@
       return (a.currency === S.v.currency ? 0 : 1000) + (i < 0 ? 500 : i);
     }
     fits.sort(function (a, b) { return place(a) - place(b); });
-    return fits[0];
+    if (!fits[0]) return null;
+    // which of several it was is a guess: say so, or ask when none of them has been used
+    var guess = fits.length < 2 ? null : (order.indexOf(fits[0].id) >= 0 ? 'lastused' : 'check');
+    return { id: fits[0].id, name: fits[0].name, guess: guess };
   }
   function matchPayment(changed) {
     if (!S.data || !S.v.accountId || !S.v.payment) return;
@@ -389,7 +536,8 @@
       if (usualFor(type, S.v.payment) || (type === 'CREDIT_CARD' && S.v.payment === 'UPI')) return;
       var other = accountFor(S.v.payment);
       if (!other) return;
-      S.v.accountId = other.id; S.tag.account = null;
+      S.v.accountId = other.id;
+      S.tag.account = other.guess === 'check' && payment !== RANK.typed ? null : other.guess;
       if (changed === 'payment') live(t('fAccount') + ': ' + other.name);
       return;
     }
@@ -411,13 +559,13 @@
 
   function resetCard(keepDate) {
     S.v = { amount: '', currency: S.data ? S.data.default_currency : '₹', date: '', description: '', category: '', accountId: '', payment: 'Cash' };
-    S.origin = {}; S.tag = {}; S.edited = {}; S.usedParse = false;
+    S.origin = {}; S.tag = {}; S.edited = {}; S.usedParse = false; S.said = null;
     S.key = uuid(); S.saving = false; S.parseSeq++;
     if (!keepDate) S.stickyDate = null;
     applyDefaults(false);
     el.quick.value = '';
     hideMessages();
-    S.view = 'A';
+    S.view = 'A'; setSum(false);
     show(el.quickBlock, true); show(el.stateA, true); show(el.stateB, false); show(el.foot, false);
     setBusy(false);
     renderUsual();
@@ -530,18 +678,18 @@
       S.tag.date = S.stickyDate ? null : 'today';
       if (!S.v.category) S.tag.category = 'check';
       matchPayment();
-      showB();
+      showB(true);
       paint();
       sendEvent('your_usual_chip_used', {});
-      el.add.focus();
+      if (S.sum && firstUnsure()) picked(firstUnsure()); else el.add.focus();
     });
   }
 
   // ── View switching ────────────────────────────────────────────────────────
-  function showB() {
-    S.view = 'B';
+  function showB(sum) {
+    S.view = 'B'; setSum(!!sum && !!S.data);
     show(el.stateA, false); show(el.stateB, true); show(el.foot, true);
-    show(el.bHelp, S.usedParse);
+    show(el.bHelp, S.usedParse && !S.sum);
     updateDateNote();
     if (!S.data) fillCategories();
   }
@@ -582,7 +730,7 @@
       if (seq !== S.parseSeq) return;
       if (!j.success || !j.data) throw new Error('parse empty');
       S.usedParse = true;
-      showB();
+      showB(true);
       applyParse(j.data);
     }).catch(function () {
       if (seq !== S.parseSeq) return;
@@ -596,10 +744,34 @@
 
   function editable(f) { return S.origin[f] !== 'user'; }
 
+  // Read again after changing something by hand: whichever came last counts. Correcting the text leaves the person's own choices
+  // alone, except for what the new text says differently from the one before ("food 100", then "food 400": it is 400).
+  function forgetOlderEdits(r) {
+    var said = {
+      amount: r.amount, currency: r.currency_found && r.currency, date: r.date_found && r.date, description: r.description,
+      category: r.category, account: r.account_id, payment: r.payment_method
+    };
+    var before = S.said, news = {};
+    S.said = said;
+    if (!before) return;
+    Object.keys(said).forEach(function (f) { news[f] = !!said[f] && String(said[f]) !== String(before[f]); });
+    if (news.account || news.payment) news.account = news.payment = true;        // (these two go together)
+    Object.keys(news).forEach(function (f) { if (news[f] && S.origin[f] === 'user') S.origin[f] = 'default'; });
+  }
+
   function applyParse(r) {
     var checks = r.check || [];
     var conf = r.confidence || {};
     show(el.bNotice, false);
+    forgetOlderEdits(r);
+    // Read afresh: what an earlier text said (or led to) about the account and the payment method no longer counts
+    ['account', 'payment'].forEach(function (f) {
+      if (!S.data || S.origin[f] === 'user' || S.origin[f] === 'usual') return;
+      S.origin[f] = 'default';
+      S.tag[f] = f === 'account' && S.data.default_account_source === 'last_used' ? 'lastused' : null;
+      if (f === 'account') S.v.accountId = S.data.default_account_id || '';
+      else S.v.payment = S.data.default_payment_method || 'Cash';
+    });
 
     if (r.amount && editable('amount')) {
       S.v.amount = String(parseFloat(r.amount)); S.origin.amount = 'parser';
@@ -629,7 +801,7 @@
       if (r.account_id) {
         S.v.accountId = r.account_id; S.origin.account = conf.account === 'high' ? 'typed' : 'parser';
         S.tag.account = checks.indexOf('account') >= 0 ? 'check' : 'auto';
-      } else if (S.origin.account === 'parser' || S.origin.account === 'typed') { S.origin.account = 'default'; applyDefaults(true); }
+      }
     }
     if (editable('payment')) {
       if (r.payment_method) {
@@ -637,8 +809,6 @@
         S.tag.payment = checks.indexOf('payment_method') >= 0 ? 'check' : 'auto';
       } else if (r.payment_ambiguous) {
         S.v.payment = ''; S.origin.payment = 'parser'; S.tag.payment = 'check';
-      } else if (S.origin.payment === 'parser' || S.origin.payment === 'typed') {
-        S.v.payment = S.data ? S.data.default_payment_method : 'Cash'; S.origin.payment = 'default'; S.tag.payment = null;
       }
     }
     matchPayment();
@@ -655,10 +825,15 @@
     var amountOk = r.amount && S.tag.amount !== 'check';
     if (!r.amount) {
       el.bNotice.textContent = t('noAmount'); show(el.bNotice, true);
+      if (S.sum) openRow('edit');
       el.amount.focus();
     } else if (amountOk) {
-      el.add.focus();
+      if (S.sum && firstUnsure()) picked(firstUnsure()); else el.add.focus();
     } else {
+      if (S.sum) {
+        openRow('edit');
+        el.bNotice.textContent = t('checkThese', { fields: t('fAmount') }); show(el.bNotice, true);
+      }
       el.amount.focus();
     }
   }
@@ -670,6 +845,7 @@
     var wrap = fieldEl[f];
     if (wrap) { wrap.classList.remove('is-invalid'); }
     paintTag(f);
+    paintSum();
     var name = EVENT_FIELD[f];
     if (!S.edited[name]) { S.edited[name] = true; sendEvent('expense_field_edited', { field: name }); }
   }
@@ -685,6 +861,7 @@
     while (pos < formatted.length && seen < sig) { if (/[0-9.]/.test(formatted[pos])) seen++; pos++; }
     try { el.amount.setSelectionRange(pos, pos); } catch (e) { /* not supported */ }
     userEdit('amount');
+    if (S.sum) show(el.bNotice, false);
     el.amountMsg.hidden = true;
     updateCapitalHint();
   });
@@ -696,11 +873,12 @@
     updateCapitalHint();
   });
   el.description.addEventListener('input', function () { S.v.description = el.description.value; userEdit('description'); if (!el.capHint.hidden) el.capLink.href = capitalUrl(); });
-  el.account.addEventListener('change', function () { S.v.accountId = el.account.value ? +el.account.value : ''; userEdit('account'); if (!el.capHint.hidden) el.capLink.href = capitalUrl(); el.accountMsg.hidden = true; fieldEl.account.classList.remove('is-invalid'); matchPayment('account'); paint(); });
+  el.account.addEventListener('change', function () { S.v.accountId = el.account.value ? +el.account.value : ''; userEdit('account'); if (!el.capHint.hidden) el.capLink.href = capitalUrl(); el.accountMsg.hidden = true; fieldEl.account.classList.remove('is-invalid'); matchPayment('account'); paint(); picked('account'); });
   el.payGroup.addEventListener('change', function (e) {
     if (e.target.name !== 'tmr-pay') return;
     S.v.payment = e.target.value; userEdit('payment'); el.payMsg.hidden = true;
     matchPayment('payment'); paint();
+    if (byPointer) picked('payment');
   });
   el.dateGroup.addEventListener('change', function (e) {
     if (e.target.name !== 'tmr-date') return;
@@ -710,6 +888,7 @@
     }
     S.v.date = e.target.value === 'today' ? todayISO() : addDays(todayISO(), -1);
     paintDate(); userEdit('date');
+    if (byPointer) picked('date');
   });
   function openPicker() {
     try { if (el.dateInput.showPicker) { el.dateInput.showPicker(); return; } } catch (e) { /* needs a gesture */ }
@@ -719,7 +898,7 @@
   el.dateInput.addEventListener('change', function () {
     if (!validISO(el.dateInput.value)) return;
     S.v.date = el.dateInput.value;
-    paintDate(); userEdit('date');
+    paintDate(); userEdit('date'); picked('date');
   });
   el.dateCustom.addEventListener('keydown', function (e) {
     if (e.key === ' ' && dateKind(S.v.date) !== 'custom') { e.preventDefault(); openPicker(); }
@@ -735,6 +914,7 @@
       return;
     }
     S.v.category = el.category.value; userEdit('category'); el.categoryMsg.hidden = true;
+    picked('category');
   });
   function closeCatInline() { show(el.catInline, false); ctl(el.category).focus(); }
   el.catCancel.addEventListener('click', closeCatInline);
@@ -760,7 +940,7 @@
         fillCategories();
         S.v.category = res.j.name; userEdit('category'); paint();
         show(el.catInline, false);
-        ctl(el.category).focus();
+        if (S.sum) picked('category'); else ctl(el.category).focus();
       })
       .catch(function (err) { el.catMsg.textContent = err.message || t('categoryFailed'); el.catMsg.hidden = false; })
       .then(function () { el.catSave.disabled = false; });
@@ -771,15 +951,21 @@
     fieldEl[f].classList.add('is-invalid');
     node.textContent = text; node.hidden = false;
   }
+  function reveal(f) {                       // the summary: open the line that needs an answer
+    openRow(f === 'amount' ? 'edit' : f);
+    return f === 'amount' ? el.amount : rowBtn[f];
+  }
   function validate() {
-    var first = null;
+    var first = null, firstField = '';
+    function bad(f, node, text, control) { fieldMsg(f, node, text); if (!first) { first = control; firstField = f; } }
     Object.keys(fieldEl).forEach(function (f) { fieldEl[f].classList.remove('is-invalid'); });
     [el.amountMsg, el.categoryMsg, el.accountMsg, el.payMsg].forEach(function (n) { n.hidden = true; });
-    if (!(amountNumber() > 0)) { fieldMsg('amount', el.amountMsg, t('errAmount')); first = first || el.amount; }
-    if (!validISO(S.v.date)) { fieldMsg('date', el.dateMsg, t('errDate')); first = first || el.dateGroup.querySelector('input'); }
-    if (!S.v.category) { fieldMsg('category', el.categoryMsg, t('errCategory')); first = first || ctl(el.category); }
-    if (!S.v.accountId) { fieldMsg('account', el.accountMsg, t('errAccount')); first = first || ctl(el.account); }
-    if (!S.v.payment) { fieldMsg('payment', el.payMsg, t('errPayment')); first = first || el.payGroup.querySelector('input'); }
+    if (!(amountNumber() > 0)) bad('amount', el.amountMsg, t('errAmount'), el.amount);
+    if (!validISO(S.v.date)) bad('date', el.dateMsg, t('errDate'), el.dateGroup.querySelector('input'));
+    if (!S.v.category || (S.sum && unsure('category'))) bad('category', el.categoryMsg, t('errCategory'), ctl(el.category));
+    if (!S.v.accountId || (S.sum && unsure('account'))) bad('account', el.accountMsg, t('errAccount'), ctl(el.account));
+    if (!S.v.payment || (S.sum && unsure('payment'))) bad('payment', el.payMsg, t('errPayment'), el.payGroup.querySelector('input'));
+    if (first && S.sum) first = reveal(firstField);
     return first;
   }
   function setBusy(on) {
@@ -857,19 +1043,24 @@
         if (unseen(j.code === 'limit' ? j.error : null)) return;
         if (j.code === 'limit') {
           showError(j.error, [{ label: t('upgrade'), href: j.upgrade_url || URLS.pricing }]);
+          el.add.focus();
         } else {
           var fe = j.field_errors || {};
           if (fe.amount) fieldMsg('amount', el.amountMsg, t('errAmount'));
           if (fe.category) fieldMsg('category', el.categoryMsg, t('errCategory'));
           if (fe.date) fieldMsg('date', el.dateMsg, t('errDate'));
           if (fe.account) fieldMsg('account', el.accountMsg, t('errAccount'));
+          var wrong = ['amount'].concat(ROWS).filter(function (f) { return fe[f]; })[0];
+          var at = S.sum && wrong ? reveal(wrong) : el.add;
           showError(fe.account ? t('errAccount') : (j.error || t('saveFailed')), []);
+          at.focus();
         }
       })
       .catch(function () {
         if (unseen(null)) { if (S.key === body.key) setBusy(false); return; }
         setBusy(false);
         showError(t('saveFailed'), [{ label: t('retry'), onClick: function () { save(S.lastAnother); } }]);
+        el.add.focus();
       });
   }
 
@@ -946,6 +1137,12 @@
     if (e.key !== 'Enter' || e.isComposing || e.ctrlKey || e.metaKey || e.shiftKey) return;
     var i = seqIndex(e.target);
     if (i < 0) return;
+    if (S.sum) {                             // done with this one; in a list of choices Enter means "this one"
+      if (FIELDS[i] === 'category' || FIELDS[i] === 'account') return;
+      e.preventDefault();
+      picked(FIELDS[i] === 'amount' ? 'description' : FIELDS[i]);
+      return;
+    }
     e.preventDefault();
     if (i === FIELDS.length - 1) attemptAdd(false);
     else focusTargets()[i + 1].focus();

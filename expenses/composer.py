@@ -4,6 +4,7 @@ Kept out of the views so the rules (visible accounts/categories, "Your usual",
 keyword learning, idempotent save, monthly limit) are testable in isolation.
 """
 import uuid
+from collections import Counter
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 
@@ -170,6 +171,7 @@ def usual_expenses(user, limit=4):
 
 
 RECENT_EXPENSES = 60        # looked at to tell which accounts are in use, and how each one is paid from
+FREQUENT_CATEGORIES = 6         # offered as pills when a category has to be chosen
 
 
 # ── Composer bootstrap payload ──────────────────────────────────────────────────
@@ -186,7 +188,7 @@ def build_payload(user):
     recent = list(
         Expense.objects.filter(user=user)
         .order_by('-date', '-created_at')
-        .values('account_id', 'payment_method')[:RECENT_EXPENSES]
+        .values('account_id', 'payment_method', 'category')[:RECENT_EXPENSES]
     )
     last = recent[0] if recent else None
     account_ids = [a.id for a in accounts]
@@ -194,6 +196,7 @@ def build_payload(user):
     for row in recent:
         if row['account_id'] in account_ids:
             last_methods.setdefault(row['account_id'], row['payment_method'])
+    often = Counter(row['category'] for row in recent if row['category'] in categories)
     default_account_id, account_source = None, None
     if last and last['account_id'] in account_ids:
         default_account_id, account_source = last['account_id'], 'last_used'
@@ -203,6 +206,7 @@ def build_payload(user):
 
     return {
         'categories': categories,
+        'frequent_categories': [name for name, _count in often.most_common(FREQUENT_CATEGORIES)],
         'accounts': [
             {
                 'id': a.id,
