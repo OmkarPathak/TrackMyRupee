@@ -16,7 +16,7 @@
         {% endif %}
     </div>
 
-    <div class="card shadow-sm border-0 notification-list-card">
+    <div class="card shadow-sm border-0 notification-list-card tx-plain-card">
         <div class="card-body p-0">
             <!-- Desktop Table View -->
             <div class="table-responsive d-none d-md-block">
@@ -84,50 +84,24 @@
                 </table>
             </div>
 
-            <!-- Mobile Grid View -->
-            <div id="mobileGridView" class="py-2 d-md-none px-3">
-                {% for notification in notifications %}
-                <div class="card expense-card shadow-sm border-0 position-relative mb-3 {% if not notification.is_read %}border-primary bg-primary bg-opacity-10{% endif %}">
-                    {% if notification.link %}
-                    <a href="{% url 'notification-redirect' notification.pk %}" class="position-absolute top-0 start-0 w-100 h-100 z-1"></a>
-                    {% endif %}
-                    <div class="card-body px-3" style="padding-top: 1.25rem; padding-bottom: 1.25rem;">
-                        <div class="mobile-card-inner">
-                            <!-- Left-Mid: Icon (Vertically Centered) -->
-                            <div class="category-icon-container 
-                                {% if notification.notification_type == 'RECURRING' %}text-info
-                                {% elif notification.notification_type == 'ANALYTICS' %}text-warning
-                                {% elif notification.notification_type == 'MILESTONE' %}text-success
-                                {% else %}text-primary{% endif %}">
-                                <i class="bi 
-                                    {% if notification.notification_type == 'RECURRING' %}bi-arrow-repeat
-                                    {% elif notification.notification_type == 'ANALYTICS' %}bi-lightning-charge
-                                    {% elif notification.notification_type == 'MILESTONE' %}bi-trophy
-                                    {% else %}bi-bell{% endif %}">
-                                </i>
-                            </div>
-
-                            <!-- Middle: Info -->
-                            <div class="flex-grow-1 min-width-0 px-2 position-relative z-2 pointer-events-none">
-                                <div class="fw-bold text-body-emphasis text-break mb-1 {% if not notification.is_read %}text-primary{% endif %}" style="font-size: 1rem;">
-                                    {{ notification.title }}
-                                    {% if not notification.is_read %}
-                                        <span class="badge bg-primary ms-1 rounded-pill" style="font-size: 0.75rem;">{% trans "New" %}</span>
-                                    {% endif %}
-                                </div>
-                                <div class="text-body-secondary line-clamp-2" style="font-size: 0.88rem; line-height: 1.4;">
-                                    {{ notification.message }}
-                                </div>
-                                <div class="text-muted mt-1" style="font-size: 0.8rem;">{% if notification.created_at|is_just_now %}{% trans "Just now" %}{% else %}{% blocktrans with ago=notification.created_at|timesince|translate_digits %}{{ ago }} ago{% endblocktrans %}{% endif %}</div>
-                            </div>
-
-                            <!-- Right: Time -->
-                            <div class="flex-shrink-0 text-end position-relative z-2 pointer-events-none">
-                                {% if notification.link %}
-                                    <i class="bi bi-arrow-right text-primary opacity-75"></i>
-                                {% endif %}
-                            </div>
+            {# a phone: slim rows under their day, a dot on the unread ones #}
+            <div id="mobileGridView" class="tx-panel d-md-none">
+                {% regroup notifications by local_day as by_day %}
+                {% for day in by_day %}
+                <div class="tx-day">
+                    <div class="tx-day__head"><span>{% if day.grouper == today %}{% trans "Today" %}{% elif day.grouper == yesterday %}{% trans "Yesterday" %}{% elif day.grouper.year == today.year %}{{ day.grouper|date:"j M"|translate_digits }}{% else %}{{ day.grouper|date:"j M Y"|translate_digits }}{% endif %}</span></div>
+                    <div class="tx-group">
+                        {% for notification in day.list %}
+                        <div class="tx-row tx-note{% if not notification.is_read %} tx-note--new{% endif %}">
+                            {% if notification.link %}<a href="{% url 'notification-redirect' notification.pk %}" class="tx-row__hit" aria-label="{{ notification.title }}"></a>{% endif %}
+                            <span class="tx-row__icon"><i class="bi {% if notification.notification_type == 'RECURRING' %}bi-arrow-repeat{% elif notification.notification_type == 'ANALYTICS' %}bi-lightning-charge{% elif notification.notification_type == 'MILESTONE' %}bi-trophy{% else %}bi-bell{% endif %}" aria-hidden="true"></i></span>
+                            <span class="tx-row__info">
+                                <span class="tx-row__title">{{ notification.title }}</span>
+                                <span class="tx-row__meta tx-row__meta--wrap line-clamp-2">{{ notification.message }}</span>
+                            </span>
+                            <span class="tx-note__when">{{ notification.created_at|short_ago }}{% if not notification.is_read %}<span class="tx-note__dot"><span class="visually-hidden">{% trans "New" %}</span></span>{% endif %}</span>
                         </div>
+                        {% endfor %}
                     </div>
                 </div>
                 {% empty %}

@@ -28239,3 +28239,69 @@ msgstr "लोन के भुगतान"
 msgctxt "transactions"
 msgid "other"
 msgstr "अन्य"
+
+msgid "Fix columns"
+msgstr "कॉलम ठीक करें"
+
+msgid "spending"
+msgstr "खर्च"
+
+msgid "Balance left"
+msgstr "बचा बैलेंस"
+
+msgid "Looks like"
+msgstr "जैसा दिखता है"
+
+msgid "Import it"
+msgstr "इम्पोर्ट करें"
+
+msgid "Leave out"
+msgstr "छोड़ दें"
+
+msgid "Row in the file"
+msgstr "फ़ाइल में पंक्ति"
+
+msgid "Details of"
+msgstr "का विवरण"
+
+msgid "Bring money in as income"
+msgstr "आने वाले पैसे को आय मानें"
+
+msgid "Bank statement as PDF, Excel or CSV."
+msgstr "PDF, Excel या CSV में बैंक स्टेटमेंट।"
+
+msgid "Show the remaining months"
+msgstr "बाकी महीने दिखाएं"
+
+msgid "May we use cookies to see which features are used? The app works the same either way."
+msgstr "क्या हम यह देखने के लिए कुकीज़ का उपयोग करें कि कौन सी सुविधाएं इस्तेमाल होती हैं? ऐप दोनों तरह से एक जैसा काम करता है।"
+
+#, python-format
+msgid "Nothing is saved yet. Going into %(name)s."
+msgstr "अभी कुछ सेव नहीं हुआ है। %(name)s में जाएगा।"
+
+#, python-format
+msgid "<span data-import-count>%(n)s</span> selected"
+msgstr "<span data-import-count>%(n)s</span> चुनी गईं"
+
+#, python-format
+msgid "Import <span data-import-count>%(n)s</span> rows"
+msgstr "<span data-import-count>%(n)s</span> पंक्तियां इम्पोर्ट करें"
+
+#, python-format
+msgid "%(n)s min"
+msgstr "%(n)s मिनट"
+
+#, python-format
+msgid "%(n)s h"
+msgstr "%(n)s घंटे"
+
+#, python-format
+msgid "%(n)s d"
+msgstr "%(n)s दिन"
+
+#, python-format
+msgid "Check %(n)s row"
+msgid_plural "Check %(n)s rows"
+msgstr[0] "%(n)s पंक्ति जांचें"
+msgstr[1] "%(n)s पंक्तियां जांचें"

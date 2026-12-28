@@ -64,6 +64,27 @@
   .tx-panel .tmr-tx-accounts .tmr-account-link { color: inherit !important; position: relative; z-index: 2; display: inline; padding: 0; border: 0; border-radius: 0; background: none !important; font-size: inherit; line-height: inherit; }
   .tx-panel .tmr-tx-accounts .tmr-account-link::after { content: ""; position: absolute; inset: 0 -.2rem -.5rem; }   /* room for a finger, downwards: the middle of the row stays the row's */
   .tx-panel .tx-row__meta { padding: .15rem .2rem; margin: -.15rem -.2rem; }   /* so the link's larger tap area is not cut off */
+  .tx-panel .tx-row__meta--wrap { padding: 0; margin: 0; white-space: normal; overflow-wrap: anywhere; }
+
+  /* Notifications: the time at the end of the row, over a dot when it is unread */
+  .tx-note .tx-row__title { font-weight: 500; }
+  .tx-note--new .tx-row__title { font-weight: 700; }
+  .tx-note__when { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: .4rem; font-size: .75rem; color: var(--bs-secondary-color); }
+  .tx-note__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--color-success); }
+
+  /* Import preview: the form steps aside while its rows are checked ("Change" brings it back) */
+  #import-page:has(#import-check) .import-intro, #import-page:has(#import-check) #import-form > :not(#import-preview) { display: none !important; }
+  #import-page:has(#import-check) #import-preview { margin-top: 0 !important; }
+  #import-check > .card-body { padding: 0; }
+  #import-title:focus { outline: 0; }
+  #import-columns:not([open]), #import-columns > summary { display: none; }
+  .import-phone { padding-bottom: 5.5rem; }   /* the last row can be scrolled clear of the bar */
+  .import-phone .tx-row__check { display: flex; }
+  .import-chips { display: flex; gap: .5rem; margin: 0 -.75rem; padding: 0 .75rem .25rem;   /* to the screen's edges */ overflow-x: auto; scrollbar-width: none; }
+  .import-chips::-webkit-scrollbar { display: none; }
+  .import-phone .tx-day__head { align-items: baseline; }
+  .import-chips .tmr-chip { flex: none; }
+  .import-bar { position: fixed; right: 1rem; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); left: 1rem; z-index: 1030; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .6rem .6rem .6rem 1rem; border: 1px solid var(--bs-border-color); border-radius: 18px; background: var(--bs-body-bg); box-shadow: 0 .5rem 1rem rgba(0, 0, 0, .15); }
 }
 .tx-sheet__amount .tx-row__other { display: block; font-size: .9rem; font-weight: 400; color: var(--bs-secondary-color); }
 .tx-row__icon { display: flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: var(--bs-secondary-bg); font-size: 1.15rem; }

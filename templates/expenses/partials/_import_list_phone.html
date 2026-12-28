@@ -1,0 +1,45 @@
+{% load i18n l10n digit_filters expense_extras %}{% comment %}
+  The import preview on a phone: the same rows as the table, as a list. The table keeps the real tick boxes and choices (they
+  are what the form sends); the ones here only mirror them, so nothing is sent twice (static/js/import_preview.js).
+{% endcomment %}
+<div class="import-phone d-md-none">
+    <div class="import-chips" role="group" aria-label="{% trans 'Show' %}">
+        <button type="button" class="tmr-chip tmr-chip--sm active" data-import-show="" aria-pressed="true">{% trans "All" %} {{ phone_counts.all }}</button>
+        <button type="button" class="tmr-chip tmr-chip--sm" data-import-show="new" aria-pressed="false">{% trans "New" %} {{ phone_counts.new }}</button>
+        {% if phone_counts.review %}<button type="button" class="tmr-chip tmr-chip--sm" data-import-show="review" aria-pressed="false">{% trans "Needs a look" %} {{ phone_counts.review }}</button>{% endif %}
+        {% if phone_counts.skipped %}<button type="button" class="tmr-chip tmr-chip--sm" data-import-show="skipped" aria-pressed="false">{% trans "Skipped" %} {{ phone_counts.skipped }}</button>{% endif %}
+    </div>
+    <div class="d-flex align-items-center gap-2 mt-2 small">
+        <input class="form-check-input m-0" type="checkbox" id="import-select-all-phone" checked data-import-all>
+        <label for="import-select-all-phone">{% trans "Select all new rows" %}</label>
+    </div>
+
+    <div class="tx-panel">
+        {% if phone_review %}
+        <div class="tx-day" data-import-group="review">
+            <div class="tx-day__head"><span>{% trans "Needs a look" %}</span></div>
+            <div class="tx-group">{% for d in phone_review %}{% include 'expenses/partials/_import_row_phone.html' with show_date=True %}{% endfor %}</div>
+        </div>
+        {% endif %}
+        {% for day, day_rows in phone_days %}
+        <div class="tx-day" data-import-group="new">
+            <div class="tx-day__head"><span>{% if day == today %}{% trans "Today" %}{% elif day.year == today.year %}{{ day|date:"j M"|translate_digits }}{% else %}{{ day|date:"j M Y"|translate_digits }}{% endif %}</span></div>
+            <div class="tx-group">{% for d in day_rows %}{% include 'expenses/partials/_import_row_phone.html' %}{% endfor %}</div>
+        </div>
+        {% endfor %}
+        {% if phone_skipped %}
+        <div class="tx-day" data-import-group="skipped">
+            <div class="tx-day__head"><span>{% trans "Skipped" %}</span>{% if counts.credit %}<button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" data-import-income>{% trans "Bring money in as income" %}</button>{% endif %}</div>
+            <div class="tx-group">{% for d in phone_skipped %}{% include 'expenses/partials/_import_row_phone.html' with show_date=True %}{% endfor %}</div>
+        </div>
+        {% endif %}
+    </div>
+
+    <template id="import-categories">{% for name in category_names %}<option value="{{ name }}" data-icon="{% category_icon name user %}">{{ name }}</option>{% endfor %}</template>
+    <template id="import-income-types">{% for value, label in income_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</template>
+
+    <div class="import-bar">
+        <span class="small min-width-0"><b>{% blocktrans with n=ticked %}<span data-import-count>{{ n }}</span> selected{% endblocktrans %}</b><br><span class="text-muted"><span data-import-total="{{ ticked_total|unlocalize }}">{% with currency=upload.currency %}{{ ticked_total|money_exact:currency }}{% endwith %}</span> {% trans "spending" %}</span></span>
+        <button type="submit" class="btn btn-action-primary flex-shrink-0" data-import-submit {% if not ticked %}disabled{% endif %}>{% blocktrans with n=ticked %}Import <span data-import-count>{{ n }}</span> rows{% endblocktrans %}</button>
+    </div>
+</div>

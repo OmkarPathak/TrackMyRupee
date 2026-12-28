@@ -1,0 +1,11 @@
+{% load i18n %}{# The import preview's heading on a phone: static/js/import_preview.js works the two buttons #}
+<div class="d-md-none">
+    <div class="d-flex align-items-center justify-content-between gap-3 mb-1">
+        <h2 class="h5 fw-bold mb-0" id="import-title" tabindex="-1">{% blocktrans count n=phone_counts.all|default:0 %}Check {{ n }} row{% plural %}Check {{ n }} rows{% endblocktrans %}</h2>
+        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none flex-shrink-0" data-import-columns aria-controls="import-columns" aria-expanded="false">{% trans "Fix columns" %}</button>
+    </div>
+    <p class="text-muted small mb-3">
+        {% blocktrans with name=upload.account.name %}Nothing is saved yet. Going into {{ name }}.{% endblocktrans %}
+        <button type="button" class="btn btn-link btn-sm p-0 align-baseline text-decoration-none" data-import-back>{% trans "Change" %}</button>
+    </p>
+</div>

@@ -1,7 +1,11 @@
 {% extends 'base.html' %}
 {% load i18n %}
 {% block title %}{% trans "Reconciliation history" %} · TrackMyRupee{% endblock %}
-{% load i18n digit_filters %}
+{% load i18n digit_filters static %}
+
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.3">
+{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center fade-in">
@@ -15,12 +19,27 @@
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
             <h1 class="h4 fw-bold mb-0">{% trans "Reconciliation history" %}</h1>
             {% if can_reconcile %}
-                <a href="{% url 'account-reconcile' account.uuid %}" class="btn btn-primary btn-sm">{% trans "Reconcile again" %}</a>
+                <a href="{% url 'account-reconcile' account.uuid %}" class="btn btn-action-primary flex-shrink-0 text-nowrap">{% trans "Reconcile" %}</a>
             {% endif %}
         </div>
 
         {% if page_obj.object_list %}
-            <div class="card border-0 shadow-sm rounded-4">
+            <div class="tx-panel d-md-none" id="reconciliation-phone">
+                <div class="tx-group">
+                    {% for rec in page_obj %}
+                    <div class="tx-row">
+                        <span class="tx-row__icon"><i class="bi {% if rec.status == 'MATCHED' %}bi-check2-circle{% elif rec.status == 'ADJUSTED' %}bi-pencil-square{% elif rec.status == 'ACCEPTED' %}bi-bank{% else %}bi-question-circle{% endif %}" aria-hidden="true"></i></span>
+                        <span class="tx-row__info">
+                            <span class="tx-row__title">{{ rec.statement_date|date:"j M Y"|translate_digits }}</span>
+                            <span class="tx-row__meta">{% trans "Statement" %} {{ rec.statement_balance|money_exact:account.currency }}</span>
+                            {% if rec.status != 'MATCHED' or rec.note %}<span class="tx-row__meta tx-row__meta--wrap">{% if rec.status != 'MATCHED' %}<span class="text-nowrap">{{ rec.difference|money_exact_signed:account.currency }}</span>{% if rec.note %} &middot; {% endif %}{% endif %}{{ rec.note }}</span>{% endif %}
+                        </span>
+                        <span class="badge badge-soft {% if rec.status == 'MATCHED' %}badge-soft-success{% elif rec.status == 'ADJUSTED' %}badge-soft-primary{% elif rec.status == 'ACCEPTED' %}badge-soft-secondary{% else %}badge-soft-warning{% endif %} flex-shrink-0">{{ rec.get_status_display }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="card border-0 shadow-sm rounded-4 d-none d-md-block">
                 <div class="card-body p-0">
                     <div class="table-responsive">
                         <table class="table table-hover table-striped mb-0 text-start align-middle tmr-table" style="min-width: 840px;">
@@ -69,8 +88,8 @@
             </div>
             {% if page_obj.has_other_pages %}
                 <div class="d-flex justify-content-between mt-3">
-                    {% if page_obj.has_previous %}<a class="btn btn-outline-secondary btn-sm" href="?page={{ page_obj.previous_page_number }}">&laquo; {% trans "Newer" %}</a>{% else %}<span></span>{% endif %}
-                    {% if page_obj.has_next %}<a class="btn btn-outline-secondary btn-sm" href="?page={{ page_obj.next_page_number }}">{% trans "Older" %} &raquo;</a>{% endif %}
+                    {% if page_obj.has_previous %}<a class="btn btn-action-cancel btn-sm" href="?page={{ page_obj.previous_page_number }}">&laquo; {% trans "Newer" %}</a>{% else %}<span></span>{% endif %}
+                    {% if page_obj.has_next %}<a class="btn btn-action-cancel btn-sm" href="?page={{ page_obj.next_page_number }}">{% trans "Older" %} &raquo;</a>{% endif %}
                 </div>
             {% endif %}
         {% else %}

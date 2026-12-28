@@ -44,6 +44,7 @@ class ImportOptions:
     date_order: str = 'auto'                                # 'auto', 'day' or 'month'
     import_income: bool = False                             # bring money in as income instead of leaving it out
     income_types: Dict[str, str] = field(default_factory=dict)   # row id -> Income source type chosen by hand
+    categories: Dict[str, str] = field(default_factory=dict)     # row id -> category name chosen by hand
 
 
 @dataclass
@@ -60,10 +61,16 @@ class RowDecision:
     incoming: bool = False                  # a transfer INTO the imported account (a credit), not out of it
     apply: bool = False                     # a transfer row that will actually be recorded
     key: str = ''
+    chosen_category: bool = False           # the category was picked by hand in the preview, not worked out
 
     @property
     def row_id(self):
         return f'{self.row.sheet}-{self.row.number}'
+
+    @property
+    def can_tick(self):
+        """The preview offers a tick box: the person decides whether this row is imported."""
+        return self.status in (NEW, EXCLUDED, POSSIBLE, TRANSFER, INCOME)
 
 
 @dataclass
@@ -223,6 +230,8 @@ def analyse(*, user, uploaded_file, file_name, account, currency, predict_catego
 
     `resume` is an unfinished import of this same file: its rows are not counted as "already there", and the rows
     it has already written come back as DONE."""
+    from ..forms import form_category_names
+
     options = options or ImportOptions()
     digest = file_digest(uploaded_file)
     sheets = read_sheets(uploaded_file, file_name, max_rows)
@@ -290,6 +299,9 @@ def analyse(*, user, uploaded_file, file_name, account, currency, predict_catego
     history_map = _history_map(user)
     category_names = list(Category.objects.filter(user=user).values_list('name', flat=True))
     matcher = CategoryMatcher(category_names)
+    # A category picked in the preview counts only when it is one this person may pick on an expense
+    pickable = set(form_category_names(user)) if options.categories else set()
+    chosen = {row_id: name for row_id, name in options.categories.items() if name in pickable}
 
     base_currency = user.profile.currency
     exchange_rate = Decimal('1.0') if currency == base_currency else get_exchange_rate(currency, base_currency)
@@ -348,7 +360,7 @@ def analyse(*, user, uploaded_file, file_name, account, currency, predict_catego
                 decisions.append(RowDecision(row, CREDIT_ROW, _("Money coming in, not spending")))
             continue
 
-        category = (matcher.resolve(row.category) or predict_category(
+        category = (chosen.get(row_id) or matcher.resolve(row.category) or predict_category(
             row.description, user=user, history_map=history_map, categories=category_names) or 'Other')[:255]
 
         key, duplicate = expenses.judge(row, currency)
@@ -408,6 +420,9 @@ def analyse(*, user, uploaded_file, file_name, account, currency, predict_catego
         )
         expense._row_idx = row.number
         decisions.append(RowDecision(row, NEW, '', category, expense))
+
+    for decision in decisions:
+        decision.chosen_category = decision.row_id in chosen and decision.row.direction != CREDIT
 
     new_categories = matcher.new_names_by_use(d.category for d in decisions if d.status == NEW)
     return Analysis(decisions=decisions, notes=notes, sheets=infos, day_first=day_first, file_hash=digest,

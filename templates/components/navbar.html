@@ -248,6 +248,10 @@
 </style>
 <!-- Mobile Bottom Navigation (not during the setup wizard: it would be a way out half-way, and + opens add-expense mid-flow) -->
 {% if request.resolver_match.url_name != 'onboarding' %}
+<style>
+    /* the cookie question sits above this bar on a phone */
+    @media (max-width: 767.98px) { body .tmr-cookies { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); } }
+</style>
 <nav class="mobile-bottom-nav d-lg-none" aria-label="{% trans 'Mobile Navigation' %}">
     <div class="mobile-nav-capsule">
         {% if request.resolver_match.url_name == 'home' %}
