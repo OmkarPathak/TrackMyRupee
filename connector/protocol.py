@@ -16,7 +16,7 @@ from oauth2_provider.models import get_access_token_model
 from . import access, audit
 from .limits import Busy, over_limit, slot
 from .models import ToolCall
-from .tools import available, find
+from .tools import ArgumentError, available, find
 
 log = logging.getLogger(__name__)
 
@@ -182,7 +182,7 @@ def _call(params, token, scopes):
     if tool is None:
         raise Refused(-32602, 'Unknown tool.')
     user, app = token.user, token.application.name if token.application else ''
-    if tool.scope and tool.scope not in scopes:
+    if not tool.allowed(scopes):
         audit.record(user, app, tool.name, outcome=ToolCall.ERROR)
         return _text('This was not shared. Connect again from TrackMyRupee and tick it.', error=True)
     arguments = params.get('arguments') if isinstance(params.get('arguments'), dict) else {}
@@ -192,6 +192,9 @@ def _call(params, token, scopes):
                 with connection.cursor() as cursor:
                     cursor.execute('SET LOCAL statement_timeout = %s', [QUERY_TIMEOUT_MS])
             data, rows = tool.run(user, arguments)
+    except ArgumentError as problem:
+        audit.record(user, app, tool.name, outcome=ToolCall.ERROR)
+        return _text(str(problem), error=True)
     except Exception:
         log.exception('Connector tool %s failed', tool.name)
         audit.record(user, app, tool.name, outcome=ToolCall.ERROR)

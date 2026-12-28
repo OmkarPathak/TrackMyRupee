@@ -46,7 +46,8 @@ class ProtocolTests(McpBase):
         self.assertEqual(found['resultType'], 'complete')
         self.assertIn(MODERN, found['supportedVersions'])
         listed = self.rpc('tools/list').json()['result']['tools']
-        self.assertEqual([t['name'] for t in listed], ['get_context'])
+        self.assertEqual([t['name'] for t in listed], ['get_context', 'list_accounts', 'list_categories',
+                                                       'search_transactions', 'spending_summary', 'get_budget_status'])
         self.assertTrue(listed[0]['annotations']['readOnlyHint'])
         called = self.rpc('tools/call', {'name': 'get_context', 'arguments': {}}).json()['result']
         self.assertFalse(called['isError'])
@@ -133,7 +134,7 @@ class WhoGetsInTests(McpBase):
         self.assertEqual(self.rpc('tools/list').status_code, 403)
 
     def test_a_tool_for_something_not_ticked_is_hidden_and_refused(self):
-        secret = tools.Tool('list_secret', 'Secret', 'x', lambda user, args: ({'x': 1}, 1), scope='budgets')
+        secret = tools.Tool('list_secret', 'Secret', 'x', lambda user, args: ({'x': 1}, 1), ('budgets',))
         get_access_token_model().objects.update(scope='accounts')
         with patch.object(tools, 'TOOLS', [*tools.TOOLS, secret]):
             self.assertNotIn('list_secret', self.rpc('tools/list').content.decode())
