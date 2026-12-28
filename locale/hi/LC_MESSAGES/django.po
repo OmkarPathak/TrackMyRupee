@@ -28225,3 +28225,10 @@ msgstr "%(name)s खरीदा"
 
 msgid "Repayment"
 msgstr "भुगतान"
+
+msgid "Loan payments"
+msgstr "लोन के भुगतान"
+
+msgctxt "transactions"
+msgid "other"
+msgstr "अन्य"

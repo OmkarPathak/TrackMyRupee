@@ -15,5 +15,8 @@ class IconSubsetTests(SimpleTestCase):
         rest = set(icon_subset.all_icons().values()) - icon_subset.small_font_codes()
         self.assertIn(icon_subset.ranges(rest), full)
 
+    def test_the_small_font_claims_the_space_so_icons_sit_level(self):
+        self.assertIn(0x20, icon_subset.small_font_codes(), 'without it browsers draw every icon too high')
+
     def test_it_is_worth_having(self):
         self.assertLess(icon_subset.SMALL_FONT.stat().st_size, icon_subset.FULL_FONT.stat().st_size * 0.4)

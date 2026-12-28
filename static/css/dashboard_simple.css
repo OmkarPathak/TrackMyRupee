@@ -68,6 +68,7 @@
 .sdx-stat-number { display: block; font-size: 1.25rem; font-weight: 700; margin-top: 0.1rem; }
 .sdx-sub { display: block; margin-top: 0.15rem; font-size: 0.75rem; line-height: 1.25; color: var(--bs-secondary-color); }
 .sdx-sub-good { color: var(--sdx-green); }
+.sdx-hero-outside { display: flex; flex-wrap: wrap; gap: 0 0.9rem; }
 
 /* The top of the page: the main card, and beside it on a wide screen the figures and the week */
 .sdx-top { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 0.9rem; }

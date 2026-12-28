@@ -438,7 +438,16 @@ class AllTransactionsListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, L
             figures['transfer_count'] = trf_stats['cnt'] or 0
             figures['loan_count'] = loan_stats['cnt'] or 0
             figures['capital_event_count'] = cap_stats['cnt'] or 0
-            figures['filtered_count'] = figures['expense_count'] + figures['income_count'] + figures['transfer_count'] + figures['loan_count'] + figures['capital_event_count']
+            # The kinds with no figure of their own (a loan's money coming in, units bought or sold) are rows of the list too,
+            # so they belong in the total: it is the number of entries, the same on a phone and on a computer.
+            named = (figures['expense_count'] + figures['income_count'] + figures['transfer_count'] + figures['loan_count']
+                     + figures['capital_event_count'])
+            if selected_types:
+                sales, buys, received = (filtered_qs[k].order_by().values('uuid_str') for k in ('holding_sales', 'holding_buys', 'loan_received'))
+                figures['other_count'] = sales.union(buys, received, all=True).count()
+            else:
+                figures['other_count'] = max(context['paginator'].count - named, 0)      # the list has been counted already
+            figures['filtered_count'] = named + figures['other_count']
 
             figures['expense_amount'] = exp_stats['total'] or 0
             figures['income_amount'] = inc_stats['total'] or 0

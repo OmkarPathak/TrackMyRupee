@@ -4,7 +4,7 @@
 {% load static i18n digit_filters currency_filters expense_extras humanize %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/dashboard_simple.css' %}?v=2.3">
+    <link rel="stylesheet" href="{% static 'css/dashboard_simple.css' %}?v=2.4">
     <script defer src="{% static 'js/day_log.js' %}?v=2.2"></script>
     {% if show_tutorial %}
     {# Product tour assets only ship when the tour will actually start (new users / ?tour=true). #}
@@ -90,7 +90,13 @@
             </div>
             {% endif %}
             <div class="d-flex justify-content-between mt-1"><span class="sdx-muted">{% trans "Spent" %} {{ hero.spent|compact_money:currency_symbol|translate_digits }}</span>{% if hero_opts.link %}<a class="sdx-link" href="{% url 'budget' %}">{% trans "See the budget" %} →</a>{% endif %}</div>
-            {% if hero.unbudgeted %}<div class="sdx-muted mt-1">{% blocktrans with cs=currency_symbol amount=hero.unbudgeted|ind_comma:currency_symbol|translate_digits %}Not in budget: {{ cs }}{{ amount }}{% endblocktrans %}</div>{% endif %}
+            {% if hero.unbudgeted or totals.loans >= 1 or totals.big_purchases >= 1 %}
+            <div class="sdx-muted sdx-hero-outside mt-1">
+                {% if hero.unbudgeted %}<span>{% blocktrans with cs=currency_symbol amount=hero.unbudgeted|ind_comma:currency_symbol|translate_digits %}Not in budget: {{ cs }}{{ amount }}{% endblocktrans %}</span>{% endif %}
+                {% if totals.loans >= 1 %}<span>{% if totals.all_loan_payments %}{% trans "Loan payments" %}{% else %}{% trans "Loan interest" %}{% endif %}: {{ totals.loans|compact_money:currency_symbol|translate_digits }}</span>{% endif %}
+                {% if totals.big_purchases >= 1 %}<span>{% trans "Big purchases" %}: {{ totals.big_purchases|compact_money:currency_symbol|translate_digits }}</span>{% endif %}
+            </div>
+            {% endif %}
         {% endif %}
     </section>
 

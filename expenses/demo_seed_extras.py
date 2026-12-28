@@ -291,7 +291,7 @@ def seed_insurance(user, acc, cats, today: date) -> None:
                                             source='Insurer statement')
         RecurringTransaction.objects.create(
             user=user, transaction_type='EXPENSE', amount=D(str(premium)), description=f'{name} premium', category='Insurance',
-            frequency='ANNUALLY', start_date=start, last_processed_date=paid[0].date if paid else None, account=acc.main,
+            frequency='YEARLY', start_date=start, last_processed_date=paid[0].date if paid else None, account=acc.main,
             payment_method='Net Banking')
 
 

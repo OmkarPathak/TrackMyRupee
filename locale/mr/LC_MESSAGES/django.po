@@ -28289,3 +28289,10 @@ msgstr "%(name)s खरेदी केले"
 
 msgid "Repayment"
 msgstr "परतावा"
+
+msgid "Loan payments"
+msgstr "कर्जाचे हप्ते"
+
+msgctxt "transactions"
+msgid "other"
+msgstr "इतर"

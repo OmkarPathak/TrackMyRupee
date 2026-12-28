@@ -56,7 +56,7 @@
                         </span>
                         {% endif %}
                     </div>
-                    {% if loan_count > 0 or capital_event_count > 0 %}
+                    {% if loan_count > 0 or capital_event_count > 0 or other_count > 0 %}
                     <div class="d-flex align-items-center flex-wrap gap-2 mt-1">
                         {% if loan_count > 0 %}
                         <span class="text-nowrap">
@@ -70,6 +70,10 @@
                         <span class="text-nowrap">
                             <span class="fw-bold text-secondary">{{ capital_event_count|translate_digits }}</span> {% trans "Big purchases" %} · <span class="fw-bold text-secondary">{{ user.profile.currency }}{{ capital_event_amount|compact_amount:user.profile.currency|translate_digits }}</span>
                         </span>
+                        {% endif %}
+                        {% if other_count > 0 %}
+                        {% if loan_count > 0 or capital_event_count > 0 %}<span class="opacity-50">•</span>{% endif %}
+                        <span class="text-nowrap"><span class="fw-bold">{{ other_count|translate_digits }}</span> {% trans "other" context "transactions" %}</span>
                         {% endif %}
                     </div>
                     {% endif %}

@@ -78,7 +78,10 @@ def month_totals(user, start: date, end: date) -> dict:
     """Income, spending and savings for the cycle, with the savings rate: the Detailed dashboard's own figures."""
     result = savings_for_period(user, start, end)
     return {'income': result.income, 'spent': result.spending, 'saved': result.savings,
-            'rate': int(result.rate_rounded(0)) if result.income > 0 else None}
+            'rate': int(result.rate_rounded(0)) if result.income > 0 else None,
+            # the parts of "spent" that no budget covers, so the figures on the page add up
+            'loans': result.loan_interest + (result.debt_repaid if result.count_loan_payments else ZERO),
+            'all_loan_payments': result.count_loan_payments, 'big_purchases': result.capital_events}
 
 
 def coming_up(user, today: date, limit: int = COMING_UP_LIMIT, days: int = COMING_UP_DAYS, *, sort: str = 'date',

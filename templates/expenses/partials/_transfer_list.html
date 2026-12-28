@@ -160,7 +160,7 @@
         <nav aria-label="{% trans 'Transfer pagination' %}">
             <ul class="pagination justify-content-center mb-0">
                 {% if page_obj.has_previous %}
-                    <li class="page-item"><button type="button" class="page-link" hx-get="{% url 'transfer-list' %}?{% url_replace page=page_obj.previous_page_number %}" hx-target="#transfer-list-shell" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#global-progress-bar"><span aria-hidden="true">&laquo;</span></button></li>
+                    <li class="page-item"><button type="button" class="page-link" hx-get="{% url 'transfer-list' %}?{% url_replace page=page_obj.previous_page_number %}" hx-target="#transfer-list-shell" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#global-progress-bar" aria-label="{% trans 'Previous' %}"><span aria-hidden="true">&laquo;</span></button></li>
                 {% else %}
                     <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
                 {% endif %}
@@ -172,7 +172,7 @@
                     {% endif %}
                 {% endfor %}
                 {% if page_obj.has_next %}
-                    <li class="page-item"><button type="button" class="page-link" hx-get="{% url 'transfer-list' %}?{% url_replace page=page_obj.next_page_number %}" hx-target="#transfer-list-shell" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#global-progress-bar"><span aria-hidden="true">&raquo;</span></button></li>
+                    <li class="page-item"><button type="button" class="page-link" hx-get="{% url 'transfer-list' %}?{% url_replace page=page_obj.next_page_number %}" hx-target="#transfer-list-shell" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#global-progress-bar" aria-label="{% trans 'Next' %}"><span aria-hidden="true">&raquo;</span></button></li>
                 {% else %}
                     <li class="page-item disabled"><span class="page-link">&raquo;</span></li>
                 {% endif %}
