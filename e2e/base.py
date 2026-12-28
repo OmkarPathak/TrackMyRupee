@@ -249,5 +249,15 @@ class E2ETestCase(StaticLiveServerTestCase):
         while time.monotonic() < deadline:
             if check():
                 return
-            time.sleep(0.2)
+            self._pause(0.2)
         self.fail(message)
+
+    def _pause(self, seconds):
+        """Wait while the browser goes on working. A plain sleep stops Playwright as well, and with E2E_BLOCK_NETWORK every request
+        goes through it: the save a test was waiting for could sit there until the wait ran out."""
+        for context in reversed(self._contexts):
+            for page in reversed(context.pages):
+                if not page.is_closed():
+                    page.wait_for_timeout(seconds * 1000)
+                    return
+        time.sleep(seconds)

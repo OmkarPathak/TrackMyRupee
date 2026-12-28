@@ -73,8 +73,10 @@ from ..posthog_utils import ph_capture
 from ..reconciliation import is_reconcilable
 from ..utils import get_exchange_rate
 from ..phone_rows import transfer_rows
+from .accounts_phone import active_loans_without_account, phone_accounts
 from .all_transactions import capital_rows_matching, loan_rows_matching
 from .mixins import (PhoneListMixin, 
+    phone_filter_count,
     FilterSheetCountMixin,
     HtmxPartialTemplateMixin,
     RecurringTransactionMixin,
@@ -169,6 +171,13 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
                 type_q |= Q(is_pinned=True)
             if type_q:
                 queryset = queryset.filter(type_q)
+
+        # One kind's own page on a phone ("Everything else" links to it). Not a filter: the next visit starts afresh
+        kind = self.request.GET.get('kind', '')
+        if kind:
+            codes = [code for _name, choices in Account.ACCOUNT_TYPES for code, _label in choices if _group_id_for(code) == kind]
+            if codes:
+                queryset = queryset.filter(account_type__in=codes)
 
         # Search by account name
         search_query = self.request.GET.get('search', '').strip()
@@ -486,6 +495,7 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
             'sort': sort_by,
             'filters': applied_filters,
         }
+        context['phone_filter_count'] = phone_filter_count(context['applied_state'], 'balance_desc')
         context['search_query'] = search_query
         context['sort_by'] = sort_by
 
@@ -502,6 +512,7 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
         """
         params = self.request.GET.copy()
         params.pop('page', None)
+        params.pop('kind', None)
         params['sort'] = params.get('sort') or 'balance_desc'
         if (params.get('status') or 'active') == 'active':
             params.pop('status', None)
@@ -655,6 +666,7 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
         groups = self._overview_groups(all_accounts)
         context['overview_groups'] = groups
         unlinked_loans_owed = Decimal('0.00')
+        linked_loan_ids = set()
         if current_status == 'active':
             # A loan with no loan account of its own still counts against net worth (the Dashboard does the same): its
             # outstanding principal is owed whether or not an account stands for it
@@ -679,23 +691,34 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
 
         # Tiles: one per group (what you hold, then what you owe); a click filters the list to it
         tiles = []
+        loans_without_account = active_loans_without_account(request.user, linked_loan_ids).count() if unlinked_loans_owed > 0 else 0
         for group in groups:
+            tile_total, tile_owed = group['total'], group['owed']
             is_liability = any(token in group['type'] for token in ('CREDIT', 'LOAN'))
             if 'CREDIT' in group['type']:
                 tile_label = _('Owed on cards')
                 owing = sum(1 for a in group['accounts'] if a.base_value < 0)
                 note = _('%(owing)s of %(count)s cards') % {'owing': owing, 'count': group['count']}
+                if group['total'] > 0:      # (paid ahead: more was paid than spent)
+                    tile_label = _('Cards in credit')
+                    note = ngettext('%(count)s account', '%(count)s accounts', group['count']) % {'count': group['count']}
             elif 'LOAN' in group['type']:
                 tile_label = _('Owed on loans')
                 note = ngettext('%(count)s account', '%(count)s accounts', group['count']) % {'count': group['count']}
+                if loans_without_account:
+                    # Every loan is owed, whether or not an account stands for it (as net worth and the Loans page count them)
+                    tile_total -= unlinked_loans_owed
+                    tile_owed = abs(tile_total)
+                    count = group['count'] + loans_without_account
+                    note = ngettext('%(n)s loan', '%(n)s loans', count) % {'n': count}
             else:
                 tile_label = group['label']
                 note = ngettext('%(count)s account', '%(count)s accounts', group['count']) % {'count': group['count']}
                 if group['pct_int']:
                     note = f"{note} · {group['pct_int']}%"
             tiles.append({
-                'type': group['type'], 'label': tile_label, 'note': note, 'total': group['total'],
-                'owed': group['owed'], 'is_liability': is_liability, 'color': group['color'],
+                'type': group['type'], 'label': tile_label, 'note': note, 'total': tile_total,
+                'owed': tile_owed, 'is_liability': is_liability, 'color': group['color'],
                 'selected': selected_type == group['type'],
                 'url': self._query_url(type='' if selected_type == group['type'] else group['type'],
                                        needs_update='', pinned=''),
@@ -773,6 +796,13 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
                 a.is_protection = True
                 a.premiums_paid = get_premiums_paid(a, ledger.get(a.id, a.balance), by_asset=by_asset)
         context['display_accounts'] = rows
+        for row in rows:
+            row.shown_balance = row.accrued_value if getattr(row, 'has_accrued_value', False) else row.display_balance
+        context['phone'] = phone_accounts(
+            request.user, groups, rows, kind=request.GET.get('kind', ''),
+            filtered=bool(current_status != 'active' or pinned_only or needs_update_only or request.GET.get('search', '').strip()
+                          or any(request.GET.getlist('type'))),
+            unlinked_loans_owed=unlinked_loans_owed, linked_loan_ids=linked_loan_ids, goal_savings=goal_savings)
         # Which extra columns the list carries (the CSS shows them only for the group in view): the policy number for
         # insurance, rate and maturity for fixed income, limit / use / next bill for cards
         context['show_policy_column'] = any(

@@ -227,9 +227,12 @@ class TMRFilterSystem {
         window.__tmrPreserveSearchFocus = false;
         isExplicitUserInteraction = true;
         searchInput.dataset.userActive = '1';
-        searchInput.focus();
-        const len = searchInput.value.length;
-        searchInput.setSelectionRange(len, len);
+        // (already in it: the cursor, or the text they have selected, is left as it is)
+        if (document.activeElement !== searchInput) {
+          searchInput.focus();
+          const len = searchInput.value.length;
+          searchInput.setSelectionRange(len, len);
+        }
       } else {
         // Enforce blur across initial execution, microtasks, and page lifecycle events
         if (document.activeElement === searchInput) {
@@ -1722,6 +1725,10 @@ class TMRFilterSystem {
   buildQueryString() {
     const params = new URLSearchParams();
 
+    // one kind of account's own page (?kind=) stays that page while it is searched, sorted or filtered
+    const kind = this.pageKey === 'accounts' && new URLSearchParams(window.location.search).get('kind');
+    if (kind) params.set('kind', kind);
+
     if (this.state.search) {
       params.set('search', this.state.search);
     }
@@ -1827,8 +1834,10 @@ function initTMRFilterToolbar(container) {
   window.__tmrFilterInstances[pageKey] = new TMRFilterSystem(pageKey);
 
   if (box && typed.trim() !== box.defaultValue.trim()) {      // more was typed than this list was searched for
-    box.value = typed;
-    box.setSelectionRange(typed.length, typed.length);
+    if (box.value !== typed) {
+      box.value = typed;
+      box.setSelectionRange(typed.length, typed.length);
+    }
     box.dispatchEvent(new Event('input', { bubbles: true }));
   }
 }
@@ -1861,10 +1870,11 @@ document.body.addEventListener('htmx:afterSwap', function (evt) {
     const oldBox = old && old !== container && old.querySelector('.tmr-search-input');
     const box = container.querySelector('.tmr-search-input');
     if (!oldBox || !box) return;
+    const from = oldBox.selectionStart, to = oldBox.selectionEnd;      // (what was selected stays selected)
     box.value = oldBox.value;
     box.dataset.userActive = '1';
     box.focus();
-    box.setSelectionRange(box.value.length, box.value.length);
+    box.setSelectionRange(from, to);
   });
 });
 

@@ -47,6 +47,35 @@ class SearchTypingTests(E2ETestCase):
         self.check(phone=True)
 
 
+class SelectionTests(E2ETestCase):
+    def test_text_selected_while_the_list_is_replaced_stays_selected(self):
+        """Selected and deleted just as the answer arrived, only the last letter went: the new box had the cursor at its end."""
+        user = make_user('selector')
+        make_account(user, 'Savings')
+        for phone in (False, True):
+            with self.subTest(phone=phone):
+                page = self.new_page(user, phone=phone)
+                self.open(page, reverse('transfer-list'))
+                held = []
+                page.route('**/*search=saving*', lambda route: held.append(route))
+                opener = page.locator('[data-tx-search]:visible')
+                (opener if opener.count() else page.locator('.tmr-search-input:visible')).first.click()
+                page.wait_for_function("document.activeElement.classList.contains('tmr-search-input')")
+                page.keyboard.type('saving')
+                for _ in range(50):
+                    if held:
+                        break
+                    page.wait_for_timeout(100)
+                page.keyboard.press('Control+A')
+                page.evaluate("window.oldBox = document.activeElement")
+                held.pop().continue_()
+                page.wait_for_function("!window.oldBox.isConnected")
+                page.wait_for_timeout(300)
+                self.assertEqual(page.evaluate("getSelection().toString() || document.activeElement.value.slice(document.activeElement.selectionStart, document.activeElement.selectionEnd)"), 'saving')
+                page.keyboard.press('Backspace')
+                page.wait_for_url(lambda url: 'search=' not in url)
+
+
 class SteadyTypingTests(E2ETestCase):
     def test_no_letter_is_lost_however_the_typing_and_the_updates_fall(self):
         user = make_user('steady')

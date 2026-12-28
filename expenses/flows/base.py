@@ -916,6 +916,7 @@ class Flow:
 
                         if step.skip_balance_check:
                             instance._skip_balance_check = True
+                        self._refuse_same_recurring(instance)
                         instance.full_clean()
                         instance.save()
                         created_objects.append(instance)
@@ -935,6 +936,16 @@ class Flow:
             raise
 
         return FlowResult(flow_id=flow.id, idempotency_key=idempotency_key, created=created_objects)
+
+    @staticmethod
+    def _refuse_same_recurring(instance):
+        """Say in plain words what the database rule 'unique_recurring_transaction' would refuse with its own name."""
+        if not isinstance(instance, RecurringTransaction) or not instance.is_active:
+            return
+        same = RecurringTransaction.objects.filter(is_active=True, **{f: getattr(instance, f) for f in (
+            'user', 'transaction_type', 'amount', 'currency', 'description', 'frequency', 'start_date')})
+        if same.exclude(pk=instance.pk).exists():
+            raise ValidationError(_('You already have "%(name)s" with the same amount, start date and repeat. Change one of them here, or edit the one you have.') % {'name': instance.description})
 
     @staticmethod
     def _resolve_value(value, created_by_key):

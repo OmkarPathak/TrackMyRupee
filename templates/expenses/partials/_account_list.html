@@ -1,6 +1,6 @@
 {% load insights_tags %}{% load i18n digit_filters filter_tags expense_extras family_tags %}
 
-<div id="account-list-shell" class="acx" data-view-type="{{ view_type }}" data-view-tab="{{ active_tab }}" data-status="{{ current_status }}" data-sort="{{ sort_by }}">
+<div id="account-list-shell" class="acx{% if search_query %} tx-searching{% endif %}{% if phone.mode != 'home' %} acx--picked{% endif %}" data-view-type="{{ view_type }}" data-view-tab="{{ active_tab }}" data-status="{{ current_status }}" data-sort="{{ sort_by }}">
 <style>
     /* Accounts overview. Colours come from the app tokens (light/dark) and Bootstrap's theme variables. */
     .acx { --acx-surface: var(--bs-card-bg, var(--bs-body-bg)); --acx-soft: var(--bs-tertiary-bg); --acx-line: rgba(26,26,24,.10); --acx-muted: var(--color-muted-text, #595855); --acx-green: var(--color-success-text, #0F7657); --acx-amber: var(--color-warning-text, #9C5400); --acx-red: var(--color-danger-text, #B93822); --acx-blue: var(--color-info-text, #165A9E); }
@@ -251,7 +251,51 @@
     [data-bs-theme="dark"] .acx a.acx-btn-primary, [data-bs-theme="dark"] .acx a.acx-btn-primary:hover { color: #0d1f18; }
     .acx .acx-sub a, .acx .acx-upd-link { color: var(--acx-green); }
     .acx .acx-sub a.text-warning { color: var(--acx-amber) !important; }
+    /* Phones have a list of their own (_account_list_phone.html): the tiles, tabs, table and legend are for wider screens */
+    .acx-ph { display: flex; align-items: center; gap: .5rem; margin: 1.1rem .25rem .5rem; font-size: 1rem; font-weight: 700; }
+    @media (max-width: 767.98px) {
+        .acx-head, .acx-attn-wrap, .acx-tiles, .acx-tabs, .acx-list, .acx-legend, .acx-nw .acx-foot { display: none !important; }
+        .acx-toolbar { margin-bottom: 0; }
+        .acx-figures { flex-wrap: nowrap; justify-content: space-between; column-gap: 1rem; }
+        .acx-avail { text-align: right; white-space: nowrap; }
+        @media (max-width: 359.98px) { .acx-ph-buttons { gap: .2rem !important; } }
+        .acx-chip { display: block; }
+        .acx .acx-nw { gap: .75rem; margin-bottom: .5rem; padding: 1rem 1.15rem; }
+        .acx--picked > :is(.acx-nw, .insight-strip, #unaccounted-notice) { display: none !important; }   /* one kind, a search or a filter: just its accounts */
+    }
 </style>
+
+<!-- HEADER ON A PHONE -->
+<div class="d-flex d-md-none align-items-center gap-2 mb-3">
+    {% if phone.mode == 'kind' or current_status == 'inactive' %}
+    <a href="{% url 'account-list' %}?sort=balance_desc" class="btn icon-btn flex-shrink-0" aria-label="{% trans 'Back' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
+    {% endif %}
+    <div class="min-width-0">
+        <h1 class="h3 fw-bold mb-0">{% if phone.mode == 'kind' %}{{ phone.label }}{% elif current_status == 'inactive' %}{% trans "Inactive Accounts" %}{% else %}{% trans "Accounts" %}{% endif %}</h1>
+        {% if phone.mode != 'kind' %}<div class="acx-count">{% if display_count != overall_count %}{% blocktrans with shown=display_count|translate_digits total=overall_count|translate_digits %}{{ shown }} of {{ total }} accounts{% endblocktrans %}{% else %}{{ overall_count|translate_digits }} {% if overall_count == 1 %}{% trans "account" %}{% else %}{% trans "accounts" %}{% endif %}{% endif %}</div>{% endif %}
+    </div>
+    <div class="d-flex gap-2 ms-auto flex-shrink-0 acx-ph-buttons">
+        <a href="{% url 'account-create' %}" class="btn rounded-circle icon-btn tmr-more-btn tx-head-btn" aria-label="{% trans 'Add account' %}">{% include 'components/tx_head_icon.html' with name='add' %}</a>
+        {% include 'components/tx_phone_buttons.html' %}
+        {% if phone.mode != 'kind' %}
+        <div class="dropdown">
+            <button class="btn rounded-circle icon-btn tmr-more-btn tx-head-btn no-caret" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{% trans 'More actions' %}"><i class="bi bi-three-dots-vertical" aria-hidden="true"></i></button>
+            <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                <li><a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'transfer-list' %}"><i class="bi bi-clock-history text-primary" aria-hidden="true"></i><span>{% trans "History" %}</span></a></li>
+                <li><a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'portfolio-summary' %}"><i class="bi bi-file-earmark-text text-primary" aria-hidden="true"></i><span>{% trans "Summary report" %}</span></a></li>
+                {% if current_status != 'inactive' %}<li><a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'account-list' %}?status=inactive&sort=balance_desc"><i class="bi bi-archive text-primary" aria-hidden="true"></i><span>{% trans "Inactive Accounts" %}</span></a></li>{% endif %}
+            </ul>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% if phone.mode == 'kind' %}
+<div class="tx-figure d-md-none">
+    <span class="text-muted small">{% trans "Total" %}</span>
+    <div class="tx-figure__amount">{% include 'expenses/partials/_account_total_phone.html' with total=phone.total state=phone.state %}</div>
+    <span class="text-muted small">{{ phone.note|translate_digits }}{% if phone.pct %} &middot; {% blocktrans with pct=phone.pct|translate_digits %}{{ pct }}% of what you hold{% endblocktrans %}{% endif %}</span>
+</div>
+{% endif %}
 
 <!-- HEADER -->
 <div class="acx-head">
@@ -281,7 +325,7 @@
         </a>
     </div>
 </div>
-<div class="mb-3"></div>
+<div class="mb-3 d-none d-md-block"></div>
 
 {% if filter_config %}
 <div id="acx-toolbar" class="acx-toolbar">
@@ -384,6 +428,13 @@
 <!-- Insights about accounts: a strip under the net worth card, fetched after the page paints -->
 {% insight_strip 'accounts' %}
 
+{% if stale_count and phone.mode == 'home' %}
+<a href="{{ stale_url }}" class="acx-card d-flex d-md-none align-items-center gap-2 p-3 mt-2 text-decoration-none text-body small fw-semibold">
+    <i class="bi bi-clock-history text-warning-emphasis" aria-hidden="true"></i>
+    <span>{% blocktrans with num=stale_count|translate_digits count n=stale_count %}{{ num }} balance is 30+ days old{% plural %}{{ num }} balances are 30+ days old{% endblocktrans %}</span>
+    <span class="ms-auto text-primary">{% trans "Update" %}</span>
+</a>
+{% endif %}
 <!-- NEEDS YOUR ATTENTION -->
 {% if attention_cards or stale_count %}
 <section class="acx-attn-wrap" aria-labelledby="acx-attn-title">
@@ -423,6 +474,8 @@
     </div>
 </section>
 {% endif %}
+
+{% include 'expenses/partials/_account_list_phone.html' %}
 
 <!-- KIND TILES -->
 {% if tiles %}
@@ -800,6 +853,7 @@
     if (!window.__acxClicksBound) {
         window.__acxClicksBound = true;
         document.addEventListener('click', function (e) {
+            if (window.matchMedia('(max-width: 767.98px)').matches) return;      // (a phone's list comes from the server)
             var link = e.target.closest ? e.target.closest('#account-list-shell a[data-acx-type], #account-list-shell a[data-acx-tab]') : null;
             if (!link || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
             var shell = shellOf(link);

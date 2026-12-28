@@ -316,27 +316,20 @@ class Command(BaseCommand):
             
             curr_date += timedelta(days=1)
 
-        # Monthly Credit Card Bill Payments (Transfers from Bank to Credit Cards)
-        curr_month = window_start
+        # Monthly Credit Card Bill Payments (Transfers from Bank to Credit Cards): each pays what was spent since the last one
+        def pay_card(card, since, bill_date, description):
+            spent = Expense.objects.filter(user=user, account=card, date__gte=since, date__lt=bill_date).aggregate(total=Sum('base_amount'))['total']
+            if spent:
+                Transfer.objects.create(user=user, from_account=acc_main, to_account=card, amount=spent, date=bill_date, description=description)
+
+        curr_month, regalia_since, amazon_since = window_start, window_start, window_start
         while curr_month <= window_end:
             bill_date = curr_month.replace(day=18)
             if window_start <= bill_date <= window_end:
-                Transfer.objects.create(
-                    user=user,
-                    from_account=acc_main,
-                    to_account=acc_cc_regalia,
-                    amount=Decimal('3800.00'),
-                    date=bill_date,
-                    description="HDFC Regalia Credit Card Bill Settlement"
-                )
-                Transfer.objects.create(
-                    user=user,
-                    from_account=acc_main,
-                    to_account=acc_cc_amazon,
-                    amount=Decimal('2800.00'),
-                    date=bill_date + timedelta(days=2),
-                    description="ICICI Amazon Pay Card Bill Settlement"
-                )
+                pay_card(acc_cc_regalia, regalia_since, bill_date, "HDFC Regalia Credit Card Bill Settlement")
+                regalia_since = bill_date
+                pay_card(acc_cc_amazon, amazon_since, bill_date + timedelta(days=2), "ICICI Amazon Pay Card Bill Settlement")
+                amazon_since = bill_date + timedelta(days=2)
             curr_month = self._next_month_start(curr_month)
 
         self.stdout.write(self.style.SUCCESS('Generated Realistic Expense History, Credit Card Bill Payments, and Investment Transfers'))

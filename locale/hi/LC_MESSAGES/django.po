@@ -28538,3 +28538,36 @@ msgstr[1] "%(num)s श्रेणियाँ"
 
 msgid "AMFI code"
 msgstr "AMFI कोड"
+
+#, python-format
+msgid "%(n)s loan"
+msgid_plural "%(n)s loans"
+msgstr[0] "%(n)s लोन"
+msgstr[1] "%(n)s लोन"
+
+#, python-format
+msgid "%(n)s policy"
+msgid_plural "%(n)s policies"
+msgstr[0] "%(n)s पॉलिसी"
+msgstr[1] "%(n)s पॉलिसियाँ"
+
+#, python-format
+msgid "%(pct)s%% of what you hold"
+msgstr "आपकी कुल संपत्ति का %(pct)s%%"
+
+msgid "See all your loans"
+msgstr "अपने सभी लोन देखें"
+
+msgid "in credit"
+msgstr "जमा"
+
+msgctxt "after an amount"
+msgid "owed"
+msgstr "बकाया"
+
+#, python-format
+msgid "You already have \"%(name)s\" with the same amount, start date and repeat. Change one of them here, or edit the one you have."
+msgstr "आपके पास \"%(name)s\" पहले से है, उसी राशि, आरंभ तिथि और दोहराव के साथ। यहाँ इनमें से कुछ बदलें, या पहले वाले को संपादित करें।"
+
+msgid "Cards in credit"
+msgstr "कार्ड में जमा"
