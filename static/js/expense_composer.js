@@ -30,7 +30,10 @@
     pricing: meta.dataset.pricingUrl
   };
   var LANG = (document.documentElement.lang || 'en').slice(0, 2).toLowerCase();
-  var LOCALE = { hi: 'hi-IN', mr: 'mr-IN' }[LANG] || 'en-IN';
+  // Dates, amounts, voice and paste are shared with the Add income and Move Money sheets
+  var E = window.TMREntry;
+  var uuid = E.uuid, isoOf = E.isoOf, addDays = E.addDays, fmtDate = E.fmtDate, validISO = E.validISO;
+  var sanitizeAmount = E.sanitizeAmount, formatAmount = E.formatAmount;
 
 
   // Field -> analytics/server name; also the Enter-to-next order (currency is Tab-only).
@@ -90,13 +93,6 @@
     deepLink: false, nextUrl: '', prevCategory: ''
   };
 
-  function uuid() {
-    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
-    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
-      var r = Math.random() * 16 | 0;
-      return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
-    });
-  }
   function live(text) {
     el.live.textContent = '';
     setTimeout(function () { el.live.textContent = text; }, 40);
@@ -104,55 +100,14 @@
   function show(node, on) { node.hidden = !on; }
 
   // ── Dates ─────────────────────────────────────────────────────────────────
-  function pad(n) { return (n < 10 ? '0' : '') + n; }
-  function isoOf(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   function todayISO() { return (S.data && S.data.today) || isoOf(new Date()); }
-  function addDays(iso, n) {
-    var p = iso.split('-');
-    var d = new Date(+p[0], +p[1] - 1, +p[2] + n);
-    return isoOf(d);
-  }
-  function fmtDate(iso) {
-    var p = iso.split('-');
-    var d = new Date(+p[0], +p[1] - 1, +p[2]);
-    var opts = { day: 'numeric', month: 'short' };
-    if (d.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric';
-    try { return d.toLocaleDateString(LOCALE, opts); } catch (e) { return iso; }
-  }
   function dateKind(iso) {
     if (iso === todayISO()) return 'today';
     if (iso === addDays(todayISO(), -1)) return 'yesterday';
     return 'custom';
   }
-  function validISO(s) { return /^\d{4}-\d{2}-\d{2}$/.test(s || '') && !isNaN(new Date(s + 'T00:00:00')); }
 
   // ── Amount formatting (Indian grouping for rupees) ────────────────────────
-  function sanitizeAmount(str) {
-    var out = '', dot = false, dec = 0;
-    for (var i = 0; i < str.length; i++) {
-      var ch = str[i];
-      if (ch >= '0' && ch <= '9') {
-        if (dot) { if (dec >= 2) continue; dec++; }
-        out += ch;
-      } else if (ch === '.' && !dot) { dot = true; out += '.'; }
-    }
-    var parts = out.split('.');
-    parts[0] = parts[0].replace(/^0+(?=\d)/, '').slice(0, 12);
-    if (out.charAt(0) === '.') parts[0] = '0';
-    return parts.length > 1 ? parts[0] + '.' + parts[1] : parts[0];
-  }
-  function groupInt(digits, cur) {
-    if (digits.length <= 3) return digits;
-    if (cur === '₹') {
-      return digits.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + digits.slice(-3);
-    }
-    return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  }
-  function formatAmount(raw, cur) {
-    if (!raw) return '';
-    var p = raw.split('.');
-    return groupInt(p[0], cur) + (p.length > 1 ? '.' + p[1] : '');
-  }
   function amountNumber() { var n = parseFloat(S.v.amount); return isNaN(n) ? 0 : n; }
   function symbolFmt(n, cur) {
     return cur + formatAmount(String(Math.round(n * 100) / 100), cur);
@@ -557,6 +512,14 @@
       .catch(function () { /* the old figures stay until the page is loaded again */ });
   }
 
+  // What was just added steps back in "Your usual", and what is usual next moves up
+  function freshUsual() {
+    var data = S.data;
+    fetch(URLS.data, { credentials: 'same-origin', headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); })
+      .then(function (j) { if (S.data === data && data) { data.usuals = j.data.usuals; renderUsual(); } })
+      .catch(function () { /* the ones from before stay */ });
+  }
+
   function resetCard(keepDate) {
     S.v = { amount: '', currency: S.data ? S.data.default_currency : '₹', date: '', description: '', category: '', accountId: '', payment: 'Cash' };
     S.origin = {}; S.tag = {}; S.edited = {}; S.usedParse = false; S.said = null;
@@ -604,7 +567,7 @@
         show(el.voiceMsg, false);
         return S.data;
       })
-      .catch(function (err) { S.loading = null; throw err; });
+      .catch(function (err) { S.loading = null; S.noData = true; renderUsual(); throw err; });
     return S.loading;
   }
   function showLoadError() {
@@ -619,9 +582,11 @@
     el.usual.textContent = '';
     var chips = [];
     ((S.data && S.data.usuals) || []).forEach(function (u) { chips.push({ label: u.label, usual: u }); });
-    ['ex1', 'ex2', 'ex3', 'ex4'].forEach(function (k) {
-      if (chips.length < 4 && !chips.some(function (c) { return c.label === t(k); })) chips.push({ label: t(k) });
-    });
+    TMREntry.usualHeading(el.usual.parentNode, !!chips.length);
+    // Not known yet: keep the room for them, rather than show examples that are swapped a moment later
+    el.usual.parentNode.style.visibility = S.data || S.noData ? '' : 'hidden';
+    // Examples are for someone with nothing of their own yet
+    if (!chips.length) ['ex1', 'ex2', 'ex3', 'ex4'].forEach(function (k) { chips.push({ label: t(k) }); });
     chips.slice(0, 4).forEach(function (c) {
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'tmr-uchip';
@@ -639,14 +604,7 @@
       name.className = 'tmr-uchip__name';
       name.textContent = u ? (u.name || u.description) : c.label;
       b.appendChild(name);
-      if (u && u.recurring) {
-        var tag = document.createElement('span');
-        tag.className = 'tmr-uchip__tag';
-        tag.innerHTML = '<i class="bi bi-arrow-repeat" aria-hidden="true"></i>';
-        tag.appendChild(document.createTextNode(t('tagRecurring')));
-        b.appendChild(tag);
-      }
-      if (u) {
+      if (u && u.amount) {               // (none when it differs every time)
         var amt = document.createElement('span');
         amt.className = 'tmr-uchip__amount';
         var n = parseFloat(u.amount);
@@ -667,7 +625,7 @@
     ensureData().catch(function () {}).then(function () {
       el.quick.value = c.label;
       S.usedParse = true;
-      S.v.amount = String(parseFloat(u.amount));
+      S.v.amount = u.amount ? String(parseFloat(u.amount)) : '';
       S.v.currency = u.currency || S.v.currency;
       S.v.description = u.description;
       S.v.category = S.data && S.data.categories.indexOf(u.category) >= 0 ? u.category : onlyCategory();
@@ -681,7 +639,7 @@
       showB(true);
       paint();
       sendEvent('your_usual_chip_used', {});
-      if (S.sum && firstUnsure()) picked(firstUnsure()); else el.add.focus();
+      if (S.sum && (firstUnsure() || !(amountNumber() > 0))) picked(firstUnsure()); else el.add.focus();
     });
   }
 
@@ -828,7 +786,7 @@
       if (S.sum) openRow('edit');
       el.amount.focus();
     } else if (amountOk) {
-      if (S.sum && firstUnsure()) picked(firstUnsure()); else el.add.focus();
+      if (S.sum && (firstUnsure() || !(amountNumber() > 0))) picked(firstUnsure()); else el.add.focus();
     } else {
       if (S.sum) {
         openRow('edit');
@@ -851,15 +809,7 @@
   }
 
   el.amount.addEventListener('input', function () {
-    var caret = el.amount.selectionStart || 0;
-    var sig = 0;
-    for (var i = 0; i < caret; i++) if (/[0-9.]/.test(el.amount.value[i])) sig++;
-    S.v.amount = sanitizeAmount(el.amount.value);
-    var formatted = formatAmount(S.v.amount, S.v.currency);
-    el.amount.value = formatted;
-    var pos = 0, seen = 0;
-    while (pos < formatted.length && seen < sig) { if (/[0-9.]/.test(formatted[pos])) seen++; pos++; }
-    try { el.amount.setSelectionRange(pos, pos); } catch (e) { /* not supported */ }
+    S.v.amount = E.typedAmount(el.amount, S.v.currency);
     userEdit('amount');
     if (S.sum) show(el.bNotice, false);
     el.amountMsg.hidden = true;
@@ -871,6 +821,7 @@
     el.amount.value = formatAmount(S.v.amount, S.v.currency);
     userEdit('currency');
     updateCapitalHint();
+    el.amount.focus();          // the list it was chosen from is gone
   });
   el.description.addEventListener('input', function () { S.v.description = el.description.value; userEdit('description'); if (!el.capHint.hidden) el.capLink.href = capitalUrl(); });
   el.account.addEventListener('change', function () { S.v.accountId = el.account.value ? +el.account.value : ''; userEdit('account'); if (!el.capHint.hidden) el.capLink.href = capitalUrl(); el.accountMsg.hidden = true; fieldEl.account.classList.remove('is-invalid'); matchPayment('account'); paint(); picked('account'); });
@@ -1072,7 +1023,6 @@
       S.data.default_payment_method = S.v.payment || S.data.default_payment_method;
       S.data.last_methods = [{ account_id: j.account_id, payment_method: S.v.payment }].concat(
         (S.data.last_methods || []).filter(function (r) { return r.account_id !== j.account_id; }));
-      S.data.usuals = [];  // refreshed on the next page load
     }
     var parts = [j.expense.amount_display, j.expense.category];
     if (j.expense.account) parts.push(j.expense.account);
@@ -1080,6 +1030,7 @@
     if (another) {
       S.stickyDate = S.v.date !== todayISO() ? S.v.date : null;
       resetCard(true);
+      freshUsual();
       if (drawer) { drawer.onSaved(j, toast, true); return; }
       showToast(toast, TOAST_MS);
       el.quick.focus();
@@ -1154,70 +1105,12 @@
     }
   });
 
-  // ── Voice ─────────────────────────────────────────────────────────────────
-  var rec = null;
-  // Looked up at tap time (as the old form did): iOS web apps don't always expose it at page load.
-  function speechCtor() { return window.SpeechRecognition || window.webkitSpeechRecognition; }
-
-  function stopListening() {
-    el.mic.classList.remove('is-listening'); el.mic.setAttribute('aria-pressed', 'false');
-    if (rec) { try { rec.onresult = rec.onerror = rec.onend = null; rec.abort(); } catch (e) { /* noop */ } rec = null; }
-  }
-  el.mic.addEventListener('click', function () {
-    var SR = speechCtor();
-    if (!SR) {
-      // No Web Speech API in this view: the keyboard's own dictation still works.
-      el.voiceMsg.textContent = t('micUnsupported'); show(el.voiceMsg, true); el.quick.focus();
-      return;
-    }
-    if (rec) { stopListening(); return; }
-    show(el.voiceMsg, false);
-    try {
-      rec = new SR();
-      rec.lang = { hi: 'hi-IN', mr: 'mr-IN' }[LANG] || 'en-IN';
-      rec.continuous = false; rec.interimResults = false;
-      rec.onresult = function (ev) {
-        var text = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : '';
-        stopListening();
-        if (!text) return;
-        el.quick.value = text;
-        sendEvent('voice_used', { lang: LANG });
-        parse();
-      };
-      rec.onerror = function (ev) {
-        stopListening();
-        if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
-          el.voiceMsg.textContent = t('micBlocked'); show(el.voiceMsg, true);
-        }
-      };
-      rec.onend = stopListening;
-      el.mic.classList.add('is-listening'); el.mic.setAttribute('aria-pressed', 'true');
-      live(t('listening'));
-      rec.start();                          // must stay inside the click handler (user gesture)
-    } catch (e) { stopListening(); }
+  // ── Voice and paste ───────────────────────────────────────────────────────
+  var cleanLine = E.cleanLine;
+  E.speakAndPaste({
+    input: el.quick, mic: el.mic, paste: el.paste, message: el.voiceMsg, lang: LANG, t: t, live: live, parse: parse,
+    used: function (how) { if (how === 'voice') sendEvent('voice_used', { lang: LANG }); else sendEvent('paste_used', {}); }
   });
-
-  // ── Paste ─────────────────────────────────────────────────────────────────
-  // Reads the clipboard only when the button is tapped (the browser asks first where it must). Shown only where the
-  // browser can read it: Firefox cannot, and an app view may not.
-  if (el.paste && window.isSecureContext && navigator.clipboard && navigator.clipboard.readText) {
-    el.paste.hidden = false;
-    el.paste.addEventListener('click', function () {
-      show(el.voiceMsg, false);
-      navigator.clipboard.readText().then(function (raw) {
-        var text = cleanLine(raw);
-        if (!text) { el.voiceMsg.textContent = t('pasteEmpty'); show(el.voiceMsg, true); el.quick.focus(); return; }
-        el.quick.value = text;
-        sendEvent('paste_used', {});
-        parse();
-      }).catch(function () {
-        el.voiceMsg.textContent = t('pasteBlocked'); show(el.voiceMsg, true); el.quick.focus();
-      });
-    });
-  }
-
-  // One short line, as the box takes: a copied message can run to several lines.
-  function cleanLine(raw) { return String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 300); }
 
   // ── Analytics (allow-listed on the server; never amounts, text or names) ─
   function sendEvent(name, props) {

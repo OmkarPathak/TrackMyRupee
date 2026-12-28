@@ -26,7 +26,7 @@ D = Decimal
 
 
 def today():
-    return timezone.now().date()
+    return timezone.localdate()
 
 
 def month_start(offset=0):

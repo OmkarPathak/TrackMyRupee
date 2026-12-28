@@ -11,11 +11,11 @@ from decimal import Decimal, InvalidOperation
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Max
 from django.utils import timezone
 
 from finance_tracker.plans import get_limit
 
+from . import usual
 from .background import run_after_response
 from .form_defaults import most_used_account
 from .forms import ExpenseForm, form_category_names
@@ -40,7 +40,6 @@ CAPITAL_HINT_THRESHOLDS = {'₹': 5000, '¥': 50000, '₩': 500000, '元': 2500}
 CAPITAL_HINT_DEFAULT = 5000
 
 UNDO_WINDOW = timedelta(minutes=10)
-USUAL_WINDOW_DAYS = 60
 USUAL_CACHE_SECONDS = 120
 
 
@@ -113,61 +112,28 @@ def _format_chip_amount(amount):
     return str(int(amount)) if amount == amount.to_integral_value() else f'{amount:.2f}'
 
 
-def usual_expenses(user, limit=4):
-    """Top recurring (description, amount) pairs of the last ~60 days; two cheap queries."""
+def usual_expenses(user, limit=4, accounts=None):
+    """What this person adds again and again and is likely to add now (see usual.py). ``amount`` is None when it varies."""
     key = usual_cache_key(user.id)
     cached = cache.get(key)
     if cached is not None:
         return cached[:limit]
-
-    since = timezone.localdate() - timedelta(days=USUAL_WINDOW_DAYS)
-    pairs = list(
-        Expense.objects.filter(user=user, date__gte=since)
-        .exclude(description='')
-        .values('description', 'amount')
-        .annotate(n=Count('id'), last=Max('date'))
-        .filter(n__gte=2)
-        .order_by('-n', '-last')[:limit]
-    )
     usuals = []
-    if pairs:
-        wanted = {(p['description'], p['amount']) for p in pairs}
-        latest = {}
-        rows = (
-            Expense.objects.filter(
-                user=user, date__gte=since,
-                description__in=[p['description'] for p in pairs],
-            )
-            .order_by('-date', '-created_at')
-            .values('description', 'amount', 'category', 'account_id', 'payment_method', 'currency')[:200]
-        )
-        for row in rows:
-            k = (row['description'], row['amount'])
-            if k in wanted and k not in latest:
-                latest[k] = row
-        for p in pairs:
-            row = latest.get((p['description'], p['amount']))
-            if not row:
-                continue
-            desc = p['description'].strip()
-            # Expenses posted by a recurring schedule carry a "(Recurring)" suffix: show that as a tag
-            # instead of part of the name.
-            recurring = desc.lower().endswith('(recurring)')
-            name = desc[:-len('(recurring)')].strip() if recurring else desc
-            name = (name[:1].upper() + name[1:]) if name else desc
-            usuals.append({
-                'label': f"{desc.lower()[:24]} {_format_chip_amount(p['amount'])}",
-                'name': name,
-                'recurring': recurring,
-                'description': desc,
-                'amount': str(p['amount']),
-                'currency': row['currency'],
-                'category': row['category'],
-                'account_id': row['account_id'],
-                'payment_method': row['payment_method'],
-            })
+    for row in usual.usual_expenses(user, {a.id for a in (visible_accounts(user) if accounts is None else accounts)}, limit):
+        name = row['description']
+        amount = row['amount']
+        usuals.append({
+            'label': f"{name.lower()[:24]} {_format_chip_amount(amount) if amount is not None else ''}".strip(),
+            'name': name[:1].upper() + name[1:],
+            'description': name,
+            'amount': None if amount is None else str(amount),
+            'currency': row['currency'],
+            'category': row['category'],
+            'account_id': row['account_id'],
+            'payment_method': row['payment_method'],
+        })
     cache.set(key, usuals, USUAL_CACHE_SECONDS)
-    return usuals[:limit]
+    return usuals
 
 
 RECENT_EXPENSES = 60        # looked at to tell which accounts are in use, and how each one is paid from
@@ -201,7 +167,7 @@ def build_payload(user):
     if last and last['account_id'] in account_ids:
         default_account_id, account_source = last['account_id'], 'last_used'
     elif accounts:
-        busiest = most_used_account(Account.objects.filter(pk__in=account_ids))
+        busiest = most_used_account(accounts)
         default_account_id, account_source = (busiest.id, 'most_used') if busiest else (accounts[0].id, 'first')
 
     return {
@@ -230,7 +196,7 @@ def build_payload(user):
         'capital_hint_thresholds': {
             sym: CAPITAL_HINT_THRESHOLDS.get(sym, CAPITAL_HINT_DEFAULT) for sym, _label in CURRENCY_CHOICES
         },
-        'usuals': usual_expenses(user),
+        'usuals': usual_expenses(user, accounts=accounts),
         'category_icons': dict(Category.objects.filter(user=user).values_list('name', 'icon')),
     }
 

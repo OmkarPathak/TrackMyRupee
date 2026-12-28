@@ -140,6 +140,24 @@ class AccountAndPaymentTests(E2ETestCase):
         saved = Expense.objects.filter(user=self.user).latest('created_at')
         self.assertEqual((saved.account_id, saved.payment_method), (self.wallet.pk, 'Cash'))
 
+    def test_a_usual_whose_amount_varies_asks_for_the_amount(self):
+        from expenses.models import Expense
+        for amount in (812, 455):
+            Expense.objects.create(user=self.user, date=timezone.localdate(), amount=amount, description='Weekly groceries', category='Food', account=self.bank, payment_method='UPI')
+        page = self.new_page(self.user, phone=True)
+        self.open(page, reverse('expense-create'))
+        page.wait_for_selector('.tmr-uchip', state='visible')                                        # (nothing to be seen until theirs are known)
+        self.assertEqual(page.locator('.tmr-uchip').all_inner_texts(), ['Weekly groceries'])        # their own only, no examples
+        self.assertEqual(page.inner_text('#tmr-usual-label').strip(), 'Your usual')
+        page.click('.tmr-uchip')
+        page.wait_for_selector('#tmr-amount', state='visible')
+        page.fill('#tmr-amount', '640')
+        page.press('#tmr-amount', 'Enter')
+        page.click('#tmr-add')
+        page.wait_for_url('**/expenses/')
+        saved = Expense.objects.filter(user=self.user).latest('created_at')
+        self.assertEqual((saved.amount, saved.description, saved.account_id, saved.payment_method), (640, 'Weekly groceries', self.bank.pk, 'UPI'))
+
     def test_without_a_wallet_cash_stays_on_the_bank_account(self):
         from expenses.models import Account
         Account.objects.filter(pk=self.wallet.pk).delete()
@@ -334,11 +352,11 @@ class SummaryTests(E2ETestCase):
         page.fill('#tmr-quick-input', 'food 40')
         page.click('#tmr-go')
         page.wait_for_selector('#tmr-sum', state='visible')
-        page.click('[data-row="account"]')
-        self.assertTrue(page.evaluate("""() => { const box = document.querySelector('[data-field=account]').getBoundingClientRect();
-            return [...document.querySelectorAll('[data-field=account] [data-pills] > *')].every(p => p.getBoundingClientRect().right <= box.right + 1) }"""))
-        page.click('[data-field="account"] [data-pills] button:has-text("All accounts")')
-        bottom = "document.querySelector('[data-field=account] .searchable-select-dropdown').getBoundingClientRect().bottom"
+        page.click('#tmr-composer [data-row="account"]')
+        self.assertTrue(page.evaluate("""() => { const box = document.querySelector('#tmr-composer [data-field=account]').getBoundingClientRect();
+            return [...document.querySelectorAll('#tmr-composer [data-field=account] [data-pills] > *')].every(p => p.getBoundingClientRect().right <= box.right + 1) }"""))
+        page.click('#tmr-composer [data-field="account"] [data-pills] button:has-text("All accounts")')
+        bottom = "document.querySelector('#tmr-composer [data-field=account] .searchable-select-dropdown').getBoundingClientRect().bottom"
         self.wait_until(lambda: 0 < page.evaluate(bottom) <= page.viewport_size['height'], 'the list runs off the screen')
 
     def test_entering_it_by_hand_keeps_the_whole_form(self):

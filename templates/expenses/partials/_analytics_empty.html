@@ -7,7 +7,7 @@
         <p class="text-muted mb-4">{% trans "Add an expense or some income and this page fills in as you go." %}</p>
         <div class="d-flex flex-wrap justify-content-center gap-2">
             <a href="{% url 'expense-create' %}" class="btn btn-action-primary">{% trans "Add an expense" %}</a>
-            <a href="{% url 'income-create' %}" class="btn btn-action-outline">{% trans "Add income" %}</a>
+            <a href="{% url 'income-create' %}" data-money-sheet="income" class="no-loader btn btn-action-outline">{% trans "Add income" %}</a>
         </div>
         {% else %}
         <h2 class="h5 fw-bold mt-3 mb-1">{% trans "Nothing to show for this period" %}</h2>

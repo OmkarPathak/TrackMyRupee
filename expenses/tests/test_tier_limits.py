@@ -49,7 +49,7 @@ class TierLimitTest(TestCase):
     def test_account_limit_enforced_plus(self):
         """Plus user should not be able to create more than the configured account limit."""
         self.profile.tier = "PLUS"
-        self.profile.subscription_end_date = timezone.now().date() + timedelta(days=30)
+        self.profile.subscription_end_date = timezone.localdate() + timedelta(days=30)
         self.profile.save()
 
         limit = PLAN_DETAILS['PLUS']['limits']['accounts']
@@ -88,7 +88,7 @@ class TierLimitTest(TestCase):
     def test_category_limit_enforced_plus(self):
         """Plus user should be capped at the configured category limit."""
         self.profile.tier = "PLUS"
-        self.profile.subscription_end_date = timezone.now().date() + timedelta(days=30)
+        self.profile.subscription_end_date = timezone.localdate() + timedelta(days=30)
         self.profile.save()
         
         limit = PLAN_DETAILS['PLUS']['limits']['budget_categories']
@@ -130,7 +130,7 @@ class TierLimitTest(TestCase):
     def test_recurring_limit_enforced_plus(self):
         """Plus user should be capped at the configured recurring transaction limit."""
         self.profile.tier = "PLUS"
-        self.profile.subscription_end_date = timezone.now().date() + timedelta(days=30)
+        self.profile.subscription_end_date = timezone.localdate() + timedelta(days=30)
         self.profile.save()
         acc = Account.objects.create(user=self.user, name="Main", balance=1000)
 

@@ -81,6 +81,8 @@ class BudgetTests(Base):
         self.open(page, reverse('budget'))
         page.click('[data-bdx-new] >> visible=true')
         page.wait_for_selector('#bdx-new', state='visible')
+        # a window that is still sliding in ignores being closed, and the test types and saves faster than a person can
+        page.wait_for_function("!bootstrap.Modal.getInstance('#bdx-new')._isTransitioning")
         self.set_select(page, '#bdx-new-cat', str(food.pk))
         page.fill('#bdx-new-amount', '1000')
         page.click('#bdx-new-save')

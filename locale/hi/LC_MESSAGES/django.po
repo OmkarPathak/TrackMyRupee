@@ -28579,3 +28579,164 @@ msgstr "एक चुनें"
 #: templates/components/expense_composer_card.html
 msgid "No description"
 msgstr "कोई विवरण नहीं"
+
+#: templates/components/money_sheet.html
+msgid "We couldn't read that just now. Try again, or enter the details manually."
+msgstr "अभी हम इसे पढ़ नहीं पाए। फिर से कोशिश करें, या विवरण खुद भरें।"
+
+#: templates/components/money_sheet.html
+msgid "We couldn't load your accounts."
+msgstr "हम आपके खाते लोड नहीं कर पाए।"
+
+#: templates/components/money_sheet.html
+msgid "{now} now"
+msgstr "अभी {now}"
+
+#: templates/components/money_sheet.html
+msgid "{now} now, {after} after"
+msgstr "अभी {now}, बाद में {after}"
+
+#: templates/components/money_sheet.html
+msgid "Move"
+msgstr "ट्रांसफ़र करें"
+
+#: templates/components/money_sheet.html
+msgid "Moving…"
+msgstr "ट्रांसफ़र हो रहा है…"
+
+#: templates/components/money_sheet.html
+msgid "{from} to {to}"
+msgstr "{from} से {to}"
+
+#: templates/components/money_sheet.html
+msgid "{message}. Add the next one."
+msgstr "{message}। अब अगला जोड़ें।"
+
+#: templates/components/money_sheet.html
+msgid "We couldn't save that. Please try again."
+msgstr "हम इसे सेव नहीं कर पाए। कृपया फिर से कोशिश करें।"
+
+#: templates/components/money_sheet.html
+msgid "We couldn't undo that. Please try again."
+msgstr "हम इसे वापस नहीं ले पाए। कृपया फिर से कोशिश करें।"
+
+#: templates/components/money_sheet.html
+msgid "salary 85000"
+msgstr "वेतन 85000"
+
+#: templates/components/money_sheet.html
+msgid "bank interest 640"
+msgstr "बैंक ब्याज 640"
+
+#: templates/components/money_sheet.html
+msgid "cashback 120"
+msgstr "कैशबैक 120"
+
+#: templates/components/money_sheet.html
+msgid "The clipboard is empty. Copy a message first."
+msgstr "क्लिपबोर्ड खाली है। पहले कोई संदेश कॉपी करें।"
+
+#: templates/components/money_sheet_form.html
+msgid "What came in?"
+msgstr "क्या मिला?"
+
+#: templates/components/money_sheet_form.html
+msgid "How much, and where to?"
+msgstr "कितना, और कहाँ?"
+
+#: templates/components/money_sheet_form.html
+msgid "e.g. salary 85000"
+msgstr "जैसे वेतन 85000"
+
+#: templates/components/money_sheet_form.html
+msgid "e.g. 2000 hdfc to cash"
+msgstr "जैसे 2000 hdfc से cash"
+
+#: templates/components/money_sheet_form.html
+msgid "Speak"
+msgstr "बोलें"
+
+#: templates/components/money_sheet_form.html
+msgid "Is this paying you back for something you spent? Link the two, and it won't count as income."
+msgstr "क्या यह आपके किए किसी खर्च का पैसा वापस है? दोनों को जोड़ दें, तो यह आय में नहीं गिना जाएगा।"
+
+#: templates/components/money_sheet_form.html
+msgid "Link it"
+msgstr "जोड़ें"
+
+#: templates/components/money_sheet_form.html
+msgid "Received in"
+msgstr "किस खाते में"
+
+#: templates/components/money_sheet_form.html
+msgid "Repeats"
+msgstr "दोहराव"
+
+#: templates/components/money_sheet_form.html
+msgid "Buying funds with this? You can say how much went into each."
+msgstr "क्या इससे फंड खरीद रहे हैं? आप बता सकते हैं कि हर एक में कितना गया।"
+
+#: templates/components/money_sheet_form.html
+msgid "Choose funds"
+msgstr "फंड चुनें"
+
+#: templates/components/money_sheet_form.html
+msgid "Not counted as spending."
+msgstr "इसे खर्च में नहीं गिना जाता।"
+
+#: expenses/views/money_sheet.py
+#, python-format
+msgid "Added %(what)s"
+msgstr "जोड़ा गया: %(what)s"
+
+#: expenses/views/money_sheet.py
+#, python-format
+msgid "Moved %(amount)s from %(from)s to %(to)s"
+msgstr "%(amount)s %(from)s से %(to)s में भेजे गए"
+
+#: expenses/views/money_sheet.py
+msgid "This entry already exists."
+msgstr "यह एंट्री पहले से मौजूद है।"
+
+#: expenses/views/money_sheet.py
+msgid "Unable to save because currency conversion failed or data is invalid."
+msgstr "सेव नहीं हो सका क्योंकि मुद्रा बदली नहीं जा सकी या जानकारी सही नहीं है।"
+
+#: expenses/views/money_sheet.py
+msgid "This is too old to undo. Delete it from its list instead."
+msgstr "यह वापस लेने के लिए बहुत पुराना है। इसे सूची से हटाएँ।"
+
+#: expenses/views/money_sheet.py
+msgid "Income removed."
+msgstr "आय हटाई गई।"
+
+#: expenses/views/money_sheet.py
+msgid "Transfer removed."
+msgstr "ट्रांसफ़र हटाया गया।"
+
+#: templates/components/money_sheet_form.html
+msgctxt "account the money leaves"
+msgid "From"
+msgstr "किस खाते से"
+
+#: templates/components/money_sheet_form.html
+msgctxt "account the money goes to"
+msgid "To"
+msgstr "किस खाते में"
+
+#: templates/components/money_sheet_form.html
+msgctxt "income"
+msgid "Your usual"
+msgstr "आमतौर पर"
+
+#: templates/components/money_sheet.html
+msgid "We didn't hear anything. Tap the microphone and try again."
+msgstr "हमें कुछ सुनाई नहीं दिया। माइक पर टैप करके फिर से कोशिश करें।"
+
+#: templates/components/money_sheet.html
+msgid "The microphone isn't available right now. Use the one on your keyboard, or type instead."
+msgstr "माइक्रोफ़ोन अभी उपलब्ध नहीं है। अपने कीबोर्ड का माइक इस्तेमाल करें, या टाइप करें।"
+
+#: templates/components/expense_composer_card.html
+msgid "Try one of these"
+msgstr "इनमें से कोई आज़माएँ"

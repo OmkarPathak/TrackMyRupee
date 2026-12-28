@@ -28,7 +28,7 @@ D = Decimal
 
 
 def today():
-    return timezone.now().date()
+    return timezone.localdate()
 
 
 class NotifBase(TestCase):

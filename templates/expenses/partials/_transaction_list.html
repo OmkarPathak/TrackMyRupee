@@ -91,8 +91,8 @@
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end shadow border-0">
                         <li><a class="dropdown-item py-2 d-flex align-items-center no-loader" href="{% url 'expense-create' %}" data-day-drawer="add" data-entry="page_button"><span class="add-menu-ico text-danger me-2"><i class="bi bi-receipt-cutoff"></i></span>{% trans "Add expense" %}</a></li>
-                        <li><a class="dropdown-item py-2 d-flex align-items-center" href="{% url 'income-create' %}"><span class="add-menu-ico text-success me-2"><i class="bi bi-wallet2"></i></span>{% trans "Add income" %}</a></li>
-                        <li><a class="dropdown-item py-2 d-flex align-items-center" href="{% url 'transfer-create' %}"><span class="add-menu-ico text-info me-2"><i class="bi bi-arrow-left-right"></i></span>{% trans "Add Transfer" %}</a></li>
+                        <li><a class="no-loader dropdown-item py-2 d-flex align-items-center" href="{% url 'income-create' %}" data-money-sheet="income"><span class="add-menu-ico text-success me-2"><i class="bi bi-wallet2"></i></span>{% trans "Add income" %}</a></li>
+                        <li><a class="no-loader dropdown-item py-2 d-flex align-items-center" href="{% url 'transfer-create' %}"{% if user.username != 'demo' %} data-money-sheet="move"{% endif %}><span class="add-menu-ico text-info me-2"><i class="bi bi-arrow-left-right"></i></span>{% trans "Add Transfer" %}</a></li>
                     </ul>
                 </div>
             </div>

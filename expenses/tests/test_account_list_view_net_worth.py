@@ -37,7 +37,7 @@ class AccountListViewNetWorthTests(TestCase):
         )
         Valuation.objects.create(
             holding=self.holding,
-            as_of_date=timezone.now().date(),
+            as_of_date=timezone.localdate(),
             value=Decimal('50000.00')
         )
 

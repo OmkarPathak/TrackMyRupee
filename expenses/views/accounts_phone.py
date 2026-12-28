@@ -48,7 +48,7 @@ def _counted(group_type, count):
     return ngettext('%(count)s account', '%(count)s accounts', count) % {'count': count}
 
 
-def phone_accounts(user, groups, rows, *, kind, filtered, unlinked_loans_owed, linked_loan_ids, goal_savings):
+def phone_accounts(user, groups, rows, *, kind, filtered, unlinked_loans_owed, loans_without_account, goal_savings):
     """What the phone's page shows. `groups` are _overview_groups, `rows` the accounts in the order asked for."""
     by_type = {g['type']: g for g in groups}
     for row in rows:
@@ -96,7 +96,7 @@ def phone_accounts(user, groups, rows, *, kind, filtered, unlinked_loans_owed, l
     group = by_type.get(LOANS)
     if group or unlinked_loans_owed > 0:
         total = (group['total'] if group else Decimal('0.00')) - unlinked_loans_owed
-        count = (group['count'] if group else 0) + active_loans_without_account(user, linked_loan_ids).count()
+        count = (group['count'] if group else 0) + loans_without_account
         # (a loan account that names no loan is not on the Loans page, so its own list is opened instead)
         only_here = bool(group) and any(not a.linked_loan_id for a in group['accounts'])
         others.append({'label': _('Loans'), 'icon': GROUP_ICONS[LOANS], 'note': _counted(LOANS, count), 'total': total,

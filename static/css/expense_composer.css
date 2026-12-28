@@ -249,18 +249,6 @@
   font-size: 0.8rem;
 }
 .tmr-uchip__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.tmr-uchip__tag {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--bs-tertiary-bg);
-  color: var(--color-muted-text, var(--bs-secondary-color));
-  font-size: 0.75rem;
-  font-weight: 600;
-}
 .tmr-uchip__amount { flex: none; font-weight: 700; color: var(--color-success-text, #0F7657); }
 .tmr-sep { margin: 18px 0 4px; border: 0; border-top: 1px solid var(--bs-border-color); opacity: 1; }
 
@@ -515,7 +503,7 @@
   border: 0; background: none; color: var(--bs-body-color); text-align: left;
 }
 .is-sum .tmr-field--line { border-bottom: 1px solid rgba(var(--bs-body-color-rgb), .08); scroll-margin-bottom: 6rem; }
-.is-sum .tmr-field[data-field="date"] { border-bottom: 0; }
+#tmr-grid.is-sum .tmr-field[data-field="date"], [data-kind="income"] .tmr-field[data-field="repeats"], [data-kind="move"] .tmr-field[data-field="description"] { border-bottom: 0; }
 .tmr-line__label { flex: none; color: var(--bs-secondary-color); }
 .tmr-line__value { flex: 1 1 auto; min-width: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
 .tmr-line__value small { display: block; font-size: 0.78rem; font-weight: 400; color: var(--bs-secondary-color); }

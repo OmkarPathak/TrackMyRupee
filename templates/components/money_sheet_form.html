@@ -1,0 +1,74 @@
+{% load i18n %}{% comment %}One of the two forms in money_sheet.html (kind: income or move). The classes are those of the expense form.{% endcomment %}
+<section class="tmr-c" data-kind="{{ kind }}" hidden>
+  <div class="dayd-note" data-added role="status" hidden><span data-added-text></span><button type="button" class="tmr-linkbtn tmr-linkbtn--small" data-added-undo>{% trans "Undo" %}</button></div>
+  <header class="tmr-c__head"><div>
+    <p class="dayd-date" data-day></p>
+    <h2 class="dayd-title" data-title tabindex="-1" id="tmr-{{ kind }}-title">{% if kind == 'income' %}{% trans "Add income" %}{% else %}{% trans "Move Money" %}{% endif %}</h2>
+  </div></header>
+  <div class="tmr-c__card">
+    <label class="tmr-quick__label" for="tmr-{{ kind }}-line">{% if kind == 'income' %}{% trans "What came in?" %}{% else %}{% trans "How much, and where to?" %}{% endif %}</label>
+    <div class="tmr-quick">
+      <i class="bi bi-pencil tmr-quick__icon" aria-hidden="true"></i>
+      <input id="tmr-{{ kind }}-line" class="border-0" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" maxlength="300" data-line
+             placeholder="{% if kind == 'income' %}{% trans 'e.g. salary 85000' %}{% else %}{% trans 'e.g. 2000 hdfc to cash' %}{% endif %}">
+      <button type="button" class="tmr-mic" data-paste aria-label="{% trans 'Paste from clipboard' %}" title="{% trans 'Paste from clipboard' %}" hidden><i class="bi bi-clipboard" aria-hidden="true"></i></button>
+      <button type="button" class="tmr-mic" data-mic aria-label="{% trans 'Speak' %}"><i class="bi bi-mic-fill" aria-hidden="true"></i></button>
+      <button type="button" class="tmr-go" data-go><span>{% trans "Go" %}</span> <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+    </div>
+    <div class="tmr-notice" data-notice role="alert" hidden></div>
+    <div class="tmr-notice tmr-notice--error" data-error role="alert" hidden><div><div data-error-text></div><div class="tmr-notice__actions"><button type="button" class="btn-action-outline tmr-btn" data-retry>{% trans "Try again" %}</button></div></div></div>
+
+    <div data-step="type">
+      <div class="tmr-usual" data-usual-box hidden>
+        <span class="tmr-usual__label" id="tmr-{{ kind }}-usual"><i class="bi bi-lightning-charge" aria-hidden="true"></i><span data-mine>{% trans "Your usual" context "income" %}</span><span data-examples hidden>{% trans "Try one of these" %}</span></span>
+        <div class="tmr-usual__chips" data-usual role="group" aria-labelledby="tmr-{{ kind }}-usual"></div>
+      </div>
+      <p class="tmr-help" data-few hidden>{% trans "Moving money needs two accounts. Add another account to get started." %} <a class="tmr-capital-hint__link" href="{% url 'account-create' %}">{% trans "Add account" %}</a></p>
+      <p class="tmr-help" data-help>{% trans "You can edit everything before adding." %}</p>
+      <hr class="tmr-sep">
+      <div class="d-flex align-items-center justify-content-between gap-2">
+        <button type="button" class="tmr-linkbtn" data-manual>{% trans "Enter details manually" %} <i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        <button type="button" class="btn-action-cancel tmr-btn" data-bs-dismiss="offcanvas" data-cancel>{% trans "Cancel" %}</button>
+      </div>
+    </div>
+
+    <div data-step="check" hidden>
+      <div class="tmr-grid is-sum" data-grid>
+        <div class="tmr-sum">
+          <span class="visually-hidden">{% trans "Amount" %}</span>
+          <span class="tmr-sum__amount" data-sum></span>
+          <button type="button" class="tmr-linkbtn" data-sum-edit aria-expanded="false"></button>
+        </div>
+        <div class="tmr-field" data-field="amount">
+          <label class="tmr-field__label form-label" for="tmr-{{ kind }}-amount">{% trans "Amount" %}</label>
+          <div class="tmr-amount">
+            {% if kind == 'income' %}<select id="tmr-income-currency" class="form-select searchable-select tmr-select--currency" aria-label="{% trans 'Currency' %}" data-currency></select>{% endif %}
+            <input id="tmr-{{ kind }}-amount" class="form-control tmr-input tmr-input--amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0" data-amount>
+          </div>
+          <p class="tmr-field__msg" data-msg hidden></p>
+        </div>
+        {% if kind == 'income' %}
+        {% trans "Description" as label %}{% include 'components/money_sheet_line.html' with field='description' input=True %}
+        {% trans "Source" as label %}{% include 'components/money_sheet_line.html' with field='source' %}
+        <div class="tmr-capital-hint" data-hint hidden><i class="bi bi-lightbulb" aria-hidden="true"></i><p class="tmr-capital-hint__text">{% trans "Is this paying you back for something you spent? Link the two, and it won't count as income." %} <a class="tmr-capital-hint__link" data-full href="#">{% trans "Link it" %}</a></p></div>
+        {% trans "Received in" as label %}{% include 'components/money_sheet_line.html' with field='account' %}
+        {% trans "Date" as label %}{% include 'components/money_sheet_line.html' with field='date' %}
+        {% trans "Repeats" as label %}{% trans "This will create a subscription that automatically adds this income based on the frequency." as about %}{% include 'components/money_sheet_line.html' with field='repeats' %}
+        {% else %}
+        {% trans "From" context "account the money leaves" as label %}{% include 'components/money_sheet_line.html' with field='from' %}
+        {% trans "To" context "account the money goes to" as label %}{% include 'components/money_sheet_line.html' with field='to' %}
+        <div class="tmr-capital-hint" data-hint hidden><i class="bi bi-lightbulb" aria-hidden="true"></i><p class="tmr-capital-hint__text">{% trans "Buying funds with this? You can say how much went into each." %} <a class="tmr-capital-hint__link" data-full href="#">{% trans "Choose funds" %}</a></p></div>
+        {% trans "Date" as label %}{% include 'components/money_sheet_line.html' with field='date' about='' %}
+        {% trans "Note" as label %}{% include 'components/money_sheet_line.html' with field='description' input=True %}
+        <p class="tmr-help">{% trans "Not counted as spending." %}</p>
+        {% endif %}
+      </div>
+      <div class="tmr-c__foot">
+        <button type="button" class="btn-action-cancel tmr-btn tmr-btn--cancel" data-bs-dismiss="offcanvas" data-cancel>{% trans "Cancel" %}</button>
+        {% if kind == 'income' %}<button type="button" class="btn-action-outline tmr-btn tmr-btn--another" data-another>{% trans "Save and add another" %}</button>{% endif %}
+        <button type="button" class="btn-action-primary tmr-btn tmr-btn--add" data-add>{% trans "Add" %}</button>
+      </div>
+    </div>
+    <div class="visually-hidden" data-live aria-live="polite" aria-atomic="true"></div>
+  </div>
+</section>

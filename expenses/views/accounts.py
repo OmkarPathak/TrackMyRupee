@@ -46,6 +46,7 @@ from ..forms import AccountForm, TransferForm
 from ..investments_overview import build_investments_overview
 from ..cache_utils import user_cached
 from ..ledger_read_service import LedgerReadService, _compute_deposit_value
+from ..money_sheet import from_query
 from ..models import (
     Account,
     AccountReconciliation,
@@ -73,7 +74,7 @@ from ..posthog_utils import ph_capture
 from ..reconciliation import is_reconcilable
 from ..utils import get_exchange_rate
 from ..phone_rows import transfer_rows
-from .accounts_phone import active_loans_without_account, phone_accounts
+from .accounts_phone import LOANS, active_loans_without_account, phone_accounts
 from .all_transactions import capital_rows_matching, loan_rows_matching
 from .mixins import (PhoneListMixin, 
     phone_filter_count,
@@ -234,7 +235,7 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
 
         if current_status == 'active':
             try:
-                today_date = timezone.now().date()
+                today_date = timezone.localdate()
                 cache_key = f'account_net_worth_{self.request.user.id}'
                 is_testing = getattr(settings, 'TESTING', False) or 'test' in sys.argv
                 cached_res = cache.get(cache_key) if not is_testing else None
@@ -691,7 +692,8 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
 
         # Tiles: one per group (what you hold, then what you owe); a click filters the list to it
         tiles = []
-        loans_without_account = active_loans_without_account(request.user, linked_loan_ids).count() if unlinked_loans_owed > 0 else 0
+        loans_without_account = (active_loans_without_account(request.user, linked_loan_ids).count()
+                                 if unlinked_loans_owed > 0 or any(g['type'] == LOANS for g in groups) else 0)
         for group in groups:
             tile_total, tile_owed = group['total'], group['owed']
             is_liability = any(token in group['type'] for token in ('CREDIT', 'LOAN'))
@@ -705,7 +707,7 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
             elif 'LOAN' in group['type']:
                 tile_label = _('Owed on loans')
                 note = ngettext('%(count)s account', '%(count)s accounts', group['count']) % {'count': group['count']}
-                if loans_without_account:
+                if loans_without_account and unlinked_loans_owed > 0:
                     # Every loan is owed, whether or not an account stands for it (as net worth and the Loans page count them)
                     tile_total -= unlinked_loans_owed
                     tile_owed = abs(tile_total)
@@ -802,7 +804,7 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
             request.user, groups, rows, kind=request.GET.get('kind', ''),
             filtered=bool(current_status != 'active' or pinned_only or needs_update_only or request.GET.get('search', '').strip()
                           or any(request.GET.getlist('type'))),
-            unlinked_loans_owed=unlinked_loans_owed, linked_loan_ids=linked_loan_ids, goal_savings=goal_savings)
+            unlinked_loans_owed=unlinked_loans_owed, loans_without_account=loans_without_account, goal_savings=goal_savings)
         # Which extra columns the list carries (the CSS shows them only for the group in view): the policy number for
         # insurance, rate and maturity for fixed income, limit / use / next bill for cards
         context['show_policy_column'] = any(
@@ -1192,7 +1194,7 @@ class TransferCreateView(TransferAllocationMixin, LoginRequiredMixin, CreateView
     def get_context_data(self, **kwargs):
         from ..transfer_shortcuts import transfer_shortcuts
         ctx = super().get_context_data(**kwargs)
-        ctx['transfer_shortcuts'] = transfer_shortcuts(self.request.user, ctx['form'])
+        ctx['transfer_shortcuts'] = transfer_shortcuts(self.request.user, {a.pk for a in ctx['form'].fields['from_account'].queryset})
         return ctx
 
     def get_initial(self):
@@ -1216,6 +1218,7 @@ class TransferCreateView(TransferAllocationMixin, LoginRequiredMixin, CreateView
                     initial['from_account'] = account.pk
                 except (ValueError, TypeError, Account.DoesNotExist):
                     pass
+        initial.update(from_query(self.request, 'move'))         # what was filled in on the Move Money sheet
         return initial
 
     def get_form_kwargs(self):

@@ -98,7 +98,7 @@ class MonthlyReportDeduplicationTest(TestCase):
             pass
 
         # Create an account with balance and income/expense in previous month
-        today = timezone.now().date()
+        today = timezone.localdate()
         first_day_curr_month = today.replace(day=1)
         prev_month_date = first_day_curr_month - timedelta(days=5)
 

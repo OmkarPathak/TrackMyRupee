@@ -31,6 +31,7 @@ class DemoReadOnlyMiddleware:
                     reverse('parse-expense'),
                     reverse('upload-preview'),     # only reads the file and shows what an import would do
                     reverse('predict-category'),
+                    reverse('money-sheet-parse', args=['income']),       # only reads the line
                     reverse('day-check-mark'),     # shows the answer; saves nothing for the demo
                     reverse('onboarding')
                 ]

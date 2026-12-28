@@ -10,14 +10,60 @@ Log every payment you receive so your savings rate, analytics, and net worth sta
 
 ## 1. Opening the Income Form
 
-
-![The Add Income form](img/add-income-desktop.webp){ loading=lazy }
-
-
 - **Desktop**: Click **Add** in the top navbar, then select **Add Income**.
 - **Mobile**: Tap the **+** button in the bottom tab bar, then tap **Add Income**.
 
-You can also navigate to **Sidebar → Income → Add** on desktop.
+You can also use the **Add income** button on the Income page.
+
+A small sheet opens over the page you are on. It starts with a single line to type in.
+
+### Type it, check it, add it
+
+Under **What came in?**, type the way you would tell a friend, then press **Enter** or tap the arrow (**Go** on a computer):
+
+| You type | What it picks up |
+|---|---|
+| `salary 85000` | Amount 85,000, source Salary |
+| `bank interest 640` | Amount 640, source Investment Returns |
+| `from amit 5000 yesterday` | Amount 5,000, yesterday's date, and it asks you for the source |
+| `freelance logo work 12k in hdfc` | Amount 12,000, source Freelance / Consulting, received in your HDFC account |
+
+You can also paste a bank message, such as *"Rs 85,000 credited to your A/c by NEFT"*.
+
+
+![The Add income sheet after typing a line](img/add-income-sheet-desktop.webp){ loading=lazy }
+
+
+You then see a summary: the amount on top, and a line each for **Description**, **Source**, **Received in**, **Date** and **Repeats**. Nothing is saved yet.
+
+- Tap a line to change it, or **Edit** next to the amount.
+- A line marked **Choose one** is something the app was not sure of. Its choices are already open; tap one and it moves on. **Add** wakes up when nothing is left to choose.
+- **Last used** under the account means it is the account your last income went into.
+- **Repeats** is **No** unless you choose how often this income comes. Choosing one also creates a subscription that adds it for you from then on, as described [below](#3-filling-the-form).
+
+Then choose a button:
+
+- **Add** saves it and closes the sheet.
+- **Save and add another** saves it and clears the sheet for the next one, keeping the date you chose. Tap **Done** when you are finished.
+
+A message with an **Undo** button appears for a few seconds after you add. (An income that also set up a subscription has no Undo; delete the two from their lists instead.)
+
+### Your usual
+
+**Your usual** shows up to four incomes from your own last three months, with the most likely one first. Tap one to fill in the whole summary. When the amount differs every time, the chip shows only the name and asks you for the amount. Until you have added an income of your own, you see examples under **Try one of these**.
+
+### Speak or paste
+
+- Tap the **microphone** and say it: *"Salary eighty five thousand"*. Allow the microphone when your browser asks. Tap it again to stop.
+- Copy a message and tap the **clipboard** button to read it straight in. On some phones you have to confirm with **Paste**.
+
+### The full form
+
+Tap **Enter details manually** for the full form. What you have filled in so far comes along. Use it to link a refund to what it paid back: when the source is **Refund / Reimbursement**, the sheet offers **Link it**, which takes you there.
+
+
+![The full Add Income form](img/add-income-desktop.webp){ loading=lazy }
+
 
 ---
 
@@ -43,7 +89,7 @@ The **Source Type** field tells the app what kind of income this is. Choose the 
 
 ## 3. Filling the Form
 
-Complete the following fields:
+The full form has these fields. The rules are the same on the sheet:
 
 1. **Date**: When the money arrived.
 2. **Account** (required): Which account the money landed in. The income is added to that account's balance. If you forget to choose one, the form asks you to pick an account and nothing is saved.

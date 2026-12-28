@@ -22,20 +22,45 @@ Common uses include:
 
 ## 2. Opening the Transfer Form
 
-
-![The Move Money form](img/add-transfer-desktop.webp){ loading=lazy }
-
-Choose **From** and **To** (each shows its balance), then the amount and the date. Both balances update, and the move is not counted as spending. The button shows what it will do, for example **Move ₹10,000**. Open **Add a note** if you want to describe it. You need at least two accounts; with only one, the form says so and offers **Add Account**.
-
-
 - **Desktop**: Click **Add** in the top navbar, then select **Move Money**.
 - **Mobile**: Tap the **+** button in the bottom tab bar, then tap **Move Money**.
+
+A small sheet opens over the page you are on. You need at least two accounts; with only one, the sheet says so and offers **Add account**.
+
+### Type it, check it, move it
+
+Under **How much, and where to?**, type a line and press **Enter** or tap the arrow (**Go** on a computer):
+
+| You type | What it picks up |
+|---|---|
+| `2000 hdfc to cash` | ₹2,000 from your HDFC account to your cash account |
+| `credit card bill 1200` | ₹1,200 to your credit card. With more than one card, it asks which |
+| `sip 5000 groww` | ₹5,000 into your Groww account |
+
+
+![The Move Money sheet after typing a line](img/move-money-sheet-desktop.webp){ loading=lazy }
+
+
+You then see a summary with **From**, **To**, **Date** and **Note**. Each account shows its balance now and what it will be after the move, so you can spot a mistake before it happens. Tap a line to change it, or **Edit** next to the amount. A line marked **Choose one** still needs your answer.
+
+The button says exactly what it will do, for example **Move ₹2,000**. Afterwards a message with an **Undo** button appears for a few seconds. A move is not counted as spending.
+
+- **Your usual** shows the moves you make most, from your own last three months. Tap one to fill in both accounts, and the amount too when it is usually the same.
+- The **microphone** and **clipboard** buttons work as they do when [adding income](../04-transactions-income/index.md#speak-or-paste).
+
+### The full form
+
+Tap **Enter details manually** for the full form; what you have filled in comes along. Use it to say which funds your money went into: when you move money into an investment account, the sheet offers **Choose funds**, which takes you there.
+
+
+![The full Move Money form](img/add-transfer-desktop.webp){ loading=lazy }
+
 
 ---
 
 ## 3. Filling the Form
 
-Complete the following fields:
+The full form has these fields:
 
 1. **Amount**: The amount you are moving.
 2. **Date**: When the transfer happens. Defaults to today.
@@ -43,7 +68,7 @@ Complete the following fields:
 4. **To Account**: The account money arrives in.
 5. **Description** (optional): A short note such as "Monthly savings sweep".
 
-Click **Execute Transfer** to save.
+Click **Add transfer** to save.
 
 ### Allocating a transfer to funds
 
@@ -61,7 +86,7 @@ When the **To Account** is a Mutual Fund, Demat, ETF, SGB, ULIP or Gold account,
 
 ## 4. What Happens After a Transfer
 
-The transfer debits the **From Account** and credits the **To Account** immediately. Both account balances update the moment you click Execute Transfer.
+The transfer debits the **From Account** and credits the **To Account** immediately. Both account balances update the moment you click Add transfer.
 
 
 ![The list of transfers](img/transfers-list-desktop.webp){ loading=lazy }
@@ -106,7 +131,7 @@ For automated monthly investments such as a Systematic Investment Plan (SIP), se
 Every month, money automatically moves from your bank account balance into your Mutual Fund account's cash pool. Record which fund each instalment bought under [Holdings and Portfolio](../02-accounts/holdings.md): open the fund, choose **Buy more**, and pick the instalment in **Paid by transfer**.
 
 !!! example "Real-world use case"
-    After checking the Trends page and finding that Rs. 80,000 has been sitting idle in his SBI Savings Account for three cycles, Arjun decides to sweep Rs. 25,000 into his Mutual Funds account each month. He sets up the transfer via Add → Move Money, From Account: SBI Savings, To Account: Mutual Funds, Amount: 25,000, and clicks Execute Transfer. His Accounts page immediately shows SBI balance down by Rs. 25,000 and Mutual Funds up by Rs. 25,000. His net worth is unchanged but his asset allocation is now working harder.
+    After checking the Trends page and finding that Rs. 80,000 has been sitting idle in his SBI Savings Account for three cycles, Arjun decides to sweep Rs. 25,000 into his Mutual Funds account each month. He sets up the transfer via Add → Move Money, From Account: SBI Savings, To Account: Mutual Funds, Amount: 25,000, and clicks Add transfer. His Accounts page immediately shows SBI balance down by Rs. 25,000 and Mutual Funds up by Rs. 25,000. His net worth is unchanged but his asset allocation is now working harder.
 
 ---
 

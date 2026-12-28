@@ -217,8 +217,7 @@ class FlowCheckTests(Base):
         self.next(page, form)
         self.next(page, form)
         page.wait_for_selector('#tmr-review-loan', state='visible')
-        page.wait_for_timeout(1000)
-        self.assertIn('View plans', page.inner_text('body'))              # the review says the plan has no room
+        self.assert_shows(page, 'View plans')              # the review says the plan has no room
         self.assertTrue(page.locator('[data-confirm-btn]').first.is_disabled() or
                         'disabled' in (page.locator('[data-confirm-btn]').first.get_attribute('class') or ''))
         self.assertEqual(Loan.objects.filter(user=self.user).count(), 1)

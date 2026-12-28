@@ -35,6 +35,14 @@ const TYPE_INTO_COMPOSER = (text) => `
       box.focus(); box.value = ${JSON.stringify(text)};
       box.dispatchEvent(new Event('input', { bubbles: true }));
       document.getElementById('tmr-go').click();`;
+const TYPE_INTO_SHEET = (kind, text) => `
+      document.querySelector('[data-money-sheet="${kind}"]').click();
+      await new Promise(r => setTimeout(r, 1200));
+      const form = document.querySelector('#tmr-money-sheet [data-kind="${kind}"]');
+      const line = form.querySelector('[data-line]');
+      line.value = ${JSON.stringify(text)};
+      line.dispatchEvent(new Event('input', { bubbles: true }));
+      line.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));`;
 const SUBSCRIPTION_STEP = (n) => `
       const set = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
       set(document.getElementById('id_description'), 'Netflix');
@@ -115,9 +123,12 @@ const shots = [
       const link = [...document.querySelectorAll('a')].find(a => /\\/loans\\/[0-9a-f-]{8,}\\/?$/.test(a.getAttribute('href') || ''));
       location.href = link.href;`, wait: 2200 },
   { file: '04-transactions-income/img/add-income-desktop.webp', url: '/income/add/' },
+  { file: '04-transactions-income/img/add-income-sheet-desktop.webp', url: '/income/list/', before: TYPE_INTO_SHEET('income', 'from amit 5000 yesterday'), wait: 1800 },
   { file: '04-transactions-income/img/income-list-desktop.webp', url: '/income/list/' },
   { file: '05-transactions-recurring/img/subscriptions-list-desktop.webp', url: '/recurring/' },
   { file: '06-transfers/img/add-transfer-desktop.webp', url: '/transfers/add/' },
+  // Move Money is not offered to the demo account: sign in as an ordinary user with a bank and a cash account for this one
+  { file: '06-transfers/img/move-money-sheet-desktop.webp', url: '/income/list/', before: TYPE_INTO_SHEET('move', '2000 hdfc to cash'), wait: 1800 },
   { file: '06-transfers/img/transfers-list-desktop.webp', url: '/transfers/' },
   { file: '07-budgets/img/budgets-desktop.webp', url: '/budget/' },
   { file: '08-loans/img/loans-list-desktop.webp', url: '/loans/' },

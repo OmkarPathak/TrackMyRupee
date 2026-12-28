@@ -102,10 +102,10 @@ class DayDrawerTests(E2ETestCase):
 
     def fill(self, page, amount, description):
         """The whole form, by hand."""
-        page.click('.dayd #tmr-manual')
-        page.wait_for_selector('.dayd #tmr-state-b:not([hidden])')
-        page.fill('.dayd #tmr-amount', amount)
-        page.fill('.dayd #tmr-description', description)
+        page.click('#tmr-day-drawer #tmr-manual')
+        page.wait_for_selector('#tmr-day-drawer #tmr-state-b:not([hidden])')
+        page.fill('#tmr-day-drawer #tmr-amount', amount)
+        page.fill('#tmr-day-drawer #tmr-description', description)
         self.set_select(page, '#tmr-category', 'Food')
 
     def view(self, page, name):
@@ -121,15 +121,32 @@ class DayDrawerTests(E2ETestCase):
         self.assertFalse(page.is_visible('#addActionsSheet'))
         self.assertIn(path, page.url)
         for field in ('amount', 'date', 'description', 'category', 'account', 'payment'):
-            self.assertEqual(page.locator(f'.dayd [data-field="{field}"]').count(), 1)
+            self.assertEqual(page.locator(f'#tmr-day-drawer [data-field="{field}"]').count(), 1)
         self.fill(page, '240', 'Dinner')
-        page.click('.dayd #tmr-add')
+        page.click('#tmr-day-drawer #tmr-add')
         self.view(page, 'done')                                         # the day's first entry
         self.assertEqual(self.expenses(self.today).get().description, 'Dinner')
         with page.expect_navigation():
-            page.click('.dayd [data-done-foot] [data-bs-dismiss]')
+            page.click('#tmr-day-drawer [data-done-foot] [data-bs-dismiss]')
         self.assertIn(path, page.url)
         page.locator(':text("Dinner"):visible').first.wait_for()
+
+    def test_a_tap_while_the_drawer_is_still_loading_opens_it(self):
+        """The form's markup is on the page before its script has arrived: that is not the New Expense page."""
+        page = self.new_page(self.user, phone=True)
+        waiting, held = [], [True]
+        page.route('**/expense_composer.js*', lambda route: waiting.append(route) if held else route.continue_())
+        path = reverse('expense-list')
+        self.open(page, path)
+        page.click('#global-fab')
+        page.wait_for_selector('#tmr-day-drawer #tmr-composer', state='attached')
+        page.click('#addActionsSheet.show [data-day-drawer]')
+        self.wait_until(lambda: waiting, 'the script was never asked for')
+        held.clear()
+        for route in waiting:
+            route.continue_()
+        self.view(page, 'add')
+        self.assertIn(path, page.url)
 
     def test_adding_to_a_day_that_has_something_closes_with_the_usual_message(self):
         page = self.new_page(self.user, phone=True)
@@ -139,11 +156,11 @@ class DayDrawerTests(E2ETestCase):
             page.click('#addActionsSheet.show [data-day-drawer]')
             self.view(page, 'add')
             self.fill(page, '100', description)
-            page.click('.dayd #tmr-add')
+            page.click('#tmr-day-drawer #tmr-add')
             if description == 'First':
                 self.view(page, 'done')
                 with page.expect_navigation():
-                    page.click('.dayd .btn-close-drawer')
+                    page.click('#tmr-day-drawer .btn-close-drawer')
         page.wait_for_selector('.tmr-toast:has-text("Added")')
         self.assertFalse(page.is_visible('#tmr-day-drawer'))
         self.assertEqual(self.expenses(self.today).count(), 2)
@@ -153,11 +170,11 @@ class DayDrawerTests(E2ETestCase):
         self.open(page, f"{reverse('home')}?checkin={self.blank.isoformat()}")
         self.view(page, 'ask')
         self.assertNotIn('checkin', page.url)
-        page.click('.dayd [data-add]')
+        page.click('#tmr-day-drawer [data-add]')
         self.view(page, 'add')
-        page.click('.dayd #tmr-manual')
-        self.assertTrue(page.is_checked('.dayd input[name="tmr-date"][value="yesterday"]'))
-        page.click('.dayd #tmr-cancel')
+        page.click('#tmr-day-drawer #tmr-manual')
+        self.assertTrue(page.is_checked('#tmr-day-drawer input[name="tmr-date"][value="yesterday"]'))
+        page.click('#tmr-day-drawer #tmr-cancel')
         self.view(page, 'ask')
         self.assertFalse(self.expenses(self.blank).exists())
 
@@ -166,14 +183,14 @@ class DayDrawerTests(E2ETestCase):
         self.open(page, f"{reverse('home')}?checkin={self.today.isoformat()}&add=1")
         self.view(page, 'add')
         self.fill(page, '20', 'Chai')
-        page.click('.dayd #tmr-add-another')
-        page.wait_for_selector('.dayd [data-added]:not([hidden])')
+        page.click('#tmr-day-drawer #tmr-add-another')
+        page.wait_for_selector('#tmr-day-drawer [data-added]:not([hidden])')
         self.fill(page, '80', 'Auto')                                   # the quick line and the manual link are both back
-        page.click('.dayd #tmr-add-another')
-        page.wait_for_selector('.dayd [data-added-text]:has-text("2 expenses added")')
-        page.click('.dayd [data-added-undo]')
-        page.wait_for_selector('.dayd [data-added-text]:has-text("1 expense added")')
-        page.click('.dayd #tmr-state-a [data-cancel]')                  # reads Done
+        page.click('#tmr-day-drawer #tmr-add-another')
+        page.wait_for_selector('#tmr-day-drawer [data-added-text]:has-text("2 expenses added")')
+        page.click('#tmr-day-drawer [data-added-undo]')
+        page.wait_for_selector('#tmr-day-drawer [data-added-text]:has-text("1 expense added")')
+        page.click('#tmr-day-drawer #tmr-state-a [data-cancel]')                  # reads Done
         self.view(page, 'done')
         self.assertEqual([e.description for e in self.expenses(self.today)], ['Chai'])
 
@@ -183,13 +200,13 @@ class DayDrawerTests(E2ETestCase):
         page = self.new_page(self.user, phone=True)
         self.open(page, f"{reverse('day-check')}?day={self.today.isoformat()}")
         self.view(page, 'ask')
-        page.click('.dayd [data-nothing]')
+        page.click('#tmr-day-drawer [data-nothing]')
         self.view(page, 'done')
         self.assertTrue(NothingSpentDay.objects.filter(user=self.user, date=self.today).exists())
-        page.click('.dayd [data-blank-nothing]')                        # yesterday was blank too
-        page.wait_for_selector('.dayd [data-blank]', state='hidden')
+        page.click('#tmr-day-drawer [data-blank-nothing]')                        # yesterday was blank too
+        page.wait_for_selector('#tmr-day-drawer [data-blank]', state='hidden')
         self.assertEqual(NothingSpentDay.objects.filter(user=self.user).count(), 2)
-        page.click('.dayd [data-undo]')
+        page.click('#tmr-day-drawer [data-undo]')
         self.view(page, 'ask')
         self.assertEqual(NothingSpentDay.objects.filter(user=self.user).count(), 1)
 
@@ -203,7 +220,7 @@ class DayDrawerTests(E2ETestCase):
             window.IS_WEBPUSH_SUBSCRIBED = granted;
             window.TMRReminder.enable = () => { window.IS_WEBPUSH_SUBSCRIBED = true; return Promise.resolve(); };
         }''', granted)
-        page.click('.dayd [data-nothing]')
+        page.click('#tmr-day-drawer [data-nothing]')
         self.view(page, 'done')
         return page
 
@@ -225,19 +242,19 @@ class DayDrawerTests(E2ETestCase):
     def test_turning_the_reminder_on_from_the_drawer(self):
         self.set_profile(reminder_amounts=False)
         page = self.asking_page(granted=False)
-        self.assertTrue(page.is_visible('.dayd [data-remind-on]'))
-        self.assertFalse(page.is_visible('.dayd [data-blank]'))          # one question at a time
-        self.answer_prompt(page, '.dayd [data-remind-on]')
-        page.wait_for_selector('.dayd [data-remind-when="on"]:not([hidden])')
-        self.assertFalse(page.is_checked('.dayd [data-amounts]'))
-        self.answer_prompt(page, '.dayd [data-amounts]')
+        self.assertTrue(page.is_visible('#tmr-day-drawer [data-remind-on]'))
+        self.assertFalse(page.is_visible('#tmr-day-drawer [data-blank]'))          # one question at a time
+        self.answer_prompt(page, '#tmr-day-drawer [data-remind-on]')
+        page.wait_for_selector('#tmr-day-drawer [data-remind-when="on"]:not([hidden])')
+        self.assertFalse(page.is_checked('#tmr-day-drawer [data-amounts]'))
+        self.answer_prompt(page, '#tmr-day-drawer [data-amounts]')
         self.assertTrue(self.profile().prompt_state['reminder']['accepted'])
         self.assertTrue(self.profile().reminder_amounts)
 
     def test_not_now_is_remembered_and_the_question_goes(self):
         page = self.asking_page(granted=False)
-        self.answer_prompt(page, '.dayd [data-remind-when="ask"] [data-remind-later]')
-        page.wait_for_selector('.dayd [data-remind]', state='hidden')
+        self.answer_prompt(page, '#tmr-day-drawer [data-remind-when="ask"] [data-remind-later]')
+        page.wait_for_selector('#tmr-day-drawer [data-remind]', state='hidden')
         self.assertEqual(self.profile().prompt_state['reminder']['n'], 1)
         self.assertEqual(page.evaluate("document.activeElement.hasAttribute('data-finish')"), True)
 
@@ -248,11 +265,11 @@ class DayDrawerTests(E2ETestCase):
         food.save()
         self.set_profile(reminder_amounts=False, prompt_state={'reminder': {'accepted': True}})
         page = self.asking_page(granted=True)
-        if not page.is_visible('.dayd [data-tomorrow-row]'):
+        if not page.is_visible('#tmr-day-drawer [data-tomorrow-row]'):
             self.assertEqual((self.today + timedelta(days=1)).day, 1)    # no figure to give as an example on a month's last day
             return
-        self.assertIn(page.inner_text('.dayd [data-tomorrow]'), page.inner_text('.dayd [data-amounts-example]'))
-        self.answer_prompt(page, '.dayd [data-amounts-yes]')
+        self.assertIn(page.inner_text('#tmr-day-drawer [data-tomorrow]'), page.inner_text('#tmr-day-drawer [data-amounts-example]'))
+        self.answer_prompt(page, '#tmr-day-drawer [data-amounts-yes]')
         self.assertTrue(self.profile().reminder_amounts)
         self.assertEqual(self.profile().prompt_state['reminder_amounts']['choice'], 'on')
 
@@ -263,11 +280,11 @@ class DayDrawerTests(E2ETestCase):
             NothingSpentDay.objects.bulk_create([NothingSpentDay(user=self.user, date=first + timedelta(days=n))
                                                  for n in range(3) if first + timedelta(days=n) < self.today - timedelta(days=2)])
             page = self.asking_page(granted=True)
-            if not page.is_visible('.dayd [data-daily]'):
+            if not page.is_visible('#tmr-day-drawer [data-daily]'):
                 self.assertLess(self.today.day, 6)                       # early in a month there may be nothing to say yet
                 return
-            told = page.inner_text('.dayd [data-daily-text]')
-            page.click('.dayd [data-finish]')
+            told = page.inner_text('#tmr-day-drawer [data-daily-text]')
+            page.click('#tmr-day-drawer [data-finish]')
             page.wait_for_selector('#simple-note')
             self.assertEqual(page.inner_text('#simple-note .sdx-note-text'), told)
 
@@ -275,11 +292,11 @@ class DayDrawerTests(E2ETestCase):
         page = self.new_page(self.user)
         self.open(page, f"{reverse('home')}?checkin={self.today.isoformat()}&add=1")
         self.view(page, 'add')
-        page.click('.dayd #tmr-manual')
-        page.click('.dayd [data-field="category"] .searchable-select-btn')
-        page.wait_for_selector('.dayd .searchable-select-dropdown.show')
+        page.click('#tmr-day-drawer #tmr-manual')
+        page.click('#tmr-day-drawer [data-field="category"] .searchable-select-btn')
+        page.wait_for_selector('#tmr-day-drawer .searchable-select-dropdown.show')
         page.keyboard.press('Escape')
-        page.wait_for_selector('.dayd .searchable-select-dropdown.show', state='hidden')
+        page.wait_for_selector('#tmr-day-drawer .searchable-select-dropdown.show', state='hidden')
         self.view(page, 'add')
         page.keyboard.press('Escape')
         page.wait_for_selector('#tmr-day-drawer', state='hidden')
@@ -305,13 +322,13 @@ class DayDrawerTests(E2ETestCase):
         page = self.new_page(self.user)
         self.open(page, f"{reverse('home')}?checkin={self.today.isoformat()}&add=1")
         self.view(page, 'add')
-        balance = "document.querySelector('.dayd #tmr-account').selectedOptions[0].textContent"
+        balance = "document.querySelector('#tmr-day-drawer #tmr-account').selectedOptions[0].textContent"
         self.fill(page, '60', 'Lunch')
         before = page.evaluate(balance)
-        page.click('.dayd #tmr-add-another')
-        page.wait_for_selector('.dayd [data-added-undo]')
+        page.click('#tmr-day-drawer #tmr-add-another')
+        page.wait_for_selector('#tmr-day-drawer [data-added-undo]')
         page.wait_for_function(f"{balance} !== {before!r}")
-        page.click('.dayd [data-added-undo]')
+        page.click('#tmr-day-drawer [data-added-undo]')
         page.wait_for_function(f"{balance} === {before!r}")
 
     def test_add_expense_opens_again_after_the_drawer_has_been_closed(self):
@@ -321,7 +338,7 @@ class DayDrawerTests(E2ETestCase):
             page.click('#global-fab')
             page.click('#addActionsSheet.show [data-day-drawer]')      # fails if a backdrop covers the menu
             self.view(page, 'add')
-            page.click('.dayd .btn-close-drawer')
+            page.click('#tmr-day-drawer .btn-close-drawer')
             page.wait_for_selector('#tmr-day-drawer', state='hidden')
             page.wait_for_selector('.offcanvas-backdrop', state='detached')
 
@@ -333,8 +350,8 @@ class DayDrawerTests(E2ETestCase):
         held = []
         page.route('**/api/expense-composer/save/', lambda route: held.append(route))
         with page.expect_request('**/api/expense-composer/save/'):
-            page.click('.dayd #tmr-add')
-        page.click('.dayd .btn-close-drawer')
+            page.click('#tmr-day-drawer #tmr-add')
+        page.click('#tmr-day-drawer .btn-close-drawer')
         page.wait_for_selector('#tmr-day-drawer', state='hidden')
         held[0].abort()
         page.wait_for_selector('.tmr-toast--danger')

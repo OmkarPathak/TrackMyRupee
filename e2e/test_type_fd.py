@@ -236,8 +236,7 @@ class InterestMethodTests(Base):
         page.click('#nextBtn')
         page.fill('#id_deposit_closed_date', (fd.deposit_start_date - timedelta(days=1)).isoformat())
         page.locator('form button[type="submit"]:visible, form input[type="submit"]:visible').first.click()
-        page.wait_for_timeout(500)
-        self.assertIn('Closed date cannot be before the start date', page.inner_text('body'))
+        self.assert_shows(page, 'Closed date cannot be before the start date')
         fd.refresh_from_db()
         self.assertIsNone(fd.deposit_closed_date)
 

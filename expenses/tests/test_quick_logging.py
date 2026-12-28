@@ -156,9 +156,9 @@ class PasteButtonTests(ComposerBase):
         self.assertContains(page, 'data-k="pasteBlocked"')
 
     def test_the_script_reads_the_clipboard_only_when_the_button_is_tapped(self):
-        script = open('static/js/expense_composer.js', encoding='utf-8').read()
+        script = open('static/js/entry_line.js', encoding='utf-8').read()
         self.assertEqual(script.count('readText()'), 1)
-        tap = script.index("el.paste.addEventListener('click'")
+        tap = script.index("o.paste.addEventListener('click'")
         self.assertLess(tap, script.index('readText()'))
         self.assertIn('isSecureContext', script)
 

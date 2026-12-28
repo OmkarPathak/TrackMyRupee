@@ -32,6 +32,8 @@ With drawer=True it sits in the day drawer (day_drawer.html): the day it is for 
   <span data-k="adding">{% trans "Adding…" %}</span>
   <span data-k="micBlocked">{% trans "Microphone access is blocked. Allow it in your browser settings to use voice." %}</span>
   <span data-k="micUnsupported">{% trans "Voice input isn't available in this app view. Use the microphone on your keyboard to dictate." %}</span>
+  <span data-k="micSilent">{% trans "We didn't hear anything. Tap the microphone and try again." %}</span>
+  <span data-k="micFailed">{% trans "The microphone isn't available right now. Use the one on your keyboard, or type instead." %}</span>
   <span data-k="listening">{% trans "Listening… speak now" %}</span>
   <span data-k="pasteEmpty">{% trans "The clipboard is empty. Copy a message such as “swiggy 320” first." %}</span>
   <span data-k="pasteBlocked">{% trans "We couldn't read the clipboard. Press and hold in the box and choose Paste instead." %}</span>
@@ -45,7 +47,6 @@ With drawer=True it sits in the day drawer (day_drawer.html): the day it is for 
   <span data-k="tagLastUsed">{% trans "Last used" %}</span>
   <span data-k="tagToday">{% trans "Today" %}</span>
   <span data-k="tagCheck">{% trans "Check" %}</span>
-  <span data-k="tagRecurring">{% trans "Recurring" %}</span>
   <span data-k="fAmount">{% trans "Amount" %}</span>
   <span data-k="fDate">{% trans "Date" %}</span>
   <span data-k="fDescription">{% trans "Description" %}</span>
@@ -106,7 +107,7 @@ With drawer=True it sits in the day drawer (day_drawer.html): the day it is for 
       <!-- State A: empty -->
       <section id="tmr-state-a">
         <div class="tmr-usual">
-          <span class="tmr-usual__label" id="tmr-usual-label"><i class="bi bi-lightning-charge" aria-hidden="true"></i>{% trans "Your usual" %}</span>
+          <span class="tmr-usual__label" id="tmr-usual-label"><i class="bi bi-lightning-charge" aria-hidden="true"></i><span data-mine>{% trans "Your usual" %}</span><span data-examples hidden>{% trans "Try one of these" %}</span></span>
           <div class="tmr-usual__chips" id="tmr-usual" role="group" aria-labelledby="tmr-usual-label"></div>
         </div>
         <p class="tmr-help"><span class="hint-click">{% trans "Press" %} <kbd class="tmr-kbd">{% trans "Enter" %}</kbd> {% trans "to fill the details. You can edit everything before adding." %}</span><span class="hint-tap">{% trans "You can edit everything before adding." %}</span></p>

@@ -5,6 +5,7 @@
      - a link with data-day-drawer (+ > Add expense on a phone, "Add one" on Home and the Calendar, Add on Expenses and
        Transactions). data-day names the day. If the drawer
        cannot be loaded the link is simply followed, so an expense can always be added;
+     - (data-money-sheet="income" or "move" opens the Add income or Move Money sheet the same way);
      - ?checkin=2026-12-24 in the address, which is where the 9 pm reminder leads (&add=1 goes straight to the form).
    Markup: templates/components/day_drawer.html   Numbers and wording: expenses/day_log.py */
 (function () {
@@ -82,27 +83,48 @@
       document.head.appendChild(node);
     });
   }
-  function load() {
-    if (loading) return loading;
-    loading = fetch(URLS.drawer, { credentials: 'same-origin' }).then(function (r) {
-      if (!r.ok || r.redirected) throw new Error('drawer ' + r.status);
+  // A sheet's markup, then its styles and scripts, all fetched at once. The node carries the addresses (data-css, data-js).
+  // The scripts look for the markup, so they run once it is on the page: until then they are only fetched (preload).
+  function fetchSheet(url, id) {
+    var node;
+    return fetch(url, { credentials: 'same-origin' }).then(function (r) {
+      if (!r.ok || r.redirected) throw new Error('sheet ' + r.status);
       return r.text();
     }).then(function (html) {
-      box = new DOMParser().parseFromString(html, 'text/html').getElementById('tmr-day-drawer');
-      return Promise.all(box.dataset.css.split(' ').map(function (href) { return asset('link', { rel: 'stylesheet', href: href }); }));
+      node = new DOMParser().parseFromString(html, 'text/html').getElementById(id);
+      node.dataset.js.split(' ').forEach(function (src) { document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'preload', as: 'script', href: src })); });
+      return Promise.all(node.dataset.css.split(' ').map(function (href) { return asset('link', { rel: 'stylesheet', href: href }); }));
     }).then(function () {
-      document.body.appendChild(box);
-      if (window.initSearchableSelects) window.initSearchableSelects(box);
-      return asset('script', { src: box.dataset.js });
-    }).then(function () {
-      canvas = new window.bootstrap.Offcanvas(box);
-      wire();
-    }).catch(function (e) {
-      loading = null; if (box && box.parentNode) box.parentNode.removeChild(box);
+      document.body.appendChild(node);
+      if (window.initSearchableSelects) window.initSearchableSelects(node);
+      return Promise.all(node.dataset.js.split(' ').map(function (src) { return asset('script', { src: src, async: false }); }));      // (run in this order)
+    }).then(function () { closeListFirst(node); return node; }).catch(function (e) {
+      if (node && node.parentNode) node.parentNode.removeChild(node);
       throw e;
     });
-    return loading;
   }
+  // Escape closes an open list in the form first, and the sheet only on the next press
+  function closeListFirst(node) {
+    var listOpen = false;
+    node.addEventListener('keydown', function () { listOpen = !!node.querySelector('.searchable-select-dropdown.show'); }, true);
+    node.querySelector('.dayd-body').addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || !listOpen) return;
+      e.stopPropagation();                  // the list's own Escape listener is on the document, so it is closed here
+      node.querySelectorAll('.searchable-select-wrapper.open').forEach(function (list) {
+        list.classList.remove('open');
+        list.querySelector('.searchable-select-dropdown').classList.remove('show');
+        list.querySelector('.searchable-select-btn').focus();
+      });
+    });
+  }
+  function load() {
+    return loading || (loading = fetchSheet(URLS.drawer, 'tmr-day-drawer').then(function (node) {
+      box = node; canvas = new window.bootstrap.Offcanvas(box); wire();
+    }).catch(function (e) { loading = null; throw e; }));
+  }
+  // Add income and Move Money: their own sheet (static/js/money_sheet.js)
+  var money;
+  function loadMoney() { return money || (money = fetchSheet(URLS.money, 'tmr-money-sheet').catch(function (e) { money = null; throw e; })); }
 
   // ── The drawer ────────────────────────────────────────────────────────────
   // S.added: what was saved since it opened, newest last. S.changed: the page behind needs drawing again.
@@ -271,18 +293,6 @@
       busy(true);
       removeExpense(last.url).then(function () { S.added.pop(); paintAdded(); }).catch(failed).then(function () { busy(false); });
     });
-    // Escape closes an open list in the form first, and the drawer only on the next press
-    var listOpen = false;
-    box.addEventListener('keydown', function () { listOpen = !!box.querySelector('.searchable-select-dropdown.show'); }, true);
-    box.querySelector('.dayd-body').addEventListener('keydown', function (e) {
-      if (e.key !== 'Escape' || !listOpen) return;
-      e.stopPropagation();                  // the list's own Escape listener is on the document, so it is closed here
-      box.querySelectorAll('.searchable-select-wrapper.open').forEach(function (list) {
-        list.classList.remove('open');
-        list.querySelector('.searchable-select-dropdown').classList.remove('show');
-        list.querySelector('.searchable-select-btn').focus();
-      });
-    });
     box.addEventListener('shown.bs.offcanvas', function () {
       if (!box.querySelector('[data-view="add"]').hidden && window.matchMedia('(pointer: fine)').matches) window.TMRComposer.focus();
     });
@@ -306,9 +316,11 @@
 
   // ── What opens it ─────────────────────────────────────────────────────────
   document.addEventListener('click', function (e) {
-    var link = e.target.closest ? e.target.closest('[data-day-drawer]') : null;
+    var link = e.target.closest ? e.target.closest('[data-day-drawer], [data-money-sheet]') : null;
     if (!link || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-    if (document.getElementById('tmr-composer') && !box) return;        // already on the New Expense page
+    var kind = link.dataset.moneySheet;
+    var form = document.getElementById('tmr-composer');
+    if (!kind && form && !form.closest('#tmr-day-drawer')) return;        // already on the New Expense page (not just the drawer, still loading)
     e.preventDefault();
     if (link.getAttribute('aria-busy')) return;
     link.setAttribute('aria-busy', 'true');
@@ -317,12 +329,12 @@
     var dismissed = false;
     function dismiss() { dismissed = true; }
     if (sheet) sheet.addEventListener('hide.bs.offcanvas', dismiss);
-    load().then(function () {
+    (kind ? loadMoney() : load()).then(function () {
       if (sheet) sheet.removeEventListener('hide.bs.offcanvas', dismiss);
       if (dismissed) return null;
       // one sheet at a time: the + menu has to be gone before this one opens
       return Promise.resolve(menu && new Promise(function (resolve) { sheet.addEventListener('hidden.bs.offcanvas', resolve, { once: true }); menu.hide(); }))
-        .then(function () { return open({ view: link.dataset.dayDrawer, day: link.dataset.day, entry: link.dataset.entry }); });
+        .then(function () { return kind ? window.TMRMoney.open(kind) : open({ view: link.dataset.dayDrawer, day: link.dataset.day, entry: link.dataset.entry }); });
     }).catch(function () {
       if (dismissed) return;
       if (window.showLoader) window.showLoader(link.href);
@@ -333,6 +345,7 @@
   // Opening the + menu on a phone fetches the drawer in the background, so the next tap does not wait for it
   document.addEventListener('show.bs.offcanvas', function (e) {
     if (e.target.querySelector('[data-day-drawer]')) load().catch(function () { /* tried again on the tap */ });
+    if (e.target.querySelector('[data-money-sheet]')) loadMoney().catch(function () { /* as above */ });
   });
 
   function boot() {

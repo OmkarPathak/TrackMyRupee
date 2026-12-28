@@ -55,7 +55,7 @@
             </div>
 
             <div class="d-flex align-items-center gap-2">
-                <a href="{% url 'income-create' %}" class="header-action-btn btn-primary d-inline-flex align-items-center text-nowrap">
+                <a href="{% url 'income-create' %}" data-money-sheet="income" class="no-loader header-action-btn btn-primary d-inline-flex align-items-center text-nowrap">
                     <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> {% trans "Add income" %}
                 </a>
             </div>
@@ -260,7 +260,7 @@
                                 {% endif %}
                             </p>
                             <div class="d-flex justify-content-center gap-2">
-                                <a href="{% url 'income-create' %}" class="btn btn-primary">
+                                <a href="{% url 'income-create' %}" data-money-sheet="income" class="no-loader btn btn-primary">
                                     <i class="bi bi-plus-lg me-1"></i> {% trans "Add income" %}
                                 </a>
                                 {% if has_income and applied_state.search or has_income and phone_filter_count %}

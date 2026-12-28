@@ -1651,7 +1651,7 @@ class TestCreditCardFlow(TestCase):
 
     def test_credit_card_flow_commit_enables_billing_reminder_notifications(self):
         flow = CreditCardFlow()
-        today = timezone.now().date()
+        today = timezone.localdate()
         due_date = today + timedelta(days=3)
 
         flow.commit(

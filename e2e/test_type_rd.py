@@ -122,8 +122,7 @@ class FormTests(Base):
         start = TODAY - relativedelta(months=3)
         page = self.new_page(self.user)
         self.fill(page, start=start, maturity=start - relativedelta(days=1))
-        page.wait_for_timeout(1200)
-        self.assertIn('Maturity date must be after the start date', page.inner_text('body'))
+        self.assert_shows(page, 'Maturity date must be after the start date')
         self.assertFalse(Account.objects.filter(user=self.user, name='Edge RD').exists())
 
 

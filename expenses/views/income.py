@@ -18,6 +18,7 @@ from expenses.views.utils import get_safe_redirect_url
 
 from ..forms import IncomeForm
 from ..models import INCOME_GROUP_TYPES, Income, RecurringTransaction
+from ..money_sheet import from_query
 from ..posthog_utils import ph_capture
 from ..savings import LINKED_REFUND
 from ..services_recurring import RecurringService
@@ -87,7 +88,7 @@ class IncomeListView(PhoneListMixin, FilterSheetCountMixin, HtmxPartialTemplateM
         context['one_off_total'] = stats['one_off'] or Decimal('0.00')
 
         # Calculate monthly earned income for the last 6 months (chronological)
-        current_date = timezone.now().date()
+        current_date = timezone.localdate()
         months = []
         y, m = current_date.year, current_date.month
         for _ in range(6):
@@ -286,6 +287,8 @@ class IncomeCreateView(LoginRequiredMixin, CreateView):
                                 'currency': event.currency, 'account': event.account_id})
                 if event.note:
                     initial['description'] = event.note[:200]
+        sent = from_query(self.request, 'income')
+        initial.update(sent)       # what was filled in on the Add income sheet
         # "Add the interest you earned" on a deposit that has matured links with ?account=<account>&source_type=...
         raw_account = self.request.GET.get('account')
         if raw_account and 'refund_for_capital_event' not in initial:
@@ -296,11 +299,11 @@ class IncomeCreateView(LoginRequiredMixin, CreateView):
             except (Http404, ValueError, ValidationError):
                 account = None
             if account is not None:
-                initial.update({'account': account.pk, 'currency': account.currency})
+                initial.update({'account': account.pk, 'currency': sent.get('currency', account.currency)})
             wanted = self.request.GET.get('source_type')
             if wanted in dict(Income.SOURCE_TYPE_CHOICES):
                 initial['source_type'] = wanted
-            if account is not None and wanted == 'Investment Returns':
+            if account is not None and wanted == 'Investment Returns' and 'description' not in initial:
                 initial['description'] = str(_('Interest earned on %(account)s') % {'account': account.name})[:200]
         # ...and "Add refund" on an expense links with ?refund_for_expense=<expense>
         raw_expense = self.request.GET.get('refund_for_expense')

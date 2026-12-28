@@ -7,6 +7,7 @@ pre-fetched context (categories, accounts, learned keyword hints) so the parser
 itself stays pure and fast.
 """
 import re
+import unicodedata
 from datetime import date as date_cls
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
@@ -42,6 +43,7 @@ _MULTIPLIERS = {
     'lakh': 100000, 'lakhs': 100000, 'lac': 100000, 'lacs': 100000, 'lak': 100000, 'लाख': 100000,
     'crore': 10000000, 'crores': 10000000, 'cr': 10000000, 'करोड़': 10000000, 'करोड': 10000000,
 }
+_MULTIPLIERS = {unicodedata.normalize('NFC', word): value for word, value in _MULTIPLIERS.items()}
 _MULT_RE = '|'.join(re.escape(w) for w in sorted(_MULTIPLIERS, key=len, reverse=True))
 
 # Expense.amount is DecimalField(max_digits=15, decimal_places=2).
@@ -120,7 +122,7 @@ _BANK_TYPES = {'SAVINGS_ACCOUNT', 'SALARY_ACCOUNT', 'CURRENT_ACCOUNT', 'BANK'}
 # Words inside account names that say nothing about *which* account.
 _ACCOUNT_GENERIC = {
     'account', 'accounts', 'savings', 'saving', 'bank', 'card', 'cards', 'credit', 'debit', 'wallet',
-    'current', 'salary', 'loan', 'the', 'and', 'of', 'my',
+    'current', 'salary', 'loan', 'the', 'and', 'of', 'my', 'pay', 'mutual', 'fund', 'funds', 'investment', 'investments',
 }
 
 # Connector words dropped from the description when they touch a recognised token.
@@ -260,10 +262,44 @@ _WORD_UNITS = {
     'thirty': 30, 'forty': 40, 'fifty': 50, 'sixty': 60, 'seventy': 70, 'eighty': 80, 'ninety': 90,
     'ek': 1, 'do': 2, 'teen': 3, 'char': 4, 'chaar': 4, 'paanch': 5, 'panch': 5, 'chhe': 6, 'saat': 7, 'aath': 8, 'nau': 9, 'das': 10,
     'pandrah': 15, 'bees': 20, 'pachees': 25, 'tees': 30, 'chalis': 40, 'pachas': 50, 'pachaas': 50, 'sattar': 70, 'assi': 80, 'nabbe': 90,
-    'dedh': Decimal('1.5'), 'dhai': Decimal('2.5'), 'एक': 1, 'दो': 2, 'दोन': 2, 'तीन': 3, 'चार': 4, 'पांच': 5, 'पाँच': 5, 'पाच': 5, 'छह': 6, 'सहा': 6, 'सात': 7,
-    'आठ': 8, 'नौ': 9, 'नऊ': 9, 'दस': 10, 'दहा': 10, 'बीस': 20, 'वीस': 20, 'तीस': 30, 'चालीस': 40, 'चाळीस': 40, 'पचास': 50, 'पन्नास': 50,
+    'dedh': Decimal('1.5'), 'dhai': Decimal('2.5'), 'sadhe': Decimal('0.5'), 'saadhe': Decimal('0.5'),
 }
+# Spoken Hindi and Marathi: every number to 99 has a word of its own, in order from 1. "/" separates spellings.
+_HINDI = ('एक दो तीन चार पांच/पाँच छह/छः/छे सात आठ नौ दस ग्यारह बारह तेरह चौदह पंद्रह/पन्द्रह सोलह सत्रह अठारह/अट्ठारह उन्नीस बीस '
+          'इक्कीस बाईस/बाइस तेईस/तेइस चौबीस पच्चीस छब्बीस सत्ताईस/सत्ताइस अट्ठाईस/अठ्ठाईस/अट्ठाइस उनतीस तीस '
+          'इकतीस/इकत्तीस बत्तीस तैंतीस/तेंतीस चौंतीस पैंतीस छत्तीस सैंतीस अड़तीस उनतालीस चालीस '
+          'इकतालीस बयालीस/बयालिस तैंतालीस चौवालीस/चवालीस पैंतालीस छियालीस सैंतालीस अड़तालीस उनचास पचास '
+          'इक्यावन बावन तिरपन/तिरेपन चौवन/चौअन पचपन छप्पन सत्तावन अट्ठावन/अठ्ठावन/अठावन उनसठ साठ '
+          'इकसठ बासठ तिरसठ/तिरेसठ चौंसठ/चौसठ पैंसठ छियासठ सड़सठ/सरसठ अड़सठ उनहत्तर/उनसत्तर सत्तर '
+          'इकहत्तर बहत्तर तिहत्तर चौहत्तर पचहत्तर/पिचहत्तर छिहत्तर सतहत्तर अठहत्तर उनासी/उन्यासी अस्सी '
+          'इक्यासी बयासी तिरासी चौरासी पचासी छियासी सत्तासी/सतासी अट्ठासी/अठ्ठासी/अठासी नवासी नब्बे '
+          'इक्यानवे/इक्यानबे बानवे/बानबे तिरानवे/तिरानबे चौरानवे/चौरानबे पचानवे/पंचानवे/पचानबे छियानवे/छियानबे सत्तानवे/सत्तानबे अट्ठानवे/अट्ठानबे/अठानवे निन्यानवे/निन्यानबे')
+_MARATHI = ('एक दोन तीन चार पाच सहा सात आठ नऊ दहा अकरा बारा तेरा चौदा पंधरा सोळा सतरा अठरा एकोणीस वीस '
+            'एकवीस बावीस तेवीस चोवीस पंचवीस सव्वीस सत्तावीस अठ्ठावीस/अठ्ठाविस/अट्ठावीस एकोणतीस तीस '
+            'एकतीस बत्तीस तेहतीस चौतीस पस्तीस छत्तीस सदतीस अडतीस एकोणचाळीस चाळीस '
+            'एक्केचाळीस बेचाळीस त्रेचाळीस चव्वेचाळीस पंचेचाळीस सेहेचाळीस/शेहेचाळीस सत्तेचाळीस अठ्ठेचाळीस/अट्ठेचाळीस एकोणपन्नास पन्नास '
+            'एक्कावन्न बावन्न त्रेपन्न चोपन्न पंचावन्न छप्पन्न सत्तावन्न अठ्ठावन्न/अट्ठावन्न एकोणसाठ साठ '
+            'एकसष्ट बासष्ट त्रेसष्ट चौसष्ट पासष्ट सहासष्ट सदुसष्ट अडुसष्ट एकोणसत्तर सत्तर '
+            'एक्काहत्तर बाहत्तर त्र्याहत्तर चौऱ्याहत्तर पंच्याहत्तर शहात्तर सत्याहत्तर अठ्ठ्याहत्तर एकोणऐंशी ऐंशी '
+            'एक्क्याऐंशी ब्याऐंशी त्र्याऐंशी चौऱ्याऐंशी पंच्याऐंशी शहाऐंशी सत्त्याऐंशी/सत्याऐंशी अठ्ठ्याऐंशी एकोणनव्वद नव्वद '
+            'एक्क्याण्णव ब्याण्णव त्र्याण्णव चौऱ्याण्णव पंच्याण्णव शहाण्णव सत्त्याण्णव/सत्याण्णव अठ्ठ्याण्णव नव्व्याण्णव')
+_PARTS = {'डेढ़': '1.5', 'ढाई': '2.5', 'दीड': '1.5', 'अडीच': '2.5', 'साढ़े': '0.5', 'साडे': '0.5'}       # (साढ़े तीन: three and a half)
+
+
+def _spoken_units():
+    words = {}
+    for numbers in (_HINDI, _MARATHI):
+        for value, spellings in enumerate(numbers.split(), 1):
+            words.update(dict.fromkeys(spellings.split('/'), value))
+    words.update({w: Decimal(v) for w, v in _PARTS.items()})
+    words.update({w + 'शे': value * 100 for w, value in list(words.items())})                             # पाचशे, अडीचशे
+    return words
+
+
+_WORD_UNITS.update(_spoken_units())
 _WORD_SCALES = {'hundred': 100, 'sau': 100, 'सौ': 100, 'शे': 100, 'शंभर': 100, **{w: v for w, v in _MULTIPLIERS.items() if len(w) > 2}}
+_WORD_UNITS, _WORD_SCALES = ({spelling: value for word, value in table.items() for spelling in (word, word.replace('\u093c', ''))}
+                             for table in (_WORD_UNITS, _WORD_SCALES))                    # with and without the dot of ज़ and ढ़
 _ANY_WORD = '|'.join(re.escape(w) for w in sorted({**_WORD_UNITS, **_WORD_SCALES}, key=len, reverse=True))
 _WORD_AMOUNT_RE = re.compile(
     _L + r'(?P<words>(?:a\s+)?(?:' + _ANY_WORD + r')(?:[\s-]+(?:and\s+)?(?:' + _ANY_WORD + r'))*)' + _R
@@ -422,6 +458,24 @@ def _read_message(text):
     return '', useful, ''
 
 
+# Speech in Hindi and Marathi writes names of banks and apps in Devanagari; accounts are named in Latin letters
+_SPOKEN_NAMES = {
+    'एचडीएफसी': 'hdfc', 'एच डी एफ सी': 'hdfc', 'एसबीआई': 'sbi', 'एसबीआय': 'sbi', 'एस बी आई': 'sbi', 'आईसीआईसीआई': 'icici', 'आयसीआयसीआय': 'icici',
+    'एक्सिस': 'axis', 'ॲक्सिस': 'axis', 'कोटक': 'kotak', 'पीएनबी': 'pnb', 'केनरा': 'canara', 'कॅनरा': 'canara', 'यूनियन बैंक': 'union bank', 'आईडीएफसी': 'idfc',
+    'आयडीएफसी': 'idfc', 'इंडसइंड': 'indusind', 'यस बैंक': 'yes bank', 'फेडरल': 'federal', 'पेटीएम': 'paytm', 'फोनपे': 'phonepe', 'फोन पे': 'phonepe', 'गूगल पे': 'google pay',
+    'जीपे': 'gpay', 'यूपीआई': 'upi', 'यूपीआय': 'upi', 'क्रेडिट कार्ड': 'credit card', 'डेबिट कार्ड': 'debit card', 'ग्रो': 'groww', 'ज़ेरोधा': 'zerodha', 'झेरोधा': 'zerodha',
+}
+_SPOKEN_RE = re.compile(_L + '(?:' + '|'.join(re.escape(n) for n in sorted(_SPOKEN_NAMES, key=len, reverse=True)) + r')(?P<end>ला|मधून|मध्ये|तून|हून|वरून|ने)?' + _R)
+
+
+def spoken_names(text):
+    """Those names in Latin letters; a Marathi ending joined to one becomes a word of its own."""
+    def latin(m):
+        end = m.group('end') or ''
+        return ' '.join(filter(None, [_SPOKEN_NAMES[m.group()[:len(m.group()) - len(end)]], end]))
+    return _SPOKEN_RE.sub(latin, unicodedata.normalize('NFC', text))      # (one way of writing ज़ and ढ़)
+
+
 def parse_expense_nl(text, user_categories=None, user_accounts=None, user=None, account_info=None,
                      hints=None, default_currency='₹', default_account=None):
     """Parse one line of free text into expense fields.
@@ -438,6 +492,7 @@ def parse_expense_nl(text, user_categories=None, user_accounts=None, user=None, 
     """
     if not text or not text.strip():
         return None
+    text = spoken_names(text)
 
     today = timezone.localdate()
     text = text.translate(_DEVANAGARI_DIGITS)

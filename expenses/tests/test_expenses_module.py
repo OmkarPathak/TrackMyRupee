@@ -830,7 +830,7 @@ class TestComposerBootstrap(ComposerBase):
 
 
 class TestComposerUsuals(ExpenseTestBase):
-    def test_needs_two_repeats_of_the_same_description_and_amount(self):
+    def test_needs_two_repeats_of_the_same_description(self):
         self.expense('320', description='Swiggy')
         self.assertEqual(usual_expenses(self.user), [])
         cache.clear()
@@ -840,13 +840,14 @@ class TestComposerUsuals(ExpenseTestBase):
         self.assertEqual((usuals[0]['label'], usuals[0]['amount'], usuals[0]['payment_method'], usuals[0]['account_id']),
                          ('swiggy 320', '320.00', 'UPI', self.bank.id))
 
-    def test_different_amounts_do_not_count_as_the_same_usual(self):
+    def test_an_amount_that_differs_every_time_is_left_to_the_person(self):
         self.expense('320', description='Swiggy')
-        self.expense('330', description='Swiggy')
-        self.assertEqual(usual_expenses(self.user), [])
+        self.expense('330', description='swiggy ')
+        usuals = usual_expenses(self.user)
+        self.assertEqual([(u['name'], u['amount'], u['label']) for u in usuals], [('Swiggy', None, 'swiggy')])
 
-    def test_only_the_last_sixty_days_count(self):
-        old = today() - timedelta(days=61)
+    def test_only_the_last_three_months_count(self):
+        old = today() - timedelta(days=96)
         self.expense('80', description='Auto', date=old)
         self.expense('80', description='Auto', date=old)
         self.assertEqual(usual_expenses(self.user), [])
@@ -1318,10 +1319,10 @@ class TestDocumentedNumbers(ExpenseTestBase):
     """guide-src/03-transactions-expenses quotes these figures; fail loudly if they drift."""
 
     def test_numbers_quoted_in_the_guide(self):
-        from expenses.composer import USUAL_WINDOW_DAYS
+        from expenses.usual import WINDOW_DAYS
         from expenses.views.expenses import ExpenseListView
         self.assertEqual(UNDO_WINDOW, timedelta(minutes=10))            # "Undo for ten minutes"
-        self.assertEqual(USUAL_WINDOW_DAYS, 60)                          # "last two months"
+        self.assertEqual(WINDOW_DAYS, 95)                                # "last three months"
         self.assertEqual(ExpenseListView.paginate_by, 20)                # "20 to a page"
         from expenses.models import Expense as E
         self.assertEqual([k for k, _ in E.PAYMENT_OPTIONS], ['Cash', 'Credit Card', 'Debit Card', 'UPI', 'NetBanking'])

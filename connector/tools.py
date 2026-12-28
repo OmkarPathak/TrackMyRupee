@@ -154,7 +154,7 @@ def list_accounts(user, arguments):
 def _account_rows(user):
     accounts = list(Account.objects.filter(user=user, is_active=True).order_by('-is_pinned', 'created_at', 'id'))
     try:
-        _, balances = LedgerReadService.get_net_worth(user, as_of=timezone.now().date())
+        _, balances = LedgerReadService.get_net_worth(user, as_of=timezone.localdate())
     except Exception:
         balances = {}
     movements = DepositMovements.load([a for a in accounts if a.account_type in deposit_codes()])

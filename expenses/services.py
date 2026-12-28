@@ -64,7 +64,7 @@ class FinancialService:
             if cached is not None:
                 return cached
 
-        today = timezone.now().date()
+        today = timezone.localdate()
         history = []
 
         start_date = _month_start_offset(today, months - 1)
@@ -113,7 +113,7 @@ class FinancialService:
         if daily_budget_allowed <= 0:
             return 0
             
-        today = timezone.now().date()
+        today = timezone.localdate()
         start_date = today - timedelta(days=days - 1)
         
         daily_spend = Expense.objects.filter(
@@ -136,7 +136,7 @@ class FinancialService:
         """
         Returns average monthly income and expense for the last N completed months.
         """
-        today = timezone.now().date()
+        today = timezone.localdate()
         # Start from the previous month
         start_date = _month_start_offset(today, months)
         end_date = today.replace(day=1) - timedelta(days=1)
@@ -169,7 +169,7 @@ class FinancialService:
         """
         Returns the number of months with positive savings out of the last N months.
         """
-        today = timezone.now().date()
+        today = timezone.localdate()
         
         start_date = _month_start_offset(today, months)
         

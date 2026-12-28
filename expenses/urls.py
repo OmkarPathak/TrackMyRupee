@@ -221,6 +221,11 @@ urlpatterns = [
     path('api/expense-composer/save/', views.expense_composer_save, name='expense-composer-save'),
     path('api/expense-composer/event/', views.expense_composer_event, name='expense-composer-event'),
     path('expenses/<uuid:pk>/undo/', views.expense_composer_undo, name='expense-composer-undo'),
+    path('money-sheet/', views.money_sheet, name='money-sheet'),
+    path('api/money-sheet/<str:kind>/', views.money_sheet_data, name='money-sheet-data'),
+    path('api/money-sheet/<str:kind>/parse/', views.money_sheet_parse, name='money-sheet-parse'),
+    path('api/money-sheet/<str:kind>/save/', views.money_sheet_save, name='money-sheet-save'),
+    path('api/money-sheet/<str:kind>/<uuid:pk>/undo/', views.money_sheet_undo, name='money-sheet-undo'),
     # The daily check-in, "How was today?" (expenses/day_log.py)
     path('day-check/', views.day_check, name='day-check'),
     path('day-check/drawer/', views.day_check_drawer, name='day-check-drawer'),

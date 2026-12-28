@@ -331,7 +331,7 @@ class Account(models.Model):
         if strategy_for(self.account_type) != STRATEGY.REVOLVING_CREDIT:
             return None
 
-        today = timezone.now().date()
+        today = timezone.localdate()
         target_date = get_safe_date(today.year, today.month, self.credit_card_billing_day)
         if target_date < today:
             if today.month == 12:
@@ -1583,10 +1583,10 @@ class Transfer(models.Model):
         if self.from_account_id and self.to_account_id and self.from_account_id == self.to_account_id:
             raise ValidationError({'to_account': _('Source and destination accounts must be different.')})
 
-        if self.user_id and self.from_account and self.from_account.user_id != self.user_id:
+        if self.user_id and self.from_account_id and self.from_account.user_id != self.user_id:
             raise ValidationError({'from_account': _('From account must belong to the current user.')})
 
-        if self.user_id and self.to_account and self.to_account.user_id != self.user_id:
+        if self.user_id and self.to_account_id and self.to_account.user_id != self.user_id:
             raise ValidationError({'to_account': _('To account must belong to the current user.')})
 
         self._check_available_balance()
@@ -2232,7 +2232,7 @@ class UserProfile(models.Model):
         limit = get_limit(self.active_tier, 'expenses_per_month')
         if limit == -1: return True
         
-        now = timezone.now()
+        now = timezone.localtime()
         month_count = Expense.objects.filter(
             user=self.user, 
             date__year=now.year, 

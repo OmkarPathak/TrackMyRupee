@@ -93,9 +93,9 @@ Log your payment as usual (an expense, or a big purchase if it is big). When the
 
 A big purchase is a large, one-off payment such as a car down-payment, home renovation advance, or lump-sum medical bill that you do not want distorting your monthly average charts. It still appears in your cash flow and net worth but is excluded from budget calculations. As a rule of thumb: if the amount is large enough to make your average monthly expense chart look abnormal for months, log it as a big purchase. See [big purchases](../09-capital-events/index.md).
 
-### Why does the new expense form show a "Check" tag on some fields?
+### Why does a new expense say "Choose one" on some lines?
 
-After you type a line such as `uber to airport 450 upi`, TrackMyRupee fills in what it understood and marks those fields **Auto**. If it was not sure about something, usually the category, the field is marked **Check** and left for you to choose. Pick it once, and the app remembers your choice for that kind of expense next time. See [Adding Expenses](../03-transactions-expenses/index.md).
+After you type a line such as `uber to airport 450 upi`, TrackMyRupee shows you a summary of what it understood. If it was not sure about something, usually the category, that line says **Choose one** and its choices are open. The same goes for adding income and moving money. Pick it once, and the app remembers your choice for that kind of expense next time. See [Adding Expenses](../03-transactions-expenses/index.md).
 
 ### I added an expense by mistake. Can I undo it?
 

@@ -2284,7 +2284,7 @@ def home_view(request):
         nw = cached_net_worth_card(request.user.pk)
     else:
         # Get income and expense sums for the current month ONLY (for change indicators)
-        curr_mon_start = timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        curr_mon_start = timezone.localtime().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
         # If the view above already computed totals for exactly this calendar month (the default,
         # unfiltered dashboard view — including the common case where the salary cycle happens to

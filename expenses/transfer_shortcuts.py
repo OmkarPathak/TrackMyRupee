@@ -12,17 +12,15 @@ def _plain(amount) -> str:
     return format(amount.normalize(), 'f')
 
 
-def transfer_shortcuts(user, form) -> dict:
-    """{'pairs': [{'from', 'to', 'label'}], 'often': [{'id', 'name'}], 'amounts': {'from|to': ['5000', ...]}}, limited to the
-    accounts the form offers (an account the plan has locked is not suggested)."""
-    from_ids = {a.pk for a in form.fields['from_account'].queryset}
-    to_ids = {a.pk for a in form.fields['to_account'].queryset}
+def transfer_shortcuts(user, account_ids) -> dict:
+    """{'pairs': [{'from', 'to', 'label'}], 'often': [{'id', 'name'}], 'amounts': {'from|to': ['5000', ...]}}, limited to
+    ``account_ids``, the accounts on offer (an account the plan has locked is not suggested)."""
     rows = (Transfer.objects.filter(user=user, from_account__is_active=True, to_account__is_active=True)
             .order_by('-date', '-id')
             .values_list('from_account_id', 'to_account_id', 'amount', 'from_account__name', 'to_account__name')[:LOOKBACK])
     pairs, amounts, names, destinations = [], {}, {}, Counter()
     for source, target, amount, source_name, target_name in rows:
-        if source not in from_ids or target not in to_ids:
+        if source not in account_ids or target not in account_ids:
             continue
         names[target] = target_name
         destinations[target] += 1

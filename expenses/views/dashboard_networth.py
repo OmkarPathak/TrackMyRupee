@@ -46,7 +46,7 @@ def monthly_summary_map(user, is_testing: bool = False) -> dict:
     cache_key = f'monthly_summary_map_{user.id}' if not is_testing else None
     result = cache.get(cache_key) if cache_key else None
     if result is None:
-        hist_start = (timezone.now().replace(day=1) - timedelta(days=730)).date()
+        hist_start = timezone.localdate().replace(day=1) - timedelta(days=730)
         result = {}
         for key, part in monthly_parts(user, hist_start).items():
             expense_base, interest = float(part['expenses']), float(part['interest'])
@@ -71,7 +71,7 @@ def net_worth_card(user, *, currency_symbol, accounts=None, ledger_result=None, 
     if accounts is None:
         accounts = list(Account.objects.filter(user=user, is_active=True))
     if month_savings is None:
-        month_savings = savings_for_period(user, timezone.now().replace(day=1).date(), timezone.localdate())
+        month_savings = savings_for_period(user, timezone.localdate().replace(day=1), timezone.localdate())
     if summary_map is None:
         summary_map = monthly_summary_map(user)
 
