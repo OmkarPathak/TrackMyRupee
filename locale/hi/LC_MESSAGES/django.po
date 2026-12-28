@@ -28225,3 +28225,86 @@ msgstr "%(name)s खरीदा"
 
 msgid "Repayment"
 msgstr "भुगतान"
+
+msgid "AI assistant connections"
+msgstr "AI सहायक कनेक्शन"
+
+msgid "Account names and balances"
+msgstr "खातों के नाम और बैलेंस"
+
+msgid "Transactions: date, amount, category and description"
+msgstr "लेन-देन: तारीख, राशि, श्रेणी और विवरण"
+
+msgid "Budgets and spending by category"
+msgstr "बजट और श्रेणी के हिसाब से खर्च"
+
+msgid "This request was not made for TrackMyRupee. Copy your link again and retry."
+msgstr "यह अनुरोध TrackMyRupee के लिए नहीं था। अपना लिंक फिर से कॉपी करें और दोबारा कोशिश करें।"
+
+msgid "Connecting an AI assistant needs TrackMyRupee Pro."
+msgstr "AI सहायक जोड़ने के लिए TrackMyRupee Pro चाहिए।"
+
+msgid "Choose at least one thing to share, or press Cancel."
+msgstr "साझा करने के लिए कम से कम एक चीज़ चुनें, या रद्द करें दबाएँ।"
+
+#, python-format
+msgid "%(app)s is disconnected."
+msgstr "%(app)s का कनेक्शन हटा दिया गया है।"
+
+msgid "The app"
+msgstr "ऐप"
+
+msgid "Connect an AI assistant"
+msgstr "AI सहायक जोड़ें"
+
+msgid "This request cannot be completed"
+msgstr "यह अनुरोध पूरा नहीं हो सकता"
+
+msgid "Remove the connector in your assistant, add your link again and retry."
+msgstr "अपने सहायक में से कनेक्टर हटाएँ, लिंक फिर से जोड़ें और दोबारा कोशिश करें।"
+
+#, python-format
+msgid "Connect %(app)s?"
+msgstr "%(app)s को जोड़ें?"
+
+#, python-format
+msgid "%(app)s will be able to read what you choose from the account %(email)s. It cannot add, change or delete anything."
+msgstr "%(app)s खाते %(email)s से वही पढ़ सकेगा जो आप चुनेंगे। वह कुछ भी जोड़, बदल या हटा नहीं सकता।"
+
+msgid "What to share"
+msgstr "क्या साझा करें"
+
+msgid "What the assistant reads is handled under its own privacy terms. You can disconnect at any time in Settings."
+msgstr "सहायक जो पढ़ता है, उस पर उसकी अपनी गोपनीयता शर्तें लागू होती हैं। आप कभी भी सेटिंग्स में कनेक्शन हटा सकते हैं।"
+
+msgid "Allow"
+msgstr "अनुमति दें"
+
+#, python-format
+msgid "You will be sent back to %(address)s"
+msgstr "आपको %(address)s पर वापस भेजा जाएगा"
+
+msgid "Connected apps"
+msgstr "जुड़े हुए ऐप"
+
+msgid "AI assistants that can read your data. None of them can add, change or delete anything."
+msgstr "वे AI सहायक जो आपका डेटा पढ़ सकते हैं। इनमें से कोई भी कुछ जोड़, बदल या हटा नहीं सकता।"
+
+#, python-format
+msgid "Connected %(date)s"
+msgstr "%(date)s को जोड़ा गया"
+
+msgid "Disconnect"
+msgstr "कनेक्शन हटाएँ"
+
+msgid "Nothing is connected."
+msgstr "कुछ भी जुड़ा नहीं है।"
+
+msgid "Your link"
+msgstr "आपका लिंक"
+
+msgid "In Claude, add a custom connector and paste this link."
+msgstr "Claude में कस्टम कनेक्टर जोड़ें और यह लिंक पेस्ट करें।"
+
+msgid "Let an AI assistant read your data, or disconnect it."
+msgstr "किसी AI सहायक को अपना डेटा पढ़ने दें, या उसका कनेक्शन हटाएँ।"

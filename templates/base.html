@@ -787,12 +787,12 @@
 
 </head>
 
-<body class="d-flex flex-column min-vh-100 {% if user.is_authenticated %}is-authenticated has-sidebar{% endif %} {% if request.user.username == 'demo' %}demo-mode{% endif %}" data-csrf-token="{{ csrf_token }}" hx-headers='js:{"X-CSRFToken": document.body.dataset.csrfToken}'>
+<body class="d-flex flex-column min-vh-100 {% if user.is_authenticated and not request.bare_page %}is-authenticated has-sidebar{% endif %} {% if request.user.username == 'demo' %}demo-mode{% endif %}" data-csrf-token="{{ csrf_token }}" hx-headers='js:{"X-CSRFToken": document.body.dataset.csrfToken}'>
     {% include 'partials/clear_saved_filters.html' %}
     <!-- Instant Progress Bar (Static) -->
     <div id="global-progress-bar" class="htmx-indicator"></div>
 
-    {% if user.is_authenticated %}
+    {% if user.is_authenticated and not request.bare_page %}
         {% include 'components/sidebar.html' %}
     {% endif %}
     {% if request.user.username == 'demo' %}
@@ -848,8 +848,8 @@
         
     </style>
     {% endif %}
-    {% include "components/navbar.html" with is_landing=False %}
-    {% if user.is_authenticated and user.username != 'demo' %}{% include "components/install_prompt.html" %}{% endif %}
+    {% if not request.bare_page %}{% include "components/navbar.html" with is_landing=False %}{% endif %}
+    {% if user.is_authenticated and user.username != 'demo' and not request.bare_page %}{% include "components/install_prompt.html" %}{% endif %}
 
     <!-- Daily login ping -->
     <script>
@@ -1052,7 +1052,7 @@
 
     <!-- Block for Modals -->
     {% block modals %}{% endblock %}
-    {% if user.is_authenticated %}{% include 'components/expense_composer.html' %}{% endif %}
+    {% if user.is_authenticated and not request.bare_page %}{% include 'components/expense_composer.html' %}{% endif %}
 
     {% block extra_js %}{% endblock %}
 

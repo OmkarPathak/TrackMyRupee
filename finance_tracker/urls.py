@@ -121,7 +121,8 @@ urlpatterns = [
     path('service-worker.js', never_cache(TemplateView.as_view(template_name='service-worker.js', content_type='application/javascript')), name='service-worker'),
     path('offline/', TemplateView.as_view(template_name='offline.html'), name='offline'),
     path('webpush/', include('webpush.urls')),
-    path('media/announcements/<path:path>', announcement_image, name='announcement-image')
+    path('media/announcements/<path:path>', announcement_image, name='announcement-image'),
+    path('', include('connector.urls')),
 ]
 
 if settings.ENABLE_ADMIN_URL:
