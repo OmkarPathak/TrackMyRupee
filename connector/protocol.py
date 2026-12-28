@@ -81,7 +81,7 @@ def endpoint(request):
     if not access.enabled():
         raise Http404
     origin = request.headers.get('Origin')
-    if origin and origin not in (access.base_url(), 'https://claude.ai'):
+    if origin and origin not in (access.base_url(), 'https://claude.ai', 'https://chatgpt.com'):
         return HttpResponse(status=403)
     if request.method != 'POST':
         response = HttpResponse(status=405)         # no stream to open and no session to end

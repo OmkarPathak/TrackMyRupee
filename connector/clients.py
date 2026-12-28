@@ -5,10 +5,11 @@ SUPPORTED_GRANTS = ('authorization_code', 'refresh_token')
 
 
 class MetadataFetcher(SafeMetadataFetcher):
-    """Claude's description also lists a sign-in type we do not offer (jwt-bearer, for organisation-wide connect).
+    """Claude's and ChatGPT's descriptions ask for things we do not offer, which the library refuses outright.
 
-    The library refuses a description that lists more than one, so the ones we do not offer are left out. Asking the
-    token address for one of them is still refused there.
+    Both list a sign-in type we lack (jwt-bearer, for organisation-wide connect), so it is left out. ChatGPT says it
+    would rather prove itself with a signed assertion (private_key_jwt) but that it can also connect as a public client,
+    so it is taken as one. Asking the token address for anything we do not offer is still refused there.
     """
 
     def fetch(self, client_id):
@@ -16,4 +17,7 @@ class MetadataFetcher(SafeMetadataFetcher):
         grants = metadata.get('grant_types') if isinstance(metadata, dict) else None
         if isinstance(grants, list) and 'authorization_code' in grants:
             metadata = {**metadata, 'grant_types': [g for g in grants if g in SUPPORTED_GRANTS]}
+        methods = metadata.get('token_endpoint_auth_methods_supported') if isinstance(metadata, dict) else None
+        if isinstance(methods, list) and 'none' in methods:
+            metadata = {**metadata, 'token_endpoint_auth_method': 'none'}
         return metadata, max_age

@@ -1,12 +1,12 @@
 ---
 title: Connect with your AI
-description: Connect Claude to TrackMyRupee and ask about your money in your own words. It can only read what you choose to share, and you can disconnect at any time.
-keywords: TrackMyRupee Claude, AI assistant, MCP connector, custom connector, ask about spending, read-only
+description: Connect Claude or ChatGPT to TrackMyRupee and ask about your money in your own words. It can only read what you choose to share, and you can disconnect at any time.
+keywords: TrackMyRupee Claude, TrackMyRupee ChatGPT, AI assistant, MCP connector, custom connector, ask about spending, read-only
 ---
 
 # Connect with your AI
 
-Ask Claude about your money in your own words: *"How much did I spend on food last month?"* Claude reads the figures from your TrackMyRupee account and answers.
+Ask Claude or ChatGPT about your money in your own words: *"How much did I spend on food last month?"* The assistant reads the figures from your TrackMyRupee account and answers.
 
 It can **only read**. It cannot add, change or delete anything.
 
@@ -19,7 +19,9 @@ It can **only read**. It cannot add, change or delete anything.
 
 In TrackMyRupee, open **Settings**, then **Connect with your AI**, and choose **Copy link**.
 
-## 2. Add it in Claude
+## 2. Add it to your assistant
+
+### In Claude
 
 On [claude.ai](https://claude.ai) or the Claude desktop app:
 
@@ -33,11 +35,20 @@ Once it is added, it also works in the Claude app on your phone.
 !!! note "Claude plans"
     On Claude's free plan you can add one custom connector. On a Claude **Team** or **Enterprise** account, an owner of the organisation has to add the connector first; after that you connect it yourself.
 
+### Or add it in ChatGPT
+
+OpenAI offers custom connections on ChatGPT **Business, Enterprise and Edu** accounts, on the web. An admin or owner may have to add it.
+
+1. Open [Plugins](https://chatgpt.com/plugins).
+2. Choose the **+** button, then **Add custom MCP server**.
+3. Give it a name, paste your link as the connection URL and keep **OAuth** as the sign-in method.
+4. Accept the warning, then choose **Create as a plugin**.
+
 ## 3. Choose what to share
 
-A TrackMyRupee page opens. Sign in if asked, tick what Claude may read, and choose **Allow**.
+A TrackMyRupee page opens. Sign in if asked, tick what the assistant may read, and choose **Allow**.
 
-| You tick | Claude can read |
+| You tick | The assistant can read |
 |---|---|
 | **Account names and balances** | Your active accounts and their balances |
 | **Transactions: date, amount, category, description and account** | Your expenses, income, transfers and other money movements, with totals |
@@ -51,7 +62,7 @@ A TrackMyRupee page opens. Sign in if asked, tick what Claude may read, and choo
 * "Which budgets am I close to crossing?"
 * "How much did I save this month?"
 
-Claude can be wrong. Check anything important in the app.
+An assistant can be wrong. Check anything important in the app.
 
 ## What it never sees
 
@@ -60,12 +71,12 @@ Claude can be wrong. Check anything important in the app.
 * Anything you did not tick.
 * Anyone else's records.
 
-What Claude reads to answer you goes to Claude, and is handled under Anthropic's terms and your Claude settings.
+What the assistant reads to answer you goes to its company (Anthropic for Claude, OpenAI for ChatGPT), and is handled under that company's terms and your settings there.
 
 A repeating entry that falls due today may be missing from an answer until you have opened the app.
 
 ## Disconnect
 
-Open **Settings**, then **Connect with your AI**, and choose **Disconnect**. Claude loses access at once. Changing or resetting your password disconnects every app too.
+Open **Settings**, then **Connect with your AI**, and choose **Disconnect**. The assistant loses access at once. Changing or resetting your password disconnects every app too.
 
-To remove it from Claude as well, open **Customize**, then **Connectors**, and remove it there.
+Remove it from the assistant as well: in Claude under **Customize**, then **Connectors**; in ChatGPT under **Plugins**.

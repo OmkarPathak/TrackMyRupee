@@ -395,11 +395,11 @@ MCP_ALLOWED_USER_IDS = tuple(int(i) for i in _mcp_beta.split(',') if i.strip().i
 OAUTH2_PROVIDER = {
     'SCOPES': {'accounts': 'Accounts', 'transactions': 'Transactions', 'budgets': 'Budgets'},
     'DEFAULT_SCOPES': ['accounts', 'transactions', 'budgets'],
-    # Clients identify themselves with a published description (CIMD); only Claude's are read
+    # Clients identify themselves with a published description (CIMD); only Claude's and ChatGPT's are read
     'CIMD_ENABLED': True,
     'CIMD_METADATA_FETCHER': 'connector.clients.MetadataFetcher',
     'CIMD_REGISTRATION_PERMISSION_CLASSES': ('oauth2_provider.cimd.HostAllowlistCIMDPermission',),
-    'CIMD_ALLOWED_HOSTS': ['claude.ai'],
+    'CIMD_ALLOWED_HOSTS': ['claude.ai', 'chatgpt.com'],
     'ALLOW_LOCALHOST_LOOPBACK': True,                # Claude Code returns to a port on the person's own computer
     'PKCE_REQUIRED': True,
     'ACCESS_TOKEN_EXPIRE_SECONDS': 60 * 60,

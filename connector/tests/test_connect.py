@@ -88,6 +88,42 @@ class Base(TestCase):
         return response.json()
 
 
+# What ChatGPT publishes (read 2026-12-28)
+GPT_ID = 'https://chatgpt.com/oauth/client.json'
+GPT_CALLBACK = 'https://chatgpt.com/connector_platform_oauth_redirect'
+CHATGPT = {
+    'client_id': GPT_ID, 'client_name': 'ChatGPT', 'redirect_uris': [GPT_CALLBACK], 'response_types': ['code'],
+    'grant_types': ['authorization_code', 'refresh_token', 'urn:ietf:params:oauth:grant-type:jwt-bearer'],
+    'token_endpoint_auth_method': 'private_key_jwt', 'token_endpoint_auth_methods_supported': ['none', 'private_key_jwt'],
+}
+
+
+class ChatGPTTests(Base):
+    def publish(self, document):
+        fetch = patch.object(SafeMetadataFetcher, 'fetch', return_value=(dict(document), 3600))
+        fetch.start()
+        self.addCleanup(fetch.stop)
+
+    def test_chatgpt_signs_in_and_reads(self):
+        self.publish(CHATGPT)
+        asked = {'client_id': GPT_ID, 'redirect_uri': GPT_CALLBACK}
+        self.assertContains(self.open_consent(**asked), 'ChatGPT')
+        response = self.answer(**asked)
+        self.assertTrue(response['Location'].startswith(GPT_CALLBACK), response['Location'])
+        code = parse_qs(urlsplit(response['Location']).query)['code'][0]
+        token = self.exchange(client_id=GPT_ID, grant_type='authorization_code', code=code, redirect_uri=GPT_CALLBACK,
+                              code_verifier=VERIFIER)
+        self.assertEqual(token.status_code, 200, token.content)
+        answered = self.client.post('/mcp', '{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}', content_type='application/json',
+                                    headers={'Authorization': 'Bearer ' + token.json()['access_token'],
+                                             'Origin': 'https://chatgpt.com'})
+        self.assertEqual(answered.status_code, 200, answered.content)
+
+    def test_a_client_that_can_only_sign_its_requests_is_still_refused(self):
+        self.publish({**CHATGPT, 'token_endpoint_auth_methods_supported': ['private_key_jwt']})
+        self.assertEqual(self.open_consent(client_id=GPT_ID, redirect_uri=GPT_CALLBACK).status_code, 400)
+
+
 class DiscoveryTests(Base):
     def test_the_two_documents_point_at_this_site(self):
         for path in ('/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/mcp'):

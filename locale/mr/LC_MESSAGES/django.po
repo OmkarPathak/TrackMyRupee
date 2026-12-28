@@ -28426,3 +28426,27 @@ msgstr "आम्ही प्रत्येक विनंतीची नो
 
 msgid "Transactions: date, amount, category, description and account"
 msgstr "व्यवहार: तारीख, रक्कम, वर्गवारी, वर्णन आणि खाते"
+
+msgid "Ask Claude or ChatGPT about your money. It can only read."
+msgstr "Claude किंवा ChatGPT ला तुमच्या पैशांबद्दल विचारा. ते फक्त वाचू शकते."
+
+msgid "Ask Claude or ChatGPT about your money in your own words. It can only read what you choose to share: it cannot add, change or delete anything."
+msgstr "तुमच्या स्वतःच्या शब्दांत Claude किंवा ChatGPT ला तुमच्या पैशांबद्दल विचारा. तुम्ही शेअर कराल तेवढेच ते वाचू शकते: ते काहीही जोडू, बदलू किंवा हटवू शकत नाही."
+
+msgid "Add it to your assistant:"
+msgstr "तो तुमच्या सहाय्यकात जोडा:"
+
+msgid "Needs a ChatGPT Business, Enterprise or Edu account, on the web."
+msgstr "यासाठी वेबवर ChatGPT Business, Enterprise किंवा Edu खाते हवे."
+
+msgid "Open Plugins, choose the plus button, then Add custom MCP server."
+msgstr "Plugins उघडा, प्लस बटण निवडा, मग Add custom MCP server."
+
+msgid "Paste your link, then choose what to share and allow it."
+msgstr "तुमची लिंक पेस्ट करा, मग काय शेअर करायचे ते निवडा आणि परवानगी द्या."
+
+msgid "If you connect an AI assistant such as Claude or ChatGPT, it reads data from your account when you ask it something, and only the kinds you ticked when you connected it: account names, types and balances; transactions (date, amount, type, category, description and account, including the names of loans and investments they involve) and their totals; and budgets. It can only read: it cannot add, change or delete anything."
+msgstr "तुम्ही Claude किंवा ChatGPT सारखा AI सहाय्यक जोडल्यास, तुम्ही काही विचारता तेव्हा तो तुमच्या खात्यातील डेटा वाचतो, आणि जोडताना तुम्ही निवडलेले प्रकारच: खात्यांची नावे, प्रकार आणि शिल्लक; व्यवहार (तारीख, रक्कम, प्रकार, वर्गवारी, वर्णन आणि खाते, त्यांच्याशी संबंधित कर्जे व गुंतवणुकींच्या नावांसह) आणि त्यांच्या बेरजा; आणि बजेट्स. तो फक्त वाचू शकतो: काहीही जोडू, बदलू किंवा हटवू शकत नाही."
+
+msgid "What the assistant reads goes to the company that runs it (for Claude, Anthropic; for ChatGPT, OpenAI), which may process it outside India and handles it under its own terms and your settings there. It is your choice to share it, and that company is not one of our service providers."
+msgstr "सहाय्यक जे वाचतो ते तो चालवणाऱ्या कंपनीकडे (Claude साठी Anthropic, ChatGPT साठी OpenAI) जाते; ती भारताबाहेर त्यावर प्रक्रिया करू शकते आणि स्वतःच्या अटी व तेथील तुमच्या सेटिंग्जनुसार ते हाताळते. ते शेअर करणे ही तुमची निवड आहे, आणि ती कंपनी आमच्या सेवा पुरवठादारांपैकी नाही."
