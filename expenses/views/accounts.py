@@ -217,6 +217,7 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
         total_balance = Decimal('0.00')
         current_status = self.request.GET.get('status', 'active')
         display_balances = {}
+        ledger_balances = {}
         ledger_net_worth = None
 
         # Memoize exchange rate lookups within this request.
@@ -242,10 +243,13 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
                 if isinstance(cached_res, dict) and 'balances' in cached_res:
                     display_balances = cached_res['balances']
                     ledger_net_worth = cached_res.get('net_worth')
+                    ledger_balances = cached_res.get('ledger') or {}
                 else:
-                    ledger_net_worth, display_balances = LedgerReadService.get_net_worth(self.request.user, as_of=today_date)
+                    detail = {'ledger': {}}
+                    ledger_net_worth, display_balances = LedgerReadService.get_net_worth(self.request.user, as_of=today_date, detail=detail)
+                    ledger_balances = detail.get('ledger') or {}
                     if not is_testing:
-                        cache.set(cache_key, {'balances': display_balances, 'net_worth': ledger_net_worth}, 300)
+                        cache.set(cache_key, {'balances': display_balances, 'net_worth': ledger_net_worth, 'ledger': ledger_balances}, 300)
             except Exception:
                 display_balances = {}
                 ledger_net_worth = None
@@ -263,6 +267,10 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
         # What moved in and out of the deposits, loaded once for all of them
         from ..account_valuation import DepositMovements
         deposit_movements = DepositMovements.load([a for a in all_accounts if a.account_type in _deposit_codes])
+
+        # A deposit with no principal earns its interest on what the ledger holds. The balances above already have that
+        # interest in them, so the ledger's own figure is needed, or the interest would be added a second time.
+        # (ledger_balances was filled with the net worth above.)
 
         for account in all_accounts:
             try:
@@ -287,8 +295,9 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
 
             # Compute accrued value for fixed-income / deposit accounts
             if account.account_type in _deposit_codes:
-                accrued = _compute_deposit_value(account, Decimal(str(account.display_balance)), movements=deposit_movements)
-                deposit_principal = account.deposit_principal if account.deposit_principal is not None else Decimal(str(account.display_balance))
+                held = Decimal(str(ledger_balances.get(account.id, account.display_balance)))
+                accrued = _compute_deposit_value(account, held, movements=deposit_movements)
+                deposit_principal = account.deposit_principal if account.deposit_principal is not None else held
                 if getattr(account, 'show_accrued_balance', True) and (accrued != deposit_principal or account.deposit_rate is not None):
                     account.accrued_value = accrued
                     account.effective_principal = deposit_principal
@@ -299,7 +308,7 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
 
                 if account.deposit_maturity_date and account.deposit_rate is not None:
                     from ..account_valuation import get_maturity_value
-                    account.maturity_value = get_maturity_value(account, ledger_balance=Decimal(str(account.display_balance)))
+                    account.maturity_value = get_maturity_value(account, ledger_balance=held)
                     account.has_maturity_value = True
                 else:
                     account.has_maturity_value = False

@@ -724,7 +724,8 @@ class LedgerReadService:
                                 to exclude. Ignored if include_categories is specified.
 
             detail: Optional dict that is filled with 'assets' and 'liabilities' (both positive,
-                    base currency) so that assets - liabilities == the returned net worth.
+                    base currency) so that assets - liabilities == the returned net worth. Passed in with a 'ledger' key,
+                    that is filled too: each account's own balance, before interest or market value.
             only_account_ids: Optional list of account ids: value only these accounts (the user's own, active ones;
                     any other id is ignored). Like a category filter it adds no goal reserves and no loans that
                     no account stands for, so the result is exactly the sum of those accounts. Family sharing
@@ -1063,6 +1064,9 @@ class LedgerReadService:
                 else:
                     # Loans: the value is the outstanding principal, positive when owed.
                     total_liabilities += abs(account_value)
+
+        if detail is not None and 'ledger' in detail:
+            detail['ledger'] = dict(ledger_balances)
 
         # If category (or account) filtering was requested, return the filtered subset net worth directly
         if _include_codes is not None or _exclude_codes is not None or only_account_ids is not None:
