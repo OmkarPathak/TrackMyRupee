@@ -35,6 +35,10 @@ class NotifBase(TestCase):
     tier = 'PRO'
 
     def setUp(self):
+        # These tests count what is sent. On a day with a greeting (New Year, a festival) everyone gets one more: see test_occasions.
+        quiet = patch('expenses.management.commands.send_notifications.Command._process_occasions')
+        quiet.start()
+        self.addCleanup(quiet.stop)
         self.user = self.make_user('notif-user', self.tier)
         self.client.force_login(self.user)
         Account.objects.filter(user=self.user).delete()
