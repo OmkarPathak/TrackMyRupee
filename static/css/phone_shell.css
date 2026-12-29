@@ -71,7 +71,8 @@
   .phone-bar--tab .phone-bar__title { grid-column: 1; }
   .phone-bar--tab .phone-bar__actions { grid-column: 2; }
 
-  body.is-phone-sub main { padding-top: calc(var(--phone-bar) + var(--phone-safe-top)) !important; }
+  /* (.has-sidebar and html[...]: stronger than the space style.css gives every page of the installed app, html.is-mobile-app) */
+  html[data-phone-kind] body.has-sidebar.is-phone-sub main { padding-top: calc(var(--phone-bar) + var(--phone-safe-top)) !important; }
 
   /* ── Type: one clear order on every page ────────────────────── */
   body.is-phone-tab main h1, body.is-phone-tab main h1 .h3,
@@ -98,7 +99,7 @@
   /* ── Full-screen forms ──────────────────────────────────────── */
   body.is-phone-form .mobile-bottom-nav { display: none !important; }
   html body.is-phone-form { padding-bottom: calc(100px + var(--phone-safe-bottom)) !important; }
-  html body.is-phone-form main { padding: calc(var(--phone-bar) + var(--phone-safe-top) + 1.125rem) 1rem 0 !important; }
+  html[data-phone-kind] body.has-sidebar.is-phone-form main { padding: calc(var(--phone-bar) + var(--phone-safe-top) + 1.125rem) 1rem 0 !important; }
 
   /* title bar: close on the left (the Cancel link, below), the name in the middle, a step count or link on the right */
   .is-phone-form .phone-form-head {

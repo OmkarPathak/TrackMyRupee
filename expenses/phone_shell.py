@@ -32,7 +32,8 @@ PARENTS = {
     'family-networth': _FAMILY, 'family-inventory': _FAMILY, 'family-emergency': _FAMILY, 'family-emergency-sheet': _FAMILY,
     'family-share': _FAMILY, 'family-share-edit': _FAMILY, 'family-preview': _FAMILY, 'family-preview-member': _FAMILY,
     **dict.fromkeys(('category-list', 'currency-settings', 'language-settings', 'profile-settings', 'payment-history',
-                     'export-data', 'upload-preview', 'import-history'), _SETTINGS),
+                     'export-data', 'upload-preview', 'import-history', 'connected-apps', 'withdraw-consent', 'user-delete'), _SETTINGS),
+    'account_change_password': ('profile-settings', _('Profile')),
 }
 
 # Pages with their own full-screen look
