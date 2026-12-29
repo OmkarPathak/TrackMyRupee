@@ -18,7 +18,7 @@ Navigate to **Sidebar → Accounts** on desktop, or tap the **Accounts** tab in 
 
 From top to bottom the page has:
 
-- **Net worth card**: your total in your own currency, with how much it changed against a month ago, a coloured bar that splits what you hold (Cash & Bank, Fixed-Income, Investments, Physical Assets and so on), and a line showing what you hold and what you owe on cards and loans. Click a part of the bar's legend to look at only that kind of account.
+- **Net worth card**: your total in your own currency, with how much it changed against a month ago, a coloured bar that splits what you hold (Cash & Bank, Fixed-Income, Investments, Physical Assets and so on), and a line showing what you hold and what you owe on cards and loans. Click a part of the bar's legend to look at only that kind of account. On a phone, the amount behind each colour is listed under the bar, with what you owe.
 - **Needs your attention**: short chips for what to look at soon: a credit card bill due in the next 10 days, deposits maturing in the next 6 months (with how many more come later), and balances that have not been updated in 30 days or more.
 - **Group tiles**: one tile per kind of account with its total and how many accounts it holds. Click a tile to show only those accounts, click it again to show all. **Owed on cards** and **Owed on loans** show what you owe in red.
 - **All / Pinned / Needs update tabs**: switch the list to your pinned accounts, or to the manually kept balances (deposits, holdings, property, insurance) that are 30+ days old. Cash and card balances never count as stale because every transaction updates them.
@@ -45,12 +45,12 @@ Click **+ Add** next to Accounts in the sidebar on desktop, or tap **+ Add** on 
 ![Searching for a type](img/add-account-search-desktop.webp){ loading=lazy }
 
 
-The form is a two-step wizard. It starts by asking **what kind of account it is**, in plain words, and only then asks for the details:
+The form has one or two short steps. It starts by asking **what kind of account it is**, in plain words, and only then asks for the details:
 
 1. **Account Basics**: Type what you have in the search box (for example `ppf`, `credit card` or `gold`) and pick the match, or pick the kind of account (**Bank or cash**, **Credit card or pay later**, **Investments**, **Deposits & savings schemes**, **Loan**, or **Property, vehicle or insurance**), then the exact type inside it, for example **Public Provident Fund (PPF)** under **Deposits & savings schemes**. Then enter the Account Name, Currency and Initial Balance. **Change** takes you back to pick a different type.
-2. **Type-specific fields**: Fill in details that apply to your account type. For example, Fixed Deposits show deposit terms and maturity date fields. Credit Cards show a credit limit field.
+2. **Type-specific fields**: Fill in details that apply to your account type. For example, Fixed Deposits show deposit terms and maturity date fields. Credit Cards show a credit limit field. Types that need nothing more, such as a savings account or a cash wallet, skip this step.
 
-Click **Save** when done.
+Click **Add** when done.
 
 Account names must be unique among your active accounts (capital letters do not matter, so "HDFC" and "hdfc" clash). A credit limit and a deposit principal cannot be negative, and an interest rate must be between 0 and 100.
 

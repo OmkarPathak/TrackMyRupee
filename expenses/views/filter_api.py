@@ -15,8 +15,11 @@ from ..filters.definitions import (
     GOAL_DETAIL_FILTERS,
     INCOME_FILTERS,
     INVESTMENT_FILTERS,
+    RECENT_FIRST,
     RECURRING_FILTERS,
 )
+
+FEW = 7      # as SHOWN_AT_FIRST in tmr_filter.js
 
 CONFIG_MAP = {
     'expenses': EXPENSE_FILTERS,
@@ -59,9 +62,13 @@ class FilterOptionsView(LoginRequiredMixin, View):
         options = filter_def.get_options_list(user=request.user, q=query)
         if filter_def.source == 'static':
             options = [{**o, 'label': gettext(o['label'])} for o in options]
+        # A long list opens with the few used last (static/js/tmr_filter.js shows them, the rest under "Show more")
+        recent_fn = RECENT_FIRST.get(filter_def.options_fn)
+        recent = recent_fn(request.user)[:FEW] if recent_fn and len(options) > FEW and not query else []
         return JsonResponse({
             'page': page_key,
             'filter': filter_key,
             'searchable': filter_def.is_searchable(),
             'options': options,
+            'recent': recent,
         })

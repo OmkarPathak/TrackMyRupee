@@ -107,6 +107,7 @@
     var nextHint = document.getElementById('nextHint');
     if (nextHint) nextHint.classList.toggle('d-none', stageName === 'chosen');
     if (nextBtn) nextBtn.disabled = stageName !== 'chosen';     // nothing to continue with until a type is picked
+    if (window.setPickingType) window.setPickingType(picking);  // (the form then knows whether the type has a second step)
     if (searching) {
       var hits = find(query);
       fill(resultsList, hits, true);

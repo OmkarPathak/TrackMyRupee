@@ -173,12 +173,13 @@ class FormTests(Base):
         page.wait_for_url(lambda url: '/edit' not in url)
         self.assertEqual(self.shown(page, account), D('2500.75'))
 
-    def test_a_name_is_required_and_the_form_stays_on_its_first_step(self):
+    def test_a_name_is_required_and_the_form_stays_open(self):
         from expenses.models import Account
         page = self.new_page(self.user)
         self.open(page, reverse('account-create') + '?type=SAVINGS_ACCOUNT')
         page.fill('#id_balance', '100')
-        page.click('#nextBtn')
+        page.click('#submitBtn')
         page.wait_for_timeout(800)
-        self.assertIn('Step 1 of 2', page.inner_text('body'))
+        self.assertIn('is-invalid', page.get_attribute('#id_name', 'class'))
+        self.assertTrue(page.locator('#id_name').is_visible())
         self.assertEqual(Account.objects.filter(user=self.user).count(), 0)

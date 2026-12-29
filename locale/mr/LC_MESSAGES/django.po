@@ -23931,8 +23931,8 @@ msgid "What kind of account is it?"
 msgstr "हे कोणत्या प्रकारचे खाते आहे?"
 
 #: expenses/account_types.py
-msgid "Pick the closest match. You can add more details on the next step."
-msgstr "सर्वात जवळचा पर्याय निवडा. पुढच्या टप्प्यात अधिक माहिती जोडता येईल."
+msgid "Pick the closest match."
+msgstr "सर्वात जवळचा पर्याय निवडा."
 
 #: expenses/account_types.py
 msgid "Which one?"
@@ -26568,9 +26568,6 @@ msgstr "योगदान शोधा..."
 msgid "Search transfers..."
 msgstr "ट्रान्सफर शोधा..."
 
-msgid "No extra details are needed for this account type. Tap Add to finish."
-msgstr "या खाते प्रकारासाठी अतिरिक्त माहितीची गरज नाही. पूर्ण करण्यासाठी जोडा वर टॅप करा."
-
 msgid "Pick one to continue."
 msgstr "पुढे जाण्यासाठी एक निवडा."
 
@@ -27993,6 +27990,9 @@ msgstr "रोख आणि बँक"
 msgid "Short-Term Credit"
 msgstr "अल्प मुदतीचे कर्ज"
 
+msgid "Physical Assets"
+msgstr "प्रत्यक्ष मालमत्ता"
+
 msgid "Fixed-Income"
 msgstr "निश्चित उत्पन्न"
 
@@ -28175,9 +28175,6 @@ msgstr "फंड वाचता आले नाहीत. कृपया प
 #, python-format
 msgid "You can add at most %(n)d funds at once."
 msgstr "एका वेळी जास्तीत जास्त %(n)d फंड जोडता येतात."
-
-msgid "No extra details are needed for this account type. Tap Save changes to finish."
-msgstr "या खाते प्रकारासाठी आणखी माहितीची गरज नाही. पूर्ण करण्यासाठी बदल जतन करा वर टॅप करा."
 
 #, python-format
 msgid "%(units)s units at %(cur)s%(price)s"

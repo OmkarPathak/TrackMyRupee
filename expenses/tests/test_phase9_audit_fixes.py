@@ -64,7 +64,7 @@ class CopyAndTranslationTests(TestCase):
     def test_the_account_form_names_the_real_button(self):
         _login(self.client)
         html = self.client.get(reverse('account-create')).content.decode()
-        self.assertIn('Tap Add to finish', html)
+        self.assertRegex(html, r'(?s)id="submitBtn"[^>]*>\s*Add\s*</button>')
         self.assertNotIn('Click Save Account', html)
 
     def test_subscription_labels_are_sentence_case(self):

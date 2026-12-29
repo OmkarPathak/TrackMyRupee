@@ -120,7 +120,6 @@ class SetAsideTests(Base):
         box = page.locator('#id_include_in_available_cash')
         if box.is_checked() != on:
             box.click(force=True)
-        page.click('#nextBtn')
         page.click('button[type="submit"]:visible')
         page.wait_for_url(lambda url: '/edit' not in url)
 
@@ -169,7 +168,6 @@ class SetAsideTests(Base):
         page.fill('#id_balance', '80000')
         page.wait_for_selector('#available-cash-switch', state='visible')
         page.locator('#id_include_in_available_cash').click(force=True)
-        page.click('#nextBtn')
         page.click('button[type="submit"]:visible')
         page.wait_for_url(lambda url: '/accounts/add' not in url)
         self.assertFalse(Account.objects.get(name='Emergency fund').include_in_available_cash)

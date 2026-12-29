@@ -158,7 +158,8 @@ class AccountFormTests(Base):
         """Open the Add account page on a type, name the account and go on to the second step (the deposit terms)."""
         self.open(page, reverse('account-create') + f'?type={kind}')
         page.fill('#id_name', 'Manual FD')
-        page.click('#nextBtn')
+        if page.locator('#nextBtn').is_visible():      # (a type with nothing more to ask has one step)
+            page.click('#nextBtn')
         page.wait_for_timeout(300)
 
     def test_the_choice_shows_for_a_fixed_deposit_and_not_for_a_savings_account(self):

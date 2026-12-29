@@ -42,6 +42,25 @@ class AccountsPhoneTests(E2ETestCase):
         page.click('[aria-label="Back"]:visible')
         self.wait_for_names(page, ['Everyday Bank', 'Fixed-Income'])
 
+    def test_the_colour_bar_says_what_each_colour_holds_and_adds_up_to_the_net_worth(self):
+        make_account(self.user, 'Everyday Card', 'CREDIT_CARD', -1500)
+        page = self.phone()
+        key = page.evaluate("[...document.querySelectorAll('.acx-key > div')].map(e => [e.querySelector('dt').innerText.trim(), e.querySelector('dd').innerText.trim()])")
+        self.assertEqual(key, [['Cash & Bank', '₹5,000'], ['Fixed-Income', '₹5,000'], ['Owed', '−₹1,500']])
+        self.assertEqual(page.inner_text('.acx-nw-amount').strip(), '₹8,500')
+        dots = page.evaluate("[...document.querySelectorAll('.acx-key .acx-dot')].map(e => getComputedStyle(e).backgroundColor)")
+        bar = page.evaluate("[...document.querySelectorAll('.acx-bar span')].map(e => getComputedStyle(e).backgroundColor)")
+        self.assertEqual(dots, bar)
+        wide = self.new_page(self.user)
+        self.open(wide, reverse('account-list'))
+        self.assertFalse(wide.locator('.acx-key').is_visible())         # (a computer has its own legend)
+
+    def test_there_is_room_between_a_filter_and_the_list(self):
+        page = self.phone(reverse('account-list') + '?type=FIXED_INCOME&sort=balance_desc')
+        page.wait_for_selector('.tmr-chip', state='visible')
+        gap = page.evaluate("document.querySelector('.tx-group').getBoundingClientRect().top - document.querySelector('.tmr-chip').getBoundingClientRect().bottom")
+        self.assertGreaterEqual(gap, 12)
+
     def test_search_finds_an_account_of_any_kind(self):
         page = self.phone()
         page.click('[data-tx-search]:visible')

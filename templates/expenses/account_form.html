@@ -401,7 +401,7 @@
                              data-label-more="{% trans 'More types' %}">
                             <div id="typeIntro">
                                 <h2 class="h6 fw-bold mb-1">{% trans "What kind of account is it?" %}</h2>
-                                <p class="text-muted small mb-2">{% trans "Pick the closest match. You can add more details on the next step." %}</p>
+                                <p class="text-muted small mb-2">{% trans "Pick the closest match." %}</p>
                             </div>
                             <div id="typeSearchWrap" class="position-relative mb-3">
                                 <i class="bi bi-search position-absolute top-50 translate-middle-y ms-3 text-muted" aria-hidden="true"></i>
@@ -899,20 +899,6 @@
                         </div>
 
                         {% include "expenses/partials/_account_funds.html" %}
-
-                        <!-- Default message for standard accounts without extra strategy fields -->
-                        <div class="p-3 rounded bg-body-tertiary text-muted small border-0"
-                             x-show="accountType !== 'MUTUAL_FUND' && (!fieldsMap[accountType] || (
-                                !fieldsMap[accountType].includes('deposit_principal') && 
-                                !fieldsMap[accountType].includes('deposit_rate') && 
-                                !fieldsMap[accountType].includes('credit_limit') && 
-                                !fieldsMap[accountType].includes('linked_loan') && 
-                                !fieldsMap[accountType].includes('linked_physical_asset') &&
-                                !fieldsMap[accountType].includes('asset_name')
-                             ))">
-                            <i class="bi bi-info-circle me-1"></i>
-                            {% if form.instance.pk %}{% trans "No extra details are needed for this account type. Tap Save changes to finish." %}{% else %}{% trans "No extra details are needed for this account type. Tap Add to finish." %}{% endif %}
-                        </div>
                     </div>
 
                     {% if type_chooser %}<p class="small text-secondary mt-3 mb-0 d-none" id="nextHint">{% trans "Pick one to continue." %}</p>{% endif %}
@@ -941,12 +927,34 @@
 
 <script>
     let currentStep = 1;
-    const totalSteps = 2;
+    let pickingType = false;      // a new account: its kind is still being picked (static/js/account_type_chooser.js says so)
+    const fieldsByType = {{ form.fields_by_type_json|safe }};
+
+    // Step 2 holds the details of some types only. The others are saved straight from step 1.
+    function stepCount() {
+        const type = document.getElementById('id_account_type').value;
+        const fields = fieldsByType[type] || [];
+        const hasDetails = type === 'MUTUAL_FUND' ||
+            ['deposit_principal', 'deposit_rate', 'credit_limit', 'linked_loan', 'linked_physical_asset', 'asset_name'].some(f => fields.includes(f));
+        return hasDetails ? 2 : 1;
+    }
+
+    function setPickingType(picking) {
+        pickingType = picking;
+        updateWizardUI();
+    }
 
     function updateWizardUI() {
+        const totalSteps = stepCount();
+        if (currentStep > totalSteps) currentStep = totalSteps;
+
         // Step visibility
         document.getElementById('step1Content').classList.toggle('d-none', currentStep !== 1);
         document.getElementById('step2Content').classList.toggle('d-none', currentStep !== 2);
+
+        // One step needs no step names and no counter; nor does a form that cannot know yet how many it has
+        const showSteps = totalSteps > 1 && !pickingType;
+        document.querySelector('.wizard-steps-header').classList.toggle('d-none', !showSteps);
 
         // Header Indicator Tabs
         for (let i = 1; i <= totalSteps; i++) {
@@ -968,16 +976,18 @@
         const counterBadge = document.getElementById('stepCounterBadge');
         if (counterBadge) {
             counterBadge.textContent = `{% trans "Step" %} ${currentStep} {% trans "of" %} ${totalSteps}`;
+            counterBadge.classList.toggle('d-none', !showSteps);
         }
 
         // Navigation Buttons
         const prevBtn = document.getElementById('prevBtn');
         const nextBtn = document.getElementById('nextBtn');
         const submitBtn = document.getElementById('submitBtn');
+        const canSave = currentStep === totalSteps && !pickingType;
 
         if (prevBtn) prevBtn.classList.toggle('d-none', currentStep === 1);
-        if (nextBtn) nextBtn.classList.toggle('d-none', currentStep === totalSteps);
-        if (submitBtn) submitBtn.classList.toggle('d-none', currentStep !== totalSteps);
+        if (nextBtn) nextBtn.classList.toggle('d-none', canSave);
+        if (submitBtn) submitBtn.classList.toggle('d-none', !canSave);
     }
 
     function validateCurrentStep() {
@@ -1007,7 +1017,7 @@
             if (!validateCurrentStep()) return;
         }
         const newStep = currentStep + delta;
-        if (newStep >= 1 && newStep <= totalSteps) {
+        if (newStep >= 1 && newStep <= stepCount()) {
             currentStep = newStep;
             updateWizardUI();
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1026,6 +1036,14 @@
         }
     }
 
+    updateWizardUI();      // (before the page is first drawn)
+    document.getElementById('id_account_type').addEventListener('change', updateWizardUI);
+    window.addEventListener('pageshow', updateWizardUI);      // (Back can restore another type)
+    // Saving straight from step 1 checks it, as going on to step 2 does
+    document.getElementById('submitBtn').addEventListener('click', function (event) {
+        if (stepCount() === 1 && !validateCurrentStep()) event.preventDefault();
+    });
+
     document.addEventListener('DOMContentLoaded', function() {
         // A save the server refused comes back on step 1. When the mistake is in the details on step 2, open that
         // step, so the message is in view instead of hidden behind it.
@@ -1035,12 +1053,12 @@
         }
         updateWizardUI();
         // "Fix balance" on the investments page comes here with #accountFunds: the funds are on step 2
-        if (window.location.hash === '#accountFunds' && validateCurrentStep()) {
+        if (window.location.hash === '#accountFunds' && stepCount() > 1 && validateCurrentStep()) {
             currentStep = 2;
             updateWizardUI();
         }
         // "Close deposit" on a deposit's page comes here with #id_deposit_closed_date: open the step that has the field
-        if (window.location.hash === '#id_deposit_closed_date' && validateCurrentStep()) {
+        if (window.location.hash === '#id_deposit_closed_date' && stepCount() > 1 && validateCurrentStep()) {
             currentStep = 2;
             updateWizardUI();
             setTimeout(function () {
@@ -1051,6 +1069,6 @@
     });
 </script>
 <script src="{% static 'js/account_funds.js' %}?v=3"></script>
-{% if type_chooser %}<script src="{% static 'js/account_type_chooser.js' %}?v=4"></script>{% endif %}
+{% if type_chooser %}<script src="{% static 'js/account_type_chooser.js' %}?v=5"></script>{% endif %}
 {% if investment_types %}<script src="{% static 'js/investment_hint.js' %}?v=1"></script>{% endif %}
 {% endblock %}
