@@ -399,6 +399,6 @@ class ScreenTests(AlertBase):
         self.assertContains(self.client.get(url), 'On your phone’s lock screen')
         self.client.post(url, {**base, 'alerts_shown': '1', 'alert_bills': 'on', 'alert_push': 'on'})
         saved = alerts.prefs(UserProfile.objects.get(user=self.user))
-        self.assertEqual(saved, {'bills': True, 'cards': False, 'budgets': False, 'checks': False, 'savings': False, 'push': True, 'amounts': False})
+        self.assertEqual(saved, {'bills': True, 'cards': False, 'budgets': False, 'checks': False, 'savings': False, 'tips': False, 'push': True, 'amounts': False})
         self.client.post(url, base)
         self.assertEqual(alerts.prefs(UserProfile.objects.get(user=self.user)), saved)

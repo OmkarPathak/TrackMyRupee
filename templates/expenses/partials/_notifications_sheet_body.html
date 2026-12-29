@@ -6,7 +6,7 @@
 <div class="d-flex justify-content-between align-items-center gap-2 px-3 pt-2 pb-2">
     <a class="btn btn-action-cancel" href="{% url 'notification-list' %}">{% trans "View All" %}</a>
     {% if alerts_need or alerts_know %}
-    <form method="post" action="{% url 'mark-all-read' %}" data-notification-read-all>
+    <form method="post" action="{% url 'mark-all-read' %}" data-notification-read-all data-failed="{% trans 'Could not save that change.' %}">
         {% csrf_token %}
         <button type="submit" class="btn btn-action-primary no-loader">{% trans "Mark all as read" %}</button>
     </form>

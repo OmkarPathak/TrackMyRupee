@@ -30,8 +30,10 @@
     transition: box-shadow .18s ease, opacity .18s ease, visibility .18s;
   }
   .phone-bar.is-on { box-shadow: 0 4px 10px 4px var(--phone-page); }    /* no line: what scrolls under it fades out */
-  /* the way back has the whole width until the name arrives; then the name takes what the two sides leave */
-  .phone-bar--sub.is-on { grid-template-columns: fit-content(40%) minmax(0, 1fr) auto; }
+  /* the way back has the whole width until the name arrives; then the name sits in the middle of the screen,
+     and only a long one gives way to what is beside it */
+  .phone-bar--sub.is-on { grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); }
+  .phone-bar--sub.is-on .phone-bar__back { max-width: 38vw; }
   .phone-bar--sub:not(.is-on) .phone-bar__title, .phone-bar--sub:not(.is-on) .phone-bar__actions { position: absolute; }
   .phone-bar--sub .phone-bar__title { text-align: center; }
   .phone-bar__title { grid-column: 2; }

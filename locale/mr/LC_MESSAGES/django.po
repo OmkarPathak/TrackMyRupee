@@ -29207,3 +29207,115 @@ msgstr "नमस्कार, %(name)s"
 #, python-format
 msgid "Here are %(n)s updates about your money today."
 msgstr "आज तुमच्या पैशांबद्दल %(n)s सूचना आहेत."
+
+msgid "Set a limit"
+msgstr "मर्यादा ठरवा"
+
+msgid "See analytics"
+msgstr "विश्लेषण पाहा"
+
+msgid "See cash flow"
+msgstr "कॅश फ्लो पाहा"
+
+msgid "Open calendar"
+msgstr "कॅलेंडर उघडा"
+
+msgid "See net worth"
+msgstr "एकूण संपत्ती पाहा"
+
+msgid "Greetings and reviews"
+msgstr "शुभेच्छा आणि आढावा"
+
+msgid "Happy New Year"
+msgstr "नवीन वर्षाच्या शुभेच्छा"
+
+#, python-format
+msgid "A clean page for %(year)s. Add every expense as it happens, starting with today’s, and you will always know where your money goes."
+msgstr "%(year)s चे नवे पान. आजपासून प्रत्येक खर्च लगेच जोडा, आणि पैसा कुठे जातो हे तुम्हाला नेहमी कळेल."
+
+msgid "The financial year ends on 31 March"
+msgstr "आर्थिक वर्ष 31 मार्चला संपते"
+
+msgid "If you invest to save tax, about two weeks are left. See what came in and what you put aside this year."
+msgstr "तुम्ही कर वाचवण्यासाठी गुंतवणूक करत असाल, तर सुमारे दोन आठवडे उरले आहेत. या वर्षी किती आले आणि किती बाजूला ठेवले ते पाहा."
+
+msgid "The new financial year is here"
+msgstr "नवीन आर्थिक वर्ष सुरू झाले आहे"
+
+msgid "A good moment to go over your monthly limits and start fresh."
+msgstr "तुमच्या मासिक मर्यादा पाहून नवी सुरुवात करण्याची चांगली वेळ."
+
+msgid "Tax returns are usually due by 31 July"
+msgstr "कर विवरणपत्र साधारणपणे 31 जुलैपर्यंत भरायचे असते"
+
+msgid "Your income and spending for the whole financial year are in one place, ready to look at."
+msgstr "संपूर्ण आर्थिक वर्षाचे तुमचे उत्पन्न आणि खर्च एकाच ठिकाणी पाहायला तयार आहेत."
+
+msgid "See where your money went, and what changed from the month before."
+msgstr "पैसा कुठे गेला, आणि आधीच्या महिन्यापेक्षा काय बदलले ते पाहा."
+
+msgid "How is your net worth doing?"
+msgstr "तुमची एकूण संपत्ती कशी आहे?"
+
+msgid "See what you own, what you owe, and which way it is moving."
+msgstr "तुमच्याकडे काय आहे, देणे किती आहे, आणि ती कोणत्या दिशेने चालली आहे ते पाहा."
+
+msgid "Are your balances up to date?"
+msgstr "तुमचे बॅलन्स अद्ययावत आहेत का?"
+
+msgid "A quick check keeps your net worth right. See how it has moved this month."
+msgstr "एकदा तपासल्याने एकूण संपत्ती बरोबर राहते. या महिन्यात ती कशी बदलली ते पाहा."
+
+#, python-format
+msgid "Happy New Year, %(name)s"
+msgstr "नवीन वर्षाच्या शुभेच्छा, %(name)s"
+
+#, python-format
+msgid "Your %(month)s is ready to look at"
+msgstr "तुमचा %(month)s चा हिशोब तयार आहे"
+
+msgid "Your calendar shows the day each one lands on."
+msgstr "कोणती नोंद कोणत्या दिवशी आहे ते तुमचे कॅलेंडर दाखवते."
+
+#, python-format
+msgid "%(n)s scheduled entry is still to come this month"
+msgid_plural "%(n)s scheduled entries are still to come this month"
+msgstr[0] "या महिन्यात %(n)s ठरलेली नोंद अजून बाकी आहे"
+msgstr[1] "या महिन्यात %(n)s ठरलेल्या नोंदी अजून बाकी आहेत"
+
+msgid "Colours, sweets, maybe a trip home. Set a limit now and enjoy it without thinking about money."
+msgstr "रंग, मिठाई, कदाचित घरी जाणे. आत्ताच मर्यादा ठरवा आणि पैशांची चिंता न करता सण साजरा करा."
+
+msgid "Eid is almost here"
+msgstr "ईद जवळ आली आहे"
+
+msgid "New clothes, sweets, gifts for the little ones. Set a limit now and enjoy it without thinking about money."
+msgstr "नवे कपडे, मिठाई, मुलांसाठी भेटी. आत्ताच मर्यादा ठरवा आणि पैशांची चिंता न करता सण साजरा करा."
+
+msgid "A gift, sweets, maybe a trip home. Set a limit now and enjoy it without thinking about money."
+msgstr "भेट, मिठाई, कदाचित घरी जाणे. आत्ताच मर्यादा ठरवा आणि पैशांची चिंता न करता सण साजरा करा."
+
+msgid "Lights, sweets, gifts. Set a limit before you shop and enjoy it without thinking about money."
+msgstr "दिवे, फराळ, भेटी. खरेदीआधी मर्यादा ठरवा आणि पैशांची चिंता न करता सण साजरा करा."
+
+msgid "Gifts, cake, maybe a year-end trip. Set a limit now and enjoy it without thinking about money."
+msgstr "भेटी, केक, कदाचित वर्षाखेरची सहल. आत्ताच मर्यादा ठरवा आणि पैशांची चिंता न करता सण साजरा करा."
+
+#, python-format
+msgid "Holi is on %(day)s"
+msgstr "होळी %(day)s रोजी आहे"
+
+#, python-format
+msgid "Raksha Bandhan is on %(day)s"
+msgstr "रक्षाबंधन %(day)s रोजी आहे"
+
+#, python-format
+msgid "Diwali is on %(day)s"
+msgstr "दिवाळी %(day)s रोजी आहे"
+
+#, python-format
+msgid "Christmas is on %(day)s"
+msgstr "ख्रिसमस %(day)s रोजी आहे"
+
+msgid "Festivals, the new year, and a monthly look at your money."
+msgstr "सण, नवीन वर्ष, आणि दर महिन्याला तुमच्या पैशांवर एक नजर."

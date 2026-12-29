@@ -34,6 +34,9 @@ Open **Notifications** (`/notifications/`) for the full list, 20 to a page. **Ma
 | **Price went up** | When a subscription's latest entry is at least 5% above the amount you set. Plus and Pro |
 | **Deposit maturing** | 7 days before a deposit matures, with about how much you will get |
 | **Goal milestone** | When a [goal](../12-goals/index.md) reaches **50%**, **90%** and **100%**. Each is sent **once, ever**: a goal that stays at 60% does not remind you every month. If one deposit jumps a goal from 40% to 100%, you get the 100% alert only |
+| **Greetings** | On the new year, and up to 3 days before Holi, Eid, Raksha Bandhan, Diwali and Christmas, so there is time to set a limit |
+| **Financial year** | Mid-March (the year is ending), 1 April (a new one begins) and mid-July (tax returns). Like the festivals, for people who use rupees |
+| **A monthly look** | Early in the month: last month in [Analytics](../11-analytics-and-health/index.md). Around the 11th: what is still to come, in the [Calendar](../10-calendar/index.md). Around the 20th: your net worth |
 | **Plan ending** | 2 days before a paid plan (Plus or Pro, not lifetime) ends |
 | **Currency change** | When recalculating your history to a new base currency finishes, or fails |
 

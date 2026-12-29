@@ -9,7 +9,7 @@ answers in place. Without JavaScript the quiet choice posts and comes back to th
         <div class="tmr-alert__acts">
             {% if note.button %}<a class="tmr-alert__do" href="{% url 'notification-redirect' note.uuid %}">{{ note.button }}</a>{% endif %}
             {% if note.later_text %}
-            <form method="post" action="{% url 'notification-answer' note.uuid %}" data-alert-answer data-said="{% if note.later == 'tomorrow' %}{% trans 'We’ll remind you tomorrow' %}{% else %}{% trans 'Okay, we’ll leave it' %}{% endif %}" data-icon="{% if note.later == 'tomorrow' %}bi-clock{% else %}bi-check2{% endif %}" data-undo="{% trans 'Undo' %}">
+            <form method="post" action="{% url 'notification-answer' note.uuid %}" data-alert-answer data-failed="{% trans 'Could not save that change.' %}" data-said="{% if note.later == 'tomorrow' %}{% trans 'We’ll remind you tomorrow' %}{% else %}{% trans 'Okay, we’ll leave it' %}{% endif %}" data-icon="{% if note.later == 'tomorrow' %}bi-clock{% else %}bi-check2{% endif %}" data-undo="{% trans 'Undo' %}">
                 {% csrf_token %}<input type="hidden" name="do" value="{{ note.later }}">
                 <button type="submit" class="tmr-alert__later no-loader">{{ note.later_text }}</button>
             </form>

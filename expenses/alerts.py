@@ -50,9 +50,17 @@ KINDS = {
     'duplicate': ('checks', 'bi-files'),
     'deposit': ('savings', 'bi-safe'),
     'goal': ('savings', 'bi-trophy'),
+    'newyear': ('tips', 'bi-stars'),            # these six are in expenses/occasions.py
+    'festival': ('tips', 'bi-gift'),
+    'season': ('tips', 'bi-calendar-event'),
+    'spendlook': ('tips', 'bi-bar-chart'),
+    'calendarlook': ('tips', 'bi-calendar3'),
+    'networthlook': ('tips', 'bi-graph-up'),
     'plan': ('', 'bi-bell'),
 }
-GROUPS = ('bills', 'cards', 'budgets', 'checks', 'savings')
+GREETINGS = ('newyear', 'festival', 'season')
+LOOKS = ('spendlook', 'calendarlook', 'networthlook')
+GROUPS = ('bills', 'cards', 'budgets', 'checks', 'savings', 'tips')
 DEFAULT_PREFS = {**{group: True for group in GROUPS}, 'push': True, 'amounts': False}
 SETTLES = ('short', 'card', 'emi', 'duplicate')      # these stop being true once the person has dealt with them
 
@@ -91,6 +99,12 @@ def wanted(kind: str, chosen: dict) -> bool:
     return not group or chosen[group]
 
 
+def push_order(notification) -> tuple:
+    """Which one the phone gets when there are several: what needs the person, a greeting on its day, the rest, a monthly look."""
+    kind = notification.kind
+    return (not notification.needs_you, kind not in GREETINGS, kind in LOOKS, notification.created_at, notification.pk)
+
+
 def in_quiet_hours(now=None) -> bool:
     hour = timezone.localtime(now or timezone.now()).hour
     return hour >= QUIET_FROM or hour < QUIET_TO
@@ -109,12 +123,14 @@ def current(user, today: date | None = None):
 
 def button_label(do: str) -> str:
     return {'move': _('Move money'), 'pay': _('Pay now'), 'emi': _('Pay EMI'), 'check': _('Check'),
-            'price': _('Update amount'), 'deposit': _('See options')}.get(do, '')
+            'price': _('Update amount'), 'deposit': _('See options'),
+            'add': _('Add an expense'), 'limit': _('Set a limit'), 'analytics': _('See analytics'), 'cashflow': _('See cash flow'),
+            'calendar': _('Open calendar'), 'networth': _('See net worth')}.get(do, '')
 
 
 def group_label(kind: str) -> str:
     return {'bills': _('Bills and EMIs'), 'cards': _('Cards'), 'budgets': _('Budgets'), 'checks': _('Things to check'),
-            'savings': _('Deposits and goals')}.get(KINDS[kind][0], _('Your plan'))
+            'savings': _('Deposits and goals'), 'tips': _('Greetings and reviews')}.get(KINDS[kind][0], _('Your plan'))
 
 
 def later_label(kind: str, later: str) -> str:

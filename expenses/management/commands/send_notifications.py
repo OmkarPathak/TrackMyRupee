@@ -6,7 +6,7 @@ from django.conf import settings
 from django.core.cache import cache
 from django.core.mail import EmailMultiAlternatives
 from django.core.management.base import BaseCommand
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Count, Exists, OuterRef, Q
 from django.template.loader import render_to_string
 from django.templatetags.static import static
 from django.utils import timezone, translation
@@ -14,7 +14,7 @@ from django.utils.translation import gettext as _
 from webpush import send_user_notification
 from webpush.models import PushInformation
 
-from expenses import alerts
+from expenses import alerts, occasions
 from expenses.analytics.facts import ExpenseRow
 from expenses.budgets import bulk_current_spend, has_limit, normalize_category
 from expenses.context_processors import global_badge_data_cache_key
@@ -59,6 +59,8 @@ class Command(BaseCommand):
         self.open_alerts = {}             # {(user id, slug): the unread alert that is already there}
         self.current_slugs = set()
         self.pushed_today = set()
+        self.spent_last_month = set()     # people with an expense in the month before
+        self.accounts_held = {}           # {user id: how many accounts are in use}
         self.calendar_range = None
         self.budget_range_by_user = {}
         self.today = timezone.localdate()
@@ -179,6 +181,7 @@ class Command(BaseCommand):
         self._process_deposits(user)
         self._process_milestone_alerts(user)
         self._process_subscription_reminders(profile)
+        self._process_occasions(user, profile)
         self._settle(user)
         if self.current_user_notifications:
             self._send_consolidated_email(user, self.current_user_notifications)
@@ -235,6 +238,16 @@ class Command(BaseCommand):
 
         for note in Notification.objects.filter(is_read=False, slug__isnull=False).exclude(kind=''):
             self.open_alerts[(note.user_id, note.slug)] = note
+        # For the monthly looks, only on the days they are said
+        first = today.replace(day=1)
+        if occasions.SPEND_FROM <= today.day < occasions.SPEND_FROM + occasions.WINDOW:
+            self.spent_last_month = set(Expense.objects.filter(
+                date__gte=(first - timedelta(days=1)).replace(day=1), date__lt=first).order_by().values_list('user_id', flat=True).distinct())
+        if occasions.NETWORTH_FROM <= today.day < occasions.NETWORTH_FROM + occasions.WINDOW:
+            self.accounts_held = dict(Account.objects.filter(is_active=True).order_by().values_list('user_id').annotate(n=Count('id')))
+        if occasions.festivals_missing(today):
+            logger.warning("No festival dates for next year yet: add them to FESTIVALS in expenses/occasions.py")
+
         midnight = timezone.make_aware(datetime.combine(today, time.min))
         self.pushed_today = set(Notification.objects.filter(pushed_at__gte=midnight).values_list('user_id', flat=True))
 
@@ -258,6 +271,8 @@ class Command(BaseCommand):
                 metadata=alert.metadata, related_transaction=alert.related, kind=alert.kind, needs_you=alert.needs_you,
                 expires_on=alert.expires)
             self.sent_notifications_by_user.setdefault(user.id, set()).update((alert.slug, *alert.covers))
+            if alert.kind in alerts.GREETINGS + alerts.LOOKS:
+                continue                    # in the app and on the phone, not in the morning email
             self.current_user_notifications.append(
                 {'title': alert.title, 'message': alert.message, 'type': alert.type, 'link': alert.link or "/notifications/",
                  'label': alerts.group_label(alert.kind)})
@@ -272,13 +287,13 @@ class Command(BaseCommand):
         cache.delete(global_badge_data_cache_key(user.id))
 
     def _push(self, user, profile):
-        """The one push of the day: what needs the person first, then the oldest."""
+        """The one push of the day (alerts.push_order says which)."""
         chosen = alerts.prefs(profile)
         if user.id not in self.users_with_push or user.id in self.pushed_today or not chosen['push'] or alerts.in_quiet_hours():
             return
         waiting = alerts.current(user, self.today).filter(
             Q(created_at__gte=timezone.now() - timedelta(hours=24)) | Q(snoozed_until=self.today), pushed_at__isnull=True).exclude(kind='')
-        note = next((n for n in waiting.order_by('-needs_you', 'created_at', 'id') if alerts.wanted(n.kind, chosen)), None)
+        note = next((n for n in sorted(waiting, key=alerts.push_order) if alerts.wanted(n.kind, chosen)), None)
         if note is None:
             return
         site_url = getattr(settings, 'SITE_URL', 'https://trackmyrupee.com').rstrip('/')
@@ -340,7 +355,7 @@ class Command(BaseCommand):
         self._deliver(user, alerts.short_accounts(self._schedules(user), self.balances, user.profile.currency, self.today))
 
     def _process_recurring_reminders(self, user):
-        """What is due in 3 days, unless an account that is short for it already said so."""
+        """What is due tomorrow, unless an account that is short for it already said so."""
         self._deliver(user, alerts.payments_ahead(self._schedules(user), self.today, self._said(user)))
 
     def _process_credit_card_reminders(self, user):
@@ -393,6 +408,16 @@ class Command(BaseCommand):
                 self._deliver(profile.user, [alerts.plan_ending(profile, ends, self.today)])
                 profile.expiry_reminder_sent = True
                 profile.save(update_fields=['expiry_reminder_sent'])
+
+    def _process_occasions(self, user, profile):
+        """The new year for everyone, Indian festivals and tax dates for people who use rupees, and the monthly looks."""
+        found = occasions.new_year(user, self.today)
+        if profile.currency == '₹':
+            found += occasions.festivals(self.today) + occasions.seasons(self.today)
+        if not found:                   # one at a time: a look waits for the greeting's days to pass
+            found = occasions.looks(self.today, self._schedules(user), spent_last_month=user.id in self.spent_last_month,
+                                    accounts=self.accounts_held.get(user.id, 0))
+        self._deliver(user, found)
 
     def _cleanup_old_notifications(self):
         """Cleanup notifications older than 90 days. Milestones are kept (at most three per goal): their

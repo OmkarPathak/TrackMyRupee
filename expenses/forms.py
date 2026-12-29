@@ -842,6 +842,7 @@ class ProfileUpdateForm(SearchableSelectFormMixin, forms.ModelForm):
     alert_budgets = forms.BooleanField(required=False, label=_('Budgets'), help_text=_('When one is about to run out.'))
     alert_checks = forms.BooleanField(required=False, label=_('Things to check'), help_text=_('A price that went up, or an entry added twice.'))
     alert_savings = forms.BooleanField(required=False, label=_('Deposits and goals'), help_text=_('Before a deposit matures, and when a goal moves.'))
+    alert_tips = forms.BooleanField(required=False, label=_('Greetings and reviews'), help_text=_('Festivals, the new year, and a monthly look at your money.'))
     alert_push = forms.BooleanField(required=False, label=_('Send alerts to my phone'), help_text=_('At most one a day, never at night.'))
     alert_amounts = forms.BooleanField(required=False, label=_('Show names and amounts'), help_text=_('Off keeps them away from your lock screen.'))
 
@@ -899,7 +900,7 @@ class ProfileUpdateForm(SearchableSelectFormMixin, forms.ModelForm):
 
     @property
     def alert_kinds(self):
-        return [self[f'alert_{key}'] for key in ('bills', 'cards', 'budgets', 'checks', 'savings')]
+        return [self[f'alert_{key}'] for key in ('bills', 'cards', 'budgets', 'checks', 'savings', 'tips')]
 
     @property
     def alert_phone(self):

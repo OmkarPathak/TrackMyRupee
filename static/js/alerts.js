@@ -29,6 +29,12 @@
             .then(function (response) { if (!response.ok) throw new Error(response.status); return response.json(); });
     }
 
+    // (no connection, or the server said no) The alert stays where it is, and a message says why nothing happened
+    function notSaved(form) {
+        if (window.TMRToast) window.TMRToast.showToast({ plain: form.dataset.failed, tone: 'danger' }, 5000);
+        else form.submit();
+    }
+
     function answered(form, row) {
         var line = document.createElement('div');
         line.className = 'tmr-alert tmr-alert--done';
@@ -69,7 +75,7 @@
             post(form.action, data).then(function (reply) {
                 answered(form, form.closest('[data-alert]'));
                 showCount(reply.count);
-            }).catch(function () { button.disabled = false; form.submit(); });
+            }).catch(function () { button.disabled = false; notSaved(form); });
         } else if (form.matches('[data-notification-read-all]')) {
             event.preventDefault();
             event.stopPropagation();
@@ -81,7 +87,7 @@
                 sheet.querySelector('[data-notification-empty]').classList.remove('d-none');
                 form.remove();
                 showCount(0);
-            }).catch(function () { all.disabled = false; form.submit(); });
+            }).catch(function () { all.disabled = false; notSaved(form); });
         }
     }, true);
 
