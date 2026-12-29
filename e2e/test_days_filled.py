@@ -135,7 +135,8 @@ class DayDrawerTests(E2ETestCase):
         """The form's markup is on the page before its script has arrived: that is not the New Expense page."""
         page = self.new_page(self.user, phone=True)
         waiting, held = [], [True]
-        page.route('**/expense_composer.js*', lambda route: waiting.append(route) if held else route.continue_())
+        # (on the context: once the service worker has the page, it is the one that asks for scripts, and the page's own routes miss that)
+        page.context.route('**/expense_composer.js*', lambda route: waiting.append(route) if held else route.continue_())
         path = reverse('expense-list')
         self.open(page, path)
         page.click('#global-fab')
