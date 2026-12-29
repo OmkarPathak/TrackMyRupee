@@ -69,7 +69,7 @@
 <div class="row justify-content-center fade-in">
     <div class="col-md-8 col-lg-7 tmr-form-col">
         <div class="card shadow-lg border-0 fade-in tmr-form">
-            <div class="card-header bg-transparent py-3">
+            <div class="card-header bg-transparent py-3 phone-form-head">
                 <div class="d-flex justify-content-between align-items-center">
                     <h1 class="h4 mb-0 fw-bold">{% if form.instance.pk %}{% trans "Edit subscription" %}{% else %}{% trans "Add subscription" %}{% endif %}</h1>
                     <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2" id="stepCounterBadge">{% trans "Step 1 of 3" %}</span>
@@ -436,7 +436,7 @@
                     </div>
 
                     <!-- WIZARD NAVIGATION FOOTER -->
-                    <div class="tmr-form-actions justify-content-between">
+                    <div class="tmr-form-actions phone-form-actions justify-content-between">
                         <button type="button" id="prevBtn" class="btn btn-action-cancel d-none" onclick="changeStep(-1)">
                             <i class="bi bi-arrow-left me-1"></i> {% trans "Back" %}
                         </button>

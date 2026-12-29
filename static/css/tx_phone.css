@@ -7,9 +7,23 @@
   :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell, #account-detail-shell, #category-list-shell, #account-list-shell).tx-searching .tmr-toolbar-zones { display: none; }
   :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell, #account-detail-shell, #category-list-shell, #account-list-shell).tx-searching .tmr-search-box { flex: 1 1 auto; }
   :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell, #account-detail-shell, #category-list-shell, #account-list-shell).tx-searching .tx-figure__period, :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell, #account-detail-shell, #category-list-shell, #account-list-shell).tx-searching .tx-figure__amount { display: none; }
-  /* Expenses: Select sits at the end of the line that counts the entries, and under it while choosing, when both do not fit */
-  .tx-figure-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: flex-end; column-gap: .75rem; margin-bottom: 1rem; }
-  .tx-figure-row .tx-figure { flex: 1 1 auto; margin-bottom: 0 !important; }
+  /* Select: its line keeps its place and its height. While choosing, Select All and Cancel stand where Select was, and the count
+     beside them shortens to make room (Select and Cancel are always both there, one hidden, so the chip never changes its width) */
+  .tmr-select-spot { position: relative; flex: none; margin-left: auto; }
+  #mobileSelectAllRow { position: absolute; right: 100%; top: 0; bottom: 0; visibility: hidden; white-space: nowrap; }
+  .is-selecting #mobileSelectAllRow { visibility: visible; }
+  .tx-figure-row:has(.is-selecting) .tx-figure__more { visibility: hidden; }
+  #mobileSelectToggle { display: inline-grid; justify-items: center; }
+  #mobileSelectToggle > span { grid-area: 1 / 1; white-space: nowrap; }
+  .tmr-select-on, .is-selecting .tmr-select-off { visibility: hidden; }
+  .is-selecting .tmr-select-on { visibility: visible; }
+  /* the way out is a quiet word, so Select All leads */
+  .tmr-select-on { justify-self: end; font-weight: 500; color: var(--color-muted-text); }
+  .is-selecting #mobileSelectToggle { border-color: transparent !important; background: none !important; box-shadow: none; }
+  .tmr-select-on .bi { display: none; }
+  /* Expenses: Select sits at the end of the line that counts the entries */
+  .tx-figure-row { display: flex; align-items: flex-end; justify-content: flex-end; column-gap: .75rem; margin-bottom: 1rem; }
+  .tx-figure-row .tx-figure { flex: 1 1 auto; min-width: 0; margin-bottom: 0 !important; }
   .tx-figure-row .mobile-selection-header { flex: none; }
   .tx-searching .tx-figure-row { margin-bottom: .5rem; }
 

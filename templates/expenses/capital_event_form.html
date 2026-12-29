@@ -8,7 +8,7 @@
 <div class="fade-in tmr-form">
     <div class="row justify-content-center mb-4">
         <div class="col-lg-8 tmr-form-col">
-            <div class="d-flex align-items-center gap-3">
+            <div class="d-flex align-items-center gap-3 phone-form-head">
                 <div>
                     <h1 class="h4 fw-bold mb-0">
                         {% if event %}{% trans "Edit big purchase" %}{% else %}{% trans "Add big purchase" %}{% endif %}
@@ -167,7 +167,7 @@
                         </div>
                         {% endif %}
 
-                        <div class="tmr-form-actions">
+                        <div class="tmr-form-actions phone-form-actions">
                             <a href="{{ back.url }}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
                             <button type="submit" class="btn btn-action-primary">
                                 {% if event %}{% trans "Save changes" %}{% else %}{% trans "Add" %}{% endif %}

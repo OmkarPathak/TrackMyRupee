@@ -28761,3 +28761,12 @@ msgstr "जैसे काम का वेतन"
 
 msgid "e.g. For rent"
 msgstr "जैसे किराए के लिए"
+
+msgid "Discard changes?"
+msgstr "बदलाव छोड़ दें?"
+
+msgid "What you changed here has not been saved."
+msgstr "आपने यहाँ जो बदला है, वह सेव नहीं हुआ है।"
+
+msgid "Keep editing"
+msgstr "बदलते रहें"

@@ -8,7 +8,7 @@
 <div class="row justify-content-center fade-in">
     <div class="col-md-6 col-lg-6 tmr-form-col">
         <div class="card shadow-lg border-0 tmr-form">
-            <div class="card-header bg-transparent py-3">
+            <div class="card-header bg-transparent py-3 phone-form-head">
                 <div class="d-flex align-items-center justify-content-between">
                     <h1 class="h4 mb-0 fw-bold">{% if form.instance.pk %}{% trans "Edit transfer" %}{% else %}{% trans "Move Money" %}{% endif %}</h1>
                     {% if form.has_two_accounts %}
@@ -179,7 +179,7 @@
                         </div>
                     </div>
 
-                    <div class="tmr-form-actions">
+                    <div class="tmr-form-actions phone-form-actions">
                         <a href="{{ back.url }}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
                         {% if form.instance.pk %}
                         <button type="submit" class="btn btn-action-primary">{% trans "Save changes" %}</button>

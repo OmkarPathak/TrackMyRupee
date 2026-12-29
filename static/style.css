@@ -2728,32 +2728,21 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   pointer-events: auto;
   flex: 1;
   height: 100%;
-  /* Glass: translucent fill, blur and saturate what scrolls underneath, light edge highlight */
-  background: rgba(255, 255, 255, 0.38);
-  -webkit-backdrop-filter: blur(24px) saturate(200%);
-  backdrop-filter: blur(24px) saturate(200%);
+  /* Nearly solid: the list scrolling underneath must never show through the labels */
+  background: var(--surface-color);
   border-radius: var(--r-pill);
   display: flex;
   align-items: center;
   justify-content: space-around;
   padding: 0 8px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.7);
-  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 10px 30px rgba(26, 26, 24, 0.12), 0 2px 8px rgba(26, 26, 24, 0.06);
+  border: 1px solid var(--bs-border-color-translucent);
   transition: all 0.3s ease;
 }
 
 [data-bs-theme="dark"] .mobile-nav-capsule {
-  background: rgba(30, 35, 40, 0.42);
-  border-color: rgba(255, 255, 255, 0.12);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-
-/* Browsers without backdrop-filter keep a solid, readable bar */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .mobile-nav-capsule { background: #ffffff; }
-  [data-bs-theme="dark"] .mobile-nav-capsule { background: #1e2328; }
+  background: var(--color-surface-2);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.2);
 }
 
 .mobile-nav-item {
@@ -2762,7 +2751,7 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: #5c6675;
+  color: var(--color-muted-text);
   text-decoration: none;
   flex: 1;
   height: 100%;
@@ -2774,10 +2763,6 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   margin: 0;
   outline: none;
   border-radius: 20px;
-}
-
-[data-bs-theme="dark"] .mobile-nav-item {
-  color: #a0aec0;
 }
 
 .mobile-nav-item > i:not(.position-absolute) {
@@ -2891,7 +2876,6 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   max-width: 440px !important;
   bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important;
   height: auto !important;
-  max-height: calc(82vh - (76px + env(safe-area-inset-bottom, 0px)));
   margin-bottom: 0 !important;
   padding: 0 0 0.5rem 0 !important;
   border-radius: var(--r-xl) !important;
@@ -2912,6 +2896,13 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   border-color: var(--bs-border-color) !important;
   box-shadow: 0 16px 45px rgba(0, 0, 0, 0.5), 0 4px 15px rgba(0, 0, 0, 0.3) !important;
 }
+/* A long sheet stops short of the top of the screen and scrolls inside. (Bootstrap's own max-height: 100% counts from the
+   screen's height alone, so a sheet that floats above the tab bar ran off the top.) */
+.offcanvas.offcanvas-bottom.mobile-bottom-sheet {
+  max-height: calc(100vh - 124px - env(safe-area-inset-bottom, 0px) - env(safe-area-inset-top, 0px));
+  max-height: calc(100dvh - 124px - env(safe-area-inset-bottom, 0px) - env(safe-area-inset-top, 0px));
+}
+.mobile-bottom-sheet > .offcanvas-body { min-height: 0; overscroll-behavior: contain; }
 .offcanvas-bottom.mobile-bottom-sheet:not(.show),
 .offcanvas-bottom.mobile-bottom-sheet.hiding {
   transform: translateY(calc(100% + 150px)) !important;

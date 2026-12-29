@@ -1,11 +1,12 @@
-{% load static %}// Updated: 2026-12-28 (search boxes keep the cursor)
+{% load static %}// Updated: 2026-12-29 (the phone screen's title bar and full-screen forms, the notifications drawer, Select)
+// Previously updated: 2026-12-28 (search boxes keep the cursor)
 // Previously updated: 2026-12-24 (phone loading placeholders)
 // Previously updated: 2026-12-24 (the small icon font)
 // Previously updated: 2026-12-23 (precache the version of app_base.js that pages load)
 // Previously updated: 2026-12-23 (the daily reminder can be answered from the notification)
 // Previously updated: 2026-12-18 (one icon include for every page)
 // Previously updated: 2026-10-10 (navigation preload; precache only what pages actually request, never the dashboard HTML)
-const CACHE_NAME = 'finance-tracker-v88';
+const CACHE_NAME = 'finance-tracker-v89';
 const OFFLINE_URL = '/offline/';
 
 // Precache the offline page and the content-hashed assets every page needs. The pages reference these

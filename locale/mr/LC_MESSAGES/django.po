@@ -28825,3 +28825,12 @@ msgstr "उदा. नोकरीचा पगार"
 
 msgid "e.g. For rent"
 msgstr "उदा. भाड्यासाठी"
+
+msgid "Discard changes?"
+msgstr "बदल सोडून द्यायचे?"
+
+msgid "What you changed here has not been saved."
+msgstr "तुम्ही इथे केलेले बदल सेव्ह झालेले नाहीत."
+
+msgid "Keep editing"
+msgstr "बदल सुरू ठेवा"

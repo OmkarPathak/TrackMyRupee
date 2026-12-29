@@ -6,7 +6,7 @@
 {% block extra_head %}
     <script src="{% static 'js/bulk_select.js' %}?v=1.2" defer></script>
     <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=5.1">
-    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.5">
+    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.6">
     <script src="{% static 'js/tmr_filter.js' %}?v=4.2" defer></script>
     <script src="{% static 'js/tx_phone.js' %}?v=1.8" defer></script>
 {% endblock %}
@@ -28,29 +28,7 @@
             overflow: hidden;
         }
 
-        .mobile-selection-header {
-            justify-content: flex-start;
-            gap: 0.75rem;
-        }
 
-        #mobileSelectAllRow {
-            overflow: hidden;
-            transition: all 0.3s ease;
-            max-height: 0;
-            opacity: 0;
-            width: 0;
-            white-space: nowrap;
-            display: none !important;
-            align-items: center;
-        }
-
-        .mobile-selection-header.is-selecting #mobileSelectAllRow {
-            max-height: 50px;
-            opacity: 1;
-            width: auto;
-            margin-right: 1rem;
-            display: flex !important;
-        }
 
         .table-responsive {
             overflow-x: auto !important;

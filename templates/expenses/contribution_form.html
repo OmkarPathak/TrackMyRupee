@@ -1,11 +1,11 @@
 {% extends 'base.html' %}
 {% load i18n %}
 {% block title %}{% trans "Add contribution" %} · TrackMyRupee{% endblock %}
-{% load i18n crispy_forms_tags %}
+{% load i18n crispy_forms_tags nav_tags %}
 
 {% block content %}
 <div class="container fade-in py-4 max-w-md mx-auto" style="max-width: 600px;">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 phone-form-head">
         <h1 class="h3 fw-bold mb-0">
             {% if object %}
                 {% trans "Edit Contribution" %}
@@ -13,12 +13,12 @@
                 {% trans "New Contribution" %}
             {% endif %}
         </h1>
-        <a href="javascript:history.back()" class="btn btn-outline-secondary btn-sm">
+        <a href="javascript:history.back()" class="btn btn-outline-secondary btn-sm phone-hide">
             <i class="bi bi-arrow-left me-1"></i> {% trans "Back" %}
         </a>
     </div>
     
-    <div class="card border-0 shadow-sm">
+    <div class="card border-0 shadow-sm phone-form-card">
         <div class="card-body p-4 p-md-5">
             <form method="post" novalidate id="contributionForm">
                 {% csrf_token %}
@@ -43,6 +43,9 @@
                 </div>
 
                 <div class="d-grid mt-5">
+                    <div class="phone-form-actions d-grid">
+                    {% cancel_url 'goal-list' as back %}
+                    <a href="{{ back.url }}" class="btn btn-action-cancel d-md-none">{% trans "Cancel" %}</a>
                     <button type="submit" class="btn btn-primary btn-lg shadow-sm">
                         {% if object %}
                             <i class="bi bi-check2-circle me-1"></i> {% trans "Update Contribution" %}
@@ -50,6 +53,7 @@
                             <i class="bi bi-plus-circle me-1"></i> {% trans "Add Contribution" %}
                         {% endif %}
                     </button>
+                    </div>
                     {% if object %}
                     <button type="button" class="btn btn-link text-danger mt-2 text-decoration-none" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'goal-contribution-delete' object.pk %}" data-message="{% trans 'Are you sure you want to delete this contribution? The amount will be refunded to your account balance.' %}">
                         <i class="bi bi-trash"></i> {% trans "Delete Contribution" %}

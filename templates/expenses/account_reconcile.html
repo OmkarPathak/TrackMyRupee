@@ -3,10 +3,12 @@
 {% block title %}{% trans "Reconcile account" %} · TrackMyRupee{% endblock %}
 {% load i18n digit_filters %}
 
+{% block phone_bar %}{% url 'account-detail' account.uuid as phone_back_url %}{% include 'components/phone_bar.html' with phone_back_label=account.name %}{% endblock %}
+
 {% block content %}
 <div class="row justify-content-center fade-in">
     <div class="col-lg-10 col-xl-8">
-        <nav aria-label="{% trans "breadcrumb" %}" class="mb-3">
+        <nav aria-label="{% trans "breadcrumb" %}" class="mb-3 d-none d-md-block">
             <a href="{% url 'account-detail' account.uuid %}" class="text-decoration-none small">
                 <i class="bi bi-arrow-left me-1"></i>{{ account.name }}
             </a>
@@ -51,7 +53,7 @@
                             {% for error in form.note.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
                         </div>
                     </div>
-                    <div class="d-flex justify-content-end mt-4">
+                    <div class="d-grid d-md-flex justify-content-md-end mt-4">
                         <button type="submit" class="btn btn-action-primary">{% trans "Compare" %}</button>
                     </div>
                 </form>

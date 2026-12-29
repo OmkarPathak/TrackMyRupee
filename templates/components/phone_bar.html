@@ -1,0 +1,6 @@
+{% load i18n %}{# The slim bar at the top of a phone screen: the way back, the page's name once its heading has scrolled away, and the list's Search and Filter (static/js/phone_shell.js fills those two in) #}
+<header class="phone-bar phone-bar--{{ phone_page.kind }} no-print" data-phone-bar{% if phone_page.title %} data-title="{{ phone_page.title }}"{% endif %}>
+    {% if phone_page.back_url %}<a class="phone-bar__back" href="{{ phone_back_url|default:phone_page.back_url }}"><i class="bi bi-chevron-left" aria-hidden="true"></i><span>{{ phone_back_label|default:phone_page.back_label }}</span></a>{% endif %}
+    <span class="phone-bar__title" data-phone-title aria-hidden="true"></span>
+    <span class="phone-bar__actions" data-phone-actions></span>
+</header>
