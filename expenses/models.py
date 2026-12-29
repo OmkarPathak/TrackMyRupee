@@ -2177,6 +2177,7 @@ class UserProfile(models.Model):
     # Insights Engine: the person's choices (see expenses/insights/prefs.py) and whether the stored insights
     # need a refresh. Kept on the profile because the profile is already loaded on every request.
     insights_prefs = models.JSONField(default=dict, blank=True)
+    alert_prefs = models.JSONField(default=dict, blank=True)      # which alerts, and what the lock screen may show (alerts.py)
     insights_generated_at = models.DateTimeField(null=True, blank=True)
     insights_stale = models.BooleanField(default=True)
 
@@ -2493,6 +2494,12 @@ class Notification(models.Model):
     
     is_read = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
+    # What the alert is about (expenses/alerts.py). Empty for the ones other parts of the app create.
+    kind = models.CharField(max_length=20, blank=True, default='')
+    needs_you = models.BooleanField(default=False)                    # there is something to do, and a button for it
+    expires_on = models.DateField(null=True, blank=True)              # the last day it is about something ahead
+    snoozed_until = models.DateField(null=True, blank=True)           # "Remind me tomorrow"
+    pushed_at = models.DateTimeField(null=True, blank=True)
     # Optional link to the transaction that triggered it
     related_transaction = models.ForeignKey('RecurringTransaction', on_delete=models.SET_NULL, null=True, blank=True)
 

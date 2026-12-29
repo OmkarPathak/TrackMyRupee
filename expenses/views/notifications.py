@@ -1,4 +1,5 @@
 import hmac
+import json
 import logging
 import math
 import threading
@@ -10,9 +11,10 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.cache import cache
 from django.core.management import call_command
+from django.db.models import F
 from django.http import JsonResponse
-from django.shortcuts import redirect, resolve_url
-from django.utils import timezone
+from django.shortcuts import redirect, render, resolve_url
+from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods, require_POST
@@ -20,6 +22,7 @@ from django.views.generic import ListView
 
 from expenses.views.utils import get_safe_redirect_url
 
+from .. import alerts
 from ..models import Notification
 from .mixins import HtmxPartialTemplateMixin
 
@@ -96,6 +99,72 @@ def _get_threshold_param(request, default):
     return str(value)
 
 
+SHEET_MAX, UP_NOW_MAX = 9, 30
+
+
+def alert_sections(user, limit):
+    """The alerts that are up now, ready to show: what needs the person first, then what is good to know;
+    in each, the soonest day first."""
+    found = list(alerts.current(user).order_by(
+        '-needs_you', F('expires_on').asc(nulls_last=True), 'id')[:limit])
+    for note in found:
+        meta = note.metadata if isinstance(note.metadata, dict) else {}
+        note.icon = alerts.KINDS[note.kind][1] if note.kind in alerts.KINDS else TYPE_ICONS.get(note.notification_type, 'bi-bell')
+        note.button = alerts.button_label(meta.get('do', '')) if note.link else ''
+        note.later = meta.get('later', '')
+        note.later_text = alerts.later_label(note.kind, note.later)
+    return {'alerts_need': [n for n in found if n.needs_you], 'alerts_know': [n for n in found if not n.needs_you]}
+
+
+TYPE_ICONS = {'RECURRING': 'bi-arrow-repeat', 'ANALYTICS': 'bi-lightning-charge', 'MILESTONE': 'bi-trophy'}
+
+
+@login_required
+def notification_sheet(request):
+    """The inside of the bell's drawer on Home, fetched when the bell is tapped."""
+    return render(request, 'expenses/partials/_notifications_sheet_body.html', alert_sections(request.user, SHEET_MAX))
+
+
+@login_required
+@require_POST
+def notification_answer(request, pk):
+    """"Remind me tomorrow", "They're both right" and Undo."""
+    try:
+        notification = get_notification_by_uuid_or_pk(pk, request.user)
+    except Notification.DoesNotExist:
+        return JsonResponse({'success': False}, status=404)
+    if not alerts.answer(notification, request.POST.get('do', '')):
+        return JsonResponse({'success': False}, status=400)
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return JsonResponse({'success': True, 'count': alerts.current(request.user).count()})
+    return redirect('notification-list')
+
+
+@csrf_exempt
+@require_POST
+def alert_answer(request):
+    """A button tapped on the phone's own notification. The signed token says which alert, so no session is needed (or used)."""
+    try:
+        data = json.loads(request.body or b'{}')
+    except ValueError:
+        data = {}
+    data = data if isinstance(data, dict) else {}
+    notification = alerts.read_answer_token(str(data.get('token') or ''))
+    if notification is None or notification.user.username == 'demo':
+        return JsonResponse({'success': False}, status=403)
+    do = data.get('do')
+    link = resolve_url('notification-redirect', pk=notification.uuid)
+    with translation.override(notification.user.profile.language or 'en'):
+        if do == 'record' and alerts.record_emi(notification):
+            head, body = _('EMI recorded'), _('Tap to see the loan.')
+            link = resolve_url('loan-detail', pk=notification.metadata['loan'])
+        elif do == 'tomorrow' and alerts.answer(notification, do):
+            head, body = _('We’ll remind you tomorrow'), notification.title if alerts.prefs(notification.user.profile)['amounts'] else ''
+        else:
+            return JsonResponse({'success': False}, status=400)
+    return JsonResponse({'success': True, 'notification': {'head': head, 'body': body, 'url': link, 'tag': f'alert-{notification.pk}'}})
+
+
 class NotificationListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
     model = Notification
     template_name = 'expenses/notification_list.html'
@@ -108,18 +177,24 @@ class NotificationListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListVie
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['unread_count'] = Notification.objects.filter(user=self.request.user, is_read=False).count()
+        context['unread_count'] = alerts.current(self.request.user).count()
         # a phone's list is under day headings, by the person's own calendar day
         for notification in context['notifications']:
             notification.local_day = timezone.localtime(notification.created_at).date()
         context['today'] = timezone.localdate()
         context['yesterday'] = context['today'] - timedelta(days=1)
+        # a phone shows what is up now in its own two parts, on the first page only; the days below leave those out
+        up_now = alert_sections(self.request.user, UP_NOW_MAX)
+        context['up_now'] = {note.pk for part in up_now.values() for note in part}
+        if context['page_obj'] is None or context['page_obj'].number == 1:
+            context.update(up_now)
+        context['earlier'] = [n for n in context['notifications'] if n.pk not in context['up_now']]
         return context
 
 @login_required
 def mark_notifications_read(request):
     if request.method == 'POST':
-        Notification.objects.filter(user=request.user, is_read=False).update(is_read=True)
+        alerts.current(request.user).update(is_read=True)          # (one put off until tomorrow still comes back)
         # queryset.update() bypasses post_save, so drop the navbar badge cache explicitly
         from django.core.cache import cache
         from ..context_processors import global_badge_data_cache_key

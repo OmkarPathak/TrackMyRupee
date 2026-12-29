@@ -6,7 +6,7 @@
 // Previously updated: 2026-12-23 (the daily reminder can be answered from the notification)
 // Previously updated: 2026-12-18 (one icon include for every page)
 // Previously updated: 2026-10-10 (navigation preload; precache only what pages actually request, never the dashboard HTML)
-const CACHE_NAME = 'finance-tracker-v89';
+const CACHE_NAME = 'finance-tracker-v90';
 const OFFLINE_URL = '/offline/';
 
 // Precache the offline page and the content-hashed assets every page needs. The pages reference these
@@ -181,6 +181,7 @@ function showPayload(payload) {
         data: {
             url: payload.url || '/',
             icon: payload.icon,
+            alert: payload.alert,              // how to answer an alert from the notification itself
             dayCheck: payload.day_check,       // how to answer "How was today?" from the notification itself
             dateOfArrival: Date.now(),
             primaryKey: 1
@@ -194,16 +195,21 @@ function showPayload(payload) {
 // "Spent nothing" and "Undo" on the daily reminder: saved without opening the app. The signed token in the reminder says who
 // and which day; the reply is the notification to show next. When it cannot be saved, say so, and lead to the app.
 function answerDayCheck(data, on) {
-    return fetch(resolveNotificationTarget(data.dayCheck.answer_url), {
+    return answer(data, data.dayCheck, { on: on });
+}
+
+// The same for the buttons on an alert: "Yes, record it" for an EMI, and "Tomorrow".
+function answer(data, about, choice) {
+    return fetch(resolveNotificationTarget(about.answer_url), {
         method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token: data.dayCheck.token, on: on })
+        body: JSON.stringify(Object.assign({ token: about.token }, choice))
     }).then(function (response) {
         if (!response.ok) throw new Error('answer ' + response.status);
         return response.json();
     }).then(function (reply) {
         return showPayload(Object.assign({ icon: data.icon }, reply.notification));
     }).catch(function () {
-        return showPayload(Object.assign({ icon: data.icon, url: data.url }, data.dayCheck.failed));
+        return showPayload(Object.assign({ icon: data.icon, url: data.url }, about.failed));
     });
 }
 
@@ -224,6 +230,10 @@ self.addEventListener('notificationclick', function(event) {
     const data = event.notification.data || {};
     if (data.dayCheck && (event.action === 'nothing' || event.action === 'undo')) {
         event.waitUntil(answerDayCheck(data, event.action === 'nothing'));
+        return;
+    }
+    if (data.alert && (event.action === 'record' || event.action === 'tomorrow')) {
+        event.waitUntil(answer(data, data.alert, { do: event.action }));
         return;
     }
     const targetUrl = resolveNotificationTarget(data.dayCheck && event.action === 'add' ? data.dayCheck.add_url : data.url);

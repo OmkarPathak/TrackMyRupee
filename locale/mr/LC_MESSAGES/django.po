@@ -28834,3 +28834,376 @@ msgstr "तुम्ही इथे केलेले बदल सेव्�
 
 msgid "Keep editing"
 msgstr "बदल सुरू ठेवा"
+
+msgid "Renew to keep its features. Your entries stay with you either way."
+msgstr "याच्या सुविधा चालू ठेवण्यासाठी रिन्यू करा. तुमच्या नोंदी कोणत्याही परिस्थितीत तुमच्याकडेच राहतील."
+
+msgid "Your plan"
+msgstr "तुमचा प्लॅन"
+
+msgid "Remind me tomorrow"
+msgstr "उद्या आठवण करा"
+
+#, python-format
+msgid "%(first)s, %(second)s and %(n)s more"
+msgstr "%(first)s, %(second)s आणि आणखी %(n)s"
+
+#, python-format
+msgid "%(n)s payment needs %(needs)s."
+msgid_plural "%(n)s payments need %(needs)s."
+msgstr[0] "%(n)s पेमेंटसाठी %(needs)s हवेत."
+msgstr[1] "%(n)s पेमेंटसाठी %(needs)s हवेत."
+
+msgid "There’s still time to move money."
+msgstr "पैसे पाठवायला अजून वेळ आहे."
+
+#, python-format
+msgid "Your %(plan)s plan ends on %(day)s"
+msgstr "तुमचा %(plan)s प्लॅन %(day)s रोजी संपेल"
+
+msgid "It’s a one-off"
+msgstr "फक्त या वेळी"
+
+msgid "They’re both right"
+msgstr "दोन्ही बरोबर आहेत"
+
+#, python-format
+msgid "%(first)s and %(second)s"
+msgstr "%(first)s आणि %(second)s"
+
+#, python-format
+msgid "%(account)s is %(amount)s short for %(day)s"
+msgstr "%(day)s साठी %(account)s मध्ये %(amount)s कमी आहेत"
+
+#, python-format
+msgid "%(account)s is %(amount)s short today"
+msgstr "आज %(account)s मध्ये %(amount)s कमी आहेत"
+
+#, python-format
+msgid "%(account)s is %(amount)s short for tomorrow"
+msgstr "उद्यासाठी %(account)s मध्ये %(amount)s कमी आहेत"
+
+#, python-format
+msgid "It will have %(has)s."
+msgstr "तोपर्यंत %(has)s असतील."
+
+#, python-format
+msgid "It has %(has)s."
+msgstr "आत्ता %(has)s आहेत."
+
+#, python-format
+msgid "%(n)s payments are due on %(day)s"
+msgstr "%(day)s रोजी %(n)s पेमेंट आहेत"
+
+#, python-format
+msgid "%(day)s: %(amount)s from %(account)s, entered %(n)s times."
+msgstr "%(day)s: %(account)s मधून %(amount)s, %(n)s वेळा नोंदवले."
+
+#, python-format
+msgid "%(day)s: %(amount)s, entered %(n)s times."
+msgstr "%(day)s: %(amount)s, %(n)s वेळा नोंदवले."
+
+#, python-format
+msgid "%(saved)s saved of %(target)s."
+msgstr "%(target)s पैकी %(saved)s साठवले."
+
+msgid "Move money"
+msgstr "पैसे पाठवा"
+
+msgid "Pay now"
+msgstr "आता भरा"
+
+msgid "Update amount"
+msgstr "रक्कम बदला"
+
+msgid "See options"
+msgstr "पर्याय पाहा"
+
+msgid "Bills and EMIs"
+msgstr "बिले आणि EMI"
+
+msgid "Things to check"
+msgstr "तपासण्याच्या गोष्टी"
+
+msgid "Deposits and goals"
+msgstr "ठेवी आणि उद्दिष्टे"
+
+#, python-format
+msgid "An account is short for %(day)s"
+msgstr "%(day)s साठी एका खात्यात पैसे कमी आहेत"
+
+msgid "An account is short today"
+msgstr "आज एका खात्यात पैसे कमी आहेत"
+
+msgid "An account is short for tomorrow"
+msgstr "उद्यासाठी एका खात्यात पैसे कमी आहेत"
+
+#, python-format
+msgid "%(name)s is expected on %(day)s"
+msgstr "%(name)s %(day)s रोजी अपेक्षित आहे"
+
+#, python-format
+msgid "%(amount)s, into %(account)s."
+msgstr "%(account)s मध्ये %(amount)s."
+
+msgid "Open the app to see it."
+msgstr "पाहण्यासाठी अ‍ॅप उघडा."
+
+#, python-format
+msgid "%(name)s is due on %(day)s"
+msgstr "%(name)s चे पेमेंट %(day)s रोजी आहे"
+
+#, python-format
+msgid "%(amount)s, from %(account)s. We’ll add it for you."
+msgstr "%(account)s मधून %(amount)s. आम्ही ते तुमच्यासाठी जोडू."
+
+#, python-format
+msgid "Your %(loan)s EMI was due on %(day)s"
+msgstr "तुमच्या %(loan)s चा EMI %(day)s रोजी होता"
+
+#, python-format
+msgid "Your %(loan)s EMI is due today"
+msgstr "तुमच्या %(loan)s चा EMI आज आहे"
+
+#, python-format
+msgid "An EMI was due on %(day)s"
+msgstr "एक EMI %(day)s रोजी होता"
+
+msgid "An EMI is due today"
+msgstr "आज एक EMI आहे"
+
+#, python-format
+msgid "%(name)s is almost there"
+msgstr "%(name)s जवळजवळ पूर्ण झाले आहे"
+
+#, python-format
+msgid "%(name)s is halfway there"
+msgstr "%(name)s निम्मे पूर्ण झाले आहे"
+
+msgid "A goal moved forward"
+msgstr "एक उद्दिष्ट पुढे सरकले"
+
+msgctxt "EMI"
+msgid "Yes, record it"
+msgstr "हो, नोंदवा"
+
+#, python-format
+msgid "Money is expected on %(day)s"
+msgstr "%(day)s रोजी पैसे येणे अपेक्षित आहे"
+
+#, python-format
+msgid "A payment is due on %(day)s"
+msgstr "%(day)s रोजी एक पेमेंट आहे"
+
+#, python-format
+msgid "%(names)s: %(total)s in all. We’ll add them for you."
+msgstr "%(names)s: एकूण %(total)s. आम्ही ती तुमच्यासाठी जोडू."
+
+#, python-format
+msgid "Your %(card)s bill is due on %(day)s"
+msgstr "तुमचे %(card)s बिल %(day)s पर्यंत भरायचे आहे"
+
+#, python-format
+msgid "Your %(card)s bill is due today"
+msgstr "तुमचे %(card)s बिल आज भरायचे आहे"
+
+#, python-format
+msgid "Your %(card)s bill is due tomorrow"
+msgstr "तुमचे %(card)s बिल उद्या भरायचे आहे"
+
+#, python-format
+msgid "A card bill is due on %(day)s"
+msgstr "एक कार्ड बिल %(day)s पर्यंत भरायचे आहे"
+
+msgid "A card bill is due today"
+msgstr "एक कार्ड बिल आज भरायचे आहे"
+
+msgid "A card bill is due tomorrow"
+msgstr "एक कार्ड बिल उद्या भरायचे आहे"
+
+#, python-format
+msgid "%(amount)s, like last time. Did it go out?"
+msgstr "मागच्या वेळेप्रमाणे %(amount)s. तो गेला का?"
+
+#, python-format
+msgid "%(category)s is over its limit"
+msgstr "%(category)s मर्यादेच्या वर गेले आहे"
+
+#, python-format
+msgid "%(spent)s spent of %(limit)s."
+msgstr "%(limit)s पैकी %(spent)s खर्च."
+
+#, python-format
+msgid "%(name)s went up by %(amount)s"
+msgstr "%(name)s %(amount)s ने वाढले"
+
+#, python-format
+msgid "%(now)s this time, %(before)s before."
+msgstr "या वेळी %(now)s, आधी %(before)s."
+
+msgid "See what you can do with it next."
+msgstr "पुढे याचे काय करता येईल ते पाहा."
+
+msgid "Open the app to see them."
+msgstr "ती पाहण्यासाठी अ‍ॅप उघडा."
+
+#, python-format
+msgid "You owe %(amount)s."
+msgstr "तुम्हाला %(amount)s भरायचे आहेत."
+
+msgid "Did it go out?"
+msgstr "तो गेला का?"
+
+#, python-format
+msgid "All %(limit)s is used."
+msgstr "पूर्ण %(limit)s वापरले आहेत."
+
+#, python-format
+msgid "%(left)s left for %(n)s day."
+msgid_plural "%(left)s left for %(n)s days."
+msgstr[0] "%(n)s दिवसासाठी %(left)s उरले आहेत."
+msgstr[1] "%(n)s दिवसांसाठी %(left)s उरले आहेत."
+
+#, python-format
+msgid "%(n)s budgets are over their limits"
+msgstr "%(n)s बजेट मर्यादेच्या वर गेली आहेत"
+
+#, python-format
+msgid "%(n)s budgets are close to their limits"
+msgstr "%(n)s बजेट मर्यादेच्या जवळ आहेत"
+
+#, python-format
+msgid "Did you add %(what)s twice?"
+msgstr "%(what)s दोनदा जोडले का?"
+
+#, python-format
+msgid "Did you add %(what)s more than once?"
+msgstr "%(what)s एकापेक्षा जास्त वेळा जोडले का?"
+
+msgid "Did you add something twice?"
+msgstr "काही दोनदा जोडले का?"
+
+msgid "Two entries look the same."
+msgstr "दोन नोंदी सारख्या दिसतात."
+
+msgid "A payment went up"
+msgstr "एक पेमेंट वाढले"
+
+#, python-format
+msgid "%(name)s matures on %(day)s"
+msgstr "%(name)s %(day)s रोजी पूर्ण होईल"
+
+#, python-format
+msgid "%(name)s matures today"
+msgstr "%(name)s आज पूर्ण होत आहे"
+
+#, python-format
+msgid "%(name)s matures tomorrow"
+msgstr "%(name)s उद्या पूर्ण होईल"
+
+#, python-format
+msgid "You’ll get about %(amount)s."
+msgstr "तुम्हाला सुमारे %(amount)s मिळतील."
+
+msgid "Open the app to pay it."
+msgstr "भरण्यासाठी अ‍ॅप उघडा."
+
+#, python-format
+msgid "%(card)s closes its bill on %(day)s"
+msgstr "%(card)s चे बिल %(day)s रोजी तयार होईल"
+
+msgid "Nothing is owed so far."
+msgstr "आतापर्यंत काही देणे नाही."
+
+#, python-format
+msgid "You owe %(amount)s so far."
+msgstr "आतापर्यंत %(amount)s देणे आहे."
+
+#, python-format
+msgid "%(amount)s a day keeps you within it."
+msgstr "रोज %(amount)s पर्यंत राहा."
+
+msgid "A budget is over its limit"
+msgstr "एक बजेट मर्यादेच्या वर गेले आहे"
+
+msgid "A budget is close to its limit"
+msgstr "एक बजेट मर्यादेच्या जवळ आहे"
+
+#, python-format
+msgid "A deposit matures on %(day)s"
+msgstr "एक ठेव %(day)s रोजी पूर्ण होईल"
+
+msgid "A deposit matures today"
+msgstr "एक ठेव आज पूर्ण होत आहे"
+
+msgid "A deposit matures tomorrow"
+msgstr "एक ठेव उद्या पूर्ण होईल"
+
+#, python-format
+msgid "A card closes its bill on %(day)s"
+msgstr "एका कार्डचे बिल %(day)s रोजी तयार होईल"
+
+msgid "EMI recorded"
+msgstr "EMI नोंदवला"
+
+msgid "Tap to see the loan."
+msgstr "कर्ज पाहण्यासाठी टॅप करा."
+
+msgid "We’ll remind you tomorrow"
+msgstr "आम्ही उद्या आठवण करू"
+
+msgid "Payments coming up, and an account that is short for them."
+msgstr "येणारी पेमेंट, आणि त्यांच्यासाठी खात्यात पैसे कमी असल्यास."
+
+msgid "Before a bill is due, with what you owe."
+msgstr "बिल भरण्याच्या तारखेआधी, देय रकमेसह."
+
+msgid "When one is about to run out."
+msgstr "एखादे बजेट संपत आल्यावर."
+
+msgid "A price that went up, or an entry added twice."
+msgstr "किंमत वाढल्यास, किंवा नोंद दोनदा जोडल्यास."
+
+msgid "Before a deposit matures, and when a goal moves."
+msgstr "ठेव पूर्ण होण्याआधी, आणि उद्दिष्ट पुढे सरकल्यावर."
+
+msgid "Send alerts to my phone"
+msgstr "माझ्या फोनवर सूचना पाठवा"
+
+msgid "At most one a day, never at night."
+msgstr "दिवसातून जास्तीत जास्त एक, रात्री कधीही नाही."
+
+msgid "Show names and amounts"
+msgstr "नावे आणि रक्कम दाखवा"
+
+msgid "Off keeps them away from your lock screen."
+msgstr "बंद ठेवल्यास ती लॉक स्क्रीनवर दिसणार नाहीत."
+
+msgid "Your Daily Financial Digest"
+msgstr "तुमच्या पैशांची आजची माहिती"
+
+msgid "Okay, we’ll leave it"
+msgstr "ठीक आहे, हे राहू देऊ"
+
+msgid "Needs you"
+msgstr "तुमच्यासाठी आवश्यक"
+
+msgid "Good to know"
+msgstr "माहितीसाठी"
+
+msgid "On your phone’s lock screen"
+msgstr "तुमच्या फोनच्या लॉक स्क्रीनवर"
+
+msgid "We have an important update regarding your finances."
+msgstr "तुमच्या पैशांबद्दल एक महत्त्वाची सूचना आहे."
+
+msgid "Want a deeper look at your finances?"
+msgstr "तुमचे पैसे अधिक सविस्तर पाहायचे आहेत?"
+
+#, python-format
+msgid "Hello, %(name)s"
+msgstr "नमस्कार, %(name)s"
+
+#, python-format
+msgid "Here are %(n)s updates about your money today."
+msgstr "आज तुमच्या पैशांबद्दल %(n)s सूचना आहेत."

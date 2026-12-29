@@ -156,7 +156,7 @@ class PhoneShellTests(E2ETestCase):
             finger.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
             page.wait_for_timeout(200)
         page.wait_for_timeout(500)
-        oldest = page.locator('#notificationsSheet .drawer-action-item').last.bounding_box()
+        oldest = page.locator('#notificationsSheet .tmr-alert').last.bounding_box()
         buttons = page.locator('#notificationsSheet [data-notification-read-all]').bounding_box()
         self.assertLessEqual(oldest['y'] + oldest['height'], buttons['y'])
         self.assertLessEqual(buttons['y'] + buttons['height'], page.locator('.mobile-bottom-nav .mobile-nav-capsule').bounding_box()['y'])

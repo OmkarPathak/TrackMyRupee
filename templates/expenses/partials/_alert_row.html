@@ -1,0 +1,20 @@
+{% load i18n %}{% comment %}One alert: what it says, the next step, and the quiet choice beside it. `note` comes from alerts.for_screen; static/js/alerts.js
+answers in place. Without JavaScript the quiet choice posts and comes back to the list.{% endcomment %}
+<div class="tmr-alert{% if note.needs_you %} tmr-alert--need{% endif %}" data-alert>
+    <span class="tmr-alert__icon"><i class="bi {{ note.icon }}" aria-hidden="true"></i></span>
+    <div class="tmr-alert__body">
+        <div class="tmr-alert__title">{% if note.link %}<a href="{% url 'notification-redirect' note.uuid %}">{{ note.title }}</a>{% else %}{{ note.title }}{% endif %}</div>
+        <div class="tmr-alert__text">{{ note.message }}</div>
+        {% if note.button or note.later_text %}
+        <div class="tmr-alert__acts">
+            {% if note.button %}<a class="tmr-alert__do" href="{% url 'notification-redirect' note.uuid %}">{{ note.button }}</a>{% endif %}
+            {% if note.later_text %}
+            <form method="post" action="{% url 'notification-answer' note.uuid %}" data-alert-answer data-said="{% if note.later == 'tomorrow' %}{% trans 'We’ll remind you tomorrow' %}{% else %}{% trans 'Okay, we’ll leave it' %}{% endif %}" data-icon="{% if note.later == 'tomorrow' %}bi-clock{% else %}bi-check2{% endif %}" data-undo="{% trans 'Undo' %}">
+                {% csrf_token %}<input type="hidden" name="do" value="{{ note.later }}">
+                <button type="submit" class="tmr-alert__later no-loader">{{ note.later_text }}</button>
+            </form>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>

@@ -114,12 +114,12 @@ class NotificationTests(Scenario):
         call_command('send_notifications')
         slugs = sorted(Notification.objects.filter(user=self.user, slug__startswith='budget-')
                        .values_list('title', flat=True))
-        self.assertEqual(slugs, ['Budget Alert: Food', 'Budget Exceeded: Fuel'])
+        self.assertEqual(slugs, ['Food is close to its limit', 'Fuel is over its limit'])
 
     def test_alert_message_shows_the_limit(self):
         call_command('send_notifications')
-        n = Notification.objects.get(user=self.user, title='Budget Exceeded: Fuel')
-        self.assertIn('Limit: ₹2,000', n.message)
+        n = Notification.objects.get(user=self.user, title='Fuel is over its limit')
+        self.assertIn('of ₹2,000', n.message)
 
 
 class PlanLockTests(Scenario):
@@ -192,7 +192,7 @@ class VersionedLimitReaderTests(Scenario):
         call_command('send_notifications')
         titles = sorted(Notification.objects.filter(user=self.user, slug__startswith='budget-')
                         .values_list('title', flat=True))
-        self.assertEqual(titles, ['Budget Alert: Food'])
+        self.assertEqual(titles, ['Food is close to its limit'])
 
     def test_home_near_limit_insight_uses_the_85_percent_rule(self):
         Expense.objects.filter(user=self.user, category__in=['Food', 'Fuel']).delete()

@@ -40,6 +40,16 @@ def _claim(row, column: str, now) -> bool:
     return bool(InsightState.objects.filter(pk=row.pk, **{f'{column}__isnull': True}).update(**{column: now}))
 
 
+# what the morning alerts (expenses/alerts.py) may have said already
+SAME_AS_ALERT = {'accounts.deposit_maturing': 'deposit', 'budgets.category_runout': 'budget'}
+
+
+def _alerted(user, rule_id, now) -> bool:
+    from ...models import Notification
+    kind = SAME_AS_ALERT.get(rule_id)
+    return bool(kind) and Notification.objects.filter(user=user, kind=kind, created_at__gte=now - timedelta(days=14)).exists()
+
+
 def deliver_bell(user, profile, now) -> int:
     from ...models import InsightState, Notification
 
@@ -51,7 +61,7 @@ def deliver_bell(user, profile, now) -> int:
     if InsightState.objects.filter(user=user, bell_at__gte=now - window + timedelta(hours=2)).exists():
         return 0
     for insight, row in engine.candidates(user, Surface.BELL, profile=profile, now=now):
-        if row.bell_at or row.locked or not _claim(row, 'bell_at', now):
+        if row.bell_at or row.locked or _alerted(user, row.rule_id, now) or not _claim(row, 'bell_at', now):
             continue
         try:
             Notification.objects.create(
@@ -69,7 +79,7 @@ def deliver_bell(user, profile, now) -> int:
 def deliver_push(user, profile, now, *, has_push: bool) -> int:
     from webpush import send_user_notification
 
-    from ...models import InsightState
+    from ...models import InsightState, Notification
 
     prefs = prefs_module.get(profile)
     if (not has_push or not prefs['push'] or prefs['notify'] != 'normal' or not channel_enabled('push')
@@ -78,9 +88,11 @@ def deliver_push(user, profile, now, *, has_push: bool) -> int:
     week_ago = now - timedelta(days=7)
     if InsightState.objects.filter(user=user, push_at__gte=week_ago).count() >= PUSH_PER_WEEK:
         return 0
+    if Notification.objects.filter(user=user, pushed_at__gte=now - timedelta(hours=20)).exists():      # one push a day in all
+        return 0
     for insight, row in engine.candidates(user, Surface.PUSH, profile=profile, now=now):
         rule = registry.get(row.rule_id)
-        if row.push_at or row.locked or insight.sensitive or not (rule and rule.push) or not _claim(row, 'push_at', now):
+        if row.push_at or row.locked or _alerted(user, row.rule_id, now) or insight.sensitive or not (rule and rule.push) or not _claim(row, 'push_at', now):
             continue
         site_url = getattr(settings, 'SITE_URL', 'https://trackmyrupee.com').rstrip('/')
         # A push can be read on a locked screen: it says that something is worth a look and in which part of the

@@ -132,6 +132,27 @@ class ServiceWorkerBehaviourTest(TestCase):
         self.assertEqual(self.tap('add')['opened'], ['https://app.example/day-check/?day=2026-12-24&add=1'])
         self.assertEqual(self.tap('')['opened'], ['https://app.example/day-check/?day=2026-12-24'])
 
+    ALERT = {'head': 'An EMI is due today', 'body': 'Did it go out?', 'icon': '/i.png', 'url': '/loans/7/', 'tag': 'alert-9',
+             'actions': [{'action': 'record', 'title': 'Yes, record it'}, {'action': 'tomorrow', 'title': 'Tomorrow'}],
+             'alert': {'answer_url': '/api/alerts/answer/', 'token': 'tok', 'failed': {'head': "We couldn't save that", 'body': 'Tap to open the app.'}}}
+
+    def tap_alert(self, action, answer=None):
+        shown = self.run_sw([{'type': 'push', 'event': {'data': 'x'}, 'push': self.ALERT}])['shown'][0]
+        self.assertEqual(shown[1]['actions'], self.ALERT['actions'])
+        return self.run_sw([{'type': 'notificationclick', 'answer': answer, 'event': {'action': action, 'notification': {'data': shown[1]['data']}}}])
+
+    def test_an_emi_is_recorded_without_opening_the_app(self):
+        for action in ('record', 'tomorrow'):
+            log = self.tap_alert(action, {'notification': {'head': 'EMI recorded', 'body': '', 'tag': 'alert-9'}})
+            self.assertEqual(log['fetched'], [['https://app.example/api/alerts/answer/', {'token': 'tok', 'do': action}]])
+            self.assertEqual((log['shown'][0][0], log['opened']), ('EMI recorded', []))
+
+    def test_an_alert_that_could_not_be_answered_leads_to_the_app(self):
+        log = self.tap_alert('record')
+        self.assertEqual((log['shown'][0][0], log['shown'][0][1]['data']['url']), ("We couldn't save that", '/loans/7/'))
+        self.assertEqual(self.tap_alert('')['opened'], ['https://app.example/loans/7/'])
+        self.assertEqual(self.tap_alert('open')['opened'], ['https://app.example/loans/7/'])
+
     def test_stale_duplicate_worker_file_is_gone(self):
         self.assertFalse(Path(settings.BASE_DIR, 'static', 'js', 'service-worker.js').exists())
 

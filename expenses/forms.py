@@ -835,6 +835,16 @@ class ProfileUpdateForm(SearchableSelectFormMixin, forms.ModelForm):
         help_text=_('Off: only the interest part of an EMI counts as spending, because the rest repays borrowed money and raises your net worth. '
                     'On: the whole EMI, and loan prepayments and down payments, count as spending, so your savings are what is left after every loan payment.'))
 
+    # The alerts card (expenses/alerts.py). `alerts_shown` comes with it: a post without it leaves these choices as they are.
+    alerts_shown = forms.CharField(required=False)
+    alert_bills = forms.BooleanField(required=False, label=_('Bills and EMIs'), help_text=_('Payments coming up, and an account that is short for them.'))
+    alert_cards = forms.BooleanField(required=False, label=_('Cards'), help_text=_('Before a bill is due, with what you owe.'))
+    alert_budgets = forms.BooleanField(required=False, label=_('Budgets'), help_text=_('When one is about to run out.'))
+    alert_checks = forms.BooleanField(required=False, label=_('Things to check'), help_text=_('A price that went up, or an entry added twice.'))
+    alert_savings = forms.BooleanField(required=False, label=_('Deposits and goals'), help_text=_('Before a deposit matures, and when a goal moves.'))
+    alert_push = forms.BooleanField(required=False, label=_('Send alerts to my phone'), help_text=_('At most one a day, never at night.'))
+    alert_amounts = forms.BooleanField(required=False, label=_('Show names and amounts'), help_text=_('Off keeps them away from your lock screen.'))
+
     # Left out of a post that does not carry it (an older page, a test): the choice then stays as it is.
     dashboard_view = forms.ChoiceField(choices=UserProfile.DASHBOARD_VIEW_CHOICES, required=False, label=_('Dashboard'),
                                        widget=forms.RadioSelect)
@@ -852,6 +862,10 @@ class ProfileUpdateForm(SearchableSelectFormMixin, forms.ModelForm):
         self.fields['dashboard_view'].initial = self.instance.profile.dashboard_view
         self.fields['salary_date'].initial = self.instance.profile.salary_date
         self.fields['auth_email'].widget.attrs.update({'class': 'form-control'})
+        from . import alerts
+        for key, on in alerts.prefs(self.instance.profile).items():
+            self.fields[f'alert_{key}'].initial = on
+            self.fields[f'alert_{key}'].widget.attrs.update({'class': 'form-check-input', 'role': 'switch'})
         # The page is made of cards with the Insights form among them, so these fields belong to the profile form by id.
         for field in self.fields.values():
             field.widget.attrs['form'] = 'profile-form'
@@ -884,6 +898,14 @@ class ProfileUpdateForm(SearchableSelectFormMixin, forms.ModelForm):
         return email
 
     @property
+    def alert_kinds(self):
+        return [self[f'alert_{key}'] for key in ('bills', 'cards', 'budgets', 'checks', 'savings')]
+
+    @property
+    def alert_phone(self):
+        return [self['alert_push'], self['alert_amounts']]
+
+    @property
     def requested_email(self):
         """The new address the user typed, or None when the email is unchanged (or managed by social login)."""
         email = self.cleaned_data.get('auth_email')
@@ -900,6 +922,9 @@ class ProfileUpdateForm(SearchableSelectFormMixin, forms.ModelForm):
             profile = user.profile
             profile.daily_reminder = self.cleaned_data['daily_reminder']
             profile.reminder_amounts = self.cleaned_data['reminder_amounts']
+            if self.cleaned_data.get('alerts_shown'):
+                from . import alerts
+                profile.alert_prefs = {key: self.cleaned_data[f'alert_{key}'] for key in alerts.DEFAULT_PREFS}
             profile.salary_date = int(self.cleaned_data['salary_date'])
             profile.count_loan_payments_as_spending = self.cleaned_data['count_loan_payments_as_spending']
             chosen = self.cleaned_data.get('dashboard_view')

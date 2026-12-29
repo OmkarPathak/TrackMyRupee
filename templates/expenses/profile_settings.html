@@ -147,6 +147,32 @@
                 </div>
             </div>
 
+            <h2 class="pf-title" id="alerts-setting">{% trans "Alerts" %}</h2>
+            <div class="pf-card">
+                <input type="hidden" name="alerts_shown" value="1" form="profile-form">
+                {% for field in form.alert_kinds %}
+                <div class="pf-row">
+                    <div class="pf-text">
+                        <label class="pf-row-title d-block" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        <p class="pf-help">{{ field.help_text }}</p>
+                    </div>
+                    <div class="form-check form-switch p-0 m-0 flex-shrink-0">{{ field }}</div>
+                </div>
+                {% endfor %}
+            </div>
+            <h2 class="pf-title">{% trans "On your phone’s lock screen" %}</h2>
+            <div class="pf-card">
+                {% for field in form.alert_phone %}
+                <div class="pf-row">
+                    <div class="pf-text">
+                        <label class="pf-row-title d-block" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        <p class="pf-help">{{ field.help_text }}</p>
+                    </div>
+                    <div class="form-check form-switch p-0 m-0 flex-shrink-0">{{ field }}</div>
+                </div>
+                {% endfor %}
+            </div>
+
             {% if show_year_in_review %}
             <h2 class="pf-title">{% trans "Year in review" %}</h2>
             <div class="pf-card">

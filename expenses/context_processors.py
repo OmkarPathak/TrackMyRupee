@@ -8,10 +8,10 @@ from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from . import alerts
 from .models import (
     Announcement,
     Loan,
-    Notification,
     RecurringTransaction,
     SavingsGoal,
     UserProfile,
@@ -38,7 +38,7 @@ def _build_global_badge_data(user):
     today = timezone.localdate()
     next_week = today + timedelta(days=7)
 
-    unread_qs = Notification.objects.filter(user=user, is_read=False)
+    unread_qs = alerts.current(user, today)          # (not the ones put off until tomorrow)
     unread_notifications = list(unread_qs.order_by('-created_at')[:9])
     # The menu lists at most nine, but the badge must show how many there really are
     unread_count = len(unread_notifications) if len(unread_notifications) < 9 else unread_qs.count()

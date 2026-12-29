@@ -105,7 +105,7 @@ The **Needs attention** section lists the categories that are over budget or at 
 
 ### Budget alerts
 
-You get a notification when a category first reaches **85 percent** of its limit ("Budget Alert") and another when it goes **over** ("Budget Exceeded"). Each is sent at most once per category per month, and uses the limit that applies to that month. Categories with no limit, and locked categories, never send alerts.
+You get a notification when a category first reaches **85 percent** of its limit ("Food is close to its limit") and another when it goes **over** ("Food is over its limit"). The first one can come earlier, from 70 percent, if you are spending fast enough to run out before the month ends; it tells you how much a day keeps you within the limit. Each is sent at most once per category per month, and uses the limit that applies to that month. Categories with no limit, and locked categories, never send alerts.
 
 ### Pace
 

@@ -136,9 +136,9 @@ class OtherPhonePagesTests(TestCase):
             Notification.objects.filter(pk=n.pk).update(created_at=timezone.now() - timedelta(days=days))
         html = self.client.get(reverse('notification-list')).content.decode()
         phone = html[html.index('id="mobileGridView"'):]
-        places = [phone.index(text) for text in ('<span>Today</span>', 'Bill due', '<span>Yesterday</span>', 'Goal reached')]
+        places = [phone.index(text) for text in ('Good to know', 'Bill due', '<span>Yesterday</span>', 'Goal reached')]
         self.assertEqual(places, sorted(places))
-        self.assertEqual(phone.count('tx-note__dot'), 1)
+        self.assertEqual(phone.count('data-alert>'), 1)          # the unread one is open; the read one is history
 
     def test_the_reconciliation_history_lists_each_check(self):
         account = Account.objects.create(user=self.user, name='Bank', account_type='BANK', balance=D('100'), currency='₹')

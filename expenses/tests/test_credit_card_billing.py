@@ -131,9 +131,8 @@ class CreditCardNotificationCommandTestCase(TestCase):
             notifications = Notification.objects.filter(user=self.free_user, slug=f"billing-{acc.id}-2026-8")
             self.assertEqual(notifications.count(), 1)
             notif = notifications.first()
-            self.assertIn("Upcoming Credit Card Bill", notif.title)
-            self.assertIn("Amazon Pay ICICI Card", notif.message)
-            self.assertIn("Aug 23", notif.message)
+            self.assertIn("closes its bill on Sunday", notif.title)
+            self.assertIn("Amazon Pay ICICI Card", notif.title)
 
     def test_send_notifications_deduplication_same_run(self):
         with patch('django.utils.timezone.now') as mock_now:
