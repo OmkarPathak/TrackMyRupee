@@ -102,7 +102,8 @@
   /* An amount the way the page's own filter writes it: whole with the currency's commas (1,00,000 or 100,000), and in
      lakhs or millions from 1,00,000 up, where a tap shows the exact figure (static/js/exact_amounts.js). */
   function money(value, currency) {
-    var whole = Math.round(value), node = document.createElement('span');
+    // (a half goes to the even number, as on the server: 92,250.50 is 92,250 on every page)
+    var whole = Math.abs(value % 1) === 0.5 ? 2 * Math.round(value / 2) : Math.round(value), node = document.createElement('span');
     var exact = currency + (window.TMRMoney ? window.TMRMoney.format(value % 1 ? value.toFixed(2) : String(value), currency) : value);
     if (Math.abs(whole) < 100000) node.textContent = currency + (window.TMRMoney ? window.TMRMoney.format(String(whole), currency) : whole);
     else {
@@ -195,11 +196,28 @@
     card.hidden = !any || !lived.length;
   }
 
+  // A phone's line under the month: "₹85,000 in · ₹62,300 out", then what was invested and what is still to go out, if any
+  function paintSum(shell, days, ctx) {
+    var line = shell.querySelector('[data-sum]'), lived = days.filter(function (d) { return d.iso <= ctx.today; });
+    if (!line) return;
+    line.textContent = '';
+    function put(text, value, tone) {
+      var part = document.createElement('span'), amount = document.createElement('b'), around = text.split('%s');
+      amount.className = tone; amount.append(money(value, ctx.currency));
+      part.append(around[0], amount, around[1] || '');
+      line.append(part, ' ');
+    }
+    var came = total(lived, 'income'), went = total(lived, 'expense'), invested = total(lived, 'invested'), due = total(days, 'pending');
+    if (came || went) { put(t('%s in'), came, 'cal-in'); put(t('%s out'), went, ''); }
+    if (invested) put(t('%s invested'), invested, '');
+    if (due) put(t('%s to come'), due, '');
+  }
+
   function calendar(shell) {
     var ctx = { nothing: marks(shell), today: shell.dataset.today, joined: shell.dataset.joined, currency: shell.dataset.currency };
     if (shell.dataset.searching) return;                 // the grid holds only the matches: nothing to count
     var days = readDays(shell), sum = summarise(days, ctx);
-    paintCoins(days); paintDaysCard(shell, days, sum, ctx); paintEarned(shell, days, ctx); paintFigures(shell, days, ctx);
+    paintCoins(days); paintDaysCard(shell, days, sum, ctx); paintEarned(shell, days, ctx); paintFigures(shell, days, ctx); paintSum(shell, days, ctx);
   }
 
   // The day card: ask about a past day with nothing in it, and take the answer

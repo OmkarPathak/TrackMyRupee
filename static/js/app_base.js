@@ -51,8 +51,28 @@
                 }
             };
 
+            // A page that takes long on a phone: say so, and offer a way out, rather than leave the placeholder without a word
+            const SLOW_AFTER = 8000;
+            let slowTimeout;
+            const saySlow = function () {
+                const overlay = document.getElementById('skeleton-loader-overlay') || document.getElementById('tmr-fallback-loader');
+                if (!overlay || overlay.querySelector('.tmr-slow')) return;
+                const note = document.createElement('div'), text = document.createElement('span'), stop = document.createElement('button');
+                note.className = 'tmr-slow';
+                note.setAttribute('role', 'status');
+                text.textContent = gettext('Still loading. Your connection looks slow.');
+                stop.type = 'button';
+                stop.className = 'btn btn-link btn-sm';
+                stop.textContent = gettext('Cancel');
+                stop.addEventListener('click', function () { window.stop(); window.hideLoader(); });
+                note.append(text, stop);
+                overlay.appendChild(note);
+            };
+
             window.showLoader = function (destinationUrl) {
                 restartBar();
+                if (window.tmrHold) window.tmrHold();
+                clearTimeout(slowTimeout);
                 clearTimeout(revealTimeout);
                 const phone = window.matchMedia && window.matchMedia('(max-width: 991.98px)').matches;
                 if (phone && !document.getElementById('skeleton-loader-overlay')) {
@@ -61,14 +81,18 @@
                     reveal(destinationUrl);
                 }
                 
-                // Reset safety timeout (10s) to automatically hide if navigation fails
+                // Safety timeout to hide it if navigation fails. A phone's page may take far longer than 10 s, and taking the
+                // placeholder away before it is there looks as if the tap was lost.
                 clearTimeout(loaderTimeout);
-                loaderTimeout = setTimeout(window.hideLoader, 10000);
+                loaderTimeout = setTimeout(window.hideLoader, phone ? 60000 : 10000);
+                if (phone) slowTimeout = setTimeout(saySlow, SLOW_AFTER);
             };
 
             window.hideLoader = function () {
                 document.documentElement.style.cursor = '';
                 clearTimeout(revealTimeout);
+                clearTimeout(slowTimeout);
+                if (window.tmrRelease) window.tmrRelease();
                 hideFallback();
                 // Hide skeleton loader
                 if (typeof window.hideSkeletonLoader === 'function') {
@@ -134,7 +158,7 @@
                         const inTabBar = clickable.closest && clickable.closest('.mobile-nav-capsule');
                         const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
                         if (inTabBar && !calm && window.matchMedia && window.matchMedia('(max-width: 991.98px)').matches) {
-                            setTimeout(function () { window.showLoader(destinationUrl); }, 900 - PHONE_WAIT);
+                            setTimeout(function () { window.showLoader(destinationUrl); }, 600 - PHONE_WAIT);
                         } else {
                             window.showLoader(destinationUrl);
                         }
@@ -152,7 +176,8 @@
             // If any handler called e.preventDefault(), hide the loader we just showed,
             // UNLESS we already marked this as a valid navigation we want to show a loader for.
             document.addEventListener('click', function (e) {
-                if (e.defaultPrevented && !e._loaderTriggered) {
+                // (a link that opens a sheet or loads a part of the page is prevented too, and says itself when it is done)
+                if (e.defaultPrevented && !e._loaderTriggered && !window.tmrHeldNow) {
                     window.hideLoader();
                 }
             }, false);
@@ -198,6 +223,8 @@
             // short delay so quick responses do not flash).
             const target = e.detail && e.detail.target;
             if (target && target.classList) target.classList.add('tmr-busy');
+            const from = e.detail && e.detail.elt;
+            if (from && window.tmrHold && from.matches('a, button')) window.tmrHold(from);
         });
 
         // Disable HTMX default auto-focusing and focus-scrolling behavior globally
@@ -217,6 +244,7 @@
             if (bar) {
                 bar.classList.remove('active');
             }
+            if (window.tmrRelease) window.tmrRelease();
             document.querySelectorAll('.tmr-busy').forEach(function (el) { el.classList.remove('tmr-busy'); });
             // Prevent mobile/PWA soft keyboard auto-opening on HTMX swaps/settles (except inside the New Expense composer).
             // Not for a field that opens a native picker (date, time, colour...): a request that was started by the

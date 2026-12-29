@@ -124,11 +124,13 @@
                 <div id="mobileGridView" class="tx-panel d-md-none">
                     <div class="d-flex align-items-center justify-content-between mb-2 px-1 mobile-selection-header">
                         <span class="small text-muted" id="categoryCount">{% blocktrans count n=page_obj.paginator.count with num=page_obj.paginator.count|translate_digits %}{{ num }} category{% plural %}{{ num }} categories{% endblocktrans %}</span>
-                        <div id="mobileSelectAllRow" class="d-flex align-items-center gap-2">
-                            <input class="form-check-input m-0" type="checkbox" id="selectAllMobile" style="width: 16px; height: 16px;">
-                            <label class="small text-muted" for="selectAllMobile" style="cursor: pointer;">{% trans "Select All" %}</label>
+                        <div class="tmr-select-spot">
+                            <div id="mobileSelectAllRow" class="d-flex align-items-center gap-2">
+                                <input class="form-check-input m-0" type="checkbox" id="selectAllMobile" style="width: 16px; height: 16px;">
+                                <label class="small text-muted" for="selectAllMobile" style="cursor: pointer;">{% trans "Select All" %}</label>
+                            </div>
+                            <a href="#" id="mobileSelectToggle" class="tmr-chip text-decoration-none no-loader" style="color: var(--bs-body-color);"><span class="tmr-select-off"><i class="bi bi-check2-square"></i> {% trans "Select" %}</span><span class="tmr-select-on"><i class="bi bi-x-lg"></i> {% trans "Cancel" %}</span></a>
                         </div>
-                        <a href="#" id="mobileSelectToggle" class="tmr-chip text-decoration-none no-loader" style="color: var(--bs-body-color);"><i class="bi bi-check2-square"></i> {% trans "Select" %}</a>
                     </div>
                     <div class="tx-group">{% for category in categories %}{% include 'expenses/partials/_category_row_phone.html' %}{% endfor %}</div>
                 </div>

@@ -5,9 +5,9 @@
 
 {% block extra_head %}
     <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=5.1">
-    <script src="{% static 'js/tmr_filter.js' %}?v=4.2" defer></script>
-    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.5">
-    <script src="{% static 'js/tx_phone.js' %}?v=1.8" defer></script>
+    <script src="{% static 'js/tmr_filter.js' %}?v=4.3" defer></script>
+    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.8">
+    <script src="{% static 'js/tx_phone.js' %}?v=2.1" defer></script>
 {% endblock %}
 
 {% block content %}
@@ -108,6 +108,7 @@
                 </ul>
             </div>
             {% endif %}
+            <button type="button" class="btn rounded-circle icon-btn tmr-more-btn tx-head-btn position-relative d-md-none" data-tx-filter aria-label="{% trans 'Filter and sort' %}">{% include 'components/tx_head_icon.html' with name='filter' %}{% include 'expenses/partials/_investments_filter_count.html' %}</button>
         </div>
     </div>
 

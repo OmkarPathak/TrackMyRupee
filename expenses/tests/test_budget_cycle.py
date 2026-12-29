@@ -249,7 +249,7 @@ class AlertTests(Base):
         self.spend('Food', 5000, start - datetime.timedelta(days=1))   # the cycle before: must not count
         alerts = self.run_alerts()
         self.assertEqual(len(alerts), 1)
-        self.assertEqual(alerts[0].title, 'Budget Alert: Food')
+        self.assertEqual(alerts[0].title, 'Food is close to its limit')
         self.assertTrue(alerts[0].slug.endswith(f'-{key.year}-{key.month}'))
 
     def test_the_alert_is_not_sent_twice_in_one_cycle(self):

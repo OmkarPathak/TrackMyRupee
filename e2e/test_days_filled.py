@@ -135,7 +135,8 @@ class DayDrawerTests(E2ETestCase):
         """The form's markup is on the page before its script has arrived: that is not the New Expense page."""
         page = self.new_page(self.user, phone=True)
         waiting, held = [], [True]
-        page.route('**/expense_composer.js*', lambda route: waiting.append(route) if held else route.continue_())
+        # (on the context: once the service worker has the page, it is the one that asks for scripts, and the page's own routes miss that)
+        page.context.route('**/expense_composer.js*', lambda route: waiting.append(route) if held else route.continue_())
         path = reverse('expense-list')
         self.open(page, path)
         page.click('#global-fab')
@@ -248,8 +249,20 @@ class DayDrawerTests(E2ETestCase):
         page.wait_for_selector('#tmr-day-drawer [data-remind-when="on"]:not([hidden])')
         self.assertFalse(page.is_checked('#tmr-day-drawer [data-amounts]'))
         self.answer_prompt(page, '#tmr-day-drawer [data-amounts]')
+        self.wait_until(lambda: self.profile().reminder_amounts, 'the amounts switch was not saved')      # (turning it on sends two answers of its own)
         self.assertTrue(self.profile().prompt_state['reminder']['accepted'])
-        self.assertTrue(self.profile().reminder_amounts)
+
+    def test_answers_given_quickly_are_saved_in_order_on_a_slow_connection(self):
+        self.set_profile(reminder_amounts=True)
+        page = self.new_page(self.user, phone=True)
+        self.open(page, reverse('home'))
+        # the first request is the slow one: sent side by side, "off" would arrive after "on"
+        page.evaluate('''() => { const real = window.fetch; let n = 0; window.arrived = [];
+            window.fetch = (url, o) => new Promise(done => setTimeout(done, n++ ? 0 : 600))
+                .then(() => { window.arrived.push(JSON.parse(o.body).value); return real(url, o); });
+            window.tmrPrompt('reminder_amounts', 'choice', 'off'); window.tmrPrompt('reminder_amounts', 'choice', 'on'); }''')
+        page.wait_for_function('window.arrived.length === 2')
+        self.assertEqual(page.evaluate('window.arrived'), ['off', 'on'])
 
     def test_not_now_is_remembered_and_the_question_goes(self):
         page = self.asking_page(granted=False)

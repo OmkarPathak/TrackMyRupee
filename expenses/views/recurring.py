@@ -297,6 +297,11 @@ class RecurringTransactionUpdateView(LoginRequiredMixin, UUIDOrIntLookupMixin, U
         kwargs = super().get_form_kwargs(); kwargs['user'] = self.request.user
         return kwargs
 
+    def get_initial(self):
+        # "Update amount" on an alert that the price went up: the new amount, to be saved by the person
+        from ..money_sheet import from_query
+        return {**super().get_initial(), **{k: v for k, v in from_query(self.request, 'move').items() if k == 'amount'}}
+
     def get_success_url(self):
         next_url = self.request.POST.get('next') or self.request.GET.get('next')
         if next_url:

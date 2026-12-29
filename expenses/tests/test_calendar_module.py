@@ -339,6 +339,15 @@ class TestDayDetail(CalBase):
         self.assertEqual(detail['coming_up'][1]['amount'], D('518.00'))
         self.assertTrue(detail['coming_up'][1]['title'].endswith('+1 more'))
 
+    def test_coming_up_never_adds_money_in_to_money_out(self):
+        self.schedule(description='Rent', amount=D('16000'), start_date=d(15))
+        self.schedule(description='Pay', transaction_type='INCOME', source='Salary', amount=D('85000'), start_date=d(15))
+        self.schedule(description='SIP', transaction_type='TRANSFER', amount=D('5000'), start_date=d(15), category='',
+                      account=None, from_account=self.cash, to_account=self.demat)
+        coming = calendar_data.day_detail(self.user, d(11), TODAY)['coming_up']
+        self.assertEqual([(c['date'], c['title'], c['amount'], c['kind']) for c in coming[:3]], [
+            (d(15), 'Pay', D('85000'), 'in'), (d(15), 'Rent', D('16000'), 'out'), (d(15), 'SIP', D('5000'), 'invest')])
+
     def test_scheduled_for_the_day_itself(self):
         self.schedule(description='Netflix', start_date=d(11))
         detail = calendar_data.day_detail(self.user, d(11), TODAY)
@@ -497,11 +506,11 @@ class TestDayCardTypography(CalBase):
         title = css[css.index('.cal-row-title {'):css.index('}', css.index('.cal-row-title {'))]
         self.assertIn('text-overflow: ellipsis', title)
 
-    def test_phone_sizes_are_smaller_than_desktop(self):
+    def test_a_phones_rows_are_the_size_of_the_transactions_list(self):
         css = open('static/css/calendar.css').read()
         phone = css[css.index('@media (max-width: 767.98px)'):]
-        self.assertIn('.cal-row-title { font-size: .85rem; }', phone)
-        self.assertIn('.cal-panel-title { font-size: 1rem;', phone)
+        self.assertIn('min-height: 72px', phone[phone.index('.cal-row, .cal-earned-row {'):])
+        self.assertIn('.cal-row-title { font-size: 1rem;', phone)
 
     def test_day_rows_use_the_shrinkable_text_column(self):
         self.expense(5, d(5), description='A very long description that must not collide with the amount')
@@ -538,23 +547,47 @@ class TestCellShapeAndLegend(CalBase):
         self.assertIn('margin: 0', ring)
 
 
-class TestPhoneSpacing(CalBase):
-    def phone_css(self):
-        css = open('static/css/calendar.css').read()
-        return css[css.index('@media (max-width: 767.98px)'):]
+class TestPhone(CalBase):
+    """A phone's month: one sign a day or its amounts, the month's money on a line, and what a search found under the grid."""
 
-    def test_phone_layout_is_not_cramped(self):
-        phone = self.phone_css()
-        self.assertIn('--cal-gap: .45rem', phone)
-        self.assertIn('row-gap: .85rem', phone)            # header rows
-        self.assertIn('gap: .5rem 1rem', phone)            # legend items
-        self.assertIn('.cal-panel { margin-top: 1.5rem', phone)        # air above the day card
+    def page(self, month=10, **params):
+        with patch('expenses.views.misc.timezone.localdate', return_value=TODAY):
+            return self.client.get(reverse('calendar-month', args=[2026, month]), params).content.decode()
 
-    def test_salary_star_sits_in_the_corner_so_it_never_pushes_the_dots_out(self):
-        phone = self.phone_css()
-        star = phone[phone.index('.cal-star {'):phone.index('}', phone.index('.cal-star {'))]
-        self.assertIn('position: absolute', star)
-        self.assertIn('flex-wrap: nowrap', phone)
+    def test_a_day_has_its_amounts_shortened_and_a_dot_when_something_is_due(self):
+        self.expense(21141, d(5))
+        self.income(176000, d(5), source_type='Salary')
+        self.schedule(description='Rent', amount=D('1000'), start_date=d(25))
+        html = self.page()
+        cell = html[html.index('data-date="2026-10-05"'):html.index('data-date="2026-10-06"')]
+        amounts = cell[cell.index('cal-amts'):]
+        self.assertIn('<span class="cal-in">+1.76L</span>', amounts)
+        self.assertIn('<span>21.1K</span>', amounts)
+        self.assertNotIn('data-due', cell)
+        self.assertIn('data-due="1"', html[html.index('data-date="2026-10-25"'):html.index('data-date="2026-10-26"')])
+
+    def test_the_way_back_to_today_is_there_only_in_another_month(self):
+        self.assertNotIn('cal-sum-today', self.page())
+        self.assertIn('cal-sum-today', self.page(month=9))
+
+    def test_a_search_lists_the_months_matches_newest_first(self):
+        for day, name in ((5, 'Petrol A'), (9, 'Petrol B'), (9, 'Lunch')):
+            self.expense(100, d(day), description=name)
+        self.expense(100, d(30, 9), description='Petrol C')
+        html = self.page(search='petrol')
+        found = html[html.index('class="cal-found'):html.index('id="cal-day-panel"')]
+        self.assertIn('2 entries', found)
+        self.assertLess(found.index('Petrol B'), found.index('Petrol A'))
+        self.assertNotIn('Lunch', found)
+        self.assertNotIn('Petrol C', found)
+        self.assertIn('Nothing in this month matches your search.', self.page(search='zzz'))
+        self.assertNotIn('cal-found', self.page())
+
+    def test_what_a_search_found_belongs_to_this_person(self):
+        other = User.objects.create_user(username='cal-other4', password='x')
+        acc = Account.objects.create(user=other, name='C', account_type='CASH_WALLET', balance=1, currency='₹')
+        Expense.objects.create(user=other, date=d(5), amount=D('9'), currency='₹', category='Food', account=acc, description='Petrol secret')
+        self.assertNotIn('Petrol secret', self.page(search='petrol'))
 
 
 class TestSharedSearchBox(CalBase):
@@ -581,9 +614,6 @@ class TestSharedSearchBox(CalBase):
         marks = ['cal-nav"', 'data-days ', 'cal-search-form', 'cal-weeks"', 'class="cal-legend"', 'id="cal-day-panel"', 'id="cal-coming-up"', 'data-earned ', 'data-sofar ']
         positions = [html.index(m) for m in marks]
         self.assertEqual(positions, sorted(positions))
-        css = open('static/css/calendar.css').read()
-        phone = css[css.index('@media (max-width: 767.98px)'):]
-        self.assertIn('grid-template-areas: "nav" "days" "search"', phone)
         self.assertNotIn('cal-pill-back', html)
 
 

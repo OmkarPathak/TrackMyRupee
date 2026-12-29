@@ -1,6 +1,6 @@
 {% load static i18n digit_filters blog_extras %}
 <!DOCTYPE html>
-<html lang="{{ request.LANGUAGE_CODE|default:'en' }}">
+<html lang="{{ request.LANGUAGE_CODE|default:'en' }}"{% if phone_page and not request.bare_page %} data-phone-kind="{{ phone_page.kind }}" data-phone-depth="{% if phone_page.kind == 'form' %}2{% elif phone_page.kind == 'sub' %}1{% else %}0{% endif %}"{% endif %}>
 
 <head>
     <script src="{% url 'tmr-javascript-catalog' %}?l={{ request.LANGUAGE_CODE|default:'en' }}"></script>
@@ -21,13 +21,25 @@
     <script>
         // Remembers what this person answered or closed, on their account (see expenses/prompts.py). Only called from a
         // tap; the cookie choice kept on the account is applied before analytics decides whether to start.
-        window.tmrPrompt = function (key, action, value) {
-            try {
-                fetch('{% url "prompt-state" %}', {method: 'POST', credentials: 'same-origin', keepalive: true,
-                    headers: {'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}'},
-                    body: JSON.stringify({key: key, action: action, value: value})});
-            } catch (e) {}
-        };
+        // One at a time, in the order they were given: on a slow connection the later of two answers could arrive first.
+        (function () {
+            var waiting = [], busy = false;
+            function send(body, then) {
+                try {
+                    fetch('{% url "prompt-state" %}', {method: 'POST', credentials: 'same-origin', keepalive: true,
+                        headers: {'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}'}, body: body}).then(then, then);
+                } catch (e) { then(); }
+            }
+            function next() {
+                busy = waiting.length > 0;
+                if (busy) send(waiting.shift(), next);
+            }
+            window.tmrPrompt = function (key, action, value) {
+                waiting.push(JSON.stringify({key: key, action: action, value: value}));
+                if (!busy) next();
+            };
+            window.addEventListener('pagehide', function () { waiting.splice(0).forEach(function (body) { send(body, function () {}); }); });
+        })();
         {% if prompt_cookie_choice %}try { localStorage.setItem('cookieConsent', '{{ prompt_cookie_choice }}'); } catch (e) {}{% endif %}
     </script>
     {% endif %}
@@ -542,9 +554,11 @@
 
     {% load static %}
     <!-- Preload critical local stylesheet so the browser fetches it in parallel -->
-    <link rel="preload" href="{% static 'style.css' %}?v=10.95" as="style">
-    <link rel="stylesheet" href="{% static 'style.css' %}?v=10.95">
-    <link rel="stylesheet" href="{% static 'skeleton-loader.css' %}?v=1.7">
+    <link rel="preload" href="{% static 'style.css' %}?v=10.99" as="style">
+    <link rel="stylesheet" href="{% static 'style.css' %}?v=10.99">
+    <link rel="stylesheet" href="{% static 'skeleton-loader.css' %}?v=1.8">
+    {% if phone_page and not request.bare_page %}<link rel="stylesheet" href="{% static 'css/phone_shell.css' %}?v=1.5">
+    <script src="{% static 'js/phone_motion.js' %}?v=1.0"></script>{% endif %}
     <style>
         /* Bootstrap Multiselect Premium Customization */
 
@@ -791,10 +805,40 @@
 
 </head>
 
-<body class="d-flex flex-column min-vh-100 {% if user.is_authenticated and not request.bare_page %}is-authenticated has-sidebar{% endif %} {% if request.user.username == 'demo' %}demo-mode{% endif %}" data-csrf-token="{{ csrf_token }}" hx-headers='js:{"X-CSRFToken": document.body.dataset.csrfToken}'>
+<body class="d-flex flex-column min-vh-100 {% if user.is_authenticated and not request.bare_page %}is-authenticated has-sidebar{% if phone_page %} is-phone-{{ phone_page.kind }}{% endif %}{% endif %} {% if request.user.username == 'demo' %}demo-mode{% endif %}" data-csrf-token="{{ csrf_token }}" hx-headers='js:{"X-CSRFToken": document.body.dataset.csrfToken}'>
     {% include 'partials/clear_saved_filters.html' %}
     <!-- Instant Progress Bar (Static) -->
     <div id="global-progress-bar" class="htmx-indicator"></div>
+    <script>
+        /* On a phone every tap answers at once: what was tapped stays dimmed and the thin bar runs until the next page (or part of
+           one) is there. Inline, so it works before the deferred scripts have arrived on a slow connection. */
+        (function () {
+            var phone = window.matchMedia('(max-width: 991.98px)'), held = null, tapped = null;
+            window.tmrRelease = function () {
+                if (held) held.classList.remove('tmr-held');
+                held = null;
+                document.getElementById('global-progress-bar').classList.remove('active');
+            };
+            window.tmrHold = function (el) {
+                el = el || tapped;
+                if (!phone.matches) return;
+                if (held && held !== el) held.classList.remove('tmr-held');
+                held = el;
+                window.tmrHeldNow = true;                  // by the tap being handled: nothing else may undo it
+                if (held) held.classList.add('tmr-held');
+                document.getElementById('global-progress-bar').classList.add('active');
+            };
+            document.addEventListener('touchstart', function () {}, { passive: true });      // (iPhones only show :active with a listener)
+            document.addEventListener('click', function (e) {
+                window.tmrHeldNow = false;
+                tapped = e.target.closest ? e.target.closest('a, button, [role="button"], [data-href], [onclick]') : null;
+                if (window.showLoader || !tapped || tapped.tagName !== 'A') return;           // app_base.js takes it from there
+                if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || tapped.target === '_blank' || tapped.hasAttribute('download')) return;
+                if (/^https?:$/.test(tapped.protocol) && (tapped.getAttribute('href') || '#').charAt(0) !== '#' && !tapped.classList.contains('no-loader')) window.tmrHold();
+            }, true);
+            window.addEventListener('pageshow', window.tmrRelease);
+        })();
+    </script>
 
     {% if user.is_authenticated and not request.bare_page %}
         {% include 'components/sidebar.html' %}
@@ -879,6 +923,7 @@
         {% endif %}
     </script>
 
+    {% if phone_page and not request.bare_page and phone_page.kind != 'form' and phone_page.kind != 'bare' %}{% block phone_bar %}{% include 'components/phone_bar.html' %}{% endblock %}{% endif %}
     <main class="container pt-2 pt-lg-4 pb-4 flex-grow-1">
         <div class="main-content-container">
             {% block content_shell %}{% block content %}{% endblock %}{% endblock %}
@@ -1056,16 +1101,17 @@
 
     <!-- Block for Modals -->
     {% block modals %}{% endblock %}
+    {% if phone_page.kind == 'form' and not request.bare_page %}{% include 'components/phone_discard.html' %}{% endif %}
     {% if user.is_authenticated and not request.bare_page %}{% include 'components/expense_composer.html' %}{% endif %}
 
     {% block extra_js %}{% endblock %}
 
     <!-- Skeleton Loader JS — deferred so it doesn't block first paint -->
-    <script defer src="{% static 'js/skeleton-loader.js' %}?v=1.7"></script>
+    <script defer src="{% static 'js/skeleton-loader.js' %}?v=1.8"></script>
     <script>window.TMR_CURRENCY = "{% if user.is_authenticated %}{{ user.profile.currency|escapejs }}{% endif %}" || '₹';</script>
     <script defer src="{% static 'js/money_input.js' %}?v=1.4"></script>
     {% if user.is_authenticated %}<script defer src="{% static 'js/expense_toast.js' %}?v=1.4"></script>
-    <script defer src="{% static 'js/day_drawer.js' %}?v=1.5"></script>{% endif %}
+    <script defer src="{% static 'js/day_drawer.js' %}?v=1.6"></script>{% endif %}
     <script defer src="{% static 'vendor/htmx/htmx-2.0.4.min.js' %}"></script>
     <script defer src="{% static 'vendor/alpine/alpine-3.14.9.min.js' %}"></script>
 
@@ -1341,8 +1387,9 @@
 
     {% block scripts %}{% endblock %}
     <script defer src="{% static 'js/sidebar.js' %}?v=1.3"></script>
-    <script defer src="{% static 'js/app_base.js' %}?v=2.6"></script>
+    <script defer src="{% static 'js/app_base.js' %}?v=2.7"></script>
     <script defer src="{% static 'js/form_errors.js' %}?v=1.0"></script>
+    {% if phone_page and not request.bare_page %}<script defer src="{% static 'js/phone_shell.js' %}?v=1.0"></script>{% endif %}
     <script defer src="{% static 'js/clearable_fields.js' %}?v=1.0"></script>
     <script defer src="{% static 'js/chip_select.js' %}?v=1.3"></script>
     <script defer src="{% static 'js/exact_amounts.js' %}?v=1.2"></script>

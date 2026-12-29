@@ -1,16 +1,20 @@
 {% extends 'expenses/settings_base.html' %}
 {% load i18n %}
 {% block title %}{% trans "Import expenses" %} · TrackMyRupee{% endblock %}
-{% load i18n digit_filters static %}
+{% load i18n digit_filters nav_tags static %}
 
 {% block settings_content %}
 <div class="fade-in" id="import-page">
-    <div class="pb-1 mb-0">
-        <h1 class="h4 mb-0 fw-bold">{% trans "Import expenses" %}</h1>
+    {% cancel_url 'settings-home' as back %}
+    <a href="{{ back.url }}" class="btn btn-action-cancel phone-form-close d-md-none">{% trans "Cancel" %}</a>
+    <div class="pb-1 mb-0 phone-form-head">
+        <h1 class="h4 mb-0 fw-bold d-md-none">{% trans "Import" %}</h1>
+        <h1 class="h4 mb-0 fw-bold d-none d-md-block">{% trans "Import expenses" %}</h1>
+        <a href="{% url 'import-history' %}" class="phone-form-link d-md-none">{% trans "History" %}</a>
     </div>
-    {% include 'expenses/partials/_import_tabs.html' %}
+    <div class="d-none d-md-block">{% include 'expenses/partials/_import_tabs.html' %}</div>
     <div>
-        <p class="text-muted small mb-3 import-intro">
+        <p class="text-muted small mb-3 import-intro d-none d-md-block">
             {% trans "Bank statement as PDF, Excel or CSV." %}
             <button type="button" class="btn btn-link btn-sm p-0 align-baseline text-decoration-none" data-bs-toggle="collapse" data-bs-target="#import-how" aria-expanded="false" aria-controls="import-how">{% trans "How it works" %}</button>
         </p>
@@ -83,7 +87,7 @@
                     <div class="col-12">
                         <div class="alert alert-info mb-0 small">
                             {% blocktrans with count=results.credit_skipped %}{{ count }} rows were left out because they are money coming in (credits, salary or refunds in a bank statement), not spending.{% endblocktrans %}
-                            {% trans "To bring them in as income, upload the file again with “Also import money coming in as income” turned on. Rows you already have are skipped as duplicates." %}
+                            <span class="d-md-none">{% trans "To add them, upload the file again with “Also add money coming in” turned on. Rows you already have are skipped as duplicates." %}</span><span class="d-none d-md-inline">{% trans "To bring them in as income, upload the file again with “Also import money coming in as income” turned on. Rows you already have are skipped as duplicates." %}</span>
                         </div>
                     </div>
                     {% endif %}
@@ -199,7 +203,7 @@
                 {% if not accounts %}
                 <div class="form-text text-danger">{% trans "No active accounts found for your profile." %}</div>
                 {% else %}
-                <div class="form-text">{% trans "Only your TrackMyRupee accounts are shown. Imported expenses will be linked to this account." %}</div>
+                <div class="form-text d-none d-md-block">{% trans "Only your TrackMyRupee accounts are shown. Imported expenses will be linked to this account." %}</div>
                 {% endif %}
             </div>
 
@@ -210,11 +214,16 @@
                         <option value="{{ code }}" {% if code == default_currency %}selected{% endif %}>{{ name }}</option>
                     {% endfor %}
                 </select>
-                <div class="form-text">{% trans "Currency for the uploaded amounts." %}</div>
+                <div class="form-text d-none d-md-block">{% trans "Currency for the uploaded amounts." %}</div>
             </div>
 
-            <div class="mb-4">
-                <label for="formFile" class="form-label">{% trans "Statement file (.pdf, .xlsx, .xls, .csv)" %}</label>
+            <div class="mb-4 import-field--file">
+                <label for="formFile" class="import-file d-md-none">
+                    <span class="tx-row__icon" aria-hidden="true"><i class="bi bi-file-earmark-arrow-up"></i></span>
+                    <span class="import-file__text"><span class="import-file__name" data-import-file>{% trans "Choose a statement" %}</span><small>{% trans "PDF, Excel or CSV, up to 5 MB" %}</small></span>
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </label>
+                <label for="formFile" class="form-label d-none d-md-inline-block">{% trans "Statement file (.pdf, .xlsx, .xls, .csv)" %}</label>
                 <input class="form-control" type="file" id="formFile" name="file"
                     data-pdfjs="{% static 'vendor/pdfjs/pdf.min.mjs' %}" data-pdfjs-worker="{% static 'vendor/pdfjs/pdf.worker.min.mjs' %}"
                     accept=".pdf, .xlsx, .xls, .csv" required {% if not accounts %}disabled{% endif %}>
@@ -224,19 +233,20 @@
                      data-none="{% trans 'No transactions table was found in this PDF. Download the statement as CSV or Excel from your bank instead.' %}"
                      data-failed="{% trans 'This PDF could not be read. Download the statement as CSV or Excel from your bank instead.' %}"
                      data-ask="{% trans 'This PDF is password protected. Enter its password (it stays on your device):' %}"
-                     data-wrong="{% trans 'Wrong password. Try again:' %}">{% trans "PDF statements are read on your device; the PDF and its password are never uploaded." %}</div>
+                     data-wrong="{% trans 'Wrong password. Try again:' %}"><span class="d-md-none">{% trans "A PDF is read on your phone. It is never uploaded." %}</span><span class="d-none d-md-inline">{% trans "PDF statements are read on your device; the PDF and its password are never uploaded." %}</span></div>
             </div>
 
-            <div class="form-check form-switch mb-4">
+            <div class="form-check form-switch mb-4 import-switch">
                 <input class="form-check-input" type="checkbox" role="switch" id="import_income" name="import_income" value="1"
                        hx-post="{% url 'upload-preview' %}" hx-encoding="multipart/form-data"
                        hx-trigger="change[document.getElementById('import-preview').children.length > 0]"
                        hx-target="#import-preview" hx-swap="innerHTML">
-                <label class="form-check-label fw-semibold" for="import_income">{% trans "Also import money coming in as income" %}</label>
-                <div class="form-text">{% trans "Salary, interest, refunds and the like. Each row gets a source you can change. Money moved from your own accounts is recorded as a transfer instead. Leave it off to import spending only." %}</div>
+                <label class="form-check-label fw-semibold" for="import_income"><span class="d-md-none">{% trans "Also add money coming in" %}</span><span class="d-none d-md-inline">{% trans "Also import money coming in as income" %}</span></label>
+                <div class="form-text d-md-none">{% trans "Salary, interest and refunds" %}</div>
+                <div class="form-text d-none d-md-block">{% trans "Salary, interest, refunds and the like. Each row gets a source you can change. Money moved from your own accounts is recorded as a transfer instead. Leave it off to import spending only." %}</div>
             </div>
 
-            <div class="d-flex flex-wrap gap-2">
+            <div class="d-flex flex-wrap gap-2 phone-form-actions">
                 <button type="button" class="btn btn-action-primary" {% if not accounts %}disabled{% endif %}
                         hx-post="{% url 'upload-preview' %}" hx-encoding="multipart/form-data"
                         hx-target="#import-preview" hx-swap="innerHTML" hx-disabled-elt="this">
@@ -249,15 +259,15 @@
             <div id="import-preview" class="mt-4"></div>
         </form>
     </div>
-    <div class="text-muted small py-3 mt-3 import-intro">
+    <div class="text-muted small py-3 mt-3 import-intro d-none d-md-block">
         {% trans "Supported formats: .pdf (read on your device), .xlsx, .xls, .csv, up to 5 MB and 5,000 rows" %}
     </div>
 </div>
 {% include 'components/tx_sheet_host.html' %}
 {% endblock %}
 
-{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.5">{% endblock %}
+{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.8">{% endblock %}
 
-{% block extra_js %}<script src="{% static 'js/tx_phone.js' %}?v=1.8" defer></script>
-<script src="{% static 'js/import_preview.js' %}?v=1" defer></script>
+{% block extra_js %}<script src="{% static 'js/tx_phone.js' %}?v=2.1" defer></script>
+<script src="{% static 'js/import_preview.js' %}?v=1.1" defer></script>
 <script src="{% static 'js/pdf_import.js' %}?v=2" defer></script>{% endblock %}

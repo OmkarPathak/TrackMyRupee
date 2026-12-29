@@ -31,49 +31,49 @@
                         <span class="text-nowrap">
                             <span class="fw-bold text-primary">{{ filtered_count|translate_digits }}</span> {% trans "transactions" %}
                         </span>
-                        {% if expense_count > 0 %}
+                        {% if phone.expense_count > 0 %}
                         <span class="opacity-50">•</span>
                         <span class="text-nowrap">
-                            <span class="fw-bold text-danger">{{ expense_count|translate_digits }}</span> {% trans "expenses" %} · <span class="fw-bold text-danger">{{ user.profile.currency }}{{ expense_amount|compact_amount:user.profile.currency|translate_digits }}</span>
+                            <span class="fw-bold text-danger">{{ phone.expense_count|translate_digits }}</span> {% trans "expenses" %} · <span class="fw-bold text-danger">{{ user.profile.currency }}{{ phone.expense_amount|compact_amount:user.profile.currency|translate_digits }}</span>
                         </span>
                         {% endif %}
-                        {% if investment_count > 0 %}
+                        {% if phone.investment_count > 0 %}
                         <span class="opacity-50">•</span>
                         <span class="text-nowrap">
-                            <span class="fw-bold text-info">{{ investment_count|translate_digits }}</span> {% trans "investments" %} · <span class="fw-bold text-info">{{ user.profile.currency }}{{ investment_amount|compact_amount:user.profile.currency|translate_digits }}</span> {% trans "invested" %}
+                            <span class="fw-bold text-info">{{ phone.investment_count|translate_digits }}</span> {% trans "investments" %} · <span class="fw-bold text-info">{{ user.profile.currency }}{{ phone.investment_amount|compact_amount:user.profile.currency|translate_digits }}</span> {% trans "invested" %}
                         </span>
                         {% endif %}
-                        {% if account_transfer_count > 0 %}
+                        {% if phone.account_transfer_count > 0 %}
                         <span class="opacity-50">•</span>
                         <span class="text-nowrap">
-                            <span class="fw-bold text-info">{{ account_transfer_count|translate_digits }}</span> {% trans "transfers" %} · <span class="fw-bold text-info">{{ user.profile.currency }}{{ account_transfer_amount|compact_amount:user.profile.currency|translate_digits }}</span> {% trans "moved" %}
+                            <span class="fw-bold text-info">{{ phone.account_transfer_count|translate_digits }}</span> {% trans "transfers" %} · <span class="fw-bold text-info">{{ user.profile.currency }}{{ phone.account_transfer_amount|compact_amount:user.profile.currency|translate_digits }}</span> {% trans "moved" %}
                         </span>
                         {% endif %}
-                        {% if income_count > 0 %}
+                        {% if phone.income_count > 0 %}
                         <span class="opacity-50">•</span>
                         <span class="text-nowrap">
-                            <span class="fw-bold text-success">{{ income_count|translate_digits }}</span> {% trans "incomes" %} · <span class="fw-bold text-success">{{ user.profile.currency }}{{ income_amount|compact_amount:user.profile.currency|translate_digits }}</span> {% trans "received" %}
+                            <span class="fw-bold text-success">{{ phone.income_count|translate_digits }}</span> {% trans "incomes" %} · <span class="fw-bold text-success">{{ user.profile.currency }}{{ phone.income_amount|compact_amount:user.profile.currency|translate_digits }}</span> {% trans "received" %}
                         </span>
                         {% endif %}
                     </div>
-                    {% if loan_count > 0 or capital_event_count > 0 or other_count > 0 %}
+                    {% if phone.loan_count > 0 or phone.capital_event_count > 0 or phone.other_count > 0 %}
                     <div class="d-flex align-items-center flex-wrap gap-2 mt-1">
-                        {% if loan_count > 0 %}
+                        {% if phone.loan_count > 0 %}
                         <span class="text-nowrap">
-                            <span class="fw-bold text-warning">{{ loan_count|translate_digits }}</span> {% trans "loan repayments" %} · <span class="fw-bold text-warning">{{ user.profile.currency }}{{ loan_amount|compact_amount:user.profile.currency|translate_digits }}</span>
+                            <span class="fw-bold text-warning">{{ phone.loan_count|translate_digits }}</span> {% trans "loan repayments" %} · <span class="fw-bold text-warning">{{ user.profile.currency }}{{ phone.loan_amount|compact_amount:user.profile.currency|translate_digits }}</span>
                         </span>
                         {% endif %}
-                        {% if loan_count > 0 and capital_event_count > 0 %}
+                        {% if phone.loan_count > 0 and phone.capital_event_count > 0 %}
                         <span class="opacity-50">•</span>
                         {% endif %}
-                        {% if capital_event_count > 0 %}
+                        {% if phone.capital_event_count > 0 %}
                         <span class="text-nowrap">
-                            <span class="fw-bold text-secondary">{{ capital_event_count|translate_digits }}</span> {% trans "Big purchases" %} · <span class="fw-bold text-secondary">{{ user.profile.currency }}{{ capital_event_amount|compact_amount:user.profile.currency|translate_digits }}</span>
+                            <span class="fw-bold text-secondary">{{ phone.capital_event_count|translate_digits }}</span> {% trans "Big purchases" %} · <span class="fw-bold text-secondary">{{ user.profile.currency }}{{ phone.capital_event_amount|compact_amount:user.profile.currency|translate_digits }}</span>
                         </span>
                         {% endif %}
-                        {% if other_count > 0 %}
-                        {% if loan_count > 0 or capital_event_count > 0 %}<span class="opacity-50">•</span>{% endif %}
-                        <span class="text-nowrap"><span class="fw-bold">{{ other_count|translate_digits }}</span> {% trans "other" context "transactions" %}</span>
+                        {% if phone.other_count > 0 %}
+                        {% if phone.loan_count > 0 or phone.capital_event_count > 0 %}<span class="opacity-50">•</span>{% endif %}
+                        <span class="text-nowrap"><span class="fw-bold">{{ phone.other_count|translate_digits }}</span> {% trans "other" context "transactions" %}</span>
                         {% endif %}
                     </div>
                     {% endif %}

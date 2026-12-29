@@ -1,0 +1,14 @@
+{% load i18n digit_filters expense_extras %}{# One entry of a day: a dot on a computer, an icon (as in Transactions) on a phone #}
+<a class="cal-row" href="{% url item.url_name item.key %}">
+    <span class="cal-row-main">
+        <span class="cal-row-dot {% if item.flow == 'in' %}in{% elif item.flow == 'out' %}out{% elif item.flow == 'invest' %}invest{% endif %}"></span>
+        <span class="tx-row__icon d-md-none"><i class="bi {% if item.kind == 'expense' %}{% category_icon item.detail user %}{% elif item.kind == 'income' %}bi-plus-circle{% elif item.kind == 'loan' %}bi-shield-lock{% elif item.kind == 'capital' %}bi-flag{% elif item.kind == 'invest' %}bi-graph-up-arrow{% else %}bi-arrow-left-right{% endif %}" aria-hidden="true"></i></span>
+        <span class="cal-row-text">
+            <span class="cal-row-title d-block">{{ item.title }}</span>
+            <span class="cal-row-sub">{% if item.detail %}{{ item.detail }}{% endif %}{% if item.detail and item.account %} · {% endif %}{% if item.account %}{{ item.account }}{% endif %}</span>
+        </span>
+    </span>
+    <span class="cal-row-amount {% if item.flow == 'in' %}cal-in{% elif item.flow == 'out' %}cal-out{% elif item.flow == 'invest' %}cal-invest{% endif %}">
+        {% if item.flow == 'in' %}+{% elif item.flow == 'out' %}<span class="cal-minus">&minus;</span>{% endif %}{{ currency_symbol }}{{ item.amount|compact_amount:currency_symbol|translate_digits }}
+    </span>
+</a>

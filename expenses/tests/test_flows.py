@@ -11,6 +11,7 @@ from django.test import TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.formats import date_format
 
 from expenses.account_valuation import get_maturity_value
 from expenses.flows.asset import CarFlow, GoldFlow
@@ -1684,7 +1685,7 @@ class TestCreditCardFlow(TestCase):
         slug = f"billing-{card.id}-{due_date.year}-{due_date.month}"
         notification = Notification.objects.get(user=self.user, slug=slug)
         self.assertEqual(notification.notification_type, 'RECURRING')
-        self.assertIn('in 3 days', notification.message)
+        self.assertIn(date_format(due_date, 'l'), notification.title)
 
 
 class TestFlowLimitEnforcementAndHardening(TestCase):

@@ -1,0 +1,15 @@
+{% load i18n %}{# Asked on a phone when a form is closed with something typed in it (static/js/phone_shell.js) #}
+<div class="modal fade" id="phoneDiscardModal" tabindex="-1" aria-labelledby="phoneDiscardLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0">
+            <div class="modal-body text-center p-4">
+                <h2 class="h5 fw-bold mb-2" id="phoneDiscardLabel">{% trans "Discard changes?" %}</h2>
+                <p class="text-secondary small mb-4">{% trans "What you changed here has not been saved." %}</p>
+                <div class="d-grid gap-2">
+                    <button type="button" class="btn btn-action-primary" data-bs-dismiss="modal">{% trans "Keep editing" %}</button>
+                    <a class="btn btn-action-cancel text-danger" data-phone-discard href="#">{% trans "Discard" %}</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

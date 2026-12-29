@@ -699,7 +699,7 @@ class TestBudgetAlerts(BudgetBase):
 
     def test_nothing_below_the_warning_level(self):
         self.cat('Food', 1000)
-        self.spend('Food', 849)
+        self.spend('Food', 690)          # (from 70% it may be mentioned early, if the pace would take it over: test_alerts.py)
         self.assertEqual(self.run_alerts(), [])
 
     def test_warning_at_the_same_level_the_page_turns_amber(self):
@@ -707,8 +707,8 @@ class TestBudgetAlerts(BudgetBase):
         self.spend('Food', 850)
         alerts = self.run_alerts()
         self.assertEqual(len(alerts), 1)
-        self.assertEqual(alerts[0].title, 'Budget Alert: Food')
-        self.assertIn('85%', alerts[0].message)
+        self.assertEqual(alerts[0].title, 'Food is close to its limit')
+        self.assertIn('₹150 left', alerts[0].message)
         self.assertTrue(alerts[0].slug.startswith('budget-warning-'))
         self.assertEqual(alerts[0].notification_type, 'ANALYTICS')
         self.assertEqual(alerts[0].link, '/expenses/?category=Food')
@@ -717,15 +717,15 @@ class TestBudgetAlerts(BudgetBase):
         self.cat('Food', 1000)
         self.spend('Food', 1000)
         alerts = self.run_alerts()
-        self.assertEqual([a.title for a in alerts], ['Budget Alert: Food'])
-        self.assertIn('100%', alerts[0].message)
+        self.assertEqual([a.title for a in alerts], ['Food is close to its limit'])
+        self.assertEqual(alerts[0].message, 'All ₹1,000 is used.')
 
     def test_exceeded_only_when_spend_is_over_the_limit(self):
         self.cat('Food', 1000)
         self.spend('Food', 1000.01)
         alerts = self.run_alerts()
-        self.assertEqual([a.title for a in alerts], ['Budget Exceeded: Food'])
-        self.assertIn('exceeded', alerts[0].message)
+        self.assertEqual([a.title for a in alerts], ['Food is over its limit'])
+        self.assertEqual(alerts[0].message, '₹1,000.01 spent of ₹1,000.')
 
     def test_the_link_to_the_category_survives_names_with_symbols(self):
         self.cat('R&D #1', 1000)
@@ -750,7 +750,7 @@ class TestBudgetAlerts(BudgetBase):
     def test_budget_counted_capital_events_trigger_alerts_too(self):
         self.cat('Large Purchase', 1000)
         self.event(1200, budget=True)
-        self.assertEqual([a.title for a in self.run_alerts()], ['Budget Exceeded: Large Purchase'])
+        self.assertEqual([a.title for a in self.run_alerts()], ['Large Purchase is over its limit'])
 
     def test_capital_events_excluded_from_budget_do_not(self):
         self.cat('Large Purchase', 1000)
@@ -767,7 +767,7 @@ class TestBudgetAlerts(BudgetBase):
             Notification.objects.filter(user=self.user).delete()
             with translation.override(language):
                 titles = [a.title for a in self.run_alerts()]
-            self.assertEqual(titles, ['Budget Exceeded: Large Purchase'], language)
+            self.assertEqual(titles, ['Large Purchase is over its limit'], language)
 
     def test_the_budget_page_attributes_a_capital_event_the_same_in_every_language(self):
         self.event(1200, budget=True)

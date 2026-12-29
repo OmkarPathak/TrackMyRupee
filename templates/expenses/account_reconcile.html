@@ -1,26 +1,29 @@
 {% extends 'base.html' %}
-{% load i18n %}
+{% load nav_tags i18n %}
 {% block title %}{% trans "Reconcile account" %} · TrackMyRupee{% endblock %}
 {% load i18n digit_filters %}
 
 {% block content %}
 <div class="row justify-content-center fade-in">
     <div class="col-lg-10 col-xl-8">
-        <nav aria-label="{% trans "breadcrumb" %}" class="mb-3">
+        <nav aria-label="{% trans "breadcrumb" %}" class="mb-3 d-none d-md-block">
             <a href="{% url 'account-detail' account.uuid %}" class="text-decoration-none small">
                 <i class="bi bi-arrow-left me-1"></i>{{ account.name }}
             </a>
         </nav>
 
-        <div class="card shadow-sm border-0 mb-4">
+        {% cancel_url 'account-detail' account.uuid as back %}
+        <a href="{{ back.url }}" class="btn btn-action-cancel phone-form-close d-md-none">{% trans "Cancel" %}</a>
+        <div class="card shadow-sm border-0 mb-4 phone-form-card">
             <div class="card-body p-4">
-                <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+                <div class="d-flex justify-content-between align-items-start gap-3 mb-3 phone-form-head">
                     <div class="flex-grow-1 min-w-0">
-                        <h1 class="h4 fw-bold mb-1">{% trans "Reconcile account" %}</h1>
+                        <h1 class="h4 fw-bold mb-1 d-md-none">{% trans "Reconcile" %}</h1>
+        <h1 class="h4 fw-bold mb-1 d-none d-md-block">{% trans "Reconcile account" %}</h1>
                         <p class="text-muted mb-0">{% blocktrans with name=account.name %}Check that {{ name }} matches your bank or card statement.{% endblocktrans %}</p>
                     </div>
-                    <a href="{% url 'account-reconciliation-history' account.uuid %}" class="btn btn-action-cancel flex-shrink-0 text-nowrap">
-                        <i class="bi bi-clock-history me-1"></i>{% trans "History" %}
+                    <a href="{% url 'account-reconciliation-history' account.uuid %}" class="btn btn-action-cancel flex-shrink-0 text-nowrap phone-form-link">
+                        <i class="bi bi-clock-history me-1" aria-hidden="true"></i>{% trans "History" %}
                     </a>
                 </div>
 
@@ -32,17 +35,19 @@
 
                 <form method="post" action="{% url 'account-reconcile' account.uuid %}" novalidate>
                     {% csrf_token %}
+                    {% if back.carried %}<input type="hidden" name="cancel_to" value="{{ back.carried }}">{% endif %}
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label for="{{ form.statement_date.id_for_label }}" class="form-label fw-semibold">{{ form.statement_date.label }}</label>
+                            <label for="{{ form.statement_date.id_for_label }}" class="form-label fw-semibold"><span class="d-md-none">{% trans "Date on the statement" %}</span><span class="d-none d-md-inline">{{ form.statement_date.label }}</span></label>
                             {{ form.statement_date }}
-                            <div class="form-text">{{ form.statement_date.help_text }}</div>
+                            <div class="form-text d-none d-md-block">{{ form.statement_date.help_text }}</div>
                             {% for error in form.statement_date.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
                         </div>
                         <div class="col-md-6">
                             <label for="{{ form.statement_balance.id_for_label }}" class="form-label fw-semibold">{{ form.statement_balance.label }} ({{ account.currency }})</label>
                             {{ form.statement_balance }}
-                            <div class="form-text">{{ form.statement_balance.help_text }}</div>
+                            {% if account.account_type == 'CREDIT_CARD' %}<div class="form-text">{{ form.statement_balance.help_text }}</div>{% else %}<div class="form-text d-md-none">{% trans "As your bank shows it for that day." %}</div>
+                            <div class="form-text d-none d-md-block">{{ form.statement_balance.help_text }}</div>{% endif %}
                             {% for error in form.statement_balance.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
                         </div>
                         <div class="col-12">
@@ -51,7 +56,7 @@
                             {% for error in form.note.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
                         </div>
                     </div>
-                    <div class="d-flex justify-content-end mt-4">
+                    <div class="d-grid d-md-flex justify-content-md-end mt-4{% if not comparison %} phone-form-actions{% endif %}">
                         <button type="submit" class="btn btn-action-primary">{% trans "Compare" %}</button>
                     </div>
                 </form>

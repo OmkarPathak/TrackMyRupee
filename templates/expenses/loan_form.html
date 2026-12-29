@@ -8,7 +8,7 @@
 <div class="row justify-content-center fade-in">
     <div class="col-md-6 tmr-form-col">
         <div class="card border-0 shadow-lg tmr-form">
-            <div class="card-header bg-transparent py-3">
+            <div class="card-header bg-transparent py-3 phone-form-head">
                 <div class="d-flex align-items-center justify-content-between">
                     <h1 class="h4 mb-0 fw-bold">
                         {% if form.instance.pk %}
@@ -187,7 +187,7 @@
                     </div>
                     {% endif %}
 
-                    <div class="tmr-form-actions">
+                    <div class="tmr-form-actions phone-form-actions">
                         <a href="{{ back.url }}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
                         <button type="submit" class="btn btn-action-primary">
                             {% if form.instance.pk %}{% trans "Save changes" %}{% else %}{% trans "Add" %}{% endif %}

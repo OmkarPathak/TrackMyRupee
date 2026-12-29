@@ -210,7 +210,7 @@ class InsuranceRecurringTransactionTests(TestCase):
         self.assertEqual(db_rt.amount, Decimal('15000.00'))
 
     def test_notification_reminder_fires_for_insurance_premium(self):
-        """_process_recurring_reminders fires for INSURANCE_PREMIUM 3 days before next_due_date."""
+        """_process_recurring_reminders fires for INSURANCE_PREMIUM the day before next_due_date."""
         policy = PhysicalAsset.objects.create(
             user=self.user,
             name="Tata AIA Shield",
@@ -226,7 +226,7 @@ class InsuranceRecurringTransactionTests(TestCase):
         )
 
         today = date(2026, 9, 2)
-        due_date = today + timedelta(days=3)
+        due_date = today + timedelta(days=1)
 
         rt = RecurringTransaction.objects.create(
             user=self.user,
@@ -266,7 +266,7 @@ class InsuranceRecurringTransactionTests(TestCase):
         )
 
         today = date(2026, 9, 2)
-        due_date = today + timedelta(days=3)
+        due_date = today + timedelta(days=1)
 
         rt = RecurringTransaction.objects.create(
             user=self.user,
@@ -525,7 +525,7 @@ class InsuranceRecurringTransactionTests(TestCase):
     def test_process_recurring_reminders_without_physical_asset(self):
         """_process_recurring_reminders handles INSURANCE_PREMIUM with physical_asset=None using description and /accounts/ link."""
         today = date.today()
-        due_date = today + timedelta(days=3)
+        due_date = today + timedelta(days=1)
 
         rt = RecurringTransaction.objects.create(
             user=self.user,
@@ -553,7 +553,7 @@ class InsuranceRecurringTransactionTests(TestCase):
 
         notif = Notification.objects.get(user=self.user, notification_type='RECURRING')
         self.assertIn("Pure Term Life Protection", notif.title)
-        self.assertIn("Pure Term Life Protection", notif.message)
+        self.assertIn("Pure Term Life Protection", notif.title)
         self.assertEqual(notif.link, "/accounts/list/")
 
     def test_physical_asset_str_display(self):

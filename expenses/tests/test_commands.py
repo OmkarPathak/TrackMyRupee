@@ -18,8 +18,8 @@ class SendNotificationsCommandTest(TestCase):
              UserProfile.objects.create(user=self.user)
         self.profile = self.user.profile
 
-        # Create a transaction due in 3 days
-        self.due_date = timezone.localdate() + timedelta(days=3)
+        # Create a transaction due in a day
+        self.due_date = timezone.localdate() + timedelta(days=1)
         # We need a start date such that next_due_date logic lands on due_date.
         # Simplest is if start_date IS due_date (and last_processed is None)
         
@@ -44,7 +44,7 @@ class SendNotificationsCommandTest(TestCase):
         self.assertTrue(Notification.objects.filter(
             user=self.user, 
             related_transaction=self.rt,
-            title__contains='Upcoming Expense'
+            title__contains='Test Recurring is due on'
         ).exists())
 
     def test_email_sending_requires_plus(self):
@@ -66,9 +66,9 @@ class SendNotificationsCommandTest(TestCase):
         call_command('send_notifications')
         
         self.assertEqual(len(mail.outbox), 1)
-        self.assertIn('Upcoming Expense', mail.outbox[0].subject)
+        self.assertIn('Test Recurring is due on', mail.outbox[0].subject)
         # Plain text body contains consolidated alert text
-        self.assertIn('Upcoming Expense: Test Recurring', mail.outbox[0].body)
+        self.assertIn('Test Recurring is due on', mail.outbox[0].body)
 
     def test_duplicate_notification_prevention(self):
         """Test that we don't send duplicate notifications on the same day"""

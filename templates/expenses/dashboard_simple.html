@@ -5,12 +5,12 @@
 
 {% block extra_head %}
     <link rel="stylesheet" href="{% static 'css/dashboard_simple.css' %}?v=2.4">
-    <script defer src="{% static 'js/day_log.js' %}?v=2.2"></script>
+    <script defer src="{% static 'js/day_log.js' %}?v=2.3"></script>
     {% if show_tutorial %}
     {# Product tour assets only ship when the tour will actually start (new users / ?tour=true). #}
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.css" />
     <script defer src="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.js.iife.js"></script>
-    <script defer src="{% static 'js/tutorial.js' %}?v=2.1"></script>
+    <script defer src="{% static 'js/tutorial.js' %}?v=2.2"></script>
     {% endif %}
     <script>
         window.tutorialCompleteUrl = "{% url 'complete-tutorial' %}";
@@ -53,7 +53,7 @@
             <p class="sdx-label" id="sdx-hero-label">{% trans "Safe to spend today" %}</p>
             <p class="sdx-hero-text">{% trans "Add your first expense and this page starts working for you." %}</p>
             <div class="d-flex flex-wrap gap-2 mt-2">
-                <a id="hero-expense-btn" class="btn btn-sm btn-action-add no-loader" href="{% url 'expense-create' %}" data-day-drawer="add" data-entry="empty_state"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{% trans "Add expense" %}</a>
+                <a id="hero-expense-btn" class="btn btn-sm btn-action-primary no-loader" href="{% url 'expense-create' %}" data-day-drawer="add" data-entry="empty_state"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{% trans "Add expense" %}</a>
                 <a id="hero-income-btn" class="no-loader btn btn-sm btn-action-cancel" href="{% url 'income-create' %}" data-money-sheet="income">{% trans "Add income" %}</a>
             </div>
         {% elif hero.status == 'no_budget' %}

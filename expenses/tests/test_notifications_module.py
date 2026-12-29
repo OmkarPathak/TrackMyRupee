@@ -35,6 +35,10 @@ class NotifBase(TestCase):
     tier = 'PRO'
 
     def setUp(self):
+        # These tests count what is sent. On a day with a greeting (New Year, a festival) everyone gets one more: see test_occasions.
+        quiet = patch('expenses.management.commands.send_notifications.Command._process_occasions')
+        quiet.start()
+        self.addCleanup(quiet.stop)
         self.user = self.make_user('notif-user', self.tier)
         self.client.force_login(self.user)
         Account.objects.filter(user=self.user).delete()
@@ -59,7 +63,8 @@ class NotifBase(TestCase):
 
     def run_command(self, **kw):
         out = StringIO()
-        with patch('expenses.management.commands.send_notifications.send_user_notification') as push:
+        with patch('expenses.management.commands.send_notifications.send_user_notification') as push, \
+                patch('expenses.alerts.in_quiet_hours', return_value=False):
             call_command('send_notifications', stdout=out, **kw)
         self.push = push
         return out.getvalue()
@@ -210,7 +215,7 @@ class TestMilestoneAlerts(NotifBase):
         self.assertTrue(goal.is_completed)
         self.run_command()
         self.assertEqual([n.slug for n in self.milestones()], [f'milestone-{goal.id}-100'])
-        self.assertIn('Goal Completed', self.milestones()[0].message)
+        self.assertEqual(self.milestones()[0].title, 'Trip is complete')
 
     def test_the_same_milestone_is_never_sent_twice_even_months_later(self):
         goal = self.goal(500)
@@ -235,7 +240,7 @@ class TestMilestoneAlerts(NotifBase):
 
 class TestRecurringAndBillingAlerts(NotifBase):
     def test_a_recurring_item_due_in_three_days_is_announced_once_a_month(self):
-        due = today() + datetime.timedelta(days=3)
+        due = today() + datetime.timedelta(days=1)
         rt = RecurringTransaction.objects.create(
             user=self.user, account=self.bank, transaction_type='EXPENSE', amount=D('499'), description='Netflix',
             frequency='MONTHLY', start_date=due, next_due_date=due, currency='₹', is_active=True)
@@ -258,7 +263,7 @@ class TestRecurringAndBillingAlerts(NotifBase):
         self.assertEqual(Notification.objects.filter(user=self.user).count(), 0)
 
     def test_inactive_schedules_are_skipped(self):
-        due = today() + datetime.timedelta(days=3)
+        due = today() + datetime.timedelta(days=1)
         RecurringTransaction.objects.create(
             user=self.user, account=self.bank, transaction_type='EXPENSE', amount=D('10'), description='Paused',
             frequency='MONTHLY', start_date=due, next_due_date=due, currency='₹', is_active=False)
@@ -266,7 +271,7 @@ class TestRecurringAndBillingAlerts(NotifBase):
         self.assertEqual(Notification.objects.filter(user=self.user).count(), 0)
 
     def test_transfers_and_income_link_to_their_own_pages(self):
-        due = today() + datetime.timedelta(days=3)
+        due = today() + datetime.timedelta(days=1)
         for kind, link in (('INCOME', '/income/list/'),):
             RecurringTransaction.objects.create(
                 user=self.user, account=self.bank, transaction_type=kind, amount=D('10'), description=kind,
@@ -307,11 +312,11 @@ class TestBudgetAlerts(NotifBase):
         self.spend(900)
         self.run_command()
         self.run_command()
-        self.assertEqual([n.title for n in self.analytics_notes()], ['Budget Alert: Food'])
+        self.assertEqual([n.title for n in self.analytics_notes()], ['Food is close to its limit'])
         self.spend(300)
         self.run_command()
         self.run_command()
-        self.assertEqual(sorted(n.title for n in self.analytics_notes()), ['Budget Alert: Food', 'Budget Exceeded: Food'])
+        self.assertEqual(sorted(n.title for n in self.analytics_notes()), ['Food is close to its limit', 'Food is over its limit'])
 
     def test_the_alert_names_the_spend_and_the_limit(self):
         self.spend(1200)
@@ -351,7 +356,7 @@ class TestSubscriptionReminder(NotifBase):
         PaymentHistory.objects.create(user=self.user, order_id='order_1', payment_id='pay_2', amount=499,
                                       tier='PLUS', duration='YEARLY', status='SUCCESS')
         self.run_command()
-        self.assertEqual(Notification.objects.filter(user=self.user, title='Subscription Expiring Soon').count(), 1)
+        self.assertEqual(Notification.objects.filter(user=self.user, kind='plan').count(), 1)
 
     def test_lifetime_and_free_users_get_none(self):
         end = timezone.now() + datetime.timedelta(days=2)
@@ -365,7 +370,7 @@ class TestSubscriptionReminder(NotifBase):
 class TestDeliveryChannels(NotifBase):
     def setUp(self):
         super().setUp()
-        due = today() + datetime.timedelta(days=3)
+        due = today() + datetime.timedelta(days=1)
         RecurringTransaction.objects.create(
             user=self.user, account=self.bank, transaction_type='EXPENSE', amount=D('10'), description='Rent',
             frequency='MONTHLY', start_date=due, next_due_date=due, currency='₹', is_active=True)
@@ -382,7 +387,10 @@ class TestDeliveryChannels(NotifBase):
         self.assertEqual(self.push.call_count, 1)
         payload = self.push.call_args.kwargs['payload']
         self.assertTrue(payload['url'].startswith('http'))
-        self.assertIn('Rent', payload['head'])
+        self.assertTrue(payload['head'].startswith('A payment is due on'))        # no names on a lock screen unless asked for
+
+    def goal_reached(self):
+        SavingsGoal.objects.create(user=self.user, name='Trip', target_amount=D('1000'), current_amount=D('600'), currency='₹')
 
     def test_an_unsubscribed_user_gets_no_push(self):
         self.run_command()
@@ -410,17 +418,22 @@ class TestDeliveryChannels(NotifBase):
     @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
     def test_several_alerts_share_one_digest(self):
         mail.outbox.clear()
-        due = today() + datetime.timedelta(days=3)
+        due = today() + datetime.timedelta(days=1)
         RecurringTransaction.objects.create(
             user=self.user, account=self.bank, transaction_type='EXPENSE', amount=D('10'), description='Gym',
             frequency='MONTHLY', start_date=due, next_due_date=due, currency='₹', is_active=True)
         self.run_command()
         self.assertEqual(len(mail.outbox), 1)
-        self.assertEqual(mail.outbox[0].subject, 'Your Daily Financial Digest')
+        self.assertEqual(mail.outbox[0].subject, '2 payments are due on ' + due.strftime('%A'))    # two payments are one alert
+        self.goal_reached()
+        mail.outbox.clear()
+        Notification.objects.all().delete()
+        self.run_command()
+        self.assertEqual([m.subject for m in mail.outbox], ['Your Daily Financial Digest'])
 
     def test_the_demo_user_is_skipped(self):
         demo = self.make_user('demo', 'PRO')
-        due = today() + datetime.timedelta(days=3)
+        due = today() + datetime.timedelta(days=1)
         RecurringTransaction.objects.create(
             user=demo, transaction_type='EXPENSE', amount=D('10'), description='DemoRent', frequency='MONTHLY',
             start_date=due, next_due_date=due, currency='₹', is_active=True)

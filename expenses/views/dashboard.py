@@ -80,7 +80,7 @@ from ..utils import (
 from ..cache_utils import suppress_dashboard_cache_invalidation
 from ..insights import is_engine_on
 from ..insights import shadow as insights_shadow
-from .mixins import HtmxPartialTemplateMixin, process_user_recurring_transactions
+from .mixins import HtmxPartialTemplateMixin, phone_filter_count, process_user_recurring_transactions
 from .utils import parse_month_year
 
 
@@ -2751,6 +2751,7 @@ class BudgetDashboardView(HtmxPartialTemplateMixin, LoginRequiredMixin, Template
             'phase': page['phase'],
             'filter_config': BUDGET_FILTERS,
             'applied_state': state,
+            'phone_filter_count': phone_filter_count(state, BUDGET_FILTERS.default_sort),
             'filters_active': filters_active,
             'month_start': month_start,
             'cycle_start': date.fromisoformat(page['start']),

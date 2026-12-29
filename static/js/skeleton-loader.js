@@ -719,8 +719,8 @@
     ['home',      '^/(dashboard/)?$'],
     ['list',      '^/(transactions|expenses|income/list|transfers|capital-events|recurring|notifications|category/list|goals|loans)/?$'],
     ['detail',    '^/(accounts|goals|loans)/' + ID + '/?$'],
-    ['form',      '^/(.+/(add|create|edit)|flows/.+|settings/(currency|language|profile))/?$'],
-    ['menu',      '^/settings/?$'],
+    ['form',      '^/(.+/(add|create|edit|reconcile)|flows/.+|settings/profile|upload)/?$'],
+    ['menu',      '^/settings/((currency|language)/)?$'],
     ['analytics', '^/analytics/((cashflow|net-worth|mom)/)?$']
   ].map(function (r) { return [r[0], new RegExp(r[1])]; });
 

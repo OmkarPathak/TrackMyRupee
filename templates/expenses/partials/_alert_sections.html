@@ -1,0 +1,9 @@
+{% load i18n %}{% comment %}The alerts that are up now, what needs the person first. `group` puts each part on a card (the Notifications page).{% endcomment %}
+{% if alerts_need %}
+<section class="tmr-alerts"><h3 class="tmr-alerts__head">{% trans "Needs you" %}</h3>
+    <div class="{% if group %}tx-group{% endif %}">{% for note in alerts_need %}{% include 'expenses/partials/_alert_row.html' %}{% endfor %}</div></section>
+{% endif %}
+{% if alerts_know %}
+<section class="tmr-alerts"><h3 class="tmr-alerts__head">{% trans "Good to know" %}</h3>
+    <div class="{% if group %}tx-group{% endif %}">{% for note in alerts_know %}{% include 'expenses/partials/_alert_row.html' %}{% endfor %}</div></section>
+{% endif %}

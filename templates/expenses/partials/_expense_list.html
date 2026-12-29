@@ -95,11 +95,13 @@
             {% include "components/tx_phone_figure.html" with amount=filtered_amount count=filtered_count currency=user.profile.currency %}
             {% if expenses %}
             <div class="d-flex align-items-center mobile-selection-header">
-                <div id="mobileSelectAllRow" class="d-flex align-items-center gap-2">
-                    <input class="form-check-input m-0" type="checkbox" id="selectAllMobile" style="width: 16px; height: 16px;" aria-label="{% trans 'Select All' %}">
-                    <label class="small text-muted" for="selectAllMobile" style="cursor: pointer;">{% trans "Select All" %}</label>
+                <div class="tmr-select-spot">
+                    <div id="mobileSelectAllRow" class="d-flex align-items-center gap-2">
+                        <input class="form-check-input m-0" type="checkbox" id="selectAllMobile" style="width: 16px; height: 16px;" aria-label="{% trans 'Select All' %}">
+                        <label class="small text-muted" for="selectAllMobile" style="cursor: pointer;">{% trans "Select All" %}</label>
+                    </div>
+                    <a href="#" id="mobileSelectToggle" class="tmr-chip text-decoration-none no-loader" style="color: var(--bs-body-color);"><span class="tmr-select-off"><i class="bi bi-check2-square"></i> {% trans "Select" %}</span><span class="tmr-select-on"><i class="bi bi-x-lg"></i> {% trans "Cancel" %}</span></a>
                 </div>
-                <a href="#" id="mobileSelectToggle" class="tmr-chip text-decoration-none no-loader" style="color: var(--bs-body-color);"><i class="bi bi-check2-square"></i> {% trans "Select" %}</a>
             </div>
             {% endif %}
         </div>
@@ -351,7 +353,6 @@
                 e.preventDefault();
                 const isSelecting = currentMobileGridView.classList.toggle('selection-mode');
                 mobileSelectToggle.closest('.mobile-selection-header').classList.toggle('is-selecting', isSelecting);
-                mobileSelectToggle.innerHTML = isSelecting ? '<i class="bi bi-x-lg"></i> {% trans "Cancel" %}' : '<i class="bi bi-check2-square"></i> {% trans "Select" %}';
                 if (!isSelecting) {
                     const expenseCheckboxes = getExpenseCheckboxes();
                     const selectAllMobile = getSelectAllMobile();

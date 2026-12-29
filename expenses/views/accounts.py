@@ -72,6 +72,7 @@ from ..filters.definitions import (
 from ..filters.engine import apply_filter_config
 from ..posthog_utils import ph_capture
 from ..reconciliation import is_reconcilable
+from ..services import FinancialService
 from ..utils import get_exchange_rate
 from ..phone_rows import transfer_rows
 from .accounts_phone import LOANS, active_loans_without_account, phone_accounts
@@ -217,6 +218,7 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
         total_balance = Decimal('0.00')
         current_status = self.request.GET.get('status', 'active')
         display_balances = {}
+        ledger_balances = {}
         ledger_net_worth = None
 
         # Memoize exchange rate lookups within this request.
@@ -242,10 +244,13 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
                 if isinstance(cached_res, dict) and 'balances' in cached_res:
                     display_balances = cached_res['balances']
                     ledger_net_worth = cached_res.get('net_worth')
+                    ledger_balances = cached_res.get('ledger') or {}
                 else:
-                    ledger_net_worth, display_balances = LedgerReadService.get_net_worth(self.request.user, as_of=today_date)
+                    detail = {'ledger': {}}
+                    ledger_net_worth, display_balances = LedgerReadService.get_net_worth(self.request.user, as_of=today_date, detail=detail)
+                    ledger_balances = detail.get('ledger') or {}
                     if not is_testing:
-                        cache.set(cache_key, {'balances': display_balances, 'net_worth': ledger_net_worth}, 300)
+                        cache.set(cache_key, {'balances': display_balances, 'net_worth': ledger_net_worth, 'ledger': ledger_balances}, 300)
             except Exception:
                 display_balances = {}
                 ledger_net_worth = None
@@ -263,6 +268,10 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
         # What moved in and out of the deposits, loaded once for all of them
         from ..account_valuation import DepositMovements
         deposit_movements = DepositMovements.load([a for a in all_accounts if a.account_type in _deposit_codes])
+
+        # A deposit with no principal earns its interest on what the ledger holds. The balances above already have that
+        # interest in them, so the ledger's own figure is needed, or the interest would be added a second time.
+        # (ledger_balances was filled with the net worth above.)
 
         for account in all_accounts:
             try:
@@ -287,8 +296,9 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
 
             # Compute accrued value for fixed-income / deposit accounts
             if account.account_type in _deposit_codes:
-                accrued = _compute_deposit_value(account, Decimal(str(account.display_balance)), movements=deposit_movements)
-                deposit_principal = account.deposit_principal if account.deposit_principal is not None else Decimal(str(account.display_balance))
+                held = Decimal(str(ledger_balances.get(account.id, account.display_balance)))
+                accrued = _compute_deposit_value(account, held, movements=deposit_movements)
+                deposit_principal = account.deposit_principal if account.deposit_principal is not None else held
                 if getattr(account, 'show_accrued_balance', True) and (accrued != deposit_principal or account.deposit_rate is not None):
                     account.accrued_value = accrued
                     account.effective_principal = deposit_principal
@@ -299,7 +309,7 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
 
                 if account.deposit_maturity_date and account.deposit_rate is not None:
                     from ..account_valuation import get_maturity_value
-                    account.maturity_value = get_maturity_value(account, ledger_balance=Decimal(str(account.display_balance)))
+                    account.maturity_value = get_maturity_value(account, ledger_balance=held)
                     account.has_maturity_value = True
                 else:
                     account.has_maturity_value = False
@@ -525,17 +535,17 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
         return f"{reverse('account-list')}?{params.urlencode()}"
 
     def _net_worth_change(self, ledger_net_worth, today):
-        """Net worth now minus a month ago, from the ledger (None when there is nothing to compare)."""
+        """How far net worth has moved since last month's end, the way the dashboard's card counts it (None when there is
+        nothing to compare)."""
         if ledger_net_worth is None:
             return None
         user = self.request.user
-        key = f'account_net_worth_prev_{user.id}_{today.isoformat()}'
+        key = f'account_net_worth_month_end_{user.id}_{today.isoformat()}'
         is_testing = getattr(settings, 'TESTING', False) or 'test' in sys.argv
         previous = cache.get(key) if not is_testing else None
         if previous is None:
             try:
-                month_ago = today - timedelta(days=30)
-                previous, _balances = LedgerReadService.get_net_worth(user, as_of=month_ago)
+                previous = FinancialService.net_worth_month_ends(user, 2)[-1]
                 if not is_testing:
                     cache.set(key, previous, 600)
             except Exception:
@@ -2878,6 +2888,8 @@ class HoldingsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
         context['overview'] = overview
         context['filter_config'] = INVESTMENT_FILTERS
         context['applied_state'] = applied_state
+        # (one for each tab whose order was changed)
+        context['phone_filter_count'] = len(applied_state.get('filters', {})) + len([t for t in (applied_state.get('sort') or '').split(',') if t])
         context['investment_count'] = len(holdings) + len(overview['deposit_rows'])
         market_total = sum((b['total'] for b in overview['holding_blocks']), Decimal('0.00'))
         context['user_currency'] = user_currency

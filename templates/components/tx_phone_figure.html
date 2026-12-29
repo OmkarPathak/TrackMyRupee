@@ -12,7 +12,7 @@
     {% else %}
     <div class="tx-figure__amount">{{ currency }}{{ amount|compact_amount:currency|translate_digits }}</div>
     {% endif %}
-    <div class="small text-muted">
-        {% blocktrans count n=count with num=count|grouped_number:currency|translate_digits %}{{ num }} entry{% plural %}{{ num }} entries{% endblocktrans %}{% if days_left is not None %} &middot; {{ days_left|translate_digits }} {% trans "days left in cycle" %}{% endif %}{% if sort_by and sort_by != 'date_desc' %}{% for opt in filter_config.sort_options %}{% if opt.key == sort_by %} &middot; {% trans opt.label %}{% endif %}{% endfor %}{% endif %}
+    <div class="small text-muted tx-figure__count">
+        {% blocktrans count n=count with num=count|grouped_number:currency|translate_digits %}{{ num }} entry{% plural %}{{ num }} entries{% endblocktrans %}<span class="tx-figure__more">{% if days_left is not None %} &middot; {{ days_left|translate_digits }} {% trans "days left in cycle" %}{% endif %}{% if sort_by and sort_by != 'date_desc' %}{% for opt in filter_config.sort_options %}{% if opt.key == sort_by %} &middot; {% trans opt.label %}{% endif %}{% endfor %}{% endif %}</span>
     </div>
 </div>

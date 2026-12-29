@@ -163,6 +163,13 @@ def short_money(value, currency='₹'):
     return f"{sign}{currency}{thousands}{unit}"
 
 
+@register.filter
+def short_amount(value, currency='₹'):
+    """short_money without the symbol, as plain text, for a place too narrow for one: 19.2K, 1.76L."""
+    text = short_money(value, currency)
+    return text.replace(str(currency), '', 1) if currency and isinstance(text, str) else text
+
+
 def _paise_hidden(number: float) -> bool:
     """True when the amount has paise that a whole-rupee display leaves out."""
     return round(abs(number) * 100) % 100 != 0

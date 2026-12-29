@@ -1,4 +1,5 @@
 {% extends "account/email/base_email.html" %}
+{% load i18n %}
 
 {% block title %}
     {% if notifications|length == 1 %}
@@ -12,13 +13,13 @@
 <div style="text-align: left;">
     <div style="margin-bottom: 32px; border-bottom: 1px solid #edf2f7; padding-bottom: 24px;">
         <h2 style="font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; letter-spacing: -0.02em; font-size: 30px; margin-bottom: 8px; color: #1a1a18;">
-            Hello, {{ user.first_name|default:user.username }}
+            {% blocktrans with name=user.first_name|default:user.username %}Hello, {{ name }}{% endblocktrans %}
         </h2>
         <p style="font-size: 16px; color: #718096; margin: 0;">
             {% if notifications|length == 1 %}
-                We have an important update regarding your finances.
+                {% trans "We have an important update regarding your finances." %}
             {% else %}
-                We've compiled <strong>{{ notifications|length }}</strong> updates to help you stay on track with your money today.
+                {% blocktrans with n=notifications|length %}Here are {{ n }} updates about your money today.{% endblocktrans %}
             {% endif %}
         </p>
     </div>
@@ -32,7 +33,7 @@
         <div style="margin-bottom: 12px;">
             <div style="display: inline-block; vertical-align: middle; background: {% if n.type == 'RECURRING' %}#ebf8ff{% elif n.type == 'ANALYTICS' %}#fff5f5{% elif n.type == 'MILESTONE' %}#f0fff4{% else %}#f7fafc{% endif %}; padding: 4px 12px; border-radius: 20px;">
                 <span style="font-size: 11px; font-weight: 700; color: {% if n.type == 'RECURRING' %}#3182ce{% elif n.type == 'ANALYTICS' %}#e53e3e{% elif n.type == 'MILESTONE' %}#38a169{% else %}#718096{% endif %}; letter-spacing: 0.05em;">
-                    {{ n.type }}
+                    {{ n.label|default:n.type }}
                 </span>
             </div>
             <span style="display: inline-block; vertical-align: middle; margin-left: 8px; font-size: 12px; color: #a0aec0; letter-spacing: 0.02em;">
@@ -49,15 +50,15 @@
         </p>
         
         <a href="{{ base_url }}{{ n.link }}" style="display: inline-flex; align-items: center; color: #0F7657; text-decoration: none; font-weight: 600; font-size: 14px;">
-            View Details 
+            {% trans "View Details" %} 
             <span style="margin-left: 4px;">&rarr;</span>
         </a>
     </div>
     {% endfor %}
 
     <div style="margin-top: 48px; border-top: 1px solid #edf2f7; padding-top: 32px; text-align: center;">
-        <p style="font-size: 14px; color: #718096; margin-bottom: 24px;">Want a deeper look at your finances?</p>
-        <a href="{{ base_url }}" class="btn btn-primary" style="display:inline-block;background-color:#0F7657;color:#ffffff !important;text-decoration:none;font-weight:600;padding:14px 36px;border-radius:50px;font-size:16px;color: white !important; font-weight: 600;"><span style="color:#ffffff !important;text-decoration:none;">Go to Dashboard</span></a>
+        <p style="font-size: 14px; color: #718096; margin-bottom: 24px;">{% trans "Want a deeper look at your finances?" %}</p>
+        <a href="{{ base_url }}" class="btn btn-primary" style="display:inline-block;background-color:#0F7657;color:#ffffff !important;text-decoration:none;font-weight:600;padding:14px 36px;border-radius:50px;font-size:16px;color: white !important; font-weight: 600;"><span style="color:#ffffff !important;text-decoration:none;">{% trans "Go to Dashboard" %}</span></a>
     </div>
 </div>
 {% endblock %}

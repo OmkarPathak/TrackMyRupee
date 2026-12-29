@@ -86,7 +86,8 @@
 
             {# a phone: slim rows under their day, a dot on the unread ones #}
             <div id="mobileGridView" class="tx-panel d-md-none">
-                {% regroup notifications by local_day as by_day %}
+                {% include 'expenses/partials/_alert_sections.html' with group=True %}
+                {% regroup earlier by local_day as by_day %}
                 {% for day in by_day %}
                 <div class="tx-day">
                     <div class="tx-day__head"><span>{% if day.grouper == today %}{% trans "Today" %}{% elif day.grouper == yesterday %}{% trans "Yesterday" %}{% elif day.grouper.year == today.year %}{{ day.grouper|date:"j M"|translate_digits }}{% else %}{{ day.grouper|date:"j M Y"|translate_digits }}{% endif %}</span></div>
@@ -105,12 +106,12 @@
                     </div>
                 </div>
                 {% empty %}
-                <div class="text-center py-5">
+                {% if not up_now %}<div class="text-center py-5">
                     <div class="mb-4 d-inline-flex">
                         {% include 'illustrations/empty_notifications.svg' %}
                     </div>
                     <p class="lead text-muted mb-0">{% trans "You're all caught up! No notifications." %}</p>
-                </div>
+                </div>{% endif %}
                 {% endfor %}
             </div>
         </div>

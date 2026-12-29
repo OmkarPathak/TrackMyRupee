@@ -5,10 +5,10 @@
 
 {% block extra_head %}
     <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=5.1">
-    <script src="{% static 'js/tmr_filter.js' %}?v=4.2" defer></script>
+    <script src="{% static 'js/tmr_filter.js' %}?v=4.3" defer></script>
     <script src="{% static 'js/bulk_select.js' %}?v=1.2" defer></script>
-    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.5">
-    <script src="{% static 'js/tx_phone.js' %}?v=1.8" defer></script>
+    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.8">
+    <script src="{% static 'js/tx_phone.js' %}?v=2.1" defer></script>
 {% endblock %}
 
 {% block settings_content %}
@@ -56,23 +56,6 @@
             }
             .category-list-shell > .card-body {
                 padding: 0 !important;
-            }
-            #mobileSelectAllRow {
-                overflow: hidden;
-                transition: all 0.3s ease;
-                max-height: 0;
-                opacity: 0;
-                width: 0;
-                white-space: nowrap;
-                display: none !important;
-                align-items: center;
-            }
-            #mobileGridView.selection-mode #mobileSelectAllRow {
-                max-height: 50px;
-                opacity: 1;
-                width: auto;
-                margin-right: 1rem;
-                display: flex !important;
             }
         }
 
@@ -162,9 +145,7 @@
                 const mobileGridView = document.getElementById('mobileGridView');
                 if (mobileGridView) {
                     const isSelecting = mobileGridView.classList.toggle('selection-mode');
-                    toggleBtn.innerHTML = isSelecting
-                        ? '<i class="bi bi-x-lg"></i> {% trans "Cancel" %}'
-                        : '<i class="bi bi-check2-square"></i> {% trans "Select" %}';
+                    toggleBtn.closest('.mobile-selection-header').classList.toggle('is-selecting', isSelecting);
                     if (!isSelecting) {
                         handleSelectAll(false);
                     }

@@ -476,16 +476,6 @@ class AllTransactionsListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, L
             figures['transfer_count'] = trf_stats['cnt'] or 0
             figures['loan_count'] = loan_stats['cnt'] or 0
             figures['capital_event_count'] = cap_stats['cnt'] or 0
-            # The kinds with no figure of their own (a loan's money coming in, units bought or sold) are rows of the list too,
-            # so they belong in the total: it is the number of entries, the same on a phone and on a computer.
-            named = (figures['expense_count'] + figures['income_count'] + figures['transfer_count'] + figures['loan_count']
-                     + figures['capital_event_count'])
-            if selected_types:
-                sales, buys, received = (filtered_qs[k].order_by().values('uuid_str') for k in ('holding_sales', 'holding_buys', 'loan_received'))
-                figures['other_count'] = sales.union(buys, received, all=True).count()
-            else:
-                figures['other_count'] = max(context['paginator'].count - named, 0)      # the list has been counted already
-            figures['filtered_count'] = named + figures['other_count']
 
             figures['expense_amount'] = exp_stats['total'] or 0
             figures['income_amount'] = inc_stats['total'] or 0
@@ -512,8 +502,8 @@ class AllTransactionsListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, L
         context.update(user_cached(user.id, 'alltx_figures',
                                    (sorted(self.request.GET.lists()), str(timezone.localdate())), 600, build_figures))
 
-        # The phone's large figure is about what the list shows, so a type filter leaves out the other kinds (the figures
-        # above are of everything the other filters let through).
+        # What stands over the list, on a phone and on a computer, is about what the list shows, so a type filter leaves out
+        # the other kinds (the figures above are of everything the other filters let through).
         kinds_shown = {
             'expense': {'EXPENSE'}, 'income': {'INCOME'}, 'investment': {'TRANSFER', 'INVESTMENT', 'INVESTMENT_BUY'},
             'account_transfer': {'TRANSFER', 'ACCOUNT_TRANSFER'}, 'loan': {'LOAN'}, 'capital_event': {'CAPITAL_EVENT'},
@@ -524,6 +514,10 @@ class AllTransactionsListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, L
             for part in ('count', 'amount'):
                 phone[f'{kind}_{part}'] = context[f'{kind}_{part}'] if shown else 0
         phone['has_figure'] = not selected_types or any(phone[f'{kind}_count'] for kind in kinds_shown)
+        # The kinds with no figure of their own (a loan's money coming in, units bought or sold) are rows of the list too, so
+        # they belong in the total: it is the number of entries.
+        context['filtered_count'] = context['paginator'].count
+        phone['other_count'] = max(context['filtered_count'] - sum(phone[f'{kind}_count'] for kind in kinds_shown), 0)
         context['phone'] = phone
 
         # Convert transactions to list and calculate CC running balance

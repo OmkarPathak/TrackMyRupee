@@ -585,8 +585,10 @@ class StripsAndSettingsTests(InsightBase):
         self.assertNotRegex(str(locked.payload), r'\d{2},\d{3}')
 
     def test_the_bell_still_announces_goal_marks_by_its_own_slug(self):
-        from expenses.management.commands.send_notifications import MILESTONE_LABELS
-        self.assertEqual(sorted(MILESTONE_LABELS), sorted(goal_progress.MILESTONES))
+        from expenses import alerts
+        goal = SavingsGoal(id=1, name='Trip', target_amount=100, current_amount=50, currency='₹')
+        for mark in goal_progress.MILESTONES:
+            self.assertEqual(alerts.goal(goal, mark).slug, f'milestone-1-{mark}')
 
     def test_the_new_rules_are_documented(self):
         text = (__import__('pathlib').Path(__file__).resolve().parents[3] / 'docs' / 'insights-rules.md').read_text()

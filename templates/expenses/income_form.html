@@ -8,7 +8,7 @@
 <div class="row justify-content-center fade-in">
     <div class="col-md-6 col-lg-6 tmr-form-col">
         <div class="card shadow-lg border-0 tmr-form">
-            <div class="card-header bg-transparent py-3">
+            <div class="card-header bg-transparent py-3 phone-form-head">
                 <div class="d-flex justify-content-between align-items-center">
                     <h1 class="h4 mb-0 fw-bold">{% if form.instance.pk %}{% trans "Edit income" %}{% else %}{% trans "Add income" %}{% endif %}</h1>
                 </div>
@@ -39,7 +39,7 @@
                                 </div>
                             {% endif %}
                         </div>
-                        <div class="col-6">
+                        <div class="col-12 col-md-6">
                             <label for="{{ form.account.id_for_label }}" class="form-label small text-muted fw-bold">{{ form.account.label }} <span class="text-danger">*</span></label>
                             {{ form.account }}
                             {% if form.account.errors %}
@@ -50,7 +50,7 @@
                         </div>
 
                         <!-- Row 2: Amount (the currency joins it) -->
-                        <div class="col-6">
+                        <div class="col-12 col-md-6">
                             <label for="{{ form.amount.id_for_label }}" class="form-label small text-muted fw-bold">{{ form.amount.label }}</label>
                             {{ form.amount }}
                             {% if form.amount.errors %}
@@ -167,7 +167,7 @@
                     <script src="{% static 'js/refund_picker.js' %}?v=1.1"></script>
 
                     <!-- Row 4: Cancel and Save (Right Aligned) -->
-                    <div class="tmr-form-actions">
+                    <div class="tmr-form-actions phone-form-actions">
                         <input type="hidden" name="next" value="{{ next_url }}">
                         <a href="{{ back.url }}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>
                         <button type="submit" class="btn btn-action-primary">

@@ -36,6 +36,8 @@ All Transactions, Expenses, Income, Transfers, Subscriptions, Big purchases आ�
 - **ओळी दिवसानुसार गटांत** असतात, आणि आज व काल नावाने दिसतात. सबस्क्रिप्शन पुढील देय तारखेनुसार गटांत असतात.
 - **एखाद्या ओळीवर टॅप करा** म्हणजे तिचा तपशील आणि सर्व कृती उघडतात: **Edit**, **Delete** आणि लागू असेल तिथे **Make recurring**, **Add refund** किंवा खर्च आणि Big purchase यांच्यात बदल.
 
+Budgets, Investments आणि Analytics मध्येही हीच गोल बटणे आहेत. Budgets आणि Analytics मध्ये कालावधी बदलण्यासाठी त्याचे नाव दाखवणाऱ्या ओळीवर टॅप करा. Investments मध्ये शोध नाही, आणि क्रम उघडलेल्या टॅबलाच लागू होतो.
+
 ---
 
 ## 2. कालावधी निवडणे (Choosing a Time Period)

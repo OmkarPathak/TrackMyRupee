@@ -229,7 +229,7 @@
     
     /* Extra padding for mobile app / PWA mode */
     .is-mobile-app body {
-        padding-bottom: calc(100px + env-safe-area-inset-bottom) !important;
+        padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px)) !important;
     }
 
     /* Navbar Greeting Pill */
@@ -266,8 +266,8 @@
         </a>
         {% endif %}
 
-        <a href="{% url 'all-transactions' %}" class="mobile-nav-item {% if request.resolver_match.url_name == 'all-transactions' %}active{% endif %}" title="{% trans 'Transactions' %}" aria-label="{% trans 'Transactions' %}">
-            {% if request.resolver_match.url_name == 'all-transactions' %}
+        <a href="{% url 'all-transactions' %}" class="mobile-nav-item {% if phone_page.tab == 'transactions' %}active{% endif %}" title="{% trans 'Transactions' %}" aria-label="{% trans 'Transactions' %}">
+            {% if phone_page.tab == 'transactions' %}
             <i class="bi bi-file-text-fill"></i>
             {% else %}
             <i class="bi bi-file-text"></i>
@@ -275,8 +275,8 @@
             <span class="mobile-nav-label">{% trans "Transactions" %}</span>
         </a>
 
-        <a href="{% url 'account-list' %}" class="mobile-nav-item {% if 'account' in request.resolver_match.url_name or 'transfer' in request.resolver_match.url_name %}active{% endif %}" title="{% trans 'Accounts' %}" aria-label="{% trans 'Accounts' %}">
-            {% if 'account' in request.resolver_match.url_name or 'transfer' in request.resolver_match.url_name %}
+        <a href="{% url 'account-list' %}" class="mobile-nav-item {% if phone_page.tab == 'accounts' %}active{% endif %}" title="{% trans 'Accounts' %}" aria-label="{% trans 'Accounts' %}">
+            {% if phone_page.tab == 'accounts' %}
             <i class="bi bi-bank2"></i>
             {% else %}
             <i class="bi bi-bank"></i>
@@ -284,8 +284,8 @@
             <span class="mobile-nav-label">{% trans "Accounts" %}</span>
         </a>
 
-        <button class="mobile-nav-item mobile-nav-item-more position-relative" type="button" data-bs-toggle="offcanvas" data-bs-target="#moreMenuSheet" aria-controls="moreMenuSheet" title="{% trans 'More' %}" aria-label="{% trans 'More' %}">
-            <i class="bi bi-grid"></i>
+        <button class="mobile-nav-item mobile-nav-item-more position-relative{% if phone_page.tab == 'more' %} active{% endif %}" type="button" data-bs-toggle="offcanvas" data-bs-target="#moreMenuSheet" aria-controls="moreMenuSheet" title="{% trans 'More' %}" aria-label="{% trans 'More' %}">
+            <i class="bi bi-grid{% if phone_page.tab == 'more' %}-fill{% endif %}"></i>
             <span class="mobile-nav-label">{% trans "More" %}</span>
             {% if has_unread_notifications %}
                 <span class="position-absolute badge rounded-circle bg-danger border border-white" 

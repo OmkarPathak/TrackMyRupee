@@ -238,6 +238,9 @@ urlpatterns = [
     
     # Notification URLs
     path('notifications/', views.NotificationListView.as_view(), name='notification-list'),
+    path('notifications/sheet/', views.notification_sheet, name='notification-sheet'),
+    path('notifications/<uuid_or_int:pk>/answer/', views.notification_answer, name='notification-answer'),
+    path('api/alerts/answer/', views.alert_answer, name='alert-answer'),
     path('notifications/mark-all-read/', views.mark_notifications_read, name='mark-all-read'),
     path('notifications/<uuid_or_int:pk>/read/', views.mark_single_notification_read, name='mark-single-notification-read'),
     path('notifications/<uuid_or_int:pk>/redirect/', views.notification_redirect, name='notification-redirect'),

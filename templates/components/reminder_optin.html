@@ -25,10 +25,10 @@
             <div class="fw-bold mb-1 fs-6">{% trans "Never miss a day" %}</div>
             <div class="text-muted small">{% trans "Get a nudge at 9 pm on days you haven't logged anything. No install needed." %}</div>
         </div>
-        <div class="d-flex align-items-center gap-2">
-            <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 fw-bold" data-reminder-enable>{% trans "Remind me at 9 pm" %}</button>
+        <div class="d-flex align-items-center flex-wrap gap-2">
+            <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 fw-bold text-nowrap" data-reminder-enable>{% trans "Remind me at 9 pm" %}</button>
             {% if variant == 'onboarding' %}
-            <button type="button" class="btn btn-link btn-sm text-muted text-decoration-none" data-reminder-dismiss>{% trans "Not now" %}</button>
+            <button type="button" class="btn btn-link btn-sm text-muted text-decoration-none text-nowrap" data-reminder-dismiss>{% trans "Not now" %}</button>
             {% endif %}
         </div>
     </div>

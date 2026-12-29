@@ -23,9 +23,9 @@ class TotalTests(Base):
         HoldingTransaction.objects.create(holding=holding, kind='BUY', date=self.today, units=D('2'), price=D('100'), amount=D('200'))
         context = self.client.get(reverse('all-transactions'), {'time_period': 'all'}).context
         self.assertEqual(context['filtered_count'], context['page_obj'].paginator.count)
-        self.assertEqual(context['other_count'], 1)
+        self.assertEqual(context['phone']['other_count'], 1)
         filtered = self.client.get(reverse('all-transactions'), {'time_period': 'all', 'type': 'EXPENSE'}).context
-        self.assertEqual((filtered['other_count'], filtered['filtered_count']), (1, 2))      # the line is of every kind
+        self.assertEqual((filtered['phone']['other_count'], filtered['filtered_count']), (0, 1))      # only what the list shows
 
     def test_loan_interest_is_named_so_the_spent_figure_adds_up(self):
         self.expense()

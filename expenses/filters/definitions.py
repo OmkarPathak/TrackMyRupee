@@ -589,6 +589,7 @@ ACCOUNT_LIST_FILTERS = FilterSetConfig(
 INVESTMENT_FILTERS = FilterSetConfig(
     page_key="investments",
     phone_sheet=True,
+    sheet_sort=True,
     sheet_count=False,
     filters=[
         FilterDef(
@@ -1042,6 +1043,7 @@ def filter_budget_status(queryset: QuerySet, values: List[str]) -> QuerySet:
 BUDGET_FILTERS = FilterSetConfig(
     page_key="budget",
     phone_sheet=True,
+    sheet_sort=True,
     filters=[
         FilterDef(
             key="status",

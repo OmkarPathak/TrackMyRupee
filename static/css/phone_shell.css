@@ -1,0 +1,194 @@
+/* A phone screen's frame: the bar at the top, full-screen forms, the page's type, and how pages move.
+   Everything is inside a phone-width query: a desktop or tablet screen is not touched. Colours are the app's own tokens
+   (style.css). Which page gets what: expenses/phone_shell.py. */
+
+.phone-bar { display: none; }
+
+@media (max-width: 767.98px) {
+  :root {
+    --phone-bar: 52px;
+    --phone-safe-top: env(safe-area-inset-top, 0px);
+    --phone-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --phone-page: var(--color-background, var(--bg-color));
+    --phone-line: var(--bs-border-color-translucent);
+  }
+
+  .phone-hide { display: none !important; }      /* a way back that the bar at the top replaces */
+
+  /* A field reached with the keyboard, or a jump inside the page, stops clear of the bars */
+  html { scroll-padding-top: calc(var(--phone-bar) + var(--phone-safe-top) + 12px); scroll-padding-bottom: 96px; }
+
+  /* The frame moves (below), so the page's own little slide would be a second movement */
+  html[data-phone-kind] main .fade-in { animation: none; }
+
+  /* A phone's page opens on its content: the line that explains the page is for a larger screen */
+  html[data-phone-kind] main :is(.page-sub, .pf-intro) { display: none; }
+  html[data-phone-kind] main :is(.page-head, .bdx-header, .anx-header) { align-items: center; }
+
+  /* Every button with words on it has the same round ends */
+  html[data-phone-kind] main .btn:not(.input-group > .btn, .btn-group > .btn), html[data-phone-kind] main .header-action-btn { border-radius: 50rem !important; }
+
+  /* A link inside a sentence keeps the sentence's line height; its taller tap area lies over it instead */
+  .pf-help .pf-link, .pf-help a { display: inline; min-height: 0; position: relative; font-size: inherit; }
+  .pf-help .pf-link::after, .pf-help a::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+
+  /* ── The bar at the top ─────────────────────────────────────── */
+  .phone-bar {
+    position: fixed; inset: 0 0 auto; z-index: 1035;
+    display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; column-gap: .75rem;
+    height: calc(var(--phone-bar) + var(--phone-safe-top)); padding: var(--phone-safe-top) .75rem 0;
+    background: var(--phone-page);
+    transition: box-shadow .18s ease, opacity .18s ease, visibility .18s;
+  }
+  .phone-bar.is-on { box-shadow: 0 4px 10px 4px var(--phone-page); }    /* no line: what scrolls under it fades out */
+  /* the way back has the whole width until the name arrives; then the name sits in the middle of the screen,
+     and only a long one gives way to what is beside it */
+  .phone-bar--sub.is-on { grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); }
+  .phone-bar--sub.is-on .phone-bar__back { max-width: 38vw; }
+  .phone-bar--sub:not(.is-on) .phone-bar__title, .phone-bar--sub:not(.is-on) .phone-bar__actions { position: absolute; }
+  .phone-bar--sub .phone-bar__title { text-align: center; }
+  .phone-bar__title { grid-column: 2; }
+  .phone-bar__title, .phone-form-head h1 {
+    font-size: 1.0625rem !important; font-weight: 700; line-height: 1.3; letter-spacing: -.015em; color: var(--bs-body-color);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .phone-bar__title { opacity: 0; transform: translateY(6px); transition: opacity .18s ease, transform .18s ease; }
+  .phone-bar.is-on .phone-bar__title { opacity: 1; transform: none; }
+  .phone-bar__back {
+    grid-column: 1; justify-self: start; display: inline-flex; align-items: center; gap: .3rem; max-width: 100%; min-height: 44px;
+    font-size: .9375rem; font-weight: 500; letter-spacing: -.005em; color: var(--bs-secondary-color); text-decoration: none;
+  }
+  .phone-bar__back span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .phone-bar__back .bi { font-size: 1rem; line-height: 1; margin-left: -.15rem; }
+  .phone-bar__back:active { opacity: .55; }
+  .phone-bar__actions { grid-column: 3; justify-self: end; display: flex; gap: .5rem; opacity: 0; visibility: hidden; transition: opacity .18s ease, visibility .18s; }
+  .phone-bar.is-on .phone-bar__actions { opacity: 1; visibility: visible; }
+  .phone-bar .tx-head-btn { width: 38px !important; height: 38px !important; }
+
+  /* A top-level page has its own large title: the bar arrives when that has scrolled away, and the name sits at the left like it */
+  .phone-bar--tab { grid-template-columns: minmax(0, 1fr) auto; opacity: 0; visibility: hidden; }
+  .phone-bar--tab.is-on { opacity: 1; visibility: visible; }
+  .phone-bar--tab .phone-bar__title { grid-column: 1; }
+  .phone-bar--tab .phone-bar__actions { grid-column: 2; }
+
+  body.is-phone-sub main { padding-top: calc(var(--phone-bar) + var(--phone-safe-top)) !important; }
+
+  /* ── Type: one clear order on every page ────────────────────── */
+  body.is-phone-tab main h1, body.is-phone-tab main h1 .h3,
+  body.is-phone-sub main .page-head h1, body.is-phone-sub main .page-head h1 .h3,
+  body.is-phone-sub .settings-content-wrapper h1 { font-weight: 700; letter-spacing: -.028em; line-height: 1.15; }
+  body.is-phone-tab main .page-head h1, body.is-phone-tab main .page-head h1 .h3,
+  body.is-phone-sub main .page-head h1, body.is-phone-sub main .page-head h1 .h3,
+  body.is-phone-sub .settings-content-wrapper h1, body.is-phone-tab .settings-content-wrapper h1 { font-size: 1.625rem !important; }
+  main .page-sub { line-height: 1.45; letter-spacing: -.003em; text-wrap: pretty; }
+  html[data-phone-kind] main h1, html[data-phone-kind] main h2 { text-wrap: balance; }
+
+  /* ── Colour: the app's own, in place of Bootstrap's bright cyan and cool greys ── */
+  html[data-phone-kind]:not([data-bs-theme="dark"]) { --bs-tertiary-bg: var(--paper2); --bs-tertiary-bg-rgb: 242, 240, 235; --bs-secondary-bg: var(--paper3); --bs-secondary-bg-rgb: 232, 229, 222; }
+  html[data-phone-kind] main .alert-info { --phone-tint: rgba(15, 118, 87, .07); background: var(--phone-tint) !important; border-color: transparent !important; color: var(--bs-body-color) !important; }
+  html[data-phone-kind][data-bs-theme="dark"] main .alert-info { --phone-tint: rgba(93, 202, 165, .1); }
+  html[data-phone-kind] main .alert-info :is(.bi:not(.btn .bi), .text-info) { color: var(--color-success-text) !important; }
+  html[data-phone-kind] main .btn-outline-info { color: var(--color-success-text) !important; border-color: var(--color-success-text) !important; background: transparent !important; }
+  html[data-phone-kind] main .alert-light { background: var(--bs-tertiary-bg) !important; border-color: var(--phone-line) !important; color: var(--bs-body-color) !important; }
+  .is-phone-form main .payment-method-selector { align-items: flex-start !important; }      /* icons level, however long the names */
+  .is-phone-form main .payment-method-item { justify-content: flex-start !important; }
+  .is-phone-form main .payment-method-item:not(.active) .icon-wrapper { background: var(--bs-tertiary-bg) !important; }
+  .is-phone-form main .btn-outline-secondary.rounded-pill { border-color: var(--bs-border-color); color: var(--bs-secondary-color); background: var(--color-surface, var(--surface-color)); }
+
+  /* ── Full-screen forms ──────────────────────────────────────── */
+  body.is-phone-form .mobile-bottom-nav { display: none !important; }
+  html body.is-phone-form { padding-bottom: calc(100px + var(--phone-safe-bottom)) !important; }
+  html body.is-phone-form main { padding: calc(var(--phone-bar) + var(--phone-safe-top) + 1.125rem) 1rem 0 !important; }
+
+  /* title bar: close on the left (the Cancel link, below), the name in the middle, a step count or link on the right */
+  .is-phone-form .phone-form-head {
+    position: fixed; inset: 0 0 auto; z-index: 1035; margin: 0 !important;
+    display: grid !important; grid-template-columns: minmax(44px, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center !important; column-gap: .5rem;
+    height: calc(var(--phone-bar) + var(--phone-safe-top)); padding: var(--phone-safe-top) 1rem 0 !important;
+    background: var(--phone-page) !important; border: 0; border-radius: 0;
+    box-shadow: 0 4px 10px 4px var(--phone-page);    /* no line: what scrolls under it fades into the page's own colour */
+  }
+  .is-phone-form .phone-form-head div { display: contents !important; }
+  .is-phone-form .phone-form-head h1 { grid-column: 2; margin: 0 !important; }
+  .is-phone-form .phone-form-head p { display: none; }
+  .is-phone-form .phone-form-head h1 ~ *, .is-phone-form .phone-form-head > .phone-form-link, .is-phone-form .phone-form-head div > :not(h1):not(div) { grid-column: 3; justify-self: end; }
+  .is-phone-form .phone-form-head .badge { padding: 0 !important; background: none !important; color: var(--bs-secondary-color) !important; font-size: .8125rem; font-weight: 500; }
+
+  .is-phone-form .phone-form-close, .is-phone-form .phone-form-actions a.btn-action-cancel {
+    position: fixed; top: var(--phone-safe-top); left: .25rem; z-index: 1036; display: flex !important; align-items: center; justify-content: center;
+    width: 44px; height: var(--phone-bar); min-width: 0; min-height: 0; padding: 0 !important; border: 0; background: none !important; box-shadow: none !important;
+    color: var(--bs-body-color) !important; font-size: 0 !important; pointer-events: auto; transform: none !important;
+  }
+  .is-phone-form .phone-form-close::before, .is-phone-form .phone-form-actions a.btn-action-cancel::before {
+    content: "\f659"; font-family: "bootstrap-icons"; font-size: 1.125rem; line-height: 1; font-weight: 400;
+  }
+
+  /* the main button, always in reach. The keyboard covers it while someone types, so it never covers the field */
+  .is-phone-form .phone-form-actions {
+    position: fixed; inset: auto 0 0; z-index: 1035; margin: 0; gap: .5rem;
+    padding: .75rem 1rem calc(.75rem + var(--phone-safe-bottom)); background: var(--phone-page); border-top: 0;
+    box-shadow: 0 -4px 10px 4px var(--phone-page);
+  }
+  .is-phone-form .phone-form-actions > .ms-auto { flex: 1 1 auto; margin: 0 !important; }
+  .is-phone-form .phone-form-actions .btn-action-primary, .is-phone-form .phone-form-actions .btn-primary {
+    flex: 1 1 auto; width: 100%; min-height: 48px; justify-content: center; border-radius: var(--r-pill); font-size: 1rem; font-weight: 600; letter-spacing: -.005em; box-shadow: none !important;
+  }
+  .is-phone-form .phone-form-actions #prevBtn { min-height: 48px; min-width: 48px; }
+
+  /* a link beside the name is a word, not a button */
+  .is-phone-form .phone-form-head .phone-form-link { padding: .5rem 0 !important; min-height: 0; border: 0 !important; background: none !important; font-size: .875rem; font-weight: 500; color: var(--color-success-text) !important; text-decoration: none; }
+  .is-phone-form .phone-form-head .phone-form-link .bi { display: none; }
+
+  /* the card around the fields goes: the screen is the card */
+  .is-phone-form main .row { --bs-gutter-x: 1rem; }
+  .is-phone-form main .tmr-form-col { padding-left: .5rem; padding-right: .5rem; }
+  .is-phone-form .phone-form-card, .is-phone-form .phone-form-card > .card-body, .is-phone-form .tmr-form, .is-phone-form .tmr-form > .card-body, .is-phone-form .tmr-form form > .form-card, .is-phone-form .tmr-form-col > .card, .is-phone-form .tmr-form-col > .card > .card-body {
+    padding: 0 !important; border: 0 !important; border-radius: 0; background: transparent !important; box-shadow: none !important;
+  }
+  .is-phone-form .tmr-form form > .form-card { margin-bottom: 0 !important; }
+  .is-phone-form main .container { padding: 0 !important; }
+  .is-phone-form main .form-card { z-index: auto; }      /* (or the close button is caught underneath the title bar) */
+  .is-phone-form main .row:has(> .tmr-form-col > .phone-form-head) { margin: 0 !important; }
+
+  /* the currency joins the amount once the scripts have run: until then its own box would show for a moment, and jump */
+  html:not(.phone-ready) .is-phone-form form div:has(> select[name="currency"]) { display: none; }
+
+  /* labels are quiet and close to their field; what was typed is what stands out */
+  .is-phone-form main .form-label { font-size: .8125rem !important; font-weight: 600 !important; letter-spacing: .002em; line-height: 1.35; color: var(--bs-secondary-color) !important; margin-bottom: .4rem !important; }
+  .is-phone-form main .form-control, .is-phone-form main .form-select { letter-spacing: -.008em; }
+  [data-bs-theme="dark"] .is-phone-form main .form-card :is(.form-control, .form-select) { background-color: var(--color-background); border-color: var(--color-control-border); }
+  .is-phone-form main .form-control:not(textarea), .is-phone-form main .form-select { min-height: 48px; }
+  .is-phone-form main .tmr-money-group { --tmr-money-box: 48px !important; }
+  .is-phone-form main .tmr-money-group > .tmr-money-cur { height: 48px; }
+  .is-phone-form main textarea.form-control { min-height: 48px; padding-block: .7rem; field-sizing: content; resize: none; }
+  .is-phone-form main .form-control[name="amount"] { font-size: 1.25rem !important; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .is-phone-form main .form-text, .is-phone-form main small.text-muted { font-size: .8125rem; line-height: 1.45; text-wrap: pretty; }
+}
+
+/* ── How pages move ─────────────────────────────────────────────
+   The browser animates from one page to the next (phone_motion.js says which way). Not for someone who asked for less movement. */
+@media (max-width: 767.98px) and (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+
+  .mobile-bottom-nav { view-transition-name: tmr-bottom-bar; }
+  ::view-transition-group(tmr-bottom-bar), ::view-transition-old(tmr-bottom-bar), ::view-transition-new(tmr-bottom-bar) { animation-duration: .16s; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+  html[data-phone-motion="swap"]::view-transition-new(root) { animation: phone-fade .14s ease-out both; }
+
+  html[data-phone-motion="forward"]::view-transition-old(root) { animation: phone-aside .28s cubic-bezier(.2, .8, .2, 1) both; }
+  html[data-phone-motion="forward"]::view-transition-new(root) { animation: phone-from-right .28s cubic-bezier(.2, .8, .2, 1) both; }
+  html[data-phone-motion="back"]::view-transition-old(root) { z-index: 1; animation: phone-from-right .24s cubic-bezier(.4, 0, .7, .4) reverse both; }
+  html[data-phone-motion="back"]::view-transition-new(root) { animation: phone-aside .28s cubic-bezier(.2, .8, .2, 1) reverse both; }
+
+  html[data-phone-motion="up"]::view-transition-old(root) { animation: phone-dim .3s ease-out both; }
+  html[data-phone-motion="up"]::view-transition-new(root) { animation: phone-from-below .3s cubic-bezier(.2, .8, .2, 1) both; }
+  html[data-phone-motion="up"]::view-transition-old(tmr-bottom-bar) { display: none; }
+  html[data-phone-motion="down"]::view-transition-old(root) { z-index: 1; animation: phone-from-below .24s cubic-bezier(.4, 0, .7, .4) reverse both; }
+  html[data-phone-motion="down"]::view-transition-new(root) { animation: phone-dim .24s ease-out reverse both; }
+}
+@keyframes phone-fade { from { opacity: 0; } }
+@keyframes phone-from-right { from { transform: translateX(100%); } }
+@keyframes phone-from-below { from { transform: translateY(100%); } }
+@keyframes phone-aside { to { transform: translateX(-24%); filter: brightness(.92); } }
+@keyframes phone-dim { to { filter: brightness(.8); } }

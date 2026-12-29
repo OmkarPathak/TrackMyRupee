@@ -127,6 +127,20 @@ class VoiceAndPasteTests(E2ETestCase):
             self.assertEqual(page.input_value(at['line']), ' '.join(copied.split()))
             self.assertFalse(page.is_visible(at['message']))
 
+    def test_the_message_stays_when_the_forms_data_comes_in_later(self):
+        """On a slow connection a person taps Paste before the accounts and categories are there."""
+        page, held = self.new_page(self.user, phone=True), []
+        page.add_init_script('navigator.clipboard.readText = () => Promise.reject(new Error("no"));')
+        page.route('**' + reverse('expense-composer-data'), held.append)
+        self.open_place(page, 'page')
+        page.click('#tmr-paste')
+        page.wait_for_selector('#tmr-voice-msg', state='visible')
+        with page.expect_response('**' + reverse('expense-composer-data')):
+            for route in held:
+                route.continue_()
+        page.wait_for_function("getComputedStyle(document.getElementById('tmr-usual').parentNode).visibility === 'visible'")      # (drawn)
+        self.assertTrue(page.is_visible('#tmr-voice-msg'))
+
     def test_a_clipboard_that_may_not_be_read(self):
         for _name, page, at in self.places(speech='navigator.clipboard.readText = () => Promise.reject(new Error("no"));'):
             page.click(at['paste'])

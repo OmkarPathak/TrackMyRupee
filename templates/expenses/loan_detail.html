@@ -4,8 +4,8 @@
 {% load static i18n digit_filters humanize %}{% load help_tags %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.5">
-    <script src="{% static 'js/tx_phone.js' %}?v=1.8" defer></script>
+    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.8">
+    <script src="{% static 'js/tx_phone.js' %}?v=2.1" defer></script>
 {% endblock %}
 
 {% block content %}
@@ -15,7 +15,7 @@
     <div class="row align-items-center mb-3 mb-md-4">
         <div class="col-lg">
             <div class="d-flex align-items-center mb-2">
-                <a href="{% url 'loan-list' %}" class="btn me-3 icon-btn" aria-label="{% trans 'Back' %}">
+                <a href="{% url 'loan-list' %}" class="btn me-3 icon-btn phone-hide" aria-label="{% trans 'Back' %}">
                     <i class="bi bi-arrow-left" aria-hidden="true"></i>
                 </a>
                 <div class="d-md-flex align-items-center min-width-0">   {# on a phone the kind of loan sits under its name #}

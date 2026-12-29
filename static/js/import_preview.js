@@ -2,6 +2,18 @@
 // The table's boxes and selects are the ones the form sends; the phone's rows and sheet mirror them.
 (function () {
   'use strict';
+  // The phone's row for the statement says which one was chosen
+  const file = document.getElementById('formFile'), chosen = document.querySelector('[data-import-file]');
+  if (file && chosen) {
+    const ask = chosen.textContent;
+    const say = () => {
+      chosen.textContent = file.files.length ? file.files[0].name : ask;
+      chosen.closest('.import-file').classList.toggle('is-chosen', file.files.length > 0);
+    };
+    file.addEventListener('change', say);
+    say();
+  }
+
   const $ = (selector, root) => (root || document).querySelector(selector);
   const $$ = (selector, root) => Array.from((root || document).querySelectorAll(selector));
   const isPhone = () => window.matchMedia('(max-width: 767.98px)').matches;

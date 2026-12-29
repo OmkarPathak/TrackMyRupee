@@ -18,7 +18,7 @@ Navigate to **Sidebar → Accounts** on desktop, or tap the **Accounts** tab in 
 
 From top to bottom the page has:
 
-- **Net worth card**: your total in your own currency, with how much it changed against a month ago, a coloured bar that splits what you hold (Cash & Bank, Fixed-Income, Investments, Physical Assets and so on), and a line showing what you hold and what you owe on cards and loans. Click a part of the bar's legend to look at only that kind of account. On a phone, the amount behind each colour is listed under the bar, with what you owe.
+- **Net worth card**: your total in your own currency, with how much it changed since the end of last month, a coloured bar that splits what you hold (Cash & Bank, Fixed-Income, Investments, Physical Assets and so on), and a line showing what you hold and what you owe on cards and loans. Click a part of the bar's legend to look at only that kind of account. On a phone, the amount behind each colour is listed under the bar, with what you owe.
 - **Needs your attention**: short chips for what to look at soon: a credit card bill due in the next 10 days, deposits maturing in the next 6 months (with how many more come later), and balances that have not been updated in 30 days or more.
 - **Group tiles**: one tile per kind of account with its total and how many accounts it holds. Click a tile to show only those accounts, click it again to show all. **Owed on cards** and **Owed on loans** show what you owe in red.
 - **All / Pinned / Needs update tabs**: switch the list to your pinned accounts, or to the manually kept balances (deposits, holdings, property, insurance) that are 30+ days old. Cash and card balances never count as stale because every transaction updates them.

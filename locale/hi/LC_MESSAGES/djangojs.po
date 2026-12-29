@@ -548,3 +548,18 @@ msgstr "फ़िल्टर करने के लिए अभी कुछ 
 
 msgid "Filter and sort"
 msgstr "फ़िल्टर और क्रम"
+
+msgid "Still loading. Your connection looks slow."
+msgstr "अभी लोड हो रहा है। आपका कनेक्शन धीमा लग रहा है।"
+
+msgid "%s in"
+msgstr "%s आए"
+
+msgid "%s out"
+msgstr "%s गए"
+
+msgid "%s invested"
+msgstr "%s निवेश"
+
+msgid "%s to come"
+msgstr "%s बाकी"
