@@ -21,18 +21,27 @@
         </div>
         <p class="page-sub">{% trans "How much you plan to spend in each category, and how this month is going." %}</p>
         </div>
+        <div class="d-flex d-md-none gap-2 flex-shrink-0">
+            {% if new_budget_possible %}
+            <button type="button" class="btn rounded-circle icon-btn tmr-more-btn tx-head-btn" data-bdx-new aria-label="{% trans 'Add budget' %}">{% include 'components/tx_head_icon.html' with name='add' %}</button>
+            {% else %}
+            <a class="btn rounded-circle icon-btn tmr-more-btn tx-head-btn d-inline-flex align-items-center justify-content-center" href="{% url 'pricing' %}" aria-label="{% trans 'Upgrade for more' %}"><i class="bi bi-lock-fill" aria-hidden="true"></i></a>
+            {% endif %}
+            {% include 'components/tx_phone_buttons.html' %}
+        </div>
         {% if new_budget_possible %}
-            <button type="button" class="header-action-btn btn-primary d-inline-flex align-items-center gap-1 text-nowrap" data-bdx-new>
+            <button type="button" class="header-action-btn btn-primary d-none d-md-inline-flex align-items-center gap-1 text-nowrap" data-bdx-new>
                 <i class="bi bi-plus-lg" aria-hidden="true"></i>
                 <span>{% trans "Add" %}<span class="d-none d-sm-inline"> {% trans "budget" %}</span></span>
             </button>
         {% else %}
-            <a class="header-action-btn btn-primary d-inline-flex align-items-center gap-1 text-nowrap" href="{% url 'pricing' %}">
+            <a class="header-action-btn btn-primary d-none d-md-inline-flex align-items-center gap-1 text-nowrap" href="{% url 'pricing' %}">
                 <i class="bi bi-lock-fill" aria-hidden="true"></i> {% trans "Upgrade for more" %}
             </a>
         {% endif %}
     </header>
 
+    <button type="button" class="tx-period d-md-none" data-tx-period>{% include "components/_time_period_label.html" with readable_dates=True %} <i class="bi bi-chevron-down" aria-hidden="true"></i></button>
     {% render_filter_toolbar filter_config applied_state %}
 
     {% if page.is_cycle %}<p class="text-muted small mb-2"><i class="bi bi-calendar-range me-1" aria-hidden="true"></i>{% blocktrans with start=cycle_start|date:'j M'|translate_digits end=cycle_end|date:'j M Y'|translate_digits %}Your salary cycle: {{ start }} – {{ end }}{% endblocktrans %}</p>{% endif %}

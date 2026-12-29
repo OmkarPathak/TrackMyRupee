@@ -36,6 +36,8 @@ All Transactions, Expenses, Income, Transfers, Subscriptions, big purchases and 
 - **Rows are grouped by day**, with **Today** and **Yesterday** named. Subscriptions are grouped by the next due date.
 - **Tap a row** to open its details and every action for it: **Edit**, **Delete** and, where they apply, **Make recurring**, **Add refund** or converting between an expense and a big purchase.
 
+Budgets, Investments and Analytics have the same round buttons. On Budgets and Analytics, tap the line that names the period to change it. Investments has no search, and Sort by follows the tab you are on.
+
 ---
 
 ## 2. Choosing a Time Period

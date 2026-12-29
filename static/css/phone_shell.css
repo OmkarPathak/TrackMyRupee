@@ -21,6 +21,10 @@
   /* The frame moves (below), so the page's own little slide would be a second movement */
   html[data-phone-kind] main .fade-in { animation: none; }
 
+  /* A phone's page opens on its content: the line that explains the page is for a larger screen */
+  html[data-phone-kind] main .page-sub { display: none; }
+  html[data-phone-kind] main :is(.page-head, .bdx-header, .anx-header) { align-items: center; }
+
   /* Every button with words on it has the same round ends */
   html[data-phone-kind] main .btn:not(.input-group > .btn, .btn-group > .btn), html[data-phone-kind] main .header-action-btn { border-radius: 50rem !important; }
 
@@ -99,15 +103,15 @@
   /* title bar: close on the left (the Cancel link, below), the name in the middle, a step count or link on the right */
   .is-phone-form .phone-form-head {
     position: fixed; inset: 0 0 auto; z-index: 1035; margin: 0 !important;
-    display: grid !important; grid-template-columns: minmax(44px, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center; column-gap: .5rem;
+    display: grid !important; grid-template-columns: minmax(44px, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center !important; column-gap: .5rem;
     height: calc(var(--phone-bar) + var(--phone-safe-top)); padding: var(--phone-safe-top) 1rem 0 !important;
     background: var(--phone-page) !important; border: 0; border-radius: 0;
     box-shadow: 0 4px 10px 4px var(--phone-page);    /* no line: what scrolls under it fades into the page's own colour */
   }
   .is-phone-form .phone-form-head div { display: contents !important; }
-  .is-phone-form .phone-form-head h1 { grid-column: 2; margin: 0; }
+  .is-phone-form .phone-form-head h1 { grid-column: 2; margin: 0 !important; }
   .is-phone-form .phone-form-head p { display: none; }
-  .is-phone-form .phone-form-head h1 ~ *, .is-phone-form .phone-form-head div > :not(h1):not(div) { grid-column: 3; justify-self: end; }
+  .is-phone-form .phone-form-head h1 ~ *, .is-phone-form .phone-form-head > .phone-form-link, .is-phone-form .phone-form-head div > :not(h1):not(div) { grid-column: 3; justify-self: end; }
   .is-phone-form .phone-form-head .badge { padding: 0 !important; background: none !important; color: var(--bs-secondary-color) !important; font-size: .8125rem; font-weight: 500; }
 
   .is-phone-form .phone-form-close, .is-phone-form .phone-form-actions a.btn-action-cancel {
@@ -130,6 +134,10 @@
     flex: 1 1 auto; width: 100%; min-height: 48px; justify-content: center; border-radius: var(--r-pill); font-size: 1rem; font-weight: 600; letter-spacing: -.005em; box-shadow: none !important;
   }
   .is-phone-form .phone-form-actions #prevBtn { min-height: 48px; min-width: 48px; }
+
+  /* a link beside the name is a word, not a button */
+  .is-phone-form .phone-form-head .phone-form-link { padding: .5rem 0 !important; min-height: 0; border: 0 !important; background: none !important; font-size: .875rem; font-weight: 500; color: var(--color-success-text) !important; text-decoration: none; }
+  .is-phone-form .phone-form-head .phone-form-link .bi { display: none; }
 
   /* the card around the fields goes: the screen is the card */
   .is-phone-form main .row { --bs-gutter-x: 1rem; }

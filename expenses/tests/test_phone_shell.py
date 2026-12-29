@@ -45,7 +45,7 @@ class PhoneShellTests(TestCase):
         response = self.client.get(reverse('account-detail', args=[self.account.uuid]))
         self.assertContains(response, 'data-phone-kind="sub"')
         self.assertContains(response, f'<a class="phone-bar__back" href="{reverse("account-list")}">')
-        response = self.client.get(reverse('account-reconcile', args=[self.account.uuid]))
+        response = self.client.get(reverse('account-reconciliation-history', args=[self.account.uuid]))
         self.assertContains(response, f'<a class="phone-bar__back" href="{reverse("account-detail", args=[self.account.uuid])}">')
 
     def test_a_form_has_its_own_frame_and_no_bar(self):
@@ -56,6 +56,14 @@ class PhoneShellTests(TestCase):
                 self.assertContains(response, 'phone-form-head')
                 self.assertRegex(response.content.decode(), r'phone-form-(actions|close)')
                 self.assertContains(response, 'id="phoneDiscardModal"')
+                self.assertNotContains(response, 'data-phone-bar')
+
+    def test_reconcile_and_import_are_full_screen_forms_too(self):
+        for url in (reverse('account-reconcile', args=[self.account.uuid]), reverse('upload')):
+            with self.subTest(page=url):
+                response = self.client.get(url)
+                self.assertContains(response, 'is-phone-form')
+                self.assertContains(response, 'phone-form-close')
                 self.assertNotContains(response, 'data-phone-bar')
 
     def test_signed_out_pages_are_untouched(self):

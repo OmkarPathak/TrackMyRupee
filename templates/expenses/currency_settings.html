@@ -1,16 +1,28 @@
 {% extends 'expenses/settings_base.html' %}
 {% load i18n %}
 {% block title %}{% trans "Default currency" %} · TrackMyRupee{% endblock %}
-{% load i18n %}
+{% load i18n static %}
+
+{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.7">{% endblock %}
 
 {% block settings_content %}
 <div class="fade-in">
     <div>
-        <h1 class="h4 mb-0 fw-bold">{% trans "Default currency" %}</h1>
+        <h1 class="h4 mb-0 fw-bold d-md-none">{% trans "Currency" %}</h1>
+        <h1 class="h4 mb-0 fw-bold d-none d-md-block">{% trans "Default currency" %}</h1>
     </div>
     <div>
-        <p class="text-muted small mb-4">{% trans "Select your preferred currency symbol to be used across the application." %}</p>
-        <form id="currencyForm" method="post" class="needs-validation">
+        <div class="tx-group pick-list d-md-none mt-3" role="radiogroup" aria-label="{% trans 'Default currency' %}">
+            {% for value, label in form.fields.currency.choices %}{% if value %}
+            <button type="button" class="pick-list__row" role="radio" aria-checked="{% if value == form.currency.value %}true{% else %}false{% endif %}" data-currency="{{ value }}">
+                <span class="pick-list__sign{% if value|length > 2 %} pick-list__sign--long{% endif %}" aria-hidden="true">{{ value }}</span>
+                <span class="pick-list__name">{{ label }}</span>
+                <i class="bi bi-check-lg pick-list__tick" aria-hidden="true"></i>
+            </button>
+            {% endif %}{% endfor %}
+        </div>
+        <p class="text-muted small mb-4 d-none d-md-block">{% trans "Select your preferred currency symbol to be used across the application." %}</p>
+        <form id="currencyForm" method="post" class="needs-validation d-none d-md-block">
             {% csrf_token %}
             <div class="mb-4">
                 <label for="{{ form.currency.id_for_label }}" class="form-label fw-semibold">{% trans "Select Currency Symbol" %}</label>
@@ -41,6 +53,18 @@
 {% endblock %}
 
 {% block extra_body %}
+<!-- A phone asks in a sheet -->
+<div class="offcanvas offcanvas-bottom mobile-bottom-sheet tx-sheet d-md-none" tabindex="-1" id="currencySheet" aria-labelledby="currencySheetTitle">
+    <div class="offcanvas-body">
+        <div class="drawer-handle-pill" aria-hidden="true"></div>
+        <h2 class="h5 fw-bold mb-2" id="currencySheetTitle" data-ask="{% trans 'Change to {currency}?' %}"></h2>
+        <p class="text-secondary mb-3">{% trans "Your totals and reports will show in it, using today's exchange rate. What you entered stays as it is." %}</p>
+        <div class="tx-sheet__actions">
+            <button type="button" class="btn btn-action-cancel" data-bs-dismiss="offcanvas" data-keep="{% trans 'Keep {currency}' %}"></button>
+            <button type="button" class="btn btn-action-primary" data-currency-confirm>{% trans "Change" %}</button>
+        </div>
+    </div>
+</div>
 <!-- Confirmation Modal -->
 <div class="modal fade" id="currencyConfirmModal" tabindex="-1" aria-labelledby="currencyConfirmModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -92,6 +116,24 @@
         });
 
         confirmSubmit.addEventListener('click', function() {
+            form.submit();
+        });
+
+        // A phone: tap one in the list, and say yes in the sheet
+        const sheet = document.getElementById('currencySheet');
+        const title = document.getElementById('currencySheetTitle');
+        document.querySelectorAll('[data-currency]').forEach(row => row.addEventListener('click', function() {
+            if (row.dataset.currency === initialCurrency) return;
+            sheet.dataset.chosen = row.dataset.currency;
+            const name = el => el ? el.querySelector('.pick-list__name').textContent.replace(/\s*\([^)]*\)\s*$/, '').trim() : '';
+            const keep = sheet.querySelector('[data-keep]');
+            title.textContent = title.dataset.ask.replace('{currency}', name(row));
+            keep.textContent = keep.dataset.keep.replace('{currency}', name(document.querySelector('[data-currency][aria-checked="true"]')));
+            bootstrap.Offcanvas.getOrCreateInstance(sheet).show();
+        }));
+        sheet.querySelector('[data-currency-confirm]').addEventListener('click', function() {
+            this.disabled = true;
+            select.value = sheet.dataset.chosen;
             form.submit();
         });
     });

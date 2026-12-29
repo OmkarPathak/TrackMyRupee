@@ -945,6 +945,11 @@ class LanguageUpdateForm(SearchableSelectFormMixin, forms.ModelForm):
             'language': forms.Select(attrs={'class': 'form-select'}),
         }
 
+    @property
+    def language_codes(self):
+        """The languages on offer, for a phone's list of them."""
+        return [code for code, _name in self.fields['language'].choices if code]
+
 class SalaryDateUpdateForm(SearchableSelectFormMixin, forms.ModelForm):
     SALARY_DATE_CHOICES = [(i, str(i)) for i in range(1, 32)]
     salary_date = forms.ChoiceField(

@@ -2887,6 +2887,8 @@ class HoldingsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
         context['overview'] = overview
         context['filter_config'] = INVESTMENT_FILTERS
         context['applied_state'] = applied_state
+        # (one for each tab whose order was changed)
+        context['phone_filter_count'] = len(applied_state.get('filters', {})) + len([t for t in (applied_state.get('sort') or '').split(',') if t])
         context['investment_count'] = len(holdings) + len(overview['deposit_rows'])
         market_total = sum((b['total'] for b in overview['holding_blocks']), Decimal('0.00'))
         context['user_currency'] = user_currency

@@ -36,6 +36,8 @@ All Transactions, Expenses, Income, Transfers, Subscriptions, Big purchases औ�
 - **पंक्तियाँ दिन के हिसाब से समूहों में** होती हैं, और आज व कल नाम से दिखते हैं। सदस्यताएँ अगली देय तारीख के हिसाब से समूहित होती हैं।
 - **किसी पंक्ति पर टैप करें** तो उसका ब्योरा और उसकी सारी कार्रवाइयाँ खुलती हैं: **Edit**, **Delete** और जहाँ लागू हो, **Make recurring**, **Add refund** या खर्च और Big purchase के बीच बदलना।
 
+Budgets, Investments और Analytics में भी यही गोल बटन हैं। Budgets और Analytics में समय अवधि बदलने के लिए उसका नाम दिखाने वाली पंक्ति पर टैप करें। Investments में खोज नहीं है, और क्रम उसी टैब पर लागू होता है जो खुला है।
+
 ---
 
 ## 2. समय अवधि चुनना (Choosing a Time Period)

@@ -45,6 +45,7 @@ class AnalyticsView(HtmxPartialTemplateMixin, LoginRequiredMixin, TemplateView):
         context.update({
             'filter_config': ANALYTICS_FILTERS,
             'applied_state': page.state,
+            'phone_filter_count': len(page.state.get('filters', {})),
             'tabs': [{'key': t, 'label': _tab_label(t), 'active': t == self.tab,
                       'url': reverse(TAB_URLS[t]) + (f'?{query}' if query else '')} for t in BUILDERS],
             'range_text': page.range_text(*page.period.range),

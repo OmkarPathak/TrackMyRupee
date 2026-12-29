@@ -1,4 +1,4 @@
-{% load insights_tags %}{% load i18n digit_filters humanize %}
+{% load insights_tags %}{% load i18n l10n digit_filters humanize %}
 
 <div id="loans-shell" class="fade-in">
     <!-- Mobile Header (Matching Subscriptions Page Layout) -->
@@ -104,8 +104,19 @@
     <!-- Insights about loans: under the title and filters, above the portfolio -->
     {% insight_strip 'loans' %}
 
+    <!-- A phone: what has been paid and what is left, in three plain lines -->
+    <section class="tx-group loan-paid d-md-none order-2 mb-4" id="loans-paid-phone" aria-labelledby="loansPaidTitle">
+        <h2 class="loan-paid__title" id="loansPaidTitle">{% trans "What you have paid" %}</h2>
+        <div class="loan-paid__bar" aria-hidden="true">{% if portfolio_totals.tot_principal_paid %}<span class="loan-paid--back" style="flex-grow: {{ portfolio_totals.tot_principal_paid|unlocalize }}"></span>{% endif %}{% if portfolio_totals.tot_interest_paid %}<span class="loan-paid--interest" style="flex-grow: {{ portfolio_totals.tot_interest_paid|unlocalize }}"></span>{% endif %}{% if portfolio_totals.tot_remaining_debt %}<span class="loan-paid--left" style="flex-grow: {{ portfolio_totals.tot_remaining_debt|unlocalize }}"></span>{% endif %}</div>
+        <dl class="loan-paid__rows">
+            <div><dt><span class="loan-paid__dot loan-paid--back" aria-hidden="true"></span>{% trans "Loan paid back" %}</dt><dd>{{ user.profile.currency }}{{ portfolio_totals.tot_principal_paid|ind_comma:user.profile.currency|translate_digits }}</dd></div>
+            <div><dt><span class="loan-paid__dot loan-paid--interest" aria-hidden="true"></span>{% trans "Interest paid" %}</dt><dd>{{ user.profile.currency }}{{ portfolio_totals.tot_interest_paid|ind_comma:user.profile.currency|translate_digits }}</dd></div>
+            <div><dt><span class="loan-paid__dot loan-paid--left" aria-hidden="true"></span>{% trans "Still to repay" %}</dt><dd>{{ user.profile.currency }}{{ portfolio_totals.tot_remaining_debt|ind_comma:user.profile.currency|translate_digits }}</dd></div>
+        </dl>
+    </section>
+
     <!-- Loan Portfolio Visual Analytics Row -->
-    <div class="row g-4 mb-4 order-2 order-md-1">
+    <div class="row g-4 mb-4 order-2 order-md-1 d-none d-md-flex">
         <div class="col-12 {% if loan_summaries|length >= 2 %}col-lg-6{% else %}col-lg-12{% endif %}">
             <div class="card border-0 shadow-sm rounded-4 h-100">
                 <div class="card-header bg-transparent border-bottom p-4">

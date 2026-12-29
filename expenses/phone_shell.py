@@ -12,6 +12,7 @@ FORMS = frozenset({
     'expense-edit', 'income-create', 'income-edit', 'transfer-create', 'transfer-edit', 'account-create', 'account-edit',
     'recurring-create', 'recurring-edit', 'goal-create', 'goal-edit', 'loan-create', 'loan-edit', 'category-create',
     'category-edit', 'capital-event-create', 'capital-event-edit', 'pay-emi', 'goal-contribution-edit',
+    'account-reconcile', 'upload',
 })
 
 _ACCOUNTS = ('account-list', _('Accounts'))
@@ -22,7 +23,7 @@ _FAMILY = ('family-home', _('Family'))
 # Pages inside another one: the page above, and its name on the link back
 PARENTS = {
     'account-detail': _ACCOUNTS, 'portfolio-summary': _ACCOUNTS,
-    'account-reconcile': _ACCOUNTS, 'account-reconcile-confirm': _ACCOUNTS, 'account-reconciliation-history': _ACCOUNTS,
+    'account-reconcile-confirm': _ACCOUNTS, 'account-reconciliation-history': _ACCOUNTS,
     'expense-create': ('expense-list', _('Expenses')),
     'goal-detail': ('goal-list', _('Savings goals')),
     'loan-detail': ('loan-list', _('Loans')),
@@ -31,7 +32,7 @@ PARENTS = {
     'family-networth': _FAMILY, 'family-inventory': _FAMILY, 'family-emergency': _FAMILY, 'family-emergency-sheet': _FAMILY,
     'family-share': _FAMILY, 'family-share-edit': _FAMILY, 'family-preview': _FAMILY, 'family-preview-member': _FAMILY,
     **dict.fromkeys(('category-list', 'currency-settings', 'language-settings', 'profile-settings', 'payment-history',
-                     'export-data', 'upload', 'upload-preview', 'import-history'), _SETTINGS),
+                     'export-data', 'upload-preview', 'import-history'), _SETTINGS),
 }
 
 # Pages with their own full-screen look

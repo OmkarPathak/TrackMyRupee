@@ -3,6 +3,7 @@
     {% if filter_config %}
     {% render_filter_toolbar filter_config applied_state %}
     {% endif %}
+    {% if request.headers.hx_request %}{% include 'expenses/partials/_investments_filter_count.html' with oob=True %}{% endif %}
 
     <!-- Summary tiles: the figures of the shared investments overview -->
     <div class="row g-3 mb-3 d-none d-md-flex" id="investments-overview">

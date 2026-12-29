@@ -1,12 +1,12 @@
 /* A phone's list (Transactions, Expenses, Income, Transfers, Big purchases, Subscriptions, an account's history): one large figure, a plain list, and a sheet for the tapped row. Computers are not touched. */
 @media (max-width: 767.98px) {
   /* the toolbar still does the work (period, filters, sort, search); on a phone the header's buttons open it */
-  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell, #account-detail-shell, #category-list-shell, #account-list-shell) .tmr-toolbar-row { display: none; }
-  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell, #account-detail-shell, #category-list-shell, #account-list-shell) .tmr-toolbar-container { margin-bottom: 0; }
-  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell, #account-detail-shell, #category-list-shell, #account-list-shell).tx-searching .tmr-toolbar-row { display: flex; flex-direction: row !important; flex-wrap: nowrap; align-items: center; gap: .5rem; margin-bottom: .5rem; }
-  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell, #account-detail-shell, #category-list-shell, #account-list-shell).tx-searching .tmr-toolbar-zones { display: none; }
-  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell, #account-detail-shell, #category-list-shell, #account-list-shell).tx-searching .tmr-search-box { flex: 1 1 auto; }
-  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell, #account-detail-shell, #category-list-shell, #account-list-shell).tx-searching .tx-figure__period, :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell, #account-detail-shell, #category-list-shell, #account-list-shell).tx-searching .tx-figure__amount { display: none; }
+  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell, #account-detail-shell, #category-list-shell, #account-list-shell, #budget-shell, #investments-shell, #analytics-shell) .tmr-toolbar-row { display: none; }
+  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell, #account-detail-shell, #category-list-shell, #account-list-shell, #budget-shell, #investments-shell, #analytics-shell) .tmr-toolbar-container { margin-bottom: 0; }
+  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell, #account-detail-shell, #category-list-shell, #account-list-shell, #budget-shell, #investments-shell, #analytics-shell).tx-searching .tmr-toolbar-row { display: flex; flex-direction: row !important; flex-wrap: nowrap; align-items: center; gap: .5rem; margin-bottom: .5rem; }
+  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell, #account-detail-shell, #category-list-shell, #account-list-shell, #budget-shell, #investments-shell, #analytics-shell).tx-searching .tmr-toolbar-zones { display: none; }
+  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell, #account-detail-shell, #category-list-shell, #account-list-shell, #budget-shell, #investments-shell, #analytics-shell).tx-searching .tmr-search-box { flex: 1 1 auto; }
+  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell, #account-detail-shell, #category-list-shell, #account-list-shell, #budget-shell, #investments-shell, #analytics-shell).tx-searching .tx-figure__period, :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell, #account-detail-shell, #category-list-shell, #account-list-shell, #budget-shell, #investments-shell, #analytics-shell).tx-searching .tx-figure__amount { display: none; }
   /* Select: its line keeps its place and its height. While choosing, Select All and Cancel stand where Select was, and the count
      beside them shortens to make room (Select and Cancel are always both there, one hidden, so the chip never changes its width) */
   .tmr-select-spot { position: relative; flex: none; margin-left: auto; }
@@ -28,6 +28,13 @@
   .tx-searching .tx-figure-row { margin-bottom: .5rem; }
 
   .tx-search-cancel { flex: none; }
+  /* Budget: while searching, what was found comes first, not the month's summary */
+  .bdx.tx-searching :is(.bdx-hero, .bdx-chips, .insight-strip), .tx-searching .bdx :is(.bdx-hero, .bdx-chips, .insight-strip) { display: none; }
+
+  /* Budget and Analytics: the chosen period is a quiet line under the title that opens the choice */
+  .tx-period { display: inline-flex; align-items: center; gap: .3rem; max-width: 100%; min-height: 32px; margin: -.35rem 0 .75rem; padding: 0; border: 0; background: none; font-size: .875rem; color: var(--bs-secondary-color); text-align: left; }
+  .tx-period .bi { font-size: .7rem; }
+  .tx-period .tmr-cycle-prefix { display: none; }
 
   .tx-head-btn { width: 44px; height: 44px; font-size: 1.1rem; }
   .tx-head-icon { display: block; width: 1em; height: 1em; }
@@ -91,6 +98,33 @@
   .tx-note__when { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: .4rem; font-size: .75rem; color: var(--bs-secondary-color); }
   .tx-note__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--color-success); }
 
+  /* Loans: what has been paid and what is left */
+  .loan-paid { padding-top: 1rem; }
+  .loan-paid__title { margin: 0; font-size: 1rem; font-weight: 600; }
+  .loan-paid__bar { display: flex; gap: 2px; height: 5px; margin: .75rem 0 .35rem; }
+  .loan-paid__bar span { flex: 1 1 0; min-width: 5px; border-radius: 5px; }
+  .loan-paid__rows { margin: 0; }
+  .loan-paid__rows > div { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 46px; }
+  .loan-paid__rows > div + div { border-top: 1px solid rgba(var(--bs-body-color-rgb), .07); }
+  .loan-paid__rows dt { display: flex; align-items: center; gap: .6rem; font-weight: 400; }
+  .loan-paid__rows dd { margin: 0; font-weight: 600; }
+  .loan-paid__dot { flex: none; width: 9px; height: 9px; border-radius: 50%; }
+  .loan-paid--back { background: var(--color-success); }
+  .loan-paid--interest { background: var(--asset-deposit); }
+  .loan-paid--left { background: rgba(var(--bs-body-color-rgb), .16); }
+
+  /* Currency and Language: tap one, and it is chosen */
+  .pick-list { padding: 0 .875rem; }
+  .pick-list__row { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 56px; padding: .4rem 0; border: 0; background: none; color: var(--bs-body-color); text-align: left; }
+  .pick-list__row + .pick-list__row { border-top: 1px solid rgba(var(--bs-body-color-rgb), .07); }
+  .pick-list__row:active { opacity: .6; }
+  .pick-list__sign { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: var(--bs-secondary-bg); font-size: .9rem; font-weight: 600; }
+  .pick-list__sign--long { font-size: .7rem; }
+  .pick-list__name { flex: 1 1 auto; min-width: 0; font-weight: 600; }
+  .pick-list__name small { display: block; font-size: .8rem; font-weight: 400; color: var(--bs-secondary-color); }
+  .pick-list__tick { flex: none; font-size: 1.25rem; line-height: 1; color: var(--color-success); visibility: hidden; }
+  .pick-list__row[aria-checked="true"] .pick-list__tick { visibility: visible; }
+
   /* Import preview: the form steps aside while its rows are checked ("Change" brings it back) */
   #import-page:has(#import-check) .import-intro, #import-page:has(#import-check) #import-form > :not(#import-preview) { display: none !important; }
   #import-page:has(#import-check) #import-preview { margin-top: 0 !important; }
@@ -103,7 +137,28 @@
   .import-chips::-webkit-scrollbar { display: none; }
   .import-phone .tx-day__head { align-items: baseline; }
   .import-chips .tmr-chip { flex: none; }
-  .import-bar { position: fixed; right: 1rem; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); left: 1rem; z-index: 1030; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .6rem .6rem .6rem 1rem; border: 1px solid var(--bs-border-color); border-radius: 18px; background: var(--bs-body-bg); box-shadow: 0 .5rem 1rem rgba(0, 0, 0, .15); }
+  /* the statement comes first; then where it belongs */
+  #import-form { display: flex; flex-direction: column; }
+  .import-field--file { order: -1; }
+  .form-check.import-switch { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 1rem; min-height: 66px; margin: 0; padding: .7rem .875rem !important; border-radius: 18px; background: var(--color-surface, var(--surface-color)); }
+  .form-check.import-switch .form-check-input { grid-area: 1 / 2 / span 2; margin: 0 !important; }
+  .import-switch .form-text { margin: 0; }
+  .import-switch .form-check-label { color: var(--bs-body-color); }
+  .is-phone-form #import-form .phone-form-actions { flex-direction: column; gap: .15rem; padding-bottom: calc(.35rem + var(--phone-safe-bottom)); }
+  .is-phone-form #import-form .phone-form-actions .btn-action-cancel { min-height: 44px; border: 0; background: none !important; font-size: .875rem; font-weight: 500; color: var(--bs-secondary-color) !important; }
+  .is-phone-form #import-form .phone-form-actions .btn .bi { display: none; }
+
+  /* the statement: one row to tap. The browser's own box is still there for the keyboard and a screen reader */
+  .import-file { display: flex; align-items: center; gap: .75rem; min-height: 72px; padding: .8rem .875rem; border: 1.5px dashed var(--bs-border-color); border-radius: 18px; background: var(--color-surface, var(--surface-color)); cursor: pointer; }
+  .import-file__text { flex: 1 1 auto; min-width: 0; font-weight: 600; }
+  .import-file__name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .import-file small { display: block; font-size: .8rem; font-weight: 400; color: var(--bs-secondary-color); }
+  .import-file > .bi { font-size: .8rem; color: var(--bs-secondary-color); }
+  .import-file.is-chosen { border-style: solid; }
+  .import-field--file { position: relative; }
+  #formFile { position: absolute; inset: auto; width: 1px; height: 1px; min-height: 0 !important; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .import-field--file:has(#formFile:focus-visible) .import-file { outline: 2px solid var(--color-secondary, #0F7657); outline-offset: 2px; }
+  .import-bar { position: fixed; right: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); left: 1rem; z-index: 1030; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .6rem .6rem .6rem 1rem; border: 1px solid var(--bs-border-color); border-radius: 18px; background: var(--bs-body-bg); box-shadow: 0 .5rem 1rem rgba(0, 0, 0, .15); }
 }
 .tx-sheet__amount .tx-row__other { display: block; font-size: .9rem; font-weight: 400; color: var(--bs-secondary-color); }
 .tx-row__icon { display: flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: var(--bs-secondary-bg); font-size: 1.15rem; }

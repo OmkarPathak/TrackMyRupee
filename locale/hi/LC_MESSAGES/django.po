@@ -29255,3 +29255,42 @@ msgstr "क्रिसमस %(day)s को है"
 
 msgid "Festivals, the new year, and a monthly look at your money."
 msgstr "त्योहार, नया साल, और हर महीने अपने पैसों पर एक नज़र।"
+
+msgid "What you have paid"
+msgstr "आपने कितना चुकाया"
+
+msgid "Loan paid back"
+msgstr "चुकाया गया लोन"
+
+msgid "Choose a statement"
+msgstr "स्टेटमेंट चुनें"
+
+msgid "PDF, Excel or CSV, up to 5 MB"
+msgstr "PDF, Excel या CSV, 5 MB तक"
+
+msgid "Salary, interest and refunds"
+msgstr "सैलरी, ब्याज और रिफ़ंड"
+
+msgid "Change to {currency}?"
+msgstr "{currency} में बदलें?"
+
+msgid "Your totals and reports will show in it, using today's exchange rate. What you entered stays as it is."
+msgstr "आपके कुल और रिपोर्ट आज की विनिमय दर पर इसी में दिखेंगे। आपकी दर्ज की गई रकम वैसी ही रहेगी।"
+
+msgid "Keep {currency}"
+msgstr "{currency} रखें"
+
+msgid "Date on the statement"
+msgstr "स्टेटमेंट की तारीख"
+
+msgid "As your bank shows it for that day."
+msgstr "जैसा आपका बैंक उस दिन के लिए दिखाता है।"
+
+msgid "Also add money coming in"
+msgstr "आने वाला पैसा भी जोड़ें"
+
+msgid "A PDF is read on your phone. It is never uploaded."
+msgstr "PDF आपके फ़ोन पर ही पढ़ी जाती है। वह कभी अपलोड नहीं होती।"
+
+msgid "To add them, upload the file again with “Also add money coming in” turned on. Rows you already have are skipped as duplicates."
+msgstr "इन्हें जोड़ने के लिए “आने वाला पैसा भी जोड़ें” चालू करके फ़ाइल फिर से अपलोड करें। जो पंक्तियाँ पहले से हैं, वे डुप्लिकेट मानकर छोड़ दी जाती हैं।"

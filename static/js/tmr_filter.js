@@ -693,11 +693,12 @@ class TMRFilterSystem {
     const shown = filters.map((f, i) => i).filter(i => options[i].length);
     const first = shown.find(i => draft[filters[i].key]) ?? (withSort ? undefined : shown[0]);
     const defaultSort = this.config.default_sort || 'date_desc';
-    let draftSort = this.state.sort || defaultSort;
-    const sortHtml = withSort ? `
+    const sortChoices = this.config.sort_groups ? this.sortGroupChoices() : (this.config.sort_options || []);
+    let draftSort = this.config.sort_groups ? this.currentSortKey() : (this.state.sort || defaultSort);
+    const sortHtml = withSort && sortChoices.length ? `
       <div class="tmr-sheet-group" role="group" aria-label="${escapeHtml(gettext('Sort by'))}">
         <div class="tmr-sheet-label tmr-sheet-sort-label">${escapeHtml(gettext('Sort by'))}</div>
-        <div class="tmr-sheet-options">${(this.config.sort_options || []).map(o =>
+        <div class="tmr-sheet-options">${sortChoices.map(o =>
           `<button type="button" class="btn btn-sm rounded-pill fw-semibold px-3 text-nowrap tmr-sheet-chip tmr-sheet-sort" aria-pressed="${o.key === draftSort}" data-sort-key="${escapeHtml(o.key)}">${escapeHtml(o.label)}</button>`).join('')}</div>
       </div>` : '';
     const html = `
@@ -800,8 +801,10 @@ class TMRFilterSystem {
           if (button !== apply) Object.keys(draft).forEach(k => delete draft[k]);
           this.state.filters = draft;
           if (withSort) {
-            if (button !== apply) draftSort = defaultSort;
-            this.state.sort = draftSort;
+            if (this.config.sort_groups) {
+              if (button !== apply) this.state.sort = defaultSort;      // (every tab back to its own order)
+              else if (draftSort) this.chooseSort(draftSort);
+            } else this.state.sort = button !== apply ? defaultSort : draftSort;
           }
           this.closePopover();
           this.renderChipRow();
