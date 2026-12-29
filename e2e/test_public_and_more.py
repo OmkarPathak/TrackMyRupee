@@ -116,4 +116,8 @@ class TourTests(E2ETestCase):
             page.wait_for_timeout(300)
         page.wait_for_selector('.driver-popover', state='detached')
         self.wait_until(lambda: not UserProfile.objects.get(user=user).app_tour_pending, 'the tour was not marked as seen')
+        self.assertNotIn('tour=', page.url)                       # so a refresh does not start it again
+        page.reload()
+        page.wait_for_timeout(1500)                               # (it opens a second after the page)
+        self.assertEqual(page.locator('.driver-popover').count(), 0)
         self.assertTrue(User.objects.filter(pk=user.pk).exists())

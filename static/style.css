@@ -1810,85 +1810,55 @@ a.btn-danger:active {
 }
 /* --- Driver.js Tutorial Theme Customization --- */
 
-/* Default (Light Mode) */
+/* The app's own card, type and pill buttons; both themes come from the same variables. */
 .driver-popover {
   background-color: var(--surface-color) !important;
-  color: var(--text-main) !important;
-  border-radius: 12px !important;
-  padding: 15px !important;
+  color: var(--bs-body-color) !important;
+  border-radius: 16px !important;
+  padding: 16px !important;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15) !important;
-  border: 1px solid rgba(0, 0, 0, 0.05) !important;
+  border: 1px solid rgba(var(--bs-body-color-rgb), 0.08) !important;
 }
 
+.driver-popover, .driver-popover * { font-family: inherit !important; }
+
 .driver-popover-title {
-  font-family: "DM Sans", sans-serif !important;
   font-weight: 600 !important;
   font-size: 1.1rem !important;
   margin-bottom: 8px !important;
-  color: var(--color-primary) !important;
+  color: var(--bs-body-color) !important;
 }
 
 .driver-popover-description {
-  font-family: "Inter", sans-serif !important;
   font-size: 0.95rem !important;
   line-height: 1.5 !important;
-  color: #495057 !important;
+  color: var(--bs-secondary-color) !important;
   margin-bottom: 0 !important;
 }
 
-/* Tutorial Buttons */
+.driver-popover-progress-text { color: var(--bs-secondary-color) !important; }
+
 .driver-popover-footer button {
-  border-radius: 6px !important;
+  border-radius: 999px !important;
+  border: 0 !important;
   text-shadow: none !important;
-  font-size: 0.85rem !important;
-  padding: 6px 14px !important;
-  font-weight: 500 !important;
+  font-size: 0.875rem !important;
+  padding: 6px 16px !important;
+  font-weight: 600 !important;
 }
 
-.driver-popover-next-btn {
-  background-color: var(--color-success) !important; /* Forest Green */
-  color: white !important;
-  border: none !important;
-}
+.driver-popover-footer .driver-popover-next-btn { background-color: #0F7657 !important; color: #fff !important; }
+.driver-popover-footer .driver-popover-prev-btn { background-color: rgba(var(--bs-body-color-rgb), 0.08) !important; color: var(--bs-body-color) !important; }
+.driver-popover-footer button + button { margin-left: 8px !important; }
 
-.driver-popover-prev-btn {
-  background-color: transparent !important;
-  color: var(--text-main) !important;
-  border: 1px solid #dee2e6 !important;
-}
+.driver-popover-close-btn { color: var(--bs-secondary-color) !important; }
+.driver-popover-close-btn:hover { color: var(--bs-body-color) !important; }
 
-.driver-popover-close-btn {
-  color: var(--text-main) !important;
-}
-
-/* Dark Mode Overrides */
-[data-bs-theme="dark"] .driver-popover {
-  background-color: #1e2126 !important; /* Slightly lighter than surface for popover */
-  color: #ffffff !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5) !important;
-}
-
-[data-bs-theme="dark"] .driver-popover-title {
-  color: white !important;
-}
-
-[data-bs-theme="dark"] .driver-popover-description {
-  color: #adb5bd !important;
-}
-
-[data-bs-theme="dark"] .driver-popover-prev-btn {
-  color: #e9ecef !important;
-  border-color: rgba(255, 255, 255, 0.1) !important;
-}
-
-[data-bs-theme="dark"] .driver-popover-close-btn {
-  color: #adb5bd !important;
-}
-
-[data-bs-theme="dark"] .driver-popover-close-btn:hover {
-  color: white !important;
-}
+/* The little arrow is white in the library */
+.driver-popover-arrow-side-top { border-top-color: var(--surface-color) !important; }
+.driver-popover-arrow-side-bottom { border-bottom-color: var(--surface-color) !important; }
+.driver-popover-arrow-side-left { border-left-color: var(--surface-color) !important; }
+.driver-popover-arrow-side-right { border-right-color: var(--surface-color) !important; }
 
 /* Speed up Driver.js animations */
 .driver-active-element,

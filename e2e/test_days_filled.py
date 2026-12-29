@@ -248,8 +248,20 @@ class DayDrawerTests(E2ETestCase):
         page.wait_for_selector('#tmr-day-drawer [data-remind-when="on"]:not([hidden])')
         self.assertFalse(page.is_checked('#tmr-day-drawer [data-amounts]'))
         self.answer_prompt(page, '#tmr-day-drawer [data-amounts]')
+        self.wait_until(lambda: self.profile().reminder_amounts, 'the amounts switch was not saved')      # (turning it on sends two answers of its own)
         self.assertTrue(self.profile().prompt_state['reminder']['accepted'])
-        self.assertTrue(self.profile().reminder_amounts)
+
+    def test_answers_given_quickly_are_saved_in_order_on_a_slow_connection(self):
+        self.set_profile(reminder_amounts=True)
+        page = self.new_page(self.user, phone=True)
+        self.open(page, reverse('home'))
+        # the first request is the slow one: sent side by side, "off" would arrive after "on"
+        page.evaluate('''() => { const real = window.fetch; let n = 0; window.arrived = [];
+            window.fetch = (url, o) => new Promise(done => setTimeout(done, n++ ? 0 : 600))
+                .then(() => { window.arrived.push(JSON.parse(o.body).value); return real(url, o); });
+            window.tmrPrompt('reminder_amounts', 'choice', 'off'); window.tmrPrompt('reminder_amounts', 'choice', 'on'); }''')
+        page.wait_for_function('window.arrived.length === 2')
+        self.assertEqual(page.evaluate('window.arrived'), ['off', 'on'])
 
     def test_not_now_is_remembered_and_the_question_goes(self):
         page = self.asking_page(granted=False)

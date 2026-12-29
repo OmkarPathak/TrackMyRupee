@@ -28,6 +28,15 @@
   .tx-searching .tx-figure-row { margin-bottom: .5rem; }
 
   .tx-search-cancel { flex: none; }
+  /* Search opened from the bar at the top: the box stands where the bar was, and the page under it stays where it is */
+  html.tx-search-pinned :is(.phone-bar, .phone-bar *) { visibility: hidden !important; transition: none; }
+  html.tx-search-pinned main .tmr-toolbar-row:has(.tmr-search-input) {
+    position: fixed; inset: 0 0 auto; z-index: 1036; display: flex !important; flex-direction: row !important; flex-wrap: nowrap; align-items: center; gap: .5rem;
+    height: calc(var(--phone-bar) + var(--phone-safe-top)); margin: 0 !important; padding: var(--phone-safe-top) .75rem 0;
+    background: var(--phone-page); box-shadow: 0 4px 10px 4px var(--phone-page);
+  }
+  html.tx-search-pinned main .tmr-toolbar-zones { display: none; }
+  html.tx-search-pinned main .tmr-search-box { flex: 1 1 auto; margin: 0 !important; }
   /* Budget: while searching, what was found comes first, not the month's summary */
   .bdx.tx-searching :is(.bdx-hero, .bdx-chips, .insight-strip), .tx-searching .bdx :is(.bdx-hero, .bdx-chips, .insight-strip) { display: none; }
 

@@ -86,6 +86,7 @@ function startTour(mode = 'standard') {
         steps: steps, // Pass steps directly here
         onDestroyStarted: () => {
             markTutorialComplete();
+            forgetTheRequest();
             if (tourDriver) {
                 tourDriver.destroy();
                 tourDriver = null;
@@ -94,6 +95,14 @@ function startTour(mode = 'standard') {
     });
 
     tourDriver.drive();
+}
+
+// The address asked for the tour (?tour=true). Once it has been closed, refreshing the page or coming back to it must not start it again.
+function forgetTheRequest() {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('tour')) return;
+    url.searchParams.delete('tour');
+    window.history.replaceState(window.history.state, '', url);
 }
 
 function markTutorialComplete() {

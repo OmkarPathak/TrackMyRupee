@@ -4,7 +4,7 @@
 {% load i18n digit_filters static %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.7">
+    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.8">
 {% endblock %}
 
 {% block phone_bar %}{% url 'account-detail' account.uuid as phone_back_url %}{% include 'components/phone_bar.html' with phone_back_label=account.name %}{% endblock %}
