@@ -26,10 +26,10 @@
     position: fixed; inset: 0 0 auto; z-index: 1035;
     display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; column-gap: .75rem;
     height: calc(var(--phone-bar) + var(--phone-safe-top)); padding: var(--phone-safe-top) .75rem 0;
-    background: var(--phone-page); border-bottom: 1px solid transparent;
-    transition: border-color .18s ease, opacity .18s ease, visibility .18s;
+    background: var(--phone-page);
+    transition: box-shadow .18s ease, opacity .18s ease, visibility .18s;
   }
-  .phone-bar.is-on { border-bottom-color: var(--phone-line); }
+  .phone-bar.is-on { box-shadow: 0 4px 10px 4px var(--phone-page); }    /* no line: what scrolls under it fades out */
   /* the way back has the whole width until the name arrives; then the name takes what the two sides leave */
   .phone-bar--sub.is-on { grid-template-columns: fit-content(40%) minmax(0, 1fr) auto; }
   .phone-bar--sub:not(.is-on) .phone-bar__title, .phone-bar--sub:not(.is-on) .phone-bar__actions { position: absolute; }
@@ -92,7 +92,8 @@
     position: fixed; inset: 0 0 auto; z-index: 1035; margin: 0 !important;
     display: grid !important; grid-template-columns: minmax(44px, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center; column-gap: .5rem;
     height: calc(var(--phone-bar) + var(--phone-safe-top)); padding: var(--phone-safe-top) 1rem 0 !important;
-    background: var(--phone-page) !important; border: 0; border-bottom: 1px solid var(--phone-line); border-radius: 0;
+    background: var(--phone-page) !important; border: 0; border-radius: 0;
+    box-shadow: 0 4px 10px 4px var(--phone-page);    /* no line: what scrolls under it fades into the page's own colour */
   }
   .is-phone-form .phone-form-head div { display: contents !important; }
   .is-phone-form .phone-form-head h1 { grid-column: 2; margin: 0; }
@@ -112,7 +113,8 @@
   /* the main button, always in reach. The keyboard covers it while someone types, so it never covers the field */
   .is-phone-form .phone-form-actions {
     position: fixed; inset: auto 0 0; z-index: 1035; margin: 0; gap: .5rem;
-    padding: .75rem 1rem calc(.75rem + var(--phone-safe-bottom)); background: var(--phone-page); border-top: 1px solid var(--phone-line);
+    padding: .75rem 1rem calc(.75rem + var(--phone-safe-bottom)); background: var(--phone-page); border-top: 0;
+    box-shadow: 0 -4px 10px 4px var(--phone-page);
   }
   .is-phone-form .phone-form-actions > .ms-auto { flex: 1 1 auto; margin: 0 !important; }
   .is-phone-form .phone-form-actions .btn-action-primary, .is-phone-form .phone-form-actions .btn-primary {
