@@ -30,8 +30,28 @@ class SetupCardTests(E2ETestCase):
         page = self.new_page(self.new_person(view), phone=phone)
         self.open(page, reverse('home'))
         page.locator('#setup-card .btn-action-primary').click()
-        page.wait_for_url('**/expenses/add/**')                        # the first step left: log an expense
-        page.wait_for_selector('#tmr-quick-input:visible')   # the quick entry box
+        # the first step left: log an expense, over the page they are on
+        page.wait_for_selector('#tmr-day-drawer.show:not(.showing) #tmr-quick-input')
+        self.assertIn(reverse('home'), page.url)
+        page.fill('#tmr-quick-input', 'petrol 500 cash')
+        page.press('#tmr-quick-input', 'Enter')
+        page.wait_for_selector('#tmr-add', state='visible')
+        if page.locator('[data-row="category"] .is-unsure').count():
+            page.locator('[data-field="category"] [data-pills] button').first.click()
+        page.click('#tmr-add')
+        # the card has moved on to the next step
+        page.wait_for_selector('#setup-card .btn-action-primary:not([data-day-drawer])')
+
+    def test_a_client_payment_opens_the_income_sheet(self):
+        from expenses.models import Expense, UserProfile
+        user = self.new_person('SIMPLE')
+        UserProfile.objects.filter(user=user).update(persona='FREELANCER')
+        Expense.objects.create(user=user, date=timezone.localdate(), amount=10, description='Tea', category='Food')
+        page = self.new_page(User.objects.get(pk=user.pk))
+        self.open(page, reverse('home'))
+        page.locator('#setup-card .btn-action-primary').click()
+        page.wait_for_selector('#tmr-money-sheet.show:not(.showing) [data-kind="income"]:not([hidden])')
+        self.assertIn(reverse('home'), page.url)
 
     def test_start_opens_the_step_from_the_simple_dashboard_on_a_phone(self):
         self.start('SIMPLE', True)
