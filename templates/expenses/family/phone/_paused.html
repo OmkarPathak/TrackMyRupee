@@ -1,0 +1,7 @@
+{% load i18n %}
+<div class="fp-empty">
+    <span class="fp-empty__icon"><i class="bi bi-pause-circle" aria-hidden="true"></i></span>
+    <h2>{% trans "Family view is paused" %}</h2>
+    <p>{% trans "It resumes as soon as everyone in the family is on Pro. Your own data and everyone's sharing choices are untouched." %}</p>
+    <a href="{% url 'family-home' %}" class="btn btn-action-primary">{% trans "See members and plans" %}</a>
+</div>

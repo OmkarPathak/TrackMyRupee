@@ -1,0 +1,7 @@
+{% load i18n %}{# The top of a row's sheet: `icon` (or `member`: a row with initials and tone), `title`, `sub` #}
+<div class="drawer-handle-pill" aria-hidden="true"></div>
+<div class="fp-top">
+    {% if member %}<span class="fp-avatar fp-avatar--{{ member.tone }}" aria-hidden="true">{{ member.initials }}</span>{% elif icon %}<span class="tx-row__icon"><i class="bi {{ icon }}" aria-hidden="true"></i></span>{% endif %}
+    <div class="flex-grow-1 min-width-0"><h2 class="fp-top__title" id="txSheetTitle">{{ title }}</h2>{% if sub %}<p class="fp-top__sub">{{ sub }}</p>{% endif %}</div>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{% trans 'Close' %}"></button>
+</div>

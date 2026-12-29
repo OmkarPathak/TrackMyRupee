@@ -1,0 +1,16 @@
+{% load i18n digit_filters %}{# How one of my accounts is shared: opened by its row, or by switching it on #}
+{% include 'expenses/family/phone/_sheet_top.html' with title=account.name sub=item.type_label icon=row.icon %}
+<form method="post" action="{% url 'family-share-edit' account.uuid %}" class="fp-form">
+    {% csrf_token %}
+    <label class="fp-choice"><input type="radio" class="form-check-input" name="level" value="AMOUNTS"{% if share.level != 'LIST' %} checked{% endif %}><span><b>{% if item.kind == 'insurance' %}{% trans "Show the details" %}{% else %}{% trans "Show the amount" %}{% endif %}</b><small>{% if item.kind == 'insurance' %}{% trans "They see the cover, premium, next due date and who it covers." %}{% elif item.kind == 'card' or item.kind == 'loan' %}{% trans "What you owe counts towards the family net worth." %}{% else %}{% trans "The amount counts towards the family net worth." %}{% endif %}</small></span></label>
+    <label class="fp-choice"><input type="radio" class="form-check-input" name="level" value="LIST"{% if share.level == 'LIST' %} checked{% endif %}><span><b>{% trans "Name only" %}</b><small>{% trans "They see that you hold this, with no amounts." %}</small></span></label>
+    <label class="fp-label" for="fp-alias">{% trans "Family sees it as" %}</label>
+    <input type="text" class="form-control" id="fp-alias" name="alias" maxlength="100" value="{{ share.alias|default:account.name }}" autocomplete="off">
+    {% if account.linked_physical_asset_id %}
+    <label class="fp-label" for="fp-covers">{% trans "Who does this policy cover?" %}</label>
+    <input type="text" class="form-control" id="fp-covers" name="covers" maxlength="255" value="{{ account.linked_physical_asset.covers }}" autocomplete="off" placeholder="{% trans 'For example: Arjun, Priya' %}">
+    <div class="fp-chips fp-chips--add" aria-label="{% trans 'Add a name' %}">{% for name in member_names %}<button type="button" class="tmr-chip" data-fp-add="{{ name }}">+ {{ name }}</button>{% endfor %}</div>
+    {% endif %}
+    <button type="submit" class="btn btn-action-primary fp-wide">{% if share %}{% trans "Save" %}{% else %}{% trans "Share with family" %}{% endif %}</button>
+    {% if share %}<button type="submit" class="btn btn-action-cancel fp-wide fp-owed" formaction="{% url 'family-share-stop' account.uuid %}" formnovalidate>{% trans "Stop sharing" %}</button>{% endif %}
+</form>

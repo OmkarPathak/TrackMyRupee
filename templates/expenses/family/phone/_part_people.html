@@ -1,0 +1,2 @@
+{% load i18n %}
+{% for row in others %}<label class="fp-choice fp-choice--end"><span class="fp-avatar fp-avatar--{{ row.tone }}" aria-hidden="true">{{ row.initials }}</span><b>{{ row.name }}</b><span class="fam-tog"><input type="checkbox" name="ask_{{ row.membership.pk }}"{% if row.allowed %} checked{% endif %}><span aria-hidden="true"></span></span></label>{% endfor %}

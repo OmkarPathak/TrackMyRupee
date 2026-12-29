@@ -98,10 +98,10 @@ class PricingSidebarTests(E2ETestCase):
 
 @override_settings(FAMILY_ENABLED=True)      # off by default, and /family/ is a 404 then
 class StartTrialButtonTests(E2ETestCase):
-    def start_trial_from(self, path):
+    def start_trial_from(self, path, phone=False):
         from expenses.models import UserProfile
         user = make_free_user('trial-clicker')
-        page = self.new_page(user)
+        page = self.new_page(user, phone=phone)
         messages = []
 
         def accept(dialog):
@@ -110,7 +110,7 @@ class StartTrialButtonTests(E2ETestCase):
 
         page.on('dialog', accept)
         self.open(page, path)
-        page.click('button[onclick="startTrial()"]')
+        page.click('button[onclick="startTrial()"]:visible')
         self.wait_until(lambda: UserProfile.objects.get(user=user).has_used_trial, 'the trial never started')
         self.assertEqual(UserProfile.objects.get(user=user).active_tier, 'PRO')
         page.wait_for_selector('button[onclick="startTrial()"]', state='detached')      # the page reloads without it
@@ -121,3 +121,6 @@ class StartTrialButtonTests(E2ETestCase):
 
     def test_from_the_family_page(self):
         self.start_trial_from(reverse('family-home'))
+
+    def test_from_the_family_page_on_a_phone(self):
+        self.start_trial_from(reverse('family-home'), phone=True)

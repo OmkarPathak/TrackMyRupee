@@ -3,9 +3,13 @@
 
 {% block title %}{% trans "Who holds what" %} · TrackMyRupee{% endblock %}
 
+{% block extra_head %}{% include 'expenses/family/phone/_head.html' %}{% endblock %}
+
 {% block content %}
 <div class="fam fade-in">
 {% include 'expenses/family/_styles.html' %}
+{% include 'expenses/family/phone/inventory.html' %}
+<div class="d-none d-md-block">
 
 <div class="fam-head">
     <div class="fam-title">
@@ -56,7 +60,7 @@
             <table class="fam-table">
                 <thead><tr>
                     <th scope="col">{% trans "Item" %}</th>
-                    {% for m in data.members %}<th scope="col" class="c"><span class="fam-who"><span class="fam-avatar is-sm bg-{{ m.tone }}-subtle text-{{ m.tone }}-emphasis" aria-hidden="true">{{ m.initials }}</span><span class="fam-onlydesk">{{ m.name }}</span><span class="visually-hidden fam-onlymobile">{{ m.name }}</span></span></th>{% endfor %}
+                    {% for m in data.members %}<th scope="col" class="c"><span class="fam-who"><span class="fam-avatar is-sm bg-{{ m.tone }}-subtle text-{{ m.tone }}-emphasis" aria-hidden="true">{{ m.initials }}</span><span>{{ m.name }}</span></span></th>{% endfor %}
                     <th scope="col" class="c">{% trans "Family" %}</th>
                 </tr></thead>
                 <tbody>
@@ -92,18 +96,11 @@
     </section>
     {% endif %}
 
-    {% if data.items %}
-    <div class="fam-pill fam-onlymobile" role="group" aria-label="{% trans 'Type' %}" id="fam-pill">
-        {% if cards %}<button type="button" data-sec="fam-sec-cards" class="is-on">{% trans "Cards" %} {{ cards|length|translate_digits }}</button>{% endif %}
-        {% if policies %}<button type="button" data-sec="fam-sec-ins">{% trans "Insurance" %} {{ policies|length|translate_digits }}</button>{% endif %}
-        {% if banks or loans_property %}<button type="button" data-sec="fam-sec-acc">{% trans "Accounts" %} {{ account_count|translate_digits }}</button>{% endif %}
-    </div>
-    {% endif %}
 
     {% if cards %}
-    <section class="card fam-card fam-sec" id="fam-sec-cards" aria-labelledby="fam-cc-h">
+    <section class="card fam-card" id="fam-sec-cards" aria-labelledby="fam-cc-h">
         <h2 id="fam-cc-h">{% trans "Credit cards" %}</h2>
-        <div class="fam-scroll fam-onlydesk">
+        <div class="fam-scroll">
             <table class="fam-table">
                 <thead><tr><th scope="col">{% trans "Card" %}</th><th scope="col">{% trans "Held by" %}</th><th scope="col" class="r">{% trans "Used" %}</th><th scope="col" class="r">{% trans "Limit" %}</th><th scope="col" class="r">{% trans "Available" %}</th><th scope="col">{% trans "Next bill" %}</th></tr></thead>
                 <tbody>
@@ -128,29 +125,13 @@
                 {% endif %}
             </table>
         </div>
-        <div class="fam-onlymobile">
-            {% for row in cards %}{% with item=row.item m=row.member %}
-            <div class="fam-cc">
-                <div class="d-flex justify-content-between align-items-center gap-2">
-                    <div class="fam-row-name">{{ item.name }}</div>
-                    <span class="fam-who"><span class="fam-avatar is-sm bg-{{ m.tone }}-subtle text-{{ m.tone }}-emphasis" aria-hidden="true">{{ m.initials }}</span><span class="fam-row-sub">{{ item.owner_name }}</span></span>
-                </div>
-                {% if item.show_amounts %}
-                    {% if item.amount is not None %}<div class="kv"><span>{% trans "Used" %}</span><b>{{ item.amount|money_exact:item.currency }}</b></div>{% endif %}
-                    {% if item.limit %}<div class="kv"><span>{% trans "Limit" %}</span><span class="v">{{ item.limit|money_exact:item.currency }}</span></div>{% endif %}
-                    {% if item.available is not None %}<div class="kv"><span>{% trans "Available" %}</span><span class="v">{{ item.available|money_exact:item.currency }}</span></div>{% endif %}
-                    {% if item.next_bill %}<div class="kv"><span>{% trans "Next bill" %}</span><span class="v">{{ item.next_bill|date:"j M" }}</span></div>{% endif %}
-                {% else %}<span class="badge badge-soft-secondary align-self-start">{% trans "Amounts not shared" %}</span>{% endif %}
-            </div>
-            {% endwith %}{% endfor %}
-        </div>
     </section>
     {% endif %}
 
     {% if policies %}
-    <section class="card fam-card fam-sec" id="fam-sec-ins" aria-labelledby="fam-ins-h">
+    <section class="card fam-card" id="fam-sec-ins" aria-labelledby="fam-ins-h">
         <h2 id="fam-ins-h">{% trans "Insurance" %}</h2>
-        <div class="fam-scroll fam-onlydesk">
+        <div class="fam-scroll">
             <table class="fam-table">
                 <thead><tr><th scope="col">{% trans "Policy" %}</th><th scope="col">{% trans "Held by" %}</th><th scope="col">{% trans "Type" %}</th><th scope="col">{% trans "Covers" %}</th><th scope="col" class="r">{% trans "Cover" %}</th><th scope="col" class="r">{% trans "Premium a year" %}</th><th scope="col">{% trans "Next due" %}</th></tr></thead>
                 <tbody>
@@ -173,21 +154,6 @@
                     <td></td><td class="r">{% if premium_yearly %}{{ premium_yearly|money_exact:currency }}{% endif %}</td><td>{% if premium_yearly %}{% trans "a year" %}{% endif %}</td>
                 </tr></tfoot>
             </table>
-        </div>
-        <div class="fam-onlymobile">
-            {% for row in policies %}{% with item=row.item m=row.member %}
-            <div class="fam-cc">
-                <div class="d-flex justify-content-between align-items-center gap-2">
-                    <div><div class="fam-row-name">{{ item.name }}</div><span class="badge badge-soft-info">{{ item.type_label }}</span></div>
-                    <span class="fam-who"><span class="fam-avatar is-sm bg-{{ m.tone }}-subtle text-{{ m.tone }}-emphasis" aria-hidden="true">{{ m.initials }}</span><span class="fam-row-sub">{{ item.owner_name }}</span></span>
-                </div>
-                {% if item.show_amounts %}
-                    {% if item.covers %}<div class="kv"><span>{% trans "Covers" %}</span><span class="v">{{ item.covers }}</span></div>{% endif %}
-                    {% if item.cover %}<div class="kv"><span>{% trans "Cover" %}</span><b>{{ item.cover|money_exact:item.currency }}</b></div>{% endif %}
-                    {% if item.premium %}<div class="kv"><span>{% trans "Premium" %}</span><span class="v">{{ item.premium|money_exact:item.currency }} {{ item.premium_per }}{% if item.next_due %} · {% blocktrans trimmed with date=item.next_due|date:"j M" %}due {{ date }}{% endblocktrans %}{% endif %}</span></div>{% endif %}
-                {% else %}<span class="badge badge-soft-secondary align-self-start">{% trans "Details not shared" %}</span>{% endif %}
-            </div>
-            {% endwith %}{% endfor %}
         </div>
         <p class="fam-note">{% trans "Policy numbers are never shared. Held by is whose policy it is. Covers is who it protects." %}</p>
     </section>
@@ -212,28 +178,5 @@
 </div>
 {% endif %}
 </div>
-{% endblock %}
-
-{% block extra_js %}
-<script>
-    (function () {
-        var pill = document.getElementById('fam-pill');
-        var sections = document.querySelectorAll('.fam-sec');
-        if (!pill || !sections.length) return;
-        function show(id) {
-            sections.forEach(function (s) { s.classList.toggle('is-shown', s.id === id); });
-            pill.querySelectorAll('button').forEach(function (b) {
-                var on = b.dataset.sec === id;
-                b.classList.toggle('is-on', on);
-                b.setAttribute('aria-pressed', on ? 'true' : 'false');
-            });
-        }
-        pill.addEventListener('click', function (e) {
-            var b = e.target.closest('button[data-sec]');
-            if (b) show(b.dataset.sec);
-        });
-        var first = pill.querySelector('button');
-        if (first) show(first.dataset.sec);
-    })();
-</script>
+</div>
 {% endblock %}

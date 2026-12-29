@@ -46,7 +46,7 @@ class FamilyTests(E2ETestCase):
         user = make_user('parent')
         page = self.new_page(user)
         self.open(page, reverse('family-home'))
-        page.click('button:has-text("Create your family")')
+        page.click('button:has-text("Create your family"):visible')
         page.wait_for_selector('.tmr-tabs')
         # the tabs sit below the page title and sub heading
         title = page.locator('.fam-head h1').bounding_box()

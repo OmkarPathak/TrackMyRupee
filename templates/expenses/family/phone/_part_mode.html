@@ -1,0 +1,3 @@
+{% load i18n digit_filters %}
+<label class="fp-choice"><input type="radio" class="form-check-input" name="mode" value="REQUEST"{% if mode == 'REQUEST' %} checked{% endif %}><span><b>{% trans "On request, with a delay" %}</b><small>{% blocktrans trimmed with days=delay_days|translate_digits %}They ask. You are told by email and a notification, and can deny. If you do not answer within {{ days }} days they get a read-only copy.{% endblocktrans %}</small></span></label>
+<label class="fp-choice"><input type="radio" class="form-check-input" name="mode" value="ALWAYS"{% if mode == 'ALWAYS' %} checked{% endif %}><span><b>{% trans "Always visible to them" %}</b><small>{% trans "They can open the sheet at any time. Best for a spouse you trust fully." %}</small></span></label>

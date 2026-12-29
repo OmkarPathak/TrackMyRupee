@@ -29394,3 +29394,428 @@ msgstr "बिल, सबस्क्रिप्शन किंवा उत�
 
 msgid "Nothing in this month matches your search."
 msgstr "या महिन्यात तुमच्या शोधाशी जुळणारे काही नाही."
+
+#: expenses/family
+#, python-format
+msgid "%(counter)s account"
+msgid_plural "%(counter)s accounts"
+msgstr[0] "%(counter)s खाते"
+msgstr[1] "%(counter)s खाती"
+
+#: expenses/family
+#, python-format
+msgid "%(counter)s day"
+msgid_plural "%(counter)s days"
+msgstr[0] "%(counter)s दिवस"
+msgstr[1] "%(counter)s दिवस"
+
+#: expenses/family
+#, python-format
+msgid "%(counter)s shared item"
+msgid_plural "%(counter)s shared items"
+msgstr[0] "%(counter)s शेअर केलेली गोष्ट"
+msgstr[1] "%(counter)s शेअर केलेल्या गोष्टी"
+
+#: expenses/family
+#, python-format
+msgid "%(amount)s a year"
+msgstr "वर्षाला %(amount)s"
+
+#: expenses/family
+#, python-format
+msgid "%(amount)s owed"
+msgstr "%(amount)s देणे"
+
+#: expenses/family
+#, python-format
+msgid "%(name)s's sheet"
+msgstr "%(name)s यांची शीट"
+
+#: expenses/family
+#, python-format
+msgid "%(on)d of %(total)d added"
+msgstr "%(total)d पैकी %(on)d जोडली"
+
+#: expenses/family
+#, python-format
+msgid "%(on)d of %(total)d added, %(n)d without a nominee"
+msgstr "%(total)d पैकी %(on)d जोडली, %(n)d नामनिर्देशनाशिवाय"
+
+#: expenses/family
+#, python-format
+msgid "%(role)s · Joined %(date)s"
+msgstr "%(role)s · %(date)s रोजी सामील"
+
+#: expenses/family
+#, python-format
+msgid "%(shared)s of %(total)s"
+msgstr "%(total)s पैकी %(shared)s"
+
+#: expenses/family
+#, python-format
+msgid "%(shared)s of my %(total)s accounts"
+msgstr "माझ्या %(total)s खात्यांपैकी %(shared)s"
+
+#: expenses/family
+#, python-format
+msgid "%(used)s of %(max)s"
+msgstr "%(max)s पैकी %(used)s"
+
+#: expenses/family
+msgid "A new link replaces the one you sent before."
+msgstr "नवीन लिंक आधी पाठवलेल्या लिंकची जागा घेते."
+
+#: expenses/family
+msgid "Access lasts"
+msgstr "प्रवेश किती काळ"
+
+#: expenses/family
+msgid "Accounts and nominees"
+msgstr "खाती आणि नामनिर्देशित व्यक्ती"
+
+#: expenses/family
+msgid "Activity"
+msgstr "घडामोडी"
+
+#: expenses/family
+#, python-format
+msgid "Add all in %(name)s"
+msgstr "%(name)s मधील सर्व जोडा"
+
+#: expenses/family
+msgid "Add an account, then come back to share it."
+msgstr "एक खाते जोडा, मग ते शेअर करायला परत या."
+
+#: expenses/family
+msgid "Add to the sheet"
+msgstr "शीटमध्ये जोडा"
+
+#: expenses/family
+msgid "Amount not shared"
+msgstr "रक्कम शेअर नाही"
+
+#: expenses/family
+msgid "Amount shown"
+msgstr "रक्कम दिसते"
+
+#: expenses/family
+msgid "Can open it now"
+msgstr "आत्ता उघडू शकतात"
+
+#: expenses/family
+msgid "Cancel invitation"
+msgstr "आमंत्रण रद्द करा"
+
+#: expenses/family
+msgid "Each person chooses what to share."
+msgstr "काय शेअर करायचे हे प्रत्येक जण निवडतो."
+
+#: expenses/family
+msgid "Everyone"
+msgstr "सर्वजण"
+
+#: expenses/family
+msgid "Exactly this, and nothing more, of what you share."
+msgstr "तुम्ही शेअर केलेल्यांपैकी नेमके एवढेच, आणखी काही नाही."
+
+#: expenses/family
+msgid "Family never sees transactions, notes or account numbers, and cannot tell that a private account exists."
+msgstr "कुटुंबाला व्यवहार, नोंदी किंवा खाते क्रमांक कधीच दिसत नाहीत, आणि खाजगी खाते आहे हेही कळत नाही."
+
+#: expenses/family
+msgid "Family sees it as"
+msgstr "कुटुंबाला हे नाव दिसते"
+
+#: expenses/family
+msgid "For example: Meera, our accountant"
+msgstr "उदाहरण: मीरा, आमच्या अकाउंटंट"
+
+#: expenses/family
+msgid "For example: the second drawer of the study cupboard"
+msgstr "उदाहरण: अभ्यासाच्या खोलीतील कपाटाचा दुसरा खण"
+
+#: expenses/family
+msgid "Get a link to send myself"
+msgstr "स्वतः पाठवण्यासाठी लिंक घ्या"
+
+#: expenses/family
+msgid "Get a new link"
+msgstr "नवीन लिंक घ्या"
+
+#: expenses/family
+msgid "How they get it"
+msgstr "त्यांना ती कशी मिळते"
+
+#: expenses/family
+msgid "Instead of real account names"
+msgstr "खऱ्या खाते नावांऐवजी"
+
+#: expenses/family
+#, python-format
+msgid "Invitation expires on %(date)s"
+msgstr "आमंत्रण %(date)s रोजी संपेल"
+
+#: expenses/family
+msgid "Invited"
+msgstr "आमंत्रित"
+
+#: expenses/family
+msgid "It disappears for them straight away"
+msgstr "ते त्यांच्यासाठी लगेच नाहीसे होते"
+
+#: expenses/family
+msgid "Name only"
+msgstr "फक्त नाव"
+
+#: expenses/family
+msgid "Names only, never amounts"
+msgstr "फक्त नावे, रक्कम कधीच नाही"
+
+#: expenses/family
+msgid "Never transactions or notes"
+msgstr "व्यवहार किंवा नोंदी कधीच नाहीत"
+
+#: expenses/family
+msgid "Never your transactions"
+msgstr "तुमचे व्यवहार कधीच नाहीत"
+
+#: expenses/family
+msgid "No accounts yet"
+msgstr "अजून खाती नाहीत"
+
+#: expenses/family
+msgid "No nominee written"
+msgstr "नामनिर्देशित व्यक्ती लिहिलेली नाही"
+
+#: expenses/family
+msgid "Nobody else is in your family yet. Invite someone from the Family page."
+msgstr "तुमच्या कुटुंबात अजून दुसरे कोणी नाही. कुटुंब पानावरून कोणालातरी आमंत्रित करा."
+
+#: expenses/family
+msgid "Nobody yet"
+msgstr "अजून कोणी नाही"
+
+#: expenses/family
+#, python-format
+msgid "Nominee %(name)s"
+msgstr "नामनिर्देशित: %(name)s"
+
+#: expenses/family
+#, python-format
+msgid "None of %(total)d added"
+msgstr "%(total)d पैकी एकही जोडले नाही"
+
+#: expenses/family
+msgid "Not ready yet"
+msgstr "अजून तयार नाही"
+
+#: expenses/family
+msgid "Not written yet"
+msgstr "अजून लिहिलेले नाही"
+
+#: expenses/family
+msgid "Nothing is shared yet"
+msgstr "अजून काहीही शेअर केलेले नाही"
+
+#: expenses/family
+msgid "Of what you share"
+msgstr "तुम्ही शेअर केलेल्यांपैकी"
+
+#: expenses/family
+#, python-format
+msgid "On request, after %(days)s days"
+msgstr "मागितल्यावर, %(days)s दिवसांनी"
+
+#: expenses/family
+msgid "On the sheet"
+msgstr "शीटवर"
+
+#: expenses/family
+msgid "Only names, types and amounts"
+msgstr "फक्त नावे, प्रकार आणि रक्कम"
+
+#: expenses/family
+msgid "Owe"
+msgstr "देणे"
+
+#: expenses/family
+msgid "Owes nothing"
+msgstr "काही देणे नाही"
+
+#: expenses/family
+msgid "Own"
+msgstr "मालमत्ता"
+
+#: expenses/family
+msgid "Paused"
+msgstr "थांबलेले"
+
+#: expenses/family
+msgid "People"
+msgstr "लोक"
+
+#: expenses/family
+msgid "Private until you choose"
+msgstr "तुम्ही निवडेपर्यंत खाजगी"
+
+#: expenses/family
+#, python-format
+msgid "Pro ends %(date)s"
+msgstr "Pro %(date)s रोजी संपेल"
+
+#: expenses/family
+msgid "Ready"
+msgstr "तयार"
+
+#: expenses/family
+#, python-format
+msgid "Saved on %(date)s. Read-only."
+msgstr "%(date)s रोजी जतन केली. फक्त वाचण्यासाठी."
+
+#: expenses/family
+msgid "See the big picture together"
+msgstr "संपूर्ण चित्र एकत्र पाहा"
+
+#: expenses/family
+msgid "See the sheet"
+msgstr "शीट पाहा"
+
+#: expenses/family
+#, python-format
+msgid "Share everything in %(name)s with your family? They will see the names and the amounts."
+msgstr "%(name)s मधील सर्व काही कुटुंबासोबत शेअर करायचे? त्यांना नावे आणि रक्कम दिसतील."
+
+#: expenses/family
+msgid "Share with family"
+msgstr "कुटुंबासोबत शेअर करा"
+
+#: expenses/family
+msgid "Sharing"
+msgstr "शेअरिंग"
+
+#: expenses/family
+msgid "Show the amount"
+msgstr "रक्कम दाखवा"
+
+#: expenses/family
+msgid "Show the details"
+msgstr "तपशील दाखवा"
+
+#: expenses/family
+msgid "Something missing? Only what people choose to share appears here."
+msgstr "काही दिसत नाही? लोक जे शेअर करायचे निवडतात तेच इथे दिसते."
+
+#: expenses/family
+msgid "Stop all"
+msgstr "सर्व थांबवा"
+
+#: expenses/family
+msgid "Stop at any time"
+msgstr "कधीही थांबवा"
+
+#: expenses/family
+#, python-format
+msgid "Stop sharing everything in %(name)s? It disappears for your family straight away."
+msgstr "%(name)s मधील सर्व शेअर करणे थांबवायचे? ते तुमच्या कुटुंबासाठी लगेच नाहीसे होते."
+
+#: expenses/family
+msgid "Switch on what your family should find, and write who the nominee is."
+msgstr "तुमच्या कुटुंबाला जे सापडले पाहिजे ते चालू करा, आणि नामनिर्देशित व्यक्ती कोण ते लिहा."
+
+#: expenses/family
+msgid "Take off the sheet"
+msgstr "शीटमधून काढा"
+
+#: expenses/family
+msgid "Tell family when I share"
+msgstr "शेअर केल्यावर कुटुंबाला सांगा"
+
+#: expenses/family
+msgid "The family's net worth adds up what each person chooses to share."
+msgstr "कुटुंबाची नेट वर्थ म्हणजे प्रत्येकाने शेअर केलेल्या गोष्टींची बेरीज."
+
+#: expenses/family
+msgid "The history line appears after the first month-end."
+msgstr "इतिहासाची रेषा पहिल्या महिनाअखेरनंतर दिसते."
+
+#: expenses/family
+msgid "The line uses month-end points only, from the day each item was shared."
+msgstr "रेषा फक्त महिनाअखेरचे आकडे घेते, प्रत्येक गोष्ट शेअर केल्याच्या दिवसापासून."
+
+#: expenses/family
+msgid "Their email"
+msgstr "त्यांचा ईमेल"
+
+#: expenses/family
+msgid "Then they must ask again"
+msgstr "मग त्यांना पुन्हा मागावे लागेल"
+
+#: expenses/family
+msgid "They need their own TrackMyRupee account and a Pro plan. When they join they see nothing until you share an account."
+msgstr "त्यांना स्वतःचे TrackMyRupee खाते आणि Pro प्लॅन हवा. सामील झाल्यावर तुम्ही एखादे खाते शेअर करेपर्यंत त्यांना काहीही दिसत नाही."
+
+#: expenses/family
+msgid "They see that you hold this, with no amounts."
+msgstr "हे तुमच्याकडे आहे एवढेच त्यांना दिसते, रकमेशिवाय."
+
+#: expenses/family
+msgid "Use my nicknames"
+msgstr "माझी टोपणनावे वापरा"
+
+#: expenses/family
+#, python-format
+msgid "What %(name)s shares"
+msgstr "%(name)s काय शेअर करतात"
+
+#: expenses/family
+msgid "What family can see"
+msgstr "कुटुंब काय पाहू शकते"
+
+#: expenses/family
+msgid "What your family needs if something happens to you. Nobody sees it until you decide."
+msgstr "तुम्हाला काही झाल्यास कुटुंबाला जे लागेल ते. तुम्ही ठरवेपर्यंत ते कोणी पाहत नाही."
+
+#: expenses/family
+msgid "Who can open it"
+msgstr "ती कोण उघडू शकते"
+
+#: expenses/family
+msgid "You are told a week before it ends and can extend it."
+msgstr "संपण्याच्या एक आठवडा आधी तुम्हाला सांगितले जाते आणि तुम्ही तो वाढवू शकता."
+
+#: expenses/family
+msgid "You can add this later"
+msgstr "तुम्ही हे नंतर जोडू शकता"
+
+#: expenses/family
+msgid "You stay as a member"
+msgstr "तुम्ही सदस्य राहता"
+
+#: expenses/family
+msgid "Your family's net worth, and who holds which card, policy and account."
+msgstr "तुमच्या कुटुंबाची नेट वर्थ, आणि कोणाकडे कोणते कार्ड, पॉलिसी आणि खाते आहे."
+
+#: expenses/family
+msgid "Your sheet"
+msgstr "तुमची शीट"
+
+#: expenses/family
+msgid "cover"
+msgstr "कव्हर"
+
+#: expenses/family
+#, python-format
+msgid "expires %(date)s"
+msgstr "%(date)s पर्यंत वैध"
+
+#: expenses/family
+msgid "owed"
+msgstr "देणे"
+
+#: expenses/family
+msgid "shared. The rest stays private."
+msgstr "शेअर केलेली. बाकीची खाजगी राहतात."
+
+#: expenses/family
+msgid "Your family can see all of them."
+msgstr "तुमचे कुटुंब हे सर्व पाहू शकते."

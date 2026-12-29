@@ -1,0 +1,19 @@
+{% load i18n digit_filters %}{# Everything the family may know about one item, line by line. `nominee` only on an emergency sheet #}
+<dl class="tx-sheet__rows">
+    {% if owner %}<div><dt>{% trans "Held by" %}</dt><dd>{{ item.owner_name }}</dd></div>{% endif %}
+    <div><dt>{% trans "Type" %}</dt><dd>{{ item.type_label }}</dd></div>
+    {% if not item.show_amounts %}<div><dt>{% trans "Amount" %}</dt><dd class="fp-quiet">{% trans "Not shared" %}</dd></div>
+    {% elif item.kind == 'insurance' %}
+        {% if item.covers %}<div><dt>{% trans "Covers" %}</dt><dd>{{ item.covers }}</dd></div>{% endif %}
+        {% if item.cover %}<div><dt>{% trans "Cover" %}</dt><dd>{{ item.cover|money_exact:item.currency }}</dd></div>{% endif %}
+        {% if item.premium %}<div><dt>{% trans "Premium" %}</dt><dd>{{ item.premium|money_exact:item.currency }} {{ item.premium_per }}</dd></div>{% endif %}
+        {% if item.next_due %}<div><dt>{% trans "Next due" %}</dt><dd>{{ item.next_due|date:"j M"|translate_digits }}</dd></div>{% endif %}
+    {% else %}
+        {% if item.amount is not None %}<div><dt>{% if item.kind == 'card' %}{% trans "Used" %}{% elif item.kind == 'loan' %}{% trans "Outstanding" %}{% else %}{% trans "Amount" %}{% endif %}</dt><dd{% if item.kind == 'card' or item.kind == 'loan' %} class="fp-owed"{% endif %}>{% if item.kind == 'card' or item.kind == 'loan' %}{{ item.amount|money_exact:item.currency|cut:"-" }}{% else %}{{ item.amount|money_exact:item.currency }}{% endif %}</dd></div>{% endif %}
+        {% if item.limit %}<div><dt>{% trans "Limit" %}</dt><dd>{{ item.limit|money_exact:item.currency }}</dd></div>{% endif %}
+        {% if item.available is not None %}<div><dt>{% trans "Available" %}</dt><dd>{{ item.available|money_exact:item.currency }}</dd></div>{% endif %}
+        {% if item.next_bill %}<div><dt>{% trans "Next bill" %}</dt><dd>{{ item.next_bill|date:"j M"|translate_digits }}</dd></div>{% endif %}
+        {% if item.emi %}<div><dt>{% trans "EMI" %}</dt><dd>{{ item.emi|money_exact:item.currency }}</dd></div>{% endif %}
+    {% endif %}
+    {% if nominee %}<div><dt>{% trans "Nominee" %}</dt><dd>{{ nominee }}</dd></div>{% endif %}
+</dl>

@@ -3,9 +3,13 @@
 
 {% block title %}{% trans "Preview as a family member" %} · TrackMyRupee{% endblock %}
 
+{% block extra_head %}{% include 'expenses/family/phone/_head.html' %}{% endblock %}
+
 {% block content %}
 <div class="fam fade-in">
 {% include 'expenses/family/_styles.html' %}
+{% include 'expenses/family/phone/preview.html' %}
+<div class="d-none d-md-block">
 
 <div class="fam-pvbar" role="status">
     <div class="d-flex gap-2 align-items-center flex-wrap">
@@ -54,6 +58,7 @@
         </details>
         {% endif %}
     </aside>
+</div>
 </div>
 </div>
 {% endblock %}

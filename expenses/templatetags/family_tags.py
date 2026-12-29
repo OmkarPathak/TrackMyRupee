@@ -18,3 +18,9 @@ def member_name(user):
 @register.filter
 def get_item(mapping, key):
     return mapping.get(key)
+
+
+@register.filter
+def all_on(rows):
+    """Whether every account row of a group is on the emergency sheet."""
+    return all(row['on'] for row in rows)

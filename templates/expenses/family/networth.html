@@ -3,9 +3,13 @@
 
 {% block title %}{% trans "Family net worth" %} | TrackMyRupee{% endblock %}
 
+{% block extra_head %}{% include 'expenses/family/phone/_head.html' %}{% endblock %}
+
 {% block content %}
 <div class="fam fade-in">
 {% include 'expenses/family/_styles.html' %}
+{% include 'expenses/family/phone/networth.html' %}
+<div class="d-none d-md-block">
 
 <div class="fam-head">
     <div class="fam-title">
@@ -27,8 +31,8 @@
 <div class="fam-banner is-paused" role="note" style="background:var(--fam-soft);border-color:var(--fam-line);color:var(--bs-body-color)">
     <i class="bi bi-info-circle" aria-hidden="true"></i>
     <div><b>{% trans "Based on what is shared." %}</b> {% trans "The same for every member." %}
-        {% if data.listed_only %}{% blocktrans trimmed count n=data.listed_only %}{{ n }} item is listed without amounts, so it is not counted.{% plural %}{{ n }} items are listed without amounts, so they are not counted.{% endblocktrans %}{% endif %}
-        {% if data.other_currency %}{% blocktrans trimmed count n=data.other_currency %}{{ n }} item is in another currency, so it is not counted.{% plural %}{{ n }} items are in another currency, so they are not counted.{% endblocktrans %}{% endif %}
+        {% if data.listed_only %}{% blocktrans trimmed count counter=data.listed_only %}{{ counter }} item is listed without amounts, so it is not counted.{% plural %}{{ counter }} items are listed without amounts, so they are not counted.{% endblocktrans %}{% endif %}
+        {% if data.other_currency %}{% blocktrans trimmed count counter=data.other_currency %}{{ counter }} item is in another currency, so it is not counted.{% plural %}{{ counter }} items are in another currency, so they are not counted.{% endblocktrans %}{% endif %}
         {% trans "Savings rate and the health check are not shown here." %}</div>
 </div>
 
@@ -38,7 +42,7 @@
             <div>
                 <h2 id="fam-nw-h" class="fam-note" style="font-weight:600;margin:0">{% trans "Family net worth" %}</h2>
                 <div class="fam-stat{% if data.net_worth < 0 %} is-neg{% endif %}">{{ data.net_worth|money_whole:data.currency }}</div>
-                <p class="fam-note">{% blocktrans trimmed with members=data.members|length|translate_digits count n=data.counted_items %}{{ n }} shared item from {{ members }} members{% plural %}{{ n }} shared items from {{ members }} members{% endblocktrans %}</p>
+                <p class="fam-note">{% blocktrans trimmed with members=data.members|length|translate_digits count counter=data.counted_items %}{{ counter }} shared item from {{ members }} members{% plural %}{{ counter }} shared items from {{ members }} members{% endblocktrans %}</p>
             </div>
             {% if graph %}
             <div class="fam-chips-r">
@@ -118,5 +122,6 @@
     </section>
 </div>
 {% endif %}
+</div>
 </div>
 {% endblock %}
