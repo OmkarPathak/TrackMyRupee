@@ -65,6 +65,8 @@ def shared_browser():
     launch = {'args': ['--no-sandbox'] if os.geteuid() == 0 else []}      # (containers run as root)
     if os.environ.get('E2E_CHROMIUM_PATH'):
         launch['executable_path'] = os.environ['E2E_CHROMIUM_PATH']
+    else:
+        launch['channel'] = 'chromium'      # the whole browser: the smaller one Playwright starts by default cannot show notifications
     _SHARED['browser'] = _SHARED['playwright'].chromium.launch(**launch)
     return _SHARED['browser']
 
