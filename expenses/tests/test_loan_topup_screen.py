@@ -7,6 +7,7 @@ from datetime import timedelta
 from decimal import Decimal
 from unittest.mock import patch
 
+from dateutil.relativedelta import relativedelta
 from django.contrib.auth.models import User
 from django.contrib.messages import get_messages
 from django.test import TestCase
@@ -223,7 +224,8 @@ class SuggestionTests(Base):
         self.post()
         loan = self.fresh()
         suggestion = LoanService.suggest_emi(loan)
-        months_passed = max(0, (self.today.year - loan.start_date.year) * 12 + self.today.month - loan.start_date.month)
+        # the EMIs that have fallen due: one on the loan's day of each month, the first a month after it starts
+        months_passed = sum(loan.start_date + relativedelta(months=n) <= self.today for n in range(1, 121))
         expected = LoanService.calculate_emi(D('1200000'), D('9'), 120 - months_passed)
         self.assertEqual(suggestion['months'], 120 - months_passed)
         self.assertAlmostEqual(float(suggestion['emi']), expected, delta=0.01)

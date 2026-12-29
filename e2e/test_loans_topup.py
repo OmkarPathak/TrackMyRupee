@@ -6,6 +6,7 @@ import zipfile
 from datetime import timedelta
 from decimal import Decimal
 
+from dateutil.relativedelta import relativedelta
 from django.urls import reverse
 from django.utils import timezone
 
@@ -31,6 +32,10 @@ class Base(E2ETestCase):
     def fresh(self):
         self.loan.refresh_from_db()
         return self.loan
+
+    def months_left(self):
+        """Of the 120 EMIs, those still to fall due: one on the loan's day of each month, the first a month after it starts."""
+        return 120 - sum(self.loan.start_date + relativedelta(months=n) <= self.today for n in range(1, 121))
 
     def open_loan(self, query='', phone=False):
         page = self.new_page(self.user, phone=phone)
@@ -91,7 +96,7 @@ class WindowTests(Base):
         page.wait_for_timeout(300)
         self.assertTrue(page.locator('#topup-preview').is_visible())
         self.assertEqual(page.inner_text('#topup-owed').replace(',', ''), '₹1200000')
-        months_left = 120 - ((self.today.year - self.loan.start_date.year) * 12 + self.today.month - self.loan.start_date.month)
+        months_left = self.months_left()
         expected = emi(1200000, 9, months_left)
         shown = float(page.inner_text('#topup-emi').replace('₹', '').replace(',', ''))
         self.assertAlmostEqual(shown, expected, delta=1)
@@ -191,7 +196,7 @@ class RecordTests(Base):
         self.open(page, reverse('loan-detail', kwargs={'pk': self.loan.uuid}) + '?tab=schedule')
         page.wait_for_selector('#tab-schedule-pane table tbody tr')
         first_emi = float(page.inner_text('#tab-schedule-pane table tbody tr:first-child td:nth-child(2)').replace('₹', '').replace(',', ''))
-        months_left = 120 - ((self.today.year - self.loan.start_date.year) * 12 + self.today.month - self.loan.start_date.month)
+        months_left = self.months_left()
         self.assertAlmostEqual(first_emi, emi(1200000, 9, months_left), delta=1)
 
     def test_a_repayment_after_it_is_split_on_the_larger_balance(self):
