@@ -19,6 +19,9 @@ SMALL_FONT = FOLDER / 'fonts/bootstrap-icons-app.woff2'
 
 ICON = re.compile(r'\.bi-([a-z0-9-]+)::before\{content:"\\([0-9a-f]+)"\}')
 FACES = re.compile(r'(?:@font-face\{[^}]*\})+')
+# A browser places a line by the first font that covers the space, so the small font has to claim it (it need not hold one).
+# Without it the browser measures with some other font, and every icon is drawn a few pixels too high.
+SPACE = 'U+20,'
 FACE = '@font-face{{font-display:block;font-family:bootstrap-icons;src:url("fonts/{file}") format("woff2");unicode-range:{ranges}}}'
 
 
@@ -68,6 +71,6 @@ def build() -> int:
     subsetter.subset(font)
     subset.save_font(font, str(SMALL_FONT), options)
     rest = set(all_icons().values()) - codes
-    faces = FACE.format(file=FULL_FONT.name, ranges=ranges(rest)) + FACE.format(file=SMALL_FONT.name, ranges=ranges(codes))
+    faces = FACE.format(file=FULL_FONT.name, ranges=ranges(rest)) + FACE.format(file=SMALL_FONT.name, ranges=SPACE + ranges(codes))
     CSS.write_text(FACES.sub(lambda _: faces, CSS.read_text(encoding='utf-8'), count=1), encoding='utf-8')
     return len(codes)

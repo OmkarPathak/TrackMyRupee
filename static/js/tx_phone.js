@@ -3,8 +3,9 @@
 (function () {
   'use strict';
   let searching = false;
+  let lastHit = null;      // the row whose sheet was opened: the keyboard goes back to it
 
-  const shell = () => document.querySelector('#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #account-detail-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell');
+  const shell = () => document.querySelector('#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #account-detail-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell, #category-list-shell, #account-list-shell');
 
   function showSearch(focus) {
     const s = shell();
@@ -16,7 +17,7 @@
       row.insertAdjacentHTML('beforeend', `<button type="button" class="btn btn-link px-1 tx-search-cancel d-md-none">${gettext('Cancel')}</button>`);
     }
     const input = s.querySelector('.tmr-search-input');
-    if (input && focus) {
+    if (input && focus && document.activeElement !== input) {      // (in it already: the cursor or selection stays)
       // (the input refuses focus that the person did not ask for: say this tap was on it)
       input.dispatchEvent(new PointerEvent('pointerdown'));
       input.focus();
@@ -34,15 +35,25 @@
     if (input && input.value && clear) clear.click();
   }
 
+  function backToRow() {
+    if (lastHit && lastHit.isConnected && (document.activeElement === document.body || !document.activeElement)) lastHit.focus({ preventScroll: true });
+  }
+
   function openSheet(row) {
+    lastHit = row.querySelector('[data-tx-open]');
     const sheet = document.getElementById('txSheet');
     const body = document.getElementById('txSheetBody');
     body.replaceChildren(row.querySelector('template').content.cloneNode(true));
     // the tapped row stays marked while its sheet is up, so the tap is seen at once
     row.classList.add('tx-row--open');
-    sheet.addEventListener('hidden.bs.offcanvas', () => row.classList.remove('tx-row--open'), { once: true });
+    sheet.addEventListener('hidden.bs.offcanvas', () => {
+      row.classList.remove('tx-row--open');
+      if (!document.querySelector('.modal.show')) backToRow();      // (a window opened from the sheet has the keyboard now)
+    }, { once: true });
     bootstrap.Offcanvas.getOrCreateInstance(sheet).show();
   }
+
+  document.addEventListener('hidden.bs.modal', backToRow);
 
   // Safari on an iPhone shows :active only where something listens for touches
   document.addEventListener('touchstart', function () {}, { passive: true });

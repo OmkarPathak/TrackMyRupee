@@ -389,9 +389,9 @@ document.addEventListener('htmx:afterSwap', (event) => {
 });
 
 document.addEventListener('htmx:beforeRequest', (event) => {
-  const btn = event.target.matches?.('[data-confirm-btn]')
-    ? event.target
-    : event.target.querySelector?.('[data-confirm-btn]');
+  // Only Confirm's own request. The review's (sent by the form around it) must go out while Confirm is held: its answer
+  // is what lets go of it, and without it the button stayed grey until the ten-second limit.
+  const btn = event.target.matches?.('[data-confirm-btn]') ? event.target : null;
   if (!btn) {
     return;
   }

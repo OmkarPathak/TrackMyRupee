@@ -183,10 +183,10 @@ class AmountGroupingTests(Base):
         from expenses.models import CapitalEvent
         loan = self.loan('5000000', 240)
         self.pay(loan, '150000', '45000', days_ago=40)
-        CapitalEvent.objects.create(user=self.user, amount=D('200000'), date=self.today - timedelta(days=30), subtype='loan_down_payment',
+        CapitalEvent.objects.create(user=self.user, amount=D('200000'), date=self.today - timedelta(days=30), subtype='loan_prepayment',
                                     linked_loan=loan, account=self.bank, currency='₹')
         html = self.detail(loan).content.decode()
-        self.assertIn('₹3,50,000', html)             # principal paid: 1,50,000 repaid and 2,00,000 down payment
+        self.assertIn('₹3,50,000', html)             # principal paid: 1,50,000 repaid and 2,00,000 prepaid
         self.assertNotIn('₹350000', html)
         self.assertNotRegex(html, r'₹\d{6,}</h4>')
         self.assertNotRegex(html, r'Grand Total Paid to Bank</span>\s*<span class="fw-bold">₹\d{6,}')

@@ -139,8 +139,7 @@ class FormTests(Base):
                                       ('no date', dict(cost='1000'), 'Acquisition date is required')):
             with self.subTest(label):
                 self.fill(page, 'REAL_ESTATE', f'Asset {label}', **terms)
-                page.wait_for_timeout(1000)
-                self.assertIn(message, page.inner_text('body'))
+                self.assert_shows(page, message)
                 self.assertFalse(Account.objects.filter(user=self.user, name=f'Asset {label}').exists())
 
     def test_an_existing_asset_can_be_chosen_instead_of_making_a_new_one(self):

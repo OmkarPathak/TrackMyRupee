@@ -19,7 +19,7 @@ class SendNotificationsCommandTest(TestCase):
         self.profile = self.user.profile
 
         # Create a transaction due in 3 days
-        self.due_date = timezone.now().date() + timedelta(days=3)
+        self.due_date = timezone.localdate() + timedelta(days=3)
         # We need a start date such that next_due_date logic lands on due_date.
         # Simplest is if start_date IS due_date (and last_processed is None)
         

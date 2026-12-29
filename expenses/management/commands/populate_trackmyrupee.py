@@ -107,7 +107,7 @@ class Command(BaseCommand):
             Category.objects.create(user=user, name=name, icon=icon, limit=limit)
 
         # 4. Generate 12 months of data
-        today = timezone.now().date()
+        today = timezone.localdate()
         current_year = today.year
         current_month = today.month
         

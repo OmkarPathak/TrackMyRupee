@@ -47,7 +47,7 @@ class ParserAmountTests(SimpleTestCase):
                 self.assertEqual(parse(text)['amount'], expected)
 
     def test_biggest_bare_number_wins_but_is_flagged(self):
-        result = parse('pizza 2 450')
+        result = parse('pizza 300 coke 450')
         self.assertEqual(result['amount'], '450.00')
         self.assertIn('amount', result['check'])
 
@@ -286,6 +286,24 @@ class DataEndpointTests(ComposerBase):
         self.assertEqual(data['default_account_id'], self.cash.id)
         self.assertEqual(data['default_account_source'], 'last_used')
         self.assertEqual(data['default_payment_method'], 'Cash')
+
+    def test_it_says_how_each_account_was_last_paid_from(self):
+        for account, method in ((self.sbi, 'NetBanking'), (self.cash, 'Cash'), (self.sbi, 'UPI')):      # (oldest first)
+            Expense.objects.create(user=self.user, date=date.today(), amount=10, description='x',
+                                   category='Transport', account=account, payment_method=method)
+        data = self.client.get(reverse('expense-composer-data')).json()['data']
+        self.assertEqual(data['last_methods'], [{'account_id': self.sbi.id, 'payment_method': 'UPI'},
+                                                {'account_id': self.cash.id, 'payment_method': 'Cash'}])
+
+    def test_it_says_which_categories_are_used_most(self):
+        for category, times in (('Transport', 1), ('Food', 2), ('Long gone', 3)):
+            for _i in range(times):
+                Expense.objects.create(user=self.user, date=date.today(), amount=10, description='x',
+                                       category=category, account=self.cash, payment_method='Cash')
+        Category.objects.get_or_create(user=self.user, name='Food')
+        Category.objects.get_or_create(user=self.user, name='Transport')
+        data = self.client.get(reverse('expense-composer-data')).json()['data']
+        self.assertEqual(data['frequent_categories'], ['Food', 'Transport'])       # (one that no longer exists is left out)
 
     def test_other_users_data_is_not_exposed(self):
         other = User.objects.create_user(username='other', password='password')

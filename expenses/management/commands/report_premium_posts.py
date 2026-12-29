@@ -5,6 +5,7 @@ that had already been paid. This lists, per policy, a second premium inside one 
 after their own date (also normal for catch-up and for "create past premium records"), with each schedule's next date.
 """
 from django.core.management.base import BaseCommand
+from django.utils import timezone
 
 from expenses.models import Expense, RecurringTransaction
 
@@ -32,12 +33,12 @@ class Command(BaseCommand):
                     period = RecurringTransaction.get_next_date(previous, rt.frequency, rt.start_date) - previous
                     if expense.date - previous < period * 0.75:
                         reasons.append('second premium in the same period')
-                late = (expense.created_at.date() - expense.date).days
+                late = (timezone.localdate(expense.created_at) - expense.date).days
                 if late >= LATE_DAYS:
                     reasons.append(f'recorded {late} days after its date')
                 if reasons:
                     found.append(f'  expense {expense.pk}: {expense.date} {expense.currency}{expense.amount} '
-                                 f'(recorded {expense.created_at.date()}): {", ".join(reasons)}')
+                                 f'(recorded {timezone.localdate(expense.created_at)}): {", ".join(reasons)}')
                 previous = expense.date
             if found:
                 listed += len(found)

@@ -8296,15 +8296,6 @@ msgstr "टाइप करें, बोलें, या अपने आम �
 msgid "What did you spend on?"
 msgstr "आपने किस पर खर्च किया?"
 
-#: templates/components/expense_composer_card.html:74
-#: templates/components/expense_composer_card.html:76
-msgid "What did you spend on? e.g. swiggy 320"
-msgstr "आपने किस पर खर्च किया? जैसे स्विगी 320"
-
-#: templates/components/expense_composer_card.html:75
-msgid "e.g. swiggy 320"
-msgstr "जैसे स्विगी 320"
-
 #: templates/components/expense_composer_card.html:77
 msgid "Speak expense"
 msgstr "बोलकर खर्च जोड़ें"
@@ -23867,8 +23858,8 @@ msgid "What kind of account is it?"
 msgstr "यह किस तरह का खाता है?"
 
 #: expenses/account_types.py
-msgid "Pick the closest match. You can add more details on the next step."
-msgstr "सबसे नज़दीकी विकल्प चुनें। अगले चरण में और जानकारी जोड़ सकते हैं।"
+msgid "Pick the closest match."
+msgstr "सबसे नज़दीकी विकल्प चुनें।"
 
 #: expenses/account_types.py
 msgid "Which one?"
@@ -25893,8 +25884,8 @@ msgstr "मुद्रा दर न मिल पाने के कारण
 msgid "%(label)s created successfully."
 msgstr "%(label)s सफलतापूर्वक बनाया गया।"
 
-msgid "Fixed once the loan has repayments or payouts."
-msgstr "लोन में भुगतान या वितरण दर्ज होने के बाद यह बदला नहीं जा सकता।"
+msgid "The currency is fixed once the loan has repayments or payouts."
+msgstr "लोन में भुगतान या वितरण दर्ज होने के बाद मुद्रा बदली नहीं जा सकती।"
 
 msgid "The rate has changed over the loan. Change it with Update Interest Rate on the loan page."
 msgstr "लोन के दौरान दर बदल चुकी है। इसे लोन पेज पर \"ब्याज दर अपडेट करें\" से बदलें।"
@@ -26020,6 +26011,13 @@ msgstr "अभी कुछ देय नहीं है: यह शेड्�
 #, python-format
 msgid "Done: the entry for %(date)s was added."
 msgstr "हो गया: %(date)s की प्रविष्टि जोड़ दी गई।"
+
+#, python-format
+msgid "Not added yet: %(account)s does not have enough money. It is added by itself once the money is there."
+msgstr "अभी नहीं जोड़ा गया: %(account)s में पर्याप्त पैसे नहीं हैं। पैसे आते ही यह अपने आप जुड़ जाएगा।"
+
+msgid "The entry could not be added. Open the schedule and check its details."
+msgstr "प्रविष्टि नहीं जोड़ी जा सकी। शेड्यूल खोलें और उसका विवरण जाँचें।"
 
 #, python-format
 msgid "Nothing to add: the entry for %(date)s already exists."
@@ -26496,9 +26494,6 @@ msgstr "योगदान खोजें..."
 
 msgid "Search transfers..."
 msgstr "ट्रांसफर खोजें..."
-
-msgid "No extra details are needed for this account type. Tap Add to finish."
-msgstr "इस खाता प्रकार के लिए अतिरिक्त जानकारी की ज़रूरत नहीं है। पूरा करने के लिए जोड़ें पर टैप करें।"
 
 msgid "Pick one to continue."
 msgstr "आगे बढ़ने के लिए एक चुनें।"
@@ -27922,6 +27917,9 @@ msgstr "नकद और बैंक"
 msgid "Short-Term Credit"
 msgstr "अल्पकालिक उधार"
 
+msgid "Physical Assets"
+msgstr "भौतिक संपत्ति"
+
 msgid "Fixed-Income"
 msgstr "निश्चित आय"
 
@@ -28105,9 +28103,6 @@ msgstr "फंड पढ़े नहीं जा सके। कृपया 
 msgid "You can add at most %(n)d funds at once."
 msgstr "एक बार में अधिकतम %(n)d फंड जोड़ सकते हैं।"
 
-msgid "No extra details are needed for this account type. Tap Save changes to finish."
-msgstr "इस खाते के प्रकार के लिए और जानकारी ज़रूरी नहीं है। पूरा करने के लिए बदलाव सहेजें पर टैप करें।"
-
 #, python-format
 msgid "%(units)s units at %(cur)s%(price)s"
 msgstr "%(units)s यूनिट, %(cur)s%(price)s के भाव पर"
@@ -28225,6 +28220,113 @@ msgstr "%(name)s खरीदा"
 
 msgid "Repayment"
 msgstr "भुगतान"
+
+msgid "Loan payments"
+msgstr "लोन के भुगतान"
+
+msgctxt "transactions"
+msgid "other"
+msgstr "अन्य"
+
+msgid "Fix columns"
+msgstr "कॉलम ठीक करें"
+
+msgid "spending"
+msgstr "खर्च"
+
+msgid "Balance left"
+msgstr "बचा बैलेंस"
+
+msgid "Looks like"
+msgstr "जैसा दिखता है"
+
+msgid "Import it"
+msgstr "इम्पोर्ट करें"
+
+msgid "Leave out"
+msgstr "छोड़ दें"
+
+msgid "Row in the file"
+msgstr "फ़ाइल में पंक्ति"
+
+msgid "Details of"
+msgstr "का विवरण"
+
+msgid "Bring money in as income"
+msgstr "आने वाले पैसे को आय मानें"
+
+msgid "Bank statement as PDF, Excel or CSV."
+msgstr "PDF, Excel या CSV में बैंक स्टेटमेंट।"
+
+msgid "Show the remaining months"
+msgstr "बाकी महीने दिखाएं"
+
+msgid "May we use cookies to see which features are used? The app works the same either way."
+msgstr "क्या हम यह देखने के लिए कुकीज़ का उपयोग करें कि कौन सी सुविधाएं इस्तेमाल होती हैं? ऐप दोनों तरह से एक जैसा काम करता है।"
+
+#, python-format
+msgid "Nothing is saved yet. Going into %(name)s."
+msgstr "अभी कुछ सेव नहीं हुआ है। %(name)s में जाएगा।"
+
+#, python-format
+msgid "<span data-import-count>%(n)s</span> selected"
+msgstr "<span data-import-count>%(n)s</span> चुनी गईं"
+
+#, python-format
+msgid "Import <span data-import-count>%(n)s</span> rows"
+msgstr "<span data-import-count>%(n)s</span> पंक्तियां इम्पोर्ट करें"
+
+#, python-format
+msgid "%(n)s min"
+msgstr "%(n)s मिनट"
+
+#, python-format
+msgid "%(n)s h"
+msgstr "%(n)s घंटे"
+
+#, python-format
+msgid "%(n)s d"
+msgstr "%(n)s दिन"
+
+#, python-format
+msgid "Check %(n)s row"
+msgid_plural "Check %(n)s rows"
+msgstr[0] "%(n)s पंक्ति जांचें"
+msgstr[1] "%(n)s पंक्तियां जांचें"
+
+msgid "Your down payment no longer lowers this loan"
+msgstr "आपका डाउन पेमेंट अब इस लोन को कम नहीं करता"
+
+#, python-format
+msgid "The %(currency)s%(amount)s went to the seller, not the bank, so it is no longer taken off what you owe. Your net worth is lower by the same amount. If you entered the full price as the loan amount, change it to what the bank lent you."
+msgstr "%(currency)s%(amount)s बैंक को नहीं, विक्रेता को गए थे, इसलिए अब यह आपकी बकाया रकम से नहीं घटाया जाता। आपकी कुल संपत्ति भी उतनी ही कम दिखेगी। अगर आपने लोन राशि में पूरी कीमत भरी थी, तो उसे बदलकर वह रकम लिखें जो बैंक ने दी थी।"
+
+msgid "Change the loan amount"
+msgstr "लोन राशि बदलें"
+
+msgid "Prepayments lower what you owe. A down payment went to the seller, so it is only kept here for your records."
+msgstr "पूर्व-भुगतान से आपकी बकाया रकम घटती है। डाउन पेमेंट विक्रेता को गया था, इसलिए वह यहाँ सिर्फ़ रिकॉर्ड के लिए है।"
+
+msgid "A down payment goes to the seller, so it does not lower the loan. For extra money paid to the bank, choose Loan Prepayment instead."
+msgstr "डाउन पेमेंट विक्रेता को जाता है, इसलिए उससे लोन कम नहीं होता। बैंक को दिए अतिरिक्त पैसे के लिए लोन का पूर्व-भुगतान चुनें।"
+
+msgid "The amount the lender gave you. Leave out any down payment."
+msgstr "वह रकम जो लोन देने वाले ने दी। डाउन पेमेंट इसमें न जोड़ें।"
+
+msgid "Cash paid upfront toward the purchase. It goes to the seller, so it does not lower the loan."
+msgstr "खरीद के लिए पहले दिया गया पैसा। यह विक्रेता को जाता है, इसलिए इससे लोन कम नहीं होता।"
+
+msgid "Prepayments"
+msgstr "पूर्व-भुगतान"
+
+msgid "It went to the seller, not the bank, so what you owe on this loan may now show higher and your net worth lower. If you entered the full price as the loan amount, change it to what the bank lent you."
+msgstr "यह बैंक को नहीं, विक्रेता को गया था, इसलिए इस लोन पर आपकी बकाया रकम अब ज़्यादा और कुल संपत्ति कम दिख सकती है। अगर आपने लोन राशि में पूरी कीमत भरी थी, तो उसे बदलकर वह रकम लिखें जो बैंक ने दी थी।"
+
+msgid "The amount first borrowed, without any down payment. To borrow more on this loan, use Top up on the loan page instead."
+msgstr "पहली बार उधार ली गई रकम, डाउन पेमेंट के बिना। इस लोन पर और उधार लेने के लिए लोन पेज पर टॉप-अप का उपयोग करें।"
+
+msgid "The amount can be edited once the entries under Money received and Top-ups are deleted. Add them again afterwards."
+msgstr "मिला हुआ पैसा और टॉप-अप की प्रविष्टियाँ हटाने के बाद रकम बदली जा सकती है। बाद में उन्हें फिर से जोड़ दें।"
 
 msgid "AI assistant connections"
 msgstr "AI सहायक कनेक्शन"
@@ -28386,3 +28488,276 @@ msgstr "यदि आप Claude या ChatGPT जैसा कोई AI सह�
 
 msgid "What the assistant reads goes to the company that runs it (for Claude, Anthropic; for ChatGPT, OpenAI), which may process it outside India and handles it under its own terms and your settings there. It is your choice to share it, and that company is not one of our service providers."
 msgstr "सहायक जो पढ़ता है, वह उसे चलाने वाली कंपनी (Claude के लिए Anthropic, ChatGPT के लिए OpenAI) के पास जाता है, जो उसे भारत के बाहर प्रोसेस कर सकती है और अपनी शर्तों तथा वहाँ आपकी सेटिंग के अनुसार संभालती है। इसे साझा करना आपकी पसंद है, और वह कंपनी हमारे सेवा प्रदाताओं में से नहीं है।"
+
+msgid "Choose a password so you can also sign in without Google."
+msgstr "पासवर्ड चुनें, ताकि आप Google के बिना भी साइन इन कर सकें।"
+
+msgid "Set Password"
+msgstr "पासवर्ड सेट करें"
+
+msgid "Left to repay"
+msgstr "चुकाना बाकी"
+
+msgid "paid off"
+msgstr "चुकाया"
+
+msgid "See purchases"
+msgstr "खरीदारियाँ देखें"
+
+msgctxt "amount of a total"
+msgid "of"
+msgstr "कुल"
+
+#, python-format
+msgid "by %(date)s"
+msgstr "%(date)s तक"
+
+#, python-format
+msgid "%(num)s active loan"
+msgid_plural "%(num)s active loans"
+msgstr[0] "%(num)s चालू लोन"
+msgstr[1] "%(num)s चालू लोन"
+
+#, python-format
+msgid "%(num)s category"
+msgid_plural "%(num)s categories"
+msgstr[0] "%(num)s श्रेणी"
+msgstr[1] "%(num)s श्रेणियाँ"
+
+msgid "AMFI code"
+msgstr "AMFI कोड"
+
+#, python-format
+msgid "%(n)s loan"
+msgid_plural "%(n)s loans"
+msgstr[0] "%(n)s लोन"
+msgstr[1] "%(n)s लोन"
+
+#, python-format
+msgid "%(n)s policy"
+msgid_plural "%(n)s policies"
+msgstr[0] "%(n)s पॉलिसी"
+msgstr[1] "%(n)s पॉलिसियाँ"
+
+#, python-format
+msgid "%(pct)s%% of what you hold"
+msgstr "आपकी कुल संपत्ति का %(pct)s%%"
+
+msgid "See all your loans"
+msgstr "अपने सभी लोन देखें"
+
+msgid "in credit"
+msgstr "जमा"
+
+msgctxt "after an amount"
+msgid "owed"
+msgstr "बकाया"
+
+#, python-format
+msgid "You already have \"%(name)s\" with the same amount, start date and repeat. Change one of them here, or edit the one you have."
+msgstr "आपके पास \"%(name)s\" पहले से है, उसी राशि, आरंभ तिथि और दोहराव के साथ। यहाँ इनमें से कुछ बदलें, या पहले वाले को संपादित करें।"
+
+msgid "Cards in credit"
+msgstr "कार्ड में जमा"
+
+#: templates/components/expense_composer_card.html
+msgid "Choose one"
+msgstr "एक चुनें"
+
+#: templates/components/expense_composer_card.html
+msgid "No description"
+msgstr "कोई विवरण नहीं"
+
+#: templates/components/money_sheet.html
+msgid "We couldn't read that just now. Try again, or enter the details manually."
+msgstr "अभी हम इसे पढ़ नहीं पाए। फिर से कोशिश करें, या विवरण खुद भरें।"
+
+#: templates/components/money_sheet.html
+msgid "We couldn't load your accounts."
+msgstr "हम आपके खाते लोड नहीं कर पाए।"
+
+#: templates/components/money_sheet.html
+msgid "{now} now"
+msgstr "अभी {now}"
+
+#: templates/components/money_sheet.html
+msgid "{now} now, {after} after"
+msgstr "अभी {now}, बाद में {after}"
+
+#: templates/components/money_sheet.html
+msgid "Move"
+msgstr "ट्रांसफ़र करें"
+
+#: templates/components/money_sheet.html
+msgid "Moving…"
+msgstr "ट्रांसफ़र हो रहा है…"
+
+#: templates/components/money_sheet.html
+msgid "{from} to {to}"
+msgstr "{from} से {to}"
+
+#: templates/components/money_sheet.html
+msgid "{message}. Add the next one."
+msgstr "{message}। अब अगला जोड़ें।"
+
+#: templates/components/money_sheet.html
+msgid "We couldn't save that. Please try again."
+msgstr "हम इसे सेव नहीं कर पाए। कृपया फिर से कोशिश करें।"
+
+#: templates/components/money_sheet.html
+msgid "We couldn't undo that. Please try again."
+msgstr "हम इसे वापस नहीं ले पाए। कृपया फिर से कोशिश करें।"
+
+#: templates/components/money_sheet.html
+msgid "salary 85000"
+msgstr "वेतन 85000"
+
+#: templates/components/money_sheet.html
+msgid "bank interest 640"
+msgstr "बैंक ब्याज 640"
+
+#: templates/components/money_sheet.html
+msgid "cashback 120"
+msgstr "कैशबैक 120"
+
+#: templates/components/money_sheet.html
+msgid "The clipboard is empty. Copy a message first."
+msgstr "क्लिपबोर्ड खाली है। पहले कोई संदेश कॉपी करें।"
+
+#: templates/components/money_sheet_form.html
+msgid "What came in?"
+msgstr "क्या मिला?"
+
+#: templates/components/money_sheet_form.html
+msgid "How much, and where to?"
+msgstr "कितना, और कहाँ?"
+
+#: templates/components/money_sheet_form.html
+msgid "Speak"
+msgstr "बोलें"
+
+#: templates/components/money_sheet_form.html
+msgid "Is this paying you back for something you spent? Link the two, and it won't count as income."
+msgstr "क्या यह आपके किए किसी खर्च का पैसा वापस है? दोनों को जोड़ दें, तो यह आय में नहीं गिना जाएगा।"
+
+#: templates/components/money_sheet_form.html
+msgid "Link it"
+msgstr "जोड़ें"
+
+#: templates/components/money_sheet_form.html
+msgid "Received in"
+msgstr "किस खाते में"
+
+#: templates/components/money_sheet_form.html
+msgid "Repeats"
+msgstr "दोहराव"
+
+#: templates/components/money_sheet_form.html
+msgid "Buying funds with this? You can say how much went into each."
+msgstr "क्या इससे फंड खरीद रहे हैं? आप बता सकते हैं कि हर एक में कितना गया।"
+
+#: templates/components/money_sheet_form.html
+msgid "Choose funds"
+msgstr "फंड चुनें"
+
+#: templates/components/money_sheet_form.html
+msgid "Not counted as spending."
+msgstr "इसे खर्च में नहीं गिना जाता।"
+
+#: expenses/views/money_sheet.py
+#, python-format
+msgid "Added %(what)s"
+msgstr "जोड़ा गया: %(what)s"
+
+#: expenses/views/money_sheet.py
+#, python-format
+msgid "Moved %(amount)s from %(from)s to %(to)s"
+msgstr "%(amount)s %(from)s से %(to)s में भेजे गए"
+
+#: expenses/views/money_sheet.py
+msgid "This entry already exists."
+msgstr "यह एंट्री पहले से मौजूद है।"
+
+#: expenses/views/money_sheet.py
+msgid "Unable to save because currency conversion failed or data is invalid."
+msgstr "सेव नहीं हो सका क्योंकि मुद्रा बदली नहीं जा सकी या जानकारी सही नहीं है।"
+
+#: expenses/views/money_sheet.py
+msgid "This is too old to undo. Delete it from its list instead."
+msgstr "यह वापस लेने के लिए बहुत पुराना है। इसे सूची से हटाएँ।"
+
+#: expenses/views/money_sheet.py
+msgid "Income removed."
+msgstr "आय हटाई गई।"
+
+#: expenses/views/money_sheet.py
+msgid "Transfer removed."
+msgstr "ट्रांसफ़र हटाया गया।"
+
+#: templates/components/money_sheet_form.html
+msgctxt "account the money leaves"
+msgid "From"
+msgstr "किस खाते से"
+
+#: templates/components/money_sheet_form.html
+msgctxt "account the money goes to"
+msgid "To"
+msgstr "किस खाते में"
+
+#: templates/components/money_sheet_form.html
+msgctxt "income"
+msgid "Your usual"
+msgstr "आमतौर पर"
+
+#: templates/components/money_sheet.html
+msgid "We didn't hear anything. Tap the microphone and try again."
+msgstr "हमें कुछ सुनाई नहीं दिया। माइक पर टैप करके फिर से कोशिश करें।"
+
+#: templates/components/money_sheet.html
+msgid "The microphone isn't available right now. Use the one on your keyboard, or type instead."
+msgstr "माइक्रोफ़ोन अभी उपलब्ध नहीं है। अपने कीबोर्ड का माइक इस्तेमाल करें, या टाइप करें।"
+
+#: templates/components/expense_composer_card.html
+msgid "Try one of these"
+msgstr "इनमें से कोई आज़माएँ"
+
+#, python-format
+msgid "e.g. %(example)s"
+msgstr "जैसे %(example)s"
+
+#, python-format
+msgid "petrol 500 %(account)s"
+msgstr "पेट्रोल 500 %(account)s"
+
+msgid "petrol 500 yesterday"
+msgstr "पेट्रोल 500 कल"
+
+msgid "petrol 500"
+msgstr "पेट्रोल 500"
+
+#, python-format
+msgid "salary 85000 %(account)s"
+msgstr "वेतन 85000 %(account)s"
+
+msgid "salary 85000 yesterday"
+msgstr "वेतन 85000 कल"
+
+#, python-format
+msgid "2000 %(from)s to %(to)s"
+msgstr "2000 %(from)s से %(to)s"
+
+#, python-format
+msgid "2000 to %(to)s"
+msgstr "2000 %(to)s में"
+
+msgid "2000 to cash"
+msgstr "2000 cash में"
+
+msgid "e.g. Petrol for the bike"
+msgstr "जैसे बाइक का पेट्रोल"
+
+msgid "e.g. Salary from work"
+msgstr "जैसे काम का वेतन"
+
+msgid "e.g. For rent"
+msgstr "जैसे किराए के लिए"

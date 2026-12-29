@@ -137,7 +137,7 @@ class FlowOptionTests(Base):
         loan = self.made('Flat loan')
         event = CapitalEvent.objects.get(linked_loan=loan)
         self.assertEqual((event.subtype, event.amount, event.account_id), ('loan_down_payment', D('250000.00'), self.bank.pk))
-        self.assertEqual(loan.remaining_principal, D('950000.00'))
+        self.assertEqual(loan.remaining_principal, D('1200000.00'))       # (it went to the seller)
         self.assertEqual(self.balance(), D('250000.00'))
 
     def test_the_past_emis_can_be_posted_at_once(self):
@@ -217,8 +217,7 @@ class FlowCheckTests(Base):
         self.next(page, form)
         self.next(page, form)
         page.wait_for_selector('#tmr-review-loan', state='visible')
-        page.wait_for_timeout(1000)
-        self.assertIn('View plans', page.inner_text('body'))              # the review says the plan has no room
+        self.assert_shows(page, 'View plans')              # the review says the plan has no room
         self.assertTrue(page.locator('[data-confirm-btn]').first.is_disabled() or
                         'disabled' in (page.locator('[data-confirm-btn]').first.get_attribute('class') or ''))
         self.assertEqual(Loan.objects.filter(user=self.user).count(), 1)

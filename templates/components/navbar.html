@@ -115,15 +115,15 @@
                         <span class="fw-bold">{% trans "Add" %}</span>
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2">
-                        <li><a class="dropdown-item py-2 d-flex align-items-center gap-2" href="{% url 'expense-create' %}?next={{ request.path }}"><span class="add-menu-ico text-danger"><i class="bi bi-receipt-cutoff"></i></span> {% trans "Add expense" %}</a></li>
+                        <li><a class="no-loader dropdown-item py-2 d-flex align-items-center gap-2" href="{% url 'expense-create' %}?next={{ request.path }}" data-day-drawer="add" data-entry="page_button"><span class="add-menu-ico text-danger"><i class="bi bi-receipt-cutoff"></i></span> {% trans "Add expense" %}</a></li>
                         <li><a class="dropdown-item py-2 d-flex align-items-center gap-2" href="{% url 'recurring-create' %}?next={{ request.path }}"><span class="add-menu-ico text-primary"><i class="bi bi-calendar2-check"></i></span> {% trans "Add subscription" %}</a></li>
                         {% if user.username != 'demo' %}
-                        <li><a class="dropdown-item py-2 d-flex align-items-center gap-2" href="{% url 'transfer-create' %}?next={{ request.path }}"><span class="add-menu-ico text-info"><i class="bi bi-arrow-left-right"></i></span> {% trans "Move Money" %}</a></li>
+                        <li><a class="no-loader dropdown-item py-2 d-flex align-items-center gap-2" href="{% url 'transfer-create' %}?next={{ request.path }}" data-money-sheet="move"><span class="add-menu-ico text-info"><i class="bi bi-arrow-left-right"></i></span> {% trans "Move Money" %}</a></li>
                         {% endif %}
                         {% if user.profile.can_track_loans and active_loans_count %}
                         <li><a class="dropdown-item py-2 d-flex align-items-center gap-2" href="{% url 'pay-emi' %}?next={{ request.path }}"><span class="add-menu-ico text-warning"><i class="bi bi-bank"></i></span> {% trans "Pay EMI" %}</a></li>
                         {% endif %}
-                        <li><a class="dropdown-item py-2 d-flex align-items-center gap-2" href="{% url 'income-create' %}?next={{ request.path }}"><span class="add-menu-ico text-success"><i class="bi bi-wallet2"></i></span> {% trans "Add income" %}</a></li>
+                        <li><a class="no-loader dropdown-item py-2 d-flex align-items-center gap-2" href="{% url 'income-create' %}?next={{ request.path }}" data-money-sheet="income"><span class="add-menu-ico text-success"><i class="bi bi-wallet2"></i></span> {% trans "Add income" %}</a></li>
                     </ul>
                 </li>
 
@@ -248,6 +248,10 @@
 </style>
 <!-- Mobile Bottom Navigation (not during the setup wizard: it would be a way out half-way, and + opens add-expense mid-flow) -->
 {% if request.resolver_match.url_name != 'onboarding' %}
+<style>
+    /* the cookie question sits above this bar on a phone */
+    @media (max-width: 767.98px) { body .tmr-cookies { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); } }
+</style>
 <nav class="mobile-bottom-nav d-lg-none" aria-label="{% trans 'Mobile Navigation' %}">
     <div class="mobile-nav-capsule">
         {% if request.resolver_match.url_name == 'home' %}
@@ -326,7 +330,7 @@
             </a>
 
             {% if user.username != 'demo' %}
-            <a href="{% url 'transfer-create' %}?next={{ request.path }}" class="drawer-action-item">
+            <a href="{% url 'transfer-create' %}?next={{ request.path }}" data-money-sheet="move" class="no-loader drawer-action-item">
                 <div class="drawer-icon-badge bg-info bg-opacity-10 text-info">
                     <i class="bi bi-arrow-left-right"></i>
                 </div>
@@ -351,7 +355,7 @@
             </a>
             {% endif %}
 
-            <a href="{% url 'income-create' %}?next={{ request.path }}" class="drawer-action-item">
+            <a href="{% url 'income-create' %}?next={{ request.path }}" data-money-sheet="income" class="no-loader drawer-action-item">
                 <div class="drawer-icon-badge bg-success bg-opacity-10 text-success">
                     <i class="bi bi-wallet2"></i>
                 </div>

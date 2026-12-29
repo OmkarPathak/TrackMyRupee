@@ -30,7 +30,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         # Calculate last month's range
-        today = timezone.now().date()
+        today = timezone.localdate()
         # Report for the previous full month
         first_day_curr_month = today.replace(day=1)
         last_day_prev_month = first_day_curr_month - timedelta(days=1)

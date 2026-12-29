@@ -1926,7 +1926,7 @@ class TransferForm(SearchableSelectFormMixin, forms.ModelForm):
 
             self.fields['from_account'].queryset = accounts_qs
             self.fields['to_account'].queryset = accounts_qs
-            if not self.instance.pk:
+            if not self.instance.pk and not self.is_bound:
                 # Start from the last move: same From and To, when both can still be picked
                 last = Transfer.objects.filter(user=user).order_by('-date', '-id').first()
                 if last:
@@ -1934,18 +1934,19 @@ class TransferForm(SearchableSelectFormMixin, forms.ModelForm):
                     if last.from_account_id in ids and last.to_account_id in ids:
                         self.fields['from_account'].initial = last.from_account_id
                         self.fields['to_account'].initial = last.to_account_id
-                if not self.fields['from_account'].initial and not self.is_bound:
+                if not self.fields['from_account'].initial:
                     # No earlier move, or its accounts cannot be picked any more (closed, or beyond the plan): pay from the
                     # account they use most
                     busiest = most_used_account(accounts_qs)
                     if busiest:
                         self.fields['from_account'].initial = busiest.pk
             # {account id: currency}, for the currency segment next to the amount
+            about = list(accounts_qs.values_list('pk', 'currency', 'account_type'))
             self.fields['from_account'].widget.attrs['data-currencies'] = json.dumps(
-                {str(pk): cur for pk, cur in accounts_qs.values_list('pk', 'currency')})
+                {str(pk): cur for pk, cur, _kind in about})
             # [ids of the investment and deposit accounts], so the page can say what a move does to "Invested"
             self.fields['from_account'].widget.attrs['data-investment-ids'] = json.dumps(
-                [pk for pk, kind in accounts_qs.values_list('pk', 'account_type') if is_investment_type(kind)])
+                [pk for pk, _cur, kind in about if is_investment_type(kind)])
 
     def clean(self):
         cleaned_data = super().clean()
@@ -2117,8 +2118,9 @@ class LoanForm(SearchableSelectFormMixin, forms.ModelForm):
                          'pre_emi_day', 'pre_emi_account'):
                 del self.fields[name]
 
+        self.fields['initial_principal'].help_text = _('The amount the lender gave you. Leave out any down payment.')
         if self.instance.pk:
-            self.fields['initial_principal'].help_text = _('The amount first borrowed. To borrow more on this loan, use Top up on the loan page instead.')
+            self.fields['initial_principal'].help_text = _('The amount first borrowed, without any down payment. To borrow more on this loan, use Top up on the loan page instead.')
             latest_rate = self.instance.interest_rates.order_by('-effective_date').first()
             if latest_rate:
                 self.fields['interest_rate'].initial = latest_rate.interest_rate
@@ -2139,7 +2141,7 @@ class LoanForm(SearchableSelectFormMixin, forms.ModelForm):
         for name in locked:
             self.fields[name].disabled = True
         if has_money:
-            self.fields['currency'].help_text = _('Fixed once the loan has repayments or payouts.')
+            self.fields['currency'].help_text = _('The currency is fixed once the loan has repayments or payouts.')
         if loan.interest_rates.count() > 1:
             self.fields['interest_rate'].disabled = True
             self.fields['interest_rate'].help_text = _('The rate has changed over the loan. Change it with Update Interest Rate on the loan page.')

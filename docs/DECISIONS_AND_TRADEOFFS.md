@@ -103,6 +103,12 @@ parts).
   (from ₹1,00,000, with a second link carrying only the amount) was removed in 2026-11: it duplicated this hint, and
   the hint above the form is the single place that suggests a big purchase.
 
+- **2026-12: a down payment does not lower a loan.** Only prepayments do (`capital_kinds.LOAN_PAYDOWN_SUBTYPES`, read by
+  every place that works out what is owed). A down payment goes to the seller and the loan amount never included it; it
+  stays linked to the loan as a record. **Trade-off:** what is owed (and so net worth) changes for loans that had one.
+  Migration 0163 notifies those people, and the loan page shows a notice until it is closed; nightly net worth snapshots
+  taken before the change are left as they were.
+
 ### 3.6 Plan limits lock rather than delete
 - Accounts or categories beyond a plan's limit are *locked* (visible, not editable, never counted as stale), not
   deleted. Downgrading never destroys data. The cost is that many views must filter on the plan's allowed set.

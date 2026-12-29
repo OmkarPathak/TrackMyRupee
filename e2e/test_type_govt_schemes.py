@@ -130,8 +130,7 @@ class FormTests(Base):
                                       ('no start', dict(rate='7'), 'Start date is required')):
             with self.subTest(label):
                 self.fill(page, 'PPF', f'PPF {label}', **terms)
-                page.wait_for_timeout(1000)
-                self.assertIn(message, page.inner_text('body'))
+                self.assert_shows(page, message)
                 self.assertFalse(Account.objects.filter(user=self.user, name=f'PPF {label}').exists())
 
     def test_an_nps_can_be_created_with_neither_rate_nor_start(self):
@@ -144,11 +143,9 @@ class FormTests(Base):
         from expenses.models import Account
         page = self.new_page(self.user)
         self.fill(page, 'NPS', 'NPS rate only', rate='9')
-        page.wait_for_timeout(1000)
-        self.assertIn('Enter the start date, or clear the rate', page.inner_text('body'))
+        self.assert_shows(page, 'Enter the start date, or clear the rate')
         self.fill(page, 'NPS', 'NPS start only', start=TODAY - relativedelta(years=1))
-        page.wait_for_timeout(1000)
-        self.assertIn('Enter the assumed rate, or clear the start date', page.inner_text('body'))
+        self.assert_shows(page, 'Enter the assumed rate, or clear the start date')
         self.assertEqual(Account.objects.filter(user=self.user, name__startswith='NPS ').count(), 0)
 
     def test_the_rate_and_the_dates_are_checked(self):
@@ -158,5 +155,4 @@ class FormTests(Base):
                                       ('maturity before start', dict(rate='7', start=start, maturity=date(2019, 1, 1)), 'after the start date')):
             with self.subTest(label):
                 self.fill(page, 'PPF', f'PPF {label}', **terms)
-                page.wait_for_timeout(1000)
-                self.assertIn(message, page.inner_text('body'))
+                self.assert_shows(page, message)

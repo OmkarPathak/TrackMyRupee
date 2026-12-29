@@ -450,6 +450,16 @@ def home_view(request):
         if selected_months:
             loan_repayments_selected = loan_repayments_selected.filter(date__month__in=selected_months)
     
+    # A category or payment-method filter asks for some expenses only: loan interest has neither, so it is left out, and a big
+    # purchase is kept only when it is in a chosen category (as on Analytics).
+    def narrowed(events):
+        if selected_payment_methods:
+            return events.none()
+        return events.filter(category__in=selected_categories) if selected_categories else events
+
+    if selected_categories or selected_payment_methods:
+        loan_repayments_selected = loan_repayments_selected.none()
+
     # Income (with its cashback/refund part) and the loan repayments come back in one query (expenses/savings.py);
     # the repayment count is reused for transaction_count below.
     _period = period_totals(incomes, Expense.objects.none(), loan_repayments_selected, CapitalEvent.objects.none())
@@ -494,8 +504,8 @@ def home_view(request):
             merged_category_map[cat_name] = amount
 
     # Fetch capital events in the viewed period with exclude_from_budget=False
-    budget_events = (CapitalEvent.objects.filter(user=request.user, exclude_from_budget=False)
-                     .exclude(subtype__in=CAPITAL_INFLOW_SUBTYPES))
+    budget_events = narrowed(CapitalEvent.objects.filter(user=request.user, exclude_from_budget=False)
+                             .exclude(subtype__in=CAPITAL_INFLOW_SUBTYPES))
     if selected_accounts:
         budget_events = budget_events.filter(account_id__in=selected_accounts)
     if effective_start_date or effective_end_date:
@@ -719,13 +729,14 @@ def home_view(request):
     top_amounts = [float(e.base_amount) for e in top_expenses_qs]
 
     # Include capital events that are NOT excluded from averages (i.e. exclude_from_averages=False)
-    included_events_qs = (CapitalEvent.objects.filter(user=request.user, exclude_from_averages=False)
-                          .exclude(subtype__in=CAPITAL_INFLOW_SUBTYPES))      # (a gift received is not spending)
+    included_events_qs = narrowed(CapitalEvent.objects.filter(user=request.user, exclude_from_averages=False)
+                                  .exclude(subtype__in=CAPITAL_INFLOW_SUBTYPES))      # (a gift received is not spending)
     # Loan prepayments and down payments kept out of averages: spending only when the person counts all loan payments as
     # spending (Settings → Profile), so they are looked up only then. Same filters as the counted events.
     count_loan_payments = user_counts_loan_payments(request.user)
     loan_capital_qs = (CapitalEvent.objects.filter(user=request.user, exclude_from_averages=True, subtype__in=LOAN_CAPITAL_SUBTYPES)
                        if count_loan_payments else CapitalEvent.objects.none())
+    loan_capital_qs = narrowed(loan_capital_qs)
     if selected_accounts:
         included_events_qs = included_events_qs.filter(account_id__in=selected_accounts)
         loan_capital_qs = loan_capital_qs.filter(account_id__in=selected_accounts)
@@ -900,7 +911,9 @@ def home_view(request):
                 prev_expenses_all = prev_expenses_all.filter(payment_method__in=selected_payment_methods)
             prev_incomes_qs = Income.objects.filter(user=request.user, **prev_window)
             prev_repayments_qs = LoanRepayment.objects.filter(loan__user=request.user, **prev_window)
-            prev_capital_qs = CapitalEvent.objects.filter(user=request.user, **prev_window)
+            prev_capital_qs = narrowed(CapitalEvent.objects.filter(user=request.user, **prev_window))
+            if selected_categories or selected_payment_methods:
+                prev_repayments_qs = prev_repayments_qs.none()
             prev_investments_qs = investing_transfers(Transfer.objects.filter(user=request.user, **prev_window))
             if selected_accounts:
                 prev_expenses_all = prev_expenses_all.filter(account_id__in=selected_accounts)
@@ -2271,7 +2284,7 @@ def home_view(request):
         nw = cached_net_worth_card(request.user.pk)
     else:
         # Get income and expense sums for the current month ONLY (for change indicators)
-        curr_mon_start = timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        curr_mon_start = timezone.localtime().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
         # If the view above already computed totals for exactly this calendar month (the default,
         # unfiltered dashboard view — including the common case where the salary cycle happens to

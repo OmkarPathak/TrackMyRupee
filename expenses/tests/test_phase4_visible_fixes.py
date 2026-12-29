@@ -188,10 +188,14 @@ class Phase6SecondaryPageTests(TestCase):
         self.assertNotIn('font-size: 0.6rem;">Expense', html)
 
     def test_explainer_banners_can_be_closed(self):
-        for name in ('upload', 'goal-list'):
-            html = self.client.get(reverse(name)).content.decode()
-            self.assertIn('data-tmr-hint=', html, name)
-            self.assertIn('data-tmr-hint-close', html, name)
+        html = self.client.get(reverse('goal-list')).content.decode()
+        self.assertIn('data-tmr-hint=', html)
+        self.assertIn('data-tmr-hint-close', html)
+
+    def test_the_import_help_is_folded_away_until_it_is_asked_for(self):
+        html = self.client.get(reverse('upload')).content.decode()
+        self.assertRegex(html, r'data-bs-target="#import-how"[^>]*aria-expanded="false"')
+        self.assertRegex(html, r'class="collapse[^"]*" id="import-how"')
 
     def test_a_received_gift_is_not_counted_as_spending(self):
         from expenses.analytics.facts import load_facts

@@ -249,5 +249,24 @@ class E2ETestCase(StaticLiveServerTestCase):
         while time.monotonic() < deadline:
             if check():
                 return
-            time.sleep(0.2)
+            self._pause(0.2)
         self.fail(message)
+
+    def assert_shows(self, page, text, seconds=20):
+        """The page shows `text`, now or once it has finished loading (a fixed wait is too short on a busy machine)."""
+        from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
+        try:
+            page.wait_for_function('text => document.body && document.body.innerText.includes(text)', arg=text, timeout=seconds * 1000)
+        except PlaywrightTimeoutError:
+            pass
+        self.assertIn(text, page.inner_text('body'))
+
+    def _pause(self, seconds):
+        """Wait while the browser goes on working. A plain sleep stops Playwright as well, and with E2E_BLOCK_NETWORK every request
+        goes through it: the save a test was waiting for could sit there until the wait ran out."""
+        for context in reversed(self._contexts):
+            for page in reversed(context.pages):
+                if not page.is_closed():
+                    page.wait_for_timeout(seconds * 1000)
+                    return
+        time.sleep(seconds)

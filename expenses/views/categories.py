@@ -16,7 +16,7 @@ from ..filters import CATEGORY_LIST_FILTERS, apply_filter_config
 from ..forms import CategoryForm
 from ..models import Category
 from ..posthog_utils import ph_capture
-from .mixins import HtmxPartialTemplateMixin, UUIDOrIntLookupMixin
+from .mixins import HtmxPartialTemplateMixin, UUIDOrIntLookupMixin, phone_filter_count
 
 
 class CategoryListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
@@ -25,6 +25,8 @@ class CategoryListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
     htmx_template_name = 'expenses/partials/_category_list.html'
     context_object_name = 'categories'
     paginate_by = 10
+
+    paginate_queryset = ListView.paginate_queryset      # (get() below sends an old page link to the last page's own address)
 
     def get(self, request, *args, **kwargs):
         if request.GET.get('count_only'):
@@ -66,6 +68,7 @@ class CategoryListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
         context['filter_config'] = CATEGORY_LIST_FILTERS
         context['applied_state'] = getattr(self, 'applied_state', {})
         context['search_query'] = (getattr(self, 'applied_state', {}) or {}).get('search', '')
+        context['phone_filter_count'] = phone_filter_count(context['applied_state'], CATEGORY_LIST_FILTERS.default_sort)
         
         # Nudge context for upgrade banner
         profile = self.request.user.profile

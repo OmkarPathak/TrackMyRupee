@@ -232,9 +232,9 @@ class LifecycleEmailTests(TestCase):
         acc = Account.objects.create(user=self.user, name='Bank', balance=0, currency='₹')
         for _i in range(3):
             Expense.objects.create(user=self.user, account=acc, amount=10, base_amount=10,
-                                   date=timezone.now().date(), category='Food', currency='₹', exchange_rate=1)
+                                   date=timezone.localdate(), category='Food', currency='₹', exchange_rate=1)
         other = verified_user('other')
-        Expense.objects.create(user=other, amount=10, base_amount=10, date=timezone.now().date(),
+        Expense.objects.create(user=other, amount=10, base_amount=10, date=timezone.localdate(),
                                category='Food', currency='₹', exchange_rate=1)
         mail.outbox.clear()
         self.run_command()
@@ -247,7 +247,7 @@ class LifecycleEmailTests(TestCase):
 class MonthlyReportEmailTests(TestCase):
     def setUp(self):
         self.user = verified_user('reporter')
-        today = timezone.now().date()
+        today = timezone.localdate()
         self.start = (today.replace(day=1) - timedelta(days=1)).replace(day=1)
         acc = Account.objects.create(user=self.user, name='Bank', balance=1000, currency='₹')
         Income.objects.create(user=self.user, account=acc, amount=500, base_amount=500, date=self.start,
@@ -517,7 +517,7 @@ class DripCopyTests(TestCase):
         user = verified_user('cats')
         User.objects.filter(pk=user.pk).update(date_joined=timezone.now() - timedelta(days=31))
         for category in ('Food', 'Food', 'Fuel'):
-            Expense.objects.create(user=user, amount=5, base_amount=5, date=timezone.now().date(),
+            Expense.objects.create(user=user, amount=5, base_amount=5, date=timezone.localdate(),
                                    category=category, currency='₹', exchange_rate=1)
         mail.outbox.clear()
         call_command('send_lifecycle_emails', stdout=StringIO())

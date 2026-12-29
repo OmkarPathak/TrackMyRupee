@@ -1,15 +1,27 @@
 {% load i18n %}
-<div id="cookie-consent-banner" class="fixed-bottom bg-dark text-white p-3 shadow-lg d-none" style="z-index: 9999; border-top: 1px solid rgba(255,255,255,0.1);" data-authed="{% if user.is_authenticated %}true{% endif %}" data-server-choice="{{ prompt_cookie_choice }}" data-is-demo="{% if request.user.is_authenticated and request.user.username == 'demo' %}true{% else %}false{% endif %}">
-    <div class="container d-flex flex-column flex-md-row align-items-center justify-content-between gap-3">
-        <div class="text-center text-md-start">
-            <p class="mb-0 small">
+<style>
+    .tmr-cookies { z-index: 9999; border-top: 1px solid rgba(255, 255, 255, .1); }
+    /* a phone: a short message that floats, above the bottom bar when there is one (components/navbar.html) */
+    @media (max-width: 767.98px) {
+        .tmr-cookies { right: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); left: 1rem; border: 1px solid rgba(255, 255, 255, .1); border-radius: 18px; }
+        .tmr-cookies .container { padding: 0; }
+    }
+</style>
+<div id="cookie-consent-banner" class="fixed-bottom bg-dark text-white p-3 shadow-lg d-none tmr-cookies" data-authed="{% if user.is_authenticated %}true{% endif %}" data-server-choice="{{ prompt_cookie_choice }}" data-is-demo="{% if request.user.is_authenticated and request.user.username == 'demo' %}true{% else %}false{% endif %}">
+    <div class="container d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+        <div>
+            <p class="d-md-none mb-0 small">
+                {% trans "May we use cookies to see which features are used? The app works the same either way." %}
+                <a href="{% url 'privacy-policy' %}#section-3" class="text-white text-decoration-underline">{% trans "Privacy Policy" %}</a>
+            </p>
+            <p class="mb-0 small d-none d-md-block">
                 {% trans "With your permission, we use Google Analytics and PostHog cookies to measure site traffic and which features are used. If you decline, no analytics scripts or cookies are loaded and the site works the same. You can change this later from Cookie preferences in the footer." %}
                 <a href="{% url 'privacy-policy' %}#section-3" class="text-white text-decoration-underline">{% trans "Privacy Policy" %}</a>.
             </p>
         </div>
         <div class="d-flex gap-2">
-            <button id="btn-decline-cookies" class="btn btn-sm btn-outline-light px-4">{% trans "Decline" %}</button>
-            <button id="btn-accept-cookies" class="btn btn-sm btn-primary px-4">{% trans "Accept" %}</button>
+            <button id="btn-decline-cookies" class="btn btn-sm btn-outline-light px-4 flex-fill">{% trans "Decline" %}</button>
+            <button id="btn-accept-cookies" class="btn btn-sm btn-primary px-4 flex-fill">{% trans "Accept" %}</button>
         </div>
     </div>
 </div>

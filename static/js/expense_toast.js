@@ -18,7 +18,7 @@
     return s;
   }
 
-  var URLS = { addPath: meta.dataset.addPath, drawer: meta.dataset.drawerUrl, status: meta.dataset.statusUrl, mark: meta.dataset.markUrl, user: meta.dataset.user, event: meta.dataset.eventUrl };
+  var URLS = { addPath: meta.dataset.addPath, drawer: meta.dataset.drawerUrl, status: meta.dataset.statusUrl, mark: meta.dataset.markUrl, money: meta.dataset.moneyUrl, user: meta.dataset.user, event: meta.dataset.eventUrl };
   var CSRF = meta.dataset.csrf;
   var TOAST_KEY = 'tmr_composer_toast';
   var TOAST_MS = 6000;
@@ -76,7 +76,7 @@
       .then(function (res) {
         dismiss();
         if (!res.ok || !res.j.success) { showToast({ plain: (res.j && res.j.error) || t('undoFailed'), tone: 'danger' }, 5000); return; }
-        showToast({ plain: t('undone') }, 3000);
+        showToast({ plain: res.j.message || t('undone') }, 3000);
         hooks.afterUndo(res.j);
       })
       .catch(function () { if (btn) btn.disabled = false; showToast({ plain: t('undoFailed'), tone: 'danger' }, 5000); });

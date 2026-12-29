@@ -151,7 +151,7 @@ class SubscriptionTierTest(TestCase):
 
         from expenses.models import Notification, RecurringTransaction
         
-        target_due = timezone.now().date() + timedelta(days=3)
+        target_due = timezone.localdate() + timedelta(days=3)
         
         rt = RecurringTransaction.objects.create(
             user=self.user,

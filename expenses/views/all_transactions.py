@@ -51,6 +51,32 @@ def _say_in_the_users_language(tx):
         tx['cat'] = _('Investment sale') if sold else _('Investment purchase')
 
 
+def _says(query, *words):
+    """Is the search in one of these words the page shows, in English or in the person's language?"""
+    query = query.lower()
+    return any(query in str(w).lower() for w in words)
+
+
+def loan_rows_matching(query, *words):
+    """Loan rows are titled "Loan repayment - Car Loan": both halves can be searched, together or on their own."""
+    if _says(query, *words):
+        return ~Q(pk__in=[])
+    names = [query] + [query[len(str(w)):].lstrip(' -') for w in words if query.lower().startswith(str(w).lower())]
+    match = Q()
+    for name in names:
+        match |= Q(loan__name__icontains=name)
+    return match
+
+
+def capital_rows_matching(query):
+    """Big purchases of a type whose name, as shown on the row, has the search in it."""
+    from django.utils.translation import override
+    with override('en'):
+        english = {code: str(label) for code, label in CapitalEvent.SUBTYPE_CHOICES}
+    codes = [code for code, label in CapitalEvent.SUBTYPE_CHOICES if _says(query, code, label, english[code])]
+    return Q(subtype__in=codes)
+
+
 def filtered_querysets(user, params, search_notes=True):
     """One queryset per kind of money movement, narrowed by the page's filters (``params`` reads like request.GET).
 
@@ -193,10 +219,9 @@ def filtered_querysets(user, params, search_notes=True):
     )
 
     # Handle filtering
-    search_query = params.get('search')
-    selected_accounts = [a for a in params.getlist('account') if a]
-    if not selected_accounts and params.get('account'):
-        selected_accounts = [params.get('account')]
+    search_query = (params.get('search') or '').strip()
+    asked_accounts = [a for a in params.getlist('account') if a]
+    selected_accounts = [a for a in asked_accounts if a.isdecimal()]      # (an account that is no number is ignored, as on the other lists)
     selected_amounts = [a for a in params.getlist('amount_range') if a]
     if not selected_amounts and params.get('amount_range'):
         selected_amounts = [params.get('amount_range')]
@@ -217,13 +242,14 @@ def filtered_querysets(user, params, search_notes=True):
     if search_query:
         expenses = expenses.filter(Q(description__icontains=search_query) | Q(category__icontains=search_query))
         incomes = incomes.filter(Q(description__icontains=search_query) | Q(source__icontains=search_query) | Q(source_type__icontains=search_query))
-        transfers = transfers.filter(description__icontains=search_query)
-        loan_repayments = loan_repayments.filter(loan__name__icontains=search_query)
+        transfers = transfers.filter(Q(description__icontains=search_query) | Q(from_account__name__icontains=search_query)
+                                     | Q(to_account__name__icontains=search_query))
+        loan_repayments = loan_repayments.filter(loan_rows_matching(search_query, 'Loan repayment', (_('Loan repayment - %(name)s') % {'name': ''}).strip(' -')))
         in_note = Q(note__icontains=search_query) if search_notes else Q(pk__in=[])
-        loan_received = loan_received.filter(Q(loan__name__icontains=search_query) | in_note)
-        capital_events = capital_events.filter(Q(subtype__icontains=search_query) | in_note)
-        holding_sales = holding_sales.filter(Q(holding__instrument_name__icontains=search_query) | in_note)
-        holding_buys = holding_buys.filter(Q(holding__instrument_name__icontains=search_query) | in_note)
+        loan_received = loan_received.filter(loan_rows_matching(search_query, 'Loan received', (_('Loan received - %(name)s') % {'name': ''}).strip(' -')) | in_note)
+        capital_events = capital_events.filter(capital_rows_matching(search_query) | in_note)
+        holding_sales = holding_sales.filter(Q(tx_description__icontains=search_query) | in_note)
+        holding_buys = holding_buys.filter(Q(tx_description__icontains=search_query) | in_note)
 
     if selected_accounts:
         expenses = expenses.filter(account_id__in=selected_accounts)
@@ -324,13 +350,13 @@ def combined(filtered_qs, selected_types, sort_by):
 
     # Apply sorting
     if sort_by == 'date_asc':
-        queryset = queryset.order_by('date', 'created_at')
+        queryset = queryset.order_by('date', 'created_at', 'pk')      # (a fixed order for ties: pages would otherwise repeat and skip rows)
     elif sort_by == 'amount_desc':
-        queryset = queryset.order_by('-unified_amount')
+        queryset = queryset.order_by('-unified_amount', '-date', '-created_at', 'pk')
     elif sort_by == 'amount_asc':
-        queryset = queryset.order_by('unified_amount')
+        queryset = queryset.order_by('unified_amount', '-date', '-created_at', 'pk')
     else:
-        queryset = queryset.order_by('-date', '-created_at')
+        queryset = queryset.order_by('-date', '-created_at', 'pk')
 
     return queryset
 
@@ -450,7 +476,16 @@ class AllTransactionsListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, L
             figures['transfer_count'] = trf_stats['cnt'] or 0
             figures['loan_count'] = loan_stats['cnt'] or 0
             figures['capital_event_count'] = cap_stats['cnt'] or 0
-            figures['filtered_count'] = figures['expense_count'] + figures['income_count'] + figures['transfer_count'] + figures['loan_count'] + figures['capital_event_count']
+            # The kinds with no figure of their own (a loan's money coming in, units bought or sold) are rows of the list too,
+            # so they belong in the total: it is the number of entries, the same on a phone and on a computer.
+            named = (figures['expense_count'] + figures['income_count'] + figures['transfer_count'] + figures['loan_count']
+                     + figures['capital_event_count'])
+            if selected_types:
+                sales, buys, received = (filtered_qs[k].order_by().values('uuid_str') for k in ('holding_sales', 'holding_buys', 'loan_received'))
+                figures['other_count'] = sales.union(buys, received, all=True).count()
+            else:
+                figures['other_count'] = max(context['paginator'].count - named, 0)      # the list has been counted already
+            figures['filtered_count'] = named + figures['other_count']
 
             figures['expense_amount'] = exp_stats['total'] or 0
             figures['income_amount'] = inc_stats['total'] or 0

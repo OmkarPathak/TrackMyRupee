@@ -1,0 +1,36 @@
+{% load i18n digit_filters expense_extras %}{% comment %}
+  One row of an import preview on a phone. Tapping it opens the sheet (static/js/tx_phone.js) with what is in the <template>.
+{% endcomment %}{% with money_in=d.row.direction can_tick=d.can_tick %}{% category_icon d.category user as cat_icon %}
+<div class="tx-row" data-import-row="{{ d.row_id }}">
+    {% if can_tick %}<span class="tx-row__check"><input class="form-check-input m-0" type="checkbox" data-import-tick {% if d.status == 'new' or d.status == 'transfer' or d.status == 'income' %}checked{% endif %} aria-label="{% trans 'Import this row' %}: {{ d.row.description }}"></span>{% endif %}
+    <button type="button" class="tx-row__hit" data-tx-open aria-label="{% trans 'Details of' %} {{ d.row.description|default:d.row.number }}" aria-haspopup="dialog"></button>
+    <span class="tx-row__icon"><i class="bi {% if d.status == 'error' %}bi-exclamation-triangle{% elif d.target %}bi-arrow-left-right{% elif money_in == 'credit' %}bi-plus-circle{% else %}{{ cat_icon }}{% endif %}" aria-hidden="true"></i></span>
+    <span class="tx-row__info">
+        <span class="tx-row__title">{% if d.row.description %}{{ d.row.description }}{% else %}{% trans "Row" %} {{ d.row.number }}{% endif %}</span>
+        <span class="tx-row__meta">{% if show_date and d.row.date %}{{ d.row.date|date:"j M"|translate_digits }}{% elif d.status == 'error' %}{% trans "Row" %} {{ d.row.number }}{% endif %}{% if can_tick and not d.target %}{% if money_in == 'credit' %}{% if show_date %} &middot; {% endif %}{% trans "Income" %}{% else %}{% if show_date %} &middot; {% endif %}<span class="import-cat">{{ d.category }}</span>{% endif %}{% endif %}</span>
+        {% if d.status != 'new' and d.status != 'income' %}<span class="tx-row__meta tx-row__meta--wrap">{% include 'expenses/partials/_import_badge.html' %} {% if d.status == 'error' %}{{ d.reason }}{% elif d.match %}{{ d.match }}{% elif d.status == 'transfer' %}{{ d.target.name }}{% endif %}</span>{% endif %}
+    </span>
+    <span class="tx-row__amount">{% if d.row.amount is not None %}{{ d.row.amount|money_exact:upload.currency }}{% endif %}</span>
+    <template>
+        <div class="drawer-handle-pill" aria-hidden="true"></div>
+        <div class="d-flex align-items-center gap-3">
+            <span class="tx-row__icon"><i class="bi {% if d.status == 'error' %}bi-exclamation-triangle{% elif d.target %}bi-arrow-left-right{% elif money_in == 'credit' %}bi-plus-circle{% else %}{{ cat_icon }}{% endif %}" aria-hidden="true"></i></span>
+            <h2 class="h6 fw-bold mb-0 flex-grow-1 min-width-0 text-break" id="txSheetTitle">{% if d.row.description %}{{ d.row.description }}{% else %}{% trans "Row" %} {{ d.row.number }}{% endif %}</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{% trans 'Close' %}"></button>
+        </div>
+        {% if d.row.amount is not None %}<div class="tx-sheet__amount">{{ d.row.amount|money_exact:upload.currency }}</div>{% endif %}
+        <dl class="tx-sheet__rows">
+            {% if d.row.date %}<div><dt>{% trans "Date" %}</dt><dd>{{ d.row.date|date:"D, j M Y"|translate_digits }}</dd></div>{% endif %}
+            {% if can_tick and not d.target and money_in != 'credit' %}<div><dt id="import-sheet-cat">{% trans "Category" %}</dt><dd><select class="form-select form-select-sm" data-import-cat="{{ d.row_id }}" data-value="{{ d.category }}" aria-labelledby="import-sheet-cat"></select></dd></div>{% endif %}
+            {% if d.status == 'income' %}<div><dt id="import-sheet-type">{% trans "Source" %}</dt><dd><select class="form-select form-select-sm" data-import-type="{{ d.row_id }}" aria-labelledby="import-sheet-type"></select></dd></div>{% endif %}
+            {% if d.target %}<div><dt>{% if d.incoming %}{% trans "From" %}{% else %}{% trans "To" context "transfer" %}{% endif %}</dt><dd>{{ d.target.name }}</dd></div>{% endif %}
+            {% if d.match %}<div><dt>{% trans "Looks like" %}</dt><dd>{{ d.match }}</dd></div>{% endif %}
+            <div><dt>{% trans "Row in the file" %}</dt><dd>{{ d.row.number }}</dd></div>
+        </dl>
+        {% if d.reason and not d.match %}<p class="small text-muted mb-0 mt-2">{{ d.reason }}</p>{% endif %}
+        {% if can_tick %}<div class="tx-sheet__actions">
+            <button type="button" class="btn btn-action-cancel" data-import-set="0" data-id="{{ d.row_id }}" data-bs-dismiss="offcanvas">{% trans "Leave out" %}</button>
+            <button type="button" class="btn btn-action-primary" data-import-set="1" data-id="{{ d.row_id }}" data-bs-dismiss="offcanvas">{% trans "Import it" %}</button>
+        </div>{% endif %}
+    </template>
+</div>{% endwith %}

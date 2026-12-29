@@ -717,9 +717,8 @@
   var ID = '(\\d+|[0-9a-f]{8}-[0-9a-f-]{27})';
   var PHONE_ROUTES = [
     ['home',      '^/(dashboard/)?$'],
-    ['list',      '^/(transactions|expenses|income/list|transfers|capital-events|recurring|notifications|category/list)/?$'],
+    ['list',      '^/(transactions|expenses|income/list|transfers|capital-events|recurring|notifications|category/list|goals|loans)/?$'],
     ['detail',    '^/(accounts|goals|loans)/' + ID + '/?$'],
-    ['cards',     '^/(goals|loans)/?$'],
     ['form',      '^/(.+/(add|create|edit)|flows/.+|settings/(currency|language|profile))/?$'],
     ['menu',      '^/settings/?$'],
     ['analytics', '^/analytics/((cashflow|net-worth|mom)/)?$']
@@ -781,12 +780,6 @@
       return box(stack([line([bar('50%', 18), bar('30px', 30, 'border-radius:50%')], APART), pill('96px', 18),
           bar('30%', 9, 'margin-top:12px'), bar('44%', 30)], 10)) +
         bar('56%', 18, 'margin-top:6px') + bar('64%', 10) + listTools() + entries();
-    },
-    cards: function () {
-      return heading('54%') + box(stack([bar('64px', 9), bar('80px', 18)]), 'width:max-content') + times(3, function () {
-        return box(stack([bar('40%', 15), bar('32%', 9), line([bar('22%', 18), bar('38%', 11)], APART + ';margin-top:8px'),
-          bar('100%', 8), pill('96px', 32)], 11));
-      }).join('');
     },
     form: function () {
       var rule = '1px solid var(--bs-border-color)';

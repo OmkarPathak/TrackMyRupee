@@ -291,7 +291,7 @@ def seed_insurance(user, acc, cats, today: date) -> None:
                                             source='Insurer statement')
         RecurringTransaction.objects.create(
             user=user, transaction_type='EXPENSE', amount=D(str(premium)), description=f'{name} premium', category='Insurance',
-            frequency='ANNUALLY', start_date=start, last_processed_date=paid[0].date if paid else None, account=acc.main,
+            frequency='YEARLY', start_date=start, last_processed_date=paid[0].date if paid else None, account=acc.main,
             payment_method='Net Banking')
 
 
@@ -313,12 +313,12 @@ def seed_refunds(user, acc, today: date) -> None:
     # the card bills for those purchases were paid, so the demo's cards are not left owing for months
     Transfer.objects.create(user=user, from_account=acc.main, to_account=acc.cc_amazon, amount=D('24000.00'),
                             date=today - timedelta(days=30), description='ICICI Amazon Pay card bill (Goa trip)')
-    Transfer.objects.create(user=user, from_account=acc.main, to_account=acc.cc_regalia, amount=D('69000.00'),
+    Transfer.objects.create(user=user, from_account=acc.main, to_account=acc.cc_regalia, amount=D('68999.00'),
                             date=today - timedelta(days=60), description='HDFC Regalia card bill (Kerala trip and shoes)')
     event = CapitalEvent.objects.create(
         user=user, amount=D('64000.00'), date=today - timedelta(days=75), subtype='large_purchase',
         note='Family trip to Kerala: homestay, cabs and activities for eight', account=acc.cc_regalia,
-        exclude_from_averages=False, exclude_from_budget=False, include_in_net_worth=False)
+        exclude_from_averages=False, exclude_from_budget=False, include_in_net_worth=True)      # (or the card never shows it, only its bill)
     for who, amount, ago in (('Dad', 20000, 70), ('Uncle', 20000, 66)):
         Income.objects.create(user=user, source=REFUND, source_type=REFUND, amount=D(str(amount)), date=today - timedelta(days=ago),
                               description=f'{who} paid their share of the Kerala trip', account=acc.main,
@@ -329,18 +329,16 @@ def seed_refunds(user, acc, today: date) -> None:
 
 def seed_more_capital_events(user, acc, today: date) -> None:
     rows = (
-        ('large_purchase', 68000, 140, acc.cc_amazon, 'Washing machine and refrigerator', True, False),
+        ('large_purchase', 68000, 140, acc.cc_amazon, 'Washing machine and refrigerator', True, True),
         ('gift_given', 21000, 100, acc.main, 'Cousin\'s wedding gift', True, False),
         ('medical_lump_sum', 32000, 35, acc.savings, 'Dental treatment (root canal and crowns)', True, False),
         ('other', 24000, 170, acc.main, 'Society maintenance and sinking fund, annual', True, False),
-        ('large_purchase', 42000, 22, acc.cc_regalia, 'Standing desk and monitor for the home office', True, False),
+        ('large_purchase', 42000, 22, acc.cc_regalia, 'Standing desk and monitor for the home office', True, True),
         ('gift_received', 25000, 12, acc.main, 'Diwali gift from the company', False, True),
     )
-    # the card bills for the two big card purchases were paid, so the demo's cards do not pile up debt
+    # the bill for the older big card purchase was paid; the recent one is what the card still owes
     Transfer.objects.create(user=user, from_account=acc.main, to_account=acc.cc_amazon, amount=D('68000.00'),
                             date=today - timedelta(days=118), description='ICICI Amazon Pay card bill (appliances)')
-    Transfer.objects.create(user=user, from_account=acc.main, to_account=acc.cc_regalia, amount=D('42000.00'),
-                            date=today - timedelta(days=8), description='HDFC Regalia card bill (home office)')
     for subtype, amount, ago, account, note, exclude_averages, in_net_worth in rows:
         CapitalEvent.objects.create(
             user=user, amount=D(str(amount)), date=today - timedelta(days=ago), subtype=subtype, note=note, account=account,

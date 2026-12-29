@@ -4,28 +4,24 @@
 {% load i18n digit_filters static %}
 
 {% block settings_content %}
-<div class="fade-in">
+<div class="fade-in" id="import-page">
     <div class="pb-1 mb-0">
         <h1 class="h4 mb-0 fw-bold">{% trans "Import expenses" %}</h1>
     </div>
     {% include 'expenses/partials/_import_tabs.html' %}
     <div>
-        <p class="text-muted mb-4 small">
-            {% blocktrans %}
-            Upload your Excel or CSV file to update your expense records. For Excel, please ensure you have only one sheet.
-            {% endblocktrans %}
+        <p class="text-muted small mb-3 import-intro">
+            {% trans "Bank statement as PDF, Excel or CSV." %}
+            <button type="button" class="btn btn-link btn-sm p-0 align-baseline text-decoration-none" data-bs-toggle="collapse" data-bs-target="#import-how" aria-expanded="false" aria-controls="import-how">{% trans "How it works" %}</button>
         </p>
-
-        <div class="alert alert-info border-0 shadow-sm mb-4 pe-5 position-relative" data-tmr-hint="import-matching">
-            <button type="button" class="btn-close position-absolute top-0 end-0 m-2" data-tmr-hint-close aria-label="{% trans 'Close' %}"></button>
-            <p class="mb-2 small">
+        <div class="collapse import-intro" id="import-how">
+            <p class="text-muted small mb-2">
                 {% blocktrans %}
                 Our parser automatically detects columns for <b>Date</b>, <b>Amount</b>, <b>Description</b>, and <b>Category</b>.
                 You don't need to rename your columns if they are reasonably named.
                 {% endblocktrans %}
             </p>
-            <p class="mb-0 small text-muted">
-                <strong>{% trans "Note" %}:</strong>
+            <p class="text-muted small mb-4">
                 {% blocktrans %}
                 If a <b>Category</b> is provided in the file, we'll use it. Otherwise, we'll automatically categorize expenses for you.
                 {% endblocktrans %}
@@ -33,7 +29,7 @@
         </div>
 
         {% if results %}
-        <div class="card border-0 shadow-sm mb-4 fade-in">
+        <div class="card border-0 shadow-sm mb-4 fade-in import-intro">
             <div class="card-body">
                 <h5 class="card-title fw-bold mb-3 text-primary">
                     <i class="bi bi-bar-chart me-2"></i>{% trans "Import summary" %}
@@ -253,10 +249,15 @@
             <div id="import-preview" class="mt-4"></div>
         </form>
     </div>
-    <div class="text-muted small py-3 mt-3">
+    <div class="text-muted small py-3 mt-3 import-intro">
         {% trans "Supported formats: .pdf (read on your device), .xlsx, .xls, .csv, up to 5 MB and 5,000 rows" %}
     </div>
 </div>
+{% include 'components/tx_sheet_host.html' %}
 {% endblock %}
 
-{% block extra_js %}<script src="{% static 'js/pdf_import.js' %}?v=2" defer></script>{% endblock %}
+{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.5">{% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/tx_phone.js' %}?v=1.8" defer></script>
+<script src="{% static 'js/import_preview.js' %}?v=1" defer></script>
+<script src="{% static 'js/pdf_import.js' %}?v=2" defer></script>{% endblock %}

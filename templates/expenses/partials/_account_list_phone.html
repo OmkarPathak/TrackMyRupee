@@ -1,0 +1,31 @@
+{% load i18n digit_filters %}{# The accounts themselves on a phone (expenses/views/accounts_phone.py says what goes where) #}
+<div class="d-md-none tx-panel" id="accounts-phone">
+{% if phone.mode == 'home' %}
+    {% if phone.pinned %}
+    <h2 class="acx-ph">{% trans "Pinned" %}</h2>
+    <div class="tx-group">{% for account in phone.pinned %}{% include 'expenses/partials/_account_list_row_phone.html' %}{% endfor %}</div>
+    {% endif %}
+    {% for group in phone.everyday %}
+    <h2 class="acx-ph"><span class="acx-dot" style="background-color: {{ group.color }};"></span>{{ group.label }}<span class="ms-auto">{% include 'expenses/partials/_account_total_phone.html' with total=group.total state=group.state %}</span></h2>
+    <div class="tx-group">{% for account in group.rows %}{% include 'expenses/partials/_account_list_row_phone.html' %}{% endfor %}</div>
+    {% endfor %}
+    {% if phone.others %}
+    {% if phone.everyday %}<h2 class="acx-ph">{% trans "Everything else" %}</h2>{% endif %}
+    <div class="tx-group{% if not phone.everyday %} mt-3{% endif %}" id="accounts-others">
+        {% for other in phone.others %}
+        <div class="tx-row">
+            <a class="tx-row__hit" href="{{ other.url }}" aria-label="{{ other.label }}"></a>
+            <span class="tx-row__icon"><i class="bi {{ other.icon }}" aria-hidden="true"></i></span>
+            <span class="tx-row__info"><span class="tx-row__title">{{ other.label }}</span><span class="tx-row__meta">{{ other.note|translate_digits }}</span></span>
+            <span class="tx-row__amount">{% include 'expenses/partials/_account_total_phone.html' with total=other.total state=other.state %} <i class="bi bi-chevron-right small text-muted" aria-hidden="true"></i></span>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+{% elif phone.rows %}
+    <div class="tx-group">{% for account in phone.rows %}{% include 'expenses/partials/_account_list_row_phone.html' %}{% endfor %}</div>
+    {% if phone.more_url %}<a href="{{ phone.more_url }}" class="btn btn-link d-block text-center mt-2">{{ phone.more_label }}</a>{% endif %}
+{% elif overall_count %}
+    <div class="text-center text-muted py-5">{% if search_query %}{% trans "No accounts match your search" %}{% elif active_tab == 'needs_update' %}{% trans "Every balance is up to date" %}{% else %}{% trans "No accounts match this view" %}{% endif %}</div>
+{% endif %}
+</div>

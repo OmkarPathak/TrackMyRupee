@@ -117,7 +117,7 @@ class AccountsPageTests(Base):
         context = self.page().context
         self.assertEqual(context['available_cash'], D('50000.00'))
         self.assertEqual(context['overall_total'], D('130000.00'))        # (net worth still has it)
-        self.assertContains(self.page(), 'Not in available cash', count=1)
+        self.assertContains(self.page(), 'Not in available cash', count=2)      # (the table, and a phone's list)
         self.assertIsNotNone(pot.pk)
 
     def test_the_inactive_tab_shows_none(self):

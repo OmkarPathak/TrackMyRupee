@@ -6,6 +6,7 @@ from decimal import Decimal
 from django.utils.translation import gettext as _
 
 from .common import Page
+from .facts import earliest_date
 from .links import CAPITAL_EVENT, EXPENSE, INCOME, LOAN, TRANSFER
 from .money import change, percent
 from .networth import net_worth_points
@@ -169,7 +170,10 @@ def health(page: Page) -> list[dict]:
                      'tone': 'good' if value <= 0 else 'warn' if value <= 15 else 'bad',
                      'href': page.links.transactions(start, end, (EXPENSE,))})
 
-    months = max(page.period.days / 30.4, 1)
+    # (the days before the first entry were not days of spending nothing: they are not counted)
+    first_entry = earliest_date(page.user) if now.spending and page.period.days > 31 else None
+    counted_from = max(start, first_entry) if first_entry and first_entry <= end else start
+    months = max(((end - counted_from).days + 1) / 30.4, 1)
     monthly = now.spending / Decimal(str(months)) if now.spending else ZERO
     cash = net_worth_points(page.user, [page.today], page.today)[0].groups.get('cash', ZERO)
     if monthly > 0:

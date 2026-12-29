@@ -1,0 +1,61 @@
+{% load i18n static %}{% comment %}
+The Add income and Move Money sheets: one line to type, then what was read as a summary, as on Add an expense. A sheet from the
+bottom on a phone, a dialog on a wide screen. Fetched by static/js/day_drawer.js the first time one is opened, driven by
+static/js/money_sheet.js; saving follows the rules of the full forms (expenses/money_sheet.py).
+{% endcomment %}
+<div class="offcanvas offcanvas-bottom dayd" id="tmr-money-sheet" tabindex="-1"
+     data-css="{% static 'css/expense_composer.css' %}?v=6.9 {% static 'css/day_drawer.css' %}?v=1.4"
+     data-js="{% static 'js/entry_line.js' %}?v=1.2 {% static 'js/money_sheet.js' %}?v=1.2"
+     data-income-url="{% url 'money-sheet-data' 'income' %}" data-income-form="{% url 'income-create' %}"
+     data-move-url="{% url 'money-sheet-data' 'move' %}" data-move-form="{% url 'transfer-create' %}">
+  <div class="drawer-handle-pill" aria-hidden="true"></div>
+  <button type="button" class="btn-close-drawer dayd-close" data-bs-dismiss="offcanvas" aria-label="{% trans 'Close' %}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+  <div class="offcanvas-body dayd-body">
+    {% include 'components/money_sheet_form.html' with kind='income' %}
+    {% include 'components/money_sheet_form.html' with kind='move' %}
+  </div>
+  <div hidden data-words>
+    <span data-k="noAmount">{% trans "We couldn't find an amount. Add it below." %}</span>
+    <span data-k="checkThese">{% trans "Please check: {fields}." %}</span>
+    <span data-k="fAmount">{% trans "Amount" %}</span>
+    <span data-k="parseFailed">{% trans "We couldn't read that just now. Try again, or enter the details manually." %}</span>
+    <span data-k="loadFailed">{% trans "We couldn't load your accounts." %}</span>
+    <span data-k="saveFailed">{% trans "We couldn't reach the server. Your details are kept, so you can try again." %}</span>
+    <span data-k="retry">{% trans "Try again" %}</span>
+    <span data-k="errAmount">{% trans "Enter an amount greater than 0." %}</span>
+    <span data-k="chooseOne">{% trans "Choose one" %}</span>
+    <span data-k="lastUsed">{% trans "Last used" %}</span>
+    <span data-k="more">{% trans "More" %}</span>
+    <span data-k="allAccounts">{% trans "All accounts" %}</span>
+    <span data-k="addAccount">{% trans "Add account" %}</span>
+    <span data-k="edit">{% trans "Edit" %}</span>
+    <span data-k="done">{% trans "Done" %}</span>
+    <span data-k="cancel">{% trans "Cancel" %}</span>
+    <span data-k="noDescription">{% trans "No description" %}</span>
+    <span data-k="addNote">{% trans "Add" %}</span>
+    <span data-k="no">{% trans "No" %}</span>
+    <span data-k="today">{% trans "Today" %}</span>
+    <span data-k="yesterday">{% trans "Yesterday" %}</span>
+    <span data-k="pickDate">{% trans "Pick date" %}</span>
+    <span data-k="balance">{% trans "{now} now" %}</span>
+    <span data-k="balanceAfter">{% trans "{now} now, {after} after" %}</span>
+    <span data-k="move">{% trans "Move {amount}" %}</span>
+    <span data-k="moveBare">{% trans "Move" %}</span>
+    <span data-k="pair">{% trans "{from} to {to}" %}</span>
+    <span data-k="adding">{% trans "Adding…" %}</span>
+    <span data-k="moving">{% trans "Moving…" %}</span>
+    <span data-k="another">{% trans "{message}. Add the next one." %}</span>
+    <span data-k="failedClosed">{% trans "We couldn't save that. Please try again." %}</span>
+    <span data-k="undoFailed">{% trans "We couldn't undo that. Please try again." %}</span>
+    <span data-k="ex1">{% trans "salary 85000" %}</span>
+    <span data-k="ex2">{% trans "bank interest 640" %}</span>
+    <span data-k="ex3">{% trans "cashback 120" %}</span>
+    <span data-k="micBlocked">{% trans "Microphone access is blocked. Allow it in your browser settings to use voice." %}</span>
+    <span data-k="micUnsupported">{% trans "Voice input isn't available in this app view. Use the microphone on your keyboard to dictate." %}</span>
+    <span data-k="micSilent">{% trans "We didn't hear anything. Tap the microphone and try again." %}</span>
+    <span data-k="micFailed">{% trans "The microphone isn't available right now. Use the one on your keyboard, or type instead." %}</span>
+    <span data-k="listening">{% trans "Listening… speak now" %}</span>
+    <span data-k="pasteEmpty">{% trans "The clipboard is empty. Copy a message first." %}</span>
+    <span data-k="pasteBlocked">{% trans "We couldn't read the clipboard. Press and hold in the box and choose Paste instead." %}</span>
+  </div>
+</div>

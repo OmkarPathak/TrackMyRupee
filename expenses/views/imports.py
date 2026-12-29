@@ -1,5 +1,6 @@
 """Import preview, history, undo and the download of skipped rows. The upload itself is `misc.upload_view`."""
 import csv
+import json
 import re
 
 from django.contrib import messages
@@ -7,9 +8,11 @@ from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
+from ..forms import form_category_names
 from ..importing import ImportFileError, ImportOptions, TooManyRows, analyse, file_digest
 from ..importing.categories import plan_room, split_by_plan
 from ..importing.layout import ROLES, column_label
@@ -22,8 +25,17 @@ __all__ = ['upload_preview_view', 'import_history_view', 'import_undo_view', 'im
 
 MAX_PREVIEW_ROWS = 1000
 _ROW_ID = re.compile(r'^\d{1,3}-\d{1,7}$')
-_TICKABLE = (NEW, EXCLUDED, POSSIBLE, TRANSFER, INCOME)
 _MAPPED_ROLES = ('date', 'description', 'amount', 'debit', 'credit', 'balance', 'category', 'reference')
+
+
+def _picked(post):
+    """The sources and categories picked in the preview, sent as one field (static/js/import_preview.js): a field for each
+    row would pass Django's limit of 1,000 fields in a long statement."""
+    try:
+        picked = json.loads(post.get('picked') or '{}')
+    except ValueError:
+        return {}
+    return {k: v for k, v in picked.items() if isinstance(v, str)} if isinstance(picked, dict) else {}
 
 
 def options_from_post(post):
@@ -36,16 +48,19 @@ def options_from_post(post):
             columns[role] = int(value)
     sign = post.get('sign_mode') if post.get('sign_mode') in ('positive', 'negative') else 'auto'
     order = post.get('date_order') if post.get('date_order') in ('day', 'month') else 'auto'
-    income_types = {}
+    income_types, categories = {}, {}
     valid_types = {value for value, _label in Income.SOURCE_TYPE_CHOICES}
-    for name in post:
-        if name.startswith('itype_') and _ROW_ID.match(name[len('itype_'):]) and post.get(name) in valid_types:
-            income_types[name[len('itype_'):]] = post.get(name)
+    for name, value in {**post.dict(), **_picked(post)}.items():
+        if name.startswith('itype_') and _ROW_ID.match(name[len('itype_'):]) and value in valid_types:
+            income_types[name[len('itype_'):]] = value
+        elif name.startswith('cat_') and _ROW_ID.match(name[len('cat_'):]) and value:
+            categories[name[len('cat_'):]] = value          # (checked against the person's own list in analyse)
     shown = {s for s in (post.get('shown') or '').split(',') if _ROW_ID.match(s)}
-    included = {s for s in post.getlist('include') if _ROW_ID.match(s)}
+    included = {s for ids in post.getlist('include') for s in ids.split(',') if _ROW_ID.match(s)}
     excluded = shown - included if shown else set()
     options = ImportOptions(columns=columns, sign_mode=sign, date_order=order,
-                            import_income=post.get('import_income') == '1', income_types=income_types)
+                            import_income=post.get('import_income') == '1', income_types=income_types,
+                            categories=categories)
     return options, excluded, included, bool(shown)
 
 
@@ -63,6 +78,27 @@ def _column_roles(layout, options):
         roles.append({'role': role, 'name': names[role], 'detected': detected, 'chosen': options.columns.get(role),
                       'detected_label': column_label(layout, detected) if detected is not None else _('none')})
     return roles, labels
+
+
+def _phone_groups(decisions, shown):
+    """The preview as a phone lists it: what needs a decision first, then the rows to import day by day (newest first),
+    then what is left out. The counts are of the whole file, `shown` is the part that is listed."""
+    def group(decision):
+        if decision.status in (POSSIBLE, TRANSFER, ERROR):
+            return 'review'
+        return 'new' if decision.status in (NEW, INCOME) else 'skipped'
+
+    listed = {'review': [], 'new': [], 'skipped': []}
+    for decision in shown:
+        listed[group(decision)].append(decision)
+    days = {}
+    for decision in listed['new']:
+        days.setdefault(decision.row.date, []).append(decision)
+    counts = {'all': len(decisions), 'review': 0, 'new': 0, 'skipped': 0}
+    for decision in decisions:
+        counts[group(decision)] += 1
+    return {'phone_review': listed['review'], 'phone_skipped': listed['skipped'], 'phone_counts': counts,
+            'phone_days': sorted(days.items(), key=lambda item: item[0], reverse=True)}
 
 
 @login_required
@@ -116,12 +152,14 @@ def upload_preview_view(request):
         category_cap=plan_room(request.user, 0)[0],
         analysis=analysis, upload=upload, rows=shown, truncated=len(decisions) - len(shown),
         ticked=analysis.count(NEW) + analysis.count(TRANSFER) + analysis.count(INCOME),
+        ticked_total=analysis.new_total, category_names=form_category_names(request.user),
+        today=timezone.localdate(), **_phone_groups(decisions, shown),
         income_choices=Income.SOURCE_TYPE_CHOICES,
         has_money_in=any(d.row.direction == 'credit' for d in decisions),
         resuming=analysis.resume, done_count=analysis.count(DONE),
         # Only rows that had a tick box are decided by it: a row that gains one on a re-check (money in, once the
         # income switch is on) must not look unticked just because the earlier preview had nothing to tick.
-        shown_ids=','.join(d.row_id for d in shown if d.status in _TICKABLE),
+        shown_ids=','.join(d.row_id for d in shown if d.can_tick),
         counts={'new': analysis.count(NEW), 'duplicate': analysis.count(DUPLICATE), 'credit': analysis.count(CREDIT_ROW),
                 'error': analysis.count(ERROR), 'limit': analysis.count(LIMIT), 'excluded': analysis.count(EXCLUDED),
                 'possible': analysis.count(POSSIBLE), 'transfer': analysis.count(TRANSFER),

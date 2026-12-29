@@ -10,6 +10,8 @@ function escapeHtml(value) {
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
+const SHOWN_AT_FIRST = 7;      // values of a filter before "Show more"; a longer list also gets a search box
+
 class TMRFilterSystem {
   constructor(pageKey) {
     this.pageKey = pageKey;
@@ -44,6 +46,7 @@ class TMRFilterSystem {
 
   // Called before a fresh instance takes over (e.g. after an htmx swap replaces the toolbar DOM)
   destroy() {
+    clearTimeout(this._searchTimer);
     document.removeEventListener('click', this._onDocumentClick);
     document.removeEventListener('keydown', this._onDocumentKeydown);
     if (this._onTabShown) document.removeEventListener('shown.bs.tab', this._onTabShown);
@@ -226,9 +229,12 @@ class TMRFilterSystem {
         window.__tmrPreserveSearchFocus = false;
         isExplicitUserInteraction = true;
         searchInput.dataset.userActive = '1';
-        searchInput.focus();
-        const len = searchInput.value.length;
-        searchInput.setSelectionRange(len, len);
+        // (already in it: the cursor, or the text they have selected, is left as it is)
+        if (document.activeElement !== searchInput) {
+          searchInput.focus();
+          const len = searchInput.value.length;
+          searchInput.setSelectionRange(len, len);
+        }
       } else {
         // Enforce blur across initial execution, microtasks, and page lifecycle events
         if (document.activeElement === searchInput) {
@@ -255,7 +261,6 @@ class TMRFilterSystem {
         });
       }
 
-      let debounceTimer = null;
       const updateSearchClearVisibility = () => {
         if (searchClearBtn) {
           const hasText = !!(searchInput.value && searchInput.value.length > 0);
@@ -265,8 +270,8 @@ class TMRFilterSystem {
 
       searchInput.addEventListener('input', (e) => {
         updateSearchClearVisibility();
-        clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(() => {
+        clearTimeout(this._searchTimer);
+        this._searchTimer = setTimeout(() => {
           const newSearch = e.target.value.trim();
           const prevSearch = (this.state.search || '').trim();
           if (newSearch === prevSearch) return;
@@ -285,7 +290,7 @@ class TMRFilterSystem {
       searchInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
           e.preventDefault();
-          clearTimeout(debounceTimer);
+          clearTimeout(this._searchTimer);
           const newSearch = searchInput.value.trim();
           const prevSearch = (this.state.search || '').trim();
           if (newSearch !== prevSearch) {
@@ -304,8 +309,8 @@ class TMRFilterSystem {
         searchInput.value = '';
         updateSearchClearVisibility();
         this.state.search = '';
-        if (debounceTimer) {
-          clearTimeout(debounceTimer);
+        if (this._searchTimer) {
+          clearTimeout(this._searchTimer);
         }
         const isFinePointer = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
         if (isFinePointer) {
@@ -670,10 +675,15 @@ class TMRFilterSystem {
       const on = (draft[f.key] || []).includes(String(o.value));
       return `<button type="button" class="btn btn-sm rounded-pill fw-semibold px-3 text-nowrap tmr-sheet-chip" aria-pressed="${on}" data-filter-key="${escapeHtml(f.key)}" data-value="${escapeHtml(o.value)}">${escapeHtml(o.label)}</button>`;
     };
+    const optionsHtml = (f, i) => {
+      const { lead, rest } = this.splitOptions(options[i], draft[f.key] || []);
+      const more = rest.map(o => chip(f, o).replace('<button ', '<button data-extra hidden ')).join('');
+      return lead.map(o => chip(f, o)).join('') + more
+        + (rest.length ? `<button type="button" class="btn btn-link btn-sm text-decoration-none tmr-sheet-more" aria-expanded="false">${gettext('Show more')}</button>` : '');
+    };
     const chosen = (i) => options[i].filter(o => (draft[filters[i].key] || []).includes(String(o.value))).map(o => o.label).join(', ');
     const withSort = !!this.config.sheet_sort;
     // a long list (accounts, categories) gets a box that narrows its pills as the person types
-    const SEARCHABLE_AFTER = 10;
     const searchBox = (f) => {
       const words = escapeHtml(interpolate(gettext('Search %s...'), [f.label.toLowerCase()]));
       return `<input type="search" class="form-control tmr-sheet-search" autocomplete="off" enterkeyhint="search" placeholder="${words}" aria-label="${words}">
@@ -700,7 +710,7 @@ class TMRFilterSystem {
               <span class="tmr-sheet-chosen">${escapeHtml(chosen(i))}</span>
               <i class="bi bi-chevron-down" aria-hidden="true"></i>
             </button>
-            <div class="tmr-sheet-panel${i === first ? ' open' : ''}"><div>${options[i].length > SEARCHABLE_AFTER ? searchBox(f) : ''}<div class="tmr-sheet-options">${options[i].map(o => chip(f, o)).join('')}</div></div></div>
+            <div class="tmr-sheet-panel${i === first ? ' open' : ''}"><div>${options[i].length > SHOWN_AT_FIRST ? searchBox(f) : ''}<div class="tmr-sheet-options">${optionsHtml(f, i)}</div></div></div>
           </div>` : '').join('')}
         ${shown.length ? '' : `<div class="text-muted py-3">${gettext('Nothing to filter yet')}</div>`}
       </div>
@@ -726,6 +736,19 @@ class TMRFilterSystem {
           })
           .catch(() => { apply.textContent = gettext('Show results'); });
       };
+      // A search looks at every value; without one, the values used less are hidden until "Show more" (a chosen one never is)
+      const narrow = (list, typed) => {
+        const more = list.querySelector('.tmr-sheet-more');
+        const all = !more || more.getAttribute('aria-expanded') === 'true';
+        let shownCount = 0;
+        list.querySelectorAll('.tmr-sheet-chip').forEach(c => {
+          c.hidden = typed ? !c.textContent.toLowerCase().includes(typed)
+            : !all && 'extra' in c.dataset && c.getAttribute('aria-pressed') !== 'true';
+          if (!c.hidden) shownCount++;
+        });
+        if (more) more.hidden = !!typed;
+        return shownCount;
+      };
       popover.addEventListener('input', (e) => {
         if (!e.target.classList.contains('tmr-sheet-search')) return;
         const panel = e.target.parentElement;
@@ -734,11 +757,7 @@ class TMRFilterSystem {
         // not this section: the filters below move up to follow the matches.)
         if (!popover.style.height) popover.style.height = `${popover.offsetHeight}px`;
         const typed = e.target.value.trim().toLowerCase();
-        let shownCount = 0;
-        list.querySelectorAll('.tmr-sheet-chip').forEach(c => {
-          c.hidden = !c.textContent.toLowerCase().includes(typed);
-          if (!c.hidden) shownCount++;
-        });
+        const shownCount = narrow(list, typed);
         panel.querySelector('.tmr-sheet-none').hidden = shownCount > 0;
         e.target.closest('.tmr-sheet-group').scrollIntoView({ block: 'nearest' });
       });
@@ -758,6 +777,11 @@ class TMRFilterSystem {
           });
           // once it has finished opening, make sure the whole section is in view
           if (open) button.nextElementSibling.addEventListener('transitionend', () => button.parentElement.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), { once: true });
+        } else if (button.classList.contains('tmr-sheet-more')) {
+          const open = button.getAttribute('aria-expanded') !== 'true';
+          button.setAttribute('aria-expanded', String(open));
+          button.textContent = open ? gettext('Show less') : gettext('Show more');
+          narrow(button.parentElement, '');
         } else if (button.classList.contains('tmr-sheet-sort')) {
           draftSort = button.dataset.sortKey;
           popover.querySelectorAll('.tmr-sheet-sort').forEach(c => c.setAttribute('aria-pressed', String(c === button)));
@@ -885,7 +909,7 @@ class TMRFilterSystem {
         <input type="text" class="tmr-popover-search" placeholder="${interpolate(gettext('Search %s...'), [escapeHtml(filterDef.label.toLowerCase())])}">
       </div>` : ''}
       <ul class="tmr-popover-list">
-        ${this.renderOptionsListHtml(options, currentSelected)}
+        ${this.renderFewOptionsHtml(options, currentSelected)}
       </ul>
       <div class="tmr-popover-footer">
         <button type="button" class="tmr-popover-footer-btn clear">${gettext('Clear')}</button>
@@ -895,7 +919,21 @@ class TMRFilterSystem {
 
     this.openPopover(anchorEl, menuHtml, (popover) => {
       const searchInput = popover.querySelector('.tmr-popover-search');
-      const items = popover.querySelectorAll('.tmr-popover-item');
+      const listEl = popover.querySelector('.tmr-popover-list');
+      const draw = (html) => {
+        listEl.innerHTML = html;
+        this.bindOptionItemClick(popover, filterDef);
+      };
+      const now = () => this.state.filters[filterDef.key] || [];
+      listEl.addEventListener('click', (e) => {
+        const more = e.target.closest('.tmr-popover-more');
+        if (!more) return;
+        e.stopPropagation();
+        const { lead, rest } = this.splitOptions(options, now());
+        draw(this.renderOptionsListHtml([...lead, ...rest], now()));
+        const next = listEl.querySelectorAll('.tmr-popover-item')[lead.length];
+        if (next) next.scrollIntoView({ block: 'nearest' });
+      });
       const clearBtn = popover.querySelector('.tmr-popover-footer-btn.clear');
       const doneBtn = popover.querySelector('.tmr-popover-footer-btn.done');
 
@@ -906,29 +944,14 @@ class TMRFilterSystem {
           clearTimeout(valuesDebounce);
           valuesDebounce = setTimeout(async () => {
             const q = rawVal.trim();
-            if (filterDef.source === 'dynamic' && options.length > 50) {
+            if (q && filterDef.source === 'dynamic' && options.length > 50) {
               // Dynamic server-side search
               const filteredOpts = await this.fetchFilterOptions(filterDef, q);
-              const listEl = popover.querySelector('.tmr-popover-list');
-              if (listEl) {
-                listEl.innerHTML = this.renderOptionsListHtml(filteredOpts, this.state.filters[filterDef.key] || []);
-                this.bindOptionItemClick(popover, filterDef);
-              }
+              draw(this.renderOptionsListHtml(filteredOpts, now()));
+            } else if (q) {
+              draw(this.renderOptionsListHtml(options.filter(o => String(o.label).toLowerCase().includes(q.toLowerCase())), now()));
             } else {
-              // Client-side search
-              const query = q.toLowerCase();
-              let visibleInactive = 0;
-              items.forEach(item => {
-                const text = item.textContent.toLowerCase();
-                const matches = text.includes(query);
-                item.style.display = matches ? 'flex' : 'none';
-                if (matches && item.classList.contains('tmr-popover-item-inactive')) {
-                  visibleInactive++;
-                }
-              });
-              popover.querySelectorAll('.tmr-popover-section-header, .tmr-popover-divider').forEach(h => {
-                h.style.display = (!query || visibleInactive > 0) ? 'block' : 'none';
-              });
+              draw(this.renderFewOptionsHtml(options, now()));
             }
           }, 250);
         });
@@ -954,11 +977,23 @@ class TMRFilterSystem {
     }, '', filterDef.label);
   }
 
+  // A long list opens with what is chosen and what was used last, 7 in all; the rest waits under "Show more"
+  splitOptions(options, selected) {
+    if (options.length <= SHOWN_AT_FIRST) return { lead: options, rest: [] };
+    const lead = options.filter(o => selected.includes(String(o.value)));
+    const recent = (options.recent || []).map(v => options.find(o => String(o.value) === v));
+    [...recent, ...options].forEach(o => {
+      if (o && lead.length < SHOWN_AT_FIRST && !lead.includes(o) && o.is_active !== false) lead.push(o);
+    });
+    return { lead, rest: options.filter(o => !lead.includes(o)) };
+  }
+
   renderOptionsListHtml(options, currentSelected) {
     let html = '';
     let seenInactive = false;
     let hasActiveBefore = false;
 
+    options = [...options].sort((a, b) => (a.is_active === false) - (b.is_active === false));      // (inactive ones last)
     for (let i = 0; i < options.length; i++) {
       const opt = options[i];
       const valStr = String(opt.value);
@@ -986,6 +1021,12 @@ class TMRFilterSystem {
       `;
     }
     return html;
+  }
+
+  renderFewOptionsHtml(options, selected) {
+    const { lead, rest } = this.splitOptions(options, selected);
+    return this.renderOptionsListHtml(lead, selected)
+      + (rest.length ? `<li><button type="button" class="btn btn-link btn-sm text-decoration-none tmr-popover-more">${gettext('Show more')}</button></li>` : '');
   }
 
   bindOptionItemClick(popover, filterDef) {
@@ -1055,6 +1096,7 @@ class TMRFilterSystem {
           if (resp.ok) {
             const data = await resp.json();
             opts = data.options || [];
+            opts.recent = data.recent || [];
             this.dynamicOptionsCache[cacheKey] = opts;
           }
         } catch (err) {
@@ -1722,6 +1764,10 @@ class TMRFilterSystem {
   buildQueryString() {
     const params = new URLSearchParams();
 
+    // one kind of account's own page (?kind=) stays that page while it is searched, sorted or filtered
+    const kind = this.pageKey === 'accounts' && new URLSearchParams(window.location.search).get('kind');
+    if (kind) params.set('kind', kind);
+
     if (this.state.search) {
       params.set('search', this.state.search);
     }
@@ -1783,11 +1829,14 @@ class TMRFilterSystem {
                     document.getElementById('capital-event-list-shell') || 
                     document.getElementById('recurring-list-shell') || 
                     document.getElementById('expense-list-shell') || 
-                    document.getElementById('income-list-shell');
+                    document.getElementById('income-list-shell') ||
+                    document.getElementById('goal-detail-shell');
       if (shell && window.htmx) {
         window.htmx.ajax('GET', newRelativePathQuery, {
           target: shell,
           swap: 'outerHTML show:none',
+          // a goal's page always answers with the whole page: only its list is taken from it
+          ...(shell.id === 'goal-detail-shell' ? { select: '#goal-detail-shell' } : {}),
           indicator: '#global-progress-bar'
         });
       } else {
@@ -1814,12 +1863,22 @@ function initTMRFilterToolbar(container) {
   if (window.__tmrFilterContainers[pageKey] === container) return;
 
   const existing = window.__tmrFilterInstances[pageKey];
+  const box = window.__tmrPreserveSearchFocus ? container.querySelector('.tmr-search-input') : null;
+  const typed = box ? box.value : null;
   if (existing && typeof existing.destroy === 'function') {
     existing.destroy();
   }
 
   window.__tmrFilterContainers[pageKey] = container;
   window.__tmrFilterInstances[pageKey] = new TMRFilterSystem(pageKey);
+
+  if (box && typed.trim() !== box.defaultValue.trim()) {      // more was typed than this list was searched for
+    if (box.value !== typed) {
+      box.value = typed;
+      box.setSelectionRange(typed.length, typed.length);
+    }
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+  }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -1834,6 +1893,30 @@ document.addEventListener('DOMContentLoaded', () => {
 // element that was replaced, not the freshly-inserted one - using it here would silently
 // no-op forever. evt.target (the native event dispatch target) is the actually-connected,
 // newly-settled element, so that's what we use to find the toolbar to (re)initialize.
+// Somebody typing in the search box while the list is replaced: the new box gets their text and cursor at once, not when
+// it is set up a moment later, or a letter typed in between would be lost.
+document.body.addEventListener('htmx:beforeSwap', function () {
+  const active = document.activeElement;
+  if (active && active.classList.contains('tmr-search-input') && active.dataset.userActive === '1') {
+    window.__tmrPreserveSearchFocus = true;
+  }
+});
+
+document.body.addEventListener('htmx:afterSwap', function (evt) {
+  if (!window.__tmrPreserveSearchFocus || !evt.target || !evt.target.querySelectorAll) return;
+  evt.target.querySelectorAll('.tmr-toolbar-container[data-page-key]').forEach(function (container) {
+    const old = window.__tmrFilterContainers[container.dataset.pageKey];
+    const oldBox = old && old !== container && old.querySelector('.tmr-search-input');
+    const box = container.querySelector('.tmr-search-input');
+    if (!oldBox || !box) return;
+    const from = oldBox.selectionStart, to = oldBox.selectionEnd;      // (what was selected stays selected)
+    box.value = oldBox.value;
+    box.dataset.userActive = '1';
+    box.focus();
+    box.setSelectionRange(from, to);
+  });
+});
+
 document.body.addEventListener('htmx:afterSettle', function (evt) {
   const swappedEl = evt.target;
   if (!swappedEl) return;

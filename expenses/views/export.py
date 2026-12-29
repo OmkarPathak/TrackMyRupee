@@ -113,7 +113,7 @@ def _account_rows(user):
     balances = LedgerReadService.get_account_balances(accounts) if accounts else {}
     for a in accounts:
         yield [a.name, a.get_account_type_display(), a.currency, balances.get(a.id, a.balance), a.is_active,
-               a.created_at.date() if a.created_at else '']
+               timezone.localdate(a.created_at) if a.created_at else '']
 
 
 def _capital_event_rows(user):

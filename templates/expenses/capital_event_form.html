@@ -108,6 +108,7 @@
                                 {% trans "Optionally link to an existing loan so the Loan Detail page shows total capital committed." %}
                                 <a href="{% url 'loan-create' %}" target="_blank" class="ms-1">{% trans "+ Create loan" %}</a>
                             </div>
+                            <div class="form-text" id="down-payment-note" hidden>{% trans "A down payment goes to the seller, so it does not lower the loan. For extra money paid to the bank, choose Loan Prepayment instead." %}</div>
                             {% if form.linked_loan.errors %}<div class="text-danger small mt-1">{{ form.linked_loan.errors.0 }}</div>{% endif %}
                         </div>
 
@@ -215,11 +216,13 @@
     const LOAN_SUBTYPES = ['loan_down_payment', 'loan_prepayment'];
     const prepayRow = document.getElementById('prepay-effect-row');
     const loanEl = document.getElementById('id_linked_loan');
+    const downNote = document.getElementById('down-payment-note');
 
     function toggleLoanRow() {
         if (!subtypeEl || !loanRow) return;
         const show = LOAN_SUBTYPES.includes(subtypeEl.value);
         loanRow.style.display = show ? '' : 'none';
+        if (downNote) downNote.hidden = subtypeEl.value !== 'loan_down_payment';
         if (prepayRow) prepayRow.style.display = (subtypeEl.value === 'loan_prepayment' && loanEl && loanEl.value) ? '' : 'none';
     }
 

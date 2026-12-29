@@ -44,7 +44,7 @@ class Command(BaseCommand):
                     net_worth, account_balances = LedgerReadService.get_net_worth(
                         user, as_of=today, detail=split
                     )
-                    if split:
+                    if 'assets' in split:
                         total_assets = split['assets']
                         total_liabilities = split['liabilities']
                     else:

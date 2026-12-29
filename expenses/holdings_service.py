@@ -338,7 +338,7 @@ def ensure_opening(holding):
     if holding.transactions.exists() or not holding.units or holding.units <= 0 or holding.avg_cost is None:
         return
     HoldingTransaction.objects.create(
-        holding=holding, kind='BUY', date=holding.created_at.date(), units=holding.units,
+        holding=holding, kind='BUY', date=timezone.localdate(holding.created_at), units=holding.units,
         price=holding.avg_cost, amount=holding.cost_basis, note=_('Opening position'),
     )
 

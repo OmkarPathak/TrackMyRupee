@@ -229,7 +229,10 @@
             // or it would lose focus a moment after being tapped, in every form that sends requests as you go.
             const swapped = e && e.target && e.target.nodeType === 1 ? e.target : null;
             const insideSwap = !swapped || swapped === document.body || swapped.contains(active);
-            if (active && !opensPicker && insideSwap &&
+            // A search box somebody is typing in is put back on purpose after the list under it is replaced (tmr_filter.js):
+            // taking the cursor away again would lose the rest of the word.
+            const typing = active && active.classList.contains('tmr-search-input') && active.dataset.userActive === '1';
+            if (active && !opensPicker && !typing && insideSwap &&
                 (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA') &&
                 !active.closest('#tmr-composer')) {
                 active.blur();

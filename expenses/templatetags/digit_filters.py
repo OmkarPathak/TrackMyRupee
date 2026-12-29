@@ -270,3 +270,20 @@ def is_just_now(moment):
     """True when `moment` is under a minute old (shown as "Just now" instead of "0 minutes ago")."""
     from django.utils import timezone
     return bool(moment) and (timezone.now() - moment).total_seconds() < 60
+
+
+@register.filter
+def short_ago(moment):
+    """How long ago, short enough for the end of a phone's row: 5 min, 6 h, 3 d."""
+    from django.utils import timezone
+    from django.utils.translation import gettext as _
+    minutes = max(0, int((timezone.now() - moment).total_seconds() // 60))
+    if minutes < 1:
+        return _('Now')
+    if minutes < 60:
+        text = _('%(n)s min') % {'n': minutes}
+    elif minutes < 24 * 60:
+        text = _('%(n)s h') % {'n': minutes // 60}
+    else:
+        text = _('%(n)s d') % {'n': minutes // (24 * 60)}
+    return utils_translate_digits(text)

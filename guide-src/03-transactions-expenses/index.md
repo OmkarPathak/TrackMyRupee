@@ -19,13 +19,13 @@ Log every outgoing payment so your budget, analytics, and net worth stay accurat
 
 You can also use the **+ Add** shortcut next to **Expenses** in the sidebar on desktop.
 
-The page that opens is called **Add a new expense**, and it starts with a single line to type in.
+A window called **Add an expense** opens over the page you are on, and it starts with a single line to type in. When you are done, you are back where you were.
 
 ---
 
 ## 2. Type It Like You Would Text a Friend
 
-You do not need to open a form and tick through boxes. The box at the top says **What did you spend on?** with an example, *swiggy 320*. Type the way you would message a friend, press **Enter** (or tap **Go**), and TrackMyRupee reads your sentence and fills in the form for you.
+You do not need to open a form and tick through boxes. The box at the top says **What did you spend on?** with an example that names your own account, such as *petrol 500 icici*. Type the way you would message a friend, press **Enter** (or tap **Go**), and TrackMyRupee reads your sentence and shows you what it understood.
 
 
 ![The composer after typing a line](img/composer-parsed-desktop.webp){ loading=lazy }
@@ -58,32 +58,24 @@ Anything it does not recognise as one of those becomes the **description**.
 
 ### Your usual
 
-Under the box, you will often see a row of chips labelled **Your usual**, such as `swiggy 320` or `auto 80`. These are expenses you have repeated at least twice in the last two months, with the same description and amount. Tap one and the form fills in at once, including the category, account, and payment method you used last time. It is the fastest way to log your daily chai or your regular auto ride.
+Under the box, you will often see a row of chips labelled **Your usual**, such as `swiggy 320` or `auto 80`. They are worked out from your own entries: what you have added at least twice in the last three months, with what you are most likely to add now first. The time of day, the day of the week, and whether something monthly is about due all count, and what you have already added today steps back. When the amount differs every time, as with groceries, the chip shows only the name and asks you for the amount. What a subscription adds by itself is left out, so nothing is counted twice. Until you have some of your own, you see examples under **Try one of these**. Tap one and the summary fills in at once, including the category, account, and payment method you used last time. It is the fastest way to log your daily chai or your regular auto ride.
 
-### Speak instead of type
+### Speak or paste instead of typing
 
 The small microphone button next to **Go** lets you say the expense out loud. Allow microphone access when your browser asks. If voice is not available in your app view, use the microphone on your phone keyboard to dictate into the same box instead.
+
+The clipboard button beside it reads a message you have copied, such as a bank alert.
 
 ---
 
 ## 3. Check, Then Add
 
-After you press Enter, the form opens below with everything filled in, and a line that says *"Filled from what you typed. Check each detail, then add."* Nothing is saved yet. You can change anything.
+After you press Enter, you see a summary of what was understood: the amount on top, and a line each for **Description**, **Category**, **Paid from**, **Payment method** and **Date**. Nothing is saved yet.
 
-Look at the small tags next to each field:
-
-- **Auto** means this field was filled in from what you typed.
-- **Check** (in amber) means TrackMyRupee was not sure. The most common case is a **Category** it could not guess, which is left on *Select category* for you to choose.
-- **Last used** on the account means it picked the account you used most recently.
-
-The fields are:
-
-1. **Amount** and its currency
-2. **Date**: tap **Today** or **Yesterday**, or **Pick date** for another day. Future dates are not allowed.
-3. **Description**
-4. **Category**: you can also choose **+ Create category** if the one you need does not exist yet
-5. **Account**: the account the money came from
-6. **Payment method**: tap one of Cash, Credit Card, Debit Card, UPI, or NetBanking
+- Tap a line to change it, or **Edit** next to the amount.
+- A line marked **Choose one** is something TrackMyRupee was not sure of, most often the category. Its choices are already open; tap one and it moves on to the next.
+- **Last used** under **Paid from** means it picked the account you used most recently.
+- Future dates are not allowed.
 
 Then choose one of two buttons:
 
@@ -94,7 +86,7 @@ If you would rather skip the typing completely, tap **Enter details manually** u
 
 ### It gets smarter as you use it
 
-Each time you save, TrackMyRupee remembers what you picked for that kind of expense. The next time you type *swiggy*, it will fill in the same category, account, and payment method you used last time, so the "Check" tag shows up less and less. If you change your mind later, just pick differently once, and it will follow your latest choice.
+Each time you save, TrackMyRupee remembers what you picked for that kind of expense. The next time you type *swiggy*, it will fill in the same category, account, and payment method you used last time, so you are asked less and less. If you change your mind later, just pick differently once, and it will follow your latest choice.
 
 ---
 

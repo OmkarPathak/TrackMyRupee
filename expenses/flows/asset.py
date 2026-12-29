@@ -8,7 +8,7 @@ from django.utils.translation import gettext_lazy as _
 
 from django.urls import reverse
 
-from ..models import Account, AssetValuation, CapitalEvent, Holding, Loan, PhysicalAsset, RecurringTransaction
+from ..models import Account, AssetValuation, CapitalEvent, Holding, HoldingTransaction, Loan, PhysicalAsset, RecurringTransaction, Transfer
 from ..forms import MoneyInput
 from .base import CreateStep, Flow, FlowSnapshot, FlowWizardStep, UniqueAccountNameMixin, default_funding_account, FlowFieldLabels
 from .loan import NewLoanFlow
@@ -312,7 +312,8 @@ class GoldFlow(Flow):
                         'user': data['user'],
                         'name': data['name'],
                         'account_type': 'SGB',
-                        'balance': Decimal('0.00'),
+                        # the money arrives with the transfer below; gold paid for some other way is there from the start
+                        'balance': Decimal('0.00') if data.get('from_account') else data['amount'],
                         'currency': data['currency'],
                         'is_pinned': bool(data.get('is_pinned', False)),
                     },
@@ -331,8 +332,38 @@ class GoldFlow(Flow):
                     key='holding',
                 ),
             ])
+            if data.get('from_account'):
+                # Money moved into the investment account, as for any other investment: a purchase that only left the bank
+                # would show as a gap in the account ("a transfer into it may be missing")
+                steps.append(CreateStep(
+                    Transfer,
+                    {
+                        'user': data['user'],
+                        'amount': data['amount'],
+                        'date': data['acquisition_date'],
+                        'from_account': data['from_account'],
+                        'to_account': '$account',
+                        'description': _('Gold purchase: %(name)s') % {'name': data['name']},
+                    },
+                    key='purchase',
+                    skip_balance_check=True,        # (a purchase already made is recorded, whatever the bank account shows)
+                ))
+            steps.append(CreateStep(
+                HoldingTransaction,
+                {
+                    'holding': '$holding',
+                    'kind': 'BUY',
+                    'date': data['acquisition_date'],
+                    'units': Decimal('1.000000'),
+                    'price': data['amount'],
+                    'amount': data['amount'],
+                    'transfer': '$purchase' if data.get('from_account') else None,
+                    'note': '' if data.get('from_account') else str(_('Opening position')),
+                },
+                key='buy',
+            ))
 
-        if data.get('from_account'):
+        if data.get('from_account') and data['route'] == 'physical':
             steps.append(
                 CreateStep(
                     CapitalEvent,

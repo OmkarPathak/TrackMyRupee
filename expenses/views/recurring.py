@@ -385,13 +385,29 @@ def recurring_run_now(request, pk):
         rt.save(update_fields=['last_processed_date'])
     before = _entries_of(request.user)
     process_user_recurring_transactions(request.user, force=True, only=rt.pk)
-    if _entries_of(request.user) > before:
+    if _still_waiting(rt, latest):
+        messages.warning(request, _still_waiting_message(rt))
+        ph_capture(request.user, 'recurring_run_now', {'posted': _entries_of(request.user) > before, 'waiting': True})
+    elif _entries_of(request.user) > before:
         messages.success(request, _("Done: the entry for %(date)s was added.") % {'date': latest.strftime('%b %d, %Y')})
         ph_capture(request.user, 'recurring_run_now', {'posted': True})
     else:
         messages.info(request, _("Nothing to add: the entry for %(date)s already exists.") % {'date': latest.strftime('%b %d, %Y')})
         ph_capture(request.user, 'recurring_run_now', {'posted': False})
     return redirect(back)
+
+
+def _still_waiting(rt, due):
+    """After a run: is the entry due on ``due`` still not made (and the schedule still on)?"""
+    rt.refresh_from_db()
+    return rt.is_active and (rt.last_processed_date is None or rt.last_processed_date < due)
+
+
+def _still_waiting_message(rt):
+    if rt.transaction_type == 'TRANSFER' and rt.from_account:
+        return _("Not added yet: %(account)s does not have enough money. It is added by itself once the money is there.") % {
+            'account': rt.from_account.name}
+    return _("The entry could not be added. Open the schedule and check its details.")
 
 
 def _run_next_early(request, rt, back):
@@ -406,6 +422,9 @@ def _run_next_early(request, rt, back):
         messages.success(request, _("Done: the entry due on %(date)s was added today. The schedule goes on from %(next)s.") % {
             'date': due.strftime('%b %d, %Y'), 'next': rt.next_due_date.strftime('%b %d, %Y') if rt.next_due_date else '-'})
         ph_capture(request.user, 'recurring_run_now', {'posted': True, 'early': True})
+    elif _still_waiting(rt, due):
+        messages.warning(request, _still_waiting_message(rt))
+        ph_capture(request.user, 'recurring_run_now', {'posted': False, 'early': True, 'waiting': True})
     else:
         # The same entry was already there: put the schedule back, or the cycle would be skipped with nothing posted
         RecurringTransaction.objects.filter(pk=rt.pk).update(last_processed_date=previous)

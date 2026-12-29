@@ -2,7 +2,8 @@ from decimal import Decimal
 from typing import Any, Dict, List, Optional
 from django.core.cache import cache
 from django.utils.translation import gettext
-from django.db.models import Q, QuerySet
+from django.db.models import Max, Q, QuerySet
+from django.utils import timezone
 
 from .schema import FilterDef, FilterSetConfig
 from ..investments_sort import sort_groups as investments_sort_groups
@@ -185,6 +186,40 @@ def get_user_recurring_categories(user=None, q: Optional[str] = None) -> List[Di
         query = q.strip().lower()
         clean_cats = [c for c in clean_cats if query in c.lower()]
     return [{'value': c, 'label': c} for c in clean_cats]
+
+
+# --- What was used last ---
+
+def recent_categories(user) -> List[str]:
+    """Expense categories, the one used last first."""
+    from ..models import Expense
+    return _latest_first([Expense.objects.filter(user=user)], 'category')
+
+
+def recent_accounts(user) -> List[str]:
+    """Accounts (as option values), the one money last moved in or out of first."""
+    from ..models import Expense, Income, Transfer
+    moved = [Expense.objects.filter(user=user), Income.objects.filter(user=user)]
+    transfers = Transfer.objects.filter(user=user)
+    return _latest_first(moved, 'account_id', (transfers, 'from_account_id'), (transfers, 'to_account_id'))
+
+
+def _latest_first(querysets, field, *others) -> List[str]:
+    today = timezone.localdate()       # (something dated ahead has not been used yet)
+    last = {}
+    for queryset, name in [(qs, field) for qs in querysets] + list(others):
+        for value, used in queryset.filter(date__lte=today).order_by().values_list(name).annotate(Max('date')):
+            value = str(value).strip() if value is not None else ''
+            if value and (value not in last or used > last[value]):
+                last[value] = used
+    return sorted(sorted(last), key=last.get, reverse=True)
+
+
+RECENT_FIRST = {
+    get_user_categories: recent_categories,
+    get_user_accounts: recent_accounts,
+    get_user_accounts_with_none: recent_accounts,
+}
 
 
 # --- Custom Filter Functions ---
@@ -579,6 +614,7 @@ INVESTMENT_FILTERS = FilterSetConfig(
 ACCOUNT_DETAIL_FILTERS = FilterSetConfig(
     page_key="account_detail",
     phone_sheet=True,
+    sheet_sort=True,
     filters=[
         FilterDef(
             key="tx_type",
@@ -916,6 +952,7 @@ ANALYTICS_FILTERS = FilterSetConfig(
 GOAL_DETAIL_FILTERS = FilterSetConfig(
     page_key="goal_detail",
     phone_sheet=True,
+    sheet_sort=True,
     filters=[
         FilterDef(
             key="account",
@@ -966,6 +1003,7 @@ def filter_category_budget_status(queryset: QuerySet, values: List[str]) -> Quer
 CATEGORY_LIST_FILTERS = FilterSetConfig(
     page_key="category",
     phone_sheet=True,
+    sheet_sort=True,
     filters=[
         FilterDef(
             key="budget_status",

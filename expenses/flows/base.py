@@ -220,6 +220,7 @@ class CreateStep:
     key: str = ""
     condition: bool = True
     depends_on: list[str] = field(default_factory=list)
+    skip_balance_check: bool = False        # a Transfer recording what already happened: not refused for want of money
 
 
 @dataclass
@@ -913,6 +914,9 @@ class Flow:
                         if getattr(instance, 'user_id', None) is None and hasattr(instance, 'user'):
                             instance.user = user
 
+                        if step.skip_balance_check:
+                            instance._skip_balance_check = True
+                        self._refuse_same_recurring(instance)
                         instance.full_clean()
                         instance.save()
                         created_objects.append(instance)
@@ -932,6 +936,16 @@ class Flow:
             raise
 
         return FlowResult(flow_id=flow.id, idempotency_key=idempotency_key, created=created_objects)
+
+    @staticmethod
+    def _refuse_same_recurring(instance):
+        """Say in plain words what the database rule 'unique_recurring_transaction' would refuse with its own name."""
+        if not isinstance(instance, RecurringTransaction) or not instance.is_active:
+            return
+        same = RecurringTransaction.objects.filter(is_active=True, **{f: getattr(instance, f) for f in (
+            'user', 'transaction_type', 'amount', 'currency', 'description', 'frequency', 'start_date')})
+        if same.exclude(pk=instance.pk).exists():
+            raise ValidationError(_('You already have "%(name)s" with the same amount, start date and repeat. Change one of them here, or edit the one you have.') % {'name': instance.description})
 
     @staticmethod
     def _resolve_value(value, created_by_key):

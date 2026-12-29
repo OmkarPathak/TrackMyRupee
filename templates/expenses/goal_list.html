@@ -1,27 +1,39 @@
 {% extends 'base.html' %}
 {% load insights_tags %}{% load i18n %}
 {% block title %}{% trans "Savings goals" %} · TrackMyRupee{% endblock %}
-{% load i18n digit_filters humanize %}
+{% load static i18n digit_filters humanize %}
 {% load help_tags %}
 
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.5">
+    <script src="{% static 'js/tx_phone.js' %}?v=1.8" defer></script>
+{% endblock %}
+
 {% block content %}
-<div class="fade-in">
+{% include 'components/tx_sheet_host.html' %}
+<div class="fade-in" id="goals-shell">
     <div class="page-head">
         <div>
             <h1 class="h3 fw-bold mb-1">{% trans "Savings goals" %}</h1>
             <p class="page-sub">{% trans "Track your progress towards your financial dreams." %}</p>
         </div>
-        <a href="{% url 'goal-create' %}" class="header-action-btn btn-primary d-inline-flex align-items-center gap-1 text-nowrap flex-shrink-0{% if not can_create_goal %} disabled{% endif %}" onclick="window.showLoader()"{% if not can_create_goal %} aria-disabled="true"{% endif %}>
+        <a href="{% url 'goal-create' %}" class="btn rounded-circle icon-btn tmr-more-btn tx-head-btn d-md-none flex-shrink-0{% if not can_create_goal %} disabled{% endif %}" title="{% trans 'Add goal' %}" aria-label="{% trans 'Add goal' %}" onclick="window.showLoader()"{% if not can_create_goal %} aria-disabled="true"{% endif %}>{% include 'components/tx_head_icon.html' with name='add' %}</a>
+        <a href="{% url 'goal-create' %}" class="header-action-btn btn-primary d-none d-md-inline-flex align-items-center gap-1 text-nowrap flex-shrink-0{% if not can_create_goal %} disabled{% endif %}" onclick="window.showLoader()"{% if not can_create_goal %} aria-disabled="true"{% endif %}>
             <i class="bi bi-plus-lg" aria-hidden="true"></i><span>{% trans "Add goal" %}</span>
         </a>
     </div>
 
-    <div class="bg-body-tertiary p-3 rounded d-inline-block text-start shadow-sm border mb-4">
+    <div class="tmr-tx-summary tx-figure d-md-none">
+        <span class="small text-muted">{% trans "Saved so far" %}</span>
+        <div class="tx-figure__amount">{{ user.profile.currency }}{{ total_saved|compact_amount:user.profile.currency|translate_digits }}</div>
+        <span class="small text-muted">{% blocktrans count n=goals|length %}{{ n }} goal{% plural %}{{ n }} goals{% endblocktrans %}</span>
+    </div>
+    <div class="bg-body-tertiary p-3 rounded d-none d-md-inline-block text-start shadow-sm border mb-4">
         <p class="text-muted small mb-1">{% trans "Total saved" %}</p>
         <div class="h4 mb-0 fw-bold text-success">{{ user.profile.currency }}{{ total_saved|compact_amount:user.profile.currency|translate_digits }}</div>
     </div>
 
-    <h2 class="h5 fw-bold mb-3">{% trans "Your active goals" %}</h2>
+    <h2 class="h5 fw-bold mb-3 d-none d-md-block">{% trans "Your active goals" %}</h2>
 
     {% include 'components/upgrade_nudge.html' %}
 
@@ -40,7 +52,12 @@
     <!-- Insights about goals: one compact line each -->
     {% insight_strip 'goals' %}
 
-    <div class="row g-4">
+    {% if goals %}
+    <div class="tx-panel d-md-none" id="goals-phone">
+        <div class="tx-group">{% for goal in goals %}{% include 'expenses/partials/_goal_list_row_phone.html' %}{% endfor %}</div>
+    </div>
+    {% endif %}
+    <div class="row g-4{% if goals %} d-none d-md-flex{% endif %}">
         {% for goal in goals %}
         <div class="col-12 col-md-6 col-xl-4">
             <div class="card h-100 border-0 shadow-sm hover-elevate transition-all" style="border-radius: var(--r-lg);">
@@ -167,7 +184,7 @@
 }
 
 /* Make action buttons square-ish like the mockup */
-.icon-btn {
+.icon-btn:not(.tx-head-btn) {
     width: 32px;
     height: 32px;
     padding: 0;

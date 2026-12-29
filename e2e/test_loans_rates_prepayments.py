@@ -147,19 +147,19 @@ class BigPurchaseTests(Base):
         page.click('form button[type="submit"]:has-text("Add")')
         page.wait_for_url(lambda url: '/capital-events/add' not in url)
 
-    def test_a_down_payment_linked_to_the_loan_lowers_what_is_owed(self):
+    def test_a_down_payment_linked_to_the_loan_is_listed_and_does_not_change_what_is_owed(self):
         from expenses.models import CapitalEvent
         page = self.new_page(self.user)
         self.add_big_purchase(page, 'loan_down_payment', '100000')
         event = CapitalEvent.objects.get(user=self.user)
         self.assertEqual((event.subtype, event.linked_loan_id), ('loan_down_payment', self.loan.pk))
-        self.assertEqual(self.fresh().remaining_principal, D('500000.00'))
+        self.assertEqual(self.fresh().remaining_principal, D('600000.00'))
         self.assertEqual(self.balance(), D('400000.00'))
         self.open(page, reverse('loan-detail', kwargs={'pk': self.loan.uuid}))
         text = page.inner_text('body')
         self.assertIn('Big purchases', text)
         self.assertIn('Loan Down Payment', text)
-        self.assertIn('5,00,000', text)
+        self.assertIn('6,00,000', text)
 
     def test_a_prepayment_lowers_what_is_owed_and_the_balance_in_the_schedule(self):
         page = self.new_page(self.user)

@@ -1027,14 +1027,14 @@ class CapitalEventLoanServiceIntegrationTest(TestCase):
         summary = LoanService.get_loan_summary(self.loan)
         self.assertEqual(summary['remaining_principal'], 420000.0)
 
-    def test_down_payment_subtype_reduces_principal(self):
-        # Both 'loan_down_payment' and 'loan_prepayment' reduce the tracked principal
+    def test_a_down_payment_does_not_reduce_the_principal(self):
+        # It goes to the seller: the loan amount never included it
         CapitalEvent.objects.create(
             user=self.user, amount=Decimal('100000.00'), date=date.today(),
             subtype='loan_down_payment', linked_loan=self.loan,
         )
         summary = LoanService.get_loan_summary(self.loan)
-        self.assertEqual(summary['remaining_principal'], 400000.0)
+        self.assertEqual(summary['remaining_principal'], 500000.0)
 
     def test_prepayment_and_regular_repayments_combined(self):
         # Regular repayment covering 10k principal + 3k interest

@@ -46,6 +46,7 @@ from ..forms import AccountForm, TransferForm
 from ..investments_overview import build_investments_overview
 from ..cache_utils import user_cached
 from ..ledger_read_service import LedgerReadService, _compute_deposit_value
+from ..money_sheet import from_query
 from ..models import (
     Account,
     AccountReconciliation,
@@ -73,7 +74,10 @@ from ..posthog_utils import ph_capture
 from ..reconciliation import is_reconcilable
 from ..utils import get_exchange_rate
 from ..phone_rows import transfer_rows
+from .accounts_phone import LOANS, active_loans_without_account, phone_accounts
+from .all_transactions import capital_rows_matching, loan_rows_matching
 from .mixins import (PhoneListMixin, 
+    phone_filter_count,
     FilterSheetCountMixin,
     HtmxPartialTemplateMixin,
     RecurringTransactionMixin,
@@ -112,6 +116,14 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
     template_name = 'expenses/account_list.html'
     htmx_template_name = 'expenses/partials/_account_list.html'
     context_object_name = 'accounts'
+
+    def get(self, request, *args, **kwargs):
+        if request.GET.get('count_only') and request.GET.get('needs_update') == '1':
+            # Which balances are old is known only once each account is valued, so the page's own list gives this count
+            self.object_list = self.get_queryset()
+            count = self.get_context_data()['display_count']
+            return JsonResponse({'count': count, 'count_text': str(count)})
+        return super().get(request, *args, **kwargs)
 
     def get_queryset(self):
         from .mixins import process_user_recurring_transactions
@@ -160,6 +172,13 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
                 type_q |= Q(is_pinned=True)
             if type_q:
                 queryset = queryset.filter(type_q)
+
+        # One kind's own page on a phone ("Everything else" links to it). Not a filter: the next visit starts afresh
+        kind = self.request.GET.get('kind', '')
+        if kind:
+            codes = [code for _name, choices in Account.ACCOUNT_TYPES for code, _label in choices if _group_id_for(code) == kind]
+            if codes:
+                queryset = queryset.filter(account_type__in=codes)
 
         # Search by account name
         search_query = self.request.GET.get('search', '').strip()
@@ -216,7 +235,7 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
 
         if current_status == 'active':
             try:
-                today_date = timezone.now().date()
+                today_date = timezone.localdate()
                 cache_key = f'account_net_worth_{self.request.user.id}'
                 is_testing = getattr(settings, 'TESTING', False) or 'test' in sys.argv
                 cached_res = cache.get(cache_key) if not is_testing else None
@@ -477,6 +496,7 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
             'sort': sort_by,
             'filters': applied_filters,
         }
+        context['phone_filter_count'] = phone_filter_count(context['applied_state'], 'balance_desc')
         context['search_query'] = search_query
         context['sort_by'] = sort_by
 
@@ -493,6 +513,7 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
         """
         params = self.request.GET.copy()
         params.pop('page', None)
+        params.pop('kind', None)
         params['sort'] = params.get('sort') or 'balance_desc'
         if (params.get('status') or 'active') == 'active':
             params.pop('status', None)
@@ -646,6 +667,7 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
         groups = self._overview_groups(all_accounts)
         context['overview_groups'] = groups
         unlinked_loans_owed = Decimal('0.00')
+        linked_loan_ids = set()
         if current_status == 'active':
             # A loan with no loan account of its own still counts against net worth (the Dashboard does the same): its
             # outstanding principal is owed whether or not an account stands for it
@@ -670,23 +692,35 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
 
         # Tiles: one per group (what you hold, then what you owe); a click filters the list to it
         tiles = []
+        loans_without_account = (active_loans_without_account(request.user, linked_loan_ids).count()
+                                 if unlinked_loans_owed > 0 or any(g['type'] == LOANS for g in groups) else 0)
         for group in groups:
+            tile_total, tile_owed = group['total'], group['owed']
             is_liability = any(token in group['type'] for token in ('CREDIT', 'LOAN'))
             if 'CREDIT' in group['type']:
                 tile_label = _('Owed on cards')
                 owing = sum(1 for a in group['accounts'] if a.base_value < 0)
                 note = _('%(owing)s of %(count)s cards') % {'owing': owing, 'count': group['count']}
+                if group['total'] > 0:      # (paid ahead: more was paid than spent)
+                    tile_label = _('Cards in credit')
+                    note = ngettext('%(count)s account', '%(count)s accounts', group['count']) % {'count': group['count']}
             elif 'LOAN' in group['type']:
                 tile_label = _('Owed on loans')
                 note = ngettext('%(count)s account', '%(count)s accounts', group['count']) % {'count': group['count']}
+                if loans_without_account and unlinked_loans_owed > 0:
+                    # Every loan is owed, whether or not an account stands for it (as net worth and the Loans page count them)
+                    tile_total -= unlinked_loans_owed
+                    tile_owed = abs(tile_total)
+                    count = group['count'] + loans_without_account
+                    note = ngettext('%(n)s loan', '%(n)s loans', count) % {'n': count}
             else:
                 tile_label = group['label']
                 note = ngettext('%(count)s account', '%(count)s accounts', group['count']) % {'count': group['count']}
                 if group['pct_int']:
                     note = f"{note} · {group['pct_int']}%"
             tiles.append({
-                'type': group['type'], 'label': tile_label, 'note': note, 'total': group['total'],
-                'owed': group['owed'], 'is_liability': is_liability, 'color': group['color'],
+                'type': group['type'], 'label': tile_label, 'note': note, 'total': tile_total,
+                'owed': tile_owed, 'is_liability': is_liability, 'color': group['color'],
                 'selected': selected_type == group['type'],
                 'url': self._query_url(type='' if selected_type == group['type'] else group['type'],
                                        needs_update='', pinned=''),
@@ -764,6 +798,13 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
                 a.is_protection = True
                 a.premiums_paid = get_premiums_paid(a, ledger.get(a.id, a.balance), by_asset=by_asset)
         context['display_accounts'] = rows
+        for row in rows:
+            row.shown_balance = row.accrued_value if getattr(row, 'has_accrued_value', False) else row.display_balance
+        context['phone'] = phone_accounts(
+            request.user, groups, rows, kind=request.GET.get('kind', ''),
+            filtered=bool(current_status != 'active' or pinned_only or needs_update_only or request.GET.get('search', '').strip()
+                          or any(request.GET.getlist('type'))),
+            unlinked_loans_owed=unlinked_loans_owed, loans_without_account=loans_without_account, goal_savings=goal_savings)
         # Which extra columns the list carries (the CSS shows them only for the group in view): the policy number for
         # insurance, rate and maturity for fixed income, limit / use / next bill for cards
         context['show_policy_column'] = any(
@@ -1153,7 +1194,7 @@ class TransferCreateView(TransferAllocationMixin, LoginRequiredMixin, CreateView
     def get_context_data(self, **kwargs):
         from ..transfer_shortcuts import transfer_shortcuts
         ctx = super().get_context_data(**kwargs)
-        ctx['transfer_shortcuts'] = transfer_shortcuts(self.request.user, ctx['form'])
+        ctx['transfer_shortcuts'] = transfer_shortcuts(self.request.user, {a.pk for a in ctx['form'].fields['from_account'].queryset})
         return ctx
 
     def get_initial(self):
@@ -1177,6 +1218,7 @@ class TransferCreateView(TransferAllocationMixin, LoginRequiredMixin, CreateView
                     initial['from_account'] = account.pk
                 except (ValueError, TypeError, Account.DoesNotExist):
                     pass
+        initial.update(from_query(self.request, 'move'))         # what was filled in on the Move Money sheet
         return initial
 
     def get_form_kwargs(self):
@@ -1471,7 +1513,7 @@ class AccountDetailView(LoginRequiredMixin, View):
             account.premiums_paid = get_premiums_paid(account, ledger_balance, by_asset=by_asset)
             account.display_balance = get_current_insurance_surrender(account, ledger_balance=ledger_balance, by_asset=by_asset)
 
-        search_query = request.GET.get('search') or request.GET.get('q', '').strip()
+        search_query = (request.GET.get('search') or request.GET.get('q') or '').strip()
         time_period = request.GET.get('time_period', 'all')
         start_date = request.GET.get('start_date') or ''
         end_date = request.GET.get('end_date') or ''
@@ -1556,12 +1598,12 @@ class AccountDetailView(LoginRequiredMixin, View):
         if search_query:
             expenses = expenses.filter(Q(description__icontains=search_query) | Q(category__icontains=search_query))
             incomes = incomes.filter(Q(description__icontains=search_query) | Q(source__icontains=search_query) | Q(source_type__icontains=search_query))
-            transfers_from = transfers_from.filter(description__icontains=search_query)
-            transfers_to = transfers_to.filter(description__icontains=search_query)
+            transfers_from = transfers_from.filter(Q(description__icontains=search_query) | Q(to_account__name__icontains=search_query))
+            transfers_to = transfers_to.filter(Q(description__icontains=search_query) | Q(from_account__name__icontains=search_query))
             contributions = contributions.filter(Q(goal__name__icontains=search_query))
-            loan_repayments = loan_repayments.filter(Q(loan__name__icontains=search_query))
-            loan_disbursements = loan_disbursements.filter(Q(loan__name__icontains=search_query) | Q(note__icontains=search_query))
-            capital_events = capital_events.filter(Q(note__icontains=search_query) | Q(subtype__icontains=search_query))
+            loan_repayments = loan_repayments.filter(loan_rows_matching(search_query, 'Loan repayment', (_('Loan repayment - %(name)s') % {'name': ''}).strip(' -')))
+            loan_disbursements = loan_disbursements.filter(loan_rows_matching(search_query, 'Loan received', (_('Loan received - %(name)s') % {'name': ''}).strip(' -')) | Q(note__icontains=search_query))
+            capital_events = capital_events.filter(Q(note__icontains=search_query) | capital_rows_matching(search_query))
 
         if request.GET.get('count_only'):        # the phone's filter sheet: how many rows would these choices show?
             return JsonResponse({'count': sum(qs.count() for qs in (
@@ -1824,6 +1866,7 @@ class AccountDetailView(LoginRequiredMixin, View):
             'filtered_net_total': filtered_net_total,
             'trend_data': self.get_trend_data(account, request.user),
             'filter_config': ACCOUNT_DETAIL_FILTERS,
+            'phone_filter_count': len(applied_filters) + (sort_by != 'date_desc'),
             'applied_state': {
                 'search': search_query,
                 'time_period': time_period,

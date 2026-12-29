@@ -11,6 +11,7 @@ from django.db.models import F, Sum
 from django.db.models.functions import TruncMonth
 from django.utils import timezone
 
+from .capital_kinds import LOAN_PAYDOWN_SUBTYPES
 from .models import (
     CapitalEvent,
     Expense,
@@ -63,7 +64,7 @@ class FinancialService:
             if cached is not None:
                 return cached
 
-        today = timezone.now().date()
+        today = timezone.localdate()
         history = []
 
         start_date = _month_start_offset(today, months - 1)
@@ -112,7 +113,7 @@ class FinancialService:
         if daily_budget_allowed <= 0:
             return 0
             
-        today = timezone.now().date()
+        today = timezone.localdate()
         start_date = today - timedelta(days=days - 1)
         
         daily_spend = Expense.objects.filter(
@@ -135,7 +136,7 @@ class FinancialService:
         """
         Returns average monthly income and expense for the last N completed months.
         """
-        today = timezone.now().date()
+        today = timezone.localdate()
         # Start from the previous month
         start_date = _month_start_offset(today, months)
         end_date = today.replace(day=1) - timedelta(days=1)
@@ -168,7 +169,7 @@ class FinancialService:
         """
         Returns the number of months with positive savings out of the last N months.
         """
-        today = timezone.now().date()
+        today = timezone.localdate()
         
         start_date = _month_start_offset(today, months)
         
@@ -261,11 +262,35 @@ class FinancialService:
         return found
 
     @staticmethod
+    def net_worth_month_ends(user, months):
+        """The net worth at the end of each of the ``months - 1`` months before this one, oldest first: the nightly snapshot
+        where there is a usable one, else worked out from the accounts as they stood that night (a new user, or a month the
+        nightly job missed). Only those months cost a ledger read, and it is one read for all of them."""
+        from .ledger_read_service import LedgerReadService
+
+        this_month = timezone.localdate().replace(day=1)
+        starts = [_month_start_offset(this_month, back) for back in range(months - 1, 0, -1)]
+        found = FinancialService.month_end_net_worths(user, starts)
+        ends = {start: _add_months(start, 1) - timedelta(days=1) for start in starts}
+        missing = [ends[start] for start in starts if (start.year, start.month) not in found]
+        read = LedgerReadService.get_net_worth_on_days(user, missing)
+        return [found[(start.year, start.month)] if (start.year, start.month) in found else Decimal(str(read[ends[start]][0]))
+                for start in starts]
+
+    @staticmethod
     def net_worth_at_last_month_end(user, today=None):
         """The snapshot of last month's end, or None when there is no usable one."""
         today = today or timezone.localdate()
         previous = (today.replace(day=1) - timedelta(days=1)).replace(day=1)
         return FinancialService.month_end_net_worths(user, [previous]).get((previous.year, previous.month))
+
+
+def _dues_by(first, day):
+    """How many monthly dates, the first of them ``first``, have come by ``day``."""
+    if day < first:
+        return 0
+    months = _months_between(first, day)
+    return months + (1 if day >= _add_months(first, months) else 0)
 
 
 def _add_months(d, months):
@@ -409,8 +434,10 @@ class LoanService:
         if hasattr(loan, '_cached_summary'):
             delattr(loan, '_cached_summary')
 
-        rem = loan.remaining_principal
-        should_be_active = rem > Decimal('0.00')
+        if hasattr(loan, 'staged_paid_out'):
+            delattr(loan, 'staged_paid_out')
+        # (a loan paid out in stages with nothing owed yet, or cleared before the next payout, is not finished)
+        should_be_active = loan.remaining_principal > Decimal('0.00') or loan.undisbursed > Decimal('0.00')
         if loan.is_active != should_be_active:
             loan.is_active = should_be_active
             loan.save(update_fields=['is_active', 'updated_at'])
@@ -603,7 +630,8 @@ class LoanService:
         """What the EMI and the schedule are worked out on: the principal, the number of EMIs still to pay and the
         date of the first of them.
 
-        A loan paid out all at once amortises from its start. One paid out in stages (pre-EMI) amortises from the date
+        A loan paid out all at once amortises from its first EMI (the date its schedule posts it, else a month after the
+        loan starts). One paid out in stages (pre-EMI) amortises from the date
         the full EMI starts, over the months left of the term, on the money actually paid out: the part of the
         sanctioned amount not yet paid out is not owed yet, so no EMI is charged on it."""
         today = today or timezone.localdate()
@@ -620,24 +648,48 @@ class LoanService:
         return dict(basis)
 
     @staticmethod
+    def _first_emi(loan):
+        """(the date of the loan's first EMI, the next EMI its schedule will post or None when no schedule is running).
+
+        The schedule says when the EMI is due. One that starts within two months of the loan starts with the first EMI; one
+        that starts later (tracking began part-way, or the schedule was made again) only tells the day of the month, and the
+        first EMI is the first such day after the loan starts. Without a schedule it is a month after the loan starts."""
+        from .models import RecurringTransaction
+        if hasattr(loan, 'emi_schedules'):            # (loaded with the loans: see insights/context.py)
+            schedule = loan.emi_schedules[0] if loan.emi_schedules else None
+        else:
+            schedule = RecurringTransaction.emi_schedules().filter(loan=loan).first()
+        if schedule is None or schedule.start_date < loan.start_date:
+            return _add_months(loan.start_date, 1), None
+        first = schedule.first_due_date()
+        months = _months_between(loan.start_date, first)
+        if months >= 2:
+            first = _add_months(first, -months)
+            if first <= loan.start_date:
+                first = _add_months(schedule.first_due_date(), 1 - months)
+        next_emi = schedule._calculate_next_due_date() if schedule.is_active else None
+        if next_emi and next_emi <= timezone.localdate() and loan.repayments.filter(date=next_emi).exists():
+            # (made together with that day's payment: the schedule has not caught up with it yet)
+            next_emi = schedule.get_next_date(next_emi, 'MONTHLY', schedule.start_date, schedule.is_last_day_of_month, schedule.is_last_working_day)
+        return first, next_emi
+
+    @staticmethod
     def _emi_basis(loan, today, summary):
         owed = Decimal(str(summary['remaining_principal']))
         from .pre_emi import PreEmiService
         if not PreEmiService.is_on(loan):
-            passed = max(0, _months_between(loan.start_date, today))
+            # The EMIs behind us are the ones before the next the schedule will post: one that is due but not posted yet is
+            # still to pay (the principal owed has not had it taken off), and one paid early is not
+            first_emi, next_emi = LoanService._first_emi(loan)
+            passed = _dues_by(first_emi, next_emi - timedelta(days=1) if next_emi else today)
             return {'principal': owed, 'months': loan.total_duration_months - passed,
-                    'first_date': _add_months(loan.start_date, passed), 'staged': False, 'undisbursed': Decimal('0.00')}
-        paid_out = sum((Decimal(str(d.amount)) for d in loan.disbursements.filter(is_deleted=False, topup__isnull=True)), Decimal('0'))
-        undisbursed = max(Decimal('0.00'), Decimal(str(loan.initial_principal)) - paid_out) if paid_out > 0 else Decimal('0.00')
+                    'first_date': _add_months(first_emi, passed), 'staged': False, 'undisbursed': Decimal('0.00')}
+        undisbursed = Decimal(str(summary.get('undisbursed') or 0))
         total = LoanService.staged_emi_months(loan.start_date, loan.total_duration_months, loan.emi_start_date, getattr(loan, 'tenure_from', 'EMI'))
         # EMIs already due: one on the full EMI date and on the same day of each month after it, up to today
         # (the principal owed already has the ones recorded taken off, so they are not left in the months ahead)
-        if today < loan.emi_start_date:
-            passed = 0
-        else:
-            elapsed = _months_between(loan.emi_start_date, today)
-            passed = elapsed + (1 if today >= _add_months(loan.emi_start_date, elapsed) else 0)
-        return {'principal': max(Decimal('0.00'), owed - undisbursed), 'months': total - passed,
+        passed = _dues_by(loan.emi_start_date, today)
+        return {'principal': owed, 'months': total - passed,
                 'first_date': _add_months(loan.emi_start_date, passed), 'staged': True, 'undisbursed': undisbursed}
 
     @staticmethod
@@ -680,10 +732,10 @@ class LoanService:
         interest_paid = repayments['total_interest'] or Decimal('0.00')
         total_paid = repayments['total_amount'] or Decimal('0.00')
 
-        # Factor in lump-sum payments recorded as CapitalEvents (down payments and prepayments)
+        # Factor in lump-sum payments recorded as CapitalEvents (prepayments; a down payment never reached the lender)
         capital_prepaid = (
             CapitalEvent.objects
-            .filter(linked_loan=loan, subtype__in=['loan_down_payment', 'loan_prepayment'])
+            .filter(linked_loan=loan, subtype__in=LOAN_PAYDOWN_SUBTYPES)
             .aggregate(total=Sum('amount'))['total']
         ) or Decimal('0.00')
 
@@ -702,7 +754,8 @@ class LoanService:
             - Decimal(str(capital_prepaid))
             - Decimal(str(getattr(loan, 'opening_paid_principal', Decimal('0.00')) or 0))
         )
-        remaining_principal = max(rem, Decimal('0.00'))
+        undisbursed = loan.undisbursed          # (not paid out by the lender yet, so not owed)
+        remaining_principal = max(rem - undisbursed, Decimal('0.00'))
 
         summary = {
             'principal_paid': float(principal_paid),
@@ -711,7 +764,8 @@ class LoanService:
             'topped_up': float(topped_up),
             'interest_paid': float(interest_paid),
             'total_paid': float(total_paid),
-            'remaining_principal': float(remaining_principal)
+            'remaining_principal': float(remaining_principal),
+            'undisbursed': float(undisbursed),
         }
         loan._cached_summary = summary
         return summary

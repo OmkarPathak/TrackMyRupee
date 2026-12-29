@@ -407,7 +407,7 @@ class RealLoaderTests(InsightBase):
             [loaded] = ctx.loans
             LoanService.calculate_extra_emi_savings(loaded)
             LoanService.current_rate(loaded)
-        self.assertEqual(len(queries), 2)                    # the loans, and their rates
+        self.assertEqual(len(queries), 3)                    # the loans, their rates, and their EMI schedules
         fresh = Loan.objects.get(pk=loan.pk)
         self.assertEqual(loaded._cached_summary['remaining_principal'], LoanService.get_loan_summary(fresh)['remaining_principal'])
         self.assertEqual(loaded._cached_summary['remaining_principal'], 944000.0)

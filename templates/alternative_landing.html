@@ -45,7 +45,15 @@
                 <!-- Comparison Table -->
                 <h3 class="fw-bold mt-5 mb-3">{% trans "Feature Comparison Matrix" %}</h3>
                 <div class="table-responsive mb-5">
-                    <table class="table table-bordered align-middle">
+                    <style>
+                        .cmp-table { word-break: normal; overflow-wrap: normal; }   /* words are never split across lines */
+                        @media (max-width: 575.98px) {
+                            .cmp-table { font-size: .8rem; }
+                            .cmp-table > :not(caption) > * > * { padding: .5rem .35rem; }
+                            .cmp-table td .bi { display: block; margin: 0 !important; }
+                        }
+                    </style>
+                    <table class="table table-bordered align-middle cmp-table">
                         <thead class="table-light">
                             <tr>
                                 <th scope="col" style="width: 45%;">{% trans "Feature / Parameter" %}</th>

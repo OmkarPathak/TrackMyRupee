@@ -35,7 +35,7 @@ def _build_global_badge_data(user):
 
     from .models import Account
 
-    today = timezone.now().date()
+    today = timezone.localdate()
     next_week = today + timedelta(days=7)
 
     unread_qs = Notification.objects.filter(user=user, is_read=False)

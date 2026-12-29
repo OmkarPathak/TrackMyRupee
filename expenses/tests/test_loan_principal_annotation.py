@@ -39,7 +39,7 @@ class LoanPrincipalAnnotationTest(TestCase):
         )
         for loan, subtype, amount in [
             (self.loans[1], 'loan_prepayment', '15000.10'),
-            (self.loans[3], 'loan_down_payment', '5000.00'),
+            (self.loans[3], 'loan_down_payment', '5000.00'),      # went to the seller: must be ignored
             (self.loans[3], 'loan_prepayment', '1000.00'),
             (self.loans[0], 'other', '777.00'),  # not a prepayment subtype: must be ignored
         ]:

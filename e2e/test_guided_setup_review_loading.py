@@ -7,6 +7,7 @@ from e2e.base import E2ETestCase, make_account, make_user
 
 LOADING = '#tmr-review-fd.tmr-review-loading'
 CONFIRM = '[data-confirm-btn] >> visible=true'
+SOON = 5000        # (less than the ten seconds after which Confirm is let go of whatever happened)
 
 
 class Base(E2ETestCase):
@@ -48,6 +49,27 @@ class Base(E2ETestCase):
 
 
 class ReviewLoadingTests(Base):
+    def test_confirm_is_ready_soon_when_an_answer_was_changed_just_before_the_review(self):
+        """The review's request has to wait for the one the change sent; it must still go out, and let go of Confirm."""
+        page = self.new_page(self.user)
+        self.open(page, reverse('flow-detail', kwargs={'key': 'savingsgoal'}))
+        page.fill('input[name="name"]', 'Goa trip')
+        page.route('**/flows/savingsgoal/preview/', lambda route: self.held.append(route))
+        for field, value in (('target_amount', '90000'), ('target_months', '18')):
+            page.fill(f'input[name="{field}"]', value)
+        page.locator('input[name="target_months"]').blur()
+        page.locator('#tmr-flow-form-savingsgoal button:has-text("Next") >> visible=true').first.click()
+        for _ in range(5):
+            if page.locator('#tmr-review-savingsgoal').is_visible():
+                break
+            page.locator('#tmr-flow-form-savingsgoal button:has-text("Next") >> visible=true').first.click()
+            page.wait_for_timeout(200)
+        page.wait_for_selector('#tmr-review-savingsgoal.tmr-review-loading')
+        self.release(page)
+        page.wait_for_selector('#tmr-review-savingsgoal.tmr-review-loading', state='detached', timeout=SOON)
+        self.assertIn('90,000', page.inner_text('#tmr-review-savingsgoal'))
+        self.assertFalse(page.locator(CONFIRM).is_disabled())
+
     def test_the_review_is_faded_and_confirm_is_held_until_the_answer_arrives(self):
         page = self.new_page(self.user)
         self.open(page, reverse('flow-detail', kwargs={'key': 'fd'}))
@@ -58,7 +80,7 @@ class ReviewLoadingTests(Base):
         self.assertTrue(page.locator(CONFIRM).is_disabled())
         self.assertEqual(page.get_attribute('#tmr-review-fd', 'aria-busy'), 'true')
         self.release(page)
-        page.wait_for_selector(LOADING, state='detached')
+        page.wait_for_selector(LOADING, state='detached', timeout=SOON)
         self.assertFalse(page.locator(CONFIRM).is_disabled())
         self.assertEqual(page.get_attribute('#tmr-review-fd', 'aria-busy'), 'false')
 
@@ -73,7 +95,7 @@ class ReviewLoadingTests(Base):
         page.wait_for_timeout(500)
         self.assertTrue(page.locator(LOADING).count() == 1 or not self.held, 'the wait ended on an older answer')
         self.release(page)
-        page.wait_for_selector(LOADING, state='detached')
+        page.wait_for_selector(LOADING, state='detached', timeout=SOON)
 
     def test_a_failed_request_does_not_leave_confirm_held(self):
         page = self.new_page(self.user)

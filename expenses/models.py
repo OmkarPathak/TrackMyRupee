@@ -48,7 +48,7 @@ CAPITAL_SUBTYPE_CHOICES = [
     ('other', _('Other')),
 ]
 
-from .capital_kinds import CAPITAL_INFLOW_SUBTYPES, capital_account_sign  # noqa: E402,F401  (re-exported)
+from .capital_kinds import CAPITAL_INFLOW_SUBTYPES, LOAN_PAYDOWN_SUBTYPES, capital_account_sign  # noqa: E402,F401  (re-exported)
 
 
 logger = logging.getLogger(__name__)
@@ -331,7 +331,7 @@ class Account(models.Model):
         if strategy_for(self.account_type) != STRATEGY.REVOLVING_CREDIT:
             return None
 
-        today = timezone.now().date()
+        today = timezone.localdate()
         target_date = get_safe_date(today.year, today.month, self.credit_card_billing_day)
         if target_date < today:
             if today.month == 12:
@@ -1563,6 +1563,8 @@ class Transfer(models.Model):
     import_batch = models.ForeignKey('ImportBatch', on_delete=models.SET_NULL, null=True, blank=True, related_name='transfers', verbose_name=_('Import'))
     # the schedule that posted this transfer (an instalment of a SIP), so a schedule's history survives edits to the schedule
     recurring_schedule = models.ForeignKey('RecurringTransaction', on_delete=models.SET_NULL, null=True, blank=True, related_name='posted_transfers', verbose_name=_('Posted by schedule'))
+    # The due date a schedule's transfer stands for, only when it was made later than it was due (it waited for money)
+    scheduled_for = models.DateField(null=True, blank=True, editable=False)
 
     @property
     def base_amount(self):
@@ -1581,10 +1583,10 @@ class Transfer(models.Model):
         if self.from_account_id and self.to_account_id and self.from_account_id == self.to_account_id:
             raise ValidationError({'to_account': _('Source and destination accounts must be different.')})
 
-        if self.user_id and self.from_account and self.from_account.user_id != self.user_id:
+        if self.user_id and self.from_account_id and self.from_account.user_id != self.user_id:
             raise ValidationError({'from_account': _('From account must belong to the current user.')})
 
-        if self.user_id and self.to_account and self.to_account.user_id != self.user_id:
+        if self.user_id and self.to_account_id and self.to_account.user_id != self.user_id:
             raise ValidationError({'to_account': _('To account must belong to the current user.')})
 
         self._check_available_balance()
@@ -2003,6 +2005,11 @@ class RecurringTransaction(models.Model):
             return next_dt.date()
         return current_date + timedelta(days=30)
 
+    @classmethod
+    def emi_schedules(cls):
+        """The monthly EMI schedules, the one in force for a loan first."""
+        return cls.objects.filter(transaction_type='LOAN', frequency='MONTHLY').order_by('-is_active', '-id')
+
     def first_due_date(self):
         """The first occurrence: the start date, or for "last day / last working day of the month"
         schedules the first such day on or after the start date (never both the start and month-end)."""
@@ -2225,7 +2232,7 @@ class UserProfile(models.Model):
         limit = get_limit(self.active_tier, 'expenses_per_month')
         if limit == -1: return True
         
-        now = timezone.now()
+        now = timezone.localtime()
         month_count = Expense.objects.filter(
             user=self.user, 
             date__year=now.year, 
@@ -2861,10 +2868,31 @@ class Loan(models.Model):
         return int(self.duration_months) + int(value)
 
     @property
+    def undisbursed(self) -> Decimal:
+        """Of a loan paid out in stages, the part of the sanctioned amount the lender has not paid out yet: it is not owed.
+        Zero for any other loan, and while no payout has been recorded (there is nothing to go by). Read from
+        ``staged_paid_out`` when a queryset already carried it (see annotate_loan_principal_totals)."""
+        if not self.pre_emi_enabled:
+            return Decimal('0.00')
+        if hasattr(self, 'staged_paid_out'):
+            paid_out = self.staged_paid_out
+        else:
+            paid_out = self.disbursements.filter(is_deleted=False, topup__isnull=True).aggregate(total=Sum('amount'))['total']
+        if paid_out is None:
+            return Decimal('0.00')
+        return max(Decimal('0.00'), Decimal(str(self.initial_principal)) - Decimal(str(paid_out)))
+
+    @property
+    def drawn_principal(self) -> Decimal:
+        """The money actually received: everything borrowed less what the lender still has to pay out."""
+        return self.total_principal - self.undisbursed
+
+    @property
     def remaining_principal(self) -> Decimal:
         """
         Calculates remaining outstanding principal:
         initial_principal + top-ups - sum(repayments.principal_portion) - sum(capital_prepaid) - opening_paid_principal
+        - what a lender paying in stages has not paid out yet
         """
         
         principal_paid = getattr(self, 'paid_principal', None)
@@ -2876,7 +2904,7 @@ class Loan(models.Model):
         capital_prepaid = getattr(self, 'capital_prepaid', None)
         if capital_prepaid is None:
             capital_prepaid = self.capital_events.filter(
-                subtype__in=['loan_down_payment', 'loan_prepayment']
+                subtype__in=LOAN_PAYDOWN_SUBTYPES
             ).aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
 
         rem = (
@@ -2884,6 +2912,7 @@ class Loan(models.Model):
             - Decimal(str(principal_paid))
             - Decimal(str(capital_prepaid))
             - Decimal(str(self.opening_paid_principal or 0))
+            - self.undisbursed
         )
         return max(rem, Decimal('0.00'))
 
@@ -2925,7 +2954,7 @@ def annotate_loan_principal_totals(queryset, as_of=None):
     zero = Value(Decimal('0.00'))
     repayments = LoanRepayment.objects.filter(loan=OuterRef('pk'))
     prepayments = CapitalEvent.objects.filter(
-        linked_loan=OuterRef('pk'), subtype__in=['loan_down_payment', 'loan_prepayment']
+        linked_loan=OuterRef('pk'), subtype__in=LOAN_PAYDOWN_SUBTYPES
     )
     if as_of is not None:
         # Only what had been paid by that date (net worth "as of" a past day)
@@ -2936,6 +2965,10 @@ def annotate_loan_principal_totals(queryset, as_of=None):
         topups = topups.filter(date__lte=as_of)     # (a top-up made after that day had not been taken yet)
     topped_amount = topups.order_by().values('loan').annotate(total=Sum('amount')).values('total')
     topped_months = topups.order_by().values('loan').annotate(total=Sum('extra_months')).values('total')
+    # Of a loan paid out in stages, what had been paid out by then: NULL when no payout was ever recorded
+    staged = LoanDisbursement.objects.filter(loan=OuterRef('pk'), loan__pre_emi_enabled=True, is_deleted=False, topup__isnull=True)
+    staged_total = Sum('amount') if as_of is None else Coalesce(Sum('amount', filter=models.Q(date__lte=as_of)), zero)
+    staged = staged.order_by().values('loan').annotate(total=staged_total).values('total')
     paid = (
         repayments
         .order_by().values('loan')
@@ -2962,6 +2995,7 @@ def annotate_loan_principal_totals(queryset, as_of=None):
         topped_up_months=Coalesce(
             Subquery(topped_months, output_field=models.IntegerField()), Value(0), output_field=models.IntegerField(),
         ),
+        staged_paid_out=Subquery(staged, output_field=LoanRepayment._meta.get_field('amount')),
     )
 
 
@@ -3061,7 +3095,7 @@ class LoanRepayment(models.Model):
         )['total_principal'] or Decimal('0.00')
         capital_prepaid = (
             self.loan.capital_events
-            .filter(subtype__in=['loan_down_payment', 'loan_prepayment'], date__lte=self.date)      # (a later prepayment is not owed off yet)
+            .filter(subtype__in=LOAN_PAYDOWN_SUBTYPES, date__lte=self.date)      # (a later prepayment is not owed off yet)
             .aggregate(total=models.Sum('amount'))['total']
         ) or Decimal('0.00')
         topped_up = self.loan.topups.filter(date__lte=self.date).aggregate(total=models.Sum('amount'))['total'] or Decimal('0.00')

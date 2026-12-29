@@ -7,7 +7,11 @@
                 <h1 class="h3 mb-0 fw-bold">{% trans "Categories" %}</h1>
                 <p class="page-sub">{% trans "Categories help you understand your spending habits" %}</p>
             </div>
-            <div class="d-flex align-items-center gap-2">
+            <div class="d-flex d-md-none align-items-center gap-2 flex-shrink-0">
+                <a href="{% url 'category-create' %}" class="btn rounded-circle icon-btn tmr-more-btn tx-head-btn" title="{% trans 'Add category' %}" aria-label="{% trans 'Add category' %}">{% include 'components/tx_head_icon.html' with name='add' %}</a>
+                {% include 'components/tx_phone_buttons.html' %}
+            </div>
+            <div class="d-none d-md-flex align-items-center gap-2">
                 <span id="bulkDeleteTooltipWrap" class="d-inline-flex" data-bs-toggle="tooltip" data-bs-placement="bottom" title="{% trans 'Select at least one category to delete' %}">
                     <button type="button" class="header-icon-btn delete bulk-delete-btn" id="bulkDeleteBtn" disabled data-bs-toggle="modal" data-bs-target="#bulkDeleteModal" aria-label="{% trans 'Delete Selected' %}">
                         <i class="bi bi-trash"></i>
@@ -26,7 +30,7 @@
 
     {% include 'components/upgrade_nudge.html' %}
 
-    <div class="card shadow-sm border-0 category-list-shell">
+    <div class="card shadow-sm border-0 category-list-shell tx-plain-card">
         <div class="card-body p-0">
             {% if categories %}
             <form id="bulkDeleteForm" method="post" action="{% url 'category-bulk-delete' %}?{{ request.GET.urlencode }}">
@@ -117,66 +121,16 @@
                     </div>
                 </div>
 
-                <div id="mobileGridView" class="py-2 d-md-none">
-                    <div class="d-flex align-items-center mb-2 px-1 mobile-selection-header">
+                <div id="mobileGridView" class="tx-panel d-md-none">
+                    <div class="d-flex align-items-center justify-content-between mb-2 px-1 mobile-selection-header">
+                        <span class="small text-muted" id="categoryCount">{% blocktrans count n=page_obj.paginator.count with num=page_obj.paginator.count|translate_digits %}{{ num }} category{% plural %}{{ num }} categories{% endblocktrans %}</span>
                         <div id="mobileSelectAllRow" class="d-flex align-items-center gap-2">
                             <input class="form-check-input m-0" type="checkbox" id="selectAllMobile" style="width: 16px; height: 16px;">
                             <label class="small text-muted" for="selectAllMobile" style="cursor: pointer;">{% trans "Select All" %}</label>
                         </div>
                         <a href="#" id="mobileSelectToggle" class="tmr-chip text-decoration-none no-loader" style="color: var(--bs-body-color);"><i class="bi bi-check2-square"></i> {% trans "Select" %}</a>
                     </div>
-
-                    <div class="tmr-day">
-                    {% for category in categories %}
-                    <div class="tmr-edge card expense-card rounded-4 border-0 mb-2">
-                        <div class="card-body">
-                            <div class="tmr-row">
-                                <div class="form-check mb-0 z-2 position-relative flex-shrink-0">
-                                    <input class="form-check-input category-checkbox" type="checkbox" name="category_ids" value="{{ category.pk }}" style="width: 17px; height: 17px; cursor: pointer;" aria-label="{% blocktrans with name=category.name %}Select {{ name }}{% endblocktrans %}">
-                                </div>
-                                <div class="category-icon-container"><i class="bi {{ category.icon }}"></i></div>
-                                <div class="tmr-row-main">
-                                    <div class="fw-semibold tmr-tx-title">{{ category.name }}</div>
-                                    {% if not category.cur_limit %}<div class="text-muted tmr-tx-meta">{% trans "No limit set" %}</div>{% endif %}
-                                </div>
-                                {% if category.cur_limit %}
-                                <div class="tmr-row-end">
-                                    <span class="fw-bold text-body-emphasis">{{ currency_symbol }}{{ category.cur_limit|ind_comma:currency_symbol|translate_digits }}</span>
-                                    <span class="small text-muted">{% trans "a month" %}</span>
-                                </div>
-                                {% endif %}
-                                <div class="dropdown">
-                                    <button class="tmr-tx-menu no-caret" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" data-bs-boundary="viewport" aria-label="{% blocktrans with name=category.name %}Actions for {{ name }}{% endblocktrans %}">
-                                        <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
-                                    </button>
-                                    <ul class="dropdown-menu dropdown-menu-end shadow border-0" style="border-radius: 12px;">
-                                        <li>
-                                            <button type="button" class="dropdown-item d-flex align-items-center gap-2 py-2"
-                                                    data-bs-toggle="modal" data-bs-target="#editCategoryModal"
-                                                    data-url="{% url 'category-edit' category.uuid %}"
-                                                    data-name="{{ category.name }}"
-                                                    data-icon="{{ category.icon }}"
-                                                    data-limit="{% if category.cur_limit is not None %}{{ category.cur_limit|plain_decimal }}{% endif %}">
-                                                <i class="bi bi-pencil-square text-primary"></i>
-                                                <span>{% trans "Edit" %}</span>
-                                            </button>
-                                        </li>
-                                        <li>
-                                            <button class="dropdown-item d-flex align-items-center gap-2 py-2 text-danger delete-btn" type="button"
-                                                    data-bs-toggle="modal" data-bs-target="#deleteModal"
-                                                    data-url="{% url 'category-delete' category.uuid %}"
-                                                    data-message="{% blocktrans with name=category.name %}Are you sure you want to delete category '{{ name }}'? This will NOT delete expenses in this category, but they will be unlinked or require update.{% endblocktrans %}">
-                                                <i class="bi bi-trash"></i>
-                                                <span>{% trans "Delete" %}</span>
-                                            </button>
-                                        </li>
-                                    </ul>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    {% endfor %}
-                    </div>
+                    <div class="tx-group">{% for category in categories %}{% include 'expenses/partials/_category_row_phone.html' %}{% endfor %}</div>
                 </div>
             </form>
             {% else %}

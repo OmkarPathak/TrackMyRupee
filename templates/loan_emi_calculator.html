@@ -436,7 +436,8 @@
 
       <section class="mt-5 calc-panel p-4">
         <h2 class="h4 fw-bold mb-3">{% trans "Amortization Preview" %}</h2>
-        <div class="table-responsive">
+        <div class="d-md-none" id="amortCards"></div>
+        <div class="table-responsive d-none d-md-block">
           <table class="table table-sm align-middle">
             <thead>
               <tr>
@@ -449,6 +450,10 @@
             </thead>
             <tbody id="amortRows"></tbody>
           </table>
+        </div>
+        <div class="text-center pt-3">
+          <button type="button" class="btn btn-outline-secondary btn-sm" id="amortMore" aria-expanded="false"
+                  data-more="{% trans "Show the remaining months" %}" data-less="{% trans "Show less" %}">{% trans "Show the remaining months" %}</button>
         </div>
       </section>
 
@@ -558,28 +563,51 @@
       document.getElementById('totalInterest').textContent = formatINR(totalInterest);
       document.getElementById('hero-emi').textContent = formatINR(emi);
 
-      const baseAmort = amortize(principal, annualRate, months, emi, 12, 0);
-      const prepayAmort = amortize(principal, annualRate, months, emi, 12, Math.max(0, extra));
+      const baseAmort = amortize(principal, annualRate, months, emi, 0, 0);
+      const prepayAmort = amortize(principal, annualRate, months, emi, Infinity, Math.max(0, extra));
 
       const revisedTenure = prepayAmort.monthsUsed;
       const interestSaved = Math.max(0, baseAmort.interestPaid - prepayAmort.interestPaid);
       document.getElementById('revisedTenure').textContent = revisedTenure + ' {% trans "months" %}';
       document.getElementById('interestSaved').textContent = formatINR(interestSaved);
 
-      const tbody = document.getElementById('amortRows');
-      tbody.innerHTML = '';
-      prepayAmort.rows.forEach((row) => {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
+      schedule = prepayAmort.rows;
+      showSchedule();
+    }
+
+    const FIRST_MONTHS = 12;
+    let schedule = [], allMonths = false;
+
+    // The first year, or every month; a table on a computer and a list on a phone (CSS shows one of them)
+    function showSchedule() {
+      const rows = allMonths ? schedule : schedule.slice(0, FIRST_MONTHS);
+      document.getElementById('amortRows').innerHTML = rows.map((row) => `
+        <tr>
           <td>${row.month}</td>
           <td class="text-end">${formatINR(row.paid)}</td>
           <td class="text-end">${formatINR(row.principalPay)}</td>
           <td class="text-end">${formatINR(row.interest)}</td>
           <td class="text-end">${formatINR(row.balance)}</td>
-        `;
-        tbody.appendChild(tr);
-      });
+        </tr>`).join('');
+      document.getElementById('amortCards').innerHTML = rows.map((row) => `
+        <div class="py-3 border-bottom">
+          <div class="d-flex justify-content-between fw-bold mb-1"><span>{% trans "Month" %} ${row.month}</span><span>${formatINR(row.paid)}</span></div>
+          <div class="d-flex flex-wrap justify-content-between column-gap-3 small text-secondary mb-1">
+            <span>{% trans "Principal" %}: <span class="fw-semibold text-body">${formatINR(row.principalPay)}</span></span>
+            <span>{% trans "Interest" %}: <span class="fw-semibold text-body">${formatINR(row.interest)}</span></span>
+          </div>
+          <div class="d-flex justify-content-between small text-secondary"><span>{% trans "Balance left" %}</span><span class="fw-semibold">${formatINR(row.balance)}</span></div>
+        </div>`).join('');
+      const more = document.getElementById('amortMore');
+      more.parentElement.hidden = schedule.length <= FIRST_MONTHS;
+      more.textContent = allMonths ? more.dataset.less : more.dataset.more;
+      more.setAttribute('aria-expanded', String(allMonths));
     }
+
+    document.getElementById('amortMore').addEventListener('click', () => {
+      allMonths = !allMonths;
+      showSchedule();
+    });
 
     ['principal', 'annualRate', 'tenureMonths', 'extraPayment'].forEach((id) => {
       document.getElementById(id).addEventListener('input', updateCalculator);

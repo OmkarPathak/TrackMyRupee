@@ -2,6 +2,7 @@ import hmac
 import logging
 import math
 import threading
+from datetime import timedelta
 
 from django.conf import settings
 from django.contrib import messages
@@ -11,6 +12,7 @@ from django.core.cache import cache
 from django.core.management import call_command
 from django.http import JsonResponse
 from django.shortcuts import redirect, resolve_url
+from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods, require_POST
@@ -107,6 +109,11 @@ class NotificationListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListVie
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['unread_count'] = Notification.objects.filter(user=self.request.user, is_read=False).count()
+        # a phone's list is under day headings, by the person's own calendar day
+        for notification in context['notifications']:
+            notification.local_day = timezone.localtime(notification.created_at).date()
+        context['today'] = timezone.localdate()
+        context['yesterday'] = context['today'] - timedelta(days=1)
         return context
 
 @login_required

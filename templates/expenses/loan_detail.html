@@ -4,8 +4,8 @@
 {% load static i18n digit_filters humanize %}{% load help_tags %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.1">
-    <script src="{% static 'js/tx_phone.js' %}?v=1.5" defer></script>
+    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.5">
+    <script src="{% static 'js/tx_phone.js' %}?v=1.8" defer></script>
 {% endblock %}
 
 {% block content %}
@@ -15,14 +15,28 @@
     <div class="row align-items-center mb-3 mb-md-4">
         <div class="col-lg">
             <div class="d-flex align-items-center mb-2">
-                <a href="{% url 'loan-list' %}" class="btn me-3 icon-btn">
-                    <i class="bi bi-arrow-left"></i>
+                <a href="{% url 'loan-list' %}" class="btn me-3 icon-btn" aria-label="{% trans 'Back' %}">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i>
                 </a>
-                <h1 class="h3 fw-bold mb-0">{{ loan.name }}</h1>
-                <span class="ld-pill ld-pill--ok ms-3">{{ loan.get_loan_type_display }}</span>
+                <div class="d-md-flex align-items-center min-width-0">   {# on a phone the kind of loan sits under its name #}
+                <h1 class="h3 fw-bold mb-0 text-break">{{ loan.name }}</h1>
+                <span class="d-inline-flex align-items-center flex-shrink-0">
+                <span class="ld-pill ld-pill--ok ms-md-3">{{ loan.get_loan_type_display }}</span>
                 <a href="{% docs_url '08-loans/' 'loan_detail' %}" target="_blank" rel="noopener" data-docs-path="08-loans/" data-docs-src="loan_detail" class="info-hint" data-bs-toggle="tooltip" title="{% trans 'View Loans Tutorial & Amortization Guide' %}">
                     <i class="bi bi-info-circle" aria-hidden="true"></i>
                 </a>
+                </span>
+                </div>
+                <div class="dropdown flex-shrink-0 ms-auto ps-2 d-md-none">
+                    <button class="btn rounded-circle icon-btn tmr-more-btn no-caret" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="{% trans 'More actions' %}">
+                        <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                        <li><a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'loan-edit' loan.uuid %}"><i class="bi bi-pencil-square text-primary" aria-hidden="true"></i><span>{% trans "Edit" %}</span></a></li>
+                        <li><button type="button" class="dropdown-item d-flex align-items-center gap-2 py-2 text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'loan-delete' loan.uuid %}"
+                                    data-message="{% blocktrans with name=loan.name %}Are you sure you want to delete the loan '{{ name }}'? This will remove all associated records.{% endblocktrans %}"><i class="bi bi-trash" aria-hidden="true"></i><span>{% trans "Delete loan" %}</span></button></li>
+                    </ul>
+                </div>
             </div>
             <p class="ld-muted ms-5 mb-0 d-none d-md-block">{% trans "Track repayments and monitor your amortization schedule." %}</p>
         </div>
@@ -42,6 +56,18 @@
         </div>
         {% endif %}
     </div>
+
+    {% if down_payment_notice %}
+    <div class="alert alert-info border-0 shadow-sm rounded-4 mb-3 pe-5 py-2 py-md-3 position-relative" role="note" data-tmr-hint="down-payment-{{ loan.uuid }}">
+        <button type="button" class="btn-close position-absolute top-0 end-0 m-2" data-tmr-hint-close aria-label="{% trans 'Close' %}"></button>
+        <div class="alert-heading fw-bold mb-1 small">{% trans "Your down payment no longer lowers this loan" %}</div>
+        <p class="mb-0 small">
+            {% blocktrans with amount=down_payment_notice.metadata.amount|ind_comma:loan.currency|translate_digits currency=loan.currency %}The {{ currency }}{{ amount }} went to the seller, not the bank, so it is no longer taken off what you owe. Your net worth is lower by the same amount. If you entered the full price as the loan amount, change it to what the bank lent you.{% endblocktrans %}
+            {% if loan_amount_locked %}{% trans "The amount can be edited once the entries under Money received and Top-ups are deleted. Add them again afterwards." %}
+            {% else %}<a href="{% url 'loan-edit' loan.uuid %}" class="fw-semibold text-nowrap">{% trans "Change the loan amount" %}</a>{% endif %}
+        </p>
+    </div>
+    {% endif %}
 
     <!-- Hero (always visible across all tabs): what is left, how far along, and what is next -->
     <div class="card border-0 shadow-sm rounded-4 ld-hero mb-3" id="loan-hero">
@@ -111,7 +137,7 @@
                 <small>{% trans "Principal Paid" %}</small>
                 <b class="ld-in">{{ loan.currency }}{{ principal_paid_all|ind_comma:loan.currency|translate_digits }}</b>
                 {% if summary.capital_prepaid > 0 %}
-                <span class="d-block ld-muted" style="font-size:0.75rem;">{% trans "incl." %} {{ loan.currency }}{{ summary.capital_prepaid|ind_comma:loan.currency|translate_digits }} {% trans "Big purchases" %}</span>
+                <span class="d-block ld-muted" style="font-size:0.75rem;">{% trans "incl." %} {{ loan.currency }}{{ summary.capital_prepaid|ind_comma:loan.currency|translate_digits }} {% trans "Prepayments" %}</span>
                 {% endif %}
             </div>
         </div>
@@ -440,7 +466,7 @@
                                 </a>
                             </div>
                         </div>
-                        <p class="ld-help">{% trans "Down payments, prepayments, and other lump-sum contributions linked to this loan." %}</p>
+                        <p class="ld-help">{% trans "Prepayments lower what you owe. A down payment went to the seller, so it is only kept here for your records." %}</p>
                         {% for ev in linked_capital_events %}
                         <div class="ld-row">
                             <div class="ld-row-main">

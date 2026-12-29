@@ -39,7 +39,7 @@ class NetWorthSnapshotMigrationTests(TestCase):
     def test_snapshot_extended_flag_on(self):
         """Extended flag ON: total_assets=20000, total_liabilities=5000, total_net_worth=15000."""
         call_command('capture_net_worth_snapshot')
-        today = timezone.now().date()
+        today = timezone.localdate()
         snap = NetWorthSnapshot.objects.get(user=self.user, as_of_date=today)
 
         self.assertEqual(snap.total_net_worth, Decimal('15000.00'))
@@ -54,7 +54,7 @@ class NetWorthSnapshotMigrationTests(TestCase):
     def test_snapshot_extended_flag_off_legacy_heuristic(self):
         """Extended flag OFF: total_assets=15000, total_liabilities=0 (legacy heuristic)."""
         call_command('capture_net_worth_snapshot')
-        today = timezone.now().date()
+        today = timezone.localdate()
         snap = NetWorthSnapshot.objects.get(user=self.user, as_of_date=today)
 
         self.assertEqual(snap.total_net_worth, Decimal('15000.00'))

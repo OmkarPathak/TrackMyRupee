@@ -1,6 +1,6 @@
 {% load i18n humanize currency_filters digit_filters expense_extras filter_tags %}
 
-<div id="account-detail-shell">
+<div id="account-detail-shell"{% if search_query %} class="tx-searching"{% endif %}>
     <style>
         .cc-utilization-progress {
             height: 6px;
@@ -90,6 +90,23 @@
                                         <form method="post" action="{% url 'refresh-account-navs' account.uuid %}" class="m-0">
                                             {% csrf_token %}
                                             <button type="submit" class="dropdown-item d-flex align-items-center gap-2 py-2"><i class="bi bi-arrow-repeat text-primary" aria-hidden="true"></i><span>{% trans "Refresh NAV of all funds" %}</span></button>
+                                        </form>
+                                    </li>
+                                    {% endif %}
+                                    {% if account.is_active %}
+                                    <li class="d-md-none">
+                                        <form method="post" action="{% url 'account-toggle-pin' account.uuid %}" class="m-0">
+                                            {% csrf_token %}
+                                            <button type="submit" class="dropdown-item d-flex align-items-center gap-2 py-2"><i class="bi {% if account.is_pinned %}bi-pin-angle-fill{% else %}bi-pin-angle{% endif %} text-primary" aria-hidden="true"></i><span>{% if account.is_pinned %}{% trans "Unpin" %}{% else %}{% trans "Pin" %}{% endif %}</span></button>
+                                        </form>
+                                    </li>
+                                    <li class="d-md-none"><button type="button" class="dropdown-item d-flex align-items-center gap-2 py-2 text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'account-delete' account.uuid %}"
+                                                data-message="{% blocktrans with name=account.name %}Are you sure you want to delete account '{{ name }}'?{% endblocktrans %}"><i class="bi bi-trash" aria-hidden="true"></i><span>{% trans "Delete" %}</span></button></li>
+                                    {% else %}
+                                    <li class="d-md-none">
+                                        <form method="post" action="{% url 'account-restore' account.uuid %}" class="m-0">
+                                            {% csrf_token %}
+                                            <button type="submit" class="dropdown-item d-flex align-items-center gap-2 py-2"><i class="bi bi-arrow-counterclockwise text-primary" aria-hidden="true"></i><span>{% trans "Restore" %}</span></button>
                                         </form>
                                     </li>
                                     {% endif %}
@@ -266,9 +283,12 @@
     {% if account.is_deposit_type and not account.deposit_closed_date %}{% include 'expenses/partials/_maturity_card.html' %}{% endif %}
 
     <!-- Transaction History -->
-    <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 pt-2 pb-3">
-        <div>
-            <h2 class="h5 mb-1 fw-bold tmr-history-title">{% trans "Transaction History" %}</h2>
+    <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 pt-2 pb-2 pb-md-3">
+        <div class="w-100">
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <h2 class="h5 mb-0 fw-bold tmr-history-title">{% trans "Transaction History" %}</h2>
+                {% if filter_config %}<div class="d-flex d-md-none gap-2 ms-auto">{% include 'components/tx_phone_buttons.html' %}</div>{% endif %}
+            </div>
             <div class="text-muted fw-medium" style="font-size: 0.875rem;">
                 <div class="d-flex align-items-center flex-wrap gap-2">
                     {% if row_count != total_transactions %}
@@ -286,6 +306,9 @@
     </div>
 
     {% if filter_config %}
+    <div class="d-md-none tx-figure mb-1">
+        <button type="button" class="btn btn-link tx-figure__period" data-tx-period>{% include "components/_time_period_label.html" with readable_dates=True %} <i class="bi bi-chevron-down" aria-hidden="true"></i></button>
+    </div>
     {% render_filter_toolbar filter_config applied_state %}
     {% endif %}
 
@@ -403,7 +426,7 @@
         <nav aria-label="{% trans 'Account detail pagination' %}">
             <ul class="pagination justify-content-center mb-0">
                 {% if page_obj.has_previous %}
-                    <li class="page-item"><button type="button" class="page-link" hx-get="{% url 'account-detail' account.uuid %}?{% url_replace page=page_obj.previous_page_number %}" hx-target="#account-detail-shell" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#global-progress-bar"><span aria-hidden="true">&laquo;</span></button></li>
+                    <li class="page-item"><button type="button" class="page-link" hx-get="{% url 'account-detail' account.uuid %}?{% url_replace page=page_obj.previous_page_number %}" hx-target="#account-detail-shell" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#global-progress-bar" aria-label="{% trans 'Previous' %}"><span aria-hidden="true">&laquo;</span></button></li>
                 {% else %}
                     <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
                 {% endif %}
@@ -415,7 +438,7 @@
                     {% endif %}
                 {% endfor %}
                 {% if page_obj.has_next %}
-                    <li class="page-item"><button type="button" class="page-link" hx-get="{% url 'account-detail' account.uuid %}?{% url_replace page=page_obj.next_page_number %}" hx-target="#account-detail-shell" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#global-progress-bar"><span aria-hidden="true">&raquo;</span></button></li>
+                    <li class="page-item"><button type="button" class="page-link" hx-get="{% url 'account-detail' account.uuid %}?{% url_replace page=page_obj.next_page_number %}" hx-target="#account-detail-shell" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#global-progress-bar" aria-label="{% trans 'Next' %}"><span aria-hidden="true">&raquo;</span></button></li>
                 {% else %}
                     <li class="page-item disabled"><span class="page-link">&raquo;</span></li>
                 {% endif %}

@@ -10,7 +10,7 @@
     </div>
     <div class="d-flex justify-content-between align-items-center gap-2 mt-3">
         <a href="{% docs_url '' 'home' %}" target="_blank" rel="noopener" data-docs-path="" data-docs-src="home" class="small fw-semibold text-decoration-none">{% trans "Read complete guide" %} &rarr;</a>
-        {% if setup.url %}<a class="btn btn-sm btn-action-primary" href="{{ setup.url }}">{% trans "Start" %}</a>{% endif %}
+        {% url 'expense-create' as add_expense %}{% url 'income-create' as add_income %}{% if setup.url %}<a class="btn btn-sm btn-action-primary{% if setup.url == add_expense or setup.url == add_income %} no-loader{% endif %}" href="{{ setup.url }}"{% if setup.url == add_expense %} data-day-drawer="add" data-entry="empty_state"{% elif setup.url == add_income %} data-money-sheet="income"{% endif %}>{% trans "Start" %}</a>{% endif %}
     </div>
     <button type="button" class="btn-close position-absolute top-0 end-0 m-3 nudge-close" aria-label="{% trans 'Close' %}" data-setup-dismiss></button>
 </div>

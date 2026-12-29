@@ -24,7 +24,7 @@ class DesktopTests(Base):
     def test_the_report_opens_from_the_accounts_page(self):
         page = self.new_page(self.user)
         self.open(page, reverse('account-list'))
-        page.click('a[href="%s"]' % reverse('portfolio-summary'))
+        page.click('a[href="%s"]:visible' % reverse('portfolio-summary'))
         page.wait_for_selector('#portfolio-summary')
         self.assertIn('Winner Fund', page.inner_text('#portfolio-summary'))
         self.assertIn('Visa', page.inner_text('#portfolio-summary'))

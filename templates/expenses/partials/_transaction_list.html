@@ -56,7 +56,7 @@
                         </span>
                         {% endif %}
                     </div>
-                    {% if loan_count > 0 or capital_event_count > 0 %}
+                    {% if loan_count > 0 or capital_event_count > 0 or other_count > 0 %}
                     <div class="d-flex align-items-center flex-wrap gap-2 mt-1">
                         {% if loan_count > 0 %}
                         <span class="text-nowrap">
@@ -70,6 +70,10 @@
                         <span class="text-nowrap">
                             <span class="fw-bold text-secondary">{{ capital_event_count|translate_digits }}</span> {% trans "Big purchases" %} · <span class="fw-bold text-secondary">{{ user.profile.currency }}{{ capital_event_amount|compact_amount:user.profile.currency|translate_digits }}</span>
                         </span>
+                        {% endif %}
+                        {% if other_count > 0 %}
+                        {% if loan_count > 0 or capital_event_count > 0 %}<span class="opacity-50">•</span>{% endif %}
+                        <span class="text-nowrap"><span class="fw-bold">{{ other_count|translate_digits }}</span> {% trans "other" context "transactions" %}</span>
                         {% endif %}
                     </div>
                     {% endif %}
@@ -87,8 +91,8 @@
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end shadow border-0">
                         <li><a class="dropdown-item py-2 d-flex align-items-center no-loader" href="{% url 'expense-create' %}" data-day-drawer="add" data-entry="page_button"><span class="add-menu-ico text-danger me-2"><i class="bi bi-receipt-cutoff"></i></span>{% trans "Add expense" %}</a></li>
-                        <li><a class="dropdown-item py-2 d-flex align-items-center" href="{% url 'income-create' %}"><span class="add-menu-ico text-success me-2"><i class="bi bi-wallet2"></i></span>{% trans "Add income" %}</a></li>
-                        <li><a class="dropdown-item py-2 d-flex align-items-center" href="{% url 'transfer-create' %}"><span class="add-menu-ico text-info me-2"><i class="bi bi-arrow-left-right"></i></span>{% trans "Add Transfer" %}</a></li>
+                        <li><a class="no-loader dropdown-item py-2 d-flex align-items-center" href="{% url 'income-create' %}" data-money-sheet="income"><span class="add-menu-ico text-success me-2"><i class="bi bi-wallet2"></i></span>{% trans "Add income" %}</a></li>
+                        <li><a class="no-loader dropdown-item py-2 d-flex align-items-center" href="{% url 'transfer-create' %}"{% if user.username != 'demo' %} data-money-sheet="move"{% endif %}><span class="add-menu-ico text-info me-2"><i class="bi bi-arrow-left-right"></i></span>{% trans "Add Transfer" %}</a></li>
                     </ul>
                 </div>
             </div>

@@ -143,7 +143,7 @@
                         <p class="text-muted small mb-0">{% trans "Saving a reconciliation is disabled in the demo." %}</p>
                     {% elif comparison.matched %}
                         <div class="d-flex justify-content-end">
-                            <button type="submit" name="action" value="open" class="btn btn-primary">{% trans "Save this check" %}</button>
+                            <button type="submit" name="action" value="open" class="btn btn-action-primary">{% trans "Save this check" %}</button>
                         </div>
                     {% else %}
                         <ul class="small text-muted ps-3 mb-3">
@@ -153,8 +153,8 @@
                         </ul>
                         <div class="d-grid gap-2 d-lg-flex justify-content-lg-end">
                             <button type="submit" name="action" value="open" class="btn btn-action-cancel">{% trans "Leave it open" %}</button>
-                            <button type="submit" name="action" value="accept" class="btn btn-outline-secondary">{% trans "My app balance is correct" %}</button>
-                            <button type="submit" name="action" value="adjust" class="btn btn-primary">{% trans "Correct my balance" %}</button>
+                            <button type="submit" name="action" value="accept" class="btn btn-action-cancel">{% trans "My app balance is correct" %}</button>
+                            <button type="submit" name="action" value="adjust" class="btn btn-action-primary">{% trans "Correct my balance" %}</button>
                         </div>
                     {% endif %}
                 </form>

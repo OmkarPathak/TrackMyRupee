@@ -4,9 +4,9 @@
 {% load static currency_filters i18n digit_filters expense_extras humanize filter_tags bento_tags %}{% load help_tags %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=5.0">
+    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=5.1">
     <link rel="stylesheet" href="{% static 'css/metric_card.css' %}?v=2.1">
-    <script src="{% static 'js/tmr_filter.js' %}?v=3.8" defer></script>
+    <script src="{% static 'js/tmr_filter.js' %}?v=4.2" defer></script>
     {% if show_tutorial %}
     {# Product tour assets only ship when the tour will actually start (new users / ?tour=true). #}
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.css" />
@@ -1361,7 +1361,7 @@
                         {% include 'illustrations/empty_chart_pace.svg' %}
                     </div>
                     <p class="text-muted small mb-0">{% trans "Log your first expense for this month to see your pace." %}</p>
-                    <a href="{% url 'expense-create' %}" class="btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add expense" %}</a>
+                    <a href="{% url 'expense-create' %}" data-day-drawer="add" data-entry="empty_state" class="no-loader btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add expense" %}</a>
                 </div>
             </div>
             {% endif %}
@@ -1489,7 +1489,7 @@
                         {% include 'illustrations/empty_chart_health.svg' %}
                     </div>
                     <p class="text-muted small mb-0">{% trans "Your financial overview will appear here." %}</p>
-                    <a href="{% url 'expense-create' %}" class="btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add expense" %}</a>
+                    <a href="{% url 'expense-create' %}" data-day-drawer="add" data-entry="empty_state" class="no-loader btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add expense" %}</a>
                 </div>
             </div>
             {% endif %}
@@ -1544,7 +1544,7 @@
                         {% include 'illustrations/empty_chart_daily.svg' %}
                     </div>
                     <p class="text-muted mb-0">{% trans "Start tracking to see your spending trends." %}</p>
-                    <a href="{% url 'expense-create' %}" class="btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add expense" %}</a>
+                    <a href="{% url 'expense-create' %}" data-day-drawer="add" data-entry="empty_state" class="no-loader btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add expense" %}</a>
                 </div>
                 {% endif %}
             </div>
@@ -1629,7 +1629,7 @@
                             {% include 'illustrations/empty_chart_categories.svg' %}
                         </div>
                         <p class="text-muted mb-0">{% trans "Add an expense to watch your breakdown appear." %}</p>
-                        <a href="{% url 'expense-create' %}" class="btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add expense" %}</a>
+                        <a href="{% url 'expense-create' %}" data-day-drawer="add" data-entry="empty_state" class="no-loader btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add expense" %}</a>
                     </div>
                     {% endfor %}
                 </div>
@@ -1720,7 +1720,7 @@
                         {% include 'illustrations/empty_chart_distribution.svg' %}
                     </div>
                     <p class="text-muted mb-0">{% trans "Your categories will appear as you track." %}</p>
-                    <a href="{% url 'expense-create' %}" class="btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add expense" %}</a>
+                    <a href="{% url 'expense-create' %}" data-day-drawer="add" data-entry="empty_state" class="no-loader btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add expense" %}</a>
                 </div>
                 {% endif %}
             </div>
@@ -1800,7 +1800,7 @@
                             {% include 'illustrations/empty_recent_activity.svg' %}
                         </div>
                         <p class="text-muted mb-0">{% trans "Your transactions will show up here." %}</p>
-                        <a href="{% url 'expense-create' %}" class="btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add expense" %}</a>
+                        <a href="{% url 'expense-create' %}" data-day-drawer="add" data-entry="empty_state" class="no-loader btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add expense" %}</a>
                     </div>
                     {% endfor %}
                 </div>
@@ -1946,7 +1946,7 @@
                         {% include 'illustrations/empty_chart_payment.svg' %}
                     </div>
                     <p class="text-muted mb-0">{% trans "Your transaction payment methods will appear here." %}</p>
-                    <a href="{% url 'expense-create' %}" class="btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add expense" %}</a>
+                    <a href="{% url 'expense-create' %}" data-day-drawer="add" data-entry="empty_state" class="no-loader btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add expense" %}</a>
                 </div>
                 {% endif %}
             </div>
@@ -1989,7 +1989,7 @@
                         {% include 'illustrations/empty_chart_projection.svg' %}
                     </div>
                     <p class="text-muted mb-0">{% trans "Not enough data yet to generate a projection. Keep tracking for a few months!" %}</p>
-                    <a href="{% url 'expense-create' %}" class="btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add expense" %}</a>
+                    <a href="{% url 'expense-create' %}" data-day-drawer="add" data-entry="empty_state" class="no-loader btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add expense" %}</a>
                 </div>
                 {% endif %}
 

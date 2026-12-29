@@ -17,7 +17,7 @@ def display_name(user):
 def initials(user):
     if user.first_name and user.last_name:
         return f'{user.first_name[:1]}{user.last_name[:1]}'.upper()
-    return user.username[:2].upper()
+    return (user.first_name or user.last_name or user.username)[:2].upper()
 
 
 def avatar_tone(position):

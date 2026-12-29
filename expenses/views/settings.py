@@ -513,7 +513,7 @@ class ProfileUpdateView(LoginRequiredMixin, UpdateView):
         cache_key = f'profile_settings_flags_{user.id}'
         flags = cache.get(cache_key)
         if flags is None:
-            now = timezone.now()
+            now = timezone.localtime()
             has_any_data = Expense.objects.filter(user=user).exists() or Income.objects.filter(user=user).exists()
             show_year_in_review = False
             year_in_review_year = None

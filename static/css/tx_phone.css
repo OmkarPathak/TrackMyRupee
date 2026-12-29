@@ -1,12 +1,18 @@
 /* A phone's list (Transactions, Expenses, Income, Transfers, Big purchases, Subscriptions, an account's history): one large figure, a plain list, and a sheet for the tapped row. Computers are not touched. */
 @media (max-width: 767.98px) {
   /* the toolbar still does the work (period, filters, sort, search); on a phone the header's buttons open it */
-  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell) .tmr-toolbar-row { display: none; }
-  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell) .tmr-toolbar-container { margin-bottom: 0; }
-  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell).tx-searching .tmr-toolbar-row { display: flex; flex-direction: row !important; flex-wrap: nowrap; align-items: center; gap: .5rem; margin-bottom: .5rem; }
-  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell).tx-searching .tmr-toolbar-zones { display: none; }
-  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell).tx-searching .tmr-search-box { flex: 1 1 auto; }
-  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell).tx-searching .tx-figure__period, :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell).tx-searching .tx-figure__amount { display: none; }
+  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell, #account-detail-shell, #category-list-shell, #account-list-shell) .tmr-toolbar-row { display: none; }
+  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell, #account-detail-shell, #category-list-shell, #account-list-shell) .tmr-toolbar-container { margin-bottom: 0; }
+  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell, #account-detail-shell, #category-list-shell, #account-list-shell).tx-searching .tmr-toolbar-row { display: flex; flex-direction: row !important; flex-wrap: nowrap; align-items: center; gap: .5rem; margin-bottom: .5rem; }
+  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell, #account-detail-shell, #category-list-shell, #account-list-shell).tx-searching .tmr-toolbar-zones { display: none; }
+  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell, #account-detail-shell, #category-list-shell, #account-list-shell).tx-searching .tmr-search-box { flex: 1 1 auto; }
+  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell, #account-detail-shell, #category-list-shell, #account-list-shell).tx-searching .tx-figure__period, :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell, #account-detail-shell, #category-list-shell, #account-list-shell).tx-searching .tx-figure__amount { display: none; }
+  /* Expenses: Select sits at the end of the line that counts the entries, and under it while choosing, when both do not fit */
+  .tx-figure-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: flex-end; column-gap: .75rem; margin-bottom: 1rem; }
+  .tx-figure-row .tx-figure { flex: 1 1 auto; margin-bottom: 0 !important; }
+  .tx-figure-row .mobile-selection-header { flex: none; }
+  .tx-searching .tx-figure-row { margin-bottom: .5rem; }
+
   .tx-search-cancel { flex: none; }
 
   .tx-head-btn { width: 44px; height: 44px; font-size: 1.1rem; }
@@ -16,14 +22,12 @@
   .tx-figure .btn-link.tx-figure__period { min-height: 28px; font-size: .9rem; color: var(--bs-secondary-color) !important; }
   .tx-figure div.tx-figure__amount { margin: -.5rem 0; }   /* a figure with no details sits as a tappable one does */
   /* under an insight line the first date keeps the same distance as it does under the figure */
-  :is(#income-list-shell, #transfer-list-shell) .insight-strip ~ * .tx-day:first-child > .tx-day__head { padding-top: .5rem; }
-  /* 16px between the figure and an insight line or Select, as between those two */
+  :is(#expense-list-shell, #income-list-shell, #transfer-list-shell) .insight-strip ~ * .tx-day:first-child > .tx-day__head { padding-top: .5rem; }
+  /* 16px between the figure and an insight line */
   :is(#expense-list-shell, #income-list-shell, #transfer-list-shell) .insight-strip { margin-top: .5rem; }
-  #expense-list-shell .mobile-selection-header { margin-top: .5rem; }
-  #expense-list-shell .insight-strip ~ * .mobile-selection-header { margin-top: 0; }
   .tx-figure__period .tmr-cycle-prefix { display: none; }
-  .tx-figure__period .bi { position: relative; top: .2em; font-size: .85em; }   /* sits on the words' bottom edge */
-  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell) .tx-figure__amount { font-size: 2.75rem !important; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; }
+  .tx-figure__period .bi { font-size: .85em; }
+  :is(#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #capital-event-list-shell, #recurring-list-shell, #loans-shell, #goals-shell, #account-list-shell) .tx-figure__amount { font-size: 2.75rem !important; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; }
   .tx-figure__amount .bi { font-size: .9rem; color: var(--bs-secondary-color); transition: transform .2s; }
   .tx-figure__amount[aria-expanded="true"] .bi { transform: rotate(180deg); }
 
@@ -48,6 +52,11 @@
   .tx-row__meta > span + span { margin-left: .25em; }   /* "To" and the account it names */
   #recurring-list-shell #subscriptionTabs { margin-bottom: 0 !important; }   /* the first date brings its own space */
   :is(#capital-event-list-shell, #recurring-list-shell) .insight-strip { margin-top: .5rem; }
+  .tx-row__title--wrap { overflow: visible; white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }   /* a fund's plan is at the end of its name */
+  /* a loan or a goal: how far along it is, under the name and the amount */
+  .tx-row__line { display: flex; justify-content: space-between; gap: .75rem; }
+  .tx-row__line > :first-child { display: flex; flex-direction: column; min-width: 0; }
+  .progress.tx-row__bar { height: 5px !important; margin-top: .5rem; border-radius: 5px; }
   .tx-row__amount { flex: none; font-weight: 700; text-align: right; }
   .tx-row__other { display: block; font-size: .75rem; font-weight: 400; color: var(--bs-secondary-color); }
   .tx-row__check { display: none; flex: none; position: relative; z-index: 2; }
@@ -60,6 +69,27 @@
   .tx-panel .tmr-tx-accounts .tmr-account-link { color: inherit !important; position: relative; z-index: 2; display: inline; padding: 0; border: 0; border-radius: 0; background: none !important; font-size: inherit; line-height: inherit; }
   .tx-panel .tmr-tx-accounts .tmr-account-link::after { content: ""; position: absolute; inset: 0 -.2rem -.5rem; }   /* room for a finger, downwards: the middle of the row stays the row's */
   .tx-panel .tx-row__meta { padding: .15rem .2rem; margin: -.15rem -.2rem; }   /* so the link's larger tap area is not cut off */
+  .tx-panel .tx-row__meta--wrap { padding: 0; margin: 0; white-space: normal; overflow-wrap: anywhere; }
+
+  /* Notifications: the time at the end of the row, over a dot when it is unread */
+  .tx-note .tx-row__title { font-weight: 500; }
+  .tx-note--new .tx-row__title { font-weight: 700; }
+  .tx-note__when { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: .4rem; font-size: .75rem; color: var(--bs-secondary-color); }
+  .tx-note__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--color-success); }
+
+  /* Import preview: the form steps aside while its rows are checked ("Change" brings it back) */
+  #import-page:has(#import-check) .import-intro, #import-page:has(#import-check) #import-form > :not(#import-preview) { display: none !important; }
+  #import-page:has(#import-check) #import-preview { margin-top: 0 !important; }
+  #import-check > .card-body { padding: 0; }
+  #import-title:focus { outline: 0; }
+  #import-columns:not([open]), #import-columns > summary { display: none; }
+  .import-phone { padding-bottom: 5.5rem; }   /* the last row can be scrolled clear of the bar */
+  .import-phone .tx-row__check { display: flex; }
+  .import-chips { display: flex; gap: .5rem; margin: 0 -.75rem; padding: 0 .75rem .25rem;   /* to the screen's edges */ overflow-x: auto; scrollbar-width: none; }
+  .import-chips::-webkit-scrollbar { display: none; }
+  .import-phone .tx-day__head { align-items: baseline; }
+  .import-chips .tmr-chip { flex: none; }
+  .import-bar { position: fixed; right: 1rem; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); left: 1rem; z-index: 1030; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .6rem .6rem .6rem 1rem; border: 1px solid var(--bs-border-color); border-radius: 18px; background: var(--bs-body-bg); box-shadow: 0 .5rem 1rem rgba(0, 0, 0, .15); }
 }
 .tx-sheet__amount .tx-row__other { display: block; font-size: .9rem; font-weight: 400; color: var(--bs-secondary-color); }
 .tx-row__icon { display: flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: var(--bs-secondary-bg); font-size: 1.15rem; }

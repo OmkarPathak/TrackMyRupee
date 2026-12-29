@@ -13,6 +13,7 @@ from django.utils.cache import patch_vary_headers
 
 from ..templatetags.digit_filters import grouped_number
 
+from ..capital_kinds import LOAN_PAYDOWN_SUBTYPES
 from ..models import (
     CapitalEvent,
     Expense,
@@ -68,6 +69,13 @@ class PhoneListMixin:
 
 class HtmxPartialTemplateMixin:
     htmx_template_name = None
+
+    def paginate_queryset(self, queryset, page_size):
+        """A page past the end (its last row was just deleted, or an old link) is the last page, not "page not found"."""
+        paginator = self.get_paginator(queryset, page_size, orphans=self.get_paginate_orphans(),
+                                       allow_empty_first_page=self.get_allow_empty())
+        page = paginator.get_page(self.kwargs.get(self.page_kwarg) or self.request.GET.get(self.page_kwarg) or 1)
+        return paginator, page, page.object_list, page.has_other_pages()
 
     def get_template_names(self):
         is_htmx = (
@@ -164,10 +172,10 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None, onl
             row['loan_id']: Decimal(str(row['total_principal'] or 0))
             for row in repayment_totals
         }
-        # Prepayments (and down payments) lower the balance and top-ups raise it, each from its own date: an
+        # Prepayments lower the balance and top-ups raise it, each from its own date: an
         # instalment being caught up for an earlier month must not see a later prepayment or top-up.
         for row in (CapitalEvent.objects
-                    .filter(linked_loan_id__in=loan_ids, subtype__in=['loan_down_payment', 'loan_prepayment'])
+                    .filter(linked_loan_id__in=loan_ids, subtype__in=LOAN_PAYDOWN_SUBTYPES)
                     .values('linked_loan_id', 'date', 'amount')):
             loan_balance_changes.setdefault(row['linked_loan_id'], []).append((row['date'], -Decimal(str(row['amount'] or 0))))
         for row in LoanTopUp.objects.filter(loan_id__in=loan_ids).values('loan_id', 'date', 'amount'):
@@ -295,20 +303,34 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None, onl
                     # Only this schedule's own posting counts, or one that belongs to no schedule (made by hand, or its
                     # schedule was deleted). Another schedule with the same amount, accounts and name (two SIPs into
                     # one fund account) must still post its own.
+                    # A transfer made late is the one for its own due date, not for the day it was made.
                     exists = Transfer.objects.filter(
                         Q(recurring_schedule=rt) | Q(recurring_schedule__isnull=True),
-                        user=user, date=entry_date, amount=rt.amount,
+                        Q(date=entry_date, scheduled_for__isnull=True) | Q(scheduled_for=current_date),
+                        user=user, amount=rt.amount,
                         from_account=rt.from_account, to_account=rt.to_account,
                         description=description
                     ).exists()
                     if not exists:
-                        try:
-                            new_transfer = Transfer(
-                                user=user, date=entry_date, amount=rt.amount,
+                        def move_money(on):
+                            transfer = Transfer(
+                                user=user, date=on, amount=rt.amount,
                                 from_account=rt.from_account, to_account=rt.to_account,
-                                description=description, recurring_schedule=rt
+                                description=description, recurring_schedule=rt,
+                                scheduled_for=current_date if on > current_date else None,
                             )
-                            new_transfer.save()
+                            transfer.save()
+                            return transfer
+
+                        try:
+                            try:
+                                new_transfer = move_money(entry_date)
+                            except ValidationError:
+                                if entry_date >= today:
+                                    raise
+                                # The account was short on that past day, and nothing added since changes that. It has the
+                                # money now, or this raises again: the transfer is made today, when it could be.
+                                new_transfer = move_money(today)
                             posted_successfully = True
                             if rt.fund_splits.all():
                                 from ..holdings_service import record_instalment
@@ -333,6 +355,7 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None, onl
                     principal_paid = loan_principal_paid_map.get(rt.loan_id, Decimal('0.00'))
                     changes_by_now = sum((change for when, change in loan_balance_changes.get(rt.loan_id, ()) if when <= entry_date),
                                          Decimal('0.00'))
+                    interest_only = rt.loan.repayment_type in ('INTEREST_ONLY', 'BULLET')
                     remaining_principal = (
                         Decimal(str(rt.loan.initial_principal))
                         + changes_by_now
@@ -353,12 +376,23 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None, onl
                     if payouts:
                         paid_out = sum((amount for when, amount in payouts if when <= entry_date), Decimal('0.00'))
                         interest_base = max(Decimal('0.00'), remaining_principal - max(Decimal('0.00'), Decimal(str(rt.loan.initial_principal)) - paid_out))
+                        remaining_principal = interest_base          # (what the lender has not paid out yet is not owed)
+                        if remaining_principal <= 0:
+                            # Nothing was owed on this date, and more is still to be paid out: no EMI, and the schedule goes on
+                            rt.last_processed_date = current_date
+                            current_date = rt.get_next_date(current_date, rt.frequency, rt.start_date,
+                                                            rt.is_last_day_of_month, rt.is_last_working_day)
+                            continue
                     interest_payment = LoanService.period_interest(interest_base, annual_rate, rt.frequency)
 
                     repayment_amount = Decimal(str(rt.amount)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
                     principal_payment = (repayment_amount - interest_payment).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
 
-                    if principal_payment <= 0:
+                    if interest_only and principal_payment < 1:
+                        # The payment is the month's interest and nothing else (a paisa over is rounding, and less than the
+                        # interest is what the person chose to pay): the principal is untouched until it is paid back
+                        interest_payment, principal_payment = repayment_amount, Decimal('0.00')
+                    elif principal_payment <= 0:
                         logger.error("Recurring loan repayment amount %s is too low to cover interest for loan %s; auto-deactivating schedule %s.", rt.amount, rt.loan_id, rt.id)
                         rt.is_active = False
                         break

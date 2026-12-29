@@ -74,7 +74,7 @@ class FigureTests(Base):
     def test_the_back_arrow_returns_to_the_list(self):
         loan = make_loan(self.user, 'Back test')
         page = self.open_loan(loan)
-        page.click('h1 >> xpath=../a')
+        page.click('.ld-page a[aria-label="Back"]')
         page.wait_for_url(lambda url: url.rstrip('/').endswith('/loans'))
 
     def test_the_extra_emi_tip_is_shown_for_an_emi_loan_and_not_for_a_bullet_loan(self):

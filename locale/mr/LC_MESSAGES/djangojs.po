@@ -517,6 +517,12 @@ msgstr[1] "%s दिवस भरायचे बाकी"
 msgid "All caught up"
 msgstr "सगळं भरलेलं आहे"
 
+msgid "Show more"
+msgstr "आणखी दाखवा"
+
+msgid "Show less"
+msgstr "कमी दाखवा"
+
 msgid "Show all"
 msgstr "सगळे दाखवा"
 

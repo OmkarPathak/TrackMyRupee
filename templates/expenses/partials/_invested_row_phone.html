@@ -1,0 +1,37 @@
+{% load i18n digit_filters currency_filters expense_extras %}{# One holding on a phone: tapping it opens the sheet (static/js/tx_phone.js) with what is in the <template>. #}
+{% with val=h.valuations.all.0 %}<div class="tx-row">
+    <button type="button" class="tx-row__hit" data-tx-open aria-label="{% trans 'Holding actions' %}: {{ h.instrument_name }}" aria-haspopup="dialog"></button>
+    <span class="tx-row__icon"><i class="bi {% if h.scheme_code %}bi-pie-chart{% else %}bi-graph-up-arrow{% endif %}" aria-hidden="true"></i></span>
+    <span class="tx-row__info">
+        <span class="tx-row__title tx-row__title--wrap">{{ h.instrument_name }}</span>
+        <span class="tx-row__meta">{{ h.account.name }}</span>
+    </span>
+    <span class="tx-row__amount"><span class="visually-hidden">{% trans "Current value" %}</span> {{ h.currency }}{{ h.current_value|ind_comma:h.currency|translate_digits }}{% if not val %}<span class="tx-row__other">({% trans "Cost Basis" %})</span>{% elif h.has_gain %}<span class="tx-row__other fw-semibold {% if h.gain >= 0 %}text-success{% else %}text-danger{% endif %}"><span class="visually-hidden">{% trans "Gain / Loss" %}</span> {% if h.gain >= 0 %}+{% else %}&minus;{% endif %}{{ h.currency }}{{ h.gain|abs_val|ind_comma:h.currency|translate_digits }} &middot; {{ h.gain_pct|abs_val|translate_digits }}%</span>{% endif %}</span>
+    <template>
+        <div class="drawer-handle-pill" aria-hidden="true"></div>
+        <div class="d-flex align-items-center gap-3">
+            <span class="tx-row__icon"><i class="bi {% if h.scheme_code %}bi-pie-chart{% else %}bi-graph-up-arrow{% endif %}" aria-hidden="true"></i></span>
+            <h2 class="h6 fw-bold mb-0 flex-grow-1 min-width-0 text-break" id="txSheetTitle">{{ h.instrument_name }}</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{% trans 'Close' %}"></button>
+        </div>
+        <div class="tx-sheet__amount">{{ h.currency }}{{ h.current_value|ind_comma:h.currency|translate_digits }}{% if not val %}<span class="tx-row__other">({% trans "Cost Basis" %})</span>{% elif h.has_gain %}<span class="tx-row__other fw-semibold {% if h.gain >= 0 %}text-success{% else %}text-danger{% endif %}"><span class="visually-hidden">{% trans "Gain / Loss" %}</span> {% if h.gain >= 0 %}+{% else %}&minus;{% endif %}{{ h.currency }}{{ h.gain|abs_val|ind_comma:h.currency|translate_digits }} &middot; {{ h.gain_pct|abs_val|translate_digits }}%</span>{% endif %}</div>
+        <dl class="tx-sheet__rows">
+            <div><dt>{% trans "Units" %}</dt><dd>{{ h.units|plain_decimal|grouped_number:h.currency|translate_digits }}</dd></div>
+            <div><dt>{% trans "Avg Cost" %}</dt><dd>{{ h.avg_cost|money_exact:h.currency }}</dd></div>
+            <div><dt>{% trans "Invested" %}</dt><dd>{{ h.currency }}{{ h.cost_basis|ind_comma:h.currency|translate_digits }}</dd></div>
+            {% if val and val.unit_nav %}<div><dt>{% trans "NAV" %}</dt><dd>{{ h.currency }}{{ val.unit_nav|plain_decimal|translate_digits }}</dd></div>{% endif %}
+            {% if val %}<div><dt>{% if val.unit_nav %}{% trans "NAV date" %}{% else %}{% trans "As of" %}{% endif %}</dt><dd>{{ val.as_of_date|date:"d M Y"|translate_digits }}</dd></div>{% endif %}
+            <div><dt>{% trans "Account" %}</dt><dd><a class="tmr-account-link" href="{% url 'account-detail' h.account.uuid %}"><span class="tmr-account-name">{{ h.account.name }}</span></a></dd></div>
+            {% if h.scheme_code %}<div><dt>{% trans "AMFI code" %}</dt><dd>{{ h.scheme_code }}</dd></div>{% endif %}
+        </dl>
+        <ul class="tx-sheet__more">
+            <li>{% if h.scheme_code %}<form method="post" action="{% url 'refresh-holding-nav' h.pk %}">{% csrf_token %}<button type="submit" class="dropdown-item py-2 d-flex align-items-center gap-2"><i class="bi bi-arrow-repeat" aria-hidden="true"></i>{% trans "Refresh NAV" %}</button></form>
+            {% else %}<button type="button" class="dropdown-item py-2 d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#holdingValueModal" data-url="{% url 'holding-valuation' h.pk %}" data-name="{{ h.instrument_name }}"><i class="bi bi-pencil-square" aria-hidden="true"></i>{% trans "Update value" %}</button>{% endif %}</li>
+        </ul>
+        <div class="tx-sheet__actions">
+            <button type="button" class="btn btn-action-cancel text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'holding-delete' h.pk %}"
+                    data-message="{% blocktrans with name=h.instrument_name %}Are you sure you want to remove holding '{{ name }}'?{% endblocktrans %}">{% trans "Delete" %}</button>
+            <a class="btn btn-action-primary" href="{% url 'holding-detail' h.pk %}">{% trans "See purchases" %}</a>
+        </div>
+    </template>
+</div>{% endwith %}

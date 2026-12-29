@@ -111,8 +111,7 @@ class AcrossTheAppTests(E2ETestCase):
         page = self.new_page(self.user)
         if (due.year, due.month) == (self.today.year, self.today.month):
             self.open(page, reverse('home'))
-            page.wait_for_timeout(1200)
-            self.assertIn('Loan EMI: Home Loan', page.inner_text('body'))
+            self.assert_shows(page, 'Loan EMI: Home Loan')
         self.open(page, reverse('calendar-month', args=[due.year, due.month]))
         self.assertIn('Home Loan', page.inner_text('body'))
 

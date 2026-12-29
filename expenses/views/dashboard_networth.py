@@ -46,7 +46,7 @@ def monthly_summary_map(user, is_testing: bool = False) -> dict:
     cache_key = f'monthly_summary_map_{user.id}' if not is_testing else None
     result = cache.get(cache_key) if cache_key else None
     if result is None:
-        hist_start = (timezone.now().replace(day=1) - timedelta(days=730)).date()
+        hist_start = timezone.localdate().replace(day=1) - timedelta(days=730)
         result = {}
         for key, part in monthly_parts(user, hist_start).items():
             expense_base, interest = float(part['expenses']), float(part['interest'])
@@ -71,7 +71,7 @@ def net_worth_card(user, *, currency_symbol, accounts=None, ledger_result=None, 
     if accounts is None:
         accounts = list(Account.objects.filter(user=user, is_active=True))
     if month_savings is None:
-        month_savings = savings_for_period(user, timezone.now().replace(day=1).date(), timezone.localdate())
+        month_savings = savings_for_period(user, timezone.localdate().replace(day=1), timezone.localdate())
     if summary_map is None:
         summary_map = monthly_summary_map(user)
 
@@ -86,20 +86,19 @@ def net_worth_card(user, *, currency_symbol, accounts=None, ledger_result=None, 
     elif start_net_worth == 0 and net_worth_change > 0:
         net_worth_percent = Decimal('100.0')
 
-    # What the headline shows: how far net worth has moved since the end of last month, from that night's snapshot, so it
-    # agrees with the line below it. With no usable snapshot it is the month's savings, as before.
-    net_worth_moved, net_worth_moved_percent = net_worth_change, net_worth_percent
-    last_month_end = FinancialService.net_worth_at_last_month_end(user)
-    if last_month_end is not None:
-        net_worth_moved = net_worth - last_month_end
-        if last_month_end > 0:
-            net_worth_moved_percent = (net_worth_moved / last_month_end * 100).quantize(Decimal('0.1'))
-        elif last_month_end == 0 and net_worth_moved > 0:
-            net_worth_moved_percent = Decimal('100.0')
-        else:
-            net_worth_moved_percent = Decimal('0.00')
+    # What the headline shows: how far net worth has moved since the end of last month, from that night's snapshot (or the
+    # accounts as they stood then, when there is none), so it agrees with the line below it.
+    trend = FinancialService.net_worth_month_ends(user, 6)
+    last_month_end = trend[-1]
+    net_worth_moved = net_worth - last_month_end
+    if last_month_end > 0:
+        net_worth_moved_percent = (net_worth_moved / last_month_end * 100).quantize(Decimal('0.1'))
+    elif last_month_end == 0 and net_worth_moved > 0:
+        net_worth_moved_percent = Decimal('100.0')
+    else:
+        net_worth_moved_percent = Decimal('0.00')
 
-    net_worth_trend = FinancialService.get_net_worth_trend(user, net_worth, 6)
+    net_worth_trend = [float(value) for value in trend] + [float(net_worth)]
     history = FinancialService.get_monthly_history(user, 6)
     net_worth_labels = [date_format(m['month'], 'M Y') for m in history]
 

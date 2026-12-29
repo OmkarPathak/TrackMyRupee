@@ -292,8 +292,20 @@ def candidates(user, surface: Surface, *, modules=None, profile=None, now=None, 
         if {surface, *also}.isdisjoint(insight.surfaces) or (modules is not None and insight.module not in modules):
             continue
         found.append((insight, row))
+    found = _one_note_per_category(found, rows, today)
     found.sort(key=lambda pair: _sort_key(pair[0]))
     return _weekly_pool(found, plan, now, rows)
+
+
+def _one_note_per_category(found, rows, today):
+    """"Dining Out is a little above usual" and "Dining Out is a bit higher" are one thing said twice, so the second stays
+    away while the first stands, also once the first was dismissed: closing one must not bring the other."""
+    # the keys are "<category>:<cycle>" and "up:<category>:<cycle>" (rules/expenses.py), the category cut short in both
+    said = {row.dedupe_key.rpartition(':')[0][:50] for row in rows
+            if row.rule_id == 'expenses.category_above_usual' and row.valid_until >= today}
+    return [(insight, row) for insight, row in found
+            if not (row.rule_id == 'expenses.category_change' and row.dedupe_key.startswith('up:')
+                    and row.dedupe_key[3:].rpartition(':')[0] in said)]
 
 
 def _weekly_pool(found, plan, now, rows=()):
