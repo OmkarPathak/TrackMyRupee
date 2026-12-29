@@ -19,13 +19,13 @@ Log every outgoing payment so your budget, analytics, and net worth stay accurat
 
 You can also use the **+ Add** shortcut next to **Expenses** in the sidebar on desktop.
 
-The page that opens is called **Add a new expense**, and it starts with a single line to type in.
+A window called **Add an expense** opens over the page you are on, and it starts with a single line to type in. When you are done, you are back where you were.
 
 ---
 
 ## 2. Type It Like You Would Text a Friend
 
-You do not need to open a form and tick through boxes. The box at the top says **What did you spend on?** with an example, *swiggy 320*. Type the way you would message a friend, press **Enter** (or tap **Go**), and TrackMyRupee reads your sentence and shows you what it understood.
+You do not need to open a form and tick through boxes. The box at the top says **What did you spend on?** with an example that names your own account, such as *petrol 500 icici*. Type the way you would message a friend, press **Enter** (or tap **Go**), and TrackMyRupee reads your sentence and shows you what it understood.
 
 
 ![The composer after typing a line](img/composer-parsed-desktop.webp){ loading=lazy }

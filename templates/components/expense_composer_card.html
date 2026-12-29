@@ -86,9 +86,7 @@ With drawer=True it sits in the day drawer (day_drawer.html): the day it is for 
         <i class="bi bi-pencil tmr-quick__icon" aria-hidden="true"></i>
         <input id="tmr-quick-input" class="border-0" type="text" autocomplete="off" autocapitalize="none" spellcheck="false"
                enterkeyhint="go" maxlength="300"
-               data-placeholder-long="{% trans 'What did you spend on? e.g. swiggy 320' %}"
-               data-placeholder-short="{% trans 'e.g. swiggy 320' %}"
-               placeholder="{% trans 'What did you spend on? e.g. swiggy 320' %}">
+               placeholder="{% trans 'petrol 500' as example %}{% blocktrans %}e.g. {{ example }}{% endblocktrans %}">
         <button type="button" class="tmr-mic" id="tmr-paste" aria-label="{% trans 'Paste from clipboard' %}" title="{% trans 'Paste from clipboard' %}" hidden>
           <i class="bi bi-clipboard" aria-hidden="true"></i>
         </button>
@@ -186,7 +184,7 @@ With drawer=True it sits in the day drawer (day_drawer.html): the day it is for 
               <span>{% trans "Description" %}</span><span class="tmr-tag" data-tag hidden></span>
             </label>
             <input id="tmr-description" class="form-control tmr-input" type="text" autocomplete="off" maxlength="500"
-                   placeholder="{% trans 'What did you spend on?' %}">
+                   placeholder="{% trans 'e.g. Petrol for the bike' %}">
           </div>
 
           <div class="tmr-field tmr-field--line" data-field="category">

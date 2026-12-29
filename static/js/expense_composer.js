@@ -43,18 +43,12 @@
     category: 'category', account: 'account', payment: 'payment_method'
   };
 
-  // On a phone the full prompt does not fit the input and gets cut mid-sentence, so there the question is
-  // shown as a label above the input and the placeholder keeps only the example.
-  (function () {
-    var input = document.getElementById('tmr-quick-input');
-    if (!input || !window.matchMedia) return;
-    var mq = window.matchMedia('(max-width: 575.98px)');
-    function apply() {
-      input.placeholder = (mq.matches || drawer ? input.dataset.placeholderShort : input.dataset.placeholderLong) || input.placeholder;
-    }
-    apply();
-    if (mq.addEventListener) mq.addEventListener('change', apply); else if (mq.addListener) mq.addListener(apply);
-  })();
+  // The question is a label above the box on a phone and in the drawer; on the wide page it is part of the example
+  function example(texts) {
+    var input = document.getElementById('tmr-quick-input'), label = document.querySelector('label[for="tmr-quick-input"]');
+    var asked = getComputedStyle(label).position !== 'absolute' && getComputedStyle(label).display !== 'none';
+    E.example(input, asked ? texts : texts.map(function (x) { return label.textContent.trim() + ' ' + x; }).concat(texts));
+  }
 
   // ── Elements ──────────────────────────────────────────────────────────────
   var el = {
@@ -506,7 +500,7 @@
   function reload() {
     return fetch(URLS.data, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
       .then(function (r) { if (!r.ok) throw new Error('data ' + r.status); return r.json(); })
-      .then(function (j) { S.data = j.data; populateSelects(); applyDefaults(true); renderUsual(); paint(); })
+      .then(function (j) { S.data = j.data; example(S.data.examples); populateSelects(); applyDefaults(true); renderUsual(); paint(); })
       .catch(function () { /* the old figures stay until the page is loaded again */ });
   }
 
@@ -558,6 +552,7 @@
       .then(function (j) {
         S.data = j.data;
         S.loading = null;
+        example(S.data.examples);
         populateSelects();
         applyDefaults(true);
         renderUsual();

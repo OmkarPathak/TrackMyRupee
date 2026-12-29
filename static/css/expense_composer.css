@@ -96,6 +96,8 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-success, #0F7657) 24%, transparent);
 }
 .tmr-quick__icon { flex: none; color: var(--color-success-text, #0F7657); font-size: 1rem; }
+/* a very narrow phone: the room goes to the text */
+@media (max-width: 340px) { .tmr-quick__icon { display: none; } }
 .tmr-quick input {
   flex: 1 1 auto;
   min-width: 0;
@@ -356,6 +358,9 @@
 }
 .tmr-field__msg[hidden] { display: none; }
 .tmr-field__msg--info { color: var(--color-warning-text, #9C5400); }
+
+/* room for the arrow, which .form-card .form-select takes away: a long account name stops before it */
+.tmr-c .tmr-field:not([data-field="amount"]) .searchable-select-btn { padding-right: 1.75rem; }
 
 /* Amount + compact currency selector */
 .tmr-amount { display: flex; gap: 8px; }

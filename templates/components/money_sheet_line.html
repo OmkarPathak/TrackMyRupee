@@ -1,6 +1,6 @@
 {% load i18n %}<div class="tmr-field tmr-field--line" data-field="{{ field }}">
   <button type="button" class="tmr-line" data-row="{{ field }}" aria-expanded="false"><span class="tmr-line__label">{{ label }}</span><span class="tmr-line__value" data-value></span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-  {% if input %}<input class="form-control tmr-input" type="text" autocomplete="off" maxlength="{% if kind == 'income' %}200{% else %}500{% endif %}" aria-label="{{ label }}" data-text>{% else %}<div class="tmr-sels tmr-line__pills" data-pills role="group" aria-label="{{ label }}"></div>{% endif %}
+  {% if input %}<input class="form-control tmr-input" type="text" autocomplete="off" maxlength="{% if kind == 'income' %}200{% else %}500{% endif %}" aria-label="{{ label }}" placeholder="{% if kind == 'income' %}{% trans 'e.g. Salary from work' %}{% else %}{% trans 'e.g. For rent' %}{% endif %}" data-text>{% else %}<div class="tmr-sels tmr-line__pills" data-pills role="group" aria-label="{{ label }}"></div>{% endif %}
   {% if field == 'repeats' %}<p class="tmr-help" data-about>{{ about }}</p>{% endif %}
   <p class="tmr-field__msg" data-msg role="alert" hidden></p>
 </div>

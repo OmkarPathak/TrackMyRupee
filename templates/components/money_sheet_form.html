@@ -10,7 +10,7 @@
     <div class="tmr-quick">
       <i class="bi bi-pencil tmr-quick__icon" aria-hidden="true"></i>
       <input id="tmr-{{ kind }}-line" class="border-0" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" maxlength="300" data-line
-             placeholder="{% if kind == 'income' %}{% trans 'e.g. salary 85000' %}{% else %}{% trans 'e.g. 2000 hdfc to cash' %}{% endif %}">
+             placeholder="{% if kind == 'income' %}{% trans 'salary 85000' as example %}{% else %}{% trans '2000 to cash' as example %}{% endif %}{% blocktrans %}e.g. {{ example }}{% endblocktrans %}">
       <button type="button" class="tmr-mic" data-paste aria-label="{% trans 'Paste from clipboard' %}" title="{% trans 'Paste from clipboard' %}" hidden><i class="bi bi-clipboard" aria-hidden="true"></i></button>
       <button type="button" class="tmr-mic" data-mic aria-label="{% trans 'Speak' %}"><i class="bi bi-mic-fill" aria-hidden="true"></i></button>
       <button type="button" class="tmr-go" data-go><span>{% trans "Go" %}</span> <i class="bi bi-arrow-right" aria-hidden="true"></i></button>

@@ -8317,15 +8317,6 @@ msgstr "टाइप करा, बोला, किंवा तुमच्य
 msgid "What did you spend on?"
 msgstr "तुम्ही कशावर खर्च केला?"
 
-#: templates/components/expense_composer_card.html:74
-#: templates/components/expense_composer_card.html:76
-msgid "What did you spend on? e.g. swiggy 320"
-msgstr "तुम्ही कशावर खर्च केला? उदा. स्विगी 320"
-
-#: templates/components/expense_composer_card.html:75
-msgid "e.g. swiggy 320"
-msgstr "उदा. स्विगी 320"
-
 #: templates/components/expense_composer_card.html:77
 msgid "Speak expense"
 msgstr "बोलून खर्च जोडा"
@@ -28706,14 +28697,6 @@ msgid "How much, and where to?"
 msgstr "किती, आणि कुठे?"
 
 #: templates/components/money_sheet_form.html
-msgid "e.g. salary 85000"
-msgstr "उदा. पगार 85000"
-
-#: templates/components/money_sheet_form.html
-msgid "e.g. 2000 hdfc to cash"
-msgstr "उदा. 2000 hdfc to cash"
-
-#: templates/components/money_sheet_form.html
 msgid "Speak"
 msgstr "बोला"
 
@@ -28801,3 +28784,44 @@ msgstr "मायक्रोफोन सध्या उपलब्ध ना
 #: templates/components/expense_composer_card.html
 msgid "Try one of these"
 msgstr "यापैकी एक वापरून पहा"
+
+#, python-format
+msgid "e.g. %(example)s"
+msgstr "उदा. %(example)s"
+
+#, python-format
+msgid "petrol 500 %(account)s"
+msgstr "पेट्रोल 500 %(account)s"
+
+msgid "petrol 500 yesterday"
+msgstr "पेट्रोल 500 काल"
+
+msgid "petrol 500"
+msgstr "पेट्रोल 500"
+
+#, python-format
+msgid "salary 85000 %(account)s"
+msgstr "पगार 85000 %(account)s"
+
+msgid "salary 85000 yesterday"
+msgstr "पगार 85000 काल"
+
+#, python-format
+msgid "2000 %(from)s to %(to)s"
+msgstr "2000 %(from)s to %(to)s"
+
+#, python-format
+msgid "2000 to %(to)s"
+msgstr "2000 to %(to)s"
+
+msgid "2000 to cash"
+msgstr "2000 to cash"
+
+msgid "e.g. Petrol for the bike"
+msgstr "उदा. बाइकचे पेट्रोल"
+
+msgid "e.g. Salary from work"
+msgstr "उदा. नोकरीचा पगार"
+
+msgid "e.g. For rent"
+msgstr "उदा. भाड्यासाठी"

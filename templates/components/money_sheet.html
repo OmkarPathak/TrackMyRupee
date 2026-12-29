@@ -4,8 +4,8 @@ bottom on a phone, a dialog on a wide screen. Fetched by static/js/day_drawer.js
 static/js/money_sheet.js; saving follows the rules of the full forms (expenses/money_sheet.py).
 {% endcomment %}
 <div class="offcanvas offcanvas-bottom dayd" id="tmr-money-sheet" tabindex="-1"
-     data-css="{% static 'css/expense_composer.css' %}?v=6.8 {% static 'css/day_drawer.css' %}?v=1.4"
-     data-js="{% static 'js/entry_line.js' %}?v=1.1 {% static 'js/money_sheet.js' %}?v=1.1"
+     data-css="{% static 'css/expense_composer.css' %}?v=6.9 {% static 'css/day_drawer.css' %}?v=1.4"
+     data-js="{% static 'js/entry_line.js' %}?v=1.2 {% static 'js/money_sheet.js' %}?v=1.2"
      data-income-url="{% url 'money-sheet-data' 'income' %}" data-income-form="{% url 'income-create' %}"
      data-move-url="{% url 'money-sheet-data' 'move' %}" data-move-form="{% url 'transfer-create' %}">
   <div class="drawer-handle-pill" aria-hidden="true"></div>

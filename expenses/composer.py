@@ -17,6 +17,7 @@ from finance_tracker.plans import get_limit
 
 from . import usual
 from .background import run_after_response
+from .entry_examples import expense_examples
 from .form_defaults import most_used_account
 from .forms import ExpenseForm, form_category_names
 from .models import (
@@ -196,6 +197,7 @@ def build_payload(user):
         'capital_hint_thresholds': {
             sym: CAPITAL_HINT_THRESHOLDS.get(sym, CAPITAL_HINT_DEFAULT) for sym, _label in CURRENCY_CHOICES
         },
+        'examples': expense_examples(account_info(accounts), default_account_id),
         'usuals': usual_expenses(user, accounts=accounts),
         'category_icons': dict(Category.objects.filter(user=user).values_list('name', 'icon')),
     }

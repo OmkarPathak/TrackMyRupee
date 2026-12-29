@@ -11,7 +11,8 @@ from django.utils import timezone
 
 from . import usual
 from .account_types import holdings_codes
-from .composer import CURRENCY_CODES, visible_accounts
+from .composer import CURRENCY_CODES, account_info, visible_accounts
+from .entry_examples import income_examples, move_examples
 from .form_defaults import default_account, most_used_account
 from .forms import INCOME_SOURCE_ICONS, IncomeForm, TransferForm
 from .models import CURRENCY_CHOICES, Account, Income, RecurringTransaction, Transfer
@@ -84,6 +85,11 @@ def payload(user, kind):
     accounts = visible_accounts(user)
     data = {'today': timezone.localdate().isoformat(), 'currency': user.profile.currency, 'accounts': _accounts(user, accounts)}
     data.update((_income_data if kind == INCOME else _move_data)(user, accounts))
+    if kind == INCOME:
+        data['examples'] = income_examples(account_info(accounts), data['start']['account'])
+    else:
+        usual_to = data['usual'][0] if data['usual'] else {}
+        data['examples'] = move_examples(account_info(accounts), usual_to.get('from') or data['start']['from'], usual_to.get('to'))
     return data
 
 

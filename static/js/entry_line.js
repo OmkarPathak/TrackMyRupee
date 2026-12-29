@@ -82,13 +82,14 @@
   /* The microphone and the paste button beside the box. o: {input, mic, paste, message (a line for what went wrong), lang, t, live, parse, used}
      Listening ends with the first sentence, on a second tap, on typing or pasting, and when the sheet it is in closes. */
   function speakAndPaste(o) {
-    var rec = null, hint = o.input.placeholder, sheet = o.input.closest('.offcanvas');
+    var rec = null, hint = '', sheet = o.input.closest('.offcanvas');
     function say(key) { o.message.textContent = o.t(key); show(o.message, true); }
     // Looked up at tap time (as the old form did): iOS web apps don't always expose it at page load.
     function speechCtor() { return window.SpeechRecognition || window.webkitSpeechRecognition; }
 
     function stopListening() {
-      o.input.placeholder = hint;
+      if (rec) o.input.placeholder = hint;
+      delete o.input.dataset.listening;
       o.mic.classList.remove('is-listening'); o.mic.setAttribute('aria-pressed', 'false');
       if (rec) { try { rec.onresult = rec.onerror = rec.onend = null; rec.abort(); } catch (e) { /* noop */ } rec = null; }
     }
@@ -120,6 +121,7 @@
         };
         rec.onend = function () { stopListening(); say('micSilent'); };      // over without a word (a result or an error takes this away first)
         o.mic.classList.add('is-listening'); o.mic.setAttribute('aria-pressed', 'true');
+        hint = o.input.placeholder; o.input.dataset.listening = '1';
         o.live(o.t('listening')); o.input.placeholder = o.t('listening');
         rec.start();                          // must stay inside the click handler (user gesture)
       } catch (e) { stopListening(); say('micFailed'); }
@@ -158,8 +160,24 @@
     node.insertBefore(i, node.firstChild);
   }
 
+  /** The example in the empty box: the first of `texts` (longest first) that fits it, now and when its width changes. */
+  function example(input, texts) {
+    function pick() {
+      if (input.dataset.listening || !input.clientWidth) return;
+      var css = getComputedStyle(input), ctx = document.createElement('canvas').getContext('2d');
+      ctx.font = css.fontWeight + ' ' + css.fontSize + ' ' + css.fontFamily;
+      var room = input.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight), all = input.examples;
+      input.placeholder = all.filter(function (x) { return ctx.measureText(x).width <= room; })[0] || all[all.length - 1];
+    }
+    if (!texts || !texts.length) return;
+    var first = !input.examples;
+    input.examples = texts;
+    if (first && window.ResizeObserver) new ResizeObserver(pick).observe(input);
+    pick();
+  }
+
   window.TMREntry = {
     uuid: uuid, isoOf: isoOf, addDays: addDays, fmtDate: fmtDate, validISO: validISO, sanitizeAmount: sanitizeAmount,
-    formatAmount: formatAmount, typedAmount: typedAmount, cleanLine: cleanLine, speakAndPaste: speakAndPaste, usualHeading: usualHeading, answer: answer
+    formatAmount: formatAmount, typedAmount: typedAmount, cleanLine: cleanLine, speakAndPaste: speakAndPaste, usualHeading: usualHeading, answer: answer, example: example
   };
 })();

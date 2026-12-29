@@ -115,7 +115,7 @@
                         <span class="fw-bold">{% trans "Add" %}</span>
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2">
-                        <li><a class="dropdown-item py-2 d-flex align-items-center gap-2" href="{% url 'expense-create' %}?next={{ request.path }}"><span class="add-menu-ico text-danger"><i class="bi bi-receipt-cutoff"></i></span> {% trans "Add expense" %}</a></li>
+                        <li><a class="no-loader dropdown-item py-2 d-flex align-items-center gap-2" href="{% url 'expense-create' %}?next={{ request.path }}" data-day-drawer="add" data-entry="page_button"><span class="add-menu-ico text-danger"><i class="bi bi-receipt-cutoff"></i></span> {% trans "Add expense" %}</a></li>
                         <li><a class="dropdown-item py-2 d-flex align-items-center gap-2" href="{% url 'recurring-create' %}?next={{ request.path }}"><span class="add-menu-ico text-primary"><i class="bi bi-calendar2-check"></i></span> {% trans "Add subscription" %}</a></li>
                         {% if user.username != 'demo' %}
                         <li><a class="no-loader dropdown-item py-2 d-flex align-items-center gap-2" href="{% url 'transfer-create' %}?next={{ request.path }}" data-money-sheet="move"><span class="add-menu-ico text-info"><i class="bi bi-arrow-left-right"></i></span> {% trans "Move Money" %}</a></li>

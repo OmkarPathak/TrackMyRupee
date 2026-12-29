@@ -2,8 +2,8 @@
 
    Loaded on every signed-in page, so it only holds what opens the drawer; the drawer itself (and the New Expense form in it)
    is fetched the first time. It opens from
-     - a link with data-day-drawer (+ > Add expense on a phone, "Add one" on Home and the Calendar, Add on Expenses and
-       Transactions). data-day names the day. If the drawer
+     - a link with data-day-drawer (Add > Add expense, the sidebar's Add, "Add one" on Home and the Calendar, Add on
+       Expenses and Transactions, empty screens). data-day names the day. If the drawer
        cannot be loaded the link is simply followed, so an expense can always be added;
      - (data-money-sheet="income" or "move" opens the Add income or Move Money sheet the same way);
      - ?checkin=2026-12-24 in the address, which is where the 9 pm reminder leads (&add=1 goes straight to the form).

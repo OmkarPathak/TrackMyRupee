@@ -31,7 +31,7 @@ class SetupCardTests(E2ETestCase):
         self.open(page, reverse('home'))
         page.locator('#setup-card .btn-action-primary').click()
         page.wait_for_url('**/expenses/add/**')                        # the first step left: log an expense
-        page.wait_for_selector('input[placeholder*="swiggy"] >> visible=true')   # the quick entry box
+        page.wait_for_selector('#tmr-quick-input:visible')   # the quick entry box
 
     def test_start_opens_the_step_from_the_simple_dashboard_on_a_phone(self):
         self.start('SIMPLE', True)

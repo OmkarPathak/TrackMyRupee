@@ -73,6 +73,7 @@
     function load() {
       return send(urls.data).then(function (r) { if (!r.ok) throw new Error('money ' + r.status); return r.json(); }).then(function (j) {
         S.data = j.data;
+        E.example(el.line, j.data.examples);
         if (el.currency && !el.currency.options.length) {
           j.data.currencies.forEach(function (c) { el.currency.add(new Option(c.text, c.value)); });
           if (window.initSearchableSelects) window.initSearchableSelects(root);
