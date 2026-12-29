@@ -1630,8 +1630,9 @@
 <p>TrackMyRupee tells you about things that need your attention: a bill that is about to fall due, a budget you are close to, a goal you have hit. This page lists every alert, when it fires, and how it reaches you.</p>
 <hr />
 <h2 id="1-the-bell-and-the-notifications-page">1. The bell and the Notifications page<a class="headerlink" href="#1-the-bell-and-the-notifications-page" title="Permanent link">&para;</a></h2>
-<p>The <strong>bell</strong> in the top bar shows the latest nine unread alerts. The red badge counts <strong>all</strong> your unread alerts (it reads <strong>9+</strong> once there are more than nine). Tap an alert to open the page it is about; it is marked as read at the same time.</p>
-<p>Open <strong>Notifications</strong> (<code>/notifications/</code>) for the full list: newest first, 20 to a page. <strong>Mark all as read</strong> clears the badge in one go. Alerts are kept for 90 days, except goal milestones, which are kept so that they are never announced twice.</p>
+<p>The <strong>bell</strong> shows your open alerts in two groups: <strong>Needs you</strong> first, with what is due soonest on top, then <strong>Good to know</strong>. The red badge counts <strong>all</strong> your unread alerts (it reads <strong>9+</strong> once there are more than nine). On a computer the bell is in the top bar and lists the latest nine.</p>
+<p>On a phone each alert has a button for the next step, such as <strong>Pay now</strong> or <strong>Move money</strong>. If now is not a good time, tap <strong>Remind me tomorrow</strong>: the alert leaves the list and comes back the next day. <strong>Undo</strong> brings it back at once.</p>
+<p>Open <strong>Notifications</strong> (<code>/notifications/</code>) for the full list, 20 to a page. <strong>Mark all as read</strong> clears the badge in one go. Alerts are kept for 90 days, except goal milestones, which are kept so that they are never announced twice.</p>
 <hr />
 <h2 id="2-what-you-get-alerted-about">2. What you get alerted about<a class="headerlink" href="#2-what-you-get-alerted-about" title="Permanent link">&para;</a></h2>
 <table>
@@ -1643,24 +1644,56 @@
 </thead>
 <tbody>
 <tr>
-<td><strong>Upcoming recurring item</strong></td>
-<td>Exactly 3 days before a subscription, recurring income, recurring transfer or insurance premium is due</td>
+<td><strong>An account is short</strong></td>
+<td>When the payments of the next 5 days need more than an account will have. It says how much is missing, and <strong>Move money</strong> opens with the amount filled in</td>
 </tr>
 <tr>
-<td><strong>Credit card bill</strong></td>
-<td>3 days before the billing day you set on a credit card, BNPL or overdraft account</td>
+<td><strong>Payment or income coming up</strong></td>
+<td>The day before a subscription, recurring income, recurring transfer or insurance premium is due. Several on the same day are one alert</td>
 </tr>
 <tr>
-<td><strong>Budget Alert</strong></td>
-<td>When a category with a monthly limit reaches its warning level (see <a href="../07-budgets/">Budgets</a>)</td>
+<td><strong>Card bill</strong></td>
+<td>3 days before the payment due day you set on a credit card, with what you owe. If you set only the billing day, you hear 3 days before the bill closes</td>
 </tr>
 <tr>
-<td><strong>Budget Exceeded</strong></td>
+<td><strong>EMI due</strong></td>
+<td>On the day an EMI is due, for a loan that is not on a schedule. <strong>Record it</strong> adds the same amount as last time</td>
+</tr>
+<tr>
+<td><strong>Budget close to its limit</strong></td>
+<td>When a category reaches its warning level, or is on pace to run out early (see <a href="../07-budgets/">Budgets</a>). It says how much a day keeps you within it</td>
+</tr>
+<tr>
+<td><strong>Budget over its limit</strong></td>
 <td>When that category goes over its limit</td>
+</tr>
+<tr>
+<td><strong>Added twice?</strong></td>
+<td>When two entries have the same day, amount, account and description</td>
+</tr>
+<tr>
+<td><strong>Price went up</strong></td>
+<td>When a subscription's latest entry is at least 5% above the amount you set. Plus and Pro</td>
+</tr>
+<tr>
+<td><strong>Deposit maturing</strong></td>
+<td>7 days before a deposit matures, with about how much you will get</td>
 </tr>
 <tr>
 <td><strong>Goal milestone</strong></td>
 <td>When a <a href="../12-goals/">goal</a> reaches <strong>50%</strong>, <strong>90%</strong> and <strong>100%</strong>. Each is sent <strong>once, ever</strong>: a goal that stays at 60% does not remind you every month. If one deposit jumps a goal from 40% to 100%, you get the 100% alert only</td>
+</tr>
+<tr>
+<td><strong>Greetings</strong></td>
+<td>On the new year, and up to 3 days before Holi, Eid, Raksha Bandhan, Diwali and Christmas, so there is time to set a limit</td>
+</tr>
+<tr>
+<td><strong>Financial year</strong></td>
+<td>Mid-March (the year is ending), 1 April (a new one begins) and mid-July (tax returns). Like the festivals, for people who use rupees</td>
+</tr>
+<tr>
+<td><strong>A monthly look</strong></td>
+<td>Early in the month: last month in <a href="../11-analytics-and-health/">Analytics</a>. Around the 11<sup>th</sup>: what is still to come, in the <a href="../10-calendar/">Calendar</a>. Around the 20<sup>th</sup>: your net worth</td>
 </tr>
 <tr>
 <td><strong>Plan ending</strong></td>
@@ -1672,12 +1705,14 @@
 </tr>
 </tbody>
 </table>
-<p>Recurring and budget alerts are sent <strong>at most once a month</strong> for each item. Your plan's limits apply here too: you are alerted only for the subscriptions, budget categories and goals your plan keeps open.</p>
+<p>Recurring and budget alerts are sent <strong>at most once a month</strong> for each item, and an alert goes away by itself once it is sorted out. Choose which kinds you want in <strong>Settings → Profile → Alerts</strong>. Your plan's limits apply here too: you are alerted only for the subscriptions, budget categories and goals your plan keeps open.</p>
 <hr />
 <h2 id="3-how-alerts-reach-you">3. How alerts reach you<a class="headerlink" href="#3-how-alerts-reach-you" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>In the app</strong>: always, in the bell and on the Notifications page.</li>
-<li><strong>Push notifications</strong>: if you have turned them on in your browser or in the installed app. Each push opens the page it is about. Allow notifications when your browser asks, and open the app once on each device you want them on.</li>
+<li><strong>Push notifications</strong>: if you have turned them on in your browser or in the installed app. You get <strong>at most one a day, never at night</strong>, and it opens the page it is about. On Android and computers it can also have buttons, so an EMI can be recorded from the lock screen. An iPhone shows no buttons: tap it to open the app.</li>
+<li><strong>What the lock screen shows</strong>: no names or amounts, unless you turn on <strong>Show names and amounts</strong> in <strong>Settings → Profile</strong>. <strong>Send alerts to my phone</strong> turns these pushes off.</li>
+<li><strong>Permission</strong>: Allow notifications when your browser asks, and open the app once on each device you want them on.</li>
 <li><strong>Email</strong>: Plus and Pro get one <strong>digest</strong> a day listing everything new (a single alert is sent with its own title instead). Free accounts get no alert emails.</li>
 </ul>
 <hr />
