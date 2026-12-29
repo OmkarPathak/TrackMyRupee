@@ -458,11 +458,12 @@
   // Escape closes the open currency list first, and the sheet only on the next press
   box.addEventListener('shown.bs.offcanvas', function () { if (open) open.focus(); });
   box.addEventListener('hidden.bs.offcanvas', function () { open = null; if (changed) refresh(); });
-  window.TMRMoney = {
+  // (added to what is there: static/js/money_input.js keeps its number helpers under the same name)
+  window.TMRMoney = Object.assign(window.TMRMoney || {}, {
     open: function (kind) {
       Object.keys(forms).forEach(function (k) { forms[k].hide(); });
       open = forms[kind]; box.setAttribute('aria-labelledby', open.title);
       open.start(); canvas.show();
     }
-  };
+  });
 })();

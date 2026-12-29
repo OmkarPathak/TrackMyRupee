@@ -12,7 +12,7 @@
   let goBackTo = null;     // the same, while the whole list is on its way back
   let lastHit = null;      // the row whose sheet was opened: the keyboard goes back to it
 
-  const shell = () => document.querySelector('#transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #account-detail-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell, #category-list-shell, #account-list-shell, #budget-shell, #investments-shell, #analytics-shell');
+  const shell = () => document.querySelector('#calendar-shell, #transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #account-detail-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell, #category-list-shell, #account-list-shell, #budget-shell, #investments-shell, #analytics-shell');
 
   const root = document.documentElement;
 
@@ -120,7 +120,8 @@
   document.addEventListener('DOMContentLoaded', function () {
     if (shell() && shell().classList.contains('tx-searching')) showSearch(false);
   });
-  document.body.addEventListener('htmx:afterSettle', function () {
+  document.body.addEventListener('htmx:afterSettle', function (e) {
+    if (e.detail?.target?.id === 'cal-day-panel') return;      // (a day under the Calendar's grid, not the list)
     const s = shell();
     if (s && goBackTo !== null && !searching) { goTo(goBackTo); goBackTo = null; }
     if (s && pinned && words() && words() !== found) { pin(false); shown = true; goTo(0); }

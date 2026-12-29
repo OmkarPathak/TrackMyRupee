@@ -29297,3 +29297,36 @@ msgstr "PDF आपके फ़ोन पर ही पढ़ी जाती �
 
 msgid "To add them, upload the file again with “Also add money coming in” turned on. Rows you already have are skipped as duplicates."
 msgstr "इन्हें जोड़ने के लिए “आने वाला पैसा भी जोड़ें” चालू करके फ़ाइल फिर से अपलोड करें। जो पंक्तियाँ पहले से हैं, वे डुप्लिकेट मानकर छोड़ दी जाती हैं।"
+
+msgid "Show each day as"
+msgstr "हर दिन ऐसे दिखाएं"
+
+msgid "Ticks"
+msgstr "सही के निशान"
+
+msgid "Amounts"
+msgstr "रकम"
+
+msgid "What the signs mean"
+msgstr "निशानों का मतलब"
+
+msgid "Filled"
+msgstr "भरा हुआ"
+
+msgid "Something was added on this day"
+msgstr "इस दिन कुछ जोड़ा गया"
+
+msgid "You told us there was nothing to add"
+msgstr "आपने बताया कि जोड़ने को कुछ नहीं था"
+
+msgid "Tap the day to fill it in"
+msgstr "भरने के लिए दिन पर टैप करें"
+
+msgid "Your salary came in"
+msgstr "आपका वेतन आया"
+
+msgid "A bill, a subscription or income is due"
+msgstr "कोई बिल, सब्सक्रिप्शन या आय आनी बाकी है"
+
+msgid "Nothing in this month matches your search."
+msgstr "इस महीने में आपकी खोज से मेल खाता कुछ नहीं है।"

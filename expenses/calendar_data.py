@@ -249,9 +249,8 @@ def logged_days(user, start: date, end: date, *, expenses: bool = True) -> set[d
 
 # ── One day ──────────────────────────────────────────────────────────────────────────────────
 
-def day_detail(user, day: date, today: date, search: str = '') -> dict:
-    """The transactions of one day, what is still scheduled for it, and what is coming up next."""
-    window = {'date': day}
+def _entries(user, window: dict, search: str = '') -> list[dict]:
+    """Every entry of the days in `window` (a filter on `date`), oldest first, as the day panel lists them."""
     expenses = Expense.objects.filter(user=user, **window).select_related('account')
     incomes = Income.objects.filter(user=user, **window).select_related('account')
     loans = LoanRepayment.objects.filter(loan__user=user, **window).select_related('loan', 'from_account')
@@ -270,19 +269,19 @@ def day_detail(user, day: date, today: date, search: str = '') -> dict:
     for e in expenses:
         items.append({'kind': 'expense', 'title': e.description or e.category, 'detail': e.category,
                       'account': e.account.name if e.account else '', 'amount': _dec(e.base_amount),
-                      'flow': 'out', 'created': e.created_at, 'url_name': 'expense-edit', 'key': e.uuid})
+                      'flow': 'out', 'date': e.date, 'created': e.created_at, 'url_name': 'expense-edit', 'key': e.uuid})
     for i in incomes:
         items.append({'kind': 'income', 'title': i.description or i.source, 'detail': i.source_type,
                       'account': i.account.name if i.account else '', 'amount': _dec(i.base_amount),
-                      'flow': 'in', 'created': i.created_at, 'url_name': 'income-edit', 'key': i.uuid})
+                      'flow': 'in', 'date': i.date, 'created': i.created_at, 'url_name': 'income-edit', 'key': i.uuid})
     for r in loans:
         items.append({'kind': 'loan', 'title': r.loan.name, 'detail': '', 'account':
                       r.from_account.name if r.from_account else '', 'amount': _dec(r.base_amount),
-                      'flow': 'out', 'created': r.created_at, 'url_name': 'loan-detail', 'key': r.loan.uuid})
+                      'flow': 'out', 'date': r.date, 'created': r.created_at, 'url_name': 'loan-detail', 'key': r.loan.uuid})
     for c in capital:
         items.append({'kind': 'capital', 'title': c.note or c.get_subtype_display(),
                       'detail': c.get_subtype_display(), 'account': c.account.name if c.account else '',
-                      'amount': _dec(c.base_amount), 'flow': 'in' if c.account_sign > 0 else 'out', 'created': c.created_at,
+                      'amount': _dec(c.base_amount), 'flow': 'in' if c.account_sign > 0 else 'out', 'date': c.date, 'created': c.created_at,
                       'url_name': 'capital-event-edit', 'key': c.uuid})
     for t in transfers:
         into_investment = is_investment_move(t.from_account.account_type, t.to_account.account_type)
@@ -290,20 +289,37 @@ def day_detail(user, day: date, today: date, search: str = '') -> dict:
                       'title': t.description or f'{t.from_account.name} → {t.to_account.name}',
                       'detail': '', 'account': f'{t.from_account.name} → {t.to_account.name}',
                       'amount': _dec(t.converted_amount), 'flow': 'invest' if into_investment else 'move',
-                      'created': t.created_at, 'url_name': 'transfer-edit', 'key': t.uuid})
-    items.sort(key=lambda x: x['created'])
+                      'date': t.date, 'created': t.created_at, 'url_name': 'transfer-edit', 'key': t.uuid})
+    items.sort(key=lambda x: (x['date'], x['created']))
+    return items
+
+
+def month_matches(user, year: int, month: int, search: str) -> list[dict]:
+    """What a search finds in a month, newest first: a phone lists it under the grid."""
+    first = date(year, month, 1)
+    last = date(year, month, calendar.monthrange(year, month)[1])
+    return _entries(user, {'date__range': (first, last)}, search)[::-1]
+
+
+def day_detail(user, day: date, today: date, search: str = '') -> dict:
+    """The transactions of one day, what is still scheduled for it, and what is coming up next."""
+    items = _entries(user, {'date': day}, search)
 
     scheduled = pending_by_day(user, day, day + timedelta(days=COMING_UP_DAYS), search)
     coming = []
     for due in sorted(d for d in scheduled if d > day)[:COMING_UP_LIMIT]:
-        group = scheduled[due]
-        names = [p['description'] for p in group]
-        coming.append({
-            'date': due,
-            'title': names[0] if len(names) == 1 else f"{', '.join(names[:2])}" + (f' +{len(names) - 2} more' if len(names) > 2 else ''),
-            'amount': sum((p['amount'] for p in group), Decimal('0')),
-            'kind': group[0]['kind'] if len({p['kind'] for p in group}) == 1 else 'out',
-        })
+        # a line for each kind of the day: a salary and a rent due together must not add up to one figure
+        for kind in ('in', 'out', 'invest', 'transfer'):
+            group = [p for p in scheduled[due] if p['kind'] == kind]
+            if not group:
+                continue
+            names = [p['description'] for p in group]
+            coming.append({
+                'date': due,
+                'title': names[0] if len(names) == 1 else f"{', '.join(names[:2])}" + (f' +{len(names) - 2} more' if len(names) > 2 else ''),
+                'amount': sum((p['amount'] for p in group), Decimal('0')),
+                'kind': kind,
+            })
 
     return {
         'date': day,

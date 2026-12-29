@@ -194,43 +194,154 @@
   .cal-cell { padding: .45rem .5rem; }
 }
 
-/* ── Mobile: a compact grid; the detail panel does the talking ──────── */
+/* ── Phone: a plain month with one sign a day, and the tapped day under it ─ */
+.cal .tmr-toolbar-row { display: contents; }      /* (only a phone needs the row: static/js/tx_phone.js) */
+.cal-amts { display: none; }
+.cal-group:not(:last-child) > .cal-row:last-child { border-bottom: 1px solid var(--cal-line); }
 @media (max-width: 767.98px) {
-  .cal { --cal-gap: .45rem; --cal-radius: .85rem; }
-  .cal-head { grid-template-columns: minmax(0, 1fr); grid-template-areas: "nav" "days" "search"; row-gap: .85rem; margin-bottom: .9rem; }
-  .cal-nav { width: 100%; justify-content: center; }
-  .cal-weekdays { font-size: 0.75rem; padding-bottom: .55rem; margin-bottom: .75rem; }
-  .cal-cell { padding: .3rem; align-items: center; }
-  .cal-cell, .cal-cell-blank { aspect-ratio: auto; min-height: 4.1rem; }      /* the date, its coin and its dots */
-  .cal-cell-head { flex-direction: column; margin: 0; justify-content: center; gap: .1rem; }
-  .cal-daynum { font-size: .8rem; min-width: 1.4rem; height: 1.4rem; }
-  .cal-cell-head { flex-wrap: nowrap; }
-  .cal-star { position: absolute; top: .2rem; right: .22rem; margin: 0; font-size: 0.75rem; line-height: 1; }
-  .cal-lines, .cal-due-tag { display: none; }
-  .cal-dots { display: flex; }
-  .cal-cell.is-due { border-width: 2px; }
-  .cal-legend { font-size: 0.75rem; gap: .5rem 1rem; }
-  .cal-panel { margin-top: 1.5rem; }
+  .cal { --cal-radius: 18px; --cal-surface: var(--bs-body-bg); --cal-hair: rgba(var(--bs-body-color-rgb), .07); }
+  [data-bs-theme="dark"] .cal { --cal-surface: rgba(var(--bs-body-color-rgb), .05); }
+
+  /* one column, in the order a phone wants: the days to fill close the month's card */
+  #calendar-shell { display: flex; flex-direction: column; padding-bottom: 5.5rem; }
+  .cal-head, .cal-body, .cal-main { display: contents; }
+  .cal-nav { order: 1; }
+  .cal-sum { order: 2; }
+  .cal-search-form { order: 3; }
+  .cal-month { order: 4; }
+  .cal-days { order: 5; }
+  .cal-found, .cal-panel { order: 6; }
+  .cal-side { order: 7; }
+
+  .cal-nav { gap: 0; margin-bottom: .1rem; }
+  .cal-title { order: -1; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: clamp(1.05rem, 14vw - 1.65rem, 1.75rem); letter-spacing: -.02em; white-space: nowrap; }
+  .cal-nav-btn { width: 40px; height: 44px; }
+  .cal-nav .tx-head-btn { margin-left: .5rem; }
+  .cal-sum { display: flex; align-items: center; gap: .5rem; min-height: 34px; margin-bottom: .75rem; }
+  .cal-sum-text { flex: 1 1 auto; min-width: 0; margin: 0; font-size: .875rem; line-height: 1.4; color: var(--bs-secondary-color); }
+  .cal-sum-text > span { white-space: nowrap; }
+  .cal-sum-text > span:not(:last-child)::after { content: " ·"; }
+  .cal-sum-text b { font-weight: 600; }
+  .cal-sum-text b:not(.cal-in) { color: var(--bs-body-color); }
+  .cal-sum-today { flex: none; }
+  /* ticks or amounts: the segmented control of Analytics, with two small signs */
+  .cal-view { display: inline-flex; flex: none; gap: 2px; padding: 3px; border-radius: 50rem; background: rgba(var(--bs-body-color-rgb), .07); }
+  .cal-view button { position: relative; display: grid; place-items: center; min-width: 34px; height: 28px; padding: 0 .4rem; border: 0; border-radius: 50rem; background: none; font-size: .85rem; font-weight: 600; line-height: 1; color: var(--color-muted-text); }
+  .cal-view button::after { content: ""; position: absolute; inset: -8px -1px; }      /* room for a finger */
+  .cal-view button[aria-pressed="true"] { background: var(--cal-surface); color: var(--bs-body-color); box-shadow: 0 1px 3px rgba(0, 0, 0, .14); }
+  [data-bs-theme="dark"] .cal-view button[aria-pressed="true"] { background: rgba(var(--bs-body-color-rgb), .14); box-shadow: none; }
+
+  /* search opens under the title, as on the lists */
+  .cal .tmr-toolbar-row { display: none; }
+  .cal.tx-searching .tmr-toolbar-row { display: flex; flex-flow: row nowrap; align-items: center; gap: .5rem; margin: .25rem 0 .75rem; }
+  .cal .tmr-search-box { flex: 1 1 auto; }
+  .cal.tx-searching .cal-sum { display: none; }
+
+  /* the month */
+  .cal-month { height: auto; min-height: 0; padding: .75rem .5rem .5rem; border-radius: var(--cal-radius); background: var(--cal-surface); overflow: hidden; touch-action: pan-y; }
+  .cal:not([data-searching]) .cal-head:has(> .cal-days:not([hidden])) + .cal-body .cal-month { padding-bottom: 0; border-radius: var(--cal-radius) var(--cal-radius) 0 0; }
+  .cal-card.cal-days { gap: 0; padding: .3rem 1rem .6rem; border: 0; border-radius: 0 0 var(--cal-radius) var(--cal-radius); background: var(--cal-surface); }
+  .cal-days-title { font-size: .875rem; font-weight: 600; padding-block: .5rem; }
+  .cal-days-key { width: 40px; height: 40px; margin-block: -4px; padding: 0; border: 0; background: none; font-size: .95rem; color: var(--bs-secondary-color); }
+  .cal-days-fill { font-size: .875rem; }
+  .cal-legend, .cal-lines, .cal-due-tag, .cal-dots, .cal .cal-side > .cal-card[data-sofar] { display: none; }
+  .cal-weekdays, .cal-week { gap: 0; }
+  .cal-weekdays { margin: 0; padding: 0 0 .35rem; border: 0; font-size: .75rem; font-weight: 600; }
+  .cal-weeks { gap: 0; }
+  .cal-weeks.from-right { --cal-from: 32px; animation: cal-turn .22s ease-out; }
+  .cal-weeks.from-left { --cal-from: -32px; animation: cal-turn .22s ease-out; }
+
+  .cal-cell, .cal-cell-blank { aspect-ratio: auto; min-height: 54px; }
+  .cal-cell, .cal-cell.is-due { align-items: center; justify-content: center; gap: 4px; padding: 0; border: 0; border-radius: 14px; background: none; -webkit-tap-highlight-color: transparent; }
+  .cal-cell:active, .cal-cell.is-selected { background: rgba(var(--bs-body-color-rgb), .08); box-shadow: none; }
+  .cal-cell-head { flex-flow: column nowrap; gap: 4px; margin: 0; }
+  .cal-daynum { min-width: 0; height: auto; padding: 0; font-size: .875rem; font-weight: 600; line-height: 1; }
+  .cal-cell.is-today .cal-daynum { background: none; color: var(--color-success-text); font-weight: 800; }
+  .cal-cell:has(.is-future) .cal-daynum { color: var(--bs-secondary-color); font-weight: 500; }
+  .cal-coin.is-future { background: none; }
+  /* a payday: its coin is the star */
+  .cal-coin.is-pay, .cal-coin.is-logged + .cal-star { display: inline-grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 50%; font-size: .7rem; line-height: 1; background: var(--color-warning); color: var(--cal-on-ink); }
+  .cal-star { margin: 0; font-size: .8rem; line-height: 1.25rem; }
+  .cal-star::before { line-height: 1; vertical-align: 0; }
+  .cal-coin:has(+ .cal-star) { display: none; }
+  /* something is due: a dot where the coin would be, or in the corner of a day that has one */
+  .cal-cell[data-due]::after { content: ""; position: absolute; top: 8px; right: calc(50% - 17px); width: 6px; height: 6px; border-radius: 50%; background: var(--color-warning); }
+  .cal-cell[data-due]:has(.is-future):not([data-payday])::after { top: 34px; right: calc(50% - 3px); }
+  /* in amounts */
+  [data-cal-view="amounts"] .cal-amts { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 11px; font-size: .6875rem; line-height: 1; font-variant-numeric: tabular-nums; color: var(--bs-secondary-color); white-space: nowrap; }
+  .cal-amts .cal-in { font-weight: 600; }
+  .cal-amts > :nth-child(n+3) { display: none; }
+  [data-cal-view="amounts"] :is(.cal-coin.is-logged, .cal-coin.is-logged + .cal-star, .cal-cell:not([data-count="0"]) .is-future) { display: none; }
+  [data-cal-view="amounts"] .cal-cell[data-count="0"] .cal-amts { display: none; }
+  [data-cal-view="amounts"] .cal-week .cal-coin:is(.is-blank, .is-today) { width: 14px; height: 0; margin: 5px 0 4px; border: 0; border-top: 2px dashed var(--bs-secondary-color); border-radius: 0; opacity: .7; }
+  [data-cal-view="amounts"] .cal-week .cal-coin.is-nothing { width: 1rem; height: 1rem; margin-block: -2.5px; font-size: .65rem; }
+  [data-cal-view="amounts"] .cal-coin.is-future { height: 11px; }
+  /* a search: the days with a match stand out, and what was found is under the grid */
+  .cal[data-searching] .cal-days { display: none; }
+  .cal[data-searching] :is(.cal-cell, .cal-cell-blank) { min-height: 40px; }
+  .cal[data-searching] .cal-cell::after, .cal[data-searching] .cal-amts { display: none !important; }
+  .cal[data-searching] .cal-cell[data-count="0"] { opacity: .45; }
+  .cal[data-searching] .cal-cell:not([data-count="0"]) .cal-daynum { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(var(--bs-success-rgb), .15); color: var(--color-success-text); font-weight: 800; }
+  .cal[data-searching]:not(.has-day) :is(.cal-panel, #cal-coming-up), .cal[data-searching].has-day .cal-found { display: none; }
+
+  /* the day, and every card under it: its name on the page, its rows in a block */
+  .cal-panel, .cal-found { margin-top: 1.1rem; }
+  .cal-panel:not([hx-get]):not(:has(.cal-panel-head)) { display: none; }      /* (no day chosen yet, in a month gone by) */
   .cal-panel[hx-get]:not(:has(*)) { min-height: 60vh; }      /* room for the day while it loads, so the cards below do not jump */
-  .cal-side { margin-top: .9rem; gap: .9rem; }
-  .cal-card { border-radius: var(--r-lg); padding: 1rem 1.15rem; }
-  .cal-panel-head { margin-bottom: .6rem; gap: .25rem .75rem; flex-wrap: nowrap; }
-  .cal-panel-title { font-size: 1rem; white-space: nowrap; }
-  .cal-today-pill { font-size: 0.75rem; padding: .1rem .4rem; margin-left: .3rem; }
-  .cal-panel-head a { font-size: 0.75rem; white-space: nowrap; }
-  .cal-section { font-size: 0.75rem; margin: 1.1rem 0 .3rem; }
-  .cal-row { padding: .65rem 0; gap: .6rem; }
-  .cal-row-main { gap: .5rem; }
-  .cal-row-title { font-size: .85rem; }
-  .cal-row-sub { font-size: 0.75rem; }
-  .cal-row-amount { font-size: .85rem; }
-  .cal-empty { font-size: .8rem; padding: .5rem 0 .25rem; }
-  .cal { padding-bottom: 5.5rem; }   /* clears the bottom navigation */
+  .cal-side { margin-top: 1.25rem; gap: 1.25rem; }
+  :is(.cal-panel, .cal-side) .cal-card { display: grid; grid-template-columns: auto minmax(0, 1fr); padding: 0; border: 0; border-radius: 0; background: none; }
+  :is(.cal-panel, .cal-side) .cal-card[hidden] { display: none; }
+  .cal-card > * { grid-column: 1 / -1; }
+  .cal-card > .cal-panel-head { grid-column: 1; }
+  .cal-card > .cal-totals { grid-column: 2; align-self: end; justify-content: flex-end; gap: 0 .6rem !important; margin: 0 .25rem .5rem !important; font-size: .85rem; }
+  .cal-totals b { font-weight: 600; }
+  .cal-totals b.cal-out { color: inherit; }
+  .cal-panel-head { margin: 0 .25rem .5rem; }
+  .cal-panel-head a, .cal-section-entries, .cal-row-dot, .cal-minus { display: none; }
+  .cal-panel-title, .cal-card-title { margin: 0; font-size: 1.05rem; font-weight: 700; white-space: nowrap; }
+  .cal-card-title { margin: 0 .25rem .5rem; }
+  .cal-today-pill { margin: 0; padding: 0; background: none; color: inherit; font-size: inherit; vertical-align: baseline; }
+  .cal-section { margin: 1rem .25rem .4rem; font-size: .8rem; font-weight: 600; }
+  .cal-group, .cal-earned, .cal-ask, .cal-empty { margin: 0; padding: 0 .875rem; border-radius: var(--cal-radius); background: var(--cal-surface); }
+  .cal-row, .cal-earned-row { position: relative; gap: .75rem; min-height: 72px; padding: .8rem 0; border: 0 !important; }
+  .cal-row:hover { background: none; }
+  .cal-row:active { opacity: .6; }
+  :is(.cal-row + .cal-row, .cal-earned-row + .cal-earned-row)::before { content: ""; position: absolute; top: 0; right: 0; left: calc(40px + .75rem); border-top: 1px solid var(--cal-hair); }
+  .cal-row-main { gap: .75rem; }
+  .cal-row-title { font-size: 1rem; line-height: 1.5; }
+  .cal-row-sub { font-size: .8rem; line-height: 1.5; }
+  .cal-row-amount { font-size: 1rem; }
+  .cal-row-amount.cal-out { color: var(--bs-body-color); }
+  .cal-date { width: 40px; border-radius: 12px; background: var(--bs-secondary-bg); }
+  .cal-medal { width: 40px; height: 40px; }
+  /* an empty day: the question is enough; "No activity" is for a day it is not asked about */
+  .cal-empty, .cal-ask { padding-block: .9rem; }
+  .cal-empty:has(+ .cal-ask:not([hidden])) { display: none; }
+  .cal-ask-text { font-size: 1rem; font-weight: 600; }
+  .cal-ask-done { font-size: .9rem; font-weight: 400; }
+  .cal-found-more { display: block; padding: 1rem .25rem 0; font-weight: 600; text-align: center; text-decoration: none; }
+
+  /* what the signs mean */
+  .cal-key-sheet.mobile-bottom-sheet { height: auto; }
+  .cal-key-sheet .offcanvas-body { padding: 1.1rem 1.25rem 1rem; }
+  .cal-key-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: .35rem; }
+  .cal-key-title { margin: 0; font-size: 1.15rem; font-weight: 700; }
+  .cal-key { margin: 0; padding: 0; list-style: none; }
+  .cal-key li { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); align-items: center; gap: .85rem; min-height: 56px; }
+  .cal-key li > i { justify-self: center; }
+  .cal-key :is(b, small) { display: block; line-height: 1.4; }
+  .cal-key b { font-weight: 600; }
+  .cal-key small { font-size: .8rem; color: var(--bs-secondary-color); }
+  .cal-key-due { width: 8px; height: 8px; border-radius: 50%; background: var(--color-warning); }
 }
+@keyframes cal-turn { from { opacity: 0; transform: translateX(var(--cal-from)); } }
+@media (prefers-reduced-motion: reduce) { .cal-weeks { animation: none !important; } }
 
 /* Accessibility: amounts on the heat tints stay at 4.5:1 or better (WCAG 1.4.3) */
 [data-bs-theme="light"] .cal-cell .cal-in { color: color-mix(in srgb, var(--cal-in) 70%, black); }
 [data-bs-theme="light"] .cal-cell .cal-out { color: color-mix(in srgb, var(--cal-out) 70%, black); }
 [data-bs-theme="light"] .cal-cell .cal-invest { color: color-mix(in srgb, var(--cal-invest) 70%, black); }
-[data-bs-theme="dark"] .cal-heat-3 { background-color: rgba(var(--bs-success-rgb), 0.16); }
-[data-bs-theme="dark"] .cal-heat-4 { background-color: rgba(var(--bs-success-rgb), 0.21); }
+@media (min-width: 768px) {      /* (a phone's month has no shades) */
+  [data-bs-theme="dark"] .cal-heat-3 { background-color: rgba(var(--bs-success-rgb), 0.16); }
+  [data-bs-theme="dark"] .cal-heat-4 { background-color: rgba(var(--bs-success-rgb), 0.21); }
+}

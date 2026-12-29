@@ -551,3 +551,15 @@ msgstr "फिल्टर आणि क्रम"
 
 msgid "Still loading. Your connection looks slow."
 msgstr "अजून लोड होत आहे. तुमचे कनेक्शन संथ दिसते."
+
+msgid "%s in"
+msgstr "%s आले"
+
+msgid "%s out"
+msgstr "%s गेले"
+
+msgid "%s invested"
+msgstr "%s गुंतवले"
+
+msgid "%s to come"
+msgstr "%s बाकी"
