@@ -149,8 +149,17 @@
     }
   }
 
+  /** A summary line's answer: its text, with a small icon before it when `icon` ("bi-…") is given. */
+  function answer(node, text, icon) {
+    node.textContent = text;
+    if (!/^bi-[a-z0-9-]+$/.test(icon || '')) return;
+    var i = document.createElement('i');
+    i.className = 'bi ' + icon; i.setAttribute('aria-hidden', 'true');
+    node.insertBefore(i, node.firstChild);
+  }
+
   window.TMREntry = {
     uuid: uuid, isoOf: isoOf, addDays: addDays, fmtDate: fmtDate, validISO: validISO, sanitizeAmount: sanitizeAmount,
-    formatAmount: formatAmount, typedAmount: typedAmount, cleanLine: cleanLine, speakAndPaste: speakAndPaste, usualHeading: usualHeading
+    formatAmount: formatAmount, typedAmount: typedAmount, cleanLine: cleanLine, speakAndPaste: speakAndPaste, usualHeading: usualHeading, answer: answer
   };
 })();

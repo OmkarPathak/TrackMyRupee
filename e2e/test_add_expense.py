@@ -201,6 +201,22 @@ class SummaryTests(E2ETestCase):
         page.wait_for_url('**/expenses/')
         return self.saved()
 
+    def test_the_category_and_the_payment_method_have_a_small_icon_and_the_lines_stay_evenly_apart(self):
+        from expenses.models import Category
+        Category.objects.update_or_create(user=self.user, name='Transport', defaults={'icon': 'bi-fuel-pump'})
+        page = self.read('petrol 500 upi', phone=True)
+        lines = page.evaluate("""root => [...document.querySelectorAll(root + ' [data-row]')].map(line => {
+            const value = line.querySelector('[data-value]'), icon = value.querySelector('.bi');
+            return [line.dataset.row, icon ? icon.className : '', Math.round(line.getBoundingClientRect().height),
+                    !icon || getComputedStyle(icon).fontSize === getComputedStyle(value).fontSize]; })""", '#tmr-grid')
+        self.assertEqual({row: icon for row, icon, _height, _size in lines},
+                         {'description': '', 'category': 'bi bi-fuel-pump', 'account': '', 'payment': 'bi bi-qr-code-scan', 'date': ''})
+        self.assertEqual({height for _row, _icon, height, _size in lines}, {44})
+        self.assertTrue(all(size for _row, _icon, _height, size in lines), 'an icon is not the size of the text beside it')
+        page.click('[data-row="payment"]')
+        page.click('#tmr-pay-group label:has-text("Cash")')
+        page.wait_for_selector('[data-row="payment"] .bi-cash-stack')            # it follows the choice
+
     def test_with_two_credit_cards_it_asks_until_one_has_been_used(self):
         from datetime import date
 

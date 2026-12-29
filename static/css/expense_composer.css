@@ -505,8 +505,11 @@
 .is-sum .tmr-field--line { border-bottom: 1px solid rgba(var(--bs-body-color-rgb), .08); scroll-margin-bottom: 6rem; }
 #tmr-grid.is-sum .tmr-field[data-field="date"], [data-kind="income"] .tmr-field[data-field="repeats"], [data-kind="move"] .tmr-field[data-field="description"] { border-bottom: 0; }
 .tmr-line__label { flex: none; color: var(--bs-secondary-color); }
-.tmr-line__value { flex: 1 1 auto; min-width: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
-.tmr-line__value small { display: block; font-size: 0.78rem; font-weight: 400; color: var(--bs-secondary-color); }
+.tmr-line__value { flex: 1 1 auto; min-width: 0; font-weight: 600; line-height: 1.3; text-align: right; overflow-wrap: anywhere; }
+/* an icon is as tall as the text beside it and adds nothing to the line's height, so every line is equally far from the next */
+.tmr-line__value > .bi { margin-right: 0.4rem; font-size: 1em; line-height: 1; color: var(--bs-secondary-color); }
+.tmr-line__value.is-unsure > .bi { color: inherit; }
+.tmr-line__value small { display: block; font-size: 0.78rem; line-height: 1.2; font-weight: 400; color: var(--bs-secondary-color); }
 .tmr-line__value.is-empty { font-weight: 400; color: var(--bs-secondary-color); }
 .tmr-line__value.is-unsure { color: var(--color-warning-text, #9C5400); }
 .tmr-line > .bi { flex: none; font-size: 0.8rem; color: var(--bs-secondary-color); transition: transform 0.15s ease; }

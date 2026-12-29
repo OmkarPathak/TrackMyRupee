@@ -68,6 +68,19 @@ class MoneySheetTests(E2ETestCase):
         page.wait_for_selector('.tmr-toast:has-text("Income removed.")')
         self.assertFalse(Income.objects.filter(user=self.user).exists())
 
+    def test_the_source_has_a_small_icon_and_the_lines_stay_evenly_apart(self):
+        Income.objects.create(user=self.user, date=timezone.localdate() - timedelta(days=9), amount=10, description='Old', source_type='Other', account=self.bank)
+        page = self.sheet('income')
+        self.read(page, 'salary 20000')
+        self.assertIn('Last used', self.value(page, 'account'))                  # (a second, smaller line of text)
+        lines = page.evaluate("""root => [...document.querySelectorAll(root + ' [data-row]')].map(line => {
+            const value = line.querySelector('[data-value]'), icon = value.querySelector('.bi');
+            return [line.dataset.row, icon ? icon.className : '', Math.round(line.getBoundingClientRect().height),
+                    !icon || getComputedStyle(icon).fontSize === getComputedStyle(value).fontSize]; })""", FORM.strip())
+        self.assertEqual([(row, icon) for row, icon, _height, _size in lines if icon], [('source', 'bi bi-briefcase')])
+        self.assertEqual({height for _row, _icon, height, _size in lines}, {44})
+        self.assertTrue(all(size for _row, _icon, _height, size in lines), 'an icon is not the size of the text beside it')
+
     def test_save_and_add_another(self):
         page = self.sheet('income')
         self.read(page, 'salary 20000 yesterday in hdfc')

@@ -290,16 +290,15 @@
       if (el.currency) { el.currency.value = S.v.currency; if (el.currency.searchableSelectRefresh) el.currency.searchableSelectRefresh(); }
       day(S.v.date);
       ROWS.forEach(function (f) {
-        var node = rows[f].querySelector('[data-value]'), ask = unsure(f), text = '';
+        var node = rows[f].querySelector('[data-value]'), ask = unsure(f), text = '', icon = '';
         fields[f].classList.toggle('is-open', S.row === f); rows[f].setAttribute('aria-expanded', String(S.row === f));
         if (f === 'description') { text = S.v.description.trim() || t(income ? 'noDescription' : 'addNote'); if (document.activeElement !== fields[f].querySelector('[data-text]')) fields[f].querySelector('[data-text]').value = S.v.description; }
         else if (f === 'date') text = dateText(S.v.date);
-        else { var c = choices(f).filter(function (x) { return x.value === S.v[f]; })[0]; text = c ? c.text : ''; }
+        else { var c = choices(f).filter(function (x) { return x.value === S.v[f]; })[0]; text = c ? c.text : ''; icon = (f === 'source' && c && c.icon) || ''; }
         node.classList.toggle('is-unsure', ask); node.classList.toggle('is-empty', f === 'description' && !S.v.description.trim());
-        node.textContent = '';
-        if (ask) { node.innerHTML = '<i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i> '; node.appendChild(document.createTextNode(t('chooseOne'))); }
+        if (ask) E.answer(node, t('chooseOne'), 'bi-exclamation-circle-fill');
         else {
-          node.textContent = text;
+          E.answer(node, text, icon);
           var more = small(f);
           if (more) { var s = document.createElement('small'); s.textContent = more; node.appendChild(s); }
         }

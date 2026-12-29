@@ -373,19 +373,17 @@
       category: S.v.category, account: account ? account.name : '', payment: pay ? pay.closest('label').textContent.trim() : '',
       date: (kind === 'custom' ? '' : t(kind) + ', ') + fmtDate(S.v.date)
     };
+    var payIcon = pay && pay.closest('label').querySelector('.bi');                       // the one its pill has
+    var icons = {
+      category: (S.data.category_icons || {})[S.v.category] || 'bi-tag',
+      payment: payIcon ? payIcon.className.replace(/^bi\s+/, '').trim() : ''
+    };
     ROWS.forEach(function (f) {
       var node = rowBtn[f].querySelector('[data-value]'), ask = unsure(f);
       node.classList.toggle('is-unsure', ask);
       node.classList.toggle('is-empty', f === 'description' && !words);
-      node.textContent = '';
-      if (ask) {
-        var warn = document.createElement('i');
-        warn.className = 'bi bi-exclamation-circle-fill'; warn.setAttribute('aria-hidden', 'true');
-        node.appendChild(warn);
-        node.appendChild(document.createTextNode(' ' + t('chooseOne')));
-        return;
-      }
-      node.textContent = values[f];
+      if (ask) { E.answer(node, t('chooseOne'), 'bi-exclamation-circle-fill'); return; }
+      E.answer(node, values[f], values[f] ? icons[f] : '');
       if (S.tag[f] === 'lastused') {
         var small = document.createElement('small');
         small.textContent = t('tagLastUsed');
