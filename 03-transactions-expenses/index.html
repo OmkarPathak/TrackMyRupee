@@ -896,10 +896,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#speak-instead-of-type" class="md-nav__link">
+  <a href="#speak-or-paste-instead-of-typing" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Speak instead of type
+        Speak or paste instead of typing
       
     </span>
   </a>
@@ -1784,10 +1784,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#speak-instead-of-type" class="md-nav__link">
+  <a href="#speak-or-paste-instead-of-typing" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Speak instead of type
+        Speak or paste instead of typing
       
     </span>
   </a>
@@ -2048,10 +2048,10 @@
 <li><strong>Mobile</strong>: Tap the <strong>+</strong> button in the bottom tab bar, then tap <strong>Add Expense</strong> from the sheet that appears.</li>
 </ul>
 <p>You can also use the <strong>+ Add</strong> shortcut next to <strong>Expenses</strong> in the sidebar on desktop.</p>
-<p>The page that opens is called <strong>Add a new expense</strong>, and it starts with a single line to type in.</p>
+<p>A window called <strong>Add an expense</strong> opens over the page you are on, and it starts with a single line to type in. When you are done, you are back where you were.</p>
 <hr />
 <h2 id="2-type-it-like-you-would-text-a-friend">2. Type It Like You Would Text a Friend<a class="headerlink" href="#2-type-it-like-you-would-text-a-friend" title="Permanent link">&para;</a></h2>
-<p>You do not need to open a form and tick through boxes. The box at the top says <strong>What did you spend on?</strong> with an example, <em>swiggy 320</em>. Type the way you would message a friend, press <strong>Enter</strong> (or tap <strong>Go</strong>), and TrackMyRupee reads your sentence and fills in the form for you.</p>
+<p>You do not need to open a form and tick through boxes. The box at the top says <strong>What did you spend on?</strong> with an example that names your own account, such as <em>petrol 500 icici</em>. Type the way you would message a friend, press <strong>Enter</strong> (or tap <strong>Go</strong>), and TrackMyRupee reads your sentence and shows you what it understood.</p>
 <p><img alt="The composer after typing a line" loading="lazy" src="img/composer-parsed-desktop.webp" /></p>
 <p>Here are a few lines it understands:</p>
 <table>
@@ -2103,27 +2103,19 @@
 <p>A good waiter does not hand you a form listing every dish. You say "the usual, but less spicy", and he writes it down correctly. The composer does the same: you give it the short version, and it fills in the long version for you to approve.</p>
 </div>
 <h3 id="your-usual">Your usual<a class="headerlink" href="#your-usual" title="Permanent link">&para;</a></h3>
-<p>Under the box, you will often see a row of chips labelled <strong>Your usual</strong>, such as <code>swiggy 320</code> or <code>auto 80</code>. These are expenses you have repeated at least twice in the last two months, with the same description and amount. Tap one and the form fills in at once, including the category, account, and payment method you used last time. It is the fastest way to log your daily chai or your regular auto ride.</p>
-<h3 id="speak-instead-of-type">Speak instead of type<a class="headerlink" href="#speak-instead-of-type" title="Permanent link">&para;</a></h3>
+<p>Under the box, you will often see a row of chips labelled <strong>Your usual</strong>, such as <code>swiggy 320</code> or <code>auto 80</code>. They are worked out from your own entries: what you have added at least twice in the last three months, with what you are most likely to add now first. The time of day, the day of the week, and whether something monthly is about due all count, and what you have already added today steps back. When the amount differs every time, as with groceries, the chip shows only the name and asks you for the amount. What a subscription adds by itself is left out, so nothing is counted twice. Until you have some of your own, you see examples under <strong>Try one of these</strong>. Tap one and the summary fills in at once, including the category, account, and payment method you used last time. It is the fastest way to log your daily chai or your regular auto ride.</p>
+<h3 id="speak-or-paste-instead-of-typing">Speak or paste instead of typing<a class="headerlink" href="#speak-or-paste-instead-of-typing" title="Permanent link">&para;</a></h3>
 <p>The small microphone button next to <strong>Go</strong> lets you say the expense out loud. Allow microphone access when your browser asks. If voice is not available in your app view, use the microphone on your phone keyboard to dictate into the same box instead.</p>
+<p>The clipboard button beside it reads a message you have copied, such as a bank alert.</p>
 <hr />
 <h2 id="3-check-then-add">3. Check, Then Add<a class="headerlink" href="#3-check-then-add" title="Permanent link">&para;</a></h2>
-<p>After you press Enter, the form opens below with everything filled in, and a line that says <em>"Filled from what you typed. Check each detail, then add."</em> Nothing is saved yet. You can change anything.</p>
-<p>Look at the small tags next to each field:</p>
+<p>After you press Enter, you see a summary of what was understood: the amount on top, and a line each for <strong>Description</strong>, <strong>Category</strong>, <strong>Paid from</strong>, <strong>Payment method</strong> and <strong>Date</strong>. Nothing is saved yet.</p>
 <ul>
-<li><strong>Auto</strong> means this field was filled in from what you typed.</li>
-<li><strong>Check</strong> (in amber) means TrackMyRupee was not sure. The most common case is a <strong>Category</strong> it could not guess, which is left on <em>Select category</em> for you to choose.</li>
-<li><strong>Last used</strong> on the account means it picked the account you used most recently.</li>
+<li>Tap a line to change it, or <strong>Edit</strong> next to the amount.</li>
+<li>A line marked <strong>Choose one</strong> is something TrackMyRupee was not sure of, most often the category. Its choices are already open; tap one and it moves on to the next.</li>
+<li><strong>Last used</strong> under <strong>Paid from</strong> means it picked the account you used most recently.</li>
+<li>Future dates are not allowed.</li>
 </ul>
-<p>The fields are:</p>
-<ol>
-<li><strong>Amount</strong> and its currency</li>
-<li><strong>Date</strong>: tap <strong>Today</strong> or <strong>Yesterday</strong>, or <strong>Pick date</strong> for another day. Future dates are not allowed.</li>
-<li><strong>Description</strong></li>
-<li><strong>Category</strong>: you can also choose <strong>+ Create category</strong> if the one you need does not exist yet</li>
-<li><strong>Account</strong>: the account the money came from</li>
-<li><strong>Payment method</strong>: tap one of Cash, Credit Card, Debit Card, UPI, or NetBanking</li>
-</ol>
 <p>Then choose one of two buttons:</p>
 <ul>
 <li><strong>Add expense</strong> saves it.</li>
@@ -2131,7 +2123,7 @@
 </ul>
 <p>If you would rather skip the typing completely, tap <strong>Enter details manually</strong> under the box and fill the fields yourself.</p>
 <h3 id="it-gets-smarter-as-you-use-it">It gets smarter as you use it<a class="headerlink" href="#it-gets-smarter-as-you-use-it" title="Permanent link">&para;</a></h3>
-<p>Each time you save, TrackMyRupee remembers what you picked for that kind of expense. The next time you type <em>swiggy</em>, it will fill in the same category, account, and payment method you used last time, so the "Check" tag shows up less and less. If you change your mind later, just pick differently once, and it will follow your latest choice.</p>
+<p>Each time you save, TrackMyRupee remembers what you picked for that kind of expense. The next time you type <em>swiggy</em>, it will fill in the same category, account, and payment method you used last time, so you are asked less and less. If you change your mind later, just pick differently once, and it will follow your latest choice.</p>
 <hr />
 <h2 id="4-safety-nets">4. Safety Nets<a class="headerlink" href="#4-safety-nets" title="Permanent link">&para;</a></h2>
 <h3 id="big-one-off-purchases">Big one-off purchases<a class="headerlink" href="#big-one-off-purchases" title="Permanent link">&para;</a></h3>
