@@ -354,14 +354,16 @@ def budget_vs_actual(page: Page) -> dict | None:
 
 def tiles(page: Page) -> list[dict]:
     """The Spending tab's own four figures (income and the savings rate live on the Cashflow tab): what was spent, what
-    an ordinary day cost, the biggest category, and the costliest single day."""
+    an ordinary day cost, the biggest category, and the priciest single day.
+
+    That day is one of everyday spending (no loan interest, no big purchase), like the heatmap on the same page."""
     now, before = page.summary, page.compare
     start, end = page.period.range
     money, days = page.money, max(page.period.days, 1)
     per_day = now.spending / days
     prev_days = (page.period.compare[1] - page.period.compare[0]).days + 1 if page.period.compare else 0
     prev_per_day = (before.spending / prev_days) if before is not None and prev_days else None
-    daily = page.facts.daily_spending(start, end)
+    daily = page.facts.daily_expenses(start, end)
     peak = max(range(len(daily)), key=lambda i: daily[i]) if daily and max(daily) > 0 else None
     ranked = sorted(now.categories.items(), key=lambda item: item[1], reverse=True)
     top = ranked[0] if ranked else None
@@ -382,9 +384,9 @@ def tiles(page: Page) -> list[dict]:
                     'href': page.links.transactions(start, end, (EXPENSE, CAPITAL_EVENT), category=page.facts.names.get(top[0], top[0]))})
     if peak is not None:
         day = start + timedelta(days=peak)
-        out.append({'key': 'peak', 'label': _('Costliest day'), 'value': money.full(daily[peak]),
+        out.append({'key': 'peak', 'label': _('Priciest day'), 'value': money.full(daily[peak]),
                     'delta': translate_digits(date_format(day, 'j M Y')), 'delta_class': 'flat',
-                    'href': page.links.transactions(day, day, SPENDING_TYPES)})
+                    'href': page.links.transactions(day, day, (EXPENSE,))})
     return out
 
 

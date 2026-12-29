@@ -202,7 +202,8 @@
                     <div class="bdx-cat-foot">
                         <span class="bdx-cat-meta" data-bdx-meta>
                             {% if c.status == 'over' %}{% blocktrans with amount=c.over_by|ind_comma:cs|translate_digits %}Over by {{ cs }}{{ amount }}{% endblocktrans %}
-                            {% else %}{% blocktrans with amount=c.remaining|ind_comma:cs|translate_digits %}Limit reached · {{ cs }}{{ amount }} left{% endblocktrans %}{% endif %}
+                            {% elif c.remaining < 1 %}{% trans "Limit reached" %}
+                            {% else %}{% blocktrans with amount=c.remaining|ind_comma:cs|translate_digits %}Close to the limit · {{ cs }}{{ amount }} left{% endblocktrans %}{% endif %}
                         </span>
                         <button type="button" class="bdx-link" data-bdx-adjust data-scope="this_month"
                                 aria-label="{% blocktrans with name=c.name %}Adjust limit for {{ name }}{% endblocktrans %}">{% trans "Adjust limit" %}</button>

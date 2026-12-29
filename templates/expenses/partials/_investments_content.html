@@ -25,7 +25,7 @@
             <div class="card border-0 rounded-4 p-3 shadow-sm h-100 bg-body-tertiary">
                 <div class=" small fw-bold text-muted mb-1" style="font-size: 0.75rem; ">{% trans "Gain" %}</div>
                 {% if overview.returns is not None %}
-                <div class="fs-4 fw-bold text-nowrap {% if overview.returns >= 0 %}text-success{% else %}text-danger{% endif %} mb-1" data-iv="gain">{% if overview.returns >= 0 %}+{% endif %}{{ user_currency }}{{ overview.returns|ind_comma:user_currency|translate_digits }}</div>
+                <div class="fs-4 fw-bold text-nowrap {% if overview.returns >= 0 %}text-success{% else %}text-danger{% endif %} mb-1" data-iv="gain">{% if overview.returns >= 0 %}+{% else %}&minus;{% endif %}{{ user_currency }}{{ overview.returns|abs_val|ind_comma:user_currency|translate_digits }}</div>
                 <div class="small {% if overview.returns >= 0 %}text-success{% else %}text-danger{% endif %}">{{ overview.returns_pct|translate_digits }}% {% trans "on tracked investments" %}</div>
                 {% else %}
                 <div class="fs-4 fw-bold text-body-emphasis mb-1" data-iv="gain">&ndash;</div>
@@ -46,18 +46,18 @@
     <div class="row row-cols-2 g-2 mb-3 d-md-none" id="investments-overview-phone">
         <div class="col"><div class="tmr-edge tmr-stat-card card rounded-4 h-100">
             <div class="tmr-stat-label">{% trans "Current value" %}</div>
-            <div class="tmr-stat-value text-truncate text-success" data-ivm="value">{{ user_currency }}{{ overview.investments_value|compact_amount:user_currency|translate_digits }}</div>
+            <div class="tmr-stat-value text-truncate text-success" data-ivm="value">{{ user_currency }}{{ overview.investments_value|ind_comma:user_currency|translate_digits }}</div>
             <div class="tmr-stat-note">{% blocktrans count n=investment_count %}across {{ n }} investment{% plural %}across {{ n }} investments{% endblocktrans %}</div>
         </div></div>
         <div class="col"><div class="tmr-edge tmr-stat-card card rounded-4 h-100">
             <div class="tmr-stat-label">{% trans "Invested" %}</div>
-            <div class="tmr-stat-value text-truncate" data-ivm="invested">{{ user_currency }}{{ overview.invested|compact_amount:user_currency|translate_digits }}</div>
+            <div class="tmr-stat-value text-truncate" data-ivm="invested">{{ user_currency }}{{ overview.invested|ind_comma:user_currency|translate_digits }}</div>
             <div class="tmr-stat-note">{% trans "What you put in" %}</div>
         </div></div>
         <div class="col"><div class="tmr-edge tmr-stat-card card rounded-4 h-100">
             <div class="tmr-stat-label">{% trans "Gain" %}</div>
             {% if overview.returns is not None %}
-            <div class="tmr-stat-value text-truncate {% if overview.returns >= 0 %}text-success{% else %}text-danger{% endif %}" data-ivm="gain">{% if overview.returns >= 0 %}+{% endif %}{{ user_currency }}{{ overview.returns|compact_amount:user_currency|translate_digits }}</div>
+            <div class="tmr-stat-value text-truncate {% if overview.returns >= 0 %}text-success{% else %}text-danger{% endif %}" data-ivm="gain">{% if overview.returns >= 0 %}+{% else %}&minus;{% endif %}{{ user_currency }}{{ overview.returns|abs_val|ind_comma:user_currency|translate_digits }}</div>
             <div class="tmr-stat-note {% if overview.returns >= 0 %}text-success{% else %}text-danger{% endif %}">{{ overview.returns_pct|translate_digits }}% {% trans "return across all investments" %}</div>
             {% else %}
             <div class="tmr-stat-value" data-ivm="gain">&ndash;</div>
@@ -66,7 +66,7 @@
         </div></div>
         <div class="col"><div class="tmr-edge tmr-stat-card card rounded-4 h-100">
             <div class="tmr-stat-label">{% trans "Monthly SIPs" %}</div>
-            <div class="tmr-stat-value text-truncate" data-ivm="sip">{{ user_currency }}{{ overview.monthly_sip|compact_amount:user_currency|translate_digits }}</div>
+            <div class="tmr-stat-value text-truncate" data-ivm="sip">{{ user_currency }}{{ overview.monthly_sip|ind_comma:user_currency|translate_digits }}</div>
             <div class="tmr-stat-note">{% blocktrans count n=overview.sip_totals.count %}{{ n }} schedule{% plural %}{{ n }} schedules{% endblocktrans %}</div>
         </div></div>
     </div>
@@ -191,7 +191,7 @@
                                             {% if val %}
                                                 <span class="fw-bold text-success">{{ h.currency }}{{ h.current_value|ind_comma:h.currency|translate_digits }}</span>
                                                 {% if val.unit_nav %}
-                                                    <div class="small text-muted" style="font-size: 0.75rem;">{% trans "NAV:" %} {{ h.currency }}{{ val.unit_nav|translate_digits }}</div>
+                                                    <div class="small text-muted" style="font-size: 0.75rem;">{% trans "NAV:" %} {{ h.currency }}{{ val.unit_nav|plain_decimal|grouped_number:h.currency|translate_digits }}</div>
                                                 {% endif %}
                                             {% else %}
                                                 <span class="fw-bold text-body-emphasis">{{ h.currency }}{{ h.cost_basis|ind_comma:h.currency|translate_digits }}</span>

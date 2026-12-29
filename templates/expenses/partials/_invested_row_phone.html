@@ -19,7 +19,7 @@
             <div><dt>{% trans "Units" %}</dt><dd>{{ h.units|plain_decimal|grouped_number:h.currency|translate_digits }}</dd></div>
             <div><dt>{% trans "Avg Cost" %}</dt><dd>{{ h.avg_cost|money_exact:h.currency }}</dd></div>
             <div><dt>{% trans "Invested" %}</dt><dd>{{ h.currency }}{{ h.cost_basis|ind_comma:h.currency|translate_digits }}</dd></div>
-            {% if val and val.unit_nav %}<div><dt>{% trans "NAV" %}</dt><dd>{{ h.currency }}{{ val.unit_nav|plain_decimal|translate_digits }}</dd></div>{% endif %}
+            {% if val and val.unit_nav %}<div><dt>{% trans "NAV" %}</dt><dd>{{ h.currency }}{{ val.unit_nav|plain_decimal|grouped_number:h.currency|translate_digits }}</dd></div>{% endif %}
             {% if val %}<div><dt>{% if val.unit_nav %}{% trans "NAV date" %}{% else %}{% trans "As of" %}{% endif %}</dt><dd>{{ val.as_of_date|date:"d M Y"|translate_digits }}</dd></div>{% endif %}
             <div><dt>{% trans "Account" %}</dt><dd><a class="tmr-account-link" href="{% url 'account-detail' h.account.uuid %}"><span class="tmr-account-name">{{ h.account.name }}</span></a></dd></div>
             {% if h.scheme_code %}<div><dt>{% trans "AMFI code" %}</dt><dd>{{ h.scheme_code }}</dd></div>{% endif %}

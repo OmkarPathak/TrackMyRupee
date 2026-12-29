@@ -11964,8 +11964,8 @@ msgid "Share of each kind of account in what you hold"
 msgstr "आपके पास जो कुछ है उसमें हर तरह के खाते की हिस्सेदारी"
 
 #: templates/expenses/partials/_account_list.html:318
-msgid "Change in net worth over the last 30 days"
-msgstr "पिछले 30 दिनों में नेट वर्थ में बदलाव"
+msgid "Change in net worth since the end of last month"
+msgstr "पिछले महीने के अंत से नेट वर्थ में बदलाव"
 
 #: templates/expenses/partials/_account_list.html:325
 #: templates/expenses/partials/_account_list.html:329
@@ -12516,8 +12516,11 @@ msgstr "%(cs)s%(amount)s ज़्यादा"
 
 #: templates/expenses/partials/_budget_dashboard_content.html:188
 #, python-format
-msgid "Limit reached · %(cs)s%(amount)s left"
-msgstr "सीमा पूरी · %(cs)s%(amount)s बाकी"
+msgid "Close to the limit · %(cs)s%(amount)s left"
+msgstr "सीमा के पास · %(cs)s%(amount)s बाकी"
+
+msgid "Limit reached"
+msgstr "सीमा पूरी"
 
 #: templates/expenses/partials/_budget_dashboard_content.html:191
 #, python-format

@@ -22,7 +22,7 @@
   html[data-phone-kind] main .fade-in { animation: none; }
 
   /* A phone's page opens on its content: the line that explains the page is for a larger screen */
-  html[data-phone-kind] main .page-sub { display: none; }
+  html[data-phone-kind] main :is(.page-sub, .pf-intro) { display: none; }
   html[data-phone-kind] main :is(.page-head, .bdx-header, .anx-header) { align-items: center; }
 
   /* Every button with words on it has the same round ends */

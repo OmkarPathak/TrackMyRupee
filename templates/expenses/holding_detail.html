@@ -121,7 +121,7 @@
                 <div class="fs-3 fw-bold text-success">{{ holding.currency }}{{ value|ind_comma:holding.currency|translate_digits }}</div>
                 <div class="small text-muted">
                     {{ holding.units|floatformat:'-4'|grouped_number:holding.currency|translate_digits }} {% trans "units" %}
-                    {% if valuation and valuation.unit_nav %}&middot; {% trans "NAV" %} {{ holding.currency }}{{ valuation.unit_nav|floatformat:"-4"|translate_digits }}{% endif %}
+                    {% if valuation and valuation.unit_nav %}&middot; {% trans "NAV" %} {{ holding.currency }}{{ valuation.unit_nav|plain_decimal|grouped_number:holding.currency|translate_digits }}{% endif %}
                 </div>
             </div>
         </div>
@@ -136,10 +136,10 @@
             <div class="hd-stat h-100 bg-body-tertiary">
                 <div class="hd-label">{% trans "Gain / loss" %}</div>
                 <div class="fs-4 fw-bold {% if gain >= 0 %}text-success{% else %}text-danger{% endif %}">
-                    {% if gain >= 0 %}+{% endif %}{{ holding.currency }}{{ gain|ind_comma:holding.currency|translate_digits }}
+                    {% if gain >= 0 %}+{% else %}&minus;{% endif %}{{ holding.currency }}{{ gain|abs_val|ind_comma:holding.currency|translate_digits }}
                     <span class="fs-6 fw-semibold ms-1 hd-pct">({{ gain_pct|translate_digits }}%)</span>
                 </div>
-                <div class="small text-muted{% if not has_sales %} d-none d-md-block{% endif %}">{% if has_sales %}{% trans "Realised from sales" %}: {% if realized >= 0 %}+{% endif %}{{ holding.currency }}{{ realized|ind_comma:holding.currency|translate_digits }}{% else %}{% trans "Value minus invested" %}{% endif %}</div>
+                <div class="small text-muted{% if not has_sales %} d-none d-md-block{% endif %}">{% if has_sales %}{% trans "Realised from sales" %}: {% if realized >= 0 %}+{% else %}&minus;{% endif %}{{ holding.currency }}{{ realized|abs_val|ind_comma:holding.currency|translate_digits }}{% else %}{% trans "Value minus invested" %}{% endif %}</div>
             </div>
         </div>
     </div>

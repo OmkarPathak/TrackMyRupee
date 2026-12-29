@@ -8,7 +8,8 @@ SHAPES = {
     '/dashboard/': 'home', '/transactions/': 'list', '/expenses/': 'list', '/income/list/': 'list', '/recurring/': 'list',
     f'/accounts/{UUID}/': 'detail', f'/goals/{UUID}/': 'detail', f'/loans/{UUID}/': 'detail', '/loans/12/': 'detail',
     '/goals/': 'list', '/loans/': 'list', '/income/add/': 'form', f'/accounts/{UUID}/edit/': 'form', '/flows/loan/': 'form',
-    '/settings/': 'menu', '/analytics/': 'analytics', '/analytics/net-worth/': 'analytics',
+    '/settings/': 'menu', '/settings/currency/': 'menu', '/settings/language/': 'menu', '/settings/profile/': 'form', '/upload/': 'form',
+    f'/accounts/{UUID}/reconcile/': 'form', '/analytics/': 'analytics', '/analytics/net-worth/': 'analytics',
     '/accounts/list/': 'plain', '/budget/': 'plain', '/family/': 'plain', '/dashboard/?mode=full': 'plain',
 }
 SHOW = """path => { window.showSkeletonLoader(location.origin + path);

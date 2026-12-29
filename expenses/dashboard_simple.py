@@ -56,10 +56,10 @@ def safe_to_spend(user, today: date, *, spent, cycle: tuple[date, date] | None =
     out['pace_percent'] = round(float(days_elapsed / days_total * 100), 1)
     out['used_percent'] = min(round(float(spent / budget * 100), 1), 100.0)
     if left <= 0:
-        out.update(status='over', over_by=_whole(-left) if -left >= 1 else ZERO)
+        out.update(status='over', over_by=(-left).quantize(Decimal('1')) if -left >= 1 else ZERO)
         return out
     ideal = budget * Decimal(days_elapsed) / Decimal(days_total)
-    out.update(left=_whole(left), safe_today=_whole(left / Decimal(days_left)),
+    out.update(left=left.quantize(Decimal('1')), safe_today=_whole(left / Decimal(days_left)),
                status='ahead' if spent > ideal + budget * AHEAD_OF_PACE else 'on_track')
     return out
 

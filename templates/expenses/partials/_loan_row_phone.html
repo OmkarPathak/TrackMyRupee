@@ -8,7 +8,7 @@
                 <span class="tx-row__title">{{ summary.loan.name }}</span>
                 <span class="tx-row__meta">{% if summary.loan.is_active %}{{ summary.progress|floatformat:"-1"|translate_digits }}% {% trans "paid off" %}{% else %}{% trans "Paid off" %}{% endif %}</span>
             </span>
-            <span class="tx-row__amount">{{ summary.loan.currency }}{{ summary.remaining_principal|ind_comma:summary.loan.currency|translate_digits }}<span class="tx-row__other">{% trans "of" context "amount of a total" %} {{ summary.loan.currency }}{{ summary.loan.initial_principal|compact_amount:summary.loan.currency|translate_digits }}</span></span>
+            <span class="tx-row__amount">{{ summary.loan.currency }}{{ summary.remaining_principal|ind_comma:summary.loan.currency|translate_digits }}<span class="tx-row__other">{% trans "of" context "amount of a total" %} {{ summary.loan.currency }}{{ summary.loan.initial_principal|ind_comma:summary.loan.currency|translate_digits }}</span></span>
         </div>
         <div class="progress tx-row__bar" role="progressbar" aria-label="{{ summary.loan.name }}" aria-valuenow="{{ summary.progress|stringformat:'f' }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar bg-primary" style="width: {{ summary.progress|stringformat:'f' }}%"></div></div>
     </div>

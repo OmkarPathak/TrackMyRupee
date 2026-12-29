@@ -420,10 +420,10 @@
 <div class="acx-nw-meta">
             {% if net_worth_change and net_worth_change.direction != 'flat' and current_status == 'active' %}
                 <span class="acx-chip is-{{ net_worth_change.direction }}"
-                      title="{% trans 'Change in net worth over the last 30 days' %}">
+                      title="{% trans 'Change in net worth since the end of last month' %}">
                     <i class="bi bi-caret-{{ net_worth_change.direction }}-fill" aria-hidden="true"></i>
                     {% if net_worth_change.direction == 'up' %}+{% else %}&minus;{% endif %}{{ total_balance_currency }}{{ net_worth_change.amount|ind_comma:total_balance_currency|translate_digits }}{% if net_worth_change.pct is not None %} ({{ net_worth_change.pct|floatformat:1|translate_digits }}%){% endif %}
-                    {% trans "vs last month" %}
+                    {% trans "since last month" %}
                 </span>
             {% endif %}
         {% if owed_total > 0 %}

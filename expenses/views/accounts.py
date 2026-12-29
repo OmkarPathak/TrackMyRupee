@@ -72,6 +72,7 @@ from ..filters.definitions import (
 from ..filters.engine import apply_filter_config
 from ..posthog_utils import ph_capture
 from ..reconciliation import is_reconcilable
+from ..services import FinancialService
 from ..utils import get_exchange_rate
 from ..phone_rows import transfer_rows
 from .accounts_phone import LOANS, active_loans_without_account, phone_accounts
@@ -534,17 +535,17 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
         return f"{reverse('account-list')}?{params.urlencode()}"
 
     def _net_worth_change(self, ledger_net_worth, today):
-        """Net worth now minus a month ago, from the ledger (None when there is nothing to compare)."""
+        """How far net worth has moved since last month's end, the way the dashboard's card counts it (None when there is
+        nothing to compare)."""
         if ledger_net_worth is None:
             return None
         user = self.request.user
-        key = f'account_net_worth_prev_{user.id}_{today.isoformat()}'
+        key = f'account_net_worth_month_end_{user.id}_{today.isoformat()}'
         is_testing = getattr(settings, 'TESTING', False) or 'test' in sys.argv
         previous = cache.get(key) if not is_testing else None
         if previous is None:
             try:
-                month_ago = today - timedelta(days=30)
-                previous, _balances = LedgerReadService.get_net_worth(user, as_of=month_ago)
+                previous = FinancialService.net_worth_month_ends(user, 2)[-1]
                 if not is_testing:
                     cache.set(key, previous, 600)
             except Exception:

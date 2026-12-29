@@ -557,7 +557,6 @@
         applyDefaults(true);
         renderUsual();
         paint();
-        show(el.voiceMsg, false);
         return S.data;
       })
       .catch(function (err) { S.loading = null; S.noData = true; renderUsual(); throw err; });
