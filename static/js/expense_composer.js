@@ -661,7 +661,11 @@
   }
 
   // ── Parse ─────────────────────────────────────────────────────────────────
-  function setGoBusy(on) { el.go.disabled = on; }
+  function setGoBusy(on) {             // (dimmed, with the thin bar at the top running: base.html)
+    el.go.disabled = on;
+    if (on && window.tmrHold) window.tmrHold(el.go);
+    if (!on && window.tmrRelease) window.tmrRelease();
+  }
   function parse() {
     var text = el.quick.value.trim();
     if (!text) { el.quick.focus(); return; }

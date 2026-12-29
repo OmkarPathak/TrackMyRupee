@@ -139,13 +139,13 @@
       var text = el.line.value.trim();
       if (!text) { el.line.focus(); return; }
       var seq = S.seq += 1;
-      el.go.disabled = true; fail('');
-      (S.data ? Promise.resolve() : load().then(reset).then(function () { el.line.value = text; seq = S.seq; el.go.disabled = true; }))
+      reading(true); fail('');
+      (S.data ? Promise.resolve() : load().then(reset).then(function () { el.line.value = text; seq = S.seq; reading(true); }))
         .then(function () { return send(urls.data + 'parse/', { text: text }); })
         .then(function (r) { if (!r.ok) throw new Error('parse ' + r.status); return r.json(); })
         .then(function (j) {
           if (seq !== S.seq) return;
-          el.go.disabled = false;
+          reading(false);
           apply(j.data);
           if (then === 'full') { window.location.assign(fullUrl()); return; }
           var amountOk = j.data.amount && j.data.check.indexOf('amount') < 0;
@@ -156,7 +156,7 @@
         })
         .catch(function () {
           if (seq !== S.seq) return;
-          el.go.disabled = false;
+          reading(false);
           if (then === 'full') { window.location.assign(urls.full + next('?')); return; }
           fail(t(S.data ? 'parseFailed' : 'loadFailed'), function () { read(); });
         });
@@ -328,6 +328,12 @@
     }
 
     // ── Saving ──────────────────────────────────────────────────────────────
+    // While a line is being read the arrow stays dimmed and the thin bar at the top runs (base.html)
+    function reading(on) {
+      el.go.disabled = on;
+      if (on && window.tmrHold) window.tmrHold(el.go);
+      if (!on && window.tmrRelease) window.tmrRelease();
+    }
     function busy(on, another) {
       S.saving = on;
       root.querySelectorAll('.tmr-c__foot button').forEach(function (b) { b.disabled = on; });
@@ -430,7 +436,7 @@
         S.saving = false; root.querySelectorAll('.tmr-c__foot button').forEach(function (b) { b.disabled = false; });
         S.data = null; S.added = []; reset(); added();
         root.hidden = false;
-        load().then(function () { var typed = el.line.value, seq = S.seq; if (S.step === 'type') { reset(); el.line.value = typed; S.seq = Math.max(seq, S.seq); } })
+        load().then(function () { var typed = el.line.value, seq = S.seq, said = el.notice.textContent; if (S.step === 'type') { reset(); el.line.value = typed; note(said); S.seq = Math.max(seq, S.seq); } })
           .catch(function () { fail(t('loadFailed'), function () { form.start(); }); });
       },
       hide: function () { root.hidden = true; },

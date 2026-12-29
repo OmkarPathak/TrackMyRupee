@@ -324,6 +324,8 @@
     e.preventDefault();
     if (link.getAttribute('aria-busy')) return;
     link.setAttribute('aria-busy', 'true');
+    if (window.tmrHold) window.tmrHold(link);
+    var leaving = false;
     var sheet = link.closest('.offcanvas.show'), menu = sheet && window.bootstrap.Offcanvas.getInstance(sheet);
     // Closing the + menu while the drawer is on its way means "never mind"
     var dismissed = false;
@@ -337,9 +339,13 @@
         .then(function () { return kind ? window.TMRMoney.open(kind) : open({ view: link.dataset.dayDrawer, day: link.dataset.day, entry: link.dataset.entry }); });
     }).catch(function () {
       if (dismissed) return;
+      leaving = true;
       if (window.showLoader) window.showLoader(link.href);
       window.location.assign(link.href);
-    }).then(function () { link.removeAttribute('aria-busy'); });
+    }).then(function () {
+      link.removeAttribute('aria-busy');
+      if (!leaving && window.tmrRelease) window.tmrRelease();
+    });
   });
 
   // Opening the + menu on a phone fetches the drawer in the background, so the next tap does not wait for it

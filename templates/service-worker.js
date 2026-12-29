@@ -6,7 +6,7 @@
 // Previously updated: 2026-12-23 (the daily reminder can be answered from the notification)
 // Previously updated: 2026-12-18 (one icon include for every page)
 // Previously updated: 2026-10-10 (navigation preload; precache only what pages actually request, never the dashboard HTML)
-const CACHE_NAME = 'finance-tracker-v91';
+const CACHE_NAME = 'finance-tracker-v92';
 const OFFLINE_URL = '/offline/';
 
 // Precache the offline page and the content-hashed assets every page needs. The pages reference these
@@ -21,7 +21,7 @@ const ASSETS_TO_CACHE = [
   '{% static "icon.svg" %}',
   '{% static "img/logo.svg" %}',
   '{% static "vendor/bootstrap/bootstrap.purged.min.css" %}',
-  '{% static "js/app_base.js" %}?v=2.6',
+  '{% static "js/app_base.js" %}?v=2.7',
   '{% static "vendor/fonts.css" %}',
   '{% static "vendor/bootstrap-icons/bootstrap-icons.min.css" %}',
   '{% static "vendor/bootstrap-icons/fonts/bootstrap-icons-app.woff2" %}',

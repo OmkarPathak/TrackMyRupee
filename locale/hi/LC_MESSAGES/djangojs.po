@@ -548,3 +548,6 @@ msgstr "फ़िल्टर करने के लिए अभी कुछ 
 
 msgid "Filter and sort"
 msgstr "फ़िल्टर और क्रम"
+
+msgid "Still loading. Your connection looks slow."
+msgstr "अभी लोड हो रहा है। आपका कनेक्शन धीमा लग रहा है।"

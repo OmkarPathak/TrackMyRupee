@@ -528,3 +528,20 @@
   /* These open a sheet, which would be hidden behind the placeholder */
   body:has(> .skeleton-overlay.sk-phone) :is(.mobile-nav-item-more, .mobile-fab-btn) { pointer-events: none; }
 }
+
+/* --- Phones: every tap answers at once, and stays answered until the next page is there --- */
+@media (max-width: 991.98px) {
+  :is(a, button, [role="button"]):not(:disabled, .disabled, .tx-row__hit):active { opacity: .6; }
+  .tmr-held:not(.tx-row__hit, .mobile-nav-item) { opacity: .5 !important; }
+  .tx-row__hit.tmr-held { background: rgba(var(--bs-body-color-rgb), .06); }
+
+  /* htmx hides everything called .htmx-indicator unless it asked for it itself, which left the bar unseen between pages.
+     Here it also keeps creeping: a bar that stands still at the end looks stuck. */
+  #global-progress-bar.active,
+  #global-progress-bar.htmx-request { opacity: 1; box-shadow: none !important; animation: tmr-bar .5s ease-out forwards, tmr-bar-on 30s .5s cubic-bezier(.1, .7, .3, 1) forwards; }
+
+  .tmr-slow { position: absolute; left: 16px; right: 16px; bottom: calc(100px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 6px 10px 16px; border-radius: 16px; font-size: .875rem; color: var(--bs-body-color); background: var(--bs-secondary-bg); box-shadow: 0 6px 24px rgba(0, 0, 0, .14); }
+  .tmr-slow .btn { flex: none; font-weight: 600; }
+}
+@keyframes tmr-bar { from { width: 0; } to { width: 35%; } }
+@keyframes tmr-bar-on { from { width: 35%; } to { width: 96%; } }

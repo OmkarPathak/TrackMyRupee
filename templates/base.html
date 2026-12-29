@@ -544,7 +544,7 @@
     <!-- Preload critical local stylesheet so the browser fetches it in parallel -->
     <link rel="preload" href="{% static 'style.css' %}?v=10.98" as="style">
     <link rel="stylesheet" href="{% static 'style.css' %}?v=10.98">
-    <link rel="stylesheet" href="{% static 'skeleton-loader.css' %}?v=1.7">
+    <link rel="stylesheet" href="{% static 'skeleton-loader.css' %}?v=1.8">
     {% if phone_page and not request.bare_page %}<link rel="stylesheet" href="{% static 'css/phone_shell.css' %}?v=1.5">
     <script src="{% static 'js/phone_motion.js' %}?v=1.0"></script>{% endif %}
     <style>
@@ -797,6 +797,36 @@
     {% include 'partials/clear_saved_filters.html' %}
     <!-- Instant Progress Bar (Static) -->
     <div id="global-progress-bar" class="htmx-indicator"></div>
+    <script>
+        /* On a phone every tap answers at once: what was tapped stays dimmed and the thin bar runs until the next page (or part of
+           one) is there. Inline, so it works before the deferred scripts have arrived on a slow connection. */
+        (function () {
+            var phone = window.matchMedia('(max-width: 991.98px)'), held = null, tapped = null;
+            window.tmrRelease = function () {
+                if (held) held.classList.remove('tmr-held');
+                held = null;
+                document.getElementById('global-progress-bar').classList.remove('active');
+            };
+            window.tmrHold = function (el) {
+                el = el || tapped;
+                if (!phone.matches) return;
+                if (held && held !== el) held.classList.remove('tmr-held');
+                held = el;
+                window.tmrHeldNow = true;                  // by the tap being handled: nothing else may undo it
+                if (held) held.classList.add('tmr-held');
+                document.getElementById('global-progress-bar').classList.add('active');
+            };
+            document.addEventListener('touchstart', function () {}, { passive: true });      // (iPhones only show :active with a listener)
+            document.addEventListener('click', function (e) {
+                window.tmrHeldNow = false;
+                tapped = e.target.closest ? e.target.closest('a, button, [role="button"], [data-href], [onclick]') : null;
+                if (window.showLoader || !tapped || tapped.tagName !== 'A') return;           // app_base.js takes it from there
+                if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || tapped.target === '_blank' || tapped.hasAttribute('download')) return;
+                if (/^https?:$/.test(tapped.protocol) && (tapped.getAttribute('href') || '#').charAt(0) !== '#' && !tapped.classList.contains('no-loader')) window.tmrHold();
+            }, true);
+            window.addEventListener('pageshow', window.tmrRelease);
+        })();
+    </script>
 
     {% if user.is_authenticated and not request.bare_page %}
         {% include 'components/sidebar.html' %}
@@ -1069,7 +1099,7 @@
     <script>window.TMR_CURRENCY = "{% if user.is_authenticated %}{{ user.profile.currency|escapejs }}{% endif %}" || '₹';</script>
     <script defer src="{% static 'js/money_input.js' %}?v=1.4"></script>
     {% if user.is_authenticated %}<script defer src="{% static 'js/expense_toast.js' %}?v=1.4"></script>
-    <script defer src="{% static 'js/day_drawer.js' %}?v=1.5"></script>{% endif %}
+    <script defer src="{% static 'js/day_drawer.js' %}?v=1.6"></script>{% endif %}
     <script defer src="{% static 'vendor/htmx/htmx-2.0.4.min.js' %}"></script>
     <script defer src="{% static 'vendor/alpine/alpine-3.14.9.min.js' %}"></script>
 
@@ -1345,7 +1375,7 @@
 
     {% block scripts %}{% endblock %}
     <script defer src="{% static 'js/sidebar.js' %}?v=1.3"></script>
-    <script defer src="{% static 'js/app_base.js' %}?v=2.6"></script>
+    <script defer src="{% static 'js/app_base.js' %}?v=2.7"></script>
     <script defer src="{% static 'js/form_errors.js' %}?v=1.0"></script>
     {% if phone_page and not request.bare_page %}<script defer src="{% static 'js/phone_shell.js' %}?v=1.0"></script>{% endif %}
     <script defer src="{% static 'js/clearable_fields.js' %}?v=1.0"></script>
