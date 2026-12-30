@@ -135,7 +135,7 @@
             {% endif %}
 
             <!-- Loans -->
-            {% if user.profile.can_track_loans %}
+            {% if user.profile.can_track_loans or active_loans_count %}
             <div class="d-flex align-items-center position-relative px-0">
                 <a href="{% url 'loan-list' %}" class="nav-link d-flex align-items-center gap-3 rounded-3 flex-grow-1 {% if 'loan' in request.resolver_match.url_name %}active{% endif %}" title="{% trans 'Loans' %}">
                     <i class="bi bi-shield-lock fs-5"></i>

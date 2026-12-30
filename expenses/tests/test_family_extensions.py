@@ -1,12 +1,14 @@
 """Family sharing extensions: notices when something changes, deleting with a name check, handing over ownership,
 the emergency checklist, the Family step in guided setup, and family sharing on the plans pages."""
 import re
+from datetime import timedelta
 from unittest.mock import patch
 
 from django.core import mail
 from django.template.loader import render_to_string
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from expenses.family import catalog, emergency, households
 from expenses.models import (
@@ -552,6 +554,8 @@ class PlansPagesTests(TestCase):
 
     def test_the_compare_plans_popup_lists_it(self):
         user = make_user('modal_user', pro=False)
+        user.profile.tier = 'PLUS'                  # (the pop-up offers the next plan, and family sharing is in Pro)
+        user.profile.subscription_end_date = timezone.now() + timedelta(days=30)
         html = render_to_string('components/compare_plans_modal.html', {'user': user})
         self.assertIn(self.TEXT, html)
 

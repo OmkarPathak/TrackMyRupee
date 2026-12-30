@@ -42,6 +42,8 @@ def history():
 class Base(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(username='sipper', password='password')
+        self.user.profile.tier, self.user.profile.is_lifetime = 'PRO', True         # (these need more than two accounts)
+        self.user.profile.save()
         UserProfile.objects.get_or_create(user=self.user, defaults={'currency': '₹'})
         self.client.force_login(self.user)
         self.bank = Account.objects.create(user=self.user, name='Bank', account_type='SAVINGS_ACCOUNT',

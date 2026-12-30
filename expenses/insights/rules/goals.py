@@ -13,7 +13,7 @@ from ... import goal_progress
 from .. import sampling
 from ..format import Fmt
 from ..registry import rule
-from ..types import Action, Evidence, Insight, Kind, Module, Plan, Surface, Tone
+from ..types import Action, Evidence, Insight, Kind, Module, Surface, Tone
 
 D = Decimal
 MAX_MONTHS = 120               # a goal further off than ten years at this pace is not worth a sentence
@@ -91,7 +91,7 @@ def _month_name(value: date) -> str:
 
 
 @rule(id='goals.small_change', module=Module.GOALS, surfaces={Surface.MODULE, Surface.MONTHLY}, needs={'goals'}, cooldown_days=60,
-      min_plan=Plan.PLUS, requires={'goals'}, preview=lambda: _('A small change for a goal'), sample=sampling.goals_sample)
+      requires={'goals'}, preview=lambda: _('A small change for a goal'), sample=sampling.goals_sample)
 def small_change(ctx) -> list[Insight]:
     """What adding a little each month (5% of what is left, rounded) would do to when a goal finishes."""
     found = []
@@ -120,7 +120,7 @@ def small_change(ctx) -> list[Insight]:
 
 
 @rule(id='goals.stalled', module=Module.GOALS, surfaces={Surface.DASHBOARD, Surface.MODULE}, needs={'goals'},
-      cooldown_days=30, min_plan=Plan.PLUS, requires={'goals'}, preview=lambda: _('A goal has been quiet lately'),
+      cooldown_days=30, requires={'goals'}, preview=lambda: _('A goal has been quiet lately'),
       sample=sampling.goal_stalled_sample)
 def stalled(ctx) -> list[Insight]:
     """No contribution for a good while after at least two earlier ones. A pause is fine, and the copy says so."""

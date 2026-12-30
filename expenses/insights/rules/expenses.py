@@ -14,7 +14,7 @@ from ...analytics.links import EXPENSE
 from ...analytics.money import percent
 from .. import sampling
 from ..registry import rule
-from ..types import Action, Evidence, Insight, Kind, Module, Plan, Surface, Tone
+from ..types import Action, Evidence, Insight, Kind, Module, Surface, Tone
 
 D = Decimal
 ABOVE_USUAL = D('1.1')          # a category this far above its recent average is worth a mention
@@ -125,7 +125,7 @@ def possible_duplicate(ctx) -> list[Insight]:
 
 
 @rule(id='expenses.unusual_amount', module=Module.EXPENSES, surfaces={Surface.DASHBOARD, Surface.MODULE},
-      needs={'rows'}, cooldown_days=14, min_history=2, min_plan=Plan.PLUS, cost='heavy',
+      needs={'rows'}, cooldown_days=14, min_history=2, cost='heavy',
       preview=lambda: _('An entry larger than your usual'), sample=sampling.unusual_sample)
 def unusual_amount(ctx) -> list[Insight]:
     """An entry from the last week that is several times what the person usually spends in that category (needs ten

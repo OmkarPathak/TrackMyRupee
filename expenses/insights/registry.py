@@ -11,6 +11,8 @@ import pkgutil
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
+from finance_tracker.plans import insight_tier
+
 from .types import Insight, Module, Plan, Surface
 
 COSTS = ('light', 'heavy')
@@ -46,7 +48,7 @@ REGISTRY: dict[str, InsightRule] = {}
 _loaded = False
 
 
-def rule(*, id: str, module: Module, surfaces: Iterable[Surface], needs: Iterable[str] = (), min_plan: Plan = Plan.FREE,
+def rule(*, id: str, module: Module, surfaces: Iterable[Surface], needs: Iterable[str] = (), min_plan: Plan | None = None,
          cooldown_days: int = 7, min_history: int = 0, cost: str = 'light', mode: str = 'stored', push: bool = False,
          preview: Callable | None = None, sample: Callable | None = None, pool: str | None = None,
          requires: Iterable[str] = ()):
@@ -63,6 +65,9 @@ def rule(*, id: str, module: Module, surfaces: Iterable[Surface], needs: Iterabl
         raise ValueError(f'{id}: push rules list Surface.PUSH')
     if sample is None:
         raise ValueError(f'{id}: every rule ships a sample() so the tone and translation tests can cover it')
+
+    if min_plan is None:
+        min_plan = Plan.of(insight_tier(id))        # (which plan an insight is in is kept with the other limits)
 
     def register(fn):
         REGISTRY[id] = InsightRule(

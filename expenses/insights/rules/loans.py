@@ -11,11 +11,13 @@ from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
+from finance_tracker.plans import get_limit
+
 from ...services import LoanService
 from .. import sampling
 from ..format import Fmt
 from ..registry import rule
-from ..types import Action, Evidence, Insight, Kind, Module, Plan, Surface, Tone
+from ..types import Action, Evidence, Insight, Kind, Module, Surface, Tone
 
 D = Decimal
 EMI_WORDS = re.compile(r'\b(emi|loan)\b', re.IGNORECASE)   # an entry or category named like an EMI
@@ -41,7 +43,7 @@ def _loan_link(loan) -> str:
 
 
 @rule(id='loans.interest_paid_year', module=Module.LOANS, surfaces={Surface.DASHBOARD, Surface.MODULE, Surface.MONTHLY, Surface.YEAR_IN_REVIEW},
-      needs={'loan_paid'}, cooldown_days=90, min_plan=Plan.PLUS, requires={'loans'}, sample=sampling.loans_sample)
+      needs={'loan_paid'}, cooldown_days=90, requires={'loans'}, sample=sampling.loans_sample)
 def interest_paid_year(ctx) -> list[Insight]:
     """Interest and principal paid on loans so far this financial year (calendar year outside India)."""
     paid = ctx.loan_paid
@@ -67,7 +69,7 @@ def interest_paid_year(ctx) -> list[Insight]:
 
 
 @rule(id='loans.extra_emi_effect', module=Module.LOANS, surfaces={Surface.DASHBOARD, Surface.MODULE, Surface.MONTHLY}, needs={'loans'},
-      cooldown_days=90, min_plan=Plan.PLUS, requires={'loans'}, sample=sampling.loans_sample)
+      cooldown_days=90, requires={'loans'}, sample=sampling.loans_sample)
 def extra_emi_effect(ctx) -> list[Insight]:
     """What one extra EMI a year, all of it against the principal, would change for an amortising loan: the loan
     service's own estimate (the same one the loan page shows)."""
@@ -104,7 +106,7 @@ def extra_emi_effect(ctx) -> list[Insight]:
 
 
 @rule(id='loans.rate_gap', module=Module.LOANS, surfaces={Surface.MODULE}, needs={'loans'}, cooldown_days=120,
-      min_plan=Plan.PRO, requires={'loans'}, sample=sampling.loans_sample)
+      requires={'loans'}, sample=sampling.loans_sample)
 def rate_gap(ctx) -> list[Insight]:
     """Two active loans whose current rates are a point or more apart, side by side. A comparison, nothing more."""
     rated = sorted(((LoanService.current_rate(loan, ctx.today), loan) for loan in ctx.loans), key=lambda t: t[0])
@@ -129,7 +131,7 @@ def rate_gap(ctx) -> list[Insight]:
 
 
 @rule(id='loans.milestone_ahead', module=Module.LOANS, surfaces={Surface.DASHBOARD, Surface.MODULE}, needs={'loans'},
-      cooldown_days=30, min_plan=Plan.PLUS, requires={'loans'}, sample=sampling.loans_sample)
+      cooldown_days=30, requires={'loans'}, sample=sampling.loans_sample)
 def milestone_ahead(ctx) -> list[Insight]:
     """For each loan, at most one thing worth knowing, in this order: a rate change the person recorded that takes
     effect within 30 days, the final year of the term, or a share of the principal (25, 50, 75, 90%) just repaid."""
@@ -228,7 +230,7 @@ def track_emi(ctx) -> list[Insight]:
         return []
     description, amount = emis[0]
     fmt = ctx.fmt
-    paid_plan = ctx.plan >= Plan.PLUS
+    paid_plan = get_limit(ctx.plan.name, 'loans') != 0
     link = reverse('loan-create') if paid_plan else reverse('pricing')
     args = {'amount': fmt.approx(amount)}
     if paid_plan:

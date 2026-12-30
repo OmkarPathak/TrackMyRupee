@@ -184,6 +184,8 @@
                                         <td class="ps-4 text-nowrap">
                                             {% if sub.is_locked %}
                                                 <span class="text-muted small">{% trans "Locked" %}</span>
+                                            {% elif sub.waiting_for %}
+                                                <span class="text-muted small" title="{% blocktrans with account=sub.waiting_for.name %}Nothing is recorded while {{ account }} is locked on your plan. Edit this to choose another account, or upgrade.{% endblocktrans %}">{% trans "Account locked" %}</span>
                                             {% elif sub.annotated_next_date %}
                                                 <span class="fw-semibold text-body">
                                                     {{ sub.annotated_next_date|date:"d M Y"|translate_digits }}
@@ -331,6 +333,8 @@
                                         <td class="ps-4 text-nowrap">
                                             {% if sub.is_locked %}
                                                 <span class="text-muted small">{% trans "Locked" %}</span>
+                                            {% elif sub.waiting_for %}
+                                                <span class="text-muted small">{% trans "Account locked" %}</span>
                                             {% elif sub.annotated_next_date %}
                                                 <span class="fw-semibold text-body">
                                                     {{ sub.annotated_next_date|date:"d M Y"|translate_digits }}

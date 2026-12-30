@@ -12,7 +12,7 @@ from ...account_types import investment_codes
 from ...calendar_data import next_unposted
 from .. import sampling
 from ..registry import rule
-from ..types import Action, Evidence, Insight, Kind, Module, Plan, Surface, Tone
+from ..types import Action, Evidence, Insight, Kind, Module, Surface, Tone
 
 D = Decimal
 SIP_LATE_DAYS = 3               # due this long ago and still not recorded
@@ -32,7 +32,7 @@ def _type_name(code: str) -> str:
 
 
 @rule(id='holdings.sip_missed', module=Module.HOLDINGS, surfaces={Surface.DASHBOARD, Surface.MODULE},
-      needs={'recurring_all'}, cooldown_days=7, min_plan=Plan.PLUS, requires={'recurring'},
+      needs={'recurring_all'}, cooldown_days=7, requires={'recurring'},
       preview=lambda: _('A SIP has not been recorded'), sample=sampling.sip_missed_sample)
 def sip_missed(ctx) -> list[Insight]:
     """A recurring transfer into an investment account that was due a few days ago and has not been posted. Posting
@@ -69,7 +69,7 @@ def sip_missed(ctx) -> list[Insight]:
 
 
 @rule(id='holdings.concentration', module=Module.HOLDINGS, surfaces={Surface.MODULE}, needs={'investments'},
-      cooldown_days=90, min_plan=Plan.PLUS, cost='heavy', requires={'investments'},
+      cooldown_days=90, cost='heavy', requires={'investments'},
       preview=lambda: _('Where your invested money sits'), sample=sampling.concentration_sample)
 def concentration(ctx) -> list[Insight]:
     """One investment at 40% or more of invested value, or one kind at 70% or more, counting everything the Investments page

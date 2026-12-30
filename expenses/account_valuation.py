@@ -963,7 +963,7 @@ def process_matured_deposit_incomes(user=None):
             baseline_val = get_baseline(account, today=maturity_or_closed_date) or Decimal('0.00')
             interest_earned = (current_val - baseline_val).quantize(Decimal('0.01'))
 
-            if interest_earned > Decimal('0.00'):
+            if interest_earned > Decimal('0.00') and not account.user.profile.is_account_locked(account):
                 inc = Income.objects.create(
                     user=account.user,
                     date=maturity_or_closed_date,

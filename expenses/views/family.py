@@ -106,7 +106,7 @@ def _remember_invite(request, invitation, token, emailed):
 def family_home_view(request):
     household = households.household_for(request.user)
     profile = request.user.profile
-    context = {'household': household, 'can_create': profile.is_pro, 'max_members': 0}
+    context = {'household': household, 'can_create': profile.plan_has('family_members'), 'max_members': 0}
     if household is None:
         return render(request, 'expenses/family/home.html', context)
 
@@ -215,12 +215,12 @@ def family_join_view(request, token):
         'problem': problem,
         'inviter_name': display_name(invitation.invited_by) if invitation else '',
         'household': invitation.household if invitation else None,
-        'is_pro': profile.is_pro,
+        'is_pro': profile.plan_has('family_members'),
         'can_trial': profile.can_start_trial,
         'already_member': already is not None,
         'same_household': bool(already and invitation and already.pk == invitation.household_id),
     }
-    if request.method == 'POST' and not problem and profile.is_pro and already is None:
+    if request.method == 'POST' and not problem and profile.plan_has('family_members') and already is None:
         if request.POST.get('consent') != 'on':
             messages.error(request, _("Please tick the box to confirm you understand what joining means."))
             return render(request, 'expenses/family/join.html', context)

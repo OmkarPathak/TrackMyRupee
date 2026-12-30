@@ -40,7 +40,7 @@ class PlanState:
 
 def member_plan(profile, now=None):
     now = now or timezone.now()
-    if not profile.is_pro:
+    if not profile.plan_has('family_members'):
         return MemberPlan(user_id=profile.user_id, is_pro=False)
     ends_at = None if profile.is_lifetime else profile.subscription_end_date
     soon = bool(ends_at and ends_at - now <= timedelta(days=settings.FAMILY_PRO_WARNING_DAYS))

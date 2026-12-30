@@ -38,6 +38,7 @@ from ..models import (
     Transfer,
     UserProfile,
 )
+from ..plan_locks import open_schedules
 from ..recurring_utils import (
     calculate_recurring_equivalents,
 )
@@ -1814,9 +1815,7 @@ def home_view(request):
     seven_days_later = today_date + timedelta(days=7)
 
     upcoming_payments = list(
-        RecurringTransaction.objects.filter(
-            user=request.user,
-            is_active=True,
+        open_schedules(request.user).filter(
             next_due_date__gte=today_date,
             next_due_date__lte=seven_days_later
         ).order_by('next_due_date')[:3]
@@ -2171,7 +2170,7 @@ def home_view(request):
         'CAPITAL': {'items': [], 'total': Decimal('0.00'), 'icon': '💼', 'label': _('Big purchases')},
         'INSURANCE_PREMIUM': {'items': [], 'total': Decimal('0.00'), 'icon': '🛡️', 'label': _('Insurance Premiums')},
     }
-    active_recurring = RecurringTransaction.objects.filter(user=request.user, is_active=True).select_related('account', 'from_account', 'to_account')
+    active_recurring = open_schedules(request.user).select_related('account', 'from_account', 'to_account')
     for rt in active_recurring:
         # Find if it occurs in the viewed month
         due_date = rt.start_date
@@ -2800,7 +2799,7 @@ class YearInReviewView(LoginRequiredMixin, TemplateView):
         if not request.user.is_authenticated:
             return super().dispatch(request, *args, **kwargs)
             
-        if not request.user.profile.is_plus:
+        if not request.user.profile.plan_has('year_in_review'):
             messages.info(request, _("Year in Review is a Premium feature. Upgrade to Plus or Pro to unlock your personalized financial story!"))
             return redirect('pricing')
         # a year outside what the person has tracked (1999, 2035) goes to the nearest one that makes sense

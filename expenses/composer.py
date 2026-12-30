@@ -22,11 +22,12 @@ from .form_defaults import most_used_account
 from .forms import ExpenseForm, form_category_names
 from .models import (
     CURRENCY_CHOICES,
-    Account,
     Category,
     Expense,
     ExpenseKeywordHint,
+    UserProfile,
 )
+from .plan_locks import open_accounts
 from .parser import keyword_candidates, keyword_for_description
 from .utils import format_indian_number
 
@@ -59,11 +60,7 @@ class ComposerError(Exception):
 
 def visible_accounts(user):
     """Active accounts the user may post to (tier-unlocked), oldest first."""
-    accounts = list(Account.objects.filter(user=user, is_active=True).order_by('created_at', 'id'))
-    limit = get_limit(user.profile.active_tier, 'accounts')
-    if limit is not None and limit != -1:
-        accounts = accounts[:limit]
-    return accounts
+    return list(open_accounts(user).order_by('created_at', 'id'))
 
 
 def visible_categories(user):
@@ -270,14 +267,11 @@ def _prune_hints(user):
 
 def check_monthly_limit(user, expense_date):
     """Raise ComposerError(code='limit') when this add would exceed the plan's monthly cap."""
-    limit = get_limit(user.profile.active_tier, 'expenses_per_month')
-    if limit is None or limit == -1:
+    if get_limit(user.profile.active_tier, 'expenses_per_month') in (None, -1):
         return
-    today = timezone.localdate()
-    if expense_date.year != today.year or expense_date.month != today.month:
-        return
-    count = Expense.objects.filter(user=user, date__year=today.year, date__month=today.month).count()
-    if count + 1 > limit:
+    # (two adds sent together: the second waits for the first, and then counts it)
+    list(UserProfile.objects.select_for_update().filter(user=user).values_list('pk'))
+    if not user.profile.can_add_expense(expense_date):
         raise ComposerError(
             'limit', code='limit', status=403,
         )
@@ -337,10 +331,9 @@ def save_expense(user, payload):
             field_errors={f: [str(e) for e in errs] for f, errs in form.errors.items()},
         )
 
-    check_monthly_limit(user, form.cleaned_data['date'])
-
     try:
         with transaction.atomic():
+            check_monthly_limit(user, form.cleaned_data['date'])
             expense = form.save(commit=False)
             expense.user = user
             expense.save()

@@ -194,9 +194,9 @@ class InsightContext:
         return self._get('recurring', self._load_bills)
 
     def _load_bills(self) -> list:
-        from ..models import RecurringTransaction
-        return list(RecurringTransaction.objects.filter(
-            user=self.user, is_active=True, next_due_date__gte=self.today,
+        from ..plan_locks import open_schedules
+        return list(open_schedules(self.user).filter(
+            next_due_date__gte=self.today,
             next_due_date__lte=self.today + timedelta(days=BILL_DAYS),
         ).exclude(transaction_type='INCOME').order_by('next_due_date', 'id'))
 
@@ -279,8 +279,8 @@ class InsightContext:
         return self._get('recurring_all', self._load_recurring_all)
 
     def _load_recurring_all(self) -> list:
-        from ..models import RecurringTransaction
-        return list(RecurringTransaction.objects.filter(user=self.user, is_active=True).select_related(
+        from ..plan_locks import open_schedules
+        return list(open_schedules(self.user).select_related(
             'to_account').order_by('id'))
 
     @property
@@ -358,10 +358,11 @@ class InsightContext:
     def _load_loans(self) -> list:
         from django.db.models import Prefetch
 
-        from ..models import Loan, RecurringTransaction, annotate_loan_principal_totals
+        from ..models import RecurringTransaction, annotate_loan_principal_totals
+        from ..plan_locks import open_loans
 
         loans = list(annotate_loan_principal_totals(
-            Loan.objects.filter(user=self.user, is_active=True).order_by('id')).prefetch_related(
+            open_loans(self.user).order_by('id')).prefetch_related(
                 'interest_rates', Prefetch('recurring_schedules', RecurringTransaction.emi_schedules(), to_attr='emi_schedules')))
         for loan in loans:
             remaining = (loan.total_principal - Decimal(str(loan.paid_principal))

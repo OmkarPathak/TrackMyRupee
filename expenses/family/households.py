@@ -72,7 +72,7 @@ def seats_used(household):
 def create_household(user, name=''):
     if household_for(user) is not None:
         raise FamilyError('already_member', _("You are already in a family."))
-    if not user.profile.is_pro:
+    if not user.profile.plan_has('family_members'):
         raise FamilyError('needs_pro', _("Family sharing needs a Pro plan."))
     with transaction.atomic():
         household = Household.objects.create(owner=user, name=(name or '').strip()[:100] or _('Our family'))
@@ -149,7 +149,7 @@ def accept_invitation(invitation, user, request=None):
         raise FamilyError(problem, _("This invitation can no longer be used."))
     if household_for(user) is not None:
         raise FamilyError('already_member', _("You are already in a family. Leave it first to join another."))
-    if not user.profile.is_pro:
+    if not user.profile.plan_has('family_members'):
         raise FamilyError('needs_pro', _("To join a family you need a Pro plan, and so does everyone in it."))
     try:
         with transaction.atomic():

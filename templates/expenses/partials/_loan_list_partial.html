@@ -218,14 +218,16 @@
                     <div class="d-flex align-items-center justify-content-between gap-2 mb-3 mb-md-4">
                         <div class="d-flex align-items-center min-width-0">
                             <div class="min-width-0">
-                                <h3 class="h5 fw-bold mb-0 text-truncate" title="{{ summary.loan.name }}"><a href="{% url 'loan-detail' summary.loan.uuid %}" class="stretched-link text-reset text-decoration-none" onclick="window.showLoader()">{{ summary.loan.name }}</a></h3>
+                                <h3 class="h5 fw-bold mb-0 text-truncate" title="{{ summary.loan.name }}">{% if summary.loan.is_locked %}{{ summary.loan.name }}{% else %}<a href="{% url 'loan-detail' summary.loan.uuid %}" class="stretched-link text-reset text-decoration-none" onclick="window.showLoader()">{{ summary.loan.name }}</a>{% endif %}</h3>
                                 <p class="text-secondary small mb-0 mt-1 d-flex align-items-center gap-1">
                                     {% trans "Started:" %} {{ summary.loan.start_date|date:"M d, Y" }}
                                 </p>
                             </div>
                         </div>
                         <div class="flex-shrink-0">
-                            {% if summary.loan.is_active %}
+                            {% if summary.loan.is_locked %}
+                            <span class="badge bg-body-secondary text-secondary border rounded-pill flex-shrink-0 px-2 py-1" title="{% trans 'Locked (Plan Limit)' %}"><i class="bi bi-lock-fill me-1" aria-hidden="true"></i>{% trans "Locked" %}</span>
+                            {% elif summary.loan.is_active %}
                             <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle rounded-pill px-2.5 py-1">{% trans "Active" %}</span>
                             {% else %}
                             <span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle rounded-pill px-2.5 py-1">{% trans "Paid Off" %}</span>
@@ -258,15 +260,21 @@
 
                     <!-- Actions Layout -->
                     <div class="d-flex justify-content-between align-items-center position-relative" style="z-index: 2;">
+                        {% if summary.loan.is_locked %}
+                        <a href="{% url 'pricing' %}" class="btn btn-outline-primary btn-sm px-3 fw-bold rounded-3 shadow-sm">
+                            <i class="bi bi-arrow-up-circle me-1" aria-hidden="true"></i>{% trans "Upgrade" %}
+                        </a>
+                        {% else %}
                         <a href="{% url 'loan-detail' summary.loan.uuid %}" class="btn btn-primary btn-sm px-3 fw-bold rounded-3 shadow-sm" onclick="window.showLoader()">
                             <i class="bi bi-eye me-1"></i>{% trans "View Details" %}
                         </a>
+                        {% endif %}
                         <div class="dropdown">
                             <button class="btn btn-sm rounded-3 icon-btn tmr-more-btn no-caret" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{% trans 'More actions' %}" data-bs-popper-config='{"strategy":"fixed"}' data-bs-boundary="viewport">
                                 <i class="bi bi-three-dots" aria-hidden="true"></i>
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end shadow border-0">
-                                <li><a class="dropdown-item py-2" href="{% url 'loan-edit' summary.loan.uuid %}"><i class="bi bi-pencil me-2" aria-hidden="true"></i>{% trans "Edit" %}</a></li>
+                                {% if not summary.loan.is_locked %}<li><a class="dropdown-item py-2" href="{% url 'loan-edit' summary.loan.uuid %}"><i class="bi bi-pencil me-2" aria-hidden="true"></i>{% trans "Edit" %}</a></li>{% endif %}
                                 <li><button type="button" class="dropdown-item py-2 text-danger border-0 bg-transparent w-100 text-start"
                                             data-bs-toggle="modal" data-bs-target="#deleteModal"
                                             data-url="{% url 'loan-delete' summary.loan.uuid %}"

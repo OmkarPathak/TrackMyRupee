@@ -14,7 +14,7 @@ from ...analytics.links import EXPENSE
 from ...recurring_utils import FIXED_COST_TYPES, calculate_recurring_equivalents
 from .. import sampling
 from ..registry import rule
-from ..types import Action, Evidence, Insight, Kind, Module, Plan, Surface, Tone
+from ..types import Action, Evidence, Insight, Kind, Module, Surface, Tone
 from .expenses import _is_posting
 
 D = Decimal
@@ -67,7 +67,7 @@ def _digest(description: str, amount) -> str:
 
 
 @rule(id='recurring.fixed_costs', module=Module.RECURRING, surfaces={Surface.DASHBOARD, Surface.MODULE, Surface.MONTHLY},
-      needs={'recurring_all', 'facts'}, cooldown_days=30, min_history=1, min_plan=Plan.PLUS, requires={'recurring'},
+      needs={'recurring_all', 'facts'}, cooldown_days=30, min_history=1, requires={'recurring'},
       preview=lambda: _('A look at your fixed costs'), sample=sampling.default_sample)
 def fixed_costs(ctx) -> list[Insight]:
     """What the active recurring payments come to in a month, and what share of income that is."""
@@ -97,7 +97,7 @@ def fixed_costs(ctx) -> list[Insight]:
 
 
 @rule(id='recurring.price_change', module=Module.RECURRING, surfaces={Surface.DASHBOARD, Surface.MODULE},
-      needs={'recurring_all', 'postings'}, cooldown_days=30, min_plan=Plan.PLUS, requires={'recurring'},
+      needs={'recurring_all', 'postings'}, cooldown_days=30, requires={'recurring'},
       preview=lambda: _('A recurring amount changed'), sample=sampling.price_change_sample)
 def price_change(ctx) -> list[Insight]:
     """A recurring expense whose latest posting is 5% or more away from the one before it (the schedule keeps no

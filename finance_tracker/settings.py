@@ -357,6 +357,7 @@ ANALYTICS_CACHE_SECONDS = 0 if IS_TESTING else 300
 # deploys, sessions read through it). Neither: the process's own memory, as before.
 # ---------------------------------------------------------------------------
 from .cache_config import build_cache_settings  # noqa: E402
+from .plans import PLAN_DETAILS  # noqa: E402
 
 _cache_settings = build_cache_settings(os.environ.get('REDIS_URL'), 'test' in sys.argv)
 CACHES = _cache_settings['CACHES']
@@ -595,7 +596,7 @@ NET_WORTH_EXTENDED_MODELS_ENABLED = _env_bool('NET_WORTH_EXTENDED_MODELS_ENABLED
 # FAMILY_USER_IDS (comma separated) turns it on for just those users while it is being tried out.
 FAMILY_ENABLED = _env_bool('FAMILY_ENABLED', False)
 FAMILY_USER_IDS = _env_int_set('FAMILY_USER_IDS')
-FAMILY_MAX_MEMBERS = max(2, _env_int('FAMILY_MAX_MEMBERS', 5))
+FAMILY_MAX_MEMBERS = max(2, _env_int('FAMILY_MAX_MEMBERS', PLAN_DETAILS['PRO']['limits']['family_members']))
 FAMILY_INVITE_DAYS = max(1, _env_int('FAMILY_INVITE_DAYS', 7))
 FAMILY_PRO_WARNING_DAYS = max(1, _env_int('FAMILY_PRO_WARNING_DAYS', 14))
 FAMILY_EMERGENCY_DELAY_DAYS = max(1, _env_int('FAMILY_EMERGENCY_DELAY_DAYS', 7))

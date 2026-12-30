@@ -4,6 +4,7 @@ import sys
 from collections import defaultdict
 from datetime import timedelta
 from decimal import Decimal
+from functools import wraps
 
 from django.conf import settings
 from django.contrib import messages
@@ -18,6 +19,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.utils.dateparse import parse_date
+from django.utils.decorators import method_decorator
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 from django.utils.translation import ngettext
@@ -70,6 +72,7 @@ from ..filters.definitions import (
     TRANSFER_FILTERS,
 )
 from ..filters.engine import apply_filter_config
+from ..plan_locks import open_accounts
 from ..posthog_utils import ph_capture
 from ..reconciliation import is_reconcilable
 from ..services import FinancialService
@@ -2137,6 +2140,9 @@ class RecordMaturityIncomeView(LoginRequiredMixin, View):
     """
     def post(self, request, *args, **kwargs):
         account = get_object_by_uuid_or_pk(Account, kwargs.get('pk') or kwargs.get('uuid'), user=request.user)
+        if request.user.profile.is_account_locked(account):
+            messages.error(request, _("This account is locked. Please upgrade your plan to access it."))
+            return redirect('pricing')
 
         with transaction.atomic():
             locked_account = Account.objects.select_for_update().get(pk=account.pk)
@@ -2299,7 +2305,38 @@ def search_amfi_schemes(request):
     return JsonResponse({'results': results})
 
 
+def _account_of(kind, request, pk):
+    """The account an investment address is about, or None (the view itself then answers as it always did)."""
+    from ..models import Holding, HoldingTransaction
+    if kind == 'account':
+        return get_object_by_uuid_or_pk(Account, pk or request.POST.get('account_id'), user=request.user) if (
+            pk or request.POST.get('account_id')) else None
+    if kind == 'holding':
+        found = Holding.objects.select_related('account').filter(pk=pk, account__user=request.user).first()
+        return found.account if found else None
+    found = HoldingTransaction.objects.select_related('holding__account').filter(pk=pk, holding__account__user=request.user).first()
+    return found.holding.account if found else None
+
+
+def stops_on_a_locked_account(kind):
+    """An investment page or action is part of its account: when the plan has locked the account, it is locked with it.
+    ``kind``: what the address names (an account, a holding, or one entry of a holding)."""
+    def wrap(view):
+        @wraps(view)
+        def inner(request, pk=None, *args, **kwargs):
+            user = request.user
+            if user.is_authenticated and get_limit(user.profile.active_tier, 'accounts') != -1:
+                account = _account_of(kind, request, pk)
+                if account is not None and user.profile.is_account_locked(account):
+                    messages.error(request, _("This account is locked. Please upgrade your plan to access it."))
+                    return redirect('pricing')
+            return view(request, pk, *args, **kwargs) if pk is not None else view(request, *args, **kwargs)
+        return inner
+    return wrap
+
+
 @require_POST
+@stops_on_a_locked_account('holding')
 def refresh_holding_nav(request, pk):
     """
     Manual "Refresh Now" action on a holding (SPEC §3a point 3).
@@ -2340,6 +2377,7 @@ def refresh_holding_nav(request, pk):
 
 
 @require_POST
+@stops_on_a_locked_account('account')
 def refresh_account_navs(request, pk):
     """"Refresh NAV" for every fund in an account at once (the one button on the account page)."""
     if not request.user.is_authenticated:
@@ -2366,6 +2404,7 @@ def refresh_account_navs(request, pk):
     return redirect('account-detail', pk=account.uuid)
 
 
+@stops_on_a_locked_account('account')
 def holding_create_view(request, pk=None):
     """
     Creates a new Holding (with its first purchase) under an account.
@@ -2413,6 +2452,7 @@ def holding_create_view(request, pk=None):
 
 
 @require_POST
+@stops_on_a_locked_account('holding')
 def holding_delete_view(request, pk):
     """
     Deactivates a Holding from an account.
@@ -2439,6 +2479,7 @@ def holding_delete_view(request, pk):
 
 
 @require_POST
+@stops_on_a_locked_account('holding')
 def holding_valuation_view(request, pk):
     """Record today's price for a holding that has no AMFI feed (a stock, gold, an ETF). The value follows the
     units held, like a NAV does, so topping up the units later does not leave the old total in place."""
@@ -2511,6 +2552,7 @@ def _holding_detail_url(holding):
 HOLDING_HISTORY_PAGE_SIZE = 15
 
 
+@method_decorator(stops_on_a_locked_account('holding'), name='dispatch')
 class HoldingDetailView(LoginRequiredMixin, View):
     """One holding: what it is worth, and every purchase that built it up."""
 
@@ -2580,6 +2622,7 @@ def _post_purchase_fields(request, keep_cutoff=False):
 
 
 @require_POST
+@stops_on_a_locked_account('holding')
 def holding_buy_view(request, pk):
     """Buy more of a holding, optionally paid for by a transfer into its account."""
     if not request.user.is_authenticated:
@@ -2614,6 +2657,8 @@ def _invest_inputs(request, data):
         holding = _holding_for(request, int(data.get('holding') or 0))
     except (TypeError, ValueError):
         raise hs.HoldingError(_('Choose a fund.')) from None
+    if request.user.profile.is_account_locked(holding.account):
+        raise hs.HoldingError(_("This account is locked. Please upgrade your plan to access it."))
     ref = (data.get('source') or '').strip()
     source = None
     if ref.startswith('account:'):
@@ -2621,6 +2666,8 @@ def _invest_inputs(request, data):
             source = get_object_or_404(Account, pk=int(ref.split(':', 1)[1]), user=request.user)
         except ValueError:
             raise hs.HoldingError(_('Choose where the money comes from.')) from None
+        if request.user.profile.is_account_locked(source):
+            raise hs.HoldingError(_("This account is locked. Please upgrade your plan to access it."))
     elif ref != 'cash':
         raise hs.HoldingError(_('Choose where the money comes from.'))
     return holding, data.get('amount'), parse_date((data.get('date') or '').strip() or ''), source
@@ -2680,6 +2727,7 @@ def holding_invest_preview_view(request):
 
 
 @require_POST
+@stops_on_a_locked_account('holding')
 def holding_sell_view(request, pk):
     """Sell units of a holding: the money stays in the account as cash, the profit or loss goes in its ledger."""
     if not request.user.is_authenticated:
@@ -2698,6 +2746,9 @@ def holding_sell_view(request, pk):
             move_to = get_object_or_404(Account, pk=int(request.POST['move_to']), user=request.user)
         except ValueError:
             messages.error(request, _('Choose where to move the money.'))
+            return redirect(_holding_detail_url(holding))
+        if request.user.profile.is_account_locked(move_to):
+            messages.error(request, _("This account is locked. Please upgrade your plan to access it."))
             return redirect(_holding_detail_url(holding))
     try:
         tx, transfer = hs.sell(holding, note=request.POST.get('note', '').strip(), move_to=move_to, **fields)
@@ -2729,6 +2780,7 @@ def holding_sell_view(request, pk):
 
 
 @require_POST
+@stops_on_a_locked_account('holding')
 def holding_correct_view(request, pk):
     """Set a holding's total units and amount invested to what a statement shows."""
     if not request.user.is_authenticated:
@@ -2747,6 +2799,7 @@ def holding_correct_view(request, pk):
 
 
 @require_POST
+@stops_on_a_locked_account('entry')
 def holding_purchase_edit_view(request, pk):
     if not request.user.is_authenticated:
         return redirect('account_login')
@@ -2771,6 +2824,7 @@ def holding_purchase_edit_view(request, pk):
 
 
 @require_POST
+@stops_on_a_locked_account('entry')
 def holding_purchase_delete_view(request, pk):
     if not request.user.is_authenticated:
         return redirect('account_login')
@@ -2795,6 +2849,7 @@ def holding_purchase_delete_view(request, pk):
 
 
 @require_POST
+@stops_on_a_locked_account('holding')
 def holding_rename_view(request, pk):
     if not request.user.is_authenticated:
         return redirect('account_login')
@@ -2930,9 +2985,7 @@ class HoldingsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
         context['short_cash'] = short
         context['total_cash'] = unlinked['total'] + leftover['total']
         context['total_with_cash'] = market_total
-        context['user_accounts'] = Account.objects.filter(
-            user=self.request.user,
-            is_active=True,
+        context['user_accounts'] = open_accounts(self.request.user).filter(
             account_type__in=holdings_codes(),
         ).order_by('name')
         context['invest_funds'], context['invest_sources'] = self._invest_options()
@@ -2943,7 +2996,7 @@ class HoldingsListView(HtmxPartialTemplateMixin, LoginRequiredMixin, ListView):
         from .. import holdings_service as hs
 
         accounts, state = self.filtered_accounts()
-        funds = Holding.objects.filter(account__user=self.request.user, is_active=True).exclude(scheme_code='')
+        funds = Holding.objects.filter(account__in=open_accounts(self.request.user), is_active=True).exclude(scheme_code='')
         if state['filters']:                  # the page, the Invest dialog included, follows the filter
             funds = funds.filter(account__in=accounts)
         funds = list(funds.select_related('account').order_by('instrument_name'))

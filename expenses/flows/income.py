@@ -14,6 +14,7 @@ from django.urls import reverse
 
 from ..models import Account, CURRENCY_CHOICES, FinancialFlow, Income, RecurringTransaction, UserProfile
 from ..forms import MoneyInput
+from ..plan_locks import open_accounts
 from ..services_recurring import RecurringService
 from .base import CreateStep, Flow, FlowSnapshot, FlowWizardStep, default_funding_account, FlowFieldLabels
 from .registry import register_flow
@@ -31,7 +32,7 @@ class SalaryFlowForm(FlowFieldLabels, forms.Form):
         self.user = user
         super().__init__(*args, **kwargs)
         if user:
-            accounts = Account.objects.filter(user=user, is_active=True).order_by('name')
+            accounts = open_accounts(user).order_by('name')
             self.fields['account'].queryset = accounts
             if not self.is_bound:           # (a POST does not need the starting value)
                 self.fields['account'].initial = default_funding_account(accounts)

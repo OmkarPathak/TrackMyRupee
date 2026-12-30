@@ -32,6 +32,10 @@ def plan_highlights(tier):
         lines.append('Alert emails for bills, budgets and goals')
     if limits.get('year_in_review'):
         lines.append('Year in Review')
+    if limits.get('weekly_email'):
+        lines.append('Weekly insights email')
+    if limits.get('family_members'):
+        lines.append(f'Family sharing for up to {settings.FAMILY_MAX_MEMBERS} people')
     return lines
 
 

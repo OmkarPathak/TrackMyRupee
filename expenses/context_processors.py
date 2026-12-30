@@ -12,7 +12,6 @@ from . import alerts
 from .models import (
     Announcement,
     Loan,
-    RecurringTransaction,
     SavingsGoal,
     UserProfile,
 )
@@ -34,6 +33,7 @@ def _build_global_badge_data(user):
     from webpush.models import PushInformation
 
     from .models import Account
+    from .plan_locks import open_schedules
 
     today = timezone.localdate()
     next_week = today + timedelta(days=7)
@@ -44,9 +44,7 @@ def _build_global_badge_data(user):
     unread_count = len(unread_notifications) if len(unread_notifications) < 9 else unread_qs.count()
     all_accounts = list(Account.objects.filter(user=user, is_active=True).order_by('name'))
     # Subscriptions: due within next 7 days or overdue
-    upcoming_subscriptions_count = RecurringTransaction.objects.filter(
-        user=user, is_active=True, next_due_date__lte=next_week
-    ).count()
+    upcoming_subscriptions_count = open_schedules(user).filter(next_due_date__lte=next_week).count()
 
     return {
         'notifications': unread_notifications,

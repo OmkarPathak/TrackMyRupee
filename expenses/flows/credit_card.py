@@ -9,6 +9,7 @@ from django.utils.translation import gettext_lazy as _
 
 from ..models import Account, CURRENCY_CHOICES
 from ..forms import MoneyInput
+from ..plan_locks import open_accounts
 from ..ledger_alignment import align_ledger_to_balance
 from .base import CreateStep, Flow, FlowSnapshot, FlowWizardStep, FlowFieldLabels
 from .registry import register_flow
@@ -26,7 +27,7 @@ class CreditCardFlowForm(FlowFieldLabels, forms.Form):
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
         if user:
-            accounts = Account.objects.filter(user=user, is_active=True).order_by('name')
+            accounts = open_accounts(user).order_by('name')
             self.fields['existing_account'].queryset = accounts.filter(account_type='CREDIT_CARD')
             self.fields['currency'].initial = user.profile.currency
 

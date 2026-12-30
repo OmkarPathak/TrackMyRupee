@@ -5370,6 +5370,6 @@ h1.fw-bold > .h1, h1.fw-bold > .h2, h1.fw-bold > .h3, h1.fw-bold > .h4 { font-we
 .tmr-alert-sheet { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
 .tmr-alert-sheet > .offcanvas-body { min-height: 0; overscroll-behavior: contain; }
 
-/* ── Dark theme: filled buttons, chips and badges have crisp edges. A shadow there reads as a glow around the green.
+/* ── Filled buttons, chips and badges have crisp edges in both themes. A shadow there reads as a glow around the green.
    (html and body: stronger than the pages' own rules. The keyboard focus ring stays.) */
-html[data-bs-theme="dark"] body :is(.btn, .btn-emerald, .btn-action-primary, .header-action-btn, .tmr-chip, .billing-pill-option, .badge, .badge-most-popular):not(:focus-visible) { box-shadow: none !important; }
+html[data-bs-theme] body :is(.btn, .btn-emerald, .btn-action-primary, .header-action-btn, .tmr-chip, .billing-pill-option, .badge, .badge-most-popular):not(:focus-visible) { box-shadow: none !important; }

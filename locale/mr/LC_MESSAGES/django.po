@@ -30192,3 +30192,109 @@ msgstr "तुमचा Plus प्लॅन आपोआप रिन्यू 
 
 msgid "Your payment went through, but we could not confirm it here. Please don't pay again. Contact support with this payment ID:"
 msgstr "तुमचे पैसे भरले गेले आहेत, पण आम्हाला इथे खात्री करता आली नाही. कृपया पुन्हा पैसे भरू नका. या पेमेंट ID सह सपोर्टशी संपर्क साधा:"
+
+#, python-format
+msgid "%(n)s account"
+msgid_plural "%(n)s accounts"
+msgstr[0] "%(n)s खाते"
+msgstr[1] "%(n)s खाती"
+
+#, python-format
+msgid "%(n)s budget category"
+msgid_plural "%(n)s budget categories"
+msgstr[0] "%(n)s बजेट श्रेणी"
+msgstr[1] "%(n)s बजेट श्रेणी"
+
+#, python-format
+msgid "%(n)s recurring"
+msgid_plural "%(n)s recurring"
+msgstr[0] "%(n)s आवर्ती"
+msgstr[1] "%(n)s आवर्ती"
+
+#, python-format
+msgid "Net worth, with %(n)s month of history"
+msgid_plural "Net worth, with %(n)s months of history"
+msgstr[0] "नेट वर्थ, %(n)s महिन्याच्या इतिहासासह"
+msgstr[1] "नेट वर्थ, %(n)s महिन्यांच्या इतिहासासह"
+
+#, python-format
+msgid "%(n)s expenses / month"
+msgstr "%(n)s खर्च / महिना"
+
+#, python-format
+msgid "%(plan)s gives you"
+msgstr "%(plan)s मध्ये तुम्हाला मिळते"
+
+#, python-format
+msgid "%(plan)s starts at ₹%(price)s a month. The categories you have stay as they are."
+msgstr "%(plan)s दरमहा ₹%(price)s पासून सुरू होतो. तुमच्या सध्याच्या श्रेणी तशाच राहतील."
+
+msgid "7-day free trial"
+msgstr "7 दिवसांचा मोफत ट्रायल"
+
+msgid "Alert emails"
+msgstr "अलर्ट ईमेल"
+
+#, python-format
+msgid "Family sharing for up to %(n)s people"
+msgstr "%(n)s लोकांपर्यंत कुटुंब शेअरिंग"
+
+#, python-format
+msgid "Now, on %(plan)s"
+msgstr "आत्ता, %(plan)s वर"
+
+msgid "See the plans"
+msgstr "प्लॅन पाहा"
+
+msgid "This account is locked. Please upgrade your plan to access it."
+msgstr "हे खाते लॉक आहे. ते उघडण्यासाठी कृपया तुमचा प्लॅन अपग्रेड करा."
+
+msgid "This loan is locked on your plan. Upgrade to open it. Its records are kept."
+msgstr "हे कर्ज तुमच्या प्लॅनमध्ये लॉक आहे. ते उघडण्यासाठी अपग्रेड करा. त्याच्या नोंदी सुरक्षित आहेत."
+
+msgid "Try Pro free for 7 days"
+msgstr "Pro 7 दिवस मोफत वापरून पाहा"
+
+msgid "Unlimited accounts"
+msgstr "अमर्यादित खाती"
+
+msgid "Unlimited budget categories"
+msgstr "अमर्यादित बजेट श्रेणी"
+
+msgid "Unlimited goals"
+msgstr "अमर्यादित उद्दिष्टे"
+
+msgid "Unlimited recurring"
+msgstr "अमर्यादित आवर्ती"
+
+#, python-format
+msgid "You have used all %(n)s categories of the %(plan)s plan"
+msgstr "तुम्ही %(plan)s प्लॅनमधील सर्व %(n)s श्रेणी वापरल्या आहेत"
+
+msgid "Your records are kept and still counted in your net worth. Upgrade to open this loan again."
+msgstr "तुमच्या नोंदी सुरक्षित आहेत आणि तुमच्या नेट वर्थमध्ये धरल्या जातात. हे कर्ज पुन्हा उघडण्यासाठी अपग्रेड करा."
+
+msgid "Account locked"
+msgstr "खाते लॉक आहे"
+
+#, python-format
+msgid "%(account)s is locked on your plan"
+msgstr "तुमच्या प्लॅनमध्ये %(account)s लॉक आहे"
+
+#, python-format
+msgid "%(account)s is locked on your plan. Choose another account for this schedule, or upgrade."
+msgstr "तुमच्या प्लॅनमध्ये %(account)s लॉक आहे. या शेड्यूलसाठी दुसरे खाते निवडा, किंवा अपग्रेड करा."
+
+#, python-format
+msgid "%(account)s is locked on your plan. Choose another account, or upgrade."
+msgstr "तुमच्या प्लॅनमध्ये %(account)s लॉक आहे. दुसरे खाते निवडा, किंवा अपग्रेड करा."
+
+#, python-format
+msgid "Nothing is recorded while %(account)s is locked on your plan. Edit this to choose another account, or upgrade."
+msgstr "तुमच्या प्लॅनमध्ये %(account)s लॉक असेपर्यंत काहीही नोंदवले जाणार नाही. दुसरे खाते निवडण्यासाठी हे बदला, किंवा अपग्रेड करा."
+
+msgid "Your plan's expenses for that month are used up. Upgrade to add more."
+msgstr "त्या महिन्यासाठी तुमच्या प्लॅनमधील खर्चांची संख्या पूर्ण झाली आहे. आणखी जोडण्यासाठी अपग्रेड करा."
+
+msgid "Your plan has no room for another account. Pick one you already have, or upgrade."
+msgstr "तुमच्या प्लॅनमध्ये आणखी एका खात्यासाठी जागा नाही. आधीचे खाते निवडा, किंवा अपग्रेड करा."

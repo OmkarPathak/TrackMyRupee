@@ -1,4 +1,4 @@
-{% load static i18n digit_filters %}{% load help_tags %}
+{% load static i18n digit_filters plan_tags %}{% load help_tags %}
 <!DOCTYPE html>
 <html lang="en">
 
@@ -943,7 +943,7 @@
         .billing-pill-option.active {
             background-color: var(--color-success-text, #0F7657) !important;
             color: #ffffff !important;
-            box-shadow: 0 4px 12px rgba(15, 118, 87, 0.35) !important;
+            box-shadow: none !important;
         }
 
         .billing-pill-option.text-muted:not(.active):not(.fw-bold) {
@@ -1034,7 +1034,7 @@
             !important;
             padding: 6px 16px !important;
             border-radius: 9999px !important;
-            box-shadow: 0 4px 14px rgba(15, 118, 87, 0.45) !important; !important;
+            box-shadow: none !important;
             position: absolute !important;
             top: 0 !important;
             left: 50% !important;
@@ -1104,7 +1104,7 @@
             background-color: var(--color-success-text, #0F7657) !important;
             border-color: var(--color-success-text, #0F7657) !important;
             color: #ffffff !important;
-            box-shadow: 0 4px 14px rgba(15, 118, 87, 0.35) !important;
+            box-shadow: none !important;
             transition: all 0.2s ease !important;
             display: inline-flex !important;
             align-items: center !important;
@@ -2369,28 +2369,7 @@
                         <div class="text-muted small fw-medium">{{ PLAN_DETAILS.FREE.tagline }}</div>
                     </div>
                     <div class="pricing-card-body">
-                        <ul class="feature-list">
-                            <li class="feature-item">
-                                <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span>{% trans "90 expenses / month" %}</span>
-                            </li>
-                            <li class="feature-item">
-                                <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span>{% trans "2 accounts · 5 budget categories" %}</span>
-                            </li>
-                            <li class="feature-item">
-                                <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span>{% trans "Full net worth tracking (2mo history)" %}</span>
-                            </li>
-                            <li class="feature-item">
-                                <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span>{% trans "Insights on every page" %}</span>
-                            </li>
-                            <li class="feature-item">
-                                <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span>{% trans "Community support" %}</span>
-                            </li>
-                        </ul>
+                        {% plan_feature_list 'FREE' %}
 
                         <div class="mt-auto">
                             <a href="{% url 'account_signup' %}" class="btn btn-outline-pill rounded-pill w-100 fw-bold py-2-5 text-center text-decoration-none">{% trans "Get started free" %}</a>
@@ -2413,38 +2392,17 @@
                             </span>
                             <small class="fs-6 opacity-75 lp-price-period">/{% trans "yr" %}</small>
                         </div>
-                        <div class="opacity-75 small mb-3 alt-price-plus">or ₹49/mo</div>
+                        <div class="opacity-75 small mb-3 lp-alt-price" data-monthly="{% blocktrans with price=PLAN_DETAILS.PLUS.price_yearly %}or ₹{{ price }}/yr{% endblocktrans %}" data-yearly="{% blocktrans with price=PLAN_DETAILS.PLUS.price_monthly %}or ₹{{ price }}/mo{% endblocktrans %}">{% blocktrans with price=PLAN_DETAILS.PLUS.price_monthly %}or ₹{{ price }}/mo{% endblocktrans %}</div>
                         <div class="opacity-75 small fw-medium">{{ PLAN_DETAILS.PLUS.tagline }}</div>
                     </div>
                     <div class="pricing-card-body">
-                        <ul class="feature-list">
-                            <li class="feature-item">
-                                <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span>{% trans "Unlimited expenses" %}</span>
-                            </li>
-                            <li class="feature-item">
-                                <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span>{% trans "10 accounts · 1 loan · 5 recurring" %}</span>
-                            </li>
-                            <li class="feature-item">
-                                <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span>{% trans "15 budget categories · 5 goals" %}</span>
-                            </li>
-                            <li class="feature-item">
-                                <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span>{% trans "Year in Review + alert emails" %}</span>
-                            </li>
-                            <li class="feature-item">
-                                <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span>{% trans "Email support" %}</span>
-                            </li>
-                        </ul>
+                        {% plan_feature_list 'PLUS' %}
 
                         <div class="mt-auto">
-                            <a href="{% url 'account_signup' %}" class="btn btn-emerald rounded-pill w-100 fw-bold py-2-5 shadow lp-price-btn text-center text-decoration-none"
+                            <a href="{% url 'account_signup' %}" class="btn btn-emerald rounded-pill w-100 fw-bold py-2-5 lp-price-btn text-center text-decoration-none"
                                 data-label="{% trans 'Get Plus' %}"
-                                data-monthly="{{ plans_monthly.PLUS.price|default:'49'|floatformat:0 }}"
-                                data-yearly="{{ plans_yearly.PLUS.price|default:'299'|floatformat:0 }}"
+                                data-monthly="{{ PLAN_DETAILS.PLUS.price_monthly }}"
+                                data-yearly="{{ PLAN_DETAILS.PLUS.price_yearly }}"
                             >{% trans "Get Plus" %}</a>
                         </div>
                     </div>
@@ -2464,42 +2422,17 @@
                             </span>
                             <small class="fs-6 text-muted lp-price-period">/{% trans "yr" %}</small>
                         </div>
-                        <div class="text-muted small mb-3 alt-price-pro">or ₹99/mo</div>
+                        <div class="text-muted small mb-3 lp-alt-price" data-monthly="{% blocktrans with price=PLAN_DETAILS.PRO.price_yearly %}or ₹{{ price }}/yr{% endblocktrans %}" data-yearly="{% blocktrans with price=PLAN_DETAILS.PRO.price_monthly %}or ₹{{ price }}/mo{% endblocktrans %}">{% blocktrans with price=PLAN_DETAILS.PRO.price_monthly %}or ₹{{ price }}/mo{% endblocktrans %}</div>
                         <div class="text-muted small fw-medium">{{ PLAN_DETAILS.PRO.tagline }}</div>
                     </div>
                     <div class="pricing-card-body">
-                        <ul class="feature-list">
-                            <li class="feature-item">
-                                <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span>{% trans "Unlimited accounts, loans, recurring" %}</span>
-                            </li>
-                            <li class="feature-item">
-                                <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span>{% trans "Unlimited budget categories & goals" %}</span>
-                            </li>
-                            <li class="feature-item">
-                                <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span>{% trans "Full net worth history" %}</span>
-                            </li>
-                            <li class="feature-item">
-                                <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span>{% trans "Year in Review + alert emails" %}</span>
-                            </li>
-                        <li class="feature-item">
-                                <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span>{% trans "Weekly insights email" %}</span>
-                            </li>
-                            <li class="feature-item">
-                                <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span>{% trans "7-day free trial · Priority support" %}</span>
-                            </li>
-                        </ul>
+                        {% plan_feature_list 'PRO' trial=True %}
 
                         <div class="mt-auto">
-                            <a href="{% url 'account_signup' %}" class="btn btn-outline-pill rounded-pill w-100 fw-bold py-2-5 shadow-sm lp-price-btn text-center text-decoration-none"
+                            <a href="{% url 'account_signup' %}" class="btn btn-outline-pill rounded-pill w-100 fw-bold py-2-5 lp-price-btn text-center text-decoration-none"
                                 data-label="{% trans 'Get Pro' %}"
-                                data-monthly="{{ plans_monthly.PRO.price|default:'99'|floatformat:0 }}"
-                                data-yearly="{{ plans_yearly.PRO.price|default:'499'|floatformat:0 }}"
+                                data-monthly="{{ PLAN_DETAILS.PRO.price_monthly }}"
+                                data-yearly="{{ PLAN_DETAILS.PRO.price_yearly }}"
                             >{% trans "Get Pro" %}</a>
                         </div>
                     </div>
@@ -2640,11 +2573,8 @@
             el.textContent = isYearly ? '/yr' : '/mo';
         });
 
-        document.querySelectorAll('.alt-price-plus').forEach(el => {
-            el.textContent = isYearly ? 'or ₹49/mo' : 'or ₹499/yr';
-        });
-        document.querySelectorAll('.alt-price-pro').forEach(el => {
-            el.textContent = isYearly ? 'or ₹99/mo' : 'or ₹999/yr';
+        document.querySelectorAll('.lp-alt-price').forEach(el => {
+            el.textContent = isYearly ? el.dataset.yearly : el.dataset.monthly;
         });
 
         document.querySelectorAll('.lp-price-btn').forEach(el => {

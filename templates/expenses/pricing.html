@@ -1,5 +1,5 @@
 {% extends 'marketing_base.html' %}
-{% load i18n %}
+{% load i18n plan_tags %}
 {% block title %}{% trans "Pricing" %} · TrackMyRupee{% endblock %}
 {% load static digit_filters i18n %}
 
@@ -70,7 +70,7 @@
     .billing-pill-option.active {
         background-color: var(--bs-primary) !important;
         color: #ffffff !important;
-        box-shadow: 0 4px 12px rgba(15, 118, 87, 0.35) !important;
+        box-shadow: none !important;
     }
 
     .billing-pill-option.text-muted:not(.active):not(.fw-bold) {
@@ -166,7 +166,7 @@
         font-weight: 800 !important;
         padding: 6px 16px !important;
         border-radius: 9999px !important;
-        box-shadow: 0 4px 14px rgba(15, 118, 87, 0.45) !important;
+        box-shadow: none !important;
         position: absolute !important;
         top: 0 !important;
         left: 50% !important;
@@ -244,7 +244,7 @@
         background-color: var(--bs-primary) !important;
         border-color: var(--bs-primary) !important;
         color: #ffffff !important;
-        box-shadow: 0 4px 14px rgba(15, 118, 87, 0.35) !important;
+        box-shadow: none !important;
         transition: all 0.2s ease !important;
     }
 
@@ -338,32 +338,7 @@
                     <div class="text-muted small fw-medium">{{ PLAN_DETAILS.FREE.tagline }}</div>
                 </div>
                 <div class="pricing-card-body">
-                    <ul class="feature-list">
-                        <li class="feature-item">
-                            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            <span>{% trans "90 expenses / month" %}</span>
-                        </li>
-                        <li class="feature-item">
-                            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            <span>{% trans "2 accounts · 2 recurring" %}</span>
-                        </li>
-                        <li class="feature-item">
-                            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            <span>{% trans "5 budget categories · 1 goal" %}</span>
-                        </li>
-                        <li class="feature-item">
-                            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            <span>{% trans "Net worth, with 2 months of history" %}</span>
-                        </li>
-                        <li class="feature-item">
-                            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            <span>{% trans "Insights on every page" %}</span>
-                        </li>
-                        <li class="feature-item">
-                            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            <span>{% trans "Community support" %}</span>
-                        </li>
-                    </ul>
+                    {% plan_feature_list 'FREE' %}
 
                     {% if not user.is_authenticated %}
                         <a href="{% url 'account_signup' %}" class="btn btn-outline-pill rounded-pill fw-bold py-2-5 px-4 text-center text-decoration-none">{% trans "Start free" %}</a>
@@ -395,32 +370,7 @@
                     {% if plan_date and user.profile.active_tier == 'PLUS' %}<div class="small fw-semibold mt-2" style="color: #5DCAA5;">{% if auto_renews %}{% blocktrans with date=plan_date|date:"j F Y"|translate_digits %}Renews on {{ date }}{% endblocktrans %}{% else %}{% blocktrans with date=plan_date|date:"j F Y"|translate_digits %}Ends on {{ date }}{% endblocktrans %}{% endif %}</div>{% endif %}
                 </div>
                 <div class="pricing-card-body">
-                    <ul class="feature-list">
-                        <li class="feature-item">
-                            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            <span>{% trans "Unlimited expenses" %}</span>
-                        </li>
-                        <li class="feature-item">
-                            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            <span>{% trans "10 accounts · 1 loan · 5 recurring" %}</span>
-                        </li>
-                        <li class="feature-item">
-                            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            <span>{% trans "15 budget categories · 5 goals" %}</span>
-                        </li>
-                        <li class="feature-item">
-                            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            <span>{% trans "Net worth, with 6 months of history" %}</span>
-                        </li>
-                        <li class="feature-item">
-                            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            <span>{% trans "Year in Review + alert emails" %}</span>
-                        </li>
-                        <li class="feature-item">
-                            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            <span>{% trans "Email support" %}</span>
-                        </li>
-                    </ul>
+                    {% plan_feature_list 'PLUS' %}
 
                     {% if not user.is_authenticated %}
                         <a href="{% url 'account_signup' %}" class="btn btn-emerald rounded-pill fw-bold py-2-5 px-4 shadow text-center text-decoration-none">{% trans "Get Plus" %}</a>
@@ -455,42 +405,7 @@
                     {% if not user.is_authenticated or user.profile.can_start_trial %}<div class="small fw-semibold mt-2" style="color: var(--color-success-text);">{% trans "7 days free, no card needed" %}</div>{% elif on_trial %}<div class="small fw-semibold mt-2" style="color: var(--color-success-text);">{% blocktrans with date=user.profile.subscription_end_date|date:"j F"|translate_digits %}Your free trial ends on {{ date }}{% endblocktrans %}</div>{% elif plan_date and user.profile.active_tier == 'PRO' %}<div class="small fw-semibold mt-2" style="color: var(--color-success-text);">{% if auto_renews %}{% blocktrans with date=plan_date|date:"j F Y"|translate_digits %}Renews on {{ date }}{% endblocktrans %}{% else %}{% blocktrans with date=plan_date|date:"j F Y"|translate_digits %}Ends on {{ date }}{% endblocktrans %}{% endif %}</div>{% endif %}
                 </div>
                 <div class="pricing-card-body">
-                    <ul class="feature-list">
-                        <li class="feature-item">
-                            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            <span>{% trans "Unlimited accounts, loans, recurring" %}</span>
-                        </li>
-                        <li class="feature-item">
-                            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            <span>{% trans "Unlimited budget categories & goals" %}</span>
-                        </li>
-                        <li class="feature-item">
-                            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            <span>{% trans "Full net worth history" %}</span>
-                        </li>
-                        <li class="feature-item">
-                            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            <span>{% trans "Year in Review + alert emails" %}</span>
-                        </li>
-                        <li class="feature-item">
-                            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            <span>{% trans "Weekly insights email" %}</span>
-                        </li>
-                        <li class="feature-item">
-                            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            <span>{% trans "Family sharing for up to 5 people" %}</span>
-                        </li>
-                        {% if ai_connections %}
-                        <li class="feature-item">
-                            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            <span>{% trans "Connect Claude or ChatGPT" %}</span>
-                        </li>
-                        {% endif %}
-                        <li class="feature-item">
-                            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            <span>{% trans "Priority support" %}</span>
-                        </li>
-                    </ul>
+                    {% plan_feature_list 'PRO' %}
 
                     {% if not user.is_authenticated %}
                         <a href="{% url 'account_signup' %}" class="btn btn-emerald rounded-pill fw-bold py-2-5 px-4 shadow-sm text-center text-decoration-none">{% trans "Start free trial" %}</a>

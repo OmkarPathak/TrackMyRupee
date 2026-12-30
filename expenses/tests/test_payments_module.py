@@ -399,14 +399,10 @@ class PriceConsistencyTests(TestCase):
     """The prices written into pages must be the prices charged (PLAN_DETAILS)."""
 
     def test_price_text_on_the_pricing_and_landing_pages_matches_the_price_list(self):
-        from pathlib import Path
-
-        from django.conf import settings
-
         from finance_tracker.plans import PLAN_DETAILS
         expected = [f"₹{PLAN_DETAILS['PLUS']['price_monthly']}/mo", f"₹{PLAN_DETAILS['PLUS']['price_yearly']}/yr",
                     f"₹{PLAN_DETAILS['PRO']['price_monthly']}/mo", f"₹{PLAN_DETAILS['PRO']['price_yearly']}/yr"]
-        pages = {'templates/landing.html': (Path(settings.BASE_DIR) / 'templates/landing.html').read_text(),
+        pages = {'the home page': self.client.get(reverse('landing')).content.decode(),
                  'the pricing page': self.client.get(reverse('pricing')).content.decode()}
         for name, text in pages.items():
             for price in expected:

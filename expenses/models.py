@@ -2217,6 +2217,10 @@ class UserProfile(models.Model):
                 return True
         return False
 
+    def plan_has(self, feature):
+        """Is this feature in the person's plan now? The names are the keys of `limits` in finance_tracker/plans.py."""
+        return bool(get_limit(self.active_tier, feature))
+
     @property
     def has_net_worth_access(self):
         """Net worth is a paid feature."""
@@ -2228,16 +2232,17 @@ class UserProfile(models.Model):
         if limit == -1: return True
         return self.user.accounts.filter(is_active=True).count() < limit
 
-    def can_add_expense(self):
-        """Checks monthly expense limit based on tier."""
+    def can_add_expense(self, on=None):
+        """Is there room for one more expense in the month of ``on`` (today when left out)? The number is per calendar month
+        of the expense's own date, so a full month cannot be filled further by dating an entry elsewhere and moving it."""
         limit = get_limit(self.active_tier, 'expenses_per_month')
         if limit == -1: return True
-        
-        now = timezone.localtime()
+
+        on = on or timezone.localdate()
         month_count = Expense.objects.filter(
-            user=self.user, 
-            date__year=now.year, 
-            date__month=now.month
+            user=self.user,
+            date__year=on.year,
+            date__month=on.month
         ).count()
         return month_count < limit
 
@@ -2315,6 +2320,19 @@ class UserProfile(models.Model):
         if goal in goals and goals.index(goal) >= limit:
             return True
         return False
+
+    def is_loan_locked(self, loan):
+        """Is this loan beyond what the plan allows? Oldest first, counting the loans still being repaid (as can_add_loan does):
+        a paid-off loan can still be looked at. A plan without loans locks them all."""
+        limit = get_limit(self.active_tier, 'loans')
+        if limit == -1 or not loan or not loan.pk:
+            return False
+        if limit == 0:
+            return True
+        if not loan.is_active:
+            return False
+        from .plan_locks import open_loans
+        return not open_loans(self.user).filter(pk=loan.pk).exists()
 
     @property
     def active_tier(self):

@@ -14,7 +14,7 @@
     <div><dt>{% trans "To" context "transfer" %}</dt><dd><a class="tmr-account-link" href="{% url 'account-detail' sub.to_account.uuid %}"><span class="tmr-account-name">{{ sub.to_account.name }}</span></a></dd></div>
     {% elif sub.account %}<div><dt>{% trans "Account" %}</dt><dd><a class="tmr-account-link" href="{% url 'account-detail' sub.account.uuid %}"><span class="tmr-account-name">{{ sub.account.name }}</span></a></dd></div>{% endif %}
     <div><dt>{% trans "Frequency" %}</dt><dd>{{ sub.get_frequency_display }}</dd></div>
-    {% if not cancelled and not sub.is_locked and sub.annotated_next_date %}<div><dt>{% trans "Next Renewal" %}</dt><dd>{{ sub.annotated_next_date|date:"D, j M Y"|translate_digits }}</dd></div>{% endif %}
+    {% if not cancelled and not sub.is_locked and not sub.waiting_for and sub.annotated_next_date %}<div><dt>{% trans "Next Renewal" %}</dt><dd>{{ sub.annotated_next_date|date:"D, j M Y"|translate_digits }}</dd></div>{% endif %}
     {% if sub.end_date %}<div><dt>{% trans "Ends" %}</dt><dd>{{ sub.end_date|date:"D, j M Y"|translate_digits }}</dd></div>{% endif %}
 </dl>
 {% with splits=sub.fund_splits.all %}{% if sub.transaction_type == 'TRANSFER' and splits %}
@@ -24,7 +24,8 @@
     {% if sub.fund_cash_remainder > 0 %}<div><dt class="text-muted">{% trans "Stays as cash in the account" %}</dt><dd class="text-nowrap">{{ sub.fund_cash_remainder|money_exact:sub.currency }}</dd></div>{% endif %}
 </dl>
 {% endif %}{% endwith %}
-{% if not sub.is_locked and sub.is_active %}
+{% if sub.waiting_for %}<p class="text-secondary small mb-3">{% blocktrans with account=sub.waiting_for.name %}Nothing is recorded while {{ account }} is locked on your plan. Edit this to choose another account, or upgrade.{% endblocktrans %}</p>{% endif %}
+{% if not sub.is_locked and not sub.waiting_for and sub.is_active %}
 <ul class="tx-sheet__more">
     <li>
         <form method="post" action="{% url 'recurring-run-now' sub.uuid %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">

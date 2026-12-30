@@ -24,6 +24,7 @@ from ..forms import CapitalEventForm
 from ..models import Account, CapitalEvent, Category, Expense, Income, Loan
 from ..services import LoanService
 from ..templatetags.digit_filters import ind_comma
+from ..plan_locks import open_loans
 from ..posthog_utils import ph_capture
 from .mixins import FilterSheetCountMixin, HtmxPartialTemplateMixin, UUIDOrIntLookupMixin, phone_filter_count
 from .utils import (
@@ -173,7 +174,7 @@ class CapitalEventCreateView(LoginRequiredMixin, View):
                 loan = get_object_by_uuid_or_pk(Loan, wanted_loan, user=request.user)
             except Http404:
                 loan = None
-            if loan and loan.is_active:
+            if loan and loan.is_active and not request.user.profile.is_loan_locked(loan):
                 initial['linked_loan'] = loan.pk
         initial.update(_prefill_from_query(request))
 
@@ -181,7 +182,7 @@ class CapitalEventCreateView(LoginRequiredMixin, View):
         return render(request, self.template_name, {
             'form': form,
             'from_expense_id': expense_id,
-            'user_loans': Loan.objects.filter(user=request.user, is_active=True),
+            'user_loans': open_loans(request.user),
         })
 
     def post(self, request):
@@ -210,13 +211,13 @@ class CapitalEventCreateView(LoginRequiredMixin, View):
                 return render(request, self.template_name, {
                     'form': form,
                     'from_expense_id': from_expense_id,
-                    'user_loans': Loan.objects.filter(user=request.user, is_active=True),
+                    'user_loans': open_loans(request.user),
                 })
 
         return render(request, self.template_name, {
             'form': form,
             'from_expense_id': from_expense_id,
-            'user_loans': Loan.objects.filter(user=request.user, is_active=True),
+            'user_loans': open_loans(request.user),
         })
 
 
@@ -267,7 +268,7 @@ class CapitalEventUpdateView(LoginRequiredMixin, View):
             'form': form,
             'event': event,
             **_event_refund_context(event),
-            'user_loans': Loan.objects.filter(user=request.user, is_active=True),
+            'user_loans': open_loans(request.user),
             'next_url': next_url,
         })
 
@@ -294,7 +295,7 @@ class CapitalEventUpdateView(LoginRequiredMixin, View):
                     'form': form,
                     'event': event,
                     **_event_refund_context(event),
-                    'user_loans': Loan.objects.filter(user=request.user, is_active=True),
+                    'user_loans': open_loans(request.user),
                     'next_url': next_url,
                 })
 
@@ -303,7 +304,7 @@ class CapitalEventUpdateView(LoginRequiredMixin, View):
             'form': form,
             'event': event,
             **_event_refund_context(event),
-            'user_loans': Loan.objects.filter(user=request.user, is_active=True),
+            'user_loans': open_loans(request.user),
             'next_url': next_url,
         })
 
@@ -344,8 +345,7 @@ class CapitalEventConvertToExpenseView(LoginRequiredMixin, View):
             # An expense must always be charged to an account; this event never moved one.
             messages.error(request, _("Choose an account and turn on 'Include in Cash Flow / Net Worth' for this purchase first, so the expense is charged to an account."))
             return redirect('capital-event-list')
-        now = timezone.localdate()
-        if (event.date.year, event.date.month) == (now.year, now.month) and not request.user.profile.can_add_expense():
+        if not request.user.profile.can_add_expense(event.date):
             messages.error(request, _("You have reached the monthly expense limit for your plan, so this purchase cannot be converted to an expense. Upgrade to add more."))
             return redirect('capital-event-list')
         try:
@@ -377,5 +377,5 @@ def capital_event_loans_ajax(request):
     """AJAX endpoint: return the user's active loans as JSON for dynamic loan dropdown."""
     if not request.user.is_authenticated:
         return JsonResponse({'loans': []})
-    loans = Loan.objects.filter(user=request.user, is_active=True).values('id', 'name', 'loan_type')
+    loans = open_loans(request.user).values('id', 'name', 'loan_type')
     return JsonResponse({'loans': list(loans)})

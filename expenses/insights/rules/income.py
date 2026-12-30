@@ -12,7 +12,7 @@ from django.utils.translation import gettext as _
 from ...utils import get_safe_date
 from .. import sampling
 from ..registry import rule
-from ..types import Action, Evidence, Insight, Kind, Module, Plan, Surface, Tone
+from ..types import Action, Evidence, Insight, Kind, Module, Surface, Tone
 
 D = Decimal
 SALARY = 'Salary'
@@ -45,7 +45,7 @@ def _usual_salary_day(ctx, salary_rows) -> int | None:
 
 @rule(id='income.steady_vs_variable', module=Module.INCOME,
       surfaces={Surface.MODULE, Surface.ANALYTICS, Surface.MONTHLY, Surface.YEAR_IN_REVIEW},
-      needs={'income_rows', 'facts'}, cooldown_days=60, min_history=3, min_plan=Plan.PLUS, cost='heavy',
+      needs={'income_rows', 'facts'}, cooldown_days=60, min_history=3, cost='heavy',
       preview=lambda: _('How steady your income is'), sample=sampling.income_sample)
 def steady_vs_variable(ctx) -> list[Insight]:
     """How much of the last three cycles' income was salary, and what the rest did from cycle to cycle."""
@@ -80,7 +80,7 @@ def steady_vs_variable(ctx) -> list[Insight]:
 
 
 @rule(id='income.salary_late', module=Module.INCOME, surfaces={Surface.DASHBOARD, Surface.MODULE}, needs={'income_rows'},
-      cooldown_days=5, min_history=2, min_plan=Plan.PLUS, preview=lambda: _('Salary has not arrived yet'),
+      cooldown_days=5, min_history=2, preview=lambda: _('Salary has not arrived yet'),
       sample=sampling.salary_late_sample)
 def salary_late(ctx) -> list[Insight]:
     """The usual salary day was a few days ago and no salary is recorded in this cycle. Gentle: it may be on its way."""
@@ -111,7 +111,7 @@ def salary_late(ctx) -> list[Insight]:
 
 
 @rule(id='income.gap', module=Module.INCOME, surfaces={Surface.MODULE}, needs={'income_rows'}, cooldown_days=30,
-      min_history=3, min_plan=Plan.PLUS, cost='heavy', sample=sampling.income_gap_sample)
+      min_history=3, cost='heavy', sample=sampling.income_gap_sample)
 def gap(ctx) -> list[Insight]:
     """No income recorded for a good while after a regular run of it. Sensitive: extra gentle, no share, no preview."""
     rows = ctx.income_rows

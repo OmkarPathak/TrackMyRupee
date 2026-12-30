@@ -599,8 +599,6 @@ class PricingView(TemplateView):
                 profile.is_lifetime or context['on_trial']) else None
             # Nothing on the page can start a renewing plan for someone who already has Pro
             context['can_subscribe'] = not (profile.is_pro and not context['on_trial']) and not context['auto_renews']
-        # Named among what Pro adds only once everyone on Pro can use it, not while it is being tried by a few
-        context['ai_connections'] = settings.MCP_ENABLED and not settings.MCP_ALLOWED_USER_IDS
         return context
 
 def _resend_for_visitor(request):

@@ -31,6 +31,7 @@ class Base(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(username='seller', password='password')
         UserProfile.objects.get_or_create(user=self.user, defaults={'currency': '₹'})
+        UserProfile.objects.filter(user=self.user).update(tier='PRO', is_lifetime=True)      # (these need more than two accounts)
         self.client.force_login(self.user)
         self.today = timezone.localdate()
         self.bank = Account.objects.create(user=self.user, name='Bank', account_type='SAVINGS_ACCOUNT',

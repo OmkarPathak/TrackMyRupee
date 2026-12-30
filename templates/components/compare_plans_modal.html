@@ -1,73 +1,43 @@
-{% load i18n %}
+{% load i18n digit_filters plan_tags %}{% comment %}
+  Shown when someone on the category form is at their plan's limit. What each plan has, and the price, come from
+  finance_tracker/plans.py through next_plan, for whichever plan the person is on.
+{% endcomment %}{% next_plan user.profile.active_tier as next %}{% if next %}
 <div class="modal fade" id="comparePlansModal" tabindex="-1" aria-labelledby="comparePlansModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
         <div class="modal-content border-0 shadow-lg rounded-4">
-            <div class="modal-header border-0 pb-0">
+            <div class="modal-header border-0 pb-0 align-items-start">
+                <h2 class="modal-title h5 fw-bold" id="comparePlansModalLabel">{% blocktrans with n=next.categories|translate_digits plan=next.now_name %}You have used all {{ n }} categories of the {{ plan }} plan{% endblocktrans %}</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% trans "Close" %}"></button>
             </div>
-            <div class="modal-body p-5 pt-0 text-center">
-                <div class="feature-icon-box bg-primary bg-opacity-10 text-primary mx-auto mb-4" style="width: 80px; height: 80px; font-size: 2.5rem; display: flex; align-items: center; justify-content: center; border-radius: 20px;">
-                    <i class="bi bi-rocket-takeoff-fill"></i>
-                </div>
-                
-                <h2 class="fw-bold mb-3">{% trans "Ready to Level Up?" %}</h2>
-                <p class="text-muted lead mb-4">
-                    {% if user.profile.is_plus %}
-                        {% trans "Unlock Advanced Analytics & Forecasting with Pro." %}<br>
-                    {% else %}
-                        {% trans "You've reached the limit for categories on the Free plan." %}<br>
-                    {% endif %}
-                    <span class="text-primary fw-bold">{% trans "Unlock Premium features for just ₹49/month" %}</span>
-                </p>
-
-                <div class="row g-4 mb-4 text-start">
-                    <div class="col-md-6">
-                        <div class="p-3 rounded-3 bg-body-tertiary h-100">
-                            {% if user.profile.is_plus %}
-                                <h5 class="fw-bold mb-3 small text-muted">{% trans "Current: Plus Plan" %}</h5>
-                                <ul class="list-unstyled mb-0">
-                                    <li class="mb-2 small text-muted"><i class="bi bi-check2 text-success me-2"></i> {% trans "Unlimited Categories" %}</li>
-                                    <li class="mb-2 small text-muted"><i class="bi bi-check2 text-success me-2"></i> {% trans "Basic Analytics" %}</li>
-                                    <li class="mb-2 small text-muted opacity-50"><i class="bi bi-x text-danger me-2"></i> {% trans "No Advanced Forecasts" %}</li>
-                                </ul>
-                            {% else %}
-                                <h5 class="fw-bold mb-3 small text-muted">{% trans "Free Plan" %}</h5>
-                                <ul class="list-unstyled mb-0">
-                                    <li class="mb-2 small text-muted"><i class="bi bi-check2 text-success me-2"></i> {% trans "5 Categories" %}</li>
-                                    <li class="mb-2 small text-muted"><i class="bi bi-check2 text-success me-2"></i> {% trans "Basic Analytics" %}</li>
-                                    <li class="mb-2 small text-muted"><i class="bi bi-check2 text-success me-2"></i> {% trans "Insights on every page" %}</li>
-                                </ul>
-                            {% endif %}
+            <div class="modal-body">
+                <p class="text-muted mb-4">{% blocktrans with plan=next.name price=next.price|translate_digits %}{{ plan }} starts at ₹{{ price }} a month. The categories you have stay as they are.{% endblocktrans %}</p>
+                <div class="row g-3">
+                    <div class="col-md-6 order-md-2">
+                        <div class="p-3 rounded-3 bg-primary bg-opacity-10 border border-primary border-opacity-25 h-100">
+                            <h3 class="h6 fw-bold mb-3 text-primary">{% blocktrans with plan=next.name %}{{ plan }} gives you{% endblocktrans %}</h3>
+                            <ul class="list-unstyled mb-0">
+                                {% for line in next.adds %}<li class="small d-flex gap-2{% if not forloop.last %} mb-2{% endif %}"><i class="bi bi-check2 text-primary" aria-hidden="true"></i><span>{{ line }}</span></li>
+                                {% endfor %}
+                            </ul>
                         </div>
                     </div>
-                    <div class="col-md-6">
-                        <div class="p-3 rounded-3 bg-primary bg-opacity-10 border border-primary border-opacity-25 h-100">
-                            <h5 class="fw-bold mb-3 small text-primary">{% trans "Pro Plan" %}</h5>
+                    <div class="col-md-6 order-md-1 d-none d-md-block">
+                        <div class="p-3 rounded-3 bg-body-tertiary h-100">
+                            <h3 class="h6 fw-bold mb-3 text-muted">{% blocktrans with plan=next.now_name %}Now, on {{ plan }}{% endblocktrans %}</h3>
                             <ul class="list-unstyled mb-0">
-                                <li class="mb-2 small"><i class="bi bi-check2-all text-primary me-2"></i> <strong>{% trans "Advanced Analytics" %}</strong></li>
-                                <li class="mb-2 small"><i class="bi bi-check2-all text-primary me-2"></i> <strong>{% trans "Cashflow Forecasts" %}</strong></li>
-                                <li class="mb-2 small"><i class="bi bi-check2-all text-primary me-2"></i> {% trans "Weekly insights email" %}</li>
-                                <li class="mb-2 small"><i class="bi bi-check2-all text-primary me-2"></i> <strong>{% trans "Family sharing for up to 5 people" %}</strong></li>
-                                <li class="mb-0 small"><i class="bi bi-check2-all text-primary me-2"></i> {% trans "Priority Support" %}</li>
+                                {% for line in next.now %}<li class="small text-muted d-flex gap-2{% if not forloop.last %} mb-2{% endif %}"><i class="bi bi-check2" aria-hidden="true"></i><span>{{ line }}</span></li>
+                                {% endfor %}
                             </ul>
                         </div>
                     </div>
                 </div>
-
-                <div class="d-grid gap-3">
-                    {% if user.profile.can_start_trial %}
-                        <button onclick="startTrial()" class="btn btn-success btn-lg rounded-pill fw-bold py-3 shadow border-0">
-                            <i class="bi bi-gift-fill me-2"></i>{% trans "Start 7-Day Pro Free Trial" %}
-                        </button>
-                    {% endif %}
-                    <a href="{% url 'pricing' %}" class="btn {% if user.profile.can_start_trial %}btn-outline-primary{% else %}btn-primary{% endif %} btn-lg rounded-pill fw-bold py-3 shadow">
-                        {% trans "Compare Plans & Upgrade" %}
-                    </a>
-                    <button type="button" class="btn btn-link text-muted text-decoration-none small" data-bs-dismiss="modal">
-                        {% trans "Maybe Later" %}
-                    </button>
-                </div>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-action-cancel d-none d-md-inline-flex" data-bs-dismiss="modal">{% trans "Not now" %}</button>
+                {% if user.profile.can_start_trial %}<button type="button" onclick="startTrial()" class="btn btn-action-cancel">{% trans "Try Pro free for 7 days" %}</button>{% endif %}
+                <a href="{% url 'pricing' %}" class="btn btn-action-primary">{% trans "See the plans" %}</a>
             </div>
         </div>
     </div>
 </div>
+{% endif %}

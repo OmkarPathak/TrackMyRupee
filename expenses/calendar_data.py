@@ -24,6 +24,7 @@ from django.db.models import Count, Q, Sum
 from .transfer_kinds import investing, is_investment_move
 from .capital_kinds import CAPITAL_INFLOW_SUBTYPES
 from .models import CapitalEvent, Expense, Income, LoanRepayment, RecurringTransaction, Transfer
+from .plan_locks import open_schedules
 from .refunds import net_sum
 from .savings import LINKED_REFUND, LINKED_TO_EVENT
 
@@ -99,8 +100,8 @@ def _matches(search: str, *values) -> bool:
 def pending_by_day(user, start: date, end: date, search: str = '') -> dict[date, list[dict]]:
     """{date: [pending item, ...]} for scheduled entries due in [start, end]."""
     result: dict[date, list[dict]] = defaultdict(list)
-    schedules = (RecurringTransaction.objects
-                 .filter(user=user, is_active=True)
+    # (a schedule the plan has locked posts nothing, so nothing of it is coming up)
+    schedules = (open_schedules(user)
                  .select_related('account', 'from_account', 'to_account', 'loan'))
     for rt in schedules:
         # the posting engine switches a schedule off when one of its accounts is inactive
