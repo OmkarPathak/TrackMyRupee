@@ -310,6 +310,45 @@
                 });
             }
 
+            // Night spreads over the page from the button, and day draws it back in. The browser moves two pictures of the page, so
+            // nothing is laid out again on the way. Without support for that, or for someone who asked for less movement, it just changes.
+            let running = null;
+            const reveal = (button, dark, change) => {
+                if (running) running.skipTransition();
+                if (!document.startViewTransition || !window.matchMedia('(prefers-reduced-motion: no-preference)').matches) return change();
+                const root = document.documentElement, box = button.getBoundingClientRect();
+                const icon = button.querySelector('.theme-icon-active'), at = icon && box.width > 60 ? icon.getBoundingClientRect() : box;
+                const x = at.left + at.width / 2, y = at.top + at.height / 2;
+                const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+                const sparks = document.createElement('div');
+                sparks.className = 'theme-sparks';
+                sparks.setAttribute('aria-hidden', 'true');
+                root.classList.add('theme-reveal');
+                root.classList.toggle('theme-reveal--day', !dark);
+                let circle = null;
+                const move = running = document.startViewTransition(() => { change(); document.body.append(sparks); });
+                move.ready.then(() => {
+                    const small = `circle(0px at ${x}px ${y}px)`, full = `circle(${far}px at ${x}px ${y}px)`;
+                    circle = root.animate({ clipPath: dark ? [small, full] : [full, small] },
+                        { duration: 700, easing: 'cubic-bezier(.65, 0, .25, 1)', fill: 'both', pseudoElement: `::view-transition-${dark ? 'new' : 'old'}(root)` });
+                    if (icon) icon.animate({ transform: ['rotate(-360deg) scale(0)', 'rotate(20deg) scale(1.35)', 'none'] }, { duration: 750, easing: 'ease-out' });
+                    for (let n = 0; n < 22; n++) {                 // stars at night, sunlight by day
+                        const spark = document.createElement('i'), turn = n / 22 * Math.PI * 2 + Math.random() * .3, away = 60 + Math.random() * 210;
+                        const size = 7 + Math.random() * 11;
+                        spark.style.cssText = `left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px`;
+                        sparks.append(spark);
+                        const to = `translate(${Math.cos(turn) * away}px, ${Math.sin(turn) * away}px)`;
+                        spark.animate([{ transform: 'scale(0)', opacity: 0 }, { transform: `${to} rotate(180deg) scale(1)`, opacity: 1, offset: .55 },
+                            { transform: `${to} rotate(270deg) scale(0)`, opacity: 0 }], { duration: 650 + Math.random() * 250, easing: 'ease-out', fill: 'both' });
+                    }
+                }).catch(() => {});
+                move.finished.finally(() => {
+                    if (circle) circle.cancel();                    // (held at its end, it would carry over to the next change)
+                    setTimeout(() => sparks.remove(), 250);
+                    if (running === move) { running = null; root.classList.remove('theme-reveal', 'theme-reveal--day'); }
+                });
+            };
+
             window.addEventListener('DOMContentLoaded', () => {
                 const currentTheme = document.documentElement.getAttribute('data-bs-theme');
                 updateIcon(currentTheme);
@@ -321,8 +360,7 @@
                         const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
 
                         setStoredTheme(newTheme);
-                        setTheme(newTheme);
-                        updateIcon(newTheme);
+                        reveal(toggle, newTheme === 'dark', () => { setTheme(newTheme); updateIcon(newTheme); });
                     });
                 });
             });
@@ -1328,3 +1366,62 @@
     document.addEventListener('pointerdown', function () { root.classList.add('tmr-pointer'); }, true);
     document.addEventListener('keydown', function (e) { if (e.key === 'Tab' || e.key.indexOf('Arrow') === 0) root.classList.remove('tmr-pointer'); }, true);
 })();
+
+
+/* ---- The More sheet follows a finger down, and closes when it is let go far enough ---- */
+    (function () {
+        const sheet = document.getElementById('moreMenuSheet');
+        if (!sheet) return;
+        const steps = Array.from(sheet.querySelectorAll('[data-more-step]')), title = sheet.querySelector('.offcanvas-title');
+        const back = sheet.querySelector('[data-more-back]'), opener = sheet.querySelector('[data-more-open]');
+        let list = steps[0], from = null, down = 0;
+
+        // Legal is a second step of the same sheet: the sheet stays where it is, at the same height, and what is in it slides across
+        function step(name, moving) {
+            const next = steps.find(function (s) { return s.dataset.moreStep === name; }), inside = name !== 'more';
+            if (next === list) return;
+            if (inside) sheet.style.setProperty('height', sheet.offsetHeight + 'px', 'important');
+            else sheet.style.removeProperty('height');
+            steps.forEach(function (s) { s.hidden = s !== next; });
+            list = next;
+            if (inside) list.scrollTop = 0;
+            title.textContent = title.dataset[name];
+            back.hidden = !inside;
+            sheet.querySelectorAll('.offcanvas-header .more-round:not([data-more-back]):not([data-bs-dismiss])').forEach(function (b) { b.hidden = inside; });
+            if (!moving) return;
+            (inside ? back : opener).focus({ preventScroll: true });
+            if (!window.matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
+            [list, title].forEach(function (part) {
+                part.animate([{ transform: 'translateX(' + (inside ? 56 : -56) + 'px)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+                    { duration: 260, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+            });
+        }
+        opener.addEventListener('click', function () { step(opener.dataset.moreOpen, true); });
+        back.addEventListener('click', function () { step('more', true); });
+        sheet.addEventListener('hidden.bs.offcanvas', function () { step('more', false); });
+        sheet.addEventListener('touchstart', function (e) {
+            const held = !e.target.closest('.offcanvas-body') || list.scrollTop <= 0;      // a list part-way down scrolls first
+            from = held && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, at: e.timeStamp } : null;
+            down = 0;
+        }, { passive: true });
+        sheet.addEventListener('touchmove', function (e) {
+            if (!from) return;
+            const x = Math.abs(e.touches[0].clientX - from.x), y = e.touches[0].clientY - from.y;
+            if (!down && (y < 0 || x > y)) { if (x + Math.abs(y) > 8) from = null; return; }
+            if (!down && y < 8) return;
+            down = Math.max(y, 1);
+            if (e.cancelable) e.preventDefault();
+            sheet.style.setProperty('transition', 'none', 'important');
+            sheet.style.setProperty('transform', 'translateY(' + down + 'px)', 'important');
+        }, { passive: false });
+        function let_go(e) {
+            if (!down) { from = null; return; }
+            const close = e.type === 'touchend' && (down > 110 || down / Math.max(e.timeStamp - from.at, 1) > .6);
+            from = null; down = 0;
+            sheet.style.removeProperty('transition');
+            if (close && window.bootstrap) bootstrap.Offcanvas.getOrCreateInstance(sheet).hide();
+            sheet.style.removeProperty('transform');
+        }
+        sheet.addEventListener('touchend', let_go);
+        sheet.addEventListener('touchcancel', let_go);
+    })();

@@ -30331,3 +30331,79 @@ msgstr "कोणतेही बिल किंवा सबस्क्रि
 
 msgid "Days with nothing spent, paydays and your biggest investment show here."
 msgstr "खर्च न केलेले दिवस, पगाराचे दिवस आणि तुमची सर्वात मोठी गुंतवणूक इथे दिसेल."
+
+msgid "What you spend"
+msgstr "तुमचा खर्च"
+
+msgid "What you earn"
+msgstr "तुमची कमाई"
+
+msgid "Bills that repeat"
+msgstr "पुन्हा येणारी बिले"
+
+msgid "Limits you set"
+msgstr "तुम्ही ठरवलेली मर्यादा"
+
+msgid "What you save for"
+msgstr "बचत कशासाठी"
+
+msgid "Where it goes"
+msgstr "पैसा कुठे जातो"
+
+msgid "Step by step"
+msgstr "टप्प्याटप्प्याने"
+
+msgid "Funds and stocks"
+msgstr "फंड आणि शेअर्स"
+
+msgid "EMIs and dues"
+msgstr "EMI आणि थकबाकी"
+
+msgid "Home, car, gold"
+msgstr "घर, कार, सोने"
+
+msgid "Money together"
+msgstr "एकत्र पैसा"
+
+msgid "Day to day"
+msgstr "रोजचे"
+
+msgid "What you own and owe"
+msgstr "तुमची मालमत्ता आणि कर्ज"
+
+msgid "Help"
+msgstr "मदत"
+
+msgid "About us"
+msgstr "आमच्याबद्दल"
+
+msgid "Policies"
+msgstr "धोरणे"
+
+msgid "Why we built TrackMyRupee"
+msgstr "आम्ही TrackMyRupee का बनवले"
+
+msgid "Ask us anything"
+msgstr "काहीही विचारा"
+
+msgid "Ideas for your money"
+msgstr "तुमच्या पैशांसाठी कल्पना"
+
+msgid "What we do with your data"
+msgstr "आम्ही तुमच्या डेटाचे काय करतो"
+
+msgid "The rules for using the app"
+msgstr "ॲप वापरण्याचे नियम"
+
+msgid "How to get your money back"
+msgstr "पैसे परत कसे मिळवायचे"
+
+msgid "How we protect your account"
+msgstr "आम्ही तुमचे खाते कसे सुरक्षित ठेवतो"
+
+msgid "Net worth and accounts you share with your family"
+msgstr "तुम्ही कुटुंबासोबत शेअर करता ती नेट वर्थ आणि खाती"
+
+
+msgid "EMIs, dues, and what is left to repay"
+msgstr "EMI, देणी आणि किती फेडायचे बाकी आहे"

@@ -392,265 +392,199 @@
     </div>
 </div>
 
-<!-- Mobile More Bottom Sheet -->
-<div class="offcanvas offcanvas-bottom mobile-bottom-sheet d-lg-none" tabindex="-1" id="moreMenuSheet" aria-labelledby="moreMenuSheetLabel" style="height: 75vh !important;">
+<!-- Mobile More Bottom Sheet: over the bottom bar, so every place fits on one screen and the first row is in reach of a thumb -->
+<style>
+    #moreMenuSheet.mobile-bottom-sheet {
+        --more-card: var(--color-surface, var(--bs-body-bg));
+        left: 0 !important; right: 0 !important; bottom: 0 !important; z-index: 1095 !important;
+        width: 100% !important; max-width: 560px !important; padding: 0 !important;
+        max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px));
+        border-width: 1px 0 0 !important; border-radius: var(--r-xl) var(--r-xl) 0 0 !important;
+        background: var(--color-background, var(--bg-color)) !important;
+    }
+    #moreMenuSheet .offcanvas-header { padding: .1rem 1.1rem .6rem; gap: .5rem; touch-action: none; }
+    #moreMenuSheet .offcanvas-title { flex: 1; font-size: 1.35rem; font-weight: 700; }
+    #moreMenuSheet .offcanvas-body { padding: 0 .85rem calc(.9rem + env(safe-area-inset-bottom, 0px)); overflow: hidden auto; }
+    .more-round { position: relative; flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0;
+                  border-radius: 50%; background: var(--more-card); color: var(--bs-body-color); font-size: 1rem; text-decoration: none; }
+    .more-round::after { content: ""; position: absolute; inset: -4px; }
+    .more-dot { position: absolute; top: 9px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--bs-danger); }
+    .more-me, .more-tile, .more-foot { border-radius: var(--r-lg); background: var(--more-card); color: var(--bs-body-color); text-decoration: none; }
+    .more-me { display: flex; align-items: center; gap: .75rem; padding: .7rem .85rem; }
+    .more-avatar { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; font-weight: 700;
+                   background: rgba(var(--bs-success-rgb), .12); color: var(--color-success-text); }
+    .more-who { flex: 1; min-width: 0; line-height: 1.3; }
+    .more-who > span { display: flex; align-items: center; gap: .5rem; }
+    .more-who b { min-width: 0; font-size: 1.02rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .more-who .tmr-tier { flex: none; font-size: .65rem; }
+    .more-who small { display: block; font-size: .82rem; color: var(--bs-secondary-color); overflow-wrap: anywhere; }
+    .more-go { font-size: .75rem; color: var(--bs-secondary-color); }
+    .more-group { margin: .75rem .3rem .35rem; font-size: .8rem; font-weight: 600; color: var(--bs-secondary-color); }
+    .more-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+    .more-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .more-tile { display: flex; align-items: center; gap: .65rem; min-height: 54px; padding: .5rem .75rem; line-height: 1.2; }
+    .more-tile > span { min-width: 0; }
+    .more-tile i { flex: none; font-size: 1.25rem; line-height: 1; }
+    .more-name { display: block; font-size: .92rem; font-weight: 600; }
+    .more-tile small { display: block; margin-top: .1rem; font-size: .75rem; color: var(--bs-secondary-color); }
+    .more-tile[aria-current] .more-name { color: var(--color-success-text); }
+    .more-danger { color: var(--color-danger-text); } .more-success { color: var(--color-success-text); }
+    .more-warning { color: var(--color-warning-text); } .more-info { color: var(--color-info-text); }
+    .more-list { display: grid; gap: .5rem; }
+    .more-list .more-tile > span { flex: 1; }
+    .more-tile .more-go { font-size: .75rem; }
+    #moreMenuSheet [hidden] { display: none !important; }
+    .more-foot { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: .75rem; padding: .4rem .25rem; }
+    .more-foot :is(a, button) { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem; width: 100%; min-height: 48px;
+                  padding: 0; border: 0; background: none; font-size: .75rem; line-height: 1.2; color: var(--bs-secondary-color); text-decoration: none; }
+    .more-foot i { font-size: 1.2rem; line-height: 1; }
+    .more-foot .more-danger { color: var(--color-danger-text); }
+    #moreMenuSheet :is(.more-tile, .more-me, .more-round):active { opacity: .7; }
+</style>
+<div class="offcanvas offcanvas-bottom mobile-bottom-sheet d-lg-none" tabindex="-1" id="moreMenuSheet" aria-labelledby="moreMenuSheetLabel">
     <div class="drawer-handle-pill"></div>
-    <div class="offcanvas-header border-bottom-0 pt-2 pb-3 px-3 w-100 d-flex align-items-center justify-content-between">
-        <div class="d-flex align-items-center gap-2">
-            <img src="{% static 'img/logo.svg' %}" alt="" aria-hidden="true" width="28" height="28" class="rounded-2">
-            <h5 class="offcanvas-title fw-bold mb-0" id="moreMenuSheetLabel">TrackMyRupee</h5>
-        </div>
-        <button type="button" class="btn-close-drawer ms-auto" data-bs-dismiss="offcanvas" aria-label="{% trans "Close" %}">
-            <i class="bi bi-x-lg"></i>
+    <div class="offcanvas-header">
+        <button type="button" class="more-round" data-more-back hidden aria-label="{% trans "Back" %}">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+        </button>
+        <h5 class="offcanvas-title mb-0" id="moreMenuSheetLabel" data-more="{% trans "More" %}" data-legal="{% trans "Support & Legal" %}">{% trans "More" %}</h5>
+        <button type="button" class="more-round theme-toggle-btn" aria-label="{% trans "Theme" %}" title="{% trans "Theme" %}">
+            <i class="bi bi-moon-stars-fill theme-icon-active" aria-hidden="true"></i>
+        </button>
+        <a href="{% url 'notification-list' %}" class="more-round" aria-label="{% trans "Alerts" %}" title="{% trans "Alerts" %}">
+            <i class="bi bi-bell" aria-hidden="true"></i>{% if has_unread_notifications %}<span class="more-dot"><span class="visually-hidden">{% trans "New alerts" %}</span></span>{% endif %}
+        </a>
+        <button type="button" class="more-round" data-bs-dismiss="offcanvas" aria-label="{% trans "Close" %}">
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
         </button>
     </div>
-    <div class="offcanvas-body p-0" style="overflow-y: auto; overflow-x: hidden;">
-        <!-- User Profile Header -->
-        <div class="px-4 py-4 border-bottom">
-            <div class="d-flex align-items-center gap-3">
-                <div class="profile-avatar rounded-circle bg-primary-subtle text-primary fw-bold border d-flex align-items-center justify-content-center shadow-sm" style="width: 52px; height: 52px; font-size: 1.1rem;">
-                    {% if user.first_name and user.last_name %}
-                        {{ user.first_name|slice:":1" }}{{ user.last_name|slice:":1" }}
-                    {% else %}
-                        {{ user.username|slice:":2"|upper }}
-                    {% endif %}
-                </div>
-                <div class="overflow-hidden flex-grow-1">
-                    <h6 class="mb-0 fw-bold text-truncate">{{ user.get_full_name|default:user.username }}</h6>
-                    <small class="text-muted text-truncate d-block">{{ user.email }}</small>
-                </div>
-                <div class="ms-auto">
-                    <span class="tmr-tier {% if user.profile.active_tier == 'PRO' %}tmr-tier--pro{% elif user.profile.active_tier == 'PLUS' %}tmr-tier--plus{% else %}tmr-tier--free{% endif %}">
-                        {{ user.profile.active_tier_display|upper }}
-                    </span>
-                </div>
-            </div>
-        </div>
-
-        <style>
-            .mobile-grid-item {
-                transition: background-color 0.2s, color 0.2s;
-            }
-            .mobile-grid-item:active, .mobile-grid-item:hover {
-                background-color: var(--bs-tertiary-bg);
-            }
-            .mobile-grid-item.active {
-                background-color: transparent !important;
-                color: #0F7657 !important;
-                font-weight: 600;
-            }
-            .mobile-grid-item.active i {
-                color: #0F7657 !important;
-            }
-            [data-bs-theme="dark"] .mobile-grid-item.active {
-                background-color: transparent !important;
-                color: #5DCAA5 !important;
-            }
-            [data-bs-theme="dark"] .mobile-grid-item.active i {
-                color: #5DCAA5 !important;
-            }
-            /* The More sheet's tiles: three to a row, with labels big enough to read */
-            .mmt { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem;
-                   width: 100%; min-height: 84px; padding: .6rem .25rem; border-radius: .75rem; text-decoration: none; }
-            .mmt i { font-size: 1.6rem; line-height: 1; }
-            .mmt .mmt-label { font-size: .8rem; font-weight: 500; line-height: 1.2; text-align: center; color: var(--bs-body-color); }
-            .mmt--small { min-height: 66px; }
-            .mmt--small i { font-size: 1.35rem; }
-            .mmt--small .mmt-label { font-size: 0.75rem; }
-            .mmt-footer { border-top: 1px solid var(--bs-border-color-translucent); }
-            /* Prevent any row-level negative margin bleed */
-            #moreMenuSheet .offcanvas-body .row {
-                margin-left: 0;
-                margin-right: 0;
-            }
-        </style>
-        <div class="pb-3 mt-2">
-            <!-- Everyday: what you use most. Dashboard, Transactions and Accounts are on the bar below, so not repeated. -->
-            <div class="px-4 pt-3 pb-2 fw-bold text-muted" style="font-size: 0.75rem; ">
-                {% trans "Everyday" %}
-            </div>
-            <div class="row row-cols-3 g-2 px-3 mb-1">
-                <div class="col">
-                    <a href="{% url 'expense-list' %}" class="mmt mobile-grid-item">
-                        <i class="bi bi-credit-card text-danger"></i>
-                        <span class="mmt-label">{% trans "Expenses" %}</span>
-                    </a>
-                </div>
-                <div class="col">
-                    <a href="{% url 'income-list' %}" class="mmt mobile-grid-item">
-                        <i class="bi bi-cash-coin text-success"></i>
-                        <span class="mmt-label">{% trans "Income" %}</span>
-                    </a>
-                </div>
-                <div class="col">
-                    <a href="{% url 'budget' %}" class="mmt mobile-grid-item">
-                        <i class="bi bi-wallet2 text-warning"></i>
-                        <span class="mmt-label">{% trans "Budgets" %}</span>
-                    </a>
-                </div>
-                <div class="col">
-                    <a href="{% url 'recurring-list' %}" class="mmt mobile-grid-item">
-                        <i class="bi bi-arrow-repeat text-primary"></i>
-                        <span class="mmt-label">{% trans "Subscriptions" %}</span>
-                    </a>
-                </div>
-                <div class="col">
-                    <a href="{% url 'calendar' %}" class="mmt mobile-grid-item">
-                        <i class="bi bi-calendar3 text-info"></i>
-                        <span class="mmt-label">{% trans "Calendar" %}</span>
-                    </a>
-                </div>
-                <div class="col">
-                    <a href="{% url 'analytics' %}" class="mmt mobile-grid-item {% if 'analytics' in request.resolver_match.url_name %}active{% endif %}">
-                        <i class="bi bi-pie-chart text-secondary"></i>
-                        <span class="mmt-label">{% trans "Analytics" %}</span>
-                    </a>
-                </div>
-            </div>
-
-            <!-- Money and plans: everything about what you own, owe and are working towards -->
-            <div class="px-4 pt-3 pb-2 fw-bold text-muted" style="font-size: 0.75rem; ">
-                {% trans "Money & plans" %}
-            </div>
-            <div class="row row-cols-3 g-2 px-3 mb-1">
-                <div class="col">
-                    <a href="{% url 'holding-list' %}" class="mmt mobile-grid-item">
-                        <i class="bi bi-graph-up-arrow text-success"></i>
-                        <span class="mmt-label">{% trans "Investments" %}</span>
-                    </a>
-                </div>
-                {% if user.profile.can_track_loans or active_loans_count %}
-                <div class="col">
-                    <a href="{% url 'loan-list' %}" class="mmt mobile-grid-item">
-                        <i class="bi bi-shield-lock text-primary"></i>
-                        <span class="mmt-label">{% trans "Loans" %}</span>
-                    </a>
-                </div>
-                {% endif %}
-                <div class="col">
-                    <a href="{% url 'goal-list' %}" class="mmt mobile-grid-item">
-                        <i class="bi bi-bullseye text-success"></i>
-                        <span class="mmt-label">{% trans "Goals" %}</span>
-                    </a>
-                </div>
-                <div class="col">
-                    <a href="{% url 'capital-event-list' %}" class="mmt mobile-grid-item">
-                        <i class="bi bi-gem text-info"></i>
-                        <span class="mmt-label">{% trans "Big purchases" %}</span>
-                    </a>
-                </div>
-                {% if FAMILY_ON %}
-                <div class="col">
-                    <a href="{% url 'family-home' %}" class="mmt mobile-grid-item {% if 'family' in request.resolver_match.url_name %}active{% endif %}">
-                        <i class="bi bi-people text-primary"></i>
-                        <span class="mmt-label">{% trans "Family" %}</span>
-                    </a>
-                </div>
-                {% endif %}
-                <div class="col">
-                    <a href="{% url 'tmr-flows' %}" class="mmt mobile-grid-item {% if 'flow-' in request.resolver_match.url_name or request.resolver_match.url_name == 'tmr-flows' %}active{% endif %}">
-                        <i class="bi bi-diagram-3 text-success"></i>
-                        <span class="mmt-label">{% trans "Guided Setup" %}</span>
-                    </a>
-                </div>
-            </div>
-
-            <!-- Your account: quieter, and smaller than the places above -->
-            <div class="row row-cols-5 g-2 px-3 mt-2 pt-3 mmt-footer">
-                <div class="col">
-                    <a href="{% url 'notification-list' %}" class="mmt mmt--small mobile-grid-item position-relative">
-                        <i class="bi bi-bell-fill text-warning"></i>
-                        {% if has_unread_notifications %}
-                            <span class="position-absolute top-0 start-50 translate-middle p-1 bg-danger border border-light rounded-circle" style="margin-top: 10px; margin-left: 10px;">
-                                <span class="visually-hidden">{% trans "New alerts" %}</span>
-                            </span>
-                        {% endif %}
-                        <span class="mmt-label">{% trans "Alerts" %}</span>
-                    </a>
-                </div>
-                <div class="col">
-                    <a href="{% docs_url help_page.path 'more-menu' %}" target="_blank" rel="noopener" class="mmt mmt--small mobile-grid-item" data-docs-path="{{ help_page.path }}" data-docs-src="more-menu">
-                        <i class="bi bi-question-circle text-primary"></i>
-                        <span class="mmt-label">{% trans "Help" %}</span>
-                    </a>
-                </div>
-                <div class="col">
-                    <a href="{% url 'settings-home' %}" class="mmt mmt--small mobile-grid-item">
-                        <i class="bi bi-gear text-secondary"></i>
-                        <span class="mmt-label">{% trans "Settings" %}</span>
-                    </a>
-                </div>
-                <div class="col">
-                    <button class="mmt mmt--small mobile-grid-item btn btn-link border-0" type="button" data-bs-toggle="offcanvas" data-bs-target="#supportLegalSheet">
-                        <i class="bi bi-info-circle text-primary"></i>
-                        <span class="mmt-label">{% trans "Legal" %}</span>
-                    </button>
-                </div>
-                <div class="col">
-                    <button class="mmt mmt--small mobile-grid-item btn btn-link border-0 theme-toggle-btn" type="button">
-                        <i class="bi bi-moon-stars-fill theme-icon-active text-primary"></i>
-                        <span class="mmt-label">{% trans "Theme" %}</span>
-                    </button>
-                </div>
-            </div>
-            <div data-install-row hidden class="px-3 mt-2">
-                <button type="button" class="btn btn-action-outline btn-sm w-100" data-install-open>{% trans "Install app" %}</button>
-            </div>
-            <form action="{% url 'account_logout' %}" method="post" class="m-0 px-3 mt-1">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-link text-danger text-decoration-none w-100 d-flex align-items-center justify-content-center gap-2 py-2 fw-medium">
-                    <i class="bi bi-box-arrow-right" aria-hidden="true"></i>{% trans "Logout" %}
-                </button>
-            </form>
-        </div>
-    </div>
-</div>
-
-<!-- Mobile Support & Legal Bottom Sheet -->
-<div class="offcanvas offcanvas-bottom mobile-bottom-sheet d-lg-none" tabindex="-1" id="supportLegalSheet" aria-labelledby="supportLegalSheetLabel" style="height: 75vh !important;">
-    <div class="drawer-handle-pill"></div>
-    <div class="offcanvas-header border-bottom-0 pt-2 pb-3 px-3 w-100 d-flex align-items-center justify-content-between">
-        <div class="d-flex align-items-center gap-2">
-            <button type="button" class="btn btn-link p-0 text-decoration-none me-2" data-bs-toggle="offcanvas" data-bs-target="#moreMenuSheet">
-                <i class="bi bi-arrow-left fs-4"></i>
-            </button>
-            <h5 class="offcanvas-title fw-bold mb-0" id="supportLegalSheetLabel">{% trans "Support & Legal" %}</h5>
-        </div>
-        <button type="button" class="btn-close-drawer ms-auto" data-bs-dismiss="offcanvas" aria-label="{% trans "Close" %}">
-            <i class="bi bi-x-lg"></i>
-        </button>
-    </div>
-    <div class="offcanvas-body p-0" style="overflow-y: auto;">
-        <div class="list-group list-group-flush pb-4 mt-2">
-            <a href="{% url 'about' %}" class="list-group-item list-group-item-action">
-                <i class="bi bi-info-circle"></i>
-                <span>{% trans "About" %}</span>
+    <div class="offcanvas-body" data-more-step="more">
+        <a href="{% url 'profile-settings' %}" class="more-me">
+            <span class="more-avatar" aria-hidden="true">{% if user.first_name and user.last_name %}{{ user.first_name|slice:":1" }}{{ user.last_name|slice:":1" }}{% else %}{{ user.username|slice:":2"|upper }}{% endif %}</span>
+            <span class="more-who">
+                <span><b>{{ user.get_full_name|default:user.username }}</b><span class="tmr-tier {% if user.profile.active_tier == 'PRO' %}tmr-tier--pro{% elif user.profile.active_tier == 'PLUS' %}tmr-tier--plus{% else %}tmr-tier--free{% endif %}">{{ user.profile.active_tier_display|upper }}</span></span>
+                {% if user.email %}<small>{{ user.email }}</small>{% endif %}
+            </span>
+            <i class="bi bi-chevron-right more-go" aria-hidden="true"></i>
+        </a>
+        {% with here=request.resolver_match.url_name %}
+        <h6 class="more-group">{% trans "Day to day" %}</h6>
+        <div class="more-grid">
+            <a href="{% url 'expense-list' %}" class="more-tile"{% if here == 'expense-list' %} aria-current="page"{% endif %}>
+                <i class="bi bi-credit-card more-danger" aria-hidden="true"></i>
+                <span><span class="more-name">{% trans "Expenses" %}</span><small>{% trans "What you spend" %}</small></span>
             </a>
-            <a href="{% url 'contact' %}" class="list-group-item list-group-item-action">
-                <i class="bi bi-envelope"></i>
-                <span>{% trans "Contact Us" %}</span>
+            <a href="{% url 'income-list' %}" class="more-tile"{% if here == 'income-list' %} aria-current="page"{% endif %}>
+                <i class="bi bi-cash-coin more-success" aria-hidden="true"></i>
+                <span><span class="more-name">{% trans "Income" %}</span><small>{% trans "What you earn" %}</small></span>
             </a>
-            {% if has_blog_posts %}
-            <a href="{% url 'blog_list' %}" class="list-group-item list-group-item-action">
-                <i class="bi bi-journal-text"></i>
-                <span>{% trans "Blog" %}</span>
+            <a href="{% url 'recurring-list' %}" class="more-tile"{% if here == 'recurring-list' %} aria-current="page"{% endif %}>
+                <i class="bi bi-arrow-repeat more-success" aria-hidden="true"></i>
+                <span><span class="more-name">{% trans "Subscriptions" %}</span><small>{% trans "Bills that repeat" %}</small></span>
+            </a>
+            <a href="{% url 'calendar' %}" class="more-tile"{% if here == 'calendar' %} aria-current="page"{% endif %}>
+                <i class="bi bi-calendar3 more-info" aria-hidden="true"></i>
+                <span><span class="more-name">{% trans "Calendar" %}</span><small>{% trans "Day by day" %}</small></span>
+            </a>
+        </div>
+        <h6 class="more-group">{% trans "Plan" %}</h6>
+        <div class="more-grid">
+            <a href="{% url 'budget' %}" class="more-tile"{% if here == 'budget' %} aria-current="page"{% endif %}>
+                <i class="bi bi-wallet2 more-warning" aria-hidden="true"></i>
+                <span><span class="more-name">{% trans "Budgets" %}</span><small>{% trans "Limits you set" %}</small></span>
+            </a>
+            <a href="{% url 'goal-list' %}" class="more-tile"{% if here == 'goal-list' %} aria-current="page"{% endif %}>
+                <i class="bi bi-bullseye more-success" aria-hidden="true"></i>
+                <span><span class="more-name">{% trans "Goals" %}</span><small>{% trans "What you save for" %}</small></span>
+            </a>
+            <a href="{% url 'analytics' %}" class="more-tile"{% if here == 'analytics' %} aria-current="page"{% endif %}>
+                <i class="bi bi-pie-chart more-info" aria-hidden="true"></i>
+                <span><span class="more-name">{% trans "Analytics" %}</span><small>{% trans "Where it goes" %}</small></span>
+            </a>
+            <a href="{% url 'tmr-flows' %}" class="more-tile"{% if here == 'tmr-flows' %} aria-current="page"{% endif %}>
+                <i class="bi bi-diagram-3 more-success" aria-hidden="true"></i>
+                <span><span class="more-name">{% trans "Guided Setup" %}</span><small>{% trans "Step by step" %}</small></span>
+            </a>
+        </div>
+        <h6 class="more-group">{% trans "What you own and owe" %}</h6>
+        <div class="more-grid">
+            <a href="{% url 'holding-list' %}" class="more-tile"{% if here == 'holding-list' %} aria-current="page"{% endif %}>
+                <i class="bi bi-graph-up-arrow more-success" aria-hidden="true"></i>
+                <span><span class="more-name">{% trans "Investments" %}</span><small>{% trans "Funds and stocks" %}</small></span>
+            </a>
+            {% if user.profile.can_track_loans or active_loans_count %}
+            <a href="{% url 'loan-list' %}" class="more-tile"{% if here == 'loan-list' %} aria-current="page"{% endif %}>
+                <i class="bi bi-shield-lock more-warning" aria-hidden="true"></i>
+                <span><span class="more-name">{% trans "Loans" %}</span><small>{% trans "EMIs and dues" %}</small></span>
             </a>
             {% endif %}
-            <a href="{% url 'privacy-policy' %}" class="list-group-item list-group-item-action">
-                <i class="bi bi-shield-lock text-muted"></i>
-                <span>{% trans "Privacy Policy" %}</span>
+            <a href="{% url 'capital-event-list' %}" class="more-tile"{% if here == 'capital-event-list' %} aria-current="page"{% endif %}>
+                <i class="bi bi-gem more-info" aria-hidden="true"></i>
+                <span><span class="more-name">{% trans "Big purchases" %}</span><small>{% trans "Home, car, gold" %}</small></span>
             </a>
-            <a href="{% url 'terms-of-service' %}" class="list-group-item list-group-item-action">
-                <i class="bi bi-file-earmark-text text-muted"></i>
-                <span>{% trans "Terms of Service" %}</span>
+            {% if FAMILY_ON %}
+            <a href="{% url 'family-home' %}" class="more-tile"{% if here == 'family-home' %} aria-current="page"{% endif %}>
+                <i class="bi bi-people more-success" aria-hidden="true"></i>
+                <span><span class="more-name">{% trans "Family" %}</span><small>{% trans "Money together" %}</small></span>
             </a>
-            <a href="{% url 'refund-policy' %}" class="list-group-item list-group-item-action">
-                <i class="bi bi-cash-stack text-muted"></i>
-                <span>{% trans "Refund & Cancellation" %}</span>
+            {% endif %}
+        </div>
+        {% endwith %}
+        <div class="more-foot">
+            <a href="{% url 'settings-home' %}"><i class="bi bi-gear" aria-hidden="true"></i>{% trans "Settings" %}</a>
+            <a href="{% docs_url help_page.path 'more-menu' %}" target="_blank" rel="noopener" data-docs-path="{{ help_page.path }}" data-docs-src="more-menu"><i class="bi bi-question-circle" aria-hidden="true"></i>{% trans "Help" %}</a>
+            <button type="button" data-more-open="legal"><i class="bi bi-info-circle" aria-hidden="true"></i>{% trans "Legal" %}</button>
+            <form action="{% url 'account_logout' %}" method="post" class="m-0">
+                {% csrf_token %}
+                <button type="submit" class="more-danger"><i class="bi bi-box-arrow-right" aria-hidden="true"></i>{% trans "Logout" %}</button>
+            </form>
+        </div>
+        <div data-install-row hidden class="mt-3">
+            <button type="button" class="btn btn-action-outline btn-sm w-100" data-install-open>{% trans "Install app" %}</button>
+        </div>
+    </div>
+    <div class="offcanvas-body" data-more-step="legal" hidden>
+        <h6 class="more-group">{% trans "About us" %}</h6>
+        <div class="more-list">
+            <a href="{% url 'about' %}" class="more-tile">
+                <i class="bi bi-info-circle more-success" aria-hidden="true"></i>
+                <span><span class="more-name">{% trans "About" %}</span><small>{% trans "Why we built TrackMyRupee" %}</small></span>
+                <i class="bi bi-chevron-right more-go" aria-hidden="true"></i>
             </a>
-            <a href="{% url 'security' %}" class="list-group-item list-group-item-action">
-                <i class="bi bi-safe text-muted"></i>
-                <span>{% trans "Security" %}</span>
+            <a href="{% url 'contact' %}" class="more-tile">
+                <i class="bi bi-envelope more-info" aria-hidden="true"></i>
+                <span><span class="more-name">{% trans "Contact Us" %}</span><small>{% trans "Ask us anything" %}</small></span>
+                <i class="bi bi-chevron-right more-go" aria-hidden="true"></i>
+            </a>
+            {% if has_blog_posts %}
+            <a href="{% url 'blog_list' %}" class="more-tile">
+                <i class="bi bi-journal-text more-warning" aria-hidden="true"></i>
+                <span><span class="more-name">{% trans "Blog" %}</span><small>{% trans "Ideas for your money" %}</small></span>
+                <i class="bi bi-chevron-right more-go" aria-hidden="true"></i>
+            </a>
+            {% endif %}
+        </div>
+        <h6 class="more-group">{% trans "Policies" %}</h6>
+        <div class="more-list">
+            <a href="{% url 'privacy-policy' %}" class="more-tile">
+                <i class="bi bi-shield-lock more-success" aria-hidden="true"></i>
+                <span><span class="more-name">{% trans "Privacy Policy" %}</span><small>{% trans "What we do with your data" %}</small></span>
+                <i class="bi bi-chevron-right more-go" aria-hidden="true"></i>
+            </a>
+            <a href="{% url 'terms-of-service' %}" class="more-tile">
+                <i class="bi bi-file-earmark-text more-info" aria-hidden="true"></i>
+                <span><span class="more-name">{% trans "Terms of Service" %}</span><small>{% trans "The rules for using the app" %}</small></span>
+                <i class="bi bi-chevron-right more-go" aria-hidden="true"></i>
+            </a>
+            <a href="{% url 'refund-policy' %}" class="more-tile">
+                <i class="bi bi-cash-stack more-warning" aria-hidden="true"></i>
+                <span><span class="more-name">{% trans "Refund & Cancellation" %}</span><small>{% trans "How to get your money back" %}</small></span>
+                <i class="bi bi-chevron-right more-go" aria-hidden="true"></i>
+            </a>
+            <a href="{% url 'security' %}" class="more-tile">
+                <i class="bi bi-safe more-success" aria-hidden="true"></i>
+                <span><span class="more-name">{% trans "Security" %}</span><small>{% trans "How we protect your account" %}</small></span>
+                <i class="bi bi-chevron-right more-go" aria-hidden="true"></i>
             </a>
         </div>
     </div>

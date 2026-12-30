@@ -1,4 +1,4 @@
-"""The phone's bottom bar names each page under its icon, and the More sheet is two plain groups."""
+"""The phone's bottom bar names each page under its icon, and the More sheet is three named groups that fit on one screen."""
 import re
 
 from django.urls import reverse
@@ -20,7 +20,7 @@ class MobileNavBase(PageCase):
     @staticmethod
     def sheet(html):
         start = html.index('id="moreMenuSheet"')
-        return html[start:html.index('id="supportLegalSheet"', start)]
+        return html[start:html.index('data-more-step="legal"', start)]
 
 
 class BottomBarLabelTests(MobileNavBase):
@@ -55,12 +55,33 @@ class BottomBarLabelTests(MobileNavBase):
 
 
 class MoreSheetTests(MobileNavBase):
-    def test_it_is_two_plain_groups_and_a_quiet_footer(self):
+    def test_it_is_three_named_groups_and_each_place_says_what_it_is_for(self):
         sheet = self.sheet(self.html())
-        headings = re.findall(r'fw-bold text-muted"[^>]*>\s*(Everyday|Money &amp; plans|Money & plans)\s*</div>', sheet)
-        self.assertEqual([h.replace('&amp;', '&') for h in headings], ['Everyday', 'Money & plans'])
-        for old in ('Cash Flow', 'Net Worth', 'Insights', 'System'):
-            self.assertNotIn(old, headings)
+        self.assertEqual(re.findall(r'<h6 class="more-group">([^<]+)</h6>', sheet), ['Day to day', 'Plan', 'What you own and owe'])
+        tiles = re.findall(r'<span class="more-name">([^<]+)</span><small>([^<]+)</small>', sheet)
+        self.assertEqual(len(tiles), sheet.count('class="more-tile"'))
+        self.assertIn(('Goals', 'What you save for'), tiles)
+
+    def test_the_name_the_plan_and_the_whole_email_are_at_the_top_and_open_the_profile(self):
+        self.user.__class__.objects.filter(pk=self.user.pk).update(email='a.rather.long.address@example.com')
+        sheet = self.sheet(self.html())
+        me = sheet[sheet.index(f'href="{reverse("profile-settings")}" class="more-me"'):sheet.index('more-group')]
+        self.assertIn('<small>a.rather.long.address@example.com</small>', me)
+        self.assertIn('tmr-tier', me)
+
+    def test_theme_and_alerts_are_in_the_top_row_and_four_things_at_the_bottom(self):
+        sheet = self.sheet(self.html())
+        top, foot = sheet[:sheet.index('more-me')], sheet[sheet.index('class="more-foot"'):]
+        self.assertIn('theme-toggle-btn', top)
+        self.assertIn(reverse('notification-list'), top)
+        self.assertEqual(re.findall(r'aria-hidden="true"></i>([A-Z][a-z]+)<', foot), ['Settings', 'Help', 'Legal', 'Logout'])
+
+    def test_the_new_words_are_translated(self):
+        for language in ('hi', 'mr'):
+            self.user.profile.__class__.objects.filter(user=self.user).update(language=language)
+            sheet = self.sheet(self.html())
+            for text in ('What you save for', 'Day to day', 'What you own and owe', 'Step by step'):
+                self.assertNotIn(f'>{text}<', sheet, language)
 
     def test_the_bar_pages_are_not_repeated_in_the_sheet(self):
         sheet = self.sheet(self.html())
@@ -73,9 +94,16 @@ class MoreSheetTests(MobileNavBase):
                      'holding-list', 'loan-list', 'goal-list', 'capital-event-list', 'tmr-flows',
                      'notification-list', 'settings-home'):
             self.assertIn(f'href="{reverse(name)}"', sheet, name)
-        self.assertIn('data-bs-target="#supportLegalSheet"', sheet)
+        self.assertIn('data-more-open="legal"', sheet)
         self.assertIn('theme-toggle-btn', sheet)
         self.assertIn(reverse('account_logout'), sheet)
+
+    def test_legal_is_a_second_step_of_the_same_sheet(self):
+        html = self.html()
+        self.assertNotIn('supportLegalSheet', html)
+        legal = html[html.index('data-more-step="legal"'):]
+        for name in ('about', 'contact', 'privacy-policy', 'terms-of-service', 'refund-policy', 'security'):
+            self.assertIn(f'href="{reverse(name)}" class="more-tile"', legal, name)
 
     def test_goals_is_offered_on_every_plan_as_it_is_on_the_web(self):
         for tier in ('FREE', 'PLUS', 'PRO'):

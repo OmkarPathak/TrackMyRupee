@@ -5382,3 +5382,14 @@ html:not([data-bs-theme="dark"]) body:not(.is-authenticated) { --bs-tertiary-bg:
 .auth-mark { width: 72px; height: 72px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1.9rem; margin-bottom: 1.1rem; background: rgba(15, 118, 87, .1); color: var(--color-success-text, #0F7657); }
 .auth-mark--warn { background: rgba(180, 83, 9, .1); color: var(--color-warning-text, #8F4E00); }
 .auth-mark .bi { line-height: 1; }
+
+/* The theme button's transition (app_base.js, reveal): the whole page is two pictures, one opening or closing over the other */
+.theme-reveal *, .theme-reveal *::before, .theme-reveal *::after { transition: none !important; view-transition-name: none !important; }
+.theme-reveal .theme-sparks { view-transition-name: theme-sparks !important; }
+.theme-reveal::view-transition { pointer-events: none; }
+.theme-reveal::view-transition-old(root), .theme-reveal::view-transition-new(root) { animation: none !important; mix-blend-mode: normal; }
+.theme-reveal::view-transition-group(theme-sparks), .theme-reveal::view-transition-new(theme-sparks) { z-index: 3; animation: none !important; }
+.theme-reveal--day::view-transition-old(root) { z-index: 2; }
+.theme-sparks { position: fixed; inset: 0; z-index: 2000; overflow: hidden; pointer-events: none; }
+.theme-sparks i { position: absolute; background: #F4B44E; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
+[data-bs-theme="dark"] .theme-sparks i:nth-child(even) { background: #FFF; }
