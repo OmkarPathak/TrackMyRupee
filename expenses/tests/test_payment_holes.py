@@ -75,11 +75,12 @@ class FreePlanTests(Base):
     def test_a_bad_signature_never_reopens_a_payment_that_was_used(self):
         row = self.row('order_1')
         self.paid_order('order_1', 'pay_1')
+        self.plan('PLUS', 5)                            # (25 days later)
         for _ in range(3):
             self.assertEqual(self.paid_order('order_1', 'pay_1', 'forged').status_code, 400)
             self.assertEqual(self.paid_order('order_1', 'pay_1').status_code, 200)
         row.refresh_from_db()
-        self.assertEqual((row.status, self.days_left()), ('SUCCESS', 30))
+        self.assertEqual((row.status, self.days_left()), ('SUCCESS', 5))
 
     def test_a_payment_someone_already_reopened_that_way_cannot_be_used_again(self):
         self.row('order_1', status='FAILED', payment_id='pay_1')
