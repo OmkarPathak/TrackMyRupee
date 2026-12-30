@@ -59,6 +59,11 @@
   .tmr-toast--fixed { margin: 0; }
   .tmr-toast { animation-name: tmr-drop; }
 }
+/* A phone with a sheet open: at the top, as a sheet has its buttons where toasts normally sit */
+@media (max-width: 767.98px) {
+  body:has(.offcanvas-backdrop) :is(.tmr-toast-region, .tmr-toast--fixed) { top: calc(12px + env(safe-area-inset-top, 0px)); bottom: auto; }
+  body:has(.offcanvas-backdrop) .tmr-toast { animation-name: tmr-drop; }
+}
 
 /* ── The toast ────────────────────────────────────────────────────────────── */
 .tmr-toast {

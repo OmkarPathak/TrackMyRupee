@@ -168,7 +168,11 @@ class PhoneShellTests(E2ETestCase):
                     page = self.new_page(self.user, phone=True)
                     page.set_viewport_size({'width': width, 'height': 700})
                     self.open(page, reverse(name))
-                    where = lambda: page.evaluate("[...document.querySelectorAll('#mobileSelectToggle, #mobileGridView .tx-row')].map(e => { const r = e.getBoundingClientRect(); return [r.top, r.height, r.width]; })")
+                    # (once the button has sprung back from being pressed: that is drawn smaller, and takes no other room)
+                    where = lambda: page.evaluate("""async () => {
+                        await Promise.all(document.querySelector('#mobileSelectToggle').getAnimations().map(a => a.finished.catch(() => {})));
+                        return [...document.querySelectorAll('#mobileSelectToggle, #mobileGridView .tx-row')].map(e => { const r = e.getBoundingClientRect(); return [r.top, r.height, r.width]; });
+                    }""")
                     before = where()
                     self.assertFalse(page.locator('#selectAllMobile').is_visible())
                     page.click('#mobileSelectToggle')

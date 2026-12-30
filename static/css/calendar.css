@@ -333,3 +333,15 @@
   .cal-more { text-align: left; }
   :is(.cal-figures, .cal-panel) .cal-out { color: var(--bs-body-color); }
 }
+
+@media (max-width: 767.98px) {
+  /* the ticks / amounts switch: one thumb that glides between the two */
+  @supports selector(:has(a)) {
+    .cal-view { position: relative; }
+    .cal-view::before { content: ""; position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 8px) / 2); border-radius: 50rem; background: var(--cal-surface); box-shadow: 0 1px 3px rgba(0, 0, 0, .14); transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
+    [data-bs-theme="dark"] .cal-view::before { background: rgba(var(--bs-body-color-rgb), .14); box-shadow: none; }
+    .cal-view:has(button:last-child[aria-pressed="true"])::before { transform: translateX(calc(100% + 2px)); }
+    .cal-view button[aria-pressed="true"], [data-bs-theme="dark"] .cal-view button[aria-pressed="true"] { background: none; box-shadow: none; }
+  }
+}
+@media (prefers-reduced-motion: reduce) { .cal-view::before { transition: none !important; } }
