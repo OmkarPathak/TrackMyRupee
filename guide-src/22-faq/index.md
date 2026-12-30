@@ -129,7 +129,7 @@ Expand the **Health Breakdown** section on the Analytics page to see four compon
 
 ### How is my savings rate calculated?
 
-Savings rate = (Income − Expenses − Loan interest − big purchases that count towards averages) ÷ (Income − Cashback and Refund income) × 100. Refunds you linked to an expense or big purchase are not income, and each expense counts for its amount less those refunds. The same formula is used on the Dashboard, Analytics, Month on Month, the Transactions page, and the monthly email. See [How the Savings Rate Is Calculated](../11-analytics-and-health/index.md#3-how-the-savings-rate-is-calculated) for the rules and a worked example.
+Savings rate = (Income − Expenses − Loan interest − big purchases that count towards averages) ÷ (Income − Cashback and Refund income) × 100. Refunds you linked to an expense or big purchase are not income, and each expense counts for its amount less those refunds. The same formula is used on the Dashboard, Analytics, Month on Month, the Transactions page, and the monthly email. See [How the Savings Rate Is Calculated](../11-analytics-and-health/index.md#5-how-the-savings-rate-is-calculated) for the rules and a worked example.
 
 ### Why is my savings rate different from what I expected?
 

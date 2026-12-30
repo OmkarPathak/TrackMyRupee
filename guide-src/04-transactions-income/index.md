@@ -59,7 +59,9 @@ A message with an **Undo** button appears for a few seconds after you add. (An i
 
 ### The full form
 
-Tap **Enter details manually** for the full form. What you have filled in so far comes along. Use it to link a refund to what it paid back: when the source is **Refund / Reimbursement**, the sheet offers **Link it**, which takes you there.
+Prefer to fill in the lines yourself? Tap **Enter details manually**; you stay in the sheet.
+
+You need the full form only to link a refund to what it paid back. When the source is **Refund / Reimbursement**, the sheet offers **Link it**, which takes you there with what you have filled in so far.
 
 
 ![The full Add Income form](img/add-income-desktop.webp){ loading=lazy }

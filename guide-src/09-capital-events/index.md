@@ -44,7 +44,7 @@ So the usual one-off payment leaves your Dining Out, Transport, and Groceries bu
 - **Desktop**: Navigate to **Sidebar → big purchases → Add**.
 - **Mobile**: Go to **More → big purchases → Add**.
 
-The form is titled "Add big purchase". You can also start it from an existing expense, see [Converting Between Expenses and big purchases](#7-converting-between-expenses-and-capital-events).
+The form is titled "Add big purchase". You can also start it from an existing expense, see [Converting Between Expenses and Big Purchases](#converting-between-expenses-and-big-purchases).
 
 ---
 

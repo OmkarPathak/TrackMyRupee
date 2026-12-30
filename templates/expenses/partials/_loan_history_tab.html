@@ -32,7 +32,7 @@
                             {% endif %}
                         </td>
                         <td class="text-end fw-bold tmr-amount amount-loan">
-                            &minus;{{ loan.currency }}{{ r.amount|ind_comma:loan.currency|translate_digits }}
+                            &minus;{{ loan.currency }}{{ r.amount|exact_amount:loan.currency }}
                         </td>
                         <td class="text-end pe-4">
                             <div class="dropdown">

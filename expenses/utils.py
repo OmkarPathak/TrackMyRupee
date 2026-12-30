@@ -276,6 +276,11 @@ BOOTSTRAP_ICONS = [
 ]
 
 
+def whole_units(number):
+    """An amount without its paise, halves rounded up as on paper (12.5 is 13). Python's own round() gives 12."""
+    return int(abs(float(number)) + 0.5)
+
+
 def format_indian_number(amount):
     """
     Formats a number according to the Indian Numbering System (Lakhs/Crores).
@@ -286,7 +291,7 @@ def format_indian_number(amount):
         is_negative = float(amount) < 0
         abs_amount = abs(float(amount))
         
-        integer_part = str(int(round(abs_amount)))
+        integer_part = str(whole_units(abs_amount))
         
         if len(integer_part) <= 3:
             result = integer_part
@@ -306,7 +311,7 @@ def format_indian_number(amount):
             
             result = ",".join(groups) + "," + last_three
             
-        return f"-{result}" if is_negative else result
+        return f"-{result}" if is_negative and result != '0' else result
     except (ValueError, TypeError):
         return amount
 

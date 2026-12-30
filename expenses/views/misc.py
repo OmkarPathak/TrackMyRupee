@@ -30,7 +30,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from expenses.account_types import physical_asset_codes
-from django.utils.translation import gettext_lazy
+from django.utils.translation import gettext_lazy, ngettext
 from django.views.decorators.csrf import csrf_exempt
 from django.views.generic import TemplateView, View
 
@@ -263,9 +263,11 @@ def upload_view(request):
                     for note in summary['notes']:
                         messages.warning(request, _IMPORT_NOTES[note])
                     if summary['remaining']:
-                        messages.warning(request, _(
+                        messages.warning(request, ngettext(
+                            "This import was cut short to stay within the time allowed: %(count)s row is still to "
+                            "be imported. Import the same file again and it carries on from here.",
                             "This import was cut short to stay within the time allowed: %(count)s rows are still to "
-                            "be imported. Import the same file again and it carries on from here.")
+                            "be imported. Import the same file again and it carries on from here.", summary['remaining'])
                             % {'count': summary['remaining']})
                     elif summary['created_count'] + summary['income_count'] + summary['transfer_count'] > 0:
                         messages.success(request, _("Processing complete! See summary below."))

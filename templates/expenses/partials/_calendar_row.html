@@ -9,6 +9,6 @@
         </span>
     </span>
     <span class="cal-row-amount {% if item.flow == 'in' %}cal-in{% elif item.flow == 'out' %}cal-out{% elif item.flow == 'invest' %}cal-invest{% endif %}">
-        {% if item.flow == 'in' %}+{% elif item.flow == 'out' %}<span class="cal-minus">&minus;</span>{% endif %}{{ currency_symbol }}{{ item.amount|compact_amount:currency_symbol|translate_digits }}
+        {% if item.flow == 'in' %}+{% elif item.flow == 'out' %}<span class="cal-minus">&minus;</span>{% endif %}{{ currency_symbol }}{{ item.amount|entry_amount:currency_symbol }}
     </span>
 </a>

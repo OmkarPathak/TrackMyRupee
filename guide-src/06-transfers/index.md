@@ -50,7 +50,9 @@ The button says exactly what it will do, for example **Move ₹2,000**. Afterwar
 
 ### The full form
 
-Tap **Enter details manually** for the full form; what you have filled in comes along. Use it to say which funds your money went into: when you move money into an investment account, the sheet offers **Choose funds**, which takes you there.
+Prefer to fill in the lines yourself? Tap **Enter details manually**; you stay in the sheet.
+
+You need the full form only to say which funds your money went into. When you move money into an investment account, the sheet offers **Choose funds**, which takes you there with what you have filled in so far.
 
 
 ![The full Move Money form](img/add-transfer-desktop.webp){ loading=lazy }

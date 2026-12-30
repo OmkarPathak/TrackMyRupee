@@ -119,7 +119,7 @@
                     </div>
                     {% if estimated_days_left %}
                         <span class="badge bg-info bg-opacity-10 text-info rounded-pill">
-                            {{ estimated_days_left|translate_digits }} {% trans "days left (est.)" %}
+                            {% filter translate_digits %}{% blocktrans count n=estimated_days_left %}{{ n }} day left (est.){% plural %}{{ n }} days left (est.){% endblocktrans %}{% endfilter %}
                         </span>
                     {% endif %}
                 </div>
@@ -208,7 +208,7 @@
                         </td>
                         <td class="text-end tmr-amount">
                             <span class="fw-bold amount-income signed-amount">
-                                +{{ goal.currency }}{{ contrib.amount|ind_comma:goal.currency|translate_digits }}
+                                +{{ goal.currency }}{{ contrib.amount|exact_amount:goal.currency }}
                             </span>
                         </td>
                         <td class="text-end pe-4">

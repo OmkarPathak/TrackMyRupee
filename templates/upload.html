@@ -86,7 +86,7 @@
                     {% if results.credit_skipped %}
                     <div class="col-12">
                         <div class="alert alert-info mb-0 small">
-                            {% blocktrans with count=results.credit_skipped %}{{ count }} rows were left out because they are money coming in (credits, salary or refunds in a bank statement), not spending.{% endblocktrans %}
+                            {% blocktrans count count=results.credit_skipped %}{{ count }} row was left out because it is money coming in (credits, salary or refunds in a bank statement), not spending.{% plural %}{{ count }} rows were left out because they are money coming in (credits, salary or refunds in a bank statement), not spending.{% endblocktrans %}
                             <span class="d-md-none">{% trans "To add them, upload the file again with “Also add money coming in” turned on. Rows you already have are skipped as duplicates." %}</span><span class="d-none d-md-inline">{% trans "To bring them in as income, upload the file again with “Also import money coming in as income” turned on. Rows you already have are skipped as duplicates." %}</span>
                         </div>
                     </div>
@@ -99,7 +99,7 @@
                     {% if results.limit_skipped %}
                     <div class="col-12">
                         <div class="alert alert-warning mb-0 small">
-                            {% blocktrans with count=results.limit_skipped %}{{ count }} rows from this month were not imported because your plan's monthly expense limit is reached. Upgrade to import them.{% endblocktrans %}
+                            {% blocktrans count count=results.limit_skipped %}{{ count }} row from this month was not imported because your plan's monthly expense limit is reached. Upgrade to import it.{% plural %}{{ count }} rows from this month were not imported because your plan's monthly expense limit is reached. Upgrade to import them.{% endblocktrans %}
                         </div>
                     </div>
                     {% endif %}
@@ -119,22 +119,22 @@
 
                 {% if results.income_count %}
                 <div class="mt-3 alert alert-success border-0 small mb-0">
-                    <i class="bi bi-cash-coin me-2"></i>{% blocktrans with count=results.income_count total=results.income_total|money_exact:results.currency_symbol %}{{ count }} rows were recorded as income, {{ total }} in all.{% endblocktrans %}
+                    <i class="bi bi-cash-coin me-2"></i>{% blocktrans count count=results.income_count with total=results.income_total|money_exact:results.currency_symbol %}{{ count }} row was recorded as income, {{ total }}.{% plural %}{{ count }} rows were recorded as income, {{ total }} in all.{% endblocktrans %}
                 </div>
                 {% endif %}
                 {% if results.transfer_count %}
                 <div class="mt-3 alert alert-success border-0 small mb-0">
-                    <i class="bi bi-arrow-left-right me-2"></i>{% blocktrans with count=results.transfer_count %}{{ count }} rows were recorded as transfers between your own accounts, not as spending.{% endblocktrans %}
+                    <i class="bi bi-arrow-left-right me-2"></i>{% blocktrans count count=results.transfer_count %}{{ count }} row was recorded as a transfer between your own accounts, not as spending.{% plural %}{{ count }} rows were recorded as transfers between your own accounts, not as spending.{% endblocktrans %}
                 </div>
                 {% endif %}
                 {% if results.possible_skipped %}
                 <div class="mt-3 alert alert-warning border-0 small mb-0">
-                    <i class="bi bi-copy me-2"></i>{% blocktrans with count=results.possible_skipped %}{{ count }} rows look like expenses you already have (same amount, within two days, a word in common), so they were not imported. Use Preview to check them and import any that are new.{% endblocktrans %}
+                    <i class="bi bi-copy me-2"></i>{% blocktrans count count=results.possible_skipped %}{{ count }} row looks like an expense you already have (same amount, within two days, a word in common), so it was not imported. Use Preview to check it and import it if it is new.{% plural %}{{ count }} rows look like expenses you already have (same amount, within two days, a word in common), so they were not imported. Use Preview to check them and import any that are new.{% endblocktrans %}
                 </div>
                 {% endif %}
                 {% if results.transfer_skipped %}
                 <div class="mt-3 alert alert-warning border-0 small mb-0">
-                    <i class="bi bi-arrow-left-right me-2"></i>{% blocktrans with count=results.transfer_skipped %}{{ count }} rows look like transfers between your own accounts, so they were not imported as spending. Use Preview to record them as transfers.{% endblocktrans %}
+                    <i class="bi bi-arrow-left-right me-2"></i>{% blocktrans count count=results.transfer_skipped %}{{ count }} row looks like a transfer between your own accounts, so it was not imported as spending. Use Preview to record it as a transfer.{% plural %}{{ count }} rows look like transfers between your own accounts, so they were not imported as spending. Use Preview to record them as transfers.{% endblocktrans %}
                 </div>
                 {% endif %}
 

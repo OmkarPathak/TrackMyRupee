@@ -10,6 +10,7 @@ from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views.decorators.http import require_POST
 
 from ..forms import form_category_names
@@ -80,11 +81,24 @@ def _column_roles(layout, options):
     return roles, labels
 
 
+def _needs_a_look(decision):
+    return decision.status in (POSSIBLE, TRANSFER, ERROR)
+
+
+def _rows_to_list(decisions):
+    """The rows a long file's preview lists: first of all the ones that need a decision, wherever they are in the file,
+    then as many of the others as fit. They stay in the order of the file."""
+    if len(decisions) <= MAX_PREVIEW_ROWS:
+        return decisions
+    order = sorted(range(len(decisions)), key=lambda i: (not _needs_a_look(decisions[i]), i))[:MAX_PREVIEW_ROWS]
+    return [decisions[i] for i in sorted(order)]
+
+
 def _phone_groups(decisions, shown):
     """The preview as a phone lists it: what needs a decision first, then the rows to import day by day (newest first),
     then what is left out. The counts are of the whole file, `shown` is the part that is listed."""
     def group(decision):
-        if decision.status in (POSSIBLE, TRANSFER, ERROR):
+        if _needs_a_look(decision):
             return 'review'
         return 'new' if decision.status in (NEW, INCOME) else 'skipped'
 
@@ -141,7 +155,7 @@ def upload_preview_view(request):
     layout = analysis.sheets[0].layout
     roles, column_choices = _column_roles(layout, options)
     decisions = analysis.decisions
-    shown = decisions[:MAX_PREVIEW_ROWS]
+    shown = _rows_to_list(decisions)
     # Categories the file names that the person does not have yet: they are created, and the plan decides which of them
     # can be picked, so say which ones will be locked before anything is imported.
     new_names = [name for name, _rows in analysis.new_categories]
@@ -195,7 +209,9 @@ def import_undo_view(request, uuid):
         messages.info(request, _("This import is already being undone. Give it a moment."))
         return redirect('import-history')
     if left:
-        messages.info(request, _("Undoing this import: %(left)s expenses to go. This page continues by itself.") % {'left': left})
+        messages.info(request, ngettext(
+            'Undoing this import: %(left)s expense to go. This page continues by itself.',
+            'Undoing this import: %(left)s expenses to go. This page continues by itself.', left) % {'left': left})
     else:
         messages.success(request, _("The import was undone: its expenses were removed and your balances restored."))
     return redirect('import-history')

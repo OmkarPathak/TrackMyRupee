@@ -2284,6 +2284,9 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   .payment-method-item .label { font-size: 0.75rem; }
 }
 
+/* the chosen account cannot pay this way */
+.payment-method-item[aria-disabled="true"] { opacity: .4; cursor: default; pointer-events: none; }
+
 /* Selected State */
 .payment-method-item.active {
   background: transparent;

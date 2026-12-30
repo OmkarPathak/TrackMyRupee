@@ -6,6 +6,9 @@
  *   node scripts/capture_guide_screenshots.mjs                 # every shot
  *   node scripts/capture_guide_screenshots.mjs accounts-list   # shots whose file name contains the text
  *
+ * Pages the demo account cannot show (Move Money, the family pages) need an ordinary account: put its session in SESSION_COOKIE
+ * (the value of the "sessionid" cookie) and name those shots.
+ *
  * Needs Google Chrome (path via CHROME_PATH) and Node 22+ (built-in WebSocket); no npm packages.
  * Shots are laid out at 1440x900, light theme, and saved 1100px wide (the size of the existing guide images).
  */
@@ -20,6 +23,7 @@ const BASE = process.env.BASE_URL || 'http://localhost:8000';
 const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const PORT = 9333 + Math.floor(Math.random() * 300);
 const FILTER = process.argv[2] || '';
+const SESSION = process.env.SESSION_COOKIE || '';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------------------------------------------------------------------------------------------------
@@ -30,7 +34,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const PAGE = { w: 1440, h: 900 };
 const OUT_W = 1100;
 const SCALE = OUT_W / PAGE.w;
+// The New Expense window, as it opens from the page
 const TYPE_INTO_COMPOSER = (text) => `
+      document.querySelector('[data-day-drawer="add"]').click();
+      await new Promise(r => setTimeout(r, 1500));
       const box = document.getElementById('tmr-quick-input');
       box.focus(); box.value = ${JSON.stringify(text)};
       box.dispatchEvent(new Event('input', { bubbles: true }));
@@ -106,7 +113,7 @@ const shots = [
         menu.insertBefore(item, menu.querySelectorAll('li')[2]);
       }
       toggle.click();` },
-  { file: '03-transactions-expenses/img/composer-parsed-desktop.webp', url: '/expenses/add/', before: `${TYPE_INTO_COMPOSER('zomato 450 yesterday upi')}`, wait: 1800 },
+  { file: '03-transactions-expenses/img/composer-parsed-desktop.webp', url: '/expenses/', before: `${TYPE_INTO_COMPOSER('zomato 450 yesterday upi')}`, wait: 1800 },
   { file: '07-budgets/img/set-limit-desktop.webp', url: '/budget/', before: `
       document.querySelector('[data-bdx-adjust]').click();`, wait: 1400 },
   { file: '05-transactions-recurring/img/subscription-step1-desktop.webp', url: '/recurring/create/', before: SUBSCRIPTION_STEP(1), clipTo: '#subscriptionForm', clipClosest: '.card-body' },
@@ -187,7 +194,7 @@ const flows = [
     { file: 'savingsgoal-step2', values: {} },
   ], review: 'savingsgoal-review' },
   { key: 'car', steps: [
-    { file: 'car-step1', values: { name: 'Hyundai Creta', purchase_price: '1450000', acquisition_date: '2026-10-05', from_account: HDFC } },
+    { file: 'car-step1', values: { name: 'Tata Nexon', purchase_price: '1450000', acquisition_date: '2026-10-05', from_account: HDFC } },
     { file: 'car-step2', values: {} },
   ], review: 'car-review' },
   { key: 'gold', steps: [
@@ -231,9 +238,10 @@ async function launchChrome() {
   const profile = mkdtempSync(join(tmpdir(), 'tmr-shots-'));
   const proc = spawn(CHROME, [
     '--headless=new', `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
-    '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--disable-gpu',
+    ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []),          // (as root, in a container)
+    '--lang=en-GB', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--disable-gpu',
     `--window-size=${PAGE.w},${PAGE.h}`, 'about:blank',
-  ], { stdio: 'ignore' });
+  ], { stdio: 'ignore', env: { ...process.env, LANGUAGE: 'en_GB' } });          // (dates read day first)
   for (let i = 0; i < 50; i++) {
     try {
       const res = await fetch(`http://127.0.0.1:${PORT}/json/version`);
@@ -292,14 +300,18 @@ async function main() {
   await send('Emulation.setDeviceMetricsOverride', { width: PAGE.w, height: PAGE.h, deviceScaleFactor: 1, mobile: false });
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
 
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: "try { localStorage.setItem('cookieConsent', 'accepted'); } catch (e) {}" });
   // Enter the demo (this reseeds it when it is stale) and hide the banner so shots look like a real account
-  await goto('/demo/');
+  if (SESSION) await send('Network.setCookie', { name: 'sessionid', value: SESSION, url: BASE });
+  else await goto('/demo/');
   await sleep(1500);
 
   const todo = shots.filter((s) => s.file.includes(FILTER));
   let failed = 0;
   for (const shot of todo) {
     try {
+      // a cut-out part of a page gets a window tall enough to hold it, as the page scrolls inside a frame of its own
+      await send('Emulation.setDeviceMetricsOverride', { width: PAGE.w, height: shot.clipTo ? 1800 : PAGE.h, deviceScaleFactor: 1, mobile: false });
       await goto(shot.url);
       await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
       await evaluate(CLEAN);
@@ -307,9 +319,11 @@ async function main() {
       if (shot.before) { await evaluate(`(async () => { ${shot.before} })()`); await sleep(shot.wait || 900); await evaluate(CLEAN); await sleep(300); }
       const params = { format: 'webp', quality: 82, clip: { x: 0, y: 0, width: PAGE.w, height: PAGE.h, scale: SCALE } };
       if (shot.clipTo) {
+        await evaluate(`document.querySelector(${JSON.stringify(shot.clipTo)}).scrollIntoView({ block: 'center', behavior: 'instant' })`);   // (a chart draws once it is seen)
+        await sleep(1500);
         const box = await evaluate(`(() => { let el = document.querySelector(${JSON.stringify(shot.clipTo)});
           ${shot.clipClosest ? `el = el.closest(${JSON.stringify(shot.clipClosest)}) || el;` : ''}
-          el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect();
+          const r = el.getBoundingClientRect();
           return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height }; })()`);
         params.captureBeyondViewport = true;
         params.clip = { x: box.x, y: box.y, width: box.w, height: box.h, scale: SCALE };

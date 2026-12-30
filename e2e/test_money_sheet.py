@@ -157,10 +157,44 @@ class MoneySheetTests(E2ETestCase):
         self.assertTrue(self.value(page, 'from').startswith('Pocket Cash'))
         self.assertTrue(self.value(page, 'to').startswith('HDFC Savings'))
 
-    def test_the_full_form_gets_what_was_typed(self):
+    def test_entering_the_details_by_hand_stays_in_the_sheet(self):
+        for kind in ('income', 'move'):
+            page = self.sheet(kind)
+            page.click(FORM + '[data-manual]')
+            page.wait_for_selector(FORM + '[data-step="check"]', state='visible')
+            page.keyboard.type('750')                                    # the amount is ready to be typed
+            if kind == 'income':
+                page.press(FORM + '[data-amount]', 'Enter')
+                self.choose(page, 'source', 'Salary')
+                self.choose(page, 'account', 'HDFC Savings')
+            else:
+                self.choose(page, 'from', 'HDFC Savings')
+                self.assertTrue(self.value(page, 'from').startswith('HDFC Savings'))
+                self.choose(page, 'to', 'Pocket Cash')
+            self.save(page)
+        self.assertEqual([m.objects.get(user=self.user).amount for m in (Income, Transfer)], [750, 750])
+
+    def test_what_was_typed_is_read_before_it_is_entered_by_hand(self):
         page = self.sheet('move')
         page.fill(FORM + '[data-line]', '300 hdfc to cash')
         page.click(FORM + '[data-manual]')
+        page.wait_for_selector(FORM + '[data-step="check"]', state='visible')
+        self.assertEqual(page.inner_text(FORM + '[data-add]'), 'Move ₹300')
+
+    def test_a_line_that_cannot_be_read_does_not_stop_entering_by_hand(self):
+        page = self.sheet('move')
+        page.route('**/parse/', lambda route: route.abort())
+        page.fill(FORM + '[data-line]', 'to pocket')
+        page.click(FORM + '[data-manual]')
+        page.wait_for_selector(FORM + '[data-error]', state='visible')
+        page.click(FORM + '[data-manual]')
+        page.wait_for_selector(FORM + '[data-step="check"]', state='visible')
+        self.assertIn('to pocket', self.value(page, 'description'))
+
+    def test_the_full_form_gets_what_was_typed(self):
+        page = self.sheet('move')
+        self.read(page, '300 hdfc to cash')
+        page.evaluate("""s => document.querySelector(s).click()""", FORM + '[data-full]')      # ("Choose funds", for an account with funds)
         page.wait_for_url('**/transfers/add/**')
         self.assertEqual(page.input_value('#id_amount').replace(',', ''), '300.00')
         self.assertEqual(page.eval_on_selector('#id_to_account', 'e => e.value'), str(self.cash.pk))

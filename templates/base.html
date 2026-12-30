@@ -554,10 +554,10 @@
 
     {% load static %}
     <!-- Preload critical local stylesheet so the browser fetches it in parallel -->
-    <link rel="preload" href="{% static 'style.css' %}?v=10.99" as="style">
-    <link rel="stylesheet" href="{% static 'style.css' %}?v=10.99">
+    <link rel="preload" href="{% static 'style.css' %}?v=11.0" as="style">
+    <link rel="stylesheet" href="{% static 'style.css' %}?v=11.0">
     <link rel="stylesheet" href="{% static 'skeleton-loader.css' %}?v=1.8">
-    {% if phone_page and not request.bare_page %}<link rel="stylesheet" href="{% static 'css/phone_shell.css' %}?v=1.7">
+    {% if phone_page and not request.bare_page %}<link rel="stylesheet" href="{% static 'css/phone_shell.css' %}?v=1.9">
     <script src="{% static 'js/phone_motion.js' %}?v=1.0"></script>{% endif %}
     <style>
         /* Bootstrap Multiselect Premium Customization */
@@ -1114,7 +1114,7 @@
     <script>window.TMR_CURRENCY = "{% if user.is_authenticated %}{{ user.profile.currency|escapejs }}{% endif %}" || '₹';</script>
     <script defer src="{% static 'js/money_input.js' %}?v=1.4"></script>
     {% if user.is_authenticated %}<script defer src="{% static 'js/expense_toast.js' %}?v=1.4"></script>
-    <script defer src="{% static 'js/day_drawer.js' %}?v=1.6"></script>{% endif %}
+    <script defer src="{% static 'js/day_drawer.js' %}?v=1.7"></script>{% endif %}
     <script defer src="{% static 'vendor/htmx/htmx-2.0.4.min.js' %}"></script>
     <script defer src="{% static 'vendor/alpine/alpine-3.14.9.min.js' %}"></script>
 

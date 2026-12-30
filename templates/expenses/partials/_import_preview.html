@@ -12,7 +12,7 @@
         </p>
 
         {% if resuming %}
-        <div class="alert alert-info border-0 small"><i class="bi bi-arrow-repeat me-2"></i>{% blocktrans with count=done_count %}An earlier import of this file did not finish. {{ count }} rows are already in; importing now carries on with the rest.{% endblocktrans %}</div>
+        <div class="alert alert-info border-0 small"><i class="bi bi-arrow-repeat me-2"></i>{% blocktrans count count=done_count %}An earlier import of this file did not finish. {{ count }} row is already in; importing now carries on with the rest.{% plural %}An earlier import of this file did not finish. {{ count }} rows are already in; importing now carries on with the rest.{% endblocktrans %}</div>
         {% endif %}
 
         {% for note in notes %}
@@ -171,7 +171,7 @@
         </div>
         {% if truncated %}
         <p class="text-muted small mt-2 mb-0">
-            {% blocktrans with count=truncated %}Showing the first 1,000 rows. The other {{ count }} are imported as the counts above say.{% endblocktrans %}
+            {% blocktrans with count=truncated %}Showing 1,000 rows, with every row that needs a look among them. The other {{ count }} are handled as the counts above say.{% endblocktrans %}
         </p>
         {% endif %}
 

@@ -18,6 +18,6 @@
         </span>
         {% with splits=sub.fund_splits.all %}{% if sub.transaction_type == 'TRANSFER' and splits %}<span class="tx-row__meta"><i class="bi bi-pie-chart" aria-hidden="true"></i> {% blocktrans count n=splits|length %}{{ n }} fund{% plural %}{{ n }} funds{% endblocktrans %}</span>{% endif %}{% endwith %}
     </span>
-    <span class="tx-row__amount"><span class="{% if cancelled or sub.is_locked %}text-muted{% elif sub.transaction_type == 'INCOME' %}amount-income{% else %}tx-out{% endif %}">{% if not cancelled and sub.transaction_type == 'INCOME' %}+{% endif %}{{ currency_symbol }}{{ sub.base_amount|compact_amount:currency_symbol|translate_digits }}</span></span>
+    <span class="tx-row__amount"><span class="{% if cancelled or sub.is_locked %}text-muted{% elif sub.transaction_type == 'INCOME' %}amount-income{% else %}tx-out{% endif %}">{% if not cancelled and sub.transaction_type == 'INCOME' %}+{% endif %}{{ currency_symbol }}{{ sub.base_amount|entry_amount:currency_symbol }}</span></span>
     <template>{% include 'expenses/partials/_recurring_row_sheet.html' %}</template>
 </div>

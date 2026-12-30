@@ -347,7 +347,7 @@ class LoanPageTests(StagedFixture):
         self.assertEqual(len(self.interest_rows(loan)), len({r.pre_emi_period_end for r in self.interest_rows(loan)}))      # (replaced, not doubled)
         self.assertEqual(self.balance(), before + row.amount - D('12345.67'))
         page.wait_for_load_state('load')
-        self.assertIn('12,346', page.inner_text(CARD))
+        self.assertIn('12,345.67', page.inner_text(CARD))
 
     def test_a_corrected_month_stays_as_corrected_after_reloading(self):
         loan = self.staged_loan()

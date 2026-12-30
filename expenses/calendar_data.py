@@ -29,7 +29,6 @@ from .savings import LINKED_REFUND, LINKED_TO_EVENT
 
 MIN_YEAR = 2000
 MAX_YEARS_AHEAD = 50
-DUE_SOON_DAYS = 3
 COMING_UP_DAYS = 45
 COMING_UP_LIMIT = 3
 MAX_STEPS = 2000          # safety cap on stepping through one schedule
@@ -191,7 +190,7 @@ def build_month(user, year: int, month: int, today: date, search: str = '') -> l
     first, last = date(year, month, 1), date(year, month, calendar.monthrange(year, month)[1])
     pending = pending_by_day(user, first, last, search)
 
-    weeks, cells = [], []
+    weeks = []
     for week in calendar.Calendar(firstweekday=6).monthdayscalendar(year, month):
         row = []
         for day in week:
@@ -203,7 +202,6 @@ def build_month(user, year: int, month: int, today: date, search: str = '') -> l
             out = out_map.get(day, {'total': Decimal('0'), 'count': 0})
             invested = invest_map.get(day, {'total': Decimal('0'), 'count': 0})
             items = sorted(pending.get(the_date, []), key=lambda p: (p['kind'], p['description'].lower()))
-            days_away = (the_date - today).days
             cell = {
                 'day': day,
                 'date': the_date,
@@ -213,22 +211,14 @@ def build_month(user, year: int, month: int, today: date, search: str = '') -> l
                 'expense': out['total'], 'expense_count': out['count'],
                 'investment': invested['total'], 'investment_count': invested['count'],
                 'total_count': income['count'] + out['count'] + invested['count'],
-                'total_activity': income['total'] + out['total'] + invested['total'],
                 'pending': items,
                 'pending_in': sum((p['amount'] for p in items if p['kind'] == 'in'), Decimal('0')),
                 'pending_out': sum((p['amount'] for p in items if p['kind'] != 'in'), Decimal('0')),
                 'is_salary_day': day in salary_days or any(p['is_salary'] for p in items),
-                'due_soon': bool(items) and 0 <= days_away <= DUE_SOON_DAYS,
             }
             row.append(cell)
-            cells.append(cell)
         weeks.append(row)
 
-    peak = max((c['total_activity'] for c in cells), default=Decimal('0'))
-    for cell in cells:
-        ratio = (cell['total_activity'] / peak) if peak > 0 else Decimal('0')
-        cell['intensity'] = 0 if ratio == 0 else 1 if ratio <= Decimal('0.25') else 2 if ratio <= Decimal('0.5') \
-            else 3 if ratio <= Decimal('0.75') else 4
     return weeks
 
 

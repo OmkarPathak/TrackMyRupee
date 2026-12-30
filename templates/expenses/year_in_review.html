@@ -135,7 +135,7 @@
                 <div class="wr-ranks">
                     {% for r in wrapped.regulars %}
                     <div class="wr-rank"><b>{{ forloop.counter|translate_digits }}</b><span class="n">{{ r.name }}</span>
-                        <span class="v">{% blocktrans with n=r.count|translate_digits %}{{ n }} times{% endblocktrans %}</span>
+                        <span class="v">{% filter translate_digits %}{% blocktrans count n=r.count %}{{ n }} time{% plural %}{{ n }} times{% endblocktrans %}{% endfilter %}</span>
                         <div class="t"><i style="width: {{ r.width }}%"></i></div></div>
                     {% endfor %}
                 </div>
@@ -192,7 +192,7 @@
             <section class="wr-card c5" data-card="milestones" data-title="{% trans 'Milestones and streaks' %}">
                 <div class="wr-brand"><i>₹</i> {{ year }} {% trans "Wrapped" %}</div>
                 <div class="wr-eyebrow">{% trans "Showing up counts" %}</div>
-                <div class="wr-big">{% blocktrans with n=m.days_logged|translate_digits %}{{ n }} days logged{% endblocktrans %}</div>
+                <div class="wr-big">{% filter translate_digits %}{% blocktrans count n=m.days_logged %}{{ n }} day logged{% plural %}{{ n }} days logged{% endblocktrans %}{% endfilter %}</div>
                 <div class="wr-stats">
                     {% if m.week_streak > 1 %}<div><b>{% blocktrans with n=m.week_streak|translate_digits %}{{ n }} weeks{% endblocktrans %}</b><span>{% trans "in a row with at least one entry" %}</span></div>{% endif %}
                     {% if m.goals %}<div><b>{% blocktrans count n=m.goals %}{{ n }} goal{% plural %}{{ n }} goals{% endblocktrans %}</b><span>{% trans "reached this year" %}</span></div>{% endif %}

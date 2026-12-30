@@ -106,6 +106,22 @@
   .is-phone-form main .payment-method-item:not(.active) .icon-wrapper { background: var(--bs-tertiary-bg) !important; }
   .is-phone-form main .btn-outline-secondary.rounded-pill { border-color: var(--bs-border-color); color: var(--bs-secondary-color); background: var(--color-surface, var(--surface-color)); }
 
+  /* ── A page that is one card on a desktop (change password, the pages that ask before deleting): the screen is the card ── */
+  .phone-plain { margin-top: 0 !important; }
+  .phone-plain :is(.card, .card-header, .card-body) { padding: 0 !important; margin: 0 !important; border: 0 !important; border-radius: 0; background: none !important; box-shadow: none !important; overflow: visible; }
+  .phone-plain .phone-plain__title { margin: 0 0 .5rem !important; font-size: 1.625rem !important; font-weight: 700 !important; letter-spacing: -.028em; line-height: 1.15; color: var(--bs-body-color) !important; }
+  .phone-plain .phone-plain__title .bi, .phone-plain .phone-plain__art { display: none; }
+  .phone-plain :is(.text-center, .card-body) { text-align: left !important; }
+  .phone-plain :is(h2, h3, h5) { margin: 1rem 0 .5rem !important; font-size: 1.05rem !important; }
+  .phone-plain .password-shell { padding: 0; margin: 1.25rem 0 0; border: 0; border-radius: 0; background: none; }
+  .phone-plain .password-label { font-size: .8125rem; font-weight: 600; margin-bottom: .4rem; }
+  .phone-plain .alert { padding: .875rem 1rem; border: 0; border-radius: var(--r-lg); }
+  .phone-plain .alert ul { padding-left: 1.1rem; }
+  .phone-plain form > .d-flex:last-child { margin-top: 1.25rem !important; }
+  .phone-plain form > .d-flex:last-child .btn { display: inline-flex; flex: 1 1 auto; align-items: center; justify-content: center; min-height: 44px; border-radius: var(--r-pill); box-shadow: none !important; }
+  .phone-plain :is(.btn-action-danger, .btn-danger) { background: var(--bs-danger) !important; border-color: var(--bs-danger) !important; color: #fff !important; font-size: 1rem; font-weight: 600 !important; }
+  .phone-plain .btn-outline-secondary { border-color: transparent !important; background: rgba(var(--bs-body-color-rgb), .07) !important; color: var(--bs-body-color) !important; font-weight: 600; }
+
   /* ── Full-screen forms ──────────────────────────────────────── */
   body.is-phone-form .mobile-bottom-nav { display: none !important; }
   html body.is-phone-form { padding-bottom: calc(100px + var(--phone-safe-bottom)) !important; }

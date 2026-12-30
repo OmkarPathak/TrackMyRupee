@@ -23,7 +23,7 @@ from ..money_parser import parse_income, parse_move
 from ..posthog_utils import ph_capture
 from .composer import MAX_PARSE_CHARS, _json_body
 from .income import _create_recurring_from_income
-from .utils import get_object_by_uuid_or_pk
+from .utils import get_object_by_uuid_or_pk, own_entry
 
 
 def _for_kind(view):
@@ -50,7 +50,11 @@ def money_sheet(request):
 @never_cache
 @_for_kind
 def money_sheet_data(request, kind):
-    return JsonResponse({'success': True, 'data': sheet.payload(request.user, kind)})
+    data = sheet.payload(request.user, kind)
+    if request.GET.get('again'):
+        past = own_entry(sheet.MODELS[kind], request)
+        data['again'] = past and sheet.again(past, kind)
+    return JsonResponse({'success': True, 'data': data})
 
 
 @login_required

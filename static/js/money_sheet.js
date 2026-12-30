@@ -70,8 +70,9 @@
       if (d) paint();
       else day(today());
     }
-    function load() {
-      return send(urls.data).then(function (r) { if (!r.ok) throw new Error('money ' + r.status); return r.json(); }).then(function (j) {
+    // `again`: also ask for the details of that entry ("Add again"), left in S.data.again
+    function load(again) {
+      return send(urls.data + (again ? '?again=' + encodeURIComponent(again) : '')).then(function (r) { if (!r.ok) throw new Error('money ' + r.status); return r.json(); }).then(function (j) {
         S.data = j.data;
         E.example(el.line, j.data.examples);
         if (el.currency && !el.currency.options.length) {
@@ -127,15 +128,19 @@
       S.v.amount = u.amount ? String(parseFloat(u.amount)) : '';          // (none when it differs every time)
       if (income) {
         S.v.currency = u.currency; S.v.description = u.description; S.v.source = u.source;
-        if (u.account_id) S.v.account = u.account_id;
-        S.mine.account = !!u.account_id;
-      } else { S.v.from = u.from; S.v.to = u.to; S.mine.from = true; }
+        if (account(u.account_id)) S.v.account = u.account_id;
+        S.mine.account = !!account(u.account_id);
+      } else {
+        // (an account that is no longer there has to be chosen)
+        S.v.from = account(u.from) ? u.from : ''; S.v.to = account(u.to) ? u.to : ''; S.mine.from = !!S.v.from;
+        if (u.description) S.v.description = u.description;
+      }
       step('check'); live(words);
       if (number() > 0) { openRow(firstUnsure()); (S.row ? rows[S.row] : el.add).focus(); } else { openRow('amount'); el.amount.focus(); }
     }
 
     // ── Reading the line ────────────────────────────────────────────────────
-    function read(then) {
+    function read() {
       var text = el.line.value.trim();
       if (!text) { el.line.focus(); return; }
       var seq = S.seq += 1;
@@ -147,7 +152,6 @@
           if (seq !== S.seq) return;
           reading(false);
           apply(j.data);
-          if (then === 'full') { window.location.assign(fullUrl()); return; }
           var amountOk = j.data.amount && j.data.check.indexOf('amount') < 0;
           note(!j.data.amount && !(number() > 0) ? t('noAmount') : !amountOk && !S.mine.amount ? t('checkThese', { fields: t('fAmount') }) : '');
           messages({}); step('check');
@@ -156,8 +160,7 @@
         })
         .catch(function () {
           if (seq !== S.seq) return;
-          reading(false);
-          if (then === 'full') { window.location.assign(urls.full + next('?')); return; }
+          reading(false); S.unread = text;
           fail(t(S.data ? 'parseFailed' : 'loadFailed'), function () { read(); });
         });
     }
@@ -426,18 +429,28 @@
     if (el.another) el.another.addEventListener('click', function () { save(true); });
     $('retry').addEventListener('click', function () { var again = S.retry; fail(''); if (again) again(); });
     $('added-undo').addEventListener('click', takeBack);
-    $('manual').addEventListener('click', function () { if (el.line.value.trim()) read('full'); else window.location.assign(S.data ? fullUrl() : urls.full + next('?')); });
+    // "Enter details manually" stays in the sheet, as when adding an expense: what was typed is read first, else the lines wait to be filled
+    function byHand() {
+      var typed = el.line.value.trim();
+      if (typed && typed !== S.unread) { read(); return; }
+      if (!S.data) { load().then(reset).then(byHand).catch(function () { fail(t('loadFailed'), byHand); }); return; }
+      fail(''); note(''); messages({}); step('check');
+      if (typed) S.v.description = typed;          // (it could not be read just now)
+      openRow('amount'); el.amount.focus();
+    }
+    $('manual').addEventListener('click', byHand);
     el.hint.querySelector('[data-full]').addEventListener('click', function (e) { e.preventDefault(); window.location.assign(fullUrl()); });
     root.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); save(false); } });
     E.speakAndPaste({ input: el.line, mic: $('mic'), paste: $('paste'), message: el.notice, lang: LANG, t: t, live: live, parse: read, used: function () { } });
 
     var form = {
-      start: function () {
+      start: function (again) {
         S.saving = false; root.querySelectorAll('.tmr-c__foot button').forEach(function (b) { b.disabled = false; });
         S.data = null; S.added = []; reset(); added();
         root.hidden = false;
-        load().then(function () { var typed = el.line.value, seq = S.seq, said = el.notice.textContent; if (S.step === 'type') { reset(); el.line.value = typed; note(said); S.seq = Math.max(seq, S.seq); } })
-          .catch(function () { fail(t('loadFailed'), function () { form.start(); }); });
+        return load(again).then(function () { var typed = el.line.value, seq = S.seq, said = el.notice.textContent; if (S.step === 'type') { reset(); el.line.value = typed; note(said); S.seq = Math.max(seq, S.seq); }
+            if (S.data.again) usual(S.data.again, S.data.again.description); })
+          .catch(function () { fail(t('loadFailed'), function () { form.start(again); }); });
       },
       hide: function () { root.hidden = true; },
       focus: focus, title: 'tmr-' + kind + '-title'
@@ -460,10 +473,11 @@
   box.addEventListener('hidden.bs.offcanvas', function () { open = null; if (changed) refresh(); });
   // (added to what is there: static/js/money_input.js keeps its number helpers under the same name)
   window.TMRMoney = Object.assign(window.TMRMoney || {}, {
-    open: function (kind) {
+    open: function (kind, again) {
       Object.keys(forms).forEach(function (k) { forms[k].hide(); });
       open = forms[kind]; box.setAttribute('aria-labelledby', open.title);
-      open.start(); canvas.show();
+      var ready = open.start(again);
+      return again ? ready.then(function () { canvas.show(); }) : canvas.show();
     }
   });
 })();

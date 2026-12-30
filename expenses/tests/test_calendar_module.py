@@ -239,16 +239,8 @@ class TestMonthGrid(CalBase):
         days = self.month()
         self.assertEqual({n for n, c in days.items() if c['is_salary_day']}, {3, 4, 27})
 
-    def test_today_and_the_three_day_due_soon_window(self):
-        self.schedule(description='A', start_date=d(11, 9), frequency='MONTHLY')     # 11th: today
-        self.schedule(description='B', start_date=d(14, 9))                           # 3 days away
-        self.schedule(description='C', start_date=d(15, 9))                           # 4 days away
-        self.schedule(description='D', start_date=d(10, 9))                           # yesterday (unposted)
-        days = self.month()
-        self.assertTrue(days[11]['is_today'])
-        self.assertEqual({n for n, c in days.items() if c['due_soon']}, {11, 14})
-        self.assertFalse(days[10]['due_soon'], 'an earlier, unposted day is not "due soon"')
-        self.assertFalse(self.month(today=d(1, 11))[14]['due_soon'])
+    def test_today_is_marked(self):
+        self.assertEqual([n for n, c in self.month().items() if c['is_today']], [11])
 
     def test_pending_totals_split_money_in_from_money_out(self):
         self.schedule(description='Rent', amount=D('1000'), start_date=d(5))
@@ -256,17 +248,6 @@ class TestMonthGrid(CalBase):
         cell = self.month()[5]
         self.assertEqual((cell['pending_out'], cell['pending_in']), (D('1000.00'), D('400.00')))
         self.assertEqual(len(cell['pending']), 2)
-
-    def test_heat_intensity_follows_the_busiest_day(self):
-        self.expense(1000, d(5))
-        self.expense(600, d(6))
-        self.expense(300, d(7))
-        self.expense(100, d(8))
-        days = self.month()
-        self.assertEqual([days[n]['intensity'] for n in (5, 6, 7, 8, 9)], [4, 3, 2, 1, 0])
-
-    def test_empty_month_has_no_heat(self):
-        self.assertTrue(all(c['intensity'] == 0 for c in self.month().values()))
 
     def test_search_narrows_every_total(self):
         self.expense(100, d(5), description='Swiggy', category='Food')
@@ -534,17 +515,27 @@ class TestCellShapeAndLegend(CalBase):
         wide = css[css.index('@media (min-width: 992px)'):]
         self.assertIn('container-type: inline-size', wide)
         self.assertRegex(wide, r'max-height:\s*calc\(\(100cqw[^;]*\) / 7 \* 0\.9\)')
-        # beside the side column the cells are narrow, so a row is a little taller than wide, whatever the screen
-        self.assertRegex(css[css.index('@media (min-width: 1200px)'):], r'height:\s*calc\(\(100cqw[^;]*\) / 7 \* 1\.25\)')
+        # beside the side column the cells are narrow, so a row is about as tall as it is wide, whatever the screen
+        self.assertRegex(css[css.index('@media (min-width: 1200px)'):], r'height:\s*calc\(\(100cqw[^;]*\) / 7 \* \.95\)')
 
     def test_each_legend_item_keeps_its_marker_and_label_together(self):
         css = self.css()
         item = css[css.index('.cal-legend > span {'):css.index('}', css.index('.cal-legend > span {'))]
         for needle in ('inline-flex', 'align-items: center', 'white-space: nowrap'):
             self.assertIn(needle, item)
-        # the app's global ".ring" style adds a bottom margin; the legend marker must reset it
-        ring = css[css.index('.cal-legend .ring {'):css.index('}', css.index('.cal-legend .ring {'))]
-        self.assertIn('margin: 0', ring)
+
+    def test_the_wide_month_is_calm(self):
+        """No shading, outlines or counts: spending is plain text, only money in is green, what is scheduled is named."""
+        self.expense(1200, d(5))
+        self.income(5000, d(6))
+        self.schedule(description='House rent', amount=D('16000'), start_date=d(20))
+        html = self.client.get(reverse('calendar-month', args=[2026, 10])).content.decode()
+        self.assertIn('<b>₹1,200</b>', html)
+        self.assertIn('<b class="cal-in">+₹5,000</b>', html)
+        self.assertIn('<div class="cal-pend"><span>House rent</span></div>', html)
+        for gone in ('cal-heat', 'cal-due-tag', 'is-due', 'txn'):
+            self.assertNotIn(gone, html)
+        self.assertNotIn('cal-heat', self.css())
 
 
 class TestPhone(CalBase):

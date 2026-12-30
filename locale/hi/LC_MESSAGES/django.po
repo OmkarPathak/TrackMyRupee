@@ -12865,8 +12865,10 @@ msgstr "खर्च किया"
 
 #: templates/expenses/partials/_expense_list.html:36
 #: templates/expenses/partials/_expense_list.html:97
-msgid "days left in cycle"
-msgstr "दिन बाकी (चक्र में)"
+msgid "day left in cycle"
+msgid_plural "days left in cycle"
+msgstr[0] "दिन बाकी (चक्र में)"
+msgstr[1] "दिन बाकी (चक्र में)"
 
 #: templates/expenses/partials/_expense_list.html:42
 #: templates/expenses/partials/_expense_list.html:251
@@ -29755,3 +29757,197 @@ msgstr "साझा। बाकी निजी रहता है।"
 #: expenses/family
 msgid "Your family can see all of them."
 msgstr "आपका परिवार ये सभी देख सकता है।"
+
+#, python-format
+msgid "%(months)d month early!"
+msgid_plural "%(months)d months early!"
+msgstr[0] "%(months)d महीना पहले!"
+msgstr[1] "%(months)d महीने पहले!"
+
+#, python-format
+msgid "%(days)d day early!"
+msgid_plural "%(days)d days early!"
+msgstr[0] "%(days)d दिन पहले!"
+msgstr[1] "%(days)d दिन पहले!"
+
+#, python-format
+msgid "%(months)d month late"
+msgid_plural "%(months)d months late"
+msgstr[0] "%(months)d महीने की देरी"
+msgstr[1] "%(months)d महीने की देरी"
+
+#, python-format
+msgid "%(days)d day late"
+msgid_plural "%(days)d days late"
+msgstr[0] "%(days)d दिन की देरी"
+msgstr[1] "%(days)d दिन की देरी"
+
+#, python-format
+msgid "%(count)d expense deleted successfully."
+msgid_plural "%(count)d expenses deleted successfully."
+msgstr[0] "%(count)d खर्च सफलतापूर्वक हटा दिया गया।"
+msgstr[1] "%(count)d खर्च सफलतापूर्वक हटा दिए गए।"
+
+#, python-format
+msgid "%(count)d expense updated successfully."
+msgid_plural "%(count)d expenses updated successfully."
+msgstr[0] "%(count)d खर्च सफलतापूर्वक अपडेट किया गया।"
+msgstr[1] "%(count)d खर्च सफलतापूर्वक अपडेट किए गए।"
+
+#, python-format
+msgid "%(count)d category deleted successfully."
+msgid_plural "%(count)d categories deleted successfully."
+msgstr[0] "%(count)d श्रेणी सफलतापूर्वक हटा दी गई।"
+msgstr[1] "%(count)d श्रेणियाँ सफलतापूर्वक हटा दी गईं।"
+
+#, python-format
+msgid "Undoing this import: %(left)s expense to go. This page continues by itself."
+msgid_plural "Undoing this import: %(left)s expenses to go. This page continues by itself."
+msgstr[0] "इम्पोर्ट पूर्ववत हो रहा है: %(left)s खर्च बाकी है। यह पेज अपने आप आगे बढ़ेगा।"
+msgstr[1] "इम्पोर्ट पूर्ववत हो रहा है: %(left)s खर्च बाकी हैं। यह पेज अपने आप आगे बढ़ेगा।"
+
+#, python-format
+msgid "Your EMI is now %(emi)s. The loan now ends %(months)s month from now."
+msgid_plural "Your EMI is now %(emi)s. The loan now ends %(months)s months from now."
+msgstr[0] "आपकी EMI अब %(emi)s है। लोन अब से %(months)s महीने में खत्म होगा।"
+msgstr[1] "आपकी EMI अब %(emi)s है। लोन अब से %(months)s महीने में खत्म होगा।"
+
+#, python-format
+msgid "Your EMI stays the same. The loan now ends %(months)s month from now."
+msgid_plural "Your EMI stays the same. The loan now ends %(months)s months from now."
+msgstr[0] "आपकी EMI वही रहती है। लोन अब आज से %(months)s महीने बाद खत्म होगा।"
+msgstr[1] "आपकी EMI वही रहती है। लोन अब आज से %(months)s महीने बाद खत्म होगा।"
+
+#, python-format
+msgid "Your EMI stays %(currency)s%(emi)s and the loan now ends %(months)s month sooner."
+msgid_plural "Your EMI stays %(currency)s%(emi)s and the loan now ends %(months)s months sooner."
+msgstr[0] "आपकी EMI %(currency)s%(emi)s ही रहेगी और लोन अब %(months)s महीने जल्दी खत्म होगा।"
+msgstr[1] "आपकी EMI %(currency)s%(emi)s ही रहेगी और लोन अब %(months)s महीने जल्दी खत्म होगा।"
+
+#, python-format
+msgid "per day · %(days)s day to go"
+msgid_plural "per day · %(days)s days to go"
+msgstr[0] "प्रति दिन · %(days)s दिन बाकी"
+msgstr[1] "प्रति दिन · %(days)s दिन बाकी"
+
+#, python-format
+msgid "%(n)s category spends freely"
+msgid_plural "%(n)s categories spend freely"
+msgstr[0] "%(n)s श्रेणी में खुला खर्च"
+msgstr[1] "%(n)s श्रेणियों में खुला खर्च"
+
+#, python-format
+msgid "%(n)s day"
+msgid_plural "%(n)s days"
+msgstr[0] "%(n)s दिन"
+msgstr[1] "%(n)s दिन"
+
+#, python-format
+msgid "%(n)s time"
+msgid_plural "%(n)s times"
+msgstr[0] "%(n)s बार"
+msgstr[1] "%(n)s बार"
+
+#, python-format
+msgid "%(n)s day logged"
+msgid_plural "%(n)s days logged"
+msgstr[0] "%(n)s दिन दर्ज किया"
+msgstr[1] "%(n)s दिन दर्ज किए"
+
+#, python-format
+msgid "An earlier import of this file did not finish. %(count)s row is already in; importing now carries on with the rest."
+msgid_plural "An earlier import of this file did not finish. %(count)s rows are already in; importing now carries on with the rest."
+msgstr[0] "इस फ़ाइल का पिछला इम्पोर्ट पूरा नहीं हुआ था। %(count)s पंक्ति पहले से आ चुकी है; अभी इम्पोर्ट करने पर बाकी पंक्तियाँ आगे जोड़ी जाएँगी।"
+msgstr[1] "इस फ़ाइल का पिछला इम्पोर्ट पूरा नहीं हुआ था। %(count)s पंक्तियाँ पहले से आ चुकी हैं; अभी इम्पोर्ट करने पर बाकी पंक्तियाँ आगे जोड़ी जाएँगी।"
+
+#, python-format
+msgid "This removes the %(count)s expense imported from %(name)s, even if you have edited since, and puts your account balance back."
+msgid_plural "This removes the %(count)s expenses imported from %(name)s, including any you have edited since, and puts your account balance back."
+msgstr[0] "इससे %(name)s से इम्पोर्ट किया गया %(count)s खर्च हट जाएगा, भले ही आपने उसे बाद में बदला हो, और आपके खाते का शेष पहले जैसा हो जाएगा।"
+msgstr[1] "इससे %(name)s से इम्पोर्ट किए गए %(count)s खर्च हट जाएँगे, बाद में आपके बदले हुए खर्च भी, और आपके खाते का शेष पहले जैसा हो जाएगा।"
+
+#, python-format
+msgid "%(count)s row was left out because it is money coming in (credits, salary or refunds in a bank statement), not spending."
+msgid_plural "%(count)s rows were left out because they are money coming in (credits, salary or refunds in a bank statement), not spending."
+msgstr[0] "%(count)s पंक्ति छोड़ दी गई क्योंकि वह आने वाला पैसा है (बैंक स्टेटमेंट में क्रेडिट, वेतन या रिफ़ंड), खर्च नहीं।"
+msgstr[1] "%(count)s पंक्तियाँ छोड़ दी गईं क्योंकि वे आने वाला पैसा हैं (बैंक स्टेटमेंट में क्रेडिट, वेतन या रिफ़ंड), खर्च नहीं।"
+
+#, python-format
+msgid "%(count)s row from this month was not imported because your plan's monthly expense limit is reached. Upgrade to import it."
+msgid_plural "%(count)s rows from this month were not imported because your plan's monthly expense limit is reached. Upgrade to import them."
+msgstr[0] "इस महीने की %(count)s पंक्ति इम्पोर्ट नहीं हुई क्योंकि आपके प्लान की मासिक खर्च सीमा पूरी हो चुकी है। इसे इम्पोर्ट करने के लिए अपग्रेड करें।"
+msgstr[1] "इस महीने की %(count)s पंक्तियाँ इम्पोर्ट नहीं हुईं क्योंकि आपके प्लान की मासिक खर्च सीमा पूरी हो चुकी है। इन्हें इम्पोर्ट करने के लिए अपग्रेड करें।"
+
+#, python-format
+msgid "%(count)s row was recorded as income, %(total)s."
+msgid_plural "%(count)s rows were recorded as income, %(total)s in all."
+msgstr[0] "%(count)s पंक्ति आय के रूप में दर्ज की गई, %(total)s।"
+msgstr[1] "%(count)s पंक्तियाँ आय के रूप में दर्ज की गईं, कुल %(total)s।"
+
+#, python-format
+msgid "%(count)s row was recorded as a transfer between your own accounts, not as spending."
+msgid_plural "%(count)s rows were recorded as transfers between your own accounts, not as spending."
+msgstr[0] "%(count)s पंक्ति आपके अपने खातों के बीच ट्रांसफर के रूप में दर्ज की गई, खर्च के रूप में नहीं।"
+msgstr[1] "%(count)s पंक्तियाँ आपके अपने खातों के बीच ट्रांसफर के रूप में दर्ज की गईं, खर्च के रूप में नहीं।"
+
+#, python-format
+msgid "%(count)s row looks like an expense you already have (same amount, within two days, a word in common), so it was not imported. Use Preview to check it and import it if it is new."
+msgid_plural "%(count)s rows look like expenses you already have (same amount, within two days, a word in common), so they were not imported. Use Preview to check them and import any that are new."
+msgstr[0] "%(count)s पंक्ति ऐसे खर्च जैसी दिखती है जो आपके पास पहले से है (वही राशि, दो दिन के भीतर, कोई एक शब्द समान), इसलिए उसे इम्पोर्ट नहीं किया गया। उसे जाँचने और नई हो तो इम्पोर्ट करने के लिए पूर्वावलोकन का उपयोग करें।"
+msgstr[1] "%(count)s पंक्तियाँ ऐसे खर्च जैसी दिखती हैं जो आपके पास पहले से हैं (वही राशि, दो दिन के भीतर, कोई एक शब्द समान), इसलिए उन्हें इम्पोर्ट नहीं किया गया। उन्हें जाँचने और जो नई हों उन्हें इम्पोर्ट करने के लिए पूर्वावलोकन का उपयोग करें।"
+
+#, python-format
+msgid "%(count)s row looks like a transfer between your own accounts, so it was not imported as spending. Use Preview to record it as a transfer."
+msgid_plural "%(count)s rows look like transfers between your own accounts, so they were not imported as spending. Use Preview to record them as transfers."
+msgstr[0] "%(count)s पंक्ति आपके अपने खातों के बीच ट्रांसफर जैसी दिखती है, इसलिए उसे खर्च के रूप में इम्पोर्ट नहीं किया गया। उसे ट्रांसफर के रूप में दर्ज करने के लिए पूर्वावलोकन का उपयोग करें।"
+msgstr[1] "%(count)s पंक्तियाँ आपके अपने खातों के बीच ट्रांसफर जैसी दिखती हैं, इसलिए उन्हें खर्च के रूप में इम्पोर्ट नहीं किया गया। उन्हें ट्रांसफर के रूप में दर्ज करने के लिए पूर्वावलोकन का उपयोग करें।"
+
+#, python-format
+msgid "%(n)s month"
+msgid_plural "%(n)s months"
+msgstr[0] "%(n)s महीना"
+msgstr[1] "%(n)s महीने"
+
+#, python-format
+msgid "You'd save %(currency)s%(interest)s in interest and close the loan %(months)s month earlier!"
+msgid_plural "You'd save %(currency)s%(interest)s in interest and close the loan %(months)s months earlier!"
+msgstr[0] "%(currency)s%(interest)s ब्याज बचेगा और लोन %(months)s महीना पहले ख़त्म हो जाएगा!"
+msgstr[1] "%(currency)s%(interest)s ब्याज बचेगा और लोन %(months)s महीने पहले ख़त्म हो जाएगा!"
+
+#, python-format
+msgid "%(n)s day left (est.)"
+msgid_plural "%(n)s days left (est.)"
+msgstr[0] "%(n)s दिन बाकी (अनुमानित)"
+msgstr[1] "%(n)s दिन बाकी (अनुमानित)"
+
+#, python-format
+msgid "%(n)s subscription"
+msgid_plural "%(n)s subscriptions"
+msgstr[0] "%(n)s सब्सक्रिप्शन"
+msgstr[1] "%(n)s सब्सक्रिप्शन"
+
+msgid "loan repayment"
+msgstr "लोन भुगतान"
+
+msgid "record"
+msgstr "रिकॉर्ड"
+
+#, python-format
+msgid "This import was cut short to stay within the time allowed: %(count)s row is still to be imported. Import the same file again and it carries on from here."
+msgid_plural "This import was cut short to stay within the time allowed: %(count)s rows are still to be imported. Import the same file again and it carries on from here."
+msgstr[0] "यह इम्पोर्ट अनुमत समय के भीतर रखने के लिए बीच में रोक दिया गया: %(count)s पंक्ति अभी इम्पोर्ट होनी बाकी है। वही फ़ाइल फिर से इम्पोर्ट करें, यह यहीं से आगे बढ़ेगा।"
+msgstr[1] "यह इम्पोर्ट अनुमत समय के भीतर रखने के लिए बीच में रोक दिया गया: %(count)s पंक्तियाँ अभी इम्पोर्ट होनी बाकी हैं। वही फ़ाइल फिर से इम्पोर्ट करें, यह यहीं से आगे बढ़ेगा।"
+
+#, python-format
+msgid "Showing 1,000 rows, with every row that needs a look among them. The other %(count)s are handled as the counts above say."
+msgstr "1,000 पंक्तियाँ दिखाई जा रही हैं, जिनमें देखने लायक हर पंक्ति शामिल है। बाकी %(count)s के साथ वही होगा जो ऊपर की गिनती बताती है।"
+
+#, python-format
+msgid "%(method)s does not go with %(account)s. Choose another payment method or account."
+msgstr "%(account)s के साथ %(method)s नहीं चलता। दूसरा भुगतान तरीका या खाता चुनें।"
+
+#, python-format
+msgid "%(num)s day left in cycle"
+msgid_plural "%(num)s days left in cycle"
+msgstr[0] "%(num)s दिन बाकी (चक्र में)"
+msgstr[1] "%(num)s दिन बाकी (चक्र में)"

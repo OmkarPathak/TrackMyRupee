@@ -31,10 +31,10 @@
                 </h1>
                 <p class="page-sub">{% trans "Everything you have spent, with search and filters." %}</p>
                 <p class="text-muted small mb-0 fw-medium">
-                    <span class="fw-bold text-primary">{{ filtered_count|translate_digits }}</span> {% trans "expenses" %} &middot;
-                    <span class="fw-bold text-primary">₹{{ filtered_amount|compact_amount:'₹'|translate_digits }}</span> {% trans "spent" %}
+                    <span class="fw-bold text-primary">{{ filtered_count|translate_digits }}</span> {% if filtered_count == 1 %}{% trans "expense" %}{% else %}{% trans "expenses" %}{% endif %} &middot;
+                    <span class="fw-bold text-primary">{{ user.profile.currency }}{{ filtered_amount|compact_amount:user.profile.currency|translate_digits }}</span> {% trans "spent" %}
                     {% if days_left is not None %}
-                    &middot; <span class="fw-bold text-primary">{{ days_left|translate_digits }}</span> {% trans "days left in cycle" %}
+                    &middot; <span class="fw-bold text-primary">{{ days_left|translate_digits }}</span> {% blocktrans count days=days_left %}day left in cycle{% plural %}days left in cycle{% endblocktrans %}
                     {% endif %}
                 </p>
             </div>
@@ -458,13 +458,13 @@
                                     <td title="{{ expense.payment_method }}">{{ expense.payment_method }}</td>
                                     <td class="small text-muted" title="{{ expense.account.name }}">{{ expense.account.name }}</td>
                                     <td class="text-end fw-bold tmr-amount amount-outflow">
-                                        &minus;{{ user.profile.currency }}{{ expense.base_amount|compact_amount:user.profile.currency|translate_digits }}
+                                        &minus;{{ user.profile.currency }}{{ expense.base_amount|entry_amount:user.profile.currency }}
                                         {% if expense.currency != user.profile.currency %}
-                                        <div class="text-muted small fw-normal" style="font-size: 0.75rem;">({{ expense.currency }}{{ expense.amount|compact_amount:expense.currency|translate_digits }})</div>
+                                        <div class="text-muted small fw-normal" style="font-size: 0.75rem;">({{ expense.currency }}{{ expense.amount|entry_amount:expense.currency }})</div>
                                         {% endif %}
                                         {% if expense.refunded_base %}
-                                        <div class="small fw-normal text-muted tmr-ic" title="{% trans 'Paid back to you against this expense' %}"><i class="bi bi-arrow-return-left" aria-hidden="true"></i>{{ user.profile.currency }}{{ expense.refunded_base|compact_amount:user.profile.currency|translate_digits }} {% trans "refunded" %}</div>
-                                        <div class="small fw-semibold text-success text-nowrap">{% trans "Net" %} {{ user.profile.currency }}{{ expense.net_base_amount|compact_amount:user.profile.currency|translate_digits }}</div>
+                                        <div class="small fw-normal text-muted tmr-ic" title="{% trans 'Paid back to you against this expense' %}"><i class="bi bi-arrow-return-left" aria-hidden="true"></i>{{ user.profile.currency }}{{ expense.refunded_base|entry_amount:user.profile.currency }} {% trans "refunded" %}</div>
+                                        <div class="small fw-semibold text-success text-nowrap">{% trans "Net" %} {{ user.profile.currency }}{{ expense.net_base_amount|entry_amount:user.profile.currency }}</div>
                                         {% endif %}
                                     </td>
                                     <td class="text-end pe-4 text-nowrap">

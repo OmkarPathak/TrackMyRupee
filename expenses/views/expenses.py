@@ -8,6 +8,7 @@ from django.db.models import Count, Sum
 from django.shortcuts import redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views.generic import DeleteView, ListView, UpdateView, View
 
 from expenses.views.utils import get_safe_redirect_url
@@ -26,7 +27,7 @@ from .mixins import (PhoneListMixin,
 from ..dashboard_warm import schedule_dashboard_warm
 from ..filters import EXPENSE_FILTERS, apply_filter_config
 from ..filters.definitions import get_user_categories
-from .utils import apply_date_filters, bulk_problem_message, bulk_target_ids, get_object_by_uuid_or_pk, one_off_description, own_entry
+from .utils import apply_date_filters, bulk_problem_message, bulk_target_ids, expense_again, get_object_by_uuid_or_pk
 
 
 class ExpenseListView(PhoneListMixin, FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequiredMixin, RecurringTransactionMixin, ListView):
@@ -142,15 +143,8 @@ class ExpenseCreateView(LoginRequiredMixin, View):
         next_url = get_safe_redirect_url(request, request.GET.get('next', ''), reverse('expense-list'))
         return render(request, self.template_name, {
             'next_url': next_url, 'prefill_text': _prefill_text(request), 'entry': self.entry(request),
-            'again': self.again(request)})
+            'again': expense_again(request)})
 
-    def again(self, request):
-        """``?again=<expense>`` ("Add again"): that expense's details, to be added again with today's date."""
-        expense = own_entry(Expense, request)
-        if expense is None:
-            return None
-        return {'amount': str(expense.amount), 'currency': expense.currency, 'description': one_off_description(expense.description),
-                'category': expense.category, 'account_id': expense.account_id, 'payment_method': expense.payment_method}
 
 
 class ExpenseShareTargetView(ExpenseCreateView):
@@ -266,7 +260,9 @@ class ExpenseBulkDeleteView(LoginRequiredMixin, View):
                     # Call model delete to ensure account balances are restored.
                     expense.delete()
             ph_capture(request.user, 'expense_bulk_deleted', {'count': deleted_count})
-            messages.success(request, _('%(count)d expenses deleted successfully.') % {'count': deleted_count})
+            messages.success(request, ngettext(
+                '%(count)d expense deleted successfully.',
+                '%(count)d expenses deleted successfully.', deleted_count) % {'count': deleted_count})
         else:
             messages.warning(request, _('No valid expenses found to delete.'))
             
@@ -333,7 +329,9 @@ class ExpenseBulkUpdateView(LoginRequiredMixin, View):
 
         if updated_count > 0:
             ph_capture(request.user, 'expense_bulk_updated', {'count': updated_count})
-            messages.success(request, _('%(count)d expenses updated successfully.') % {'count': updated_count})
+            messages.success(request, ngettext(
+                '%(count)d expense updated successfully.',
+                '%(count)d expenses updated successfully.', updated_count) % {'count': updated_count})
         else:
             messages.warning(request, _('No valid expenses found to update.'))
 

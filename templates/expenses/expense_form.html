@@ -152,6 +152,7 @@
 {% endblock %}
 
 {% block scripts %}
+{{ form.payment_rules|json_script:"payment-rules" }}
 <script>
     // Generic Selector Logic for Payment Methods and Frequent Categories
     function initVisualSelectors(container = document) {
@@ -194,6 +195,7 @@
                 items.forEach(item => {
                     item.addEventListener('click', function(e) {
                         e.preventDefault();
+                        if (this.getAttribute('aria-disabled') === 'true') return;
                         const val = this.dataset.value;
                         targetSelect.value = val;
                         // Trigger change event manually to update UI
@@ -207,8 +209,34 @@
         });
     }
 
+    // The payment methods an account cannot pay with are out of reach (the same rule as when an expense is added:
+    // PAYMENT_METHODS_FOR_ACCOUNT in expenses/forms.py). A new account brings its usual method when the old one cannot be.
+    function matchMethodsToAccount() {
+        const rules = JSON.parse(document.getElementById('payment-rules').textContent);
+        const account = document.getElementById('{{ form.account.id_for_label }}');
+        const method = document.getElementById('{{ form.payment_method.id_for_label }}');
+        if (!account || !method) return;
+        const items = document.querySelectorAll('.payment-method-selector .payment-method-item');
+        const apply = function(accountChanged) {
+            const option = account.options[account.selectedIndex];
+            const allowed = rules[option ? option.dataset.type : ''];
+            if (accountChanged && allowed && allowed.indexOf(method.value) < 0) {
+                const rupee = document.getElementById('{{ form.currency.id_for_label }}')?.value === '₹';
+                method.value = !rupee && allowed.indexOf('Debit Card') >= 0 ? 'Debit Card' : allowed[0];
+                method.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            Array.from(method.options).forEach(function(o) { o.disabled = !!allowed && !!o.value && !o.selected && allowed.indexOf(o.value) < 0; });
+            items.forEach(function(item) {
+                item.setAttribute('aria-disabled', String(!!allowed && allowed.indexOf(item.dataset.value) < 0));
+            });
+        };
+        account.addEventListener('change', function() { apply(true); });
+        apply(false);
+    }
+
     document.addEventListener('DOMContentLoaded', function() {
         initVisualSelectors();
+        matchMethodsToAccount();
     });
 </script>
 

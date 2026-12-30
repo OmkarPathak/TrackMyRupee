@@ -11,6 +11,7 @@ from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView, View
 
 from expenses.views.utils import get_safe_redirect_url
@@ -1011,13 +1012,17 @@ class LoanInterestRateCreateView(LoginRequiredMixin, LoanFeatureGateMixin, View)
             if plan['delta_months']:
                 loan.duration_months = max(1, int(loan.duration_months) + plan['delta_months'])
                 loan.save(update_fields=['duration_months', 'updated_at'])
-            messages.info(request, _("Your EMI is now %(emi)s. The loan now ends %(months)s months from now.")
+            messages.info(request, ngettext(
+                'Your EMI is now %(emi)s. The loan now ends %(months)s month from now.',
+                'Your EMI is now %(emi)s. The loan now ends %(months)s months from now.', plan['new_months_left'])
                           % {'emi': f"{loan.currency}{plan['new_emi']:,.2f}", 'months': plan['new_months_left']})
         elif plan['keep'] == 'emi':
             if plan['delta_months']:
                 loan.duration_months = max(1, int(loan.duration_months) + plan['delta_months'])
                 loan.save(update_fields=['duration_months', 'updated_at'])
-            messages.info(request, _("Your EMI stays the same. The loan now ends %(months)s months from now.")
+            messages.info(request, ngettext(
+                'Your EMI stays the same. The loan now ends %(months)s month from now.',
+                'Your EMI stays the same. The loan now ends %(months)s months from now.', plan['new_months_left'])
                           % {'months': plan['new_months_left']})
         elif schedule and schedule.is_active:
             schedule.amount = plan['new_emi']
