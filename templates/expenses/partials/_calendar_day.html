@@ -52,17 +52,4 @@
 </div>
 
 {# Goes to its own place on the page: beside the grid on a wide screen, after the day on a phone. #}
-<div id="cal-coming-up" hx-swap-oob="innerHTML">{% if coming_up %}<div class="cal-card">
-<h2 class="cal-card-title">{% trans "Coming up" %}</h2>
-<div class="cal-group">
-{% for c in coming_up %}
-<div class="cal-row">
-    <span class="cal-row-main">
-        <span class="cal-date" aria-hidden="true"><b>{{ c.date|date:"j"|translate_digits }}</b>{{ c.date|date:"M" }}</span>
-        <span class="cal-row-text"><span class="cal-row-title d-block">{{ c.title }}</span><span class="cal-row-sub">{{ c.date|date:"D j M" }} · {% trans "Pending" %}</span></span>
-    </span>
-    <span class="cal-row-amount{% if c.kind == 'in' %} cal-in{% endif %}">{% if c.kind == 'in' %}+{% endif %}{{ currency_symbol }}{{ c.amount|entry_amount:currency_symbol }}</span>
-</div>
-{% endfor %}
-</div>
-</div>{% endif %}</div>
+<div id="cal-coming-up" hx-swap-oob="innerHTML">{% if coming_up or not is_past and not search_query %}{% include 'expenses/partials/_calendar_coming_up.html' %}{% endif %}</div>

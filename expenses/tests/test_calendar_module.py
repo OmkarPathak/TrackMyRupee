@@ -443,11 +443,6 @@ class TestCalendarLayout(CalBase):
         self.assertNotIn('Back to Dashboard', head)
         self.assertEqual(head.count('<h1'), 1)
 
-    def test_grid_height_is_tied_to_the_viewport(self):
-        css = open('static/css/calendar.css').read()
-        self.assertRegex(css, r'\.cal-month\s*\{[^}]*height:\s*calc\(100dvh')
-        self.assertRegex(css, r'\.cal-weeks \.cal-week\s*\{[^}]*flex:\s*1 1 0')
-
     @pin_today()      # today's panel loads only when the month shown (October 2026, see page()) contains today
     def test_tapping_a_day_scrolls_to_the_panel_smoothly(self):
         html = self.page()
@@ -504,19 +499,10 @@ class TestCellShapeAndLegend(CalBase):
     def css(self):
         return open('static/css/calendar.css').read()
 
-    def test_small_screens_use_square_days(self):
+    def test_a_large_screen_does_not_stretch_the_month(self):
         css = self.css()
-        block = css[css.index('@media (max-width: 991.98px)'):css.index('@media (min-width: 992px)')]
-        self.assertIn('.cal-cell, .cal-cell-blank { aspect-ratio: 1 / 1; }', block)
-        self.assertIn('.cal-month { height: auto;', block)
-
-    def test_wide_screens_cap_the_row_height_so_days_are_never_tall(self):
-        css = self.css()
-        wide = css[css.index('@media (min-width: 992px)'):]
-        self.assertIn('container-type: inline-size', wide)
-        self.assertRegex(wide, r'max-height:\s*calc\(\(100cqw[^;]*\) / 7 \* 0\.9\)')
-        # beside the side column the cells are narrow, so a row is about as tall as it is wide, whatever the screen
-        self.assertRegex(css[css.index('@media (min-width: 1200px)'):], r'height:\s*calc\(\(100cqw[^;]*\) / 7 \* \.95\)')
+        self.assertRegex(css[css.index('@media (min-width: 1200px)'):], r'\.cal \{ max-width: \d+rem; margin-inline: auto; \}')
+        self.assertNotIn('100dvh - 7.5rem', css)          # rows are as tall as they need to be, whatever the height of the screen
 
     def test_each_legend_item_keeps_its_marker_and_label_together(self):
         css = self.css()
@@ -524,18 +510,25 @@ class TestCellShapeAndLegend(CalBase):
         for needle in ('inline-flex', 'align-items: center', 'white-space: nowrap'):
             self.assertIn(needle, item)
 
-    def test_the_wide_month_is_calm(self):
-        """No shading, outlines or counts: spending is plain text, only money in is green, what is scheduled is named."""
+    def test_the_wide_month_shows_one_number_a_day(self):
+        """What was spent; what came in when nothing was; a dot for the rest; what is scheduled by name."""
         self.expense(1200, d(5))
+        self.income(700, d(5))
         self.income(5000, d(6))
         self.schedule(description='House rent', amount=D('16000'), start_date=d(20))
         html = self.client.get(reverse('calendar-month', args=[2026, 10])).content.decode()
-        self.assertIn('<b>₹1,200</b>', html)
-        self.assertIn('<b class="cal-in">+₹5,000</b>', html)
+
+        def lines(day):
+            cell = html[html.index(f'data-date="{d(day).isoformat()}"'):html.index(f'data-date="{d(day + 1).isoformat()}"')]
+            return cell, cell[cell.index('cal-lines'):cell.index('cal-amts')]
+        both, shown = lines(5)
+        self.assertIn('<b>₹1,200</b>', shown)
+        self.assertNotIn('700', shown)
+        self.assertIn('<span class="cal-dots" aria-hidden="true"><i></i></span>', both)
+        self.assertIn('Money in ₹700', both)              # said to a screen reader, where the dot is not
+        self.assertIn('<b class="cal-in">+₹5,000</b>', lines(6)[1])
+        self.assertNotIn('cal-dots', lines(7)[0])
         self.assertIn('<div class="cal-pend"><span>House rent</span></div>', html)
-        for gone in ('cal-heat', 'cal-due-tag', 'is-due', 'txn'):
-            self.assertNotIn(gone, html)
-        self.assertNotIn('cal-heat', self.css())
 
 
 class TestPhone(CalBase):
@@ -665,6 +658,20 @@ class TestDaysFilled(CalBase):
         self.expense(5, d(6))
         self.assertNotContains(self.client.get(reverse('calendar-day', args=[2026, 10, 6])), 'data-day-ask')
         self.assertNotContains(self.client.get(reverse('calendar-day', args=[2026, 10, 7]), {'search': 'x'}), 'data-day-ask')
+
+    def test_a_month_ahead_says_what_is_due_and_an_empty_one_says_so(self):
+        side = lambda: (lambda html: html[html.index('id="cal-coming-up"'):])(self.month_page(11))
+        self.assertIn('No bills or subscriptions are due.', side())
+        self.schedule(description='Rent', start_date=d(9, 11))
+        with_rent = side()
+        self.assertIn('Rent', with_rent)
+        self.assertNotIn('No bills or subscriptions', with_rent)
+        self.assertNotIn('so far', with_rent)                    # it has not started
+        self.assertNotIn('Coming up', self.month_page(9))         # nothing is coming up in a month gone by
+
+    def month_page(self, month):
+        with patch('expenses.views.misc.timezone.localdate', return_value=TODAY):
+            return self.client.get(reverse('calendar-month', args=[2026, month])).content.decode()
 
     def test_coming_up_goes_to_its_own_place_and_is_cleared_when_there_is_none(self):
         url = reverse('calendar-day', args=[2026, 10, 6])

@@ -85,6 +85,9 @@ class CalendarView(HtmxPartialTemplateMixin, LoginRequiredMixin, TemplateView):
             'today': today,
             # the day opened in the detail panel: today when viewing this month, else nothing yet
             'selected_iso': today.isoformat() if (year, month) == (today.year, today.month) else '',
+            # a month that has not started: what is due in it stands beside the grid until a day is picked
+            'month_ahead': (year, month) > (today.year, today.month),
+            'month_coming_up': calendar_data.month_coming_up(weeks) if (year, month) > (today.year, today.month) else [],
             # what a search found this month, listed under the grid on a phone
             'found': calendar_data.month_matches(self.request.user, year, month, search_query) if search_query else [],
             # the days of this month they said they spent nothing on (static/js/day_log.js draws the coins from these)

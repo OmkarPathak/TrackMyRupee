@@ -30322,3 +30322,12 @@ msgstr "लॉगिन रद्द केले"
 
 msgid "You stopped signing in with Google. Nothing was changed."
 msgstr "तुम्ही Google ने साइन इन करणे थांबवले. काहीही बदलले नाही."
+
+msgid "The number is what you spent"
+msgstr "संख्या म्हणजे तुम्ही किती खर्च केला"
+
+msgid "No bills or subscriptions are due."
+msgstr "कोणतेही बिल किंवा सबस्क्रिप्शन बाकी नाही."
+
+msgid "Days with nothing spent, paydays and your biggest investment show here."
+msgstr "खर्च न केलेले दिवस, पगाराचे दिवस आणि तुमची सर्वात मोठी गुंतवणूक इथे दिसेल."

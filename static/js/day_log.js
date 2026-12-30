@@ -150,6 +150,7 @@
     var missed = sum.blank.length + (sum.todayEmpty ? 1 : 0);      // what is left to do, up to today
     card.querySelector('[data-days-title]').textContent = sum.filled === sum.goal ? fill(t('%s is complete.'), [shell.dataset.monthName])
       : missed ? fill(tn('%s day to fill', '%s days to fill', missed), [missed]) : t('All caught up');
+    card.classList.toggle('is-done', !missed);
     var next = sum.blank[sum.blank.length - 1] || (sum.todayEmpty ? ctx.today : ''), button = card.querySelector('[data-days-fill]');
     button.hidden = !next;
     if (next) button.querySelector('[data-days-fill-text]').textContent = next === ctx.today ? t('Fill in today') : fill(t('Fill in %s'), [dayName(next)]);
@@ -174,18 +175,18 @@
     if (paydays.length) list.append(earnedRow('bi-star-fill', 'green', fill(tn('%s payday', '%s paydays', paydays.length), [paydays.length]),
       [paydays.map(function (d) { return shortDate(d.iso); }).join(', ')]));
     if (most) list.append(earnedRow('bi-gem', 'blue', t('Biggest investment'), [money(most.invested, ctx.currency), ' · ' + shortDate(most.iso)]));
-    card.hidden = !list.children.length;
+    card.classList.toggle('is-empty', !list.children.length);     // (shown empty on a wide screen, left out on a phone)
+    card.hidden = false;
   }
 
   function paintFigures(shell, days, ctx) {
     var card = shell.querySelector('[data-sofar]');
     if (!card) return;
-    var lived = days.filter(function (d) { return d.iso <= ctx.today; }), any = false;
+    var lived = days.filter(function (d) { return d.iso <= ctx.today; });
     function put(name, value, count, text) {
       var box = card.querySelector('[data-figure="' + name + '"]'), sub = document.createElement('small');
       sub.textContent = fill(text, [count]);
       box.textContent = ''; box.append(money(value, ctx.currency), sub);
-      if (count) any = true;
     }
     function entries(n) { return tn('%s entry', '%s entries', n); }
     put('income', total(lived, 'income'), total(lived, 'incomeCount'), entries(total(lived, 'incomeCount')));
@@ -193,7 +194,7 @@
     put('invested', total(lived, 'invested'), total(lived, 'investedCount'), entries(total(lived, 'investedCount')));
     var due = total(days, 'pendingCount');
     put('pending', total(days, 'pending'), due, due ? t('%s still to go out') : t('Nothing to come'));
-    card.hidden = !any || !lived.length;
+    card.hidden = false;
   }
 
   // A phone's line under the month: "₹85,000 in · ₹62,300 out", then what was invested and what is still to go out, if any
