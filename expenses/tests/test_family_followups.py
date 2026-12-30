@@ -137,8 +137,8 @@ class HistoryStartPointTests(FamilyTestCase):
         self.client.force_login(self.partner)
         from django.urls import reverse
         page = self.client.get(reverse('family-networth'))
-        self.assertContains(page, '>Start</text>')
-        self.assertContains(page, '>Now</text>')
+        self.assertContains(page, '>Start</span>')
+        self.assertContains(page, '>Now</span>')
 
     def test_a_share_made_before_start_values_were_recorded_still_works(self):
         shares.set_share(self.owner, add_account(self.owner, 'Savings', balance='50000.00'), 'AMOUNTS')

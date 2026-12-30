@@ -92,6 +92,8 @@ def plan_banner(state, rows, viewer, now=None):
 
 CHART_W, CHART_H = 640, 190
 _PAD_L, _PAD_R, _PAD_T, _PAD_B = 70, 24, 20, 30
+# The part of the drawing a wide screen stretches to its own width: the plot, without the room for labels
+_WIDE_X, _WIDE_W = _PAD_L - 14, CHART_W - _PAD_L - _PAD_R + 28
 
 
 def chart(history, now_value, today, months=None, start=None):
@@ -112,12 +114,13 @@ def chart(history, now_value, today, months=None, start=None):
     dots = []
     for i, (when, value) in enumerate(points):
         x = _PAD_L + inner_w * i / (len(points) - 1)
-        y = _PAD_T + inner_h * (1 - float((value - low) / span)) * 0.9 + inner_h * 0.05
+        up = float((value - low) / span) if high != low else 0.5        # nothing changed: a level line, not one at zero
+        y = _PAD_T + inner_h * (1 - up) * 0.9 + inner_h * 0.05
         last = i == len(points) - 1
         dots.append({'x': round(x, 1), 'y': round(y, 1), 'value': value, 'date': when, 'now': last,
+                     'left': round((x - _WIDE_X) / _WIDE_W * 100, 2),
                      'start': start is not None and when == start and not last})
     line = ' '.join(f"{'M' if i == 0 else 'L'}{d['x']} {d['y']}" for i, d in enumerate(dots))
     area = f"{line} L{dots[-1]['x']} {base_y} L{dots[0]['x']} {base_y} Z"
     return {'dots': dots, 'line': line, 'area': area, 'width': CHART_W, 'height': CHART_H, 'base_y': base_y,
-            'axis_x1': 10, 'axis_x2': CHART_W - 10, 'label_y': CHART_H - 8, 'start_x': 24,
-            'first': points[0][1], 'last': points[-1][1]}
+            'first': points[0][1], 'last': points[-1][1], 'wide_box': f'{_WIDE_X} 0 {_WIDE_W} {base_y}'}
