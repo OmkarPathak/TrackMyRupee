@@ -76,7 +76,7 @@
     <div class="cal-week">
         {% for d in week %}
             {% if d %}
-            <div class="cal-cell cal-heat-{{ d.intensity }}{% if d.is_today %} is-today{% endif %}{% if d.due_soon %} is-due{% endif %}{% if d.iso == selected_iso %} is-selected{% endif %}"
+            <div class="cal-cell{% if d.is_today %} is-today{% endif %}{% if d.iso == selected_iso %} is-selected{% endif %}"
                  role="button" tabindex="0" data-date="{{ d.iso }}"
                  data-count="{{ d.total_count|stringformat:'d' }}" data-income="{{ d.income|stringformat:'s' }}" data-income-count="{{ d.income_count|stringformat:'d' }}"
                  data-expense="{{ d.expense|stringformat:'s' }}" data-expense-count="{{ d.expense_count|stringformat:'d' }}"
@@ -90,7 +90,6 @@
                     <span class="cal-daynum">{{ d.day|translate_digits }}</span>
                     {% if not search_query %}<i class="cal-coin{% if d.total_count and d.date <= today %} is-logged bi bi-check-lg{% endif %}" data-coin aria-hidden="true"></i>{% endif %}
                     {% if d.is_salary_day %}<i class="bi bi-star-fill cal-star" title="{% trans 'Salary day' %}" aria-hidden="true"></i>{% endif %}
-                    {% if d.due_soon %}<span class="cal-due-tag">{% trans "Due soon" %}</span>{% endif %}
                 </div>
 
                 <div class="cal-lines">
@@ -98,16 +97,15 @@
                     <div class="cal-line"><b class="cal-in">+{{ currency_symbol }}{{ d.income|compact_amount:currency_symbol|translate_digits }}</b></div>
                     {% endif %}
                     {% if d.expense > 0 %}
-                    <div class="cal-line"><b class="cal-out">&minus;{{ currency_symbol }}{{ d.expense|compact_amount:currency_symbol|translate_digits }}</b></div>
+                    <div class="cal-line"><b>{{ currency_symbol }}{{ d.expense|compact_amount:currency_symbol|translate_digits }}</b></div>
                     {% endif %}
                     {% if d.investment > 0 %}
                     <div class="cal-line"><b class="cal-invest">{{ currency_symbol }}{{ d.investment|compact_amount:currency_symbol|translate_digits }}</b></div>
                     {% endif %}
-                    {% if d.total_count %}<div class="cal-line"><small>{% blocktrans count n=d.total_count %}{{ n }} txn{% plural %}{{ n }} txns{% endblocktrans %}</small></div>{% endif %}
                     {% if d.pending %}
                     <div class="cal-pend-list">
                         {% for p in d.pending|slice:":2" %}
-                        <div class="cal-pend"><span>{{ p.description }}</span><span>{{ currency_symbol }}{{ p.amount|compact_amount:currency_symbol|translate_digits }}</span></div>
+                        <div class="cal-pend"><span>{{ p.description }}</span></div>
                         {% endfor %}
                         {% if d.pending|length > 2 %}<div class="cal-more">+{{ d.pending|length|add:"-2"|translate_digits }} {% trans "more" %}</div>{% endif %}
                     </div>
@@ -119,13 +117,6 @@
                     {% if d.income > 0 %}<span class="cal-in">+{{ d.income|short_amount:currency_symbol|translate_digits }}</span>{% endif %}
                     {% if d.expense > 0 %}<span>{{ d.expense|short_amount:currency_symbol|translate_digits }}</span>{% endif %}
                     {% if d.investment > 0 %}<span class="cal-invest">{{ d.investment|short_amount:currency_symbol|translate_digits }}</span>{% endif %}
-                </div>
-
-                <div class="cal-dots" aria-hidden="true">
-                    {% if d.income > 0 %}<i class="in"></i>{% endif %}
-                    {% if d.expense > 0 %}<i class="out"></i>{% endif %}
-                    {% if d.investment > 0 %}<i class="invest"></i>{% endif %}
-                    {% if d.pending %}<i class="pending"></i>{% endif %}
                 </div>
             </div>
             {% else %}
@@ -142,17 +133,9 @@
         <span><i class="cal-coin is-nothing bi tmr-leaf" aria-hidden="true"></i>{% trans "Spent nothing" %}</span>
         <span><i class="cal-coin is-blank" aria-hidden="true"></i>{% trans "Blank" %}</span>
         {% endif %}
-        <span><span class="dot in"></span>{% trans "Income" %}</span>
-        <span><span class="dot out"></span>{% trans "Expense" %}</span>
-        <span><span class="dot invest"></span>{% trans "Investments" %}</span>
-        <span><span class="dot pending"></span>{% trans "Pending" %}</span>
         <span><i class="bi bi-star-fill star" aria-hidden="true"></i>{% trans "Salary day" %}</span>
-        <span><span class="ring"></span>{% trans "Upcoming sub (3 days)" %}</span>
-        <span class="cal-heat-scale" title="{% trans 'Shade shows how much money moved that day (income + expenses + investments)' %}" data-bs-toggle="tooltip">
-            {% trans "Low" %}
-            <span class="cal-heat-swatch cal-heat-0"></span><span class="cal-heat-swatch cal-heat-1"></span><span class="cal-heat-swatch cal-heat-2"></span><span class="cal-heat-swatch cal-heat-3"></span><span class="cal-heat-swatch cal-heat-4"></span>
-            {% trans "High activity" %}
-        </span>
+        <span><span class="dot pending"></span>{% trans "Scheduled" %}</span>
+        <span><span class="dot invest"></span>{% trans "Investments" %}</span>
     </div>
     </div><!-- /cal-month -->
 

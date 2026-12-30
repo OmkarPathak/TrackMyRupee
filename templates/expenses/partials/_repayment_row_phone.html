@@ -6,6 +6,6 @@
         <span class="tx-row__title">{{ r.date|date:"j M Y"|translate_digits }}</span>
         {% if r.from_account %}<span class="tx-row__meta">{{ r.from_account.name }}</span>{% endif %}
     </span>
-    <span class="tx-row__amount"><span class="signed-amount tx-out">{{ loan.currency }}{{ r.amount|ind_comma:loan.currency|translate_digits }}</span></span>
+    <span class="tx-row__amount"><span class="signed-amount tx-out">{{ loan.currency }}{{ r.amount|exact_amount:loan.currency }}</span></span>
     <template>{% include 'expenses/partials/_repayment_row_sheet.html' %}</template>
 </div>

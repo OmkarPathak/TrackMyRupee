@@ -39,7 +39,7 @@
                                     data-url="{% url 'import-undo' batch.uuid %}" data-reload-page="true"
                                     data-title="{% trans 'Undo this import?' %}"
                                     data-confirm-label="{% trans 'Undo import' %}"
-                                    data-message="{% blocktrans with count=r.live name=batch.file_name %}This removes the {{ count }} expenses imported from {{ name }}, including any you have edited since, and puts your account balance back.{% endblocktrans %}">
+                                    data-message="{% blocktrans count count=r.live with name=batch.file_name %}This removes the {{ count }} expense imported from {{ name }}, even if you have edited since, and puts your account balance back.{% plural %}This removes the {{ count }} expenses imported from {{ name }}, including any you have edited since, and puts your account balance back.{% endblocktrans %}">
                                 {% trans "Undo" %}
                             </button>
                 </div>
@@ -90,7 +90,7 @@
                                     data-url="{% url 'import-undo' batch.uuid %}" data-reload-page="true"
                                     data-title="{% trans 'Undo this import?' %}"
                                     data-confirm-label="{% trans 'Undo import' %}"
-                                    data-message="{% blocktrans with count=r.live name=batch.file_name %}This removes the {{ count }} expenses imported from {{ name }}, including any you have edited since, and puts your account balance back.{% endblocktrans %}">
+                                    data-message="{% blocktrans count count=r.live with name=batch.file_name %}This removes the {{ count }} expense imported from {{ name }}, even if you have edited since, and puts your account balance back.{% plural %}This removes the {{ count }} expenses imported from {{ name }}, including any you have edited since, and puts your account balance back.{% endblocktrans %}">
                                 {% trans "Undo" %}
                             </button>
                             {% endif %}

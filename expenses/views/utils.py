@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
 from django.urls import reverse
 
+from ..models import Expense
 from ..templatetags.expense_extras import without_recurring_suffix
 
 
@@ -174,6 +175,15 @@ def parse_month_year(request, today=None):
 def one_off_description(text):
     """A description to add again by hand: without the "(Recurring)" a schedule puts on what it posts."""
     return without_recurring_suffix(text)
+
+
+def expense_again(request):
+    """``?again=<expense>`` ("Add again"): that expense's details, to be added again with today's date, or None."""
+    expense = own_entry(Expense, request)
+    if expense is None:
+        return None
+    return {'amount': str(expense.amount), 'currency': expense.currency, 'description': one_off_description(expense.description),
+            'category': expense.category, 'account_id': expense.account_id, 'payment_method': expense.payment_method}
 
 
 def own_entry(model, request, param='again'):

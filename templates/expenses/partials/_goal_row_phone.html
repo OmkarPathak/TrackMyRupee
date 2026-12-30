@@ -5,6 +5,6 @@
     <span class="tx-row__info">
         <span class="tx-row__title">{% if contrib.account %}{% blocktrans with name=contrib.account.name %}From {{ name }}{% endblocktrans %}{% else %}{% trans "No source account" %}{% endif %}</span>
     </span>
-    <span class="tx-row__amount"><span class="signed-amount amount-income">+{{ goal.currency }}{{ contrib.amount|ind_comma:goal.currency|translate_digits }}</span></span>
+    <span class="tx-row__amount"><span class="signed-amount amount-income">+{{ goal.currency }}{{ contrib.amount|exact_amount:goal.currency }}</span></span>
     <template>{% include 'expenses/partials/_goal_row_sheet.html' %}</template>
 </div>

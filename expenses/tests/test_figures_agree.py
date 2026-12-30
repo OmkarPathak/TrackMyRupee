@@ -38,9 +38,9 @@ class TransactionsHeaderTests(TransactionsBase):
         Income.objects.create(user=self.user, date=self.today, amount=D('900'), source='Pay', account=self.bank)
         everything, only = self.header(), self.header(type='INCOME')
         self.assertIn('2 transactions', everything)
-        self.assertIn('expenses', everything)
-        self.assertIn('1 transactions', only)
-        self.assertNotIn('expenses', only)
+        self.assertIn('1 expense ', everything)
+        self.assertIn('1 transaction ', only)
+        self.assertNotIn('expense', only)
         self.assertIn('₹900', only)
 
 

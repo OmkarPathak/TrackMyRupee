@@ -61,7 +61,19 @@ class AccountSelect(forms.Select):
         if instance is not None and getattr(instance, 'name', None):
             option['attrs']['data-short'] = instance.name
             option['attrs']['data-balance'] = f"{instance.currency}{instance.formatted_balance}"
+            option['attrs']['data-type'] = instance.account_type
         return option
+
+
+# What an expense can be paid with from each kind of account, the same as when one is added (possibleFor in
+# static/js/expense_composer.js). Cash is often noted against a bank account by someone who keeps no wallet here.
+# A kind that is not listed takes anything.
+_BANK_METHODS = ('UPI', 'Debit Card', 'NetBanking', 'Cash')
+PAYMENT_METHODS_FOR_ACCOUNT = {
+    'CASH_WALLET': ('Cash',),
+    'CREDIT_CARD': ('Credit Card', 'UPI'),
+    'SAVINGS_ACCOUNT': _BANK_METHODS, 'SALARY_ACCOUNT': _BANK_METHODS, 'CURRENT_ACCOUNT': _BANK_METHODS, 'DIGITAL_WALLET': _BANK_METHODS,
+}
 
 
 class CachedModelChoiceField(forms.ModelChoiceField):
@@ -303,7 +315,24 @@ class ExpenseForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.ModelFo
     def clean(self):
         cleaned = super().clean()
         self._check_not_below_refunds(cleaned)
+        self._check_payment_method(cleaned)
         return cleaned
+
+    @property
+    def payment_rules(self):
+        return PAYMENT_METHODS_FOR_ACCOUNT
+
+    def _check_payment_method(self, cleaned):
+        """When an edit changes the account or the payment method, the two have to go together. An expense that never
+        matched can still have the rest of it edited."""
+        account, method = cleaned.get('account'), cleaned.get('payment_method')
+        if not self.instance.pk or not account or not method or not {'account', 'payment_method'} & set(self.changed_data):
+            return
+        allowed = PAYMENT_METHODS_FOR_ACCOUNT.get(account.account_type)
+        if allowed and method not in allowed:
+            label = dict(self.fields['payment_method'].choices).get(method, method)
+            self.add_error('payment_method', _('%(method)s does not go with %(account)s. Choose another payment method or account.')
+                           % {'account': account.name, 'method': label})
 
     def _check_not_below_refunds(self, cleaned):
         """An expense that has had money paid back cannot be edited to cost less than what came back."""

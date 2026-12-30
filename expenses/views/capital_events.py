@@ -13,6 +13,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views.generic import DeleteView, ListView, View
 
 from expenses.views.utils import get_safe_redirect_url
@@ -230,7 +231,9 @@ def _apply_prepayment(request, event, was=None):
         return
     cur = event.linked_loan.currency
     if event.prepay_effect == 'term':
-        messages.info(request, _("Your EMI stays %(currency)s%(emi)s and the loan now ends %(months)s months sooner.") % {
+        messages.info(request, ngettext(
+            'Your EMI stays %(currency)s%(emi)s and the loan now ends %(months)s month sooner.',
+            'Your EMI stays %(currency)s%(emi)s and the loan now ends %(months)s months sooner.', plan['cut']) % {
             'currency': cur, 'emi': ind_comma(plan['new_emi'], cur), 'months': plan['cut']} if plan['cut'] else
             _("Your EMI stays %(currency)s%(emi)s. This payment is too small to bring the end date forward by a month.") % {
                 'currency': cur, 'emi': ind_comma(plan['new_emi'], cur)})

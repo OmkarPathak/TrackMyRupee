@@ -13,6 +13,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView, View
 
 from expenses.views.utils import get_safe_redirect_url
@@ -372,12 +373,12 @@ class SavingsGoalDetailView(LoginRequiredMixin, View):
                     if diff_days >= 30:
                         months = (goal.target_date.year - estimated_completion_date.year) * 12 + goal.target_date.month - estimated_completion_date.month
                         if months > 0:
-                            text = _("%(months)d months early!") % {'months': months}
+                            text = ngettext('%(months)d month early!', '%(months)d months early!', months) % {'months': months}
                         else:
-                            text = _("%(days)d days early!") % {'days': diff_days}
+                            text = ngettext('%(days)d day early!', '%(days)d days early!', diff_days) % {'days': diff_days}
                     else:
                         if diff_days > 0:
-                            text = _("%(days)d days early!") % {'days': diff_days}
+                            text = ngettext('%(days)d day early!', '%(days)d days early!', diff_days) % {'days': diff_days}
                         else:
                             text = _("on time!")
                     completion_status = {
@@ -390,11 +391,11 @@ class SavingsGoalDetailView(LoginRequiredMixin, View):
                     if diff_days >= 30:
                         months = (estimated_completion_date.year - goal.target_date.year) * 12 + estimated_completion_date.month - goal.target_date.month
                         if months > 0:
-                            text = _("%(months)d months late") % {'months': months}
+                            text = ngettext('%(months)d month late', '%(months)d months late', months) % {'months': months}
                         else:
-                            text = _("%(days)d days late") % {'days': diff_days}
+                            text = ngettext('%(days)d day late', '%(days)d days late', diff_days) % {'days': diff_days}
                     else:
-                        text = _("%(days)d days late") % {'days': diff_days}
+                        text = ngettext('%(days)d day late', '%(days)d days late', diff_days) % {'days': diff_days}
                     completion_status = {
                         'text': text,
                         'class': 'amber',

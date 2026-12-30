@@ -1,6 +1,6 @@
 title: Calendar
 description: A month at a glance in TrackMyRupee, with what you earned, spent and invested each day, what is scheduled to come, and a detail panel for any day.
-keywords: TrackMyRupee calendar, daily cash flow, upcoming subscriptions, salary day, heat map
+keywords: TrackMyRupee calendar, daily cash flow, upcoming subscriptions, salary day
 
 # Calendar
 
@@ -27,23 +27,23 @@ Each day shows the money that moved, in your own currency:
 | On the day | What it is |
 |---|---|
 | **Green, with +** | Income received |
-| **Red, with −** | Money that went out: expenses, loan EMIs (the whole payment, principal and interest), and big purchases |
+| **Plain amount** | Money that went out: expenses, loan EMIs (the whole payment, principal and interest), and big purchases |
 | **Blue** | Money you moved into investment accounts |
-| **Grey list at the bottom** | Scheduled entries (subscriptions, SIPs, EMIs, expected income) that have not posted yet |
+| **A name with an amber dot** | Scheduled entries (subscriptions, SIPs, EMIs, expected income) that have not posted yet. Click the day to see their amounts |
 
-Each amount also shows how many transactions make it up, such as *2 txns*. Transfers between your own accounts (for example Savings to Cash) are not money spent, so they do not appear in the day's totals. They are listed in the day detail.
+Transfers between your own accounts (for example Savings to Cash) are not money spent, so they do not appear in the day's totals. They are listed in the day detail.
 
-On a phone, each day is a small tile with coloured dots for income, expense, investment and scheduled items. Tap it to read the amounts.
+On a phone, each day shows one sign, or its amounts: switch between the two with the **✓ / ₹** buttons above the month. Tap a day to see its entries under the month.
 
-### The legend
+### The signs
 
-| Marker | Meaning |
+| Sign | Meaning |
 |---|---|
-| Green, red, blue and grey dots | Income, expense, investments, pending |
+| Green tick | You have logged something that day |
+| Amber leaf | You said you spent nothing that day |
+| Dashed circle | Nothing is logged yet. Use **Fill in** above the month to add it |
 | ★ (amber star) | A **salary day**: income marked as salary arrived, or a scheduled salary is due |
-| Amber outline and **Due soon** | Something scheduled is due today or in the next 3 days |
-| Dark circle on the number | Today |
-| Light to dark green shade | How much money moved that day (income + expenses + investments). The busiest day of the month is the darkest |
+| Green number | Today |
 
 The colours follow your light or dark theme.
 

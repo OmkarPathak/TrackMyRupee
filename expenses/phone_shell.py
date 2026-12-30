@@ -24,7 +24,7 @@ _SHARING = ('family-share', _('What I share'))
 # Pages inside another one: the page above, and its name on the link back
 PARENTS = {
     'account-detail': _ACCOUNTS, 'portfolio-summary': _ACCOUNTS,
-    'account-reconcile-confirm': _ACCOUNTS, 'account-reconciliation-history': _ACCOUNTS,
+    'account-reconcile-confirm': _ACCOUNTS, 'account-reconciliation-history': _ACCOUNTS, 'account-delete': _ACCOUNTS,
     'expense-create': ('expense-list', _('Expenses')),
     'goal-detail': ('goal-list', _('Savings goals')),
     'loan-detail': ('loan-list', _('Loans')),
@@ -35,7 +35,7 @@ PARENTS = {
     'family-share-edit': _SHARING, 'family-preview': _SHARING, 'family-preview-member': _SHARING,
     **dict.fromkeys(('category-list', 'currency-settings', 'language-settings', 'profile-settings', 'payment-history',
                      'export-data', 'upload-preview', 'import-history', 'connected-apps', 'withdraw-consent', 'user-delete'), _SETTINGS),
-    'account_change_password': ('profile-settings', _('Profile')),
+    'account_change_password': ('profile-settings', _('Profile')), 'account_set_password': ('profile-settings', _('Profile')),
 }
 
 # Pages with their own full-screen look

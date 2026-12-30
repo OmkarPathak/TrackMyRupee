@@ -98,12 +98,12 @@
                             </td>
                             <td>
                                 <div class="tmr-truncate" title="{{ transfer.description|default:'' }}">{{ transfer.description|default:"-" }}</div>
-                                {% if transfer.holding_allocations.all %}<div class="small text-muted tmr-truncate"><i class="bi bi-pie-chart me-1" aria-hidden="true"></i>{% for tx in transfer.holding_allocations.all %}{{ tx.holding.instrument_name }} {{ tx.holding.currency }}{{ tx.amount|ind_comma:tx.holding.currency|translate_digits }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+                                {% if transfer.holding_allocations.all %}<div class="small text-muted tmr-truncate"><i class="bi bi-pie-chart me-1" aria-hidden="true"></i>{% for tx in transfer.holding_allocations.all %}{{ tx.holding.instrument_name }} {{ tx.holding.currency }}{{ tx.amount|exact_amount:tx.holding.currency }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
                             </td>
                             <td class="text-end fw-bold tmr-amount amount-transfer">
-                                {{ transfer.from_account.currency }}{{ transfer.amount|ind_comma:transfer.from_account.currency|translate_digits }}
+                                {{ transfer.from_account.currency }}{{ transfer.amount|exact_amount:transfer.from_account.currency }}
                                 {% if transfer.from_account.currency != user.profile.currency %}
-                                    <div class="small fw-normal text-muted">≈ {{ user.profile.currency }}{{ transfer.converted_amount|ind_comma:user.profile.currency|translate_digits }}</div>
+                                    <div class="small fw-normal text-muted">≈ {{ user.profile.currency }}{{ transfer.converted_amount|exact_amount:user.profile.currency }}</div>
                                 {% endif %}
                             </td>
                             <td class="text-end pe-4">

@@ -236,7 +236,7 @@
                     <button type="button" class="ld-fold-head" data-bs-toggle="collapse" data-bs-target="#fold-terms" aria-expanded="{% if 0 %}true{% else %}false{% endif %}" aria-controls="fold-terms">
                         <span class="ld-sec-ic "><i class="bi bi-card-list" aria-hidden="true"></i></span>
                         <span class="ld-fold-title">{% trans "Loan terms" %}</span>
-                        <span class="ld-fold-val">{{ loan.total_duration_months }} {% trans "months" %} · {% if current_rate or current_rate == 0 %}{{ current_rate|translate_digits }}%{% else %}{% trans "Not set" %}{% endif %}</span>
+                        <span class="ld-fold-val">{% blocktrans count n=loan.total_duration_months %}{{ n }} month{% plural %}{{ n }} months{% endblocktrans %} · {% if current_rate or current_rate == 0 %}{{ current_rate|translate_digits }}%{% else %}{% trans "Not set" %}{% endif %}</span>
                         <i class="bi bi-chevron-down ld-fold-chev" aria-hidden="true"></i>
                     </button>
                             <div class="collapse ld-fold-body" id="fold-terms">
@@ -298,11 +298,11 @@
                         {% for t in topups %}
                         <div class="ld-row" data-topup="{{ t.uuid }}">
                             <div class="ld-row-main">
-                                <span class="ld-row-title">{{ t.date|date:"d M Y" }}{% if t.extra_months %} · +{{ t.extra_months }} {% trans "months" %}{% endif %}</span>
+                                <span class="ld-row-title">{{ t.date|date:"d M Y" }}{% if t.extra_months %} · +{% blocktrans count n=t.extra_months %}{{ n }} month{% plural %}{{ n }} months{% endblocktrans %}{% endif %}</span>
                                 <span class="ld-row-sub">{% if t.disbursement %}{{ t.disbursement.account.name|default:"-" }}{% else %}{% trans "Not added to an account" %}{% endif %}{% if t.note %} · {{ t.note }}{% endif %}</span>
                             </div>
                             <div class="ld-row-end">
-                                <span class="fw-bold ld-in">+{{ loan.currency }}{{ t.amount|ind_comma:loan.currency|translate_digits }}</span>
+                                <span class="fw-bold ld-in">+{{ loan.currency }}{{ t.amount|exact_amount:loan.currency }}</span>
                                 <button type="button" class="ld-icon-btn ld-icon-btn--danger" aria-label="{% trans 'Delete' %}" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'loan-topup-delete' t.uuid %}" data-message="{% trans 'Are you sure you want to delete this top-up? What you owe goes back down, and any money it put into an account is taken out again.' %}"><i class="bi bi-trash"></i></button>
                             </div>
                         </div>
@@ -386,7 +386,7 @@
                                 <span class="ld-row-sub">{{ p.start|date:"j M" }} &ndash; {{ p.end|date:"j M" }}{% if not p.posted %} · {% if p.due %}{% trans "not added yet" %}{% else %}{% trans "adds itself on the day" %}{% endif %}{% endif %}</span>
                             </div>
                             <div class="ld-row-end">
-                                <span class="fw-bold {% if p.posted %}ld-out{% else %}ld-muted{% endif %}">{{ loan.currency }}{{ p.amount|ind_comma:loan.currency|translate_digits }}</span>
+                                <span class="fw-bold {% if p.posted %}ld-out{% else %}ld-muted{% endif %}">{{ loan.currency }}{{ p.amount|exact_amount:loan.currency }}</span>
                                 <button type="button" class="ld-icon-btn" aria-label="{% trans 'Change this month' %}" data-pre-emi-edit data-period-end="{{ p.end|date:'Y-m-d' }}" data-amount="{{ p.amount }}" data-account="{{ p.repayment.from_account_id|default:loan.pre_emi_account_id|default:'' }}" data-paid-on="{% if p.repayment %}{{ p.repayment.date|date:'Y-m-d' }}{% else %}{{ p.end|date:'Y-m-d' }}{% endif %}" data-bs-toggle="modal" data-bs-target="#preEmiRecordModal"><i class="bi bi-pencil"></i></button>
                                 {% if p.posted %}<button type="button" class="ld-icon-btn ld-icon-btn--danger" aria-label="{% trans 'Delete' %}" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'loan-repayment-delete' p.repayment.uuid %}" data-message="{% trans 'Are you sure you want to delete this interest? The amount goes back into the account. It will not be added again.' %}"><i class="bi bi-trash"></i></button>{% endif %}
                             </div>
@@ -431,7 +431,7 @@
                                 <span class="ld-row-sub">{{ d.date|date:"j M Y" }}{% if d.note %} · {{ d.note }}{% endif %}</span>
                             </div>
                             <div class="ld-row-end">
-                                <span class="fw-bold ld-in">+{{ loan.currency }}{{ d.amount|ind_comma:loan.currency|translate_digits }}</span>
+                                <span class="fw-bold ld-in">+{{ loan.currency }}{{ d.amount|exact_amount:loan.currency }}</span>
                                 {% if d.topup %}
                                 <span class="ld-pill ld-pill--ok" title="{% trans 'Delete the top-up to take this out again' %}">{% trans "Top-up" %}</span>
                                 {% else %}
@@ -473,7 +473,7 @@
                                 <span class="ld-row-title">{{ ev.get_subtype_display }}</span>
                                 <span class="ld-row-sub">{{ ev.date|date:"j M Y" }}</span>
                             </div>
-                            <span class="fw-bold ld-info">{{ loan.currency }}{{ ev.amount|ind_comma:loan.currency|translate_digits }}</span>
+                            <span class="fw-bold ld-info">{{ loan.currency }}{{ ev.amount|exact_amount:loan.currency }}</span>
                         </div>
                         {% endfor %}
                         <div class="ld-callout ld-callout--info d-flex justify-content-between align-items-center mt-2">
@@ -515,7 +515,7 @@
                         </div>
                         <div class="ld-row">
                             <span class="small ld-muted">{% trans "Time Saved" %}</span>
-                            <span class="fw-bold ld-info">{{ extra_emi_savings.months_saved }} {% trans "months" %}
+                            <span class="fw-bold ld-info">{% blocktrans count n=extra_emi_savings.months_saved %}{{ n }} month{% plural %}{{ n }} months{% endblocktrans %}
                                 {% if extra_emi_savings.years_saved >= 1 %}
                                 <span class="ld-muted small">(~{{ extra_emi_savings.years_saved }} {% trans "yrs" %})</span>
                                 {% endif %}
@@ -529,7 +529,9 @@
                         <div class="ld-callout mt-3">
                             <p class="mb-0 small ld-in fw-medium">
                                 <i class="bi bi-graph-down-arrow me-1"></i>
-                                {% blocktrans with interest=extra_emi_savings.interest_saved|ind_comma:loan.currency|translate_digits months=extra_emi_savings.months_saved currency=loan.currency %}
+                                {% blocktrans count months=extra_emi_savings.months_saved with interest=extra_emi_savings.interest_saved|ind_comma:loan.currency|translate_digits currency=loan.currency trimmed %}
+                                    You'd save {{ currency }}{{ interest }} in interest and close the loan {{ months }} month earlier!
+                                {% plural %}
                                     You'd save {{ currency }}{{ interest }} in interest and close the loan {{ months }} months earlier!
                                 {% endblocktrans %}
                             </p>

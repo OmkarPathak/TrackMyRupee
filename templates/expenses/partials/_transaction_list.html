@@ -29,30 +29,30 @@
                 <div class="text-muted mb-0 fw-medium d-none d-md-block" style="font-size: 0.875rem;">
                     <div class="d-flex align-items-center flex-wrap gap-2">
                         <span class="text-nowrap">
-                            <span class="fw-bold text-primary">{{ filtered_count|translate_digits }}</span> {% trans "transactions" %}
+                            <span class="fw-bold text-primary">{{ filtered_count|translate_digits }}</span> {% if filtered_count == 1 %}{% trans "transaction" %}{% else %}{% trans "transactions" %}{% endif %}
                         </span>
                         {% if phone.expense_count > 0 %}
                         <span class="opacity-50">•</span>
                         <span class="text-nowrap">
-                            <span class="fw-bold text-danger">{{ phone.expense_count|translate_digits }}</span> {% trans "expenses" %} · <span class="fw-bold text-danger">{{ user.profile.currency }}{{ phone.expense_amount|compact_amount:user.profile.currency|translate_digits }}</span>
+                            <span class="fw-bold text-danger">{{ phone.expense_count|translate_digits }}</span> {% if phone.expense_count == 1 %}{% trans "expense" %}{% else %}{% trans "expenses" %}{% endif %} · <span class="fw-bold text-danger">{{ user.profile.currency }}{{ phone.expense_amount|compact_amount:user.profile.currency|translate_digits }}</span>
                         </span>
                         {% endif %}
                         {% if phone.investment_count > 0 %}
                         <span class="opacity-50">•</span>
                         <span class="text-nowrap">
-                            <span class="fw-bold text-info">{{ phone.investment_count|translate_digits }}</span> {% trans "investments" %} · <span class="fw-bold text-info">{{ user.profile.currency }}{{ phone.investment_amount|compact_amount:user.profile.currency|translate_digits }}</span> {% trans "invested" %}
+                            <span class="fw-bold text-info">{{ phone.investment_count|translate_digits }}</span> {% if phone.investment_count == 1 %}{% trans "investment" %}{% else %}{% trans "investments" %}{% endif %} · <span class="fw-bold text-info">{{ user.profile.currency }}{{ phone.investment_amount|compact_amount:user.profile.currency|translate_digits }}</span> {% trans "invested" %}
                         </span>
                         {% endif %}
                         {% if phone.account_transfer_count > 0 %}
                         <span class="opacity-50">•</span>
                         <span class="text-nowrap">
-                            <span class="fw-bold text-info">{{ phone.account_transfer_count|translate_digits }}</span> {% trans "transfers" %} · <span class="fw-bold text-info">{{ user.profile.currency }}{{ phone.account_transfer_amount|compact_amount:user.profile.currency|translate_digits }}</span> {% trans "moved" %}
+                            <span class="fw-bold text-info">{{ phone.account_transfer_count|translate_digits }}</span> {% if phone.account_transfer_count == 1 %}{% trans "transfer" %}{% else %}{% trans "transfers" %}{% endif %} · <span class="fw-bold text-info">{{ user.profile.currency }}{{ phone.account_transfer_amount|compact_amount:user.profile.currency|translate_digits }}</span> {% trans "moved" %}
                         </span>
                         {% endif %}
                         {% if phone.income_count > 0 %}
                         <span class="opacity-50">•</span>
                         <span class="text-nowrap">
-                            <span class="fw-bold text-success">{{ phone.income_count|translate_digits }}</span> {% trans "incomes" %} · <span class="fw-bold text-success">{{ user.profile.currency }}{{ phone.income_amount|compact_amount:user.profile.currency|translate_digits }}</span> {% trans "received" %}
+                            <span class="fw-bold text-success">{{ phone.income_count|translate_digits }}</span> {% if phone.income_count == 1 %}{% trans "income" %}{% else %}{% trans "incomes" %}{% endif %} · <span class="fw-bold text-success">{{ user.profile.currency }}{{ phone.income_amount|compact_amount:user.profile.currency|translate_digits }}</span> {% trans "received" %}
                         </span>
                         {% endif %}
                     </div>
@@ -60,7 +60,7 @@
                     <div class="d-flex align-items-center flex-wrap gap-2 mt-1">
                         {% if phone.loan_count > 0 %}
                         <span class="text-nowrap">
-                            <span class="fw-bold text-warning">{{ phone.loan_count|translate_digits }}</span> {% trans "loan repayments" %} · <span class="fw-bold text-warning">{{ user.profile.currency }}{{ phone.loan_amount|compact_amount:user.profile.currency|translate_digits }}</span>
+                            <span class="fw-bold text-warning">{{ phone.loan_count|translate_digits }}</span> {% if phone.loan_count == 1 %}{% trans "loan repayment" %}{% else %}{% trans "loan repayments" %}{% endif %} · <span class="fw-bold text-warning">{{ user.profile.currency }}{{ phone.loan_amount|compact_amount:user.profile.currency|translate_digits }}</span>
                         </span>
                         {% endif %}
                         {% if phone.loan_count > 0 and phone.capital_event_count > 0 %}
@@ -68,7 +68,7 @@
                         {% endif %}
                         {% if phone.capital_event_count > 0 %}
                         <span class="text-nowrap">
-                            <span class="fw-bold text-secondary">{{ phone.capital_event_count|translate_digits }}</span> {% trans "Big purchases" %} · <span class="fw-bold text-secondary">{{ user.profile.currency }}{{ phone.capital_event_amount|compact_amount:user.profile.currency|translate_digits }}</span>
+                            <span class="fw-bold text-secondary">{{ phone.capital_event_count|translate_digits }}</span> {% if phone.capital_event_count == 1 %}{% trans "Big purchase" %}{% else %}{% trans "Big purchases" %}{% endif %} · <span class="fw-bold text-secondary">{{ user.profile.currency }}{{ phone.capital_event_amount|compact_amount:user.profile.currency|translate_digits }}</span>
                         </span>
                         {% endif %}
                         {% if phone.other_count > 0 %}
@@ -241,7 +241,7 @@
                                         <div class="tmr-truncate tx-description" title="{{ tx.tx_description|default:'' }}">{{ tx.tx_description|default:"-" }}</div>
                                         {% if tx.cc_balance_after_payment is not None %}
                                             <div class="text-muted small mt-1 text-truncate" style="font-size: 0.75rem; max-width: 250px;">
-                                                {{ tx.to_account_name }} · {% trans "Balance after payment" %}: {{ tx.to_account_currency }}{{ tx.cc_balance_after_payment|compact_amount:tx.to_account_currency|translate_digits }}
+                                                {{ tx.to_account_name }} · {% trans "Balance after payment" %}: {{ tx.to_account_currency }}{{ tx.cc_balance_after_payment|entry_amount:tx.to_account_currency }}
                                             </div>
                                         {% endif %}
                                     </td>
@@ -270,7 +270,7 @@
                                     </td>
                                     <td class="text-end fw-bold tmr-amount amount-{{ tx.type|lower }} signed-amount">
                                         {% if tx.type == 'CAPITAL_EVENT' and tx.transfer_kind == 'INFLOW' %}+{% elif tx.type == 'EXPENSE' or tx.type == 'LOAN' or tx.type == 'CAPITAL_EVENT' %}&minus;{% elif tx.type == 'INCOME' or tx.type == 'LOAN_RECEIVED' or tx.type == 'INVESTMENT_SALE' %}+{% endif %}
-                                        {{ user.profile.currency }}{{ tx.unified_amount|compact_amount:user.profile.currency|translate_digits }}
+                                        {{ user.profile.currency }}{{ tx.unified_amount|entry_amount:user.profile.currency }}
                                     </td>
                                     <td class="text-end pe-4">
                                         <div class="dropdown">

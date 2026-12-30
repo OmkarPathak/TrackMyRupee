@@ -544,10 +544,11 @@
   }
 
   // ── Data ──────────────────────────────────────────────────────────────────
-  function ensureData() {
-    if (S.data) return Promise.resolve(S.data);
-    if (S.loading) return S.loading;
-    S.loading = fetch(URLS.data, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+  // `again`: also ask for that expense's details ("Add again"), left in S.data.again
+  function ensureData(again) {
+    if (S.data && !again) return Promise.resolve(S.data);
+    if (S.loading && !again) return S.loading;
+    S.loading = fetch(URLS.data + (again ? '?again=' + encodeURIComponent(again) : ''), { credentials: 'same-origin', headers: { Accept: 'application/json' } })
       .then(function (r) { if (!r.ok) throw new Error('data ' + r.status); return r.json(); })
       .then(function (j) {
         S.data = j.data;
@@ -614,7 +615,7 @@
   }
   function fillFromUsual(c) {
     var u = c.usual;
-    ensureData().catch(function () {}).then(function () {
+    return ensureData().catch(function () {}).then(function () {
       el.quick.value = c.label;
       S.usedParse = true;
       S.v.amount = u.amount ? String(parseFloat(u.amount)) : '';
@@ -1121,17 +1122,22 @@
 
   // ── Start ─────────────────────────────────────────────────────────────────
   /* `day` (a blank day): start on it, as if it were the last date used. Used by the drawer each time it opens the form. */
-  function start(entry, day) {
+  function start(entry, day, again) {
     S.entry = entry;
     S.openedAt = Date.now();
     resetCard(false);
     if (validISO(day) && day <= todayISO()) { S.stickyDate = day; applyDefaults(true); paint(); }
-    ensureData().catch(function () { showLoadError(); });
     sendEvent('expense_form_opened', { entry: S.entry });
+    var key = S.key;
+    return ensureData(again).then(function (data) {
+      var past = data.again;
+      data.again = null;
+      if (past && S.key === key) return fillFromUsual({ label: past.description, usual: past });      // the same details, with today's date
+    }).catch(function () { showLoadError(); });
   }
   if (drawer) {
     window.TMRComposer = {
-      start: function (opts) { Object.assign(drawer, opts); start(opts.entry, opts.day); },
+      start: function (opts) { Object.assign(drawer, opts); return start(opts.entry, opts.day, opts.again); },
       focus: function () { el.quick.focus(); },
       reload: reload
     };

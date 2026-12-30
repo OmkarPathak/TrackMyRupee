@@ -49,7 +49,7 @@
                 </h1>
                 <p class="page-sub">{% trans "Your salary and any other money coming in." %}</p>
                 <p class="text-muted small mb-0 fw-medium">
-                    <span class="fw-bold text-primary">{{ filtered_count|translate_digits }}</span> {% trans "records" %} &middot; 
+                    <span class="fw-bold text-primary">{{ filtered_count|translate_digits }}</span> {% if filtered_count == 1 %}{% trans "record" %}{% else %}{% trans "records" %}{% endif %} &middot; 
                     <span class="fw-bold text-primary">{{ user.profile.currency }}{{ filtered_amount|compact_amount:user.profile.currency|translate_digits }}</span> {% trans "received" %}
                 </p>
             </div>
@@ -185,10 +185,10 @@
                                         {% if income.refund_for_capital_event_id %}<div class="small text-muted tmr-ic" title="{% trans 'Pays back a big purchase: reduces it instead of counting as income' %}"><i class="bi bi-arrow-return-left"></i>{% trans "Pays back" %}: {{ income.refund_for_capital_event.report_category }}</div>{% endif %}{% if income.refund_for_expense_id %}<div class="small text-muted tmr-ic" title="{% trans 'Pays back an expense: reduces its cost instead of counting as income' %}"><i class="bi bi-arrow-return-left"></i>{% trans "Pays back" %}: {{ income.refund_for_expense.description|truncatechars:40 }}</div>{% endif %}</td>
                                     <td title="{{ income.account.name|default:'' }}">{{ income.account.name|default:"-" }}</td>
                                     <td class="text-end fw-bold tmr-amount text-success">
-                                        +{{ user.profile.currency}}{{ income.base_amount|compact_amount:user.profile.currency|translate_digits }}
+                                        +{{ user.profile.currency}}{{ income.base_amount|entry_amount:user.profile.currency }}
                                         {% if income.currency != user.profile.currency %}
                                         <div class="text-muted small fw-normal" style="font-size: 0.75rem;">
-                                            ({{ income.currency }}{{ income.amount|compact_amount:income.currency|translate_digits }})
+                                            ({{ income.currency }}{{ income.amount|entry_amount:income.currency }})
                                         </div>
                                         {% endif %}
                                     </td>

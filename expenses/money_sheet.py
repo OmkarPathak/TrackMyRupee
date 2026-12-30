@@ -93,6 +93,14 @@ def payload(user, kind):
     return data
 
 
+def again(entry, kind):
+    """What the sheet starts with to add ``entry`` once more, like one of the usual ones."""
+    same = {'amount': _plain(entry.amount), 'description': without_recurring_suffix(entry.description or '')}
+    if kind == MOVE:
+        return dict(same, **{'from': entry.from_account_id, 'to': entry.to_account_id})
+    return dict(same, source=entry.source_type, currency=entry.currency, account_id=entry.account_id)
+
+
 def bound_form(user, kind, body):
     """The full form, filled in with what the sheet sent."""
     def text(name):

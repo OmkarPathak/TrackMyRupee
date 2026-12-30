@@ -8,7 +8,7 @@ from django.utils.html import format_html
 from django.utils.safestring import SafeData, mark_safe
 from django.utils.translation import get_language
 
-from ..utils import amount_unit, format_indian_number
+from ..utils import amount_unit, format_indian_number, whole_units
 from ..utils import translate_digits as utils_translate_digits
 
 register = template.Library()
@@ -83,7 +83,8 @@ def ind_comma(value, currency_symbol='₹'):
         return format_indian_number(num)
     
     # Default to international 3-digit comma grouping (integers only)
-    return intcomma(f"{int(round(num)):,d}")
+    whole = whole_units(num)
+    return f"{'-' if num < 0 and whole else ''}{whole:,d}"
 
 def _short(number, unit):
     """`number` to two decimals with the unit, without a zero at the end: 1.76L, 1.5L, 2L."""
@@ -103,11 +104,11 @@ def compact_amount(value, currency=''):
 
     abs_num = abs(num)
     # No "-0" for amounts that round to zero
-    sign = "-" if num < 0 and round(abs_num) != 0 else ""
+    sign = "-" if num < 0 and whole_units(num) != 0 else ""
 
     # Only abbreviate if the absolute number is >= 100,000
     if abs_num < 100000:
-        return f"{sign}{intcomma(f'{abs_num:,.0f}')}"
+        return f"{sign}{whole_units(num):,d}"
 
     # Currency-aware formatting. Two decimals, so 1,75,953 reads 1.76L (one decimal made it 1.8L, about 4,000 off); a zero
     # at the end is dropped (1.50L is 1.5L, 2.00L is 2L).
@@ -237,7 +238,7 @@ register.filter('ind_comma', ind_comma_tip)
 register.filter('ind_comma_plain', ind_comma)
 
 
-def _exact_money(value, currency, plus=False):
+def _exact_money(value, currency, plus=False, symbol=True):
     try:
         num = Decimal(str(value)).quantize(Decimal('0.01'))
     except (InvalidOperation, ValueError, TypeError):
@@ -247,13 +248,30 @@ def _exact_money(value, currency, plus=False):
     body = ind_comma(int(whole), currency)
     if cents:
         body += f"{cents:.2f}"[1:]
-    return f"{sign}{currency}{body}"
+    return f"{sign}{currency if symbol else ''}{body}"
 
 
 @register.filter
 def money_exact(value, currency='₹'):
     """Amount with the sign in front of the symbol and paise kept: -₹450, ₹1,234.50."""
     return utils_translate_digits(_exact_money(value, currency))
+
+
+@register.filter
+def exact_amount(value, currency='₹'):
+    """money_exact without the symbol, for one entry in a list whose template writes the symbol: 12.50, 1,234.56, 450."""
+    return utils_translate_digits(_exact_money(value, currency, symbol=False))
+
+
+@register.filter
+def entry_amount(value, currency='₹'):
+    """One entry in a list, without the symbol: its cents or paise are kept (12.50) until the amount is long enough to be
+    shortened (1.25L, which a tap spells out)."""
+    try:
+        long = abs(float(value)) >= 100000
+    except (ValueError, TypeError):
+        return value
+    return compact_amount_tip(value, currency) if long else exact_amount(value, currency)
 
 
 @register.filter

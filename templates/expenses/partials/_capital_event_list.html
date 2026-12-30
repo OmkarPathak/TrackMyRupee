@@ -34,7 +34,7 @@
         <div class="d-flex align-items-center flex-wrap gap-3 mt-2">
             <p class="mb-0 fw-medium" style="font-size: 0.95rem;">
                 <span class="fw-bold text-primary">{{ filtered_count|translate_digits }}</span> {% if filtered_count == 1 %}{% trans "entry" %}{% else %}{% trans "entries" %}{% endif %} &middot; 
-                <span class="fw-bold text-primary">₹{{ filtered_amount|compact_amount:'₹'|translate_digits }}</span> {% trans "total" %}
+                <span class="fw-bold text-primary">{{ user.profile.currency }}{{ filtered_amount|compact_amount:user.profile.currency|translate_digits }}</span> {% trans "total" %}
             </p>
         </div>
     </div>
@@ -76,10 +76,10 @@
                                 {% if event.category %}<div class="small text-muted mt-1 tmr-truncate" title="{{ event.category }}"><i class="bi bi-tag me-1"></i>{{ event.category }}</div>{% endif %}
                             </td>
                             <td class="fw-bold tmr-amount{% if event.subtype == 'gift_received' %} text-success{% endif %}">
-                                {% if event.subtype == 'gift_received' %}+{% endif %}{{ event.currency }}{{ event.amount|ind_comma:event.currency|translate_digits }}
+                                {% if event.subtype == 'gift_received' %}+{% endif %}{{ event.currency }}{{ event.amount|exact_amount:event.currency }}
                                 {% if event.refunded_total %}
-                                    <div class="small fw-normal text-muted tmr-ic" title="{% trans 'Paid back to you against this purchase' %}"><i class="bi bi-arrow-return-left" aria-hidden="true"></i>{{ user.profile.currency }}{{ event.refunded_total|ind_comma:user.profile.currency|translate_digits }} {% trans "refunded" %}</div>
-                                    <div class="small fw-semibold text-success text-nowrap">{% trans "Net" %} {{ user.profile.currency }}{{ event.net_total|ind_comma:user.profile.currency|translate_digits }}</div>
+                                    <div class="small fw-normal text-muted tmr-ic" title="{% trans 'Paid back to you against this purchase' %}"><i class="bi bi-arrow-return-left" aria-hidden="true"></i>{{ user.profile.currency }}{{ event.refunded_total|exact_amount:user.profile.currency }} {% trans "refunded" %}</div>
+                                    <div class="small fw-semibold text-success text-nowrap">{% trans "Net" %} {{ user.profile.currency }}{{ event.net_total|exact_amount:user.profile.currency }}</div>
                                 {% endif %}
                             </td>
                             <td>

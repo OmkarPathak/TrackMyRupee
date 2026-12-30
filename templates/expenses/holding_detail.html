@@ -187,7 +187,7 @@
                             </div>
                         </div>
                         <div class="text-end d-flex align-items-center gap-2">
-                            <div class="fw-bold text-nowrap {% if tx.kind == 'SELL' %}text-danger{% else %}text-body-emphasis{% endif %}">{% if tx.kind == 'SELL' %}&minus;{% elif tx.kind == 'ADJ' %}{% if tx.amount > 0 %}+{% elif tx.amount < 0 %}&minus;{% endif %}{% endif %}{{ holding.currency }}{% if tx.kind == 'ADJ' %}{{ tx.amount|unsigned|ind_comma:holding.currency|translate_digits }}{% else %}{{ tx.amount|ind_comma:holding.currency|translate_digits }}{% endif %}</div>
+                            <div class="fw-bold text-nowrap {% if tx.kind == 'SELL' %}text-danger{% else %}text-body-emphasis{% endif %}">{% if tx.kind == 'SELL' %}&minus;{% elif tx.kind == 'ADJ' %}{% if tx.amount > 0 %}+{% elif tx.amount < 0 %}&minus;{% endif %}{% endif %}{{ holding.currency }}{% if tx.kind == 'ADJ' %}{{ tx.amount|unsigned|ind_comma:holding.currency|translate_digits }}{% else %}{{ tx.amount|exact_amount:holding.currency }}{% endif %}</div>
                             {% include 'expenses/partials/_holding_purchase_actions.html' %}
                         </div>
                     </div>

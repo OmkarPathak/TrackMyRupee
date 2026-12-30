@@ -358,9 +358,9 @@
                                     {% endif %}
                                 </td>
                                 <td class="text-end fw-bold tmr-amount signed-amount pe-4 {% if item.row_is_neutral %}amount-neutral{% elif item.row_is_inflow %}amount-income{% else %}amount-expense{% endif %}">
-                                    {% if item.row_is_neutral %}{% elif item.row_is_inflow %}+{% else %}&minus;{% endif %}{{ item.display_currency }}{{ item.amount|ind_comma:item.display_currency|translate_digits }}
+                                    {% if item.row_is_neutral %}{% elif item.row_is_inflow %}+{% else %}&minus;{% endif %}{{ item.display_currency }}{{ item.amount|exact_amount:item.display_currency }}
                                     {% if item.base_amount_display %}
-                                        <div class="small fw-normal text-muted">≈ {{ base_currency_symbol }}{{ item.base_amount_display|ind_comma:base_currency_symbol|translate_digits }}</div>
+                                        <div class="small fw-normal text-muted">≈ {{ base_currency_symbol }}{{ item.base_amount_display|exact_amount:base_currency_symbol }}</div>
                                     {% endif %}
                                 </td>
                                 <td class="text-end pe-4">{% include 'expenses/partials/_account_row_actions.html' %}</td>

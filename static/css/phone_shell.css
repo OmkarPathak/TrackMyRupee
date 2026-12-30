@@ -106,6 +106,22 @@
   .is-phone-form main .payment-method-item:not(.active) .icon-wrapper { background: var(--bs-tertiary-bg) !important; }
   .is-phone-form main .btn-outline-secondary.rounded-pill { border-color: var(--bs-border-color); color: var(--bs-secondary-color); background: var(--color-surface, var(--surface-color)); }
 
+  /* ── A page that is one card on a desktop (change password, the pages that ask before deleting): the screen is the card ── */
+  .phone-plain { margin-top: 0 !important; }
+  .phone-plain :is(.card, .card-header, .card-body) { padding: 0 !important; margin: 0 !important; border: 0 !important; border-radius: 0; background: none !important; box-shadow: none !important; overflow: visible; }
+  .phone-plain .phone-plain__title { margin: 0 0 .5rem !important; font-size: 1.625rem !important; font-weight: 700 !important; letter-spacing: -.028em; line-height: 1.15; color: var(--bs-body-color) !important; }
+  .phone-plain .phone-plain__title .bi, .phone-plain .phone-plain__art { display: none; }
+  .phone-plain :is(.text-center, .card-body) { text-align: left !important; }
+  .phone-plain :is(h2, h3, h5) { margin: 1rem 0 .5rem !important; font-size: 1.05rem !important; }
+  .phone-plain .password-shell { padding: 0; margin: 1.25rem 0 0; border: 0; border-radius: 0; background: none; }
+  .phone-plain .password-label { font-size: .8125rem; font-weight: 600; margin-bottom: .4rem; }
+  .phone-plain .alert { padding: .875rem 1rem; border: 0; border-radius: var(--r-lg); }
+  .phone-plain .alert ul { padding-left: 1.1rem; }
+  .phone-plain form > .d-flex:last-child { margin-top: 1.25rem !important; }
+  .phone-plain form > .d-flex:last-child .btn { display: inline-flex; flex: 1 1 auto; align-items: center; justify-content: center; min-height: 44px; border-radius: var(--r-pill); box-shadow: none !important; }
+  .phone-plain :is(.btn-action-danger, .btn-danger) { background: var(--bs-danger) !important; border-color: var(--bs-danger) !important; color: #fff !important; font-size: 1rem; font-weight: 600 !important; }
+  .phone-plain .btn-outline-secondary { border-color: transparent !important; background: rgba(var(--bs-body-color-rgb), .07) !important; color: var(--bs-body-color) !important; font-weight: 600; }
+
   /* ── Full-screen forms ──────────────────────────────────────── */
   body.is-phone-form .mobile-bottom-nav { display: none !important; }
   html body.is-phone-form { padding-bottom: calc(100px + var(--phone-safe-bottom)) !important; }
@@ -203,3 +219,23 @@
 @keyframes phone-from-below { from { transform: translateY(100%); } }
 @keyframes phone-aside { to { transform: translateX(-24%); filter: brightness(.92); } }
 @keyframes phone-dim { to { filter: brightness(.8); } }
+
+/* ── Small movements inside a page (static/js/phone_feel.js) ─────────
+   Only opacity, transform and scale, all under a quarter of a second. Nothing here plays while a page first loads. */
+@media (max-width: 767.98px) and (prefers-reduced-motion: no-preference) {
+  /* pressed: at once going in, a short ease coming back */
+  :is(.btn, .mobile-fab-btn, .phone-bar__back, .tmr-chip, .tmr-uchip, .payment-method-item) { transition: color .15s, background-color .15s, border-color .15s, box-shadow .15s, opacity .15s, transform .2s, scale .16s ease-out; }
+  :is(.btn, .mobile-fab-btn, .phone-bar__back, .tmr-chip, .tmr-uchip, .payment-method-item):active:not(:disabled) { scale: .96; transition-duration: .15s, .15s, .15s, .15s, .15s, .2s, 0s; }
+  .btn.btn-link:active { scale: none; opacity: .6; }
+
+  .feel-fade { animation: feel-fade .18s ease-out; }
+  .feel-new .tx-row__hit { animation: feel-new 1.4s ease-out .25s backwards; }
+
+  /* choosing rows: the ticks come in from the side and the row makes room */
+  .selection-mode .tx-row__check { animation: feel-tick .2s cubic-bezier(.2, .8, .2, 1); }
+  .selection-mode .tx-row :is(.tx-row__icon, .tx-row__info) { animation: feel-aside .2s cubic-bezier(.2, .8, .2, 1); }
+}
+@keyframes feel-fade { from { opacity: .25; } }
+@keyframes feel-new { from { background-color: rgba(var(--bs-primary-rgb), .16); } }
+@keyframes feel-tick { from { opacity: 0; transform: translateX(-12px); } }
+@keyframes feel-aside { from { transform: translateX(-24px); } }

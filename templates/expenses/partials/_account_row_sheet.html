@@ -16,15 +16,15 @@
 <div class="tx-sheet__actions">
     {% if item.transaction_type == 'EXPENSE' %}
         <button type="button" class="btn btn-action-cancel text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'expense-delete' item.uuid %}?next={{ request.get_full_path|urlencode }}" data-message="{% trans 'Are you sure you want to delete this expense?' %}">{% trans "Delete" %}</button>
-        <a class="btn btn-action-cancel" href="{% url 'expense-create' %}?again={{ item.uuid }}&next={{ request.get_full_path|urlencode }}"><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{% trans "Add again" %}</a>
+        <a class="btn btn-action-cancel no-loader" data-day-drawer="add" data-entry="add_again" data-again="{{ item.uuid }}" href="{% url 'expense-create' %}?again={{ item.uuid }}&next={{ request.get_full_path|urlencode }}"><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{% trans "Add again" %}</a>
         <a class="btn btn-action-primary" href="{% url 'expense-edit' item.uuid %}?next={{ request.get_full_path|urlencode }}">{% trans "Edit" %}</a>
     {% elif item.transaction_type == 'INCOME' %}
         <button type="button" class="btn btn-action-cancel text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'income-delete' item.uuid %}?next={{ request.get_full_path|urlencode }}" data-message="{% trans 'Are you sure you want to delete this income record?' %}">{% trans "Delete" %}</button>
-        <a class="btn btn-action-cancel" href="{% url 'income-create' %}?again={{ item.uuid }}&next={{ request.get_full_path|urlencode }}"><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{% trans "Add again" %}</a>
+        <a class="btn btn-action-cancel no-loader" data-money-sheet="income" data-again="{{ item.uuid }}" href="{% url 'income-create' %}?again={{ item.uuid }}&next={{ request.get_full_path|urlencode }}"><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{% trans "Add again" %}</a>
         <a class="btn btn-action-primary" href="{% url 'income-edit' item.uuid %}?next={{ request.get_full_path|urlencode }}">{% trans "Edit" %}</a>
     {% elif item.transaction_type == 'TRANSFER_OUT' or item.transaction_type == 'TRANSFER_IN' %}
         <button type="button" class="btn btn-action-cancel text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'transfer-delete' item.uuid %}?next={{ request.get_full_path|urlencode }}" data-message="{% trans 'Are you sure you want to delete this transfer?' %}">{% trans "Delete" %}</button>
-        <a class="btn btn-action-cancel" href="{% url 'transfer-create' %}?again={{ item.uuid }}&next={{ request.get_full_path|urlencode }}"><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{% trans "Add again" %}</a>
+        <a class="btn btn-action-cancel no-loader"{% if user.username != 'demo' %} data-money-sheet="move" data-again="{{ item.uuid }}"{% endif %} href="{% url 'transfer-create' %}?again={{ item.uuid }}&next={{ request.get_full_path|urlencode }}"><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{% trans "Add again" %}</a>
         <a class="btn btn-action-primary" href="{% url 'transfer-edit' item.uuid %}?next={{ request.get_full_path|urlencode }}">{% trans "Edit" %}</a>
     {% elif item.transaction_type == 'SAVINGS' %}
         <button type="button" class="btn btn-action-cancel text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'goal-contribution-delete' item.uuid %}?next={{ request.get_full_path|urlencode }}" data-message="{% trans 'Are you sure you want to delete this contribution? The amount will be refunded to your account balance.' %}">{% trans "Delete" %}</button>

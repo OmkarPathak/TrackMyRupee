@@ -6,6 +6,7 @@
        Expenses and Transactions, empty screens). data-day names the day. If the drawer
        cannot be loaded the link is simply followed, so an expense can always be added;
      - (data-money-sheet="income" or "move" opens the Add income or Move Money sheet the same way);
+     - data-again on either names an entry to add once more: its details, with today's date;
      - ?checkin=2026-12-24 in the address, which is where the 9 pm reminder leads (&add=1 goes straight to the form).
    Markup: templates/components/day_drawer.html   Numbers and wording: expenses/day_log.py */
 (function () {
@@ -207,11 +208,12 @@
   }
   function showAmounts(on) { S.info.reminder_amounts = on; window.tmrPrompt('reminder_amounts', 'choice', on ? 'on' : 'off'); }
 
-  function add(day, entry) {
+  // `again`: the expense to add once more ("Add again"). The promise is kept once its details are in the form
+  function add(day, entry, again) {
     S.added = []; paintAdded();
     view('add');
-    window.TMRComposer.start({
-      entry: entry, day: day,
+    var ready = window.TMRComposer.start({
+      entry: entry, day: day, again: again,
       onDay: function (iso) {
         var text = /^\d{4}-\d\d-\d\d$/.test(iso || '') ? new Date(iso + 'T00:00:00').toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }) : '';
         find('add-day').textContent = text;
@@ -220,6 +222,7 @@
     });
     // A phone's keyboard would cover "Your usual", so there it waits for a tap
     if (S.shown && window.matchMedia('(pointer: fine)').matches) window.TMRComposer.focus();
+    return ready;
   }
   function paintAdded() {
     var n = S.added.length;
@@ -299,12 +302,13 @@
     box.addEventListener('hidden.bs.offcanvas', function () { S.shown = false; if (S.changed) refresh(); });
   }
 
-  /* opts.view: 'ask' or 'add'; opts.day: the day it is about (today when left out); opts.entry: for the form's analytics */
+  /* opts.view: 'ask' or 'add'; opts.day: the day it is about (today when left out); opts.entry: for the form's analytics;
+     opts.again: the expense to add once more */
   function open(opts) {
     return load().then(function () {
       S.asking = null; S.added = []; S.changed = false; S.undo = null;
       track('day_drawer_opened', { view: opts.view === 'add' ? 'add' : 'ask', entry: opts.entry });
-      if (opts.view === 'add') { add(opts.day, opts.entry); show(); return null; }
+      if (opts.view === 'add') { var ready = add(opts.day, opts.entry, opts.again); return opts.again ? ready.then(show) : show(); }
       return status(opts.day, true).then(function (info) {
         if (info.is_open) ask(info); else done(info, null);
         show();
@@ -336,7 +340,7 @@
       if (dismissed) return null;
       // one sheet at a time: the + menu has to be gone before this one opens
       return Promise.resolve(menu && new Promise(function (resolve) { sheet.addEventListener('hidden.bs.offcanvas', resolve, { once: true }); menu.hide(); }))
-        .then(function () { return kind ? window.TMRMoney.open(kind) : open({ view: link.dataset.dayDrawer, day: link.dataset.day, entry: link.dataset.entry }); });
+        .then(function () { return kind ? window.TMRMoney.open(kind, link.dataset.again) : open({ again: link.dataset.again, view: link.dataset.dayDrawer, day: link.dataset.day, entry: link.dataset.entry }); });
     }).catch(function () {
       if (dismissed) return;
       leaving = true;

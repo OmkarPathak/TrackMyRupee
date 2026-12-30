@@ -28,7 +28,7 @@ from ..dashboard_warm import schedule_dashboard_warm
 from ..models import Account, Expense
 from ..parser import parse_expense_nl
 from ..posthog_utils import ph_capture
-from .utils import get_object_by_uuid_or_pk
+from .utils import expense_again, get_object_by_uuid_or_pk
 
 MAX_PARSE_CHARS = 300
 
@@ -36,7 +36,7 @@ COMPOSER_FIELDS = {'amount', 'currency', 'date', 'description', 'category', 'acc
 COMPOSER_ENTRIES = {
     'fab', 'shortcut_key', 'sidebar', 'navbar', 'mobile_sheet',
     'deep_link', 'pwa_shortcut', 'empty_state', 'other',
-    'share_target', 'prefill_link', 'day_check', 'page_button',
+    'share_target', 'prefill_link', 'day_check', 'page_button', 'add_again',
 }
 COMPOSER_LANGS = {'en', 'hi', 'mr'}
 
@@ -61,7 +61,10 @@ def _json_body(request):
 @never_cache
 def expense_composer_data(request):
     """Everything the composer needs on open: categories, accounts, defaults, usuals."""
-    return JsonResponse({'success': True, 'data': build_payload(request.user)})
+    data = build_payload(request.user)
+    if request.GET.get('again'):
+        data['again'] = expense_again(request)
+    return JsonResponse({'success': True, 'data': data})
 
 
 @require_POST

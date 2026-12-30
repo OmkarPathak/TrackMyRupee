@@ -401,13 +401,13 @@
                     <tr>
                         <td class="ps-4">
                             <div class="fw-bold">{{ r.name }}</div>
-                            {% if r.funds %}<div class="small text-muted">{% for f in r.funds %}{{ f.name }} {{ user_currency }}{{ f.amount|ind_comma:user_currency|translate_digits }}{% if not forloop.last %} · {% endif %}{% endfor %}</div>{% endif %}
+                            {% if r.funds %}<div class="small text-muted">{% for f in r.funds %}{{ f.name }} {{ user_currency }}{{ f.amount|exact_amount:user_currency }}{% if not forloop.last %} · {% endif %}{% endfor %}</div>{% endif %}
                         </td>
                         <td><a href="{% url 'account-detail' r.account_uuid %}" class="text-decoration-none text-body">{{ r.account }}</a></td>
                         <td>{{ r.frequency }}</td>
                         <td>{% if r.next_date %}{{ r.next_date|date:"d M Y" }}{% else %}<span class="text-muted">&mdash;</span>{% endif %}</td>
                         <td class="text-end tmr-amount pe-4">
-                            <div class="fw-bold">{{ user_currency }}{{ r.amount|ind_comma:user_currency|translate_digits }}</div>
+                            <div class="fw-bold">{{ user_currency }}{{ r.amount|exact_amount:user_currency }}</div>
                             {% if r.frequency_code != 'MONTHLY' %}<div class="small text-muted">{% blocktrans with amount=r.monthly|ind_comma:user_currency cur=user_currency %}about {{ cur }}{{ amount }} a month{% endblocktrans %}</div>{% endif %}
                         </td>
                     </tr>
@@ -465,7 +465,7 @@
                         <td class="ps-4"><a href="{% url 'holding-detail' r.holding.pk %}" class="fw-bold text-body-emphasis text-decoration-none tmr-truncate d-block">{{ r.holding.instrument_name }}</a></td>
                         <td>{{ r.holding.account.name }}</td>
                         <td>{% if r.last %}{{ r.last|date:"d M Y"|translate_digits }}{% else %}<span class="text-muted">&mdash;</span>{% endif %}</td>
-                        <td class="text-end tmr-amount">{{ r.holding.currency }}{{ r.received|ind_comma:r.holding.currency|translate_digits }}</td>
+                        <td class="text-end tmr-amount">{{ r.holding.currency }}{{ r.received|exact_amount:r.holding.currency }}</td>
                         <td class="text-end pe-4 tmr-amount {% if r.realized >= 0 %}text-success{% else %}text-danger{% endif %}">{% if r.realized >= 0 %}+{% else %}&minus;{% endif %}{{ r.holding.currency }}{{ r.realized|abs_val|ind_comma:r.holding.currency|translate_digits }}</td>
                     </tr>
                     {% endfor %}

@@ -7,6 +7,7 @@ from django.shortcuts import redirect
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views import View
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
@@ -252,7 +253,9 @@ class CategoryBulkDeleteView(LoginRequiredMixin, View):
         if deleted_count > 0:
             for category in categories_to_delete:
                 category.delete()   # per object so the category caches are cleared
-            messages.success(request, _('%(count)d categories deleted successfully.') % {'count': deleted_count})
+            messages.success(request, ngettext(
+                '%(count)d category deleted successfully.',
+                '%(count)d categories deleted successfully.', deleted_count) % {'count': deleted_count})
             ph_capture(request.user, 'category_bulk_deleted', {'count': deleted_count})
         else:
             messages.warning(request, _('No valid categories found to delete.'))

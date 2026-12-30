@@ -29,7 +29,7 @@
         <span class="tx-row__icon d-md-none"><i class="bi bi-calendar-event" aria-hidden="true"></i></span>
         <span class="cal-row-text"><span class="cal-row-title d-block">{{ p.description }}</span><span class="cal-row-sub">{% trans "Pending" %}</span></span>
     </span>
-    <span class="cal-row-amount{% if p.kind == 'in' %} cal-in{% endif %}">{% if p.kind == 'in' %}+{% endif %}{{ currency_symbol }}{{ p.amount|compact_amount:currency_symbol|translate_digits }}</span>
+    <span class="cal-row-amount{% if p.kind == 'in' %} cal-in{% endif %}">{% if p.kind == 'in' %}+{% endif %}{{ currency_symbol }}{{ p.amount|entry_amount:currency_symbol }}</span>
 </div>
 {% endfor %}
 </div>
@@ -61,7 +61,7 @@
         <span class="cal-date" aria-hidden="true"><b>{{ c.date|date:"j"|translate_digits }}</b>{{ c.date|date:"M" }}</span>
         <span class="cal-row-text"><span class="cal-row-title d-block">{{ c.title }}</span><span class="cal-row-sub">{{ c.date|date:"D j M" }} · {% trans "Pending" %}</span></span>
     </span>
-    <span class="cal-row-amount{% if c.kind == 'in' %} cal-in{% endif %}">{% if c.kind == 'in' %}+{% endif %}{{ currency_symbol }}{{ c.amount|compact_amount:currency_symbol|translate_digits }}</span>
+    <span class="cal-row-amount{% if c.kind == 'in' %} cal-in{% endif %}">{% if c.kind == 'in' %}+{% endif %}{{ currency_symbol }}{{ c.amount|entry_amount:currency_symbol }}</span>
 </div>
 {% endfor %}
 </div>
