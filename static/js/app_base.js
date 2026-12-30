@@ -227,6 +227,13 @@
             if (from && window.tmrHold && from.matches('a, button')) window.tmrHold(from);
         });
 
+        // What has just arrived must take a touch at once. htmx starts the new content off with the old one's classes for a
+        // moment, so the "busy" one (which ignores touches) is taken off before the swap, not after it.
+        document.body.addEventListener('htmx:beforeSwap', function (e) {
+            const target = e.detail && e.detail.target;
+            if (target && target.classList) target.classList.remove('tmr-busy');
+        });
+
         // Disable HTMX default auto-focusing and focus-scrolling behavior globally
         if (window.htmx) {
             htmx.config.defaultFocus = false;

@@ -85,6 +85,21 @@ class CalendarOnAPhoneTests(E2ETestCase):
         self.swipe(100, 300)
         self.month_is(self.before)
 
+    def test_a_month_takes_a_touch_the_moment_it_arrives(self):
+        """The list being replaced is marked busy, which ignores touches; the new one started with that mark, and a swipe went past it."""
+        self.page.evaluate("""() => {
+            const old = document.getElementById('calendar-shell');
+            new MutationObserver((_, watch) => {
+                const now = document.getElementById('calendar-shell');
+                if (!now || now === old) return;
+                watch.disconnect();
+                window.touched = Boolean(document.elementFromPoint(300, 320).closest('.cal-month'));
+            }).observe(document.body, { childList: true, subtree: true });
+        }""")
+        self.swipe(100, 300)
+        self.page.wait_for_function('window.touched !== undefined')
+        self.assertTrue(self.page.evaluate('window.touched'))
+
     def test_ticks_or_amounts_is_remembered(self):
         tick, amount = f'{self.day(9)} .cal-coin', f'{self.day(9)} .cal-amts'
         self.assertEqual((self.page.is_visible(tick), self.page.is_visible(amount)), (True, False))
