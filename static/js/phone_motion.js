@@ -15,16 +15,17 @@
         [move.ready, move.finished, move.updateCallbackDone].forEach(function (step) { if (step) step.catch(function () {}); });
     };
 
-    // Signing out or deleting the account leads to a page that does not move: start nothing it would have to give up
-    var leaving = false;
-    document.addEventListener('submit', function (e) {
-        var path = new URL(e.target.getAttribute('action') || '', location.href).pathname;
-        leaving = /^\/accounts?\/(logout|delete)\/$/.test(path);
-    }, true);
+    // The public pages, sign-in and the welcome steps do not move. Going there (signed out, consent withdrawn, account deleted, a
+    // session that ran out) starts nothing: a movement they would have to give up is an error on that page.
+    var STILL = /^\/((features|loan-emi-calculator|onboarding)\/)?$|^\/accounts\/(login|signup|logout|delete|password|confirm-email|email|inactive|reauthenticate|social|3rdparty|google)\//;
+    var toStill = function (e) {
+        var next = e.activation && e.activation.entry && e.activation.entry.url;
+        return !!next && STILL.test(new URL(next, location.href).pathname);
+    };
 
     window.addEventListener('pageswap', function (e) {
         quiet(e.viewTransition);
-        if (leaving && e.viewTransition) e.viewTransition.skipTransition();
+        if (e.viewTransition && toStill(e)) e.viewTransition.skipTransition();
         var from = here();
         // The loading placeholder is up (a slow connection): the next page fades in over it. Sliding would bring the old page back first
         from.waited = !!document.getElementById('skeleton-loader-overlay');
