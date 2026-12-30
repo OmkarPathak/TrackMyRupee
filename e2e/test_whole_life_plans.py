@@ -66,7 +66,7 @@ class PlansAndPaymentsTests(Person):
         button = self.import_button
         if button.is_disabled():
             return 0
-        with self.page.expect_response(lambda r: r.request.method == 'POST' and reverse('upload') in r.url):
+        with self.page.expect_navigation():
             button.click()
         self.wait_until(lambda: self.mine(Expense).count() > before, 'nothing was imported')
         return self.mine(Expense).count() - before

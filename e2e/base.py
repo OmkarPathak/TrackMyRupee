@@ -27,7 +27,7 @@ ENABLED = os.environ.get('RUN_E2E') == '1'
 ARTIFACTS = Path(__file__).resolve().parent / 'artifacts'
 
 # Uncaught script errors that come from the sandbox or a third party, not from the app (blocked CDNs and so on)
-IGNORED_ERRORS = ('driver is not defined', 'Driver is not defined', 'confetti is not defined')   # (libraries loaded from a CDN)
+IGNORED_ERRORS = ('driver is not defined', 'Driver is not defined', 'confetti is not defined', "Can't find variable: confetti")   # (libraries loaded from a CDN)
 
 PHONE = {'viewport': {'width': 390, 'height': 844}, 'device_scale_factor': 2, 'is_mobile': True, 'has_touch': True}
 DESKTOP = {'viewport': {'width': 1280, 'height': 800}}
@@ -62,6 +62,9 @@ def shared_browser():
     if 'playwright' not in _SHARED:
         _SHARED['playwright'] = sync_playwright().start()
         atexit.register(_close_shared_browser)
+    if os.environ.get('E2E_BROWSER') == 'webkit':               # Safari's engine, which every browser on an iPhone uses
+        _SHARED['browser'] = _SHARED['playwright'].webkit.launch()
+        return _SHARED['browser']
     launch = {'args': ['--no-sandbox'] if os.geteuid() == 0 else []}      # (containers run as root)
     if os.environ.get('E2E_CHROMIUM_PATH'):
         launch['executable_path'] = os.environ['E2E_CHROMIUM_PATH']
@@ -80,6 +83,12 @@ def _close_shared_browser():
     except Exception:
         pass
     _SHARED.clear()
+
+
+HELD_CLIPBOARD = """(() => {
+    let held = '';
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { held = t; }, readText: async () => held } });
+})()"""
 
 
 @unittest.skipUnless(ENABLED, 'browser tests: set RUN_E2E=1 (see e2e/README.md)')
@@ -122,6 +131,8 @@ class E2ETestCase(StaticLiveServerTestCase):
         # an uncaught script error, or a request the app answered with a server error, is a bug even when the page
         # looked right
         errors = [e for e in self.js_errors if not any(ignored in e for ignored in IGNORED_ERRORS)]
+        if os.environ.get('E2E_BROWSER') == 'webkit':       # (htmx gives up a request without a reason when the page is left; Safari reports that)
+            errors = [e for e in errors if e != 'undefined']
         if errors and not self._test_failed():
             self.fail('The page threw script errors:\n' + '\n'.join(errors))
         if self.server_errors and not self._test_failed():
@@ -150,7 +161,10 @@ class E2ETestCase(StaticLiveServerTestCase):
 
     def new_page(self, user=None, *, phone=False):
         """A page in its own browser context, signed in as `user` (without going through the sign-in form)."""
-        context = self.browser.new_context(**(PHONE if phone else DESKTOP))
+        options = dict(PHONE if phone else DESKTOP)
+        if os.environ.get('E2E_BROWSER') == 'webkit':       # (there Playwright cannot see, or stand in for, what passes through the service worker)
+            options['service_workers'] = 'block'
+        context = self.browser.new_context(**options)
         context.set_default_timeout(30000)        # (a limit, not a delay: pages that load fast are not waited for; this is for a busy machine)
         # no cookie banner over the page
         context.add_init_script("try { localStorage.setItem('cookieConsent', 'declined'); } catch (e) {}")
@@ -243,6 +257,13 @@ class E2ETestCase(StaticLiveServerTestCase):
                  return expected.every(part => text.includes(part.toUpperCase()));
                }""", arg=[selector, list(expected)])
         return page.inner_text(selector)
+
+    def allow_clipboard(self, page):
+        """Let the page read and write what is copied. (Safari asks each time, and its engine here cannot be told: the test keeps the copy.)"""
+        if os.environ.get('E2E_BROWSER') != 'webkit':
+            return page.context.grant_permissions(['clipboard-read', 'clipboard-write'])
+        page.context.add_init_script(HELD_CLIPBOARD)
+        page.evaluate(HELD_CLIPBOARD)
 
     def wait_until(self, check, message='the condition was never met', seconds=10):
         """Poll `check()` (it may read the database) until it is true: the app saves a moment after a click."""

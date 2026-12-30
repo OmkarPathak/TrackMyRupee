@@ -335,7 +335,7 @@
                             <p class="small mb-2">{% blocktrans with cur=loan.currency emi=emi_card.suggestion.emi|ind_comma:loan.currency months=emi_card.suggestion.months %}For what you owe now, the EMI works out to about <strong>{{ cur }}{{ emi }}</strong> for the {{ months }} months left.{% endblocktrans %}</p>
                             <form method="post" action="{% url 'loan-emi-update' loan.uuid %}">
                                 {% csrf_token %}
-                                <button type="submit" class="btn btn-sm btn-action-primary" onclick="setButtonLoading(this, '{% trans 'Updating...' %}')">{% if emi_card.stopped %}{% trans "Restart schedule at this EMI" %}{% else %}{% trans "Update my EMI schedule" %}{% endif %}</button>
+                                <button type="submit" class="btn btn-sm btn-action-primary" data-loading-text="{% trans 'Updating...' %}">{% if emi_card.stopped %}{% trans "Restart schedule at this EMI" %}{% else %}{% trans "Update my EMI schedule" %}{% endif %}</button>
                             </form>
                         </div>
                         {% endif %}
@@ -666,7 +666,7 @@
                     </div>
                     <div class="modal-footer border-0 p-4 pt-0">
                         <button type="button" class="btn btn-action-cancel" data-bs-dismiss="modal">{% trans "Cancel" %}</button>
-                        <button type="submit" class="btn btn-action-primary" onclick="setButtonLoading(this, '{% trans 'Logging...' %}')">{% trans "Add" %}</button>
+                        <button type="submit" class="btn btn-action-primary" data-loading-text="{% trans 'Logging...' %}">{% trans "Add" %}</button>
                     </div>
                 </form>
             </div>
@@ -719,7 +719,7 @@
                     </div>
                     <div class="modal-footer border-0 p-4 pt-0">
                         <button type="button" class="btn btn-action-cancel" data-bs-dismiss="modal">{% trans "Cancel" %}</button>
-                        <button type="submit" class="btn btn-action-primary" onclick="setButtonLoading(this, '{% trans 'Saving...' %}')">{% trans "Add" %}</button>
+                        <button type="submit" class="btn btn-action-primary" data-loading-text="{% trans 'Saving...' %}">{% trans "Add" %}</button>
                     </div>
                 </form>
             </div>
@@ -757,7 +757,7 @@
                     </div>
                     <div class="modal-footer border-0 p-4 pt-0">
                         <button type="button" class="btn btn-action-cancel" data-bs-dismiss="modal">{% trans "Cancel" %}</button>
-                        <button type="submit" class="btn btn-action-primary" onclick="setButtonLoading(this, '{% trans 'Saving...' %}')">{% trans "Add" %}</button>
+                        <button type="submit" class="btn btn-action-primary" data-loading-text="{% trans 'Saving...' %}">{% trans "Add" %}</button>
                     </div>
                 </form>
             </div>
@@ -803,7 +803,7 @@
                         {% if pre_emi %}<button type="submit" name="action" value="off" class="btn btn-link text-danger p-0" data-pre-emi-off>{% trans "Turn off" %}</button>{% else %}<span></span>{% endif %}
                         <div class="d-flex gap-2">
                             <button type="button" class="btn btn-action-cancel" data-bs-dismiss="modal">{% trans "Cancel" %}</button>
-                            <button type="submit" class="btn btn-action-primary" onclick="setButtonLoading(this, '{% trans 'Saving...' %}')">{% trans "Save" %}</button>
+                            <button type="submit" class="btn btn-action-primary" data-loading-text="{% trans 'Saving...' %}">{% trans "Save" %}</button>
                         </div>
                     </div>
                 </form>
@@ -840,7 +840,7 @@
                     </div>
                     <div class="modal-footer border-0 p-4 pt-0">
                         <button type="button" class="btn btn-action-cancel" data-bs-dismiss="modal">{% trans "Cancel" %}</button>
-                        <button type="submit" class="btn btn-action-primary" onclick="setButtonLoading(this, '{% trans 'Saving...' %}')">{% trans "Add" %}</button>
+                        <button type="submit" class="btn btn-action-primary" data-loading-text="{% trans 'Saving...' %}">{% trans "Add" %}</button>
                     </div>
                 </form>
             </div>
@@ -980,7 +980,7 @@
                     </div>
                     <div class="modal-footer border-0 p-4 pt-0">
                         <button type="button" class="btn btn-action-cancel" data-bs-dismiss="modal">{% trans "Cancel" %}</button>
-                        <button type="submit" class="btn btn-action-primary" onclick="setButtonLoading(this, '{% trans 'Updating...' %}')">{% trans "Edit" %}</button>
+                        <button type="submit" class="btn btn-action-primary" data-loading-text="{% trans 'Updating...' %}">{% trans "Edit" %}</button>
                     </div>
                 </form>
             </div>
@@ -1052,6 +1052,8 @@
                 if (modalEl) {
                     modalEl.addEventListener('show.bs.modal', function() {
                         setTimeout(() => {
+                            // Already typing in the window: the cursor stays where it is
+                            if (modalEl.contains(document.activeElement) && document.activeElement.matches('input, select, textarea')) return;
                             const searchableBtn = modalEl.querySelector('.searchable-select-btn');
                             if (searchableBtn) {
                                 searchableBtn.focus();

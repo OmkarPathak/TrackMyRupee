@@ -51,11 +51,15 @@ class RecordsTests(Person):
 
         sofa = self.add_expense('sofa 4000', 4000, category='Shopping')
         with self.worth(0):                                          # a big purchase, and back again: the same money both ways
-            self.row_menu('Sofa', 'expense-list').locator('.btn-convert-capital').click()
+            button = self.row_menu('Sofa', 'expense-list').locator('.btn-convert-capital')
+            with page.expect_navigation():
+                button.click()
             self.wait_until(lambda: self.mine(CapitalEvent, amount=4000).exists(), 'it did not become a big purchase')
             self.assertFalse(self.mine(Expense, pk=sofa.pk, is_deleted=False).exists())
             self.check_books()
-            self.row_menu('4,000', 'capital-event-list').locator('form[action*="convert-to-expense"] button').click()
+            button = self.row_menu('4,000', 'capital-event-list').locator('form[action*="convert-to-expense"] button')
+            with page.expect_navigation():
+                button.click()
             self.wait_until(lambda: not self.mine(CapitalEvent, amount=4000).exists(), 'it did not become an expense again')
         self.assertEqual(self.mine(Expense, amount=4000).count(), 1)
 
@@ -71,7 +75,7 @@ class RecordsTests(Person):
         self.books['Pocket Cash'] -= 20
         self.check_books()
 
-        page.context.grant_permissions(['clipboard-read', 'clipboard-write'])
+        self.allow_clipboard(page)
         page.evaluate(FAKE_SPEECH)
         self.sheet_line('income', lambda: (page.evaluate("window.heard = {text: 'Freelance 4,500.'}"), page.click(SHEET + '[data-mic]')))
         self.books[self.bank] += 4500
@@ -100,7 +104,7 @@ class RecordsTests(Person):
         button = self.import_button
         if not button.count() or button.is_disabled():
             return []
-        with self.page.expect_response(lambda r: r.request.method == 'POST' and reverse('upload') in r.url, timeout=60000):
+        with self.page.expect_navigation(timeout=60000):
             button.click()
         self.wait_until(lambda: self.mine(Expense).count() > len(before), 'nothing was imported', seconds=30)
         return sorted(self.mine(Expense).exclude(pk__in=before).values_list('description', flat=True))
@@ -295,7 +299,8 @@ class RecordsTests(Person):
             self.go('flow-detail', key=key)
             self.walk_to_review(page, key)
             self.review_text(page, key, 'What we')
-            page.locator('[data-confirm-btn]').first.click()
+            with page.expect_navigation():
+                page.locator('[data-confirm-btn]').first.click()
             self.wait_until(lambda key=key: self.mine(FinancialFlow, flow_key=key).exists(), f'{key} created nothing', seconds=15)
             self.assertEqual(self.account(self.bank).balance - self.explained(self.bank), opened_with, f'{key} moved money that no record explains')
         self.books[self.bank] = self.account(self.bank).balance

@@ -23,7 +23,7 @@ class SearchInTheBarTests(E2ETestCase):
 
     def scroll_down(self, name):
         self.open(self.page, reverse(name))
-        self.page.evaluate('window.scrollTo(0, 500)')
+        self.page.evaluate('window.scrollTo({top: 500, behavior: "instant"})')
         self.page.wait_for_selector('.phone-bar.is-on [data-tx-search]')
         self.page.evaluate("window.moves = []; addEventListener('scroll', () => window.moves.push(scrollY))")
 

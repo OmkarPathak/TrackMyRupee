@@ -50,11 +50,13 @@ class OtherTongueTests(E2ETestCase):
                 self.assertEqual((spent.amount, spent.currency, before - self.money(self.bank)), (amount, currency, amount))
 
                 self.sheet(page, 'income', '500 salary')
-                page.click(SHEET + '[data-add]:visible')
+                with page.expect_navigation():                       # (the page opens again with what was saved)
+                    page.click(SHEET + '[data-add]:visible')
                 self.wait_until(lambda: Income.objects.filter(user=user).exists(), 'the income was not saved')
                 self.assertEqual(before - self.money(self.bank), amount - 500)
 
                 self.sheet(page, 'move', '40 bank to wallet')
-                page.click(SHEET + '[data-add]:visible')
+                with page.expect_navigation():                       # (the page opens again with what was saved)
+                    page.click(SHEET + '[data-add]:visible')
                 self.wait_until(lambda: Transfer.objects.filter(user=user).exists(), 'the transfer was not saved')
                 self.assertEqual((self.money(self.wallet), before - self.money(self.bank)), (D(140), amount - 460))

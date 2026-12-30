@@ -136,6 +136,18 @@ Scripts loaded from a CDN (the tour, the confetti) are unreachable in some sandb
 `IGNORED_ERRORS` in `e2e/base.py`, and `E2E_CDN_DIR=/folder` serves files such as `driver.js.iife.js` and `driver.css`
 from a folder, so the tour test can run offline. Without a network and without that folder the tour test skips itself.
 
+## Run them in Safari's engine
+
+Every browser on an iPhone is Safari underneath. `playwright install webkit`, then:
+
+```bash
+E2E_BROWSER=webkit RUN_E2E=1 python manage.py test e2e.test_whole_life_phone e2e.test_move_money --noinput
+```
+
+It is worth doing after a change to forms, buttons or windows. It is not part of the checks on a pull request: a few tests
+need tools only Chromium has (made-up touches, the service worker, a slowed-down connection), and on a busy machine the
+engine now and then ignores a click the test makes while the page is still moving.
+
 ## Run them as if it were another day
 
 Tests that work out "this month", a salary cycle or a due date from the clock behave differently on the 1st, the 31st,

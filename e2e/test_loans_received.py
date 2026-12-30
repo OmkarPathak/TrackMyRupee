@@ -163,8 +163,8 @@ class DeleteTests(Base):
         page = self.open_loan(self.loan)
         page.click(f'#money-received-card button[data-url="{reverse("loan-disbursement-delete", kwargs={"pk": self.received.uuid})}"]')
         page.wait_for_selector('#deleteModal.show')
-        page.click('#deleteModalConfirmBtn')
-        page.wait_for_load_state('load')
+        with page.expect_navigation():
+            page.click('#deleteModalConfirmBtn')
         self.wait_until(lambda: self.loan.disbursements.count() == 0)
         self.assertEqual(self.balance(), D('40000.00'))
         self.assertIn('No amount recorded as received yet', page.inner_text('body'))

@@ -69,7 +69,7 @@
     function refresh() {
         var el = shell();
         if (window.htmx && el) {
-            window.htmx.ajax('GET', el.getAttribute('data-url'), { target: '#budget-shell', swap: 'outerHTML show:none' });
+            window.htmx.ajax('GET', el.getAttribute('data-url'), { target: '#budget-shell', swap: 'outerHTML show:none' }).catch(function () {});
         } else { window.location.reload(); }
     }
 

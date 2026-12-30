@@ -348,7 +348,7 @@
                 navigator.serviceWorker.register(swUrl)
                     .then(registration => {
                         // Force update check on every page load to detect new deployments immediately
-                        registration.update();
+                        registration.update().catch(() => {});      // (the page was left, or there is no connection: the next page checks again)
 
                         // If a updated SW is already waiting, trigger skipWaiting immediately
                         if (registration.waiting) {
@@ -1095,7 +1095,7 @@
                     loadingText = 'Signing in';
                 }
 
-                setButtonLoading(submitBtn, loadingText);
+                setButtonLoading(submitBtn, submitBtn.dataset.loadingText || loadingText);
             }
         });
     </script>

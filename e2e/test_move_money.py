@@ -33,6 +33,19 @@ class MoveMoneyTests(E2ETestCase):
         self.assertEqual(self.balance(self.bank), Decimal('295000.00'))
         self.assertEqual(self.balance(self.cash), Decimal('6000.00'))
 
+    def test_the_button_is_not_redrawn_under_the_finger(self):
+        """Safari drops the click when a button's words are replaced between pressing it and letting go."""
+        page = self.new_page(self.user)
+        self.open(page, reverse('transfer-create'))
+        self.pick(page, self.bank, self.cash)
+        page.fill('input[name="amount"]', '5000')
+        page.evaluate("""() => { window.redrawn = 0;
+            new MutationObserver(() => window.redrawn++).observe(document.getElementById('moveMoneySubmit'), {childList: true, characterData: true, subtree: true}); }""")
+        page.hover('#moveMoneySubmit')
+        page.mouse.down()                                           # the amount loses the cursor here
+        page.wait_for_timeout(200)
+        self.assertEqual(page.evaluate('window.redrawn'), 0)
+
     def test_the_note_says_what_each_kind_of_move_does_to_invested(self):
         page = self.new_page(self.user)
         self.open(page, reverse('transfer-create'))

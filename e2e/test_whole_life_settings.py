@@ -99,7 +99,7 @@ class SettingsTests(Person):
             if route.request.method != 'POST':
                 return route.fallback()
             sent_to.append(route.fetch(max_redirects=0).headers['location'])
-            route.fulfill(body='<p>Back in Claude</p>', content_type='text/html')
+            route.fulfill(status=204)
         page.context.route(lambda url: urlsplit(url).path == reverse('oauth-authorize'), back_to_claude)
         self.go('oauth-authorize', '?' + urlencode({
             'response_type': 'code', 'client_id': claude.CLIENT_ID, 'redirect_uri': claude.CALLBACK, 'state': 'xyz', 'code_challenge': claude.CHALLENGE,
@@ -109,7 +109,7 @@ class SettingsTests(Person):
         if add:
             page.check('#share-add')
         page.get_by_role('button', name='Allow').click()
-        page.get_by_text('Back in Claude').wait_for()
+        self.wait_until(lambda: sent_to, 'the browser was not sent back to Claude')
         page.context.unroute_all()
         self.assertTrue(sent_to[0].startswith(claude.CALLBACK), sent_to)
         code = parse_qs(urlsplit(sent_to[0]).query)['code'][0]
@@ -201,7 +201,8 @@ class SettingsTests(Person):
         for _ in range(3):
             page.keyboard.press('ArrowUp')
         page.uncheck('#hp-on-net_worth')
-        page.click('#home-form button.btn-action-primary')
+        with page.expect_navigation():
+            page.click('#home-form button.btn-action-primary')
         page.wait_for_url('**/settings/profile/#home')
         self.go('home')
         self.assertEqual(page.evaluate(cards), ['simple-goals', 'simple-recent'])
