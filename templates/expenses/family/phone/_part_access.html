@@ -1,0 +1,4 @@
+{% load i18n %}
+<label class="fp-choice"><input type="radio" class="form-check-input" name="access_days" value=""{% if not access_days %} checked{% endif %}><span><b>{% trans "Until I withdraw it" %}</b></span></label>
+{% for d in access_choices %}<label class="fp-choice"><input type="radio" class="form-check-input" name="access_days" value="{{ d }}"{% if access_days == d %} checked{% endif %}><span><b>{% blocktrans count counter=d %}{{ counter }} day{% plural %}{{ counter }} days{% endblocktrans %}</b><small>{% trans "Then they must ask again" %}</small></span></label>{% endfor %}
+<p class="fp-foot">{% trans "You are told a week before it ends and can extend it." %}</p>

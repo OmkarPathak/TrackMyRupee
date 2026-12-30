@@ -1,0 +1,32 @@
+{% load i18n digit_filters family_tags %}{# Accounts and nominees of the emergency sheet, on a phone a page of its own #}
+<div class="d-md-none fp tx-panel">
+    <h1 class="fp-title">{% trans "Accounts and nominees" %}</h1>
+    {% if groups %}<p class="fp-lead">{% trans "Switch on what your family should find, and write who the nominee is." %}</p>
+    {% else %}<div class="fp-empty"><span class="fp-empty__icon"><i class="bi bi-bank" aria-hidden="true"></i></span><h2>{% trans "No accounts yet" %}</h2><p>{% trans "You have no accounts yet. Add one on the Accounts page, then come back." %}</p><a href="{% url 'account-create' %}" class="btn btn-action-primary">{% trans "Add an account" %}</a></div>{% endif %}
+    {% for key, label, rows in groups %}
+    <form method="post" action="{% url 'family-emergency-save' %}" class="fp-h">{% csrf_token %}<input type="hidden" name="part" value="group"><input type="hidden" name="group" value="{{ key }}"><input type="hidden" name="on" value="1"><h2>{{ label }}</h2>{% if not rows|all_on %}<button type="submit" class="fp-hbtn" aria-label="{% blocktrans with name=label %}Add all in {{ name }}{% endblocktrans %}">{% trans "Add all" %}</button>{% endif %}</form>
+    <div class="tx-group">
+        {% for row in rows %}{% with account=row.account item=row.item %}
+        <div class="tx-row">
+            <button type="button" class="tx-row__hit" data-tx-open aria-label="{{ account.name }}" aria-haspopup="dialog"></button>
+            <span class="tx-row__icon"><i class="bi {{ row.icon }}" aria-hidden="true"></i></span>
+            <span class="tx-row__info"><span class="tx-row__title">{{ account.name }}</span><span class="tx-row__meta">{% if row.on and row.nominee %}{% blocktrans trimmed with name=row.nominee %}Nominee {{ name }}{% endblocktrans %}{% elif row.on and not row.liability %}<span class="fp-todo">{% trans "No nominee written" %}</span>{% else %}{{ item.type_label }}{% endif %}</span></span>
+            {% if row.on and not row.nominee or not row.on and row.liability %}<form method="post" action="{% url 'family-emergency-save' %}" class="fp-switch">{% csrf_token %}<input type="hidden" name="part" value="account"><input type="hidden" name="account" value="{{ account.uuid }}"><input type="hidden" name="on" value="{% if row.on %}0{% else %}1{% endif %}"><button type="submit" class="fam-switch" aria-pressed="{% if row.on %}true{% else %}false{% endif %}" aria-label="{% blocktrans with name=account.name %}Include {{ name }}{% endblocktrans %}"></button></form>
+            {% else %}<span class="fp-switch"><button type="button" class="fam-switch" data-tx-open aria-pressed="{% if row.on %}true{% else %}false{% endif %}" aria-haspopup="dialog" aria-label="{% blocktrans with name=account.name %}Include {{ name }}{% endblocktrans %}"></button></span>{% endif %}
+            <template>
+                {% include 'expenses/family/phone/_sheet_top.html' with title=account.name sub=item.type_label icon=row.icon %}
+                {% if row.liability %}{% include 'expenses/family/phone/_item_facts.html' with owner=False nominee='' %}{% endif %}
+                <form method="post" action="{% url 'family-emergency-save' %}" class="fp-form">
+                    {% csrf_token %}<input type="hidden" name="part" value="account"><input type="hidden" name="account" value="{{ account.uuid }}">
+                    {% if not row.liability %}<label class="fp-label" for="fp-nominee">{% trans "Nominee" %}</label>
+                    <input type="text" class="form-control" id="fp-nominee" name="nominee" maxlength="100" value="{{ row.nominee }}" autocomplete="off" placeholder="{% trans 'You can add this later' %}">{% endif %}
+                    {% if not row.on or not row.liability %}<button type="submit" name="on" value="1" class="btn btn-action-primary fp-wide">{% if row.on %}{% trans "Save" %}{% else %}{% trans "Add to the sheet" %}{% endif %}</button>{% endif %}
+                    {% if row.on %}<button type="submit" name="on" value="0" class="btn btn-action-cancel fp-wide fp-owed">{% trans "Take off the sheet" %}</button>{% endif %}
+                </form>
+            </template>
+        </div>
+        {% endwith %}{% endfor %}
+    </div>
+    {% endfor %}
+    {% include 'components/tx_sheet_host.html' %}
+</div>

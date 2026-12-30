@@ -3,9 +3,13 @@
 
 {% block title %}{% trans "If something happens to me" %} · TrackMyRupee{% endblock %}
 
+{% block extra_head %}{% include 'expenses/family/phone/_head.html' %}{% endblock %}
+
 {% block content %}
 <div class="fam fade-in">
 {% include 'expenses/family/_styles.html' %}
+{% if accounts_page %}{% include 'expenses/family/phone/emergency_accounts.html' %}{% else %}{% include 'expenses/family/phone/emergency.html' %}{% endif %}
+<div class="d-none d-md-block">
 
 <div class="fam-head">
     <div class="fam-title">
@@ -130,7 +134,7 @@
             <label for="fam-access" class="form-label fw-bold">{% trans "Access given on request lasts" %}</label>
             <select class="form-select" id="fam-access" name="access_days">
                 <option value="" {% if not access_days %}selected{% endif %}>{% trans "Until I withdraw it" %}</option>
-                {% for d in access_choices %}<option value="{{ d }}" {% if access_days == d %}selected{% endif %}>{% blocktrans count n=d %}{{ n }} day, then they must ask again{% plural %}{{ n }} days, then they must ask again{% endblocktrans %}</option>{% endfor %}
+                {% for d in access_choices %}<option value="{{ d }}" {% if access_days == d %}selected{% endif %}>{% blocktrans count counter=d %}{{ counter }} day, then they must ask again{% plural %}{{ counter }} days, then they must ask again{% endblocktrans %}</option>{% endfor %}
             </select>
             <div class="fam-note">{% trans "You are told a week before it ends and can extend it. Does not apply to always visible." %}</div>
         </div>
@@ -188,6 +192,7 @@
         </div>
     </section>
 </aside>
+</div>
 </div>
 </div>
 {% endblock %}

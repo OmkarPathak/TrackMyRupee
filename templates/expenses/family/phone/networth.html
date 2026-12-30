@@ -1,0 +1,50 @@
+{% load i18n digit_filters %}
+<div class="d-md-none fp tx-panel">
+    <h1 class="fp-title">{% trans "Net worth" %}</h1>
+    {% include 'expenses/family/_banner.html' %}
+    {% if not data %}{% include 'expenses/family/phone/_paused.html' %}{% else %}
+    <div class="fp-figure">
+        <span class="fp-figure__amount">{{ data.net_worth|money_whole:data.currency }}</span>
+        <span class="fp-figure__note">{% blocktrans trimmed with members=data.members|length|translate_digits count counter=data.counted_items %}{{ counter }} shared item from {{ members }} members{% plural %}{{ counter }} shared items from {{ members }} members{% endblocktrans %}</span>
+    </div>
+    {% if graph %}
+    <div class="tx-group fp-graph">
+        <svg class="fam-chart" viewBox="0 0 {{ graph.width }} {{ graph.height }}" role="img" aria-label="{% blocktrans trimmed with first=graph.first|money_whole:data.currency last=graph.last|money_whole:data.currency %}Family net worth by month-end since sharing started, from {{ first }} to {{ last }} now{% endblocktrans %}">
+            <path class="area" d="{{ graph.area }}"/><path class="line" d="{{ graph.line }}"/>
+            {% for d in graph.dots %}<circle class="dot" cx="{{ d.x }}" cy="{{ d.y }}" r="6"/>{% endfor %}
+        </svg>
+        <div class="fp-graph__ends"><span>{{ graph.dots.0.date|date:"j M Y"|translate_digits }}</span><span>{% trans "Now" %}</span></div>
+        <div class="fp-chips fp-chips--two">
+            <a class="tmr-chip{% if range == '3m' %} active{% endif %}" href="?range=3m"{% if range == '3m' %} aria-current="true"{% endif %}>{% trans "3M" %}</a>
+            <a class="tmr-chip{% if range == 'all' %} active{% endif %}" href="?range=all"{% if range == 'all' %} aria-current="true"{% endif %}>{% trans "Since sharing" %}</a>
+        </div>
+    </div>
+    {% endif %}
+    <div class="tx-group{% if graph %} mt-3{% endif %}">
+        <div class="tx-row"><span class="tx-row__icon"><i class="bi bi-arrow-up-right" aria-hidden="true"></i></span><span class="tx-row__info"><span class="tx-row__title">{% trans "Own" %}</span></span><span class="tx-row__amount">{{ data.owns|money_whole:data.currency }}</span></div>
+        <div class="tx-row"><span class="tx-row__icon"><i class="bi bi-arrow-down-left" aria-hidden="true"></i></span><span class="tx-row__info"><span class="tx-row__title">{% trans "Owe" %}</span></span><span class="tx-row__amount{% if data.owes %} fp-owed{% endif %}">{{ data.owes|money_whole:data.currency }}</span></div>
+    </div>
+    <h2 class="fp-h">{% trans "What the family owns" %}</h2>
+    {% if data.allocation %}
+    <div class="tx-group fp-owns">
+        <div class="fp-bar" role="img" aria-label="{% for key, label, amount, pct in data.allocation %}{{ pct|translate_digits }}% {{ label }}{% if not forloop.last %}, {% endif %}{% endfor %}">{% for key, label, amount, pct in data.allocation %}<span class="fp-class--{{ key }}" style="flex-grow: {{ pct }}"></span>{% endfor %}</div>
+        <dl class="fp-legend">{% for key, label, amount, pct in data.allocation %}<div><dt><i class="fp-class--{{ key }}" aria-hidden="true"></i>{{ label }} <small>{{ pct|translate_digits }}%</small></dt><dd>{{ amount|money_whole:data.currency }}</dd></div>{% endfor %}</dl>
+    </div>
+    {% else %}<p class="fp-foot">{% trans "Nothing with an amount is shared yet." %}</p>{% endif %}
+    <h2 class="fp-h">{% trans "By member" %}</h2>
+    <div class="tx-group">
+        {% for m in data.members %}
+        <div class="tx-row">
+            <a class="tx-row__hit" href="{% url 'family-inventory' %}?who={{ m.user_id }}" aria-label="{{ m.name }}"></a>
+            <span class="fp-avatar fp-avatar--{{ m.tone }}" aria-hidden="true">{{ m.initials }}</span>
+            <span class="tx-row__info"><span class="tx-row__title">{{ m.name }}</span><span class="tx-row__meta tx-row__meta--wrap">{% if not m.counted %}{% trans "Amounts in another currency, not counted" %}{% elif m.owns == 0 and m.owes == 0 %}{% trans "Nothing with an amount shared" %}{% elif m.owes == 0 %}{% trans "Owes nothing" %}{% else %}{% blocktrans trimmed with owns=m.owns|money_whole:data.currency owes=m.owes|money_whole:data.currency %}Owns {{ owns }} · owes {{ owes }}{% endblocktrans %}{% endif %}</span></span>
+            <span class="tx-row__amount">{% if m.counted %}<span{% if m.net < 0 %} class="fp-owed"{% endif %}>{{ m.net|money_whole:data.currency }}</span>{% endif %} <i class="bi bi-chevron-right small text-muted" aria-hidden="true"></i></span>
+        </div>
+        {% endfor %}
+    </div>
+    <p class="fp-foot">{% trans "Based on what is shared." %}
+        {% if data.listed_only %}{% blocktrans trimmed count counter=data.listed_only %}{{ counter }} item is listed without amounts, so it is not counted.{% plural %}{{ counter }} items are listed without amounts, so they are not counted.{% endblocktrans %}{% endif %}
+        {% if data.other_currency %}{% blocktrans trimmed count counter=data.other_currency %}{{ counter }} item is in another currency, so it is not counted.{% plural %}{{ counter }} items are in another currency, so they are not counted.{% endblocktrans %}{% endif %}
+        {% if not graph %}{% trans "The history line appears after the first month-end." %}{% else %}{% trans "The line uses month-end points only, from the day each item was shared." %}{% endif %}</p>
+    {% endif %}
+</div>

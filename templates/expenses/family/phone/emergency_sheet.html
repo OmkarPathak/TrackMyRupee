@@ -1,0 +1,35 @@
+{% load i18n digit_filters %}
+<div class="d-md-none fp tx-panel fam-noprint">
+    <div class="fp-headrow">
+        <h1 class="fp-title">{% if preview %}{% trans "Your sheet" %}{% else %}{% blocktrans with name=owner_name %}{{ name }}'s sheet{% endblocktrans %}{% endif %}</h1>
+        {% if state == 'granted' %}<button type="button" class="btn rounded-circle icon-btn tmr-more-btn tx-head-btn" onclick="window.print()" aria-label="{% trans 'Print or save as PDF' %}"><i class="bi bi-printer" aria-hidden="true"></i></button>{% endif %}
+    </div>
+    {% if state == 'ask' or state == 'expired' %}
+    <div class="fp-empty">
+        <span class="fp-empty__icon"><i class="bi bi-life-preserver" aria-hidden="true"></i></span>
+        <h2>{% if state == 'expired' %}{% trans "Your access has ended" %}{% else %}{% trans "Ask for the emergency sheet" %}{% endif %}</h2>
+        <p>{% blocktrans trimmed with name=owner_name days=delay_days|translate_digits %}{{ name }} will be told. If they do not answer within {{ days }} days you get a read-only copy.{% endblocktrans %}</p>
+        <form method="post" action="{% url 'family-emergency-ask' membership.pk %}">{% csrf_token %}<button type="submit" class="btn btn-action-primary fp-wide">{% trans "Ask for the sheet" %}</button></form>
+    </div>
+    {% elif state == 'pending' %}
+    <p class="fp-lead">{% blocktrans with name=owner_name %}Waiting for {{ name }}{% endblocktrans %}</p>
+    <div class="tx-group">
+        <div class="tx-row"><span class="tx-row__icon"><i class="bi bi-check-lg" aria-hidden="true"></i></span><span class="tx-row__info"><span class="tx-row__title">{% trans "You asked" %}</span><span class="tx-row__meta tx-row__meta--wrap">{% blocktrans trimmed with when=request_obj.created_at|date:"j M, H:i" %}{{ when }}. We have told them.{% endblocktrans %}</span></span></div>
+        <div class="tx-row"><span class="tx-row__icon"><i class="bi bi-chat" aria-hidden="true"></i></span><span class="tx-row__info"><span class="tx-row__title">{% blocktrans with name=owner_name %}{{ name }} can answer{% endblocktrans %}</span><span class="tx-row__meta tx-row__meta--wrap">{% trans "They can approve or deny at any time." %}</span></span></div>
+        <div class="tx-row"><span class="tx-row__icon"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span><span class="tx-row__info"><span class="tx-row__title">{% blocktrans trimmed with date=request_obj.release_at|date:"j M" %}Read-only copy on {{ date }}{% endblocktrans %}</span><span class="tx-row__meta tx-row__meta--wrap">{% blocktrans trimmed with d=left.days|translate_digits h=left.hours|translate_digits %}You get it automatically unless they deny first. {{ d }} days {{ h }} hours to go.{% endblocktrans %}</span></span></div>
+    </div>
+    <form method="post" action="{% url 'family-emergency-cancel' request_obj.uuid %}">{% csrf_token %}<button type="submit" class="btn btn-action-cancel fp-wide">{% trans "Cancel request" %}</button></form>
+    {% elif state == 'denied' %}
+    <div class="fp-empty"><span class="fp-empty__icon"><i class="bi bi-lock" aria-hidden="true"></i></span><h2>{% blocktrans with name=owner_name %}{{ name }} has not shared their sheet{% endblocktrans %}</h2><p>{% trans "Their sheet stays closed for now. You can ask again later." %}</p></div>
+    {% else %}
+    <p class="fp-lead">{% if preview %}{% trans "This is exactly what the people you allow will see, read-only." %}{% else %}{% blocktrans trimmed with date=content.updated_at|date:"j M Y"|translate_digits %}Saved on {{ date }}. Read-only.{% endblocktrans %}{% endif %}</p>
+    {% for key, label, rows in content.groups %}
+    <h2 class="fp-h">{{ label }}</h2>
+    <div class="tx-group">{% for row in rows %}{% include 'expenses/family/phone/_item.html' with item=row.item icon=row.icon owner=False nominee=row.nominee %}{% endfor %}</div>
+    {% empty %}<p class="fp-foot">{% trans "No accounts are on the sheet." %}</p>{% endfor %}
+    {% if content.documents %}<h2 class="fp-h">{% trans "Where my documents are" %}</h2><div class="tx-group fp-text">{{ content.documents }}</div>{% endif %}
+    {% if content.contacts %}<h2 class="fp-h">{% trans "People to call" %}</h2><div class="tx-group fp-text">{{ content.contacts }}</div>{% endif %}
+    {% endif %}
+    {% if state != 'granted' %}<p class="fp-foot">{% trans "The sheet says what exists and where to look. It never contains account numbers or passwords." %}</p>{% endif %}
+    {% include 'components/tx_sheet_host.html' %}
+</div>

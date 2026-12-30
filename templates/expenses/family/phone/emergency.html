@@ -1,0 +1,83 @@
+{% load i18n digit_filters %}{# The emergency sheet on a phone: each part says how it stands, and is changed and saved on its own #}
+<div class="d-md-none fp tx-panel">
+    <div class="fp-headrow">
+        <h1 class="fp-title">{% trans "Emergency sheet" %}</h1>
+        {% if sheet %}<a href="{% url 'family-emergency-sheet' request.user.household_membership.pk %}" class="btn rounded-circle icon-btn tmr-more-btn tx-head-btn" aria-label="{% trans 'See the sheet' %}"><i class="bi bi-eye" aria-hidden="true"></i></a>{% endif %}
+    </div>
+
+    {% for p in pending %}
+    <div class="tx-group fp-ask">
+        <span class="fp-ask__tag">{% trans "Needs your answer" %}</span>
+        <h2>{% blocktrans with name=p.name %}{{ name }} asked for your emergency sheet{% endblocktrans %}</h2>
+        <p>{% trans "If you do nothing, they get a read-only copy in" %} <b>{% blocktrans trimmed with d=p.left.days|translate_digits h=p.left.hours|translate_digits %}{{ d }} days {{ h }} hours{% endblocktrans %}</b>.</p>
+        <div class="fp-buttons">
+            <form method="post" action="{% url 'family-emergency-deny' p.request.uuid %}">{% csrf_token %}<button type="submit" class="btn btn-action-cancel fp-owed">{% trans "Deny" %}</button></form>
+            <form method="post" action="{% url 'family-emergency-approve' p.request.uuid %}">{% csrf_token %}<button type="submit" class="btn btn-action-primary">{% trans "Approve now" %}</button></form>
+        </div>
+    </div>
+    {% endfor %}
+
+    <p class="fp-lead">{% trans "What your family needs if something happens to you. Nobody sees it until you decide." %}</p>
+    <div class="progress fp-progress" role="progressbar" aria-valuemin="0" aria-valuemax="{{ checklist.total }}" aria-valuenow="{{ checklist.done }}" aria-label="{% trans 'Emergency sheet checklist' %}"><div class="progress-bar bg-success" style="width: {% widthratio checklist.done checklist.total 100 %}%"></div></div>
+    <p class="fp-count">{% if checklist.done == checklist.total %}{% trans "Ready" %}{% else %}{% blocktrans trimmed with done=checklist.done|translate_digits total=checklist.total|translate_digits %}{{ done }} of {{ total }} done{% endblocktrans %}{% endif %}</p>
+
+    <h2 class="fp-h">{% trans "On the sheet" %}</h2>
+    <div class="tx-group">
+        <div class="tx-row"><a class="tx-row__hit" href="?part=accounts" aria-label="{% trans 'Accounts and nominees' %}"></a><span class="tx-row__icon"><i class="bi bi-wallet2" aria-hidden="true"></i></span><span class="tx-row__info"><span class="tx-row__title">{% trans "Accounts and nominees" %}</span><span class="tx-row__meta{% if progress.accounts.todo %} fp-todo{% endif %}">{{ progress.accounts.text|translate_digits }}</span></span><i class="bi bi-chevron-right small text-muted" aria-hidden="true"></i></div>
+        {% trans "Where my documents are" as docs_title %}{% trans "For example: the second drawer of the study cupboard" as docs_hint %}
+        {% include 'expenses/family/phone/_part_row.html' with icon='bi-folder2' title=docs_title state=progress.documents part='documents' form='expenses/family/phone/_part_note.html' value=sheet.documents_note hint=docs_hint %}
+        {% trans "People to call" as call_title %}{% trans "For example: Meera, our accountant" as call_hint %}
+        {% include 'expenses/family/phone/_part_row.html' with icon='bi-telephone' title=call_title state=progress.contacts part='contacts' form='expenses/family/phone/_part_note.html' value=sheet.contacts_note hint=call_hint %}
+        <div class="tx-row">
+            <span class="tx-row__icon"><i class="bi bi-tag" aria-hidden="true"></i></span>
+            <span class="tx-row__info"><span class="tx-row__title">{% trans "Use my nicknames" %}</span><span class="tx-row__meta">{% trans "Instead of real account names" %}</span></span>
+            <form method="post" action="{% url 'family-emergency-save' %}" class="fp-switch">{% csrf_token %}<input type="hidden" name="part" value="nicknames"><input type="hidden" name="on" value="{% if use_nicknames %}0{% else %}1{% endif %}"><button type="submit" class="fam-switch" aria-pressed="{% if use_nicknames %}true{% else %}false{% endif %}" aria-label="{% trans 'Show my nicknames instead of real account names' %}"></button></form>
+        </div>
+    </div>
+
+    <h2 class="fp-h">{% trans "Who can open it" %}</h2>
+    {% if others %}
+    <div class="tx-group">
+        {% trans "People" as people_title %}
+        {% include 'expenses/family/phone/_part_row.html' with icon='bi-person-check' title=people_title state=progress.people part='people' form='expenses/family/phone/_part_people.html' %}
+        {% trans "How they get it" as mode_title %}
+        {% if mode == 'ALWAYS' %}{% trans "Always visible to them" as mode_text %}{% else %}{% blocktrans asvar mode_text trimmed with days=delay_days|translate_digits %}On request, after {{ days }} days{% endblocktrans %}{% endif %}
+        {% include 'expenses/family/phone/_part_row.html' with icon='bi-hourglass-split' title=mode_title state=None text=mode_text part='mode' form='expenses/family/phone/_part_mode.html' %}
+        {% if mode == 'REQUEST' %}
+        {% trans "Access lasts" as access_title %}
+        {% if access_days %}{% blocktrans asvar access_text trimmed count counter=access_days %}{{ counter }} day{% plural %}{{ counter }} days{% endblocktrans %}{% else %}{% trans "Until I withdraw it" as access_text %}{% endif %}
+        {% include 'expenses/family/phone/_part_row.html' with icon='bi-calendar-event' title=access_title state=None text=access_text part='access_days' form='expenses/family/phone/_part_access.html' %}
+        {% endif %}
+    </div>
+    {% else %}<p class="fp-foot">{% trans "Nobody else is in your family yet. Invite someone from the Family page." %}</p>{% endif %}
+
+    {% if access %}
+    <h2 class="fp-h">{% trans "Can open it now" %}</h2>
+    <div class="tx-group">
+        {% for a in access %}
+        {% if a.request.expires_at %}{% blocktrans asvar until trimmed with date=a.request.expires_at|date:"j M Y"|translate_digits %}Access until {{ date }}{% endblocktrans %}{% else %}{% trans "Access until you withdraw it" as until %}{% endif %}
+        <div class="tx-row">
+            <button type="button" class="tx-row__hit" data-tx-open aria-label="{{ a.name }}" aria-haspopup="dialog"></button>
+            <span class="tx-row__icon"><i class="bi bi-person-check" aria-hidden="true"></i></span>
+            <span class="tx-row__info"><span class="tx-row__title">{{ a.name }}</span><span class="tx-row__meta">{{ until }}</span></span>
+            <i class="bi bi-chevron-right small text-muted" aria-hidden="true"></i>
+            <template>
+                {% include 'expenses/family/phone/_sheet_top.html' with icon='bi-person-check' title=a.name sub=until %}
+                {% if a.request.expires_at %}<form method="post" action="{% url 'family-emergency-extend' a.request.uuid %}">{% csrf_token %}<button type="submit" class="btn btn-action-primary fp-wide">{% trans "Extend" %}</button></form>{% endif %}
+                <form method="post" action="{% url 'family-emergency-deny' a.request.uuid %}">{% csrf_token %}<button type="submit" class="btn btn-action-cancel fp-wide fp-owed">{% trans "Withdraw access" %}</button></form>
+            </template>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if available %}
+    <h2 class="fp-h">{% trans "Sheets shared with you" %}</h2>
+    <div class="tx-group">
+        {% for a in available %}
+        <div class="tx-row"><a class="tx-row__hit" href="{% url 'family-emergency-sheet' a.row.membership.pk %}" aria-label="{{ a.row.name }}"></a><span class="fp-avatar fp-avatar--{{ a.row.tone }}" aria-hidden="true">{{ a.row.initials }}</span><span class="tx-row__info"><span class="tx-row__title">{{ a.row.name }}</span><span class="tx-row__meta">{% if a.state == 'granted' %}{% trans "You can open it" %}{% elif a.state == 'pending' %}{% trans "Request sent" %}{% elif a.state == 'denied' %}{% trans "Not shared for now" %}{% elif a.state == 'expired' %}{% trans "Your access has ended" %}{% else %}{% trans "You can ask for it" %}{% endif %}</span></span><i class="bi bi-chevron-right small text-muted" aria-hidden="true"></i></div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% include 'components/tx_sheet_host.html' %}
+</div>

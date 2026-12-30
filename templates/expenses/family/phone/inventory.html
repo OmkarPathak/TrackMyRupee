@@ -1,0 +1,38 @@
+{% load i18n digit_filters %}{# Who holds what on a phone: one list, narrowed to a person with the chips (static/js/family_phone.js) #}
+<div class="d-md-none fp tx-panel" id="holdings-phone">
+    <h1 class="fp-title">{% trans "Who holds what" %}</h1>
+    {% include 'expenses/family/_banner.html' %}
+    {% if not data %}{% include 'expenses/family/phone/_paused.html' %}{% else %}
+    {% if holdings and data.members|length > 1 %}
+    <div class="fp-chips" role="group" aria-label="{% trans 'Held by' %}">
+        <button type="button" class="tmr-chip{% if not who %} active{% endif %}" data-fp-who="0" aria-pressed="{% if who %}false{% else %}true{% endif %}">{% trans "Everyone" %}</button>
+        {% for m in data.members %}<button type="button" class="tmr-chip{% if who == m.user_id %} active{% endif %}" data-fp-who="{{ m.user_id }}" aria-pressed="{% if who == m.user_id %}true{% else %}false{% endif %}">{{ m.name }}</button>{% endfor %}
+    </div>
+    {% endif %}
+    {% for group in holdings %}
+    <section data-fp-group{% if not group.shown %} hidden{% endif %}>
+        <h2 class="fp-h">{{ group.label }}{% for whose, total in group.totals %}<small data-fp-total="{{ whose }}"{% if group.owed and total %} class="fp-owed"{% endif %}{% if whose != who %} hidden{% endif %}>{% if group.yearly %}{% blocktrans trimmed with amount=total|money_exact:data.currency %}{{ amount }} a year{% endblocktrans %}{% else %}{{ total|money_exact:data.currency }}{% endif %}</small>{% endfor %}</h2>
+        <div class="tx-group">{% for row in group.rows %}{% include 'expenses/family/phone/_item.html' with item=row.item icon=row.icon owner=True nominee='' %}{% endfor %}</div>
+    </section>
+    {% endfor %}
+    <div class="fp-empty" data-fp-none{% if holdings %} hidden{% endif %}>
+        <span class="fp-empty__icon"><i class="bi bi-wallet2" aria-hidden="true"></i></span>
+        <h2>{% trans "Nothing is shared yet" %}</h2>
+        <p>{% trans "Each person chooses what to share." %}</p>
+        <a href="{% url 'family-share' %}" class="btn btn-action-primary">{% trans "Choose what to share" %}</a>
+    </div>
+    <div data-fp-everyone{% if who %} hidden{% endif %}>
+        {% if data.upcoming %}
+        <h2 class="fp-h">{% trans "Coming up in the next 30 days" %}</h2>
+        <div class="tx-group">{% for u in data.upcoming %}<div class="tx-row"><span class="fp-date"><b>{{ u.when|date:"j"|translate_digits }}</b>{{ u.when|date:"M" }}</span><span class="tx-row__info"><span class="tx-row__title">{% if u.kind == 'bill' %}{% blocktrans trimmed with name=u.name %}{{ name }} bill{% endblocktrans %}{% else %}{% blocktrans trimmed with name=u.name %}{{ name }} premium{% endblocktrans %}{% endif %}</span><span class="tx-row__meta">{{ u.owner_name }}</span></span>{% if u.amount %}<span class="tx-row__amount">{{ u.amount|money_exact:data.currency }}</span>{% endif %}</div>{% endfor %}</div>
+        {% endif %}
+        {% if gentle_on and gentle_notes %}
+        <form method="post" action="{% url 'family-notes-toggle' %}" class="fp-h">{% csrf_token %}<input type="hidden" name="on" value="0"><h2>{% trans "Gentle notes" %}</h2><button type="submit" class="fp-hbtn">{% trans "Turn off" %}</button></form>
+        <div class="tx-group">{% for note in gentle_notes %}<div class="tx-row fp-note"><span class="tx-row__info">{{ note.text }}</span><form method="post" action="{% url 'family-note-dismiss' %}">{% csrf_token %}<input type="hidden" name="key" value="{{ note.key }}"><button type="submit" class="fp-x" aria-label="{% trans 'Dismiss' %}"><i class="bi bi-x-lg" aria-hidden="true"></i></button></form></div>{% endfor %}</div>
+        {% endif %}
+        {% if holdings %}<p class="fp-foot">{% trans "Something missing? Only what people choose to share appears here." %}</p>{% endif %}
+        {% if not gentle_on %}<form method="post" action="{% url 'family-notes-toggle' %}" class="fp-foot">{% csrf_token %}<input type="hidden" name="on" value="1">{% trans "Gentle notes are off for you." %} <button type="submit" class="fp-hbtn">{% trans "Turn on" %}</button></form>{% endif %}
+    </div>
+    {% include 'components/tx_sheet_host.html' %}
+    {% endif %}
+</div>

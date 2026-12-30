@@ -1,0 +1,60 @@
+{% load i18n digit_filters %}
+<div class="d-md-none fp tx-panel">
+    <div class="fp-headrow">
+        <h1 class="fp-title">{% trans "What I share" %}</h1>
+        <a href="{% url 'family-preview' %}" class="btn rounded-circle icon-btn tmr-more-btn tx-head-btn" aria-label="{% trans 'Preview as a family member' %}"><i class="bi bi-eye" aria-hidden="true"></i></a>
+    </div>
+    {% if groups and count_shared == count_total %}<p class="fp-lead">{% trans "Your family can see all of them." %}</p>
+    {% elif groups %}<p class="fp-lead"><b>{% blocktrans trimmed with shared=count_shared|translate_digits total=count_total|translate_digits %}{{ shared }} of {{ total }}{% endblocktrans %}</b> {% trans "shared. The rest stays private." %}</p>
+    {% else %}
+    <div class="fp-empty"><span class="fp-empty__icon"><i class="bi bi-bank" aria-hidden="true"></i></span><h2>{% trans "No accounts yet" %}</h2><p>{% trans "Add an account, then come back to share it." %}</p><a href="{% url 'account-create' %}" class="btn btn-action-primary">{% trans "Add an account" %}</a></div>
+    {% endif %}
+    {% for key, label, rows, group in groups %}
+    <h2 class="fp-h">{{ label }}
+        {% if group.state == 'true' %}<button type="button" class="fp-hbtn" data-bs-toggle="modal" data-bs-target="#deleteModal" data-reload-page="true" data-url="{% url 'family-share-group' key %}" data-title="{% trans 'Stop sharing all' %}" data-confirm-label="{% trans 'Stop sharing all' %}" data-message="{% blocktrans trimmed with name=label %}Stop sharing everything in {{ name }}? It disappears for your family straight away.{% endblocktrans %}" aria-label="{% blocktrans with name=label %}Stop sharing all in {{ name }}{% endblocktrans %}">{% trans "Stop all" %}</button>
+        {% else %}<button type="button" class="fp-hbtn" data-bs-toggle="modal" data-bs-target="#deleteModal" data-reload-page="true" data-confirm-tone="primary" data-url="{% url 'family-share-group' key %}" data-title="{% trans 'Share all' %}" data-confirm-label="{% trans 'Share all' %}" data-message="{% blocktrans trimmed with name=label %}Share everything in {{ name }} with your family? They will see the names and the amounts.{% endblocktrans %}" aria-label="{% blocktrans with name=label %}Share all in {{ name }}{% endblocktrans %}">{% trans "Share all" %}</button>{% endif %}
+    </h2>
+    <div class="tx-group">
+        {% for row in rows %}{% with item=row.item share=row.share account=row.account %}
+        <div class="tx-row">
+            <button type="button" class="tx-row__hit" data-tx-open aria-label="{{ account.name }}" aria-haspopup="dialog"></button>
+            <span class="tx-row__icon"><i class="bi {{ row.icon }}" aria-hidden="true"></i></span>
+            <span class="tx-row__info">
+                <span class="tx-row__title">{{ account.name }}</span>
+                <span class="tx-row__meta">{% if item.kind == 'insurance' %}{% if item.cover %}{% blocktrans trimmed with amount=item.cover|money_exact:item.currency %}Cover {{ amount }}{% endblocktrans %}{% else %}{{ item.type_label }}{% endif %}{% elif item.kind == 'card' or item.kind == 'loan' %}{% blocktrans trimmed with amount=item.amount|money_exact:item.currency|cut:"-" %}{{ amount }} owed{% endblocktrans %}{% else %}{{ item.amount|money_exact:item.currency }}{% endif %}{% if share.level == 'LIST' %} · {% trans "Name only" %}{% elif share and item.kind == 'insurance' %} · {% trans "Details shown" %}{% elif share %} · {% trans "Amount shown" %}{% endif %}</span>
+                {% if share.alias %}<span class="tx-row__meta">{% blocktrans trimmed with alias=share.alias %}shown as {{ alias }}{% endblocktrans %}</span>{% endif %}
+            </span>
+            {% if share %}<form method="post" action="{% url 'family-share-stop' account.uuid %}" class="fp-switch">{% csrf_token %}<button type="submit" class="fam-switch" aria-pressed="true" aria-label="{% blocktrans with name=account.name %}Share {{ name }}{% endblocktrans %}"></button></form>
+            {% else %}<span class="fp-switch"><button type="button" class="fam-switch" data-tx-open aria-pressed="false" aria-haspopup="dialog" aria-label="{% blocktrans with name=account.name %}Share {{ name }}{% endblocktrans %}"></button></span>{% endif %}
+            <template>{% include 'expenses/family/phone/_share_sheet.html' %}</template>
+        </div>
+        {% endwith %}{% endfor %}
+    </div>
+    {% endfor %}
+
+    <h2 class="fp-h">{% trans "Activity" %}</h2>
+    <div class="tx-group">
+        {% if others %}
+        <div class="tx-row">
+            <span class="tx-row__icon"><i class="bi bi-bell" aria-hidden="true"></i></span>
+            <span class="tx-row__info"><span class="tx-row__title tx-row__title--wrap">{% trans "Tell family when I share" %}</span><span class="tx-row__meta">{% trans "Names only, never amounts" %}</span></span>
+            <form method="post" action="{% url 'family-share-notify' %}" class="fp-switch">{% csrf_token %}<button type="submit" class="fam-switch" aria-pressed="{% if notify %}true{% else %}false{% endif %}" aria-label="{% trans 'Tell family when I share something new' %}"></button></form>
+        </div>
+        {% endif %}
+        <div class="tx-row">
+            <button type="button" class="tx-row__hit" data-tx-open aria-label="{% trans 'Sharing activity' %}" aria-haspopup="dialog"></button>
+            <span class="tx-row__icon"><i class="bi bi-clock-history" aria-hidden="true"></i></span>
+            <span class="tx-row__info"><span class="tx-row__title">{% trans "Sharing activity" %}</span><span class="tx-row__meta">{% trans "Only you see this list." %}</span></span>
+            <i class="bi bi-chevron-right small text-muted" aria-hidden="true"></i>
+            <template>
+                {% trans "Sharing activity" as log_title %}{% trans "Only you see this list." as log_sub %}{% include 'expenses/family/phone/_sheet_top.html' with title=log_title sub=log_sub icon='' %}
+                <ul class="fp-log">
+                    {% for event in events %}<li><span>{% if event.kind == 'STOPPED' %}{% blocktrans trimmed with name=event.item_name %}You stopped sharing <b>{{ name }}</b>{% endblocktrans %}{% elif event.kind == 'CHANGED' %}{% if event.level == 'LIST' %}{% blocktrans trimmed with name=event.item_name %}You changed <b>{{ name }}</b> to listed only{% endblocktrans %}{% else %}{% blocktrans trimmed with name=event.item_name %}You changed <b>{{ name }}</b> to show its amount{% endblocktrans %}{% endif %}{% elif event.level == 'LIST' %}{% blocktrans trimmed with name=event.item_name %}You shared <b>{{ name }}</b> as listed only{% endblocktrans %}{% else %}{% blocktrans trimmed with name=event.item_name %}You shared <b>{{ name }}</b> with its amount{% endblocktrans %}{% endif %}</span><small>{{ event.created_at|date:"j M, H:i"|translate_digits }}</small></li>
+                    {% empty %}<li>{% trans "Nothing yet. When you share, change or stop sharing something, it shows up here." %}</li>{% endfor %}
+                </ul>
+            </template>
+        </div>
+    </div>
+    <p class="fp-foot">{% trans "Family never sees transactions, notes or account numbers, and cannot tell that a private account exists." %}</p>
+    {% include 'components/tx_sheet_host.html' %}
+</div>

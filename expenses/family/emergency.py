@@ -30,6 +30,7 @@ from ..models import (
 )
 from . import catalog, households, summary
 from .households import FamilyError
+from .phone import icon_for
 from .presenters import display_name
 
 logger = logging.getLogger(__name__)
@@ -365,7 +366,7 @@ def sheet_content(sheet):
             continue
         if account_id in nicknames:
             item = replace(item, name=nicknames[account_id])
-        by_section.setdefault(item.section, []).append({'item': item, 'nominee': nominee})
+        by_section.setdefault(item.section, []).append({'item': item, 'nominee': nominee, 'icon': icon_for(item)})
     groups = [(key, label, sorted(by_section[key], key=lambda r: r['item'].name))
               for key, label, _kinds in catalog.SECTIONS if by_section.get(key)]
     return {'owner_name': display_name(sheet.owner), 'groups': groups, 'documents': sheet.documents_note,

@@ -65,13 +65,24 @@
   .phone-bar.is-on .phone-bar__actions { opacity: 1; visibility: visible; }
   .phone-bar .tx-head-btn { width: 38px !important; height: 38px !important; }
 
+  /* A sheet's dark veil lies inside the page, under this bar: the bar darkens with it */
+  /* (.22: the light theme's veil, .68 the dark one's. The strip behind the clock of the installed app darkens too) */
+  .phone-bar::after { content: ""; position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .25s linear; }
+  html:has(main .offcanvas:is(.showing, .show:not(.hiding))) .phone-bar { box-shadow: none; }
+  html:has(main .offcanvas:is(.showing, .show:not(.hiding))) .phone-bar::after { opacity: .22; }
+  html[data-bs-theme="dark"]:has(main .offcanvas:is(.showing, .show:not(.hiding))) .phone-bar::after { opacity: .68; }
+  html.is-mobile-app:has(main .offcanvas:is(.showing, .show:not(.hiding)))::before { box-shadow: inset 0 0 0 100px rgba(0, 0, 0, .22); }
+  html.is-mobile-app[data-bs-theme="dark"]:has(main .offcanvas:is(.showing, .show:not(.hiding)))::before { box-shadow: inset 0 0 0 100px rgba(0, 0, 0, .68); }
+  html.is-mobile-app::before { transition: box-shadow .25s linear; }
+
   /* A top-level page has its own large title: the bar arrives when that has scrolled away, and the name sits at the left like it */
   .phone-bar--tab { grid-template-columns: minmax(0, 1fr) auto; opacity: 0; visibility: hidden; }
   .phone-bar--tab.is-on { opacity: 1; visibility: visible; }
   .phone-bar--tab .phone-bar__title { grid-column: 1; }
   .phone-bar--tab .phone-bar__actions { grid-column: 2; }
 
-  body.is-phone-sub main { padding-top: calc(var(--phone-bar) + var(--phone-safe-top)) !important; }
+  /* (.has-sidebar and html[...]: stronger than the space style.css gives every page of the installed app, html.is-mobile-app) */
+  html[data-phone-kind] body.has-sidebar.is-phone-sub main { padding-top: calc(var(--phone-bar) + var(--phone-safe-top)) !important; }
 
   /* ── Type: one clear order on every page ────────────────────── */
   body.is-phone-tab main h1, body.is-phone-tab main h1 .h3,
@@ -98,7 +109,7 @@
   /* ── Full-screen forms ──────────────────────────────────────── */
   body.is-phone-form .mobile-bottom-nav { display: none !important; }
   html body.is-phone-form { padding-bottom: calc(100px + var(--phone-safe-bottom)) !important; }
-  html body.is-phone-form main { padding: calc(var(--phone-bar) + var(--phone-safe-top) + 1.125rem) 1rem 0 !important; }
+  html[data-phone-kind] body.has-sidebar.is-phone-form main { padding: calc(var(--phone-bar) + var(--phone-safe-top) + 1.125rem) 1rem 0 !important; }
 
   /* title bar: close on the left (the Cancel link, below), the name in the middle, a step count or link on the right */
   .is-phone-form .phone-form-head {

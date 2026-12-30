@@ -19,6 +19,7 @@ from ..family import (
     family_enabled_for,
     households,
     notes,
+    phone,
     shares,
     summary,
 )
@@ -113,7 +114,18 @@ def family_home_view(request):
     is_owner = household.owner_id == request.user.id
     open_invites = list(household.invitations.filter(
         accepted_at__isnull=True, cancelled_at__isnull=True, expires_at__gt=timezone.now())) if is_owner else []
+    # The phone's page opens on the family's own figures; while family view is paused nothing is read, so nothing is shown
+    data = None if state.state == plan_rules.PAUSED else summary.family_summary(household, request.user)
+    if data is not None:
+        summaries = {m.user_id: m for m in data.members}
+        for row in rows:
+            row['summary'] = summaries.get(row['user'].pk)
+    count_shared, count_total = shares.counts(request.user)
     context.update({
+        'data': data,
+        'count_shared': count_shared,
+        'count_total': count_total,
+        'checklist': emergency.checklist(request.user, emergency.sheet_of(request.user)),
         'rows': rows,
         'state': state,
         'banner': plan_banner(state, rows, request.user),
@@ -306,7 +318,7 @@ def family_share_view(request):
     for account in shares.shareable_accounts(request.user):
         item = items[account.pk]
         by_section.setdefault(item.section, []).append({
-            'account': account, 'item': item, 'share': shared.get(account.pk)})
+            'account': account, 'item': item, 'share': shared.get(account.pk), 'icon': phone.icon_for(item)})
     count_shared, count_total = shares.counts(request.user)
     membership = HouseholdMember.objects.get(user=request.user)
     groups = []
@@ -322,6 +334,7 @@ def family_share_view(request):
         'events': shares.recent_events(request.user),
         'notify': membership.notify_new_shares,
         'others': household.members.exclude(user=request.user).count(),
+        'member_names': [display_name(m.user) for m in household.members.select_related('user')],
         'family_page': 'share',
     })
 
@@ -441,9 +454,10 @@ def family_preview_view(request, pk=None):
     elif others:
         subject = others[0]
     items = summary.shared_items(request.user, household)
-    by_section = {}
+    by_section, phone_sections = {}, {}
     for item in items:
         by_section.setdefault(item.section, []).append(item)
+        phone_sections.setdefault(item.section, []).append({'item': item, 'icon': phone.icon_for(item)})
     private = request.user.accounts.filter(is_active=True, family_share__isnull=True).order_by('name', 'id')
     listed_only = [i for i in items if not i.show_amounts]
     return render(request, 'expenses/family/preview.html', {
@@ -451,6 +465,7 @@ def family_preview_view(request, pk=None):
         'subject': subject,
         'others': others,
         'groups': _group_rows(by_section),
+        'phone_groups': _group_rows(phone_sections),
         'item_count': len(items),
         'owner_tone': avatar_tone(next(i for i, r in enumerate(rows) if r['is_you'])),
         'owner_initials': initials(request.user),
@@ -521,16 +536,17 @@ def family_inventory_view(request):
             cover_by_type[item.type_label] = cover_by_type.get(item.type_label, summary.ZERO) + item.cover
         if item.premium_yearly:
             yearly += item.premium_yearly
+    member_ids = {str(m.user_id): m.user_id for m in data.members} if data else {}
+    who = member_ids.get(request.GET.get('who', ''), 0)
     gentle, gentle_on = notes.notes_for(request.user, household, data) if data else ([], True)
     return render(request, 'expenses/family/inventory.html', {
         'household': household, 'banner': banner, 'data': data,
         'gentle_notes': gentle, 'gentle_on': gentle_on,
+        'holdings': phone.holdings(data, who) if data else [], 'who': who,
         'cards': cards, 'card_totals': card_totals,
         'policies': policies, 'cover_by_type': list(cover_by_type.items()), 'premium_yearly': yearly,
         'banks': sections.get(catalog.BANK, []) + sections.get(catalog.INVESTMENT, []),
         'loans_property': sections.get(catalog.LOAN, []) + sections.get(catalog.PROPERTY, []),
-        'account_count': len(sections.get(catalog.BANK, [])) + len(sections.get(catalog.INVESTMENT, []))
-                         + len(sections.get(catalog.LOAN, [])) + len(sections.get(catalog.PROPERTY, [])),
         'currency': data.currency if data else '',
         'family_page': 'inventory',
     })
@@ -576,7 +592,7 @@ def family_emergency_view(request):
         item = items[account.pk]
         by_section.setdefault(item.section, []).append({
             'account': account, 'item': item, 'on': account.pk in on_sheet, 'nominee': on_sheet.get(account.pk, ''),
-            'liability': item.kind in (catalog.CARD, catalog.LOAN)})
+            'liability': item.kind in (catalog.CARD, catalog.LOAN), 'icon': phone.icon_for(item)})
     rows, _state = member_rows(household, request.user)
     allowed = set(sheet.allowed.values_list('user_id', flat=True)) if sheet else set()
     others = [dict(r, allowed=r['user'].pk in allowed) for r in rows if not r['is_you']]
@@ -592,8 +608,14 @@ def family_emergency_view(request):
         if state != emergency.NONE:
             available.append({'row': row, 'state': state, 'request': req,
                               'left': _days_hours(req) if state == emergency.PENDING else None})
+    groups = _group_rows(by_section)
+    # On a phone the accounts are a page of their own, one step further in
+    accounts_page = request.GET.get('part') == 'accounts'
+    back = {'phone_back_url': reverse('family-emergency'), 'phone_back_label': _("Emergency sheet")} if accounts_page else {}
     return render(request, 'expenses/family/emergency.html', {
-        'household': household, 'sheet': sheet, 'groups': _group_rows(by_section), 'others': others,
+        **back, 'accounts_page': accounts_page,
+        'progress': phone.sheet_progress(sheet, [r for _key, _label, rows in groups for r in rows], others),
+        'household': household, 'sheet': sheet, 'groups': groups, 'others': others,
         'pending': pending, 'access': access, 'available': available,
         'mode': sheet.mode if sheet else EmergencySheet.REQUEST,
         'access_days': sheet.access_days if sheet else None,
@@ -605,6 +627,23 @@ def family_emergency_view(request):
     })
 
 
+def _save_sheet_part(request, post):
+    """One part of the sheet, saved on its own (the phone's page has no single Save button at the end)."""
+    values = phone.merge_part(request.user, emergency.sheet_of(request.user), post)
+    if values is None:
+        raise Http404
+    mode, included, allowed = values.pop('mode'), values.pop('included'), values.pop('allowed_ids')
+    try:
+        emergency.save_sheet(request.user, mode, included, allowed, **values)
+    except households.FamilyError as error:
+        messages.error(request, error.message)
+    else:
+        messages.success(request, _("Saved."))
+    if post['part'] in ('account', 'group'):
+        return redirect(f"{reverse('family-emergency')}?part=accounts")
+    return redirect('family-emergency')
+
+
 @family_view
 @require_POST
 def family_emergency_save_view(request):
@@ -612,6 +651,8 @@ def family_emergency_save_view(request):
     if household is None:
         return redirect('family-home')
     post = request.POST
+    if 'part' in post:
+        return _save_sheet_part(request, post)
     included = {}
     for account in request.user.accounts.filter(is_active=True):
         if post.get(f'include_{account.uuid}') == 'on':

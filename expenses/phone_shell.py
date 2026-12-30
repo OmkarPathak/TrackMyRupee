@@ -19,6 +19,7 @@ _ACCOUNTS = ('account-list', _('Accounts'))
 _SETTINGS = ('settings-home', _('Settings'))
 _INVESTMENTS = ('holding-list', _('Investments'))
 _FAMILY = ('family-home', _('Family'))
+_SHARING = ('family-share', _('What I share'))
 
 # Pages inside another one: the page above, and its name on the link back
 PARENTS = {
@@ -29,10 +30,12 @@ PARENTS = {
     'loan-detail': ('loan-list', _('Loans')),
     'holding-detail': _INVESTMENTS, 'holding-create-global': _INVESTMENTS,
     'flow-landing': ('tmr-flows', _('Guided Setup')), 'flow-detail': ('tmr-flows', _('Guided Setup')),
-    'family-networth': _FAMILY, 'family-inventory': _FAMILY, 'family-emergency': _FAMILY, 'family-emergency-sheet': _FAMILY,
-    'family-share': _FAMILY, 'family-share-edit': _FAMILY, 'family-preview': _FAMILY, 'family-preview-member': _FAMILY,
+    'family-networth': _FAMILY, 'family-inventory': _FAMILY, 'family-emergency': _FAMILY, 'family-share': _FAMILY,
+    'family-emergency-sheet': ('family-emergency', _('Emergency sheet')),
+    'family-share-edit': _SHARING, 'family-preview': _SHARING, 'family-preview-member': _SHARING,
     **dict.fromkeys(('category-list', 'currency-settings', 'language-settings', 'profile-settings', 'payment-history',
-                     'export-data', 'upload-preview', 'import-history'), _SETTINGS),
+                     'export-data', 'upload-preview', 'import-history', 'connected-apps', 'withdraw-consent', 'user-delete'), _SETTINGS),
+    'account_change_password': ('profile-settings', _('Profile')),
 }
 
 # Pages with their own full-screen look

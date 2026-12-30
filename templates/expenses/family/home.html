@@ -3,9 +3,13 @@
 
 {% block title %}{% trans "Family" %} · TrackMyRupee{% endblock %}
 
+{% block extra_head %}{% include 'expenses/family/phone/_head.html' %}{% endblock %}
+
 {% block content %}
 <div class="fam fade-in">
 {% include 'expenses/family/_styles.html' %}
+{% include 'expenses/family/phone/home.html' %}
+<div class="d-none d-md-block">
 
 {% if not household %}
     {# ---- No family yet ---- #}
@@ -192,6 +196,7 @@
         </section>
     </div>
 {% endif %}
+</div>
 </div>
 {% endblock %}
 

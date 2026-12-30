@@ -1,0 +1,4 @@
+{% load i18n digit_filters %}{# What stands at the end of a shared item's row #}
+{% if not item.show_amounts %}<span class="fp-quiet">{% trans "Amount not shared" %}</span>
+{% elif item.kind == 'insurance' %}{% if item.cover %}{{ item.cover|money_exact:item.currency }}<span class="tx-row__other">{% trans "cover" %}</span>{% endif %}
+{% elif item.amount is not None %}{% if item.kind == 'card' or item.kind == 'loan' %}<span class="fp-owed">{{ item.amount|money_exact:item.currency|cut:"-" }}</span><span class="visually-hidden"> {% trans "owed" %}</span>{% else %}{{ item.amount|money_exact:item.currency }}{% endif %}{% endif %}

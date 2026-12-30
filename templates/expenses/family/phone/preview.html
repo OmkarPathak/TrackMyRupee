@@ -1,0 +1,20 @@
+{% load i18n digit_filters %}
+<div class="d-md-none fp tx-panel">
+    <h1 class="fp-title">{% if subject %}{% blocktrans with name=subject.name %}What {{ name }} sees{% endblocktrans %}{% else %}{% trans "What family sees" %}{% endif %}</h1>
+    {% if others|length > 1 %}<div class="fp-chips">{% for other in others %}<a class="tmr-chip{% if other == subject %} active{% endif %}" href="{% url 'family-preview-member' other.membership.pk %}">{{ other.name }}</a>{% endfor %}</div>{% endif %}
+    <p class="fp-lead">{% trans "Exactly this, and nothing more, of what you share." %}</p>
+    {% for key, label, rows in phone_groups %}
+    <h2 class="fp-h">{{ label }}</h2>
+    <div class="tx-group">{% for row in rows %}{% include 'expenses/family/phone/_item.html' with item=row.item icon=row.icon owner=False nominee='' %}{% endfor %}</div>
+    {% empty %}
+    <div class="fp-empty"><span class="fp-empty__icon"><i class="bi bi-lock" aria-hidden="true"></i></span><h2>{% trans "Nothing is shared yet" %}</h2><p>{% trans "You have not shared anything yet, so family sees nothing of yours." %}</p></div>
+    {% endfor %}
+    {% if private_names or listed_only %}
+    <h2 class="fp-h">{% trans "Only you see this note" %}</h2>
+    <div class="tx-group">
+        {% if private_names %}<div class="tx-row"><span class="tx-row__icon"><i class="bi bi-lock" aria-hidden="true"></i></span><span class="tx-row__info"><span class="tx-row__title tx-row__title--wrap">{% blocktrans trimmed count counter=private_names|length %}{{ counter }} private account is hidden.{% plural %}{{ counter }} private accounts are hidden.{% endblocktrans %}</span><span class="tx-row__meta tx-row__meta--wrap">{{ private_names|join:", " }}</span></span></div>{% endif %}
+        {% if listed_only %}<div class="tx-row"><span class="tx-row__icon"><i class="bi bi-eye-slash" aria-hidden="true"></i></span><span class="tx-row__info"><span class="tx-row__title tx-row__title--wrap">{% blocktrans trimmed count counter=listed_only|length %}Amounts are hidden on {{ counter }} listed item.{% plural %}Amounts are hidden on {{ counter }} listed items.{% endblocktrans %}</span><span class="tx-row__meta tx-row__meta--wrap">{{ listed_only|join:", " }}</span></span></div>{% endif %}
+    </div>
+    {% endif %}
+    {% include 'components/tx_sheet_host.html' %}
+</div>

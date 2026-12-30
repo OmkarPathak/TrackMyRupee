@@ -3,9 +3,13 @@
 
 {% block title %}{% trans "Emergency sheet" %} · TrackMyRupee{% endblock %}
 
+{% block extra_head %}{% include 'expenses/family/phone/_head.html' %}{% endblock %}
+
 {% block content %}
 <div class="fam fade-in">
 {% include 'expenses/family/_styles.html' %}
+{% include 'expenses/family/phone/emergency_sheet.html' %}
+<div class="d-none d-md-block d-print-block">
 
 <div class="fam-head">
     <div class="fam-title">
@@ -76,6 +80,7 @@
     </section>
     {% endif %}
 {% endif %}
+</div>
 </div>
 </div>
 {% endblock %}

@@ -1,0 +1,171 @@
+{% load i18n digit_filters %}{# Family on a phone: the family's figure, its people, and one row for everything else #}
+<div class="d-md-none fp tx-panel" id="family-phone">
+{% if not household %}
+    <h1 class="fp-title">{% trans "Family" %}</h1>
+    <div class="fp-empty">
+        <span class="fp-empty__icon"><i class="bi bi-people" aria-hidden="true"></i></span>
+        <h2>{% trans "See the big picture together" %}</h2>
+        <p>{% trans "Your family's net worth, and who holds which card, policy and account." %}</p>
+    </div>
+    <div class="tx-group">
+        <div class="tx-row"><span class="tx-row__icon"><i class="bi bi-lock" aria-hidden="true"></i></span><span class="tx-row__info"><span class="tx-row__title">{% trans "Private until you choose" %}</span><span class="tx-row__meta">{% trans "Nothing is shared by default" %}</span></span></div>
+        <div class="tx-row"><span class="tx-row__icon"><i class="bi bi-eye-slash" aria-hidden="true"></i></span><span class="tx-row__info"><span class="tx-row__title">{% trans "Never your transactions" %}</span><span class="tx-row__meta">{% trans "Only names, types and amounts" %}</span></span></div>
+        <div class="tx-row"><span class="tx-row__icon"><i class="bi bi-x-circle" aria-hidden="true"></i></span><span class="tx-row__info"><span class="tx-row__title">{% trans "Stop at any time" %}</span><span class="tx-row__meta">{% trans "It disappears for them straight away" %}</span></span></div>
+    </div>
+    {% if can_create %}
+    <form method="post" action="{% url 'family-create' %}">{% csrf_token %}<button type="submit" class="btn btn-action-primary fp-wide">{% trans "Create your family" %}</button></form>
+    {% else %}
+    <p class="fp-foot text-center">{% trans "Family sharing needs a Pro plan, and so does everyone in your family." %}</p>
+    {% if user.profile.can_start_trial %}<button type="button" class="btn btn-action-primary fp-wide" onclick="startTrial()">{% trans "Start 7-day Pro trial" %}</button>{% endif %}
+    <a href="{% url 'pricing' %}" class="btn btn-action-cancel fp-wide">{% trans "See plans" %}</a>
+    {% endif %}
+{% else %}
+    <div class="tx-row fp-headrow">
+        <h1 class="fp-title">{% trans "Family" %}</h1>
+        {% if is_owner %}
+        <button type="button" class="btn rounded-circle icon-btn tmr-more-btn tx-head-btn" data-tx-open aria-label="{% trans 'Invite someone' %}" aria-haspopup="dialog"><i class="bi bi-person-plus" aria-hidden="true"></i></button>
+        <template>
+            {% trans "Invite someone" as invite_title %}{% include 'expenses/family/phone/_sheet_top.html' with title=invite_title sub='' icon='' %}
+            <form method="post" action="{% url 'family-invite' %}" class="fp-form">
+                {% csrf_token %}
+                <label class="fp-label" for="fp-invite-email">{% trans "Their email" %}</label>
+                <input type="email" name="email" id="fp-invite-email" class="form-control" placeholder="{% trans 'name@example.com' %}" autocomplete="off" inputmode="email" required>
+                <button type="submit" class="btn btn-action-primary fp-wide">{% trans "Send invite" %}</button>
+            </form>
+            <form method="post" action="{% url 'family-invite' %}">{% csrf_token %}<button type="submit" class="btn btn-action-cancel fp-wide"><i class="bi bi-link-45deg" aria-hidden="true"></i> {% trans "Get a link to send myself" %}</button></form>
+            <p class="fp-foot">{% trans "They need their own TrackMyRupee account and a Pro plan. When they join they see nothing until you share an account." %}</p>
+        </template>
+        {% endif %}
+    </div>
+
+    {% if new_invite %}
+    <div class="tx-group fp-link" role="status">
+        <b>{% trans "Your invitation link is ready" %}</b>
+        <p>{% if new_invite.emailed %}{% blocktrans trimmed with email=new_invite.email %}We emailed it to {{ email }}. You can also copy it and send it yourself. It works once, and it is shown only now.{% endblocktrans %}{% else %}{% trans "Copy it and send it to them. It works once, and it is shown only now." %}{% endif %}</p>
+        <input type="text" class="form-control" value="{{ new_invite.link }}" readonly aria-label="{% trans 'Invitation link' %}" data-fp-link>
+        <div class="fp-buttons">
+            <button type="button" class="btn btn-action-cancel" data-fp-share hidden>{% trans "Share" %}</button>
+            <button type="button" class="btn btn-action-primary" data-fp-copy data-done="{% trans 'Copied' %}">{% trans "Copy link" %}</button>
+        </div>
+    </div>
+    {% endif %}
+    {% include 'expenses/family/_banner.html' %}
+
+    {% if data and data.counted_items %}
+    <a class="fp-figure" href="{% url 'family-networth' %}">
+        <span class="fp-figure__label">{% trans "Family net worth" %}</span>
+        <span class="fp-figure__amount">{{ data.net_worth|money_whole:data.currency }}</span>
+        <span class="fp-figure__note">{% trans "Own" %} <b>{{ data.owns|money_whole:data.currency }}</b> · {% trans "Owe" %} <b>{{ data.owes|money_whole:data.currency }}</b> <i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+    </a>
+    {% elif data %}
+    <div class="tx-group fp-link">
+        <b>{% trans "Nothing with an amount is shared yet." %}</b>
+        <p>{% trans "The family's net worth adds up what each person chooses to share." %}</p>
+        <a href="{% url 'family-share' %}" class="btn btn-action-primary">{% trans "Choose what to share" %}</a>
+    </div>
+    {% endif %}
+
+    <h2 class="fp-h">{% trans "Members" %}<small>{% blocktrans trimmed with used=seats_used|translate_digits max=max_members|translate_digits %}{{ used }} of {{ max }}{% endblocktrans %}</small></h2>
+    <div class="tx-group">
+        {% for row in rows %}
+        <div class="tx-row">
+            {% if not row.is_you %}<button type="button" class="tx-row__hit" data-tx-open aria-label="{{ row.name }}" aria-haspopup="dialog"></button>{% endif %}
+            <span class="fp-avatar fp-avatar--{{ row.tone }}" aria-hidden="true">{{ row.initials }}</span>
+            <span class="tx-row__info">
+                <span class="tx-row__title">{{ row.name }}{% if row.is_you %} ({% trans "you" %}){% endif %}</span>
+                <span class="tx-row__meta">{% if row.is_owner %}{% trans "Owner" %}{% else %}{% trans "Member" %}{% endif %} · {% if not row.plan.is_pro %}<span class="fp-owed">{% trans "Plan ended" %}</span>{% elif row.plan.ending_soon %}<span class="fp-todo">{% blocktrans trimmed with date=row.plan.ends_at|date:"j M"|translate_digits %}Pro ends {{ date }}{% endblocktrans %}</span>{% else %}{% trans "Pro" %}{% endif %}</span>
+            </span>
+            <span class="tx-row__amount">{% if row.summary.counted and row.summary.items %}<span{% if row.summary.net < 0 %} class="fp-owed"{% endif %}>{{ row.summary.net|money_whole:data.currency }}</span>{% endif %}{% if not row.is_you %} <i class="bi bi-chevron-right small text-muted" aria-hidden="true"></i>{% endif %}</span>
+            {% if not row.is_you %}
+            <template>
+                {% if row.is_owner %}{% trans "Owner" as role %}{% else %}{% trans "Member" as role %}{% endif %}
+                {% blocktrans asvar joined trimmed with role=role date=row.joined|date:"j M Y"|translate_digits %}{{ role }} · Joined {{ date }}{% endblocktrans %}
+                {% include 'expenses/family/phone/_sheet_top.html' with member=row title=row.name sub=joined %}
+                <ul class="fp-acts">
+                    {% if data %}<li><a href="{% url 'family-inventory' %}?who={{ row.user.pk }}"><span class="tx-row__icon"><i class="bi bi-wallet2" aria-hidden="true"></i></span><span>{% blocktrans with name=row.name %}What {{ name }} shares{% endblocktrans %}<small>{% blocktrans trimmed count counter=row.summary.items|length %}{{ counter }} account{% plural %}{{ counter }} accounts{% endblocktrans %}</small></span><i class="bi bi-chevron-right" aria-hidden="true"></i></a></li>{% endif %}
+                    <li><a href="{% url 'family-preview-member' row.membership.pk %}"><span class="tx-row__icon"><i class="bi bi-eye" aria-hidden="true"></i></span><span>{% blocktrans with name=row.name %}What {{ name }} sees{% endblocktrans %}<small>{% trans "Of what you share" %}</small></span><i class="bi bi-chevron-right" aria-hidden="true"></i></a></li>
+                    {% if is_owner %}
+                    <li><button type="button" data-bs-toggle="modal" data-bs-target="#deleteModal" data-reload-page="true" data-confirm-tone="primary" data-url="{% url 'family-member-make-owner' row.membership.pk %}" data-title="{% trans 'Make owner' %}" data-confirm-label="{% trans 'Make owner' %}" data-message="{% blocktrans trimmed with name=row.name %}Make {{ name }} the owner? You will stay in the family as a member, but only the owner can invite people, remove members or delete the family.{% endblocktrans %}"><span class="tx-row__icon"><i class="bi bi-person-check" aria-hidden="true"></i></span><span>{% trans "Make owner" %}<small>{% trans "You stay as a member" %}</small></span></button></li>
+                    <li><button type="button" class="fp-owed" data-bs-toggle="modal" data-bs-target="#deleteModal" data-reload-page="true" data-url="{% url 'family-member-remove' row.membership.pk %}" data-title="{% trans 'Remove from family' %}" data-confirm-label="{% trans 'Remove' %}" data-message="{% trans 'Remove this person from the family? Everything they shared stops being visible straight away.' %}"><span class="tx-row__icon"><i class="bi bi-person-dash" aria-hidden="true"></i></span><span>{% trans "Remove from family" %}</span></button></li>
+                    {% endif %}
+                </ul>
+            </template>
+            {% endif %}
+        </div>
+        {% endfor %}
+        {% for invitation in pending %}
+        {% trans "Invitation link" as link_name %}{% firstof invitation.email link_name as invited %}
+        {% blocktrans asvar expires trimmed with date=invitation.expires_at|date:"j M"|translate_digits %}expires {{ date }}{% endblocktrans %}
+        {% blocktrans asvar expires_full trimmed with date=invitation.expires_at|date:"j M Y"|translate_digits %}Invitation expires on {{ date }}{% endblocktrans %}
+        <div class="tx-row">
+            <button type="button" class="tx-row__hit" data-tx-open aria-label="{{ invited }}" aria-haspopup="dialog"></button>
+            <span class="fp-avatar" aria-hidden="true"><i class="bi bi-envelope"></i></span>
+            <span class="tx-row__info"><span class="tx-row__title">{{ invited }}</span><span class="tx-row__meta"><span class="fp-todo">{% trans "Invited" %}</span> · {{ expires }}</span></span>
+            <i class="bi bi-chevron-right small text-muted" aria-hidden="true"></i>
+            <template>
+                {% include 'expenses/family/phone/_sheet_top.html' with icon='bi-envelope' title=invited sub=expires_full %}
+                <p class="fp-foot">{% trans "A new link replaces the one you sent before." %}</p>
+                <form method="post" action="{% url 'family-invite-renew' invitation.uuid %}">{% csrf_token %}<button type="submit" class="btn btn-action-primary fp-wide">{% trans "Get a new link" %}</button></form>
+                <form method="post" action="{% url 'family-invite-cancel' invitation.uuid %}">{% csrf_token %}<button type="submit" class="btn btn-action-cancel fp-wide fp-owed">{% trans "Cancel invitation" %}</button></form>
+            </template>
+        </div>
+        {% endfor %}
+    </div>
+
+    <h2 class="fp-h">{% trans "Sharing" %}</h2>
+    <div class="tx-group">
+        <div class="tx-row"><a class="tx-row__hit" href="{% url 'family-inventory' %}" aria-label="{% trans 'Who holds what' %}"></a><span class="tx-row__icon"><i class="bi bi-wallet2" aria-hidden="true"></i></span><span class="tx-row__info"><span class="tx-row__title">{% trans "Who holds what" %}</span><span class="tx-row__meta">{% if data %}{% blocktrans trimmed count counter=data.items|length %}{{ counter }} shared item{% plural %}{{ counter }} shared items{% endblocktrans %}{% else %}{% trans "Paused" %}{% endif %}</span></span><i class="bi bi-chevron-right small text-muted" aria-hidden="true"></i></div>
+        <div class="tx-row"><a class="tx-row__hit" href="{% url 'family-share' %}" aria-label="{% trans 'What I share' %}"></a><span class="tx-row__icon"><i class="bi bi-share" aria-hidden="true"></i></span><span class="tx-row__info"><span class="tx-row__title">{% trans "What I share" %}</span><span class="tx-row__meta">{% blocktrans trimmed with shared=count_shared|translate_digits total=count_total|translate_digits %}{{ shared }} of my {{ total }} accounts{% endblocktrans %}</span></span><i class="bi bi-chevron-right small text-muted" aria-hidden="true"></i></div>
+        <div class="tx-row"><a class="tx-row__hit" href="{% url 'family-emergency' %}" aria-label="{% trans 'Emergency sheet' %}"></a><span class="tx-row__icon"><i class="bi bi-life-preserver" aria-hidden="true"></i></span><span class="tx-row__info"><span class="tx-row__title">{% trans "Emergency sheet" %}</span><span class="tx-row__meta">{% if checklist.done < checklist.total %}<span class="fp-todo">{% trans "Not ready yet" %}</span> · {% blocktrans trimmed with done=checklist.done|translate_digits total=checklist.total|translate_digits %}{{ done }} of {{ total }} done{% endblocktrans %}{% else %}{% trans "Ready" %}{% endif %}</span></span><i class="bi bi-chevron-right small text-muted" aria-hidden="true"></i></div>
+    </div>
+
+    <h2 class="fp-h">{% trans "About" %}</h2>
+    <div class="tx-group">
+        <div class="tx-row">
+            <button type="button" class="tx-row__hit" data-tx-open aria-label="{% trans 'What family can see' %}" aria-haspopup="dialog"></button>
+            <span class="tx-row__icon"><i class="bi bi-shield-check" aria-hidden="true"></i></span>
+            <span class="tx-row__info"><span class="tx-row__title">{% trans "What family can see" %}</span><span class="tx-row__meta">{% trans "Never transactions or notes" %}</span></span>
+            <i class="bi bi-chevron-right small text-muted" aria-hidden="true"></i>
+            <template>
+                {% trans "What family can see" as see_title %}{% trans "The same for everyone, always." as see_sub %}{% include 'expenses/family/phone/_sheet_top.html' with title=see_title sub=see_sub icon='' %}
+                <h3 class="fp-label">{% trans "Can see, for accounts you share" %}</h3>
+                <ul class="fp-see">
+                    <li>{% trans "Name (or a nickname you give it), type and who holds it" %}</li>
+                    <li>{% trans "The balance or amount, if you choose to show it" %}</li>
+                    <li>{% trans "Credit cards: limit, used credit and billing date" %}</li>
+                    <li>{% trans "Insurance: cover, premium, next due date and who it covers" %}</li>
+                    <li>{% trans "Loans: outstanding amount and EMI" %}</li>
+                </ul>
+                <h3 class="fp-label">{% trans "Can never see" %}</h3>
+                <ul class="fp-see fp-see--never">
+                    <li>{% trans "Any transaction, category, note or receipt" %}</li>
+                    <li>{% trans "Holdings inside an account" %}</li>
+                    <li>{% trans "Account or policy numbers" %}</li>
+                    <li>{% trans "Accounts you have not shared, or that they exist" %}</li>
+                </ul>
+            </template>
+        </div>
+        <div class="tx-row fp-owed">
+            <button type="button" class="tx-row__hit" aria-label="{% trans 'Leave family' %}" data-bs-toggle="modal" data-bs-target="#deleteModal" data-reload-page="true" data-url="{% url 'family-leave' %}" data-title="{% trans 'Leave family' %}" data-confirm-label="{% trans 'Leave family' %}" data-message="{% trans 'If you leave, everything you shared stops being visible straight away, and so does everything shared with you.' %}"></button>
+            <span class="tx-row__icon"><i class="bi bi-box-arrow-right" aria-hidden="true"></i></span><span class="tx-row__info"><span class="tx-row__title">{% trans "Leave family" %}</span></span>
+        </div>
+        {% if is_owner %}
+        <div class="tx-row fp-owed">
+            <button type="button" class="tx-row__hit" data-tx-open aria-label="{% trans 'Delete family' %}" aria-haspopup="dialog"></button>
+            <span class="tx-row__icon"><i class="bi bi-trash" aria-hidden="true"></i></span><span class="tx-row__info"><span class="tx-row__title">{% trans "Delete family" %}</span></span>
+            <template>
+                {% trans "Delete family" as delete_title %}{% include 'expenses/family/phone/_sheet_top.html' with title=delete_title sub='' icon='' %}
+                <p class="fp-foot">{% trans "This removes every member and everything shared stops being visible straight away. It cannot be undone." %}</p>
+                <form method="post" action="{% url 'family-delete' %}" class="fp-form" data-fp-delete>
+                    {% csrf_token %}
+                    <label class="fp-label" for="fp-delete-name">{% blocktrans trimmed with name=household.name %}Type <b>{{ name }}</b> to confirm{% endblocktrans %}</label>
+                    <input type="text" class="form-control" id="fp-delete-name" name="confirm_name" autocomplete="off" autocapitalize="off" spellcheck="false" data-expected="{{ household.name }}">
+                    <button type="submit" class="btn btn-action-danger fp-wide" disabled>{% trans "Delete family for everyone" %}</button>
+                </form>
+            </template>
+        </div>
+        {% endif %}
+    </div>
+    {% include 'components/tx_sheet_host.html' %}
+{% endif %}
+</div>

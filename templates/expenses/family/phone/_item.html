@@ -1,0 +1,11 @@
+{% load i18n digit_filters %}{# One item as the family sees it: tap it for all there is. Needs item, icon; `owner` names who holds it, `nominee` on an emergency sheet #}
+<div class="tx-row"{% if owner %} data-who="{{ item.owner_id }}"{% if who and item.owner_id != who %} hidden{% endif %}{% endif %}>
+    <button type="button" class="tx-row__hit" data-tx-open aria-label="{{ item.name }}" aria-haspopup="dialog"></button>
+    <span class="tx-row__icon"><i class="bi {{ icon }}" aria-hidden="true"></i></span>
+    <span class="tx-row__info">
+        <span class="tx-row__title">{{ item.name }}</span>
+        <span class="tx-row__meta{% if nominee %} tx-row__meta--wrap{% endif %}">{% if owner %}{{ item.owner_name }} · {% endif %}{% if item.limit %}{% blocktrans trimmed with limit=item.limit|money_exact:item.currency %}Limit {{ limit }}{% endblocktrans %}{% else %}{{ item.type_label }}{% endif %}{% if nominee %} · {% blocktrans trimmed with name=nominee %}nominee {{ name }}{% endblocktrans %}{% endif %}</span>
+    </span>
+    <span class="tx-row__amount">{% include 'expenses/family/phone/_item_amount.html' %}</span>
+    <template>{% include 'expenses/family/phone/_sheet_top.html' with title=item.name sub='' %}{% include 'expenses/family/phone/_item_facts.html' %}</template>
+</div>

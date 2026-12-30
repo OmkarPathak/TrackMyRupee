@@ -1,0 +1,15 @@
+{% load i18n %}{# A line of the emergency sheet that opens its own small form: `icon`, `title`, `state` ({text, todo}) or `text`, and the form in `form` #}
+<div class="tx-row">
+    <button type="button" class="tx-row__hit" data-tx-open aria-label="{{ title }}" aria-haspopup="dialog"></button>
+    <span class="tx-row__icon"><i class="bi {{ icon }}" aria-hidden="true"></i></span>
+    <span class="tx-row__info"><span class="tx-row__title">{{ title }}</span><span class="tx-row__meta{% if state.todo %} fp-todo{% endif %}">{% firstof state.text text %}</span></span>
+    <i class="bi bi-chevron-right small text-muted" aria-hidden="true"></i>
+    <template>
+        {% include 'expenses/family/phone/_sheet_top.html' with sub='' %}
+        <form method="post" action="{% url 'family-emergency-save' %}" class="fp-form">
+            {% csrf_token %}<input type="hidden" name="part" value="{{ part }}">
+            {% include form %}
+            <button type="submit" class="btn btn-action-primary fp-wide">{% trans "Save" %}</button>
+        </form>
+    </template>
+</div>
