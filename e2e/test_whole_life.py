@@ -1028,7 +1028,7 @@ class WholeLifeTests(Person):
             self.submit('button[form="profile-form"][type="submit"]:visible')
             self.assertEqual(self.me.profile.salary_date, int(payday))
             self.go('budget')
-began = self.today.replace(day=int(payday))
+            began = self.today.replace(day=int(payday))
             self.shows(f'{int(payday)} {(began if began <= self.today else began - relativedelta(months=1)):%b}')
         for code, word in (('hi', 'खर्च'), ('mr', 'खर्च'), ('en', 'Expenses')):
             self.go('language-settings')

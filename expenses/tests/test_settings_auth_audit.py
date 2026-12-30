@@ -137,10 +137,16 @@ class AccountDeletionTests(TestCase):
         self.assertContains(r, 'gone@example.com')
 
     def test_a_one_time_payer_has_nothing_to_cancel(self):
+        PaymentHistory.objects.create(user=self.user, order_id='order_1', payment_id='pay_1', amount=499, tier='PLUS', status='SUCCESS')
+        with patch('expenses.views.settings.razorpay.Client') as client:
+            delete_user_account(self.user.id)
+        client.assert_not_called()
+
+    def test_a_subscriber_who_also_paid_once_is_cancelled_too(self):
         self.subscribe(latest_is_subscription=False)
         with patch('expenses.views.settings.razorpay.Client') as client:
             delete_user_account(self.user.id)
-        client.return_value.subscription.cancel.assert_not_called()
+        client.return_value.subscription.cancel.assert_called_once()
 
     def test_a_free_user_never_contacts_the_payment_gateway(self):
         with patch('expenses.views.settings.razorpay.Client') as client:
