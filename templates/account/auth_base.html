@@ -1,12 +1,13 @@
-{% load static i18n %}
+{% load static i18n public_tags %}
 <!DOCTYPE html>
-<html lang="{{ request.LANGUAGE_CODE|default:'en' }}" data-bs-theme="light">
+<html lang="{{ request.LANGUAGE_CODE|default:'en' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
     <title>{% block title %}TrackMyRupee{% endblock %}</title>
     
+    {% include 'components/theme_init.html' %}
     <!-- Favicon -->
     {% include 'components/head_icons.html' %}
     
@@ -22,20 +23,20 @@
     <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
     <link rel="stylesheet" href="{% static 'vendor/fonts.css' %}">
     
-    <link rel="stylesheet" href="{% static 'style.css' %}?v=11.2">
+    <link rel="stylesheet" href="{% static 'style.css' %}?v=11.3">
     
-    <script>
-        // Force Light Theme for Auth Pages (Login / Signup)
-        (function() {
-            document.documentElement.setAttribute('data-bs-theme', 'light');
-        })();
-    </script>
 
     <style>
+        :root { --auth-page: #ffffff; --auth-field: #ffffff; --auth-ink: #1a1a18; --auth-line: #D4D4D2; }
+        [data-bs-theme="dark"] { --auth-page: #151513; --auth-field: #1E1E1B; --auth-ink: #ECEAE3; --auth-line: #77746B; }
+        [data-bs-theme="dark"] .auth-marketing-side { background-color: #1E1E1B; }
+        html[data-bs-theme="dark"] .auth-card a:not(.btn) { color: #5DCAA5; }
+        html[data-bs-theme="dark"] .auth-card a:not(.btn):hover { color: #8CE2C2; }
+
         body {
             font-family: 'Inter', 'DM Sans', sans-serif;
-            background-color: #ffffff;
-            color: #1a1a18;
+            background-color: var(--auth-page);
+            color: var(--auth-ink);
             overflow-x: hidden;
             margin: 0;
         }
@@ -80,8 +81,8 @@
             justify-content: center;
             align-items: center;
             padding: 4rem 3rem 2rem 3rem;
-            background-color: #ffffff;
-            color: #1a1a18;
+            background-color: var(--auth-page);
+            color: var(--auth-ink);
             min-height: 100vh;
         }
 
@@ -127,14 +128,14 @@
             font-family: 'DM Sans', 'Inter', sans-serif;
             font-weight: 800;
             letter-spacing: -0.03em;
-            color: var(--tmr-ink-900, #1a1a18);
+            color: var(--auth-ink);
         }
 
         .form-label {
             font-family: 'DM Sans', 'Inter', sans-serif;
             font-size: 0.9rem;
             font-weight: 600;
-            color: var(--tmr-ink-900, #1a1a18);
+            color: var(--auth-ink);
         }
 
         .form-control-xl {
@@ -142,9 +143,9 @@
             padding: 0.85rem 1rem 0.85rem 2.5rem;
             font-size: 1rem;
             border-radius: 12px;
-            border: 1px solid var(--tmr-surface-3, #EBEBEA);
-            background-color: #ffffff;
-            color: var(--tmr-ink-900, #1a1a18);
+            border: 1px solid var(--auth-line);
+            background-color: var(--auth-field);
+            color: var(--auth-ink);
             transition: all 0.2s ease;
         }
         .form-control-xl:focus {
@@ -260,8 +261,8 @@
 
         @media (max-width: 991.98px) {
             html, body {
-                background-color: #ffffff !important;
-                color: #1a1a18 !important;
+                background-color: var(--auth-page) !important;
+                color: var(--auth-ink) !important;
             }
             input,
             select,
@@ -276,8 +277,8 @@
             }
             .auth-container,
             .auth-form-side {
-                background-color: #ffffff !important;
-                color: #1a1a18 !important;
+                background-color: var(--auth-page) !important;
+                color: var(--auth-ink) !important;
                 padding: 1.5rem 1.25rem 2rem 1.25rem;
                 min-height: 100vh;
                 justify-content: center;
@@ -336,7 +337,7 @@
 
                 <!-- Social Proof Sparkle -->
                 <div class="mt-3 d-flex align-items-center gap-3 opacity-75">
-                    <span class="small fw-medium">{% trans "Trusted by 500+ professionals across India" %}</span>
+                    <span class="small fw-medium">{% people_count as people %}{% blocktrans count count=people|default:172 %}Used by {{ count }} professional{% plural %}Used by {{ count }} professionals{% endblocktrans %}</span>
                 </div>
             </aside>
 
@@ -352,7 +353,7 @@
                 <div class="auth-card">
                     <a href="/" class="d-lg-none d-flex align-items-center gap-2 text-decoration-none mb-4 auth-mobile-brand">
                         <img src="{% static 'img/logo.svg' %}" alt="" aria-hidden="true" width="32" height="32" class="rounded-3">
-                        <span class="fw-bold fs-5" style="color: var(--tmr-ink-900, #1a1a18);">TrackMyRupee</span>
+                        <span class="fw-bold fs-5" style="color: var(--auth-ink);">TrackMyRupee</span>
                     </a>
                     {% if messages %}
                     <div class="mb-3">

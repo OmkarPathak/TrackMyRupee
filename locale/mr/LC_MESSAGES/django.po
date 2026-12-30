@@ -3950,11 +3950,11 @@ msgstr "एकदा सेट करा, विसरून जा"
 #: expenses/public_features.py:136
 msgid ""
 "Rent, salary, subscriptions, SIPs and insurance premiums post by themselves "
-"on their due dates. You get a reminder three days before, and a Renewing "
+"on their due dates. You get a reminder the day before, and a Renewing "
 "Soon list shows what is coming."
 msgstr ""
 "भाडे, पगार, सबस्क्रिप्शन, SIP आणि विमा प्रीमियम त्यांच्या देय तारखांना आपोआप"
-" नोंदवले जातात. तीन दिवस आधी रिमाइंडर मिळतो, आणि Renewing Soon यादीत काय येत"
+" नोंदवले जातात. एक दिवस आधी रिमाइंडर मिळतो, आणि Renewing Soon यादीत काय येत"
 " आहे ते दिसते."
 
 #: expenses/public_features.py:139
@@ -30298,3 +30298,27 @@ msgstr "त्या महिन्यासाठी तुमच्या प
 
 msgid "Your plan has no room for another account. Pick one you already have, or upgrade."
 msgstr "तुमच्या प्लॅनमध्ये आणखी एका खात्यासाठी जागा नाही. आधीचे खाते निवडा, किंवा अपग्रेड करा."
+
+msgid "Please click the link in that email to verify your account and start tracking your finances. The link will expire in 3 days."
+msgstr "तुमचे खाते पडताळण्यासाठी आणि पैशांचा हिशोब सुरू करण्यासाठी त्या ईमेलमधील लिंकवर क्लिक करा. लिंक 3 दिवसांत संपेल."
+
+msgid "This link has expired"
+msgstr "ही लिंक आता चालत नाही"
+
+msgid "Account Inactive"
+msgstr "खाते निष्क्रिय आहे"
+
+msgid "This account is inactive. Write to us if you think this is a mistake."
+msgstr "हे खाते निष्क्रिय आहे. ही चूक आहे असे वाटल्यास आम्हाला लिहा."
+
+msgid "Sign Up Closed"
+msgstr "साइन अप बंद आहे"
+
+msgid "New accounts are closed for now. Please try again later."
+msgstr "सध्या नवीन खाती बंद आहेत. कृपया नंतर प्रयत्न करा."
+
+msgid "Login Cancelled"
+msgstr "लॉगिन रद्द केले"
+
+msgid "You stopped signing in with Google. Nothing was changed."
+msgstr "तुम्ही Google ने साइन इन करणे थांबवले. काहीही बदलले नाही."

@@ -99,28 +99,29 @@
     }
     </script>
 
+    {% include 'components/theme_init.html' %}
     {% include 'components/head_icons.html' %}
     
     <!-- Bootstrap, its icons and the fonts come from this site: no third-party connection before first paint -->
     <link href="{% static 'vendor/bootstrap/bootstrap.purged.min.css' %}" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
-    <link rel="stylesheet" href="{% static 'vendor/plus-jakarta.css' %}">
+    <link rel="stylesheet" href="{% static 'vendor/fonts.css' %}">
 
     <style>
       :root {
         --tmr-teal-400: #0F7657;
-        --tmr-teal-600: #0F6E56;
+        --tmr-teal-600: #0F7657;
         --tmr-teal-50: #E1F5EE;
         --tmr-ink-900: #1A1A19;
-        --tmr-ink-600: #6B6B68;
-        --tmr-ink-400: #9E9D9A;
+        --tmr-ink-600: #4B4B48;
+        --tmr-ink-400: #595956;
         --tmr-surface-0: #faf9f6;
-        --tmr-surface-2: #f1f1ee;
+        --tmr-surface-2: #f5f4f0;
         --tmr-surface-3: #D4D4D2;
       }
 
       body {
-        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-family: 'DM Sans', sans-serif;
         color: var(--tmr-ink-900);
         background: var(--tmr-surface-0);
       }
@@ -129,7 +130,7 @@
         position: sticky;
         top: 0;
         z-index: 100;
-        background: rgba(250, 249, 246, 0.93);
+        background: var(--pub-bar);
         backdrop-filter: blur(12px);
         border-bottom: 1px solid var(--tmr-surface-3);
       }
@@ -270,7 +271,7 @@
       }
 
       .calc-hero h1 {
-        font-size: clamp(2rem, 3.2vw, 2.6rem);
+        font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem);
         letter-spacing: -0.02em;
       }
 
@@ -281,8 +282,8 @@
       }
 
       .calc-panel {
-        background: #fff;
-        color: black;
+        background: var(--pub-card);
+        color: var(--tmr-ink-900);
         border: 1px solid var(--tmr-surface-3);
         border-radius: 16px;
         box-shadow: 0 10px 32px rgba(0, 0, 0, 0.04);
@@ -316,7 +317,7 @@
 
       @media (max-width: 768px) {
         .calc-hero h1 {
-          font-size: 1.9rem;
+          font-size: 1.8rem;
         }
 
         .calc-hero .lead {
@@ -324,9 +325,19 @@
         }
       }
 
+      /* the app's own buttons */
+      .calc-btn {
+        display: inline-flex; align-items: center; justify-content: center;
+        padding: .5rem 1.4rem; border-radius: 99px; font-size: .9rem; font-weight: 600; text-decoration: none;
+        background: transparent; color: var(--tmr-ink-900); border: 1px solid var(--tmr-surface-3);
+      }
+      .calc-btn:hover { border-color: var(--tmr-ink-600); }
+      .calc-btn-main { background: var(--pub-btn); border-color: var(--pub-btn); color: #fff; }
+      .calc-btn-main:hover { background: var(--pub-btn-hover); border-color: var(--pub-btn-hover); }
+
       .formula-box {
         border: 1px solid var(--tmr-teal-400);
-        background: #fff;
+        background: var(--pub-card);
         padding: 14px 16px;
         border-radius: 8px;
       }
@@ -347,6 +358,7 @@
         border-top: 1px solid var(--tmr-surface-3);
       }
     </style>
+    {% include 'components/public_theme.html' %}
 </head>
 <body>
 {% include 'partials/clear_saved_filters.html' %}
@@ -421,12 +433,12 @@
 
             <div class="result-card p-3 mb-3">
               <div class="kpi-label">{% trans "With Prepayment" %}</div>
-              <div class="small text-secondary mb-1">{% trans "Estimated revised tenure" %}: <span id="revisedTenure" class="fw-semibold text-dark">{{ default_months }} {% trans "months" %}</span></div>
-              <div class="small text-secondary">{% trans "Estimated interest saved" %}: <span id="interestSaved" class="fw-semibold text-dark">₹0.00</span></div>
+              <div class="small text-secondary mb-1">{% trans "Estimated revised tenure" %}: <span id="revisedTenure" class="fw-semibold text-body">{{ default_months }} {% trans "months" %}</span></div>
+              <div class="small text-secondary">{% trans "Estimated interest saved" %}: <span id="interestSaved" class="fw-semibold text-body">₹0.00</span></div>
             </div>
 
             <div class="formula-box small text-secondary">
-              <div class="fw-semibold text-dark mb-1">{% trans "Formula used" %}</div>
+              <div class="fw-semibold text-body mb-1">{% trans "Formula used" %}</div>
               <div>EMI = P × r × (1+r)<sup>n</sup> / ((1+r)<sup>n</sup> - 1)</div>
               <div class="mt-1">{% trans "Same standard EMI logic used inside TrackMyRupee's loan module." %}</div>
             </div>
@@ -452,7 +464,7 @@
           </table>
         </div>
         <div class="text-center pt-3">
-          <button type="button" class="btn btn-outline-secondary btn-sm" id="amortMore" aria-expanded="false"
+          <button type="button" class="calc-btn" id="amortMore" aria-expanded="false"
                   data-more="{% trans "Show the remaining months" %}" data-less="{% trans "Show less" %}">{% trans "Show the remaining months" %}</button>
         </div>
       </section>
@@ -482,8 +494,8 @@
               <h3 class="h5 fw-bold">{% trans "Track EMI Payments" %}</h3>
               <p class="text-secondary">{% trans "Use TrackMyRupee to track real repayments, changing interest rates, and principal closure progress." %}</p>
               <div class="d-flex gap-2 flex-nowrap">
-                <a href="{% url 'account_signup' %}" class="btn flex-fill text-white text-nowrap" style="background: var(--tmr-teal-400);">{% trans "Start Free" %}</a>
-                <a href="{% url 'demo_login' %}" class="btn btn-outline-secondary flex-fill text-nowrap">{% trans "See live demo" %} &rarr;</a>
+                <a href="{% url 'account_signup' %}" class="calc-btn calc-btn-main flex-fill text-nowrap">{% trans "Start Free" %}</a>
+                <a href="{% url 'demo_login' %}" class="calc-btn flex-fill text-nowrap">{% trans "See live demo" %} &rarr;</a>
               </div>
             </div>
           </div>

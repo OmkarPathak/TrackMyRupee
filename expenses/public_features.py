@@ -135,7 +135,7 @@ def _feature_categories():
             'items': [
                 {
                     'title': _('Set it once, forget it'),
-                    'desc': _('Rent, salary, subscriptions, SIPs and insurance premiums post by themselves on their due dates. You get a reminder three days before, and a Renewing Soon list shows what is coming.'),
+                    'desc': _('Rent, salary, subscriptions, SIPs and insurance premiums post by themselves on their due dates. You get a reminder the day before, and a Renewing Soon list shows what is coming.'),
                 },
                 {
                     'title': _('Budgets that warn you early'),
