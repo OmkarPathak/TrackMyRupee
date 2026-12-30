@@ -70,10 +70,16 @@ class WhatAPaymentBuysTests(CheckoutBase):
 
     def test_upgrading_tier_mid_term_switches_tier_and_keeps_the_time_already_paid_for(self):
         self.buy('PLUS', 'YEARLY')
-        first_end = self.profile.subscription_end_date
         self.buy('PRO', 'MONTHLY')
         self.assertEqual(self.profile.tier, 'PRO')
-        self.assertGreaterEqual(self.profile.subscription_end_date, first_end)
+        # The year of Plus counts for what it cost: half a year of Pro
+        self.assertAlmostEqual((self.profile.subscription_end_date - timezone.now()).days, 30 + 182, delta=1)
+
+    def test_buying_plus_with_pro_time_left_stays_on_pro(self):
+        self.buy('PRO', 'MONTHLY')
+        self.buy('PLUS', 'YEARLY')
+        self.assertEqual(self.profile.tier, 'PRO')
+        self.assertAlmostEqual((self.profile.subscription_end_date - timezone.now()).days, 30 + 182, delta=1)
 
     def test_an_expired_plan_restarts_from_now(self):
         self.user.profile.tier = 'PLUS'
@@ -222,7 +228,7 @@ class WebhookTests(CheckoutBase):
         PaymentHistory.objects.create(user=self.user, order_id='sub_w', amount=99, tier='PRO', duration='MONTHLY', status='PENDING')
         self.post('subscription.charged', payment_id='pay_first')
         self.assertEqual(self.profile.tier, 'PRO')
-        self.assertAlmostEqual((self.profile.subscription_end_date - timezone.now()).days, 130, delta=1)
+        self.assertAlmostEqual((self.profile.subscription_end_date - timezone.now()).days, 30 + 50, delta=1)     # (100 days of Plus are 50 of Pro)
         self.assertFalse(self.profile.cancel_at_cycle_end)      # so the new one can be cancelled
         self.assertTrue(self.profile.auto_renews)
 
@@ -234,7 +240,7 @@ class WebhookTests(CheckoutBase):
         p.save()
         self.post('subscription.charged', payment_id='pay_plus_again')
         self.assertEqual(self.profile.tier, 'PRO')
-        self.assertAlmostEqual((self.profile.subscription_end_date - timezone.now()).days, 405, delta=1)     # (and the month just paid is added)
+        self.assertAlmostEqual((self.profile.subscription_end_date - timezone.now()).days, 390, delta=1)     # (the month of Plus just paid adds half a month)
 
     def test_subscribing_to_plus_during_the_trial_gives_plus_for_the_time_paid(self):
         self.client.post(reverse('start-trial'))
@@ -278,6 +284,10 @@ class ExpiryTests(CheckoutBase):
         self.assertTrue(self.profile.can_start_trial)
         self.assertEqual(self.client.post(reverse('start-trial')).status_code, 200)
         self.assertEqual(self.profile.active_tier, 'PRO')
+        end = self.profile.subscription_end_date
+        self.assertEqual(self.client.post(reverse('start-trial')).status_code, 200)  # sent again because the answer was lost: the same seven days
+        self.assertEqual(self.profile.subscription_end_date, end)
+        self.set_plan('PRO', end - timedelta(days=1))
         self.assertEqual(self.client.post(reverse('start-trial')).status_code, 400)
         self.set_plan('FREE', None)
         self.assertEqual(self.client.post(reverse('start-trial')).status_code, 400)  # already used

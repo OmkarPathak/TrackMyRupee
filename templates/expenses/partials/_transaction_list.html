@@ -266,7 +266,7 @@
                                         {% endif %}
                                     </td>
                                     <td class="small text-muted">
-                                        <div class="text-truncate tx-account" title="{{ tx.acc }}">{% include 'expenses/partials/_tx_account.html' %}</div>
+                                        <div class="text-truncate tx-account" title="{{ tx.acc|default_if_none:'' }}">{% include 'expenses/partials/_tx_account.html' %}</div>
                                     </td>
                                     <td class="text-end fw-bold tmr-amount amount-{{ tx.type|lower }} signed-amount">
                                         {% if tx.type == 'CAPITAL_EVENT' and tx.transfer_kind == 'INFLOW' %}+{% elif tx.type == 'EXPENSE' or tx.type == 'LOAN' or tx.type == 'CAPITAL_EVENT' %}&minus;{% elif tx.type == 'INCOME' or tx.type == 'LOAN_RECEIVED' or tx.type == 'INVESTMENT_SALE' %}+{% endif %}

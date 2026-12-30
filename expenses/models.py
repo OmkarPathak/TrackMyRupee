@@ -118,6 +118,12 @@ def _already_deleted(entry):
     return not still_there.exists()
 
 
+def still_there(entry):
+    """Locks the entry and says whether it is still there, before it is turned into something else or taken back. Of two requests
+    that arrive together the second waits here, and finds it gone. Inside a transaction."""
+    return type(entry).objects.select_related(None).select_for_update().filter(pk=entry.pk).exists()
+
+
 def _ledger_inputs_unchanged(old, new):
     """True when an edit changes nothing the ledger records (amounts, currency, accounts, the category or
     source the entry is filed under). Such an edit (a new description, date or note) must neither
@@ -2454,6 +2460,22 @@ class PaymentHistory(models.Model):
     def __str__(self):
         who = self.user.username if self.user_id else (self.user_username or 'deleted account')
         return f"{who} - {self.tier} ({self.duration}) - {self.status}"
+
+class SubscriptionToStop(models.Model):
+    """A subscription that must be cancelled at Razorpay and could not be yet (see subscription_gateway.py). It holds no person: the
+    account may be deleted by now."""
+    subscription_id = models.CharField(max_length=100, unique=True)
+    attempts = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_tried_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = _('Subscription to stop')
+        verbose_name_plural = _('Subscriptions to stop')
+
+    def __str__(self):
+        return self.subscription_id
+
 
 class SubscriptionPlan(models.Model):
     DURATION_CHOICES = [

@@ -30381,3 +30381,24 @@ msgstr "आज आप पर कितना बकाया है?"
 
 msgid "Everything spent and not paid yet. If you have paid too much, put a minus before the amount."
 msgstr "जो खर्च किया और अभी नहीं चुकाया, वह सब। अगर ज़्यादा चुका दिया है, तो रकम के आगे माइनस लगाएँ।"
+
+msgid "How much did you owe that day?"
+msgstr "उस दिन आप पर कितना बकाया था?"
+
+msgid "The total due on the statement. If you had paid too much, put a minus before the amount."
+msgstr "स्टेटमेंट पर लिखी कुल बकाया रकम। अगर ज़्यादा चुका दिया था, तो रकम के आगे माइनस लगाएँ।"
+
+msgid "No schedule was added: your plan has no room for another recurring transaction. Upgrade, or stop one you no longer need."
+msgstr "कोई शेड्यूल नहीं जोड़ा गया: आपके प्लान में एक और आवर्ती लेन-देन की जगह नहीं है। अपग्रेड करें, या जो अब ज़रूरी नहीं है उसे बंद करें।"
+
+msgid "This account already holds this money from what was paid into it. Leave the principal as it was."
+msgstr "इस खाते में यह पैसा पहले से है, क्योंकि यह इसमें जमा किया जा चुका है। मूलधन को पहले जैसा ही रहने दें।"
+
+msgid "Refunded"
+msgstr "पैसे लौटाए गए"
+
+msgid "Subscription to stop"
+msgstr "रोकी जाने वाली सदस्यता"
+
+msgid "Subscriptions to stop"
+msgstr "रोकी जाने वाली सदस्यताएँ"

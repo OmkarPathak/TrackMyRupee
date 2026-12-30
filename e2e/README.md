@@ -66,8 +66,13 @@ clock (`requirements-e2e.txt`), so months pass between one visit and the next:
 | `test_whole_life_settings.py` | A forgotten password, an email to confirm, Claude connected, adding, undoing and sent away, the Detailed figures, the home page rearranged, every kind of reminder switched off, consent withdrawn |
 
 ```bash
-RUN_E2E=1 python manage.py test --noinput --pattern "test_whole_life_*.py" e2e       # (these five, and the long story on a phone)
+RUN_E2E=1 python manage.py test e2e --noinput --tag story --exclude-tag again       # (the long story and these five)
+RUN_E2E=1 python manage.py test e2e --noinput --tag again                           # (on a phone, and with every save arriving twice)
 ```
+
+`test_whole_life_phone.py` lives them on a phone. `test_whole_life_twice.py` lives three of them on a connection so bad that every save
+arrives twice: the books must come out the same, so a new form that saves twice fails there without a test of its own.
+CI runs the pages, the stories and the stories again as three jobs side by side.
 
 A failure names the step it stopped at. The steps are listed in `STEPS` of each file; `WHOLE_LIFE_UNTIL=recurring` stops after that one, and
 `WHOLE_LIFE_TIMEOUT=9000` (milliseconds) fails sooner while you are working on it. A new kind of account must be added to
@@ -78,6 +83,8 @@ A failure names the step it stopped at. The steps are listed in `STEPS` of each 
 | File | Flows |
 |---|---|
 | `test_whole_life*.py` | One person's whole life with the app, from sign-up to deleting the account, and five stories that go further into one part (see above) |
+| `test_sent_twice.py` | An answer that is lost, no connection for a while, the same entry changed on two devices |
+| `test_other_tongue.py` | A day in Hindi, in Marathi and in other currencies, on a phone |
 | `test_smoke.py` | Every main page opens for a person with real data (computer and phone), shows its heading, no server error, no script error |
 | `test_public_and_more.py` | The public pages (computer and phone), landing to sign-up and sign-in, signing out, adding income, the calendar, the first-visit tour |
 | `test_signup_onboarding.py` | Sign-up with the consent step, age confirmation, a taken username; the three-step welcome that creates the account, salary and first expense |

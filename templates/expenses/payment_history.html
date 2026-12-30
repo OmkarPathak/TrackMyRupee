@@ -89,6 +89,7 @@
                     <div class="tmr-row-end text-end">
                         <div class="fw-bold">₹{{ payment.amount|floatformat:2|translate_digits }}</div>
                         {% if payment.status == 'SUCCESS' %}<span class="badge-soft badge-soft-success">{% trans "Success" %}</span>
+                        {% elif payment.status == 'REFUNDED' %}<span class="badge-soft badge-soft-secondary">{% trans "Refunded" %}</span>
                         {% elif payment.status == 'PENDING' %}<span class="badge-soft badge-soft-warning">{% trans "Pending" %}</span>
                         {% else %}<span class="badge-soft badge-soft-danger">{% trans "Failed" %}</span>{% endif %}
                     </div>
@@ -136,6 +137,8 @@
                             <td>
                                 {% if payment.status == 'SUCCESS' %}
                                     <span class="badge-soft badge-soft-success">{% trans "Success" %}</span>
+                                {% elif payment.status == 'REFUNDED' %}
+                                    <span class="badge-soft badge-soft-secondary">{% trans "Refunded" %}</span>
                                 {% elif payment.status == 'PENDING' %}
                                     <span class="badge-soft badge-soft-warning">{% trans "Pending" %}</span>
                                 {% else %}

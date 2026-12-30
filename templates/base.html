@@ -1066,8 +1066,16 @@
         };
 
         // Global Form Submit Handler (covers Save & Delete buttons in forms)
+        // A mark that is the same for as long as this page is open: the same form sent twice (a double tap, an answer lost on a weak
+        // connection) is then saved once (expenses/once.py)
+        const onceMark = Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
         document.addEventListener('submit', function (e) {
             const form = e.target;
+            if (!e.defaultPrevented && (form.getAttribute('method') || '').toLowerCase() === 'post' && !form.querySelector('[name="_once"]')) {
+                const mark = document.createElement('input');
+                mark.type = 'hidden'; mark.name = '_once'; mark.value = onceMark;
+                form.appendChild(mark);
+            }
             // Find valid submit button (exclude disabled ones to avoid double triggering if logic exists)
             const submitBtn = form.querySelector('button[type="submit"]:not(.no-loader)');
             if (submitBtn && !e.defaultPrevented) {

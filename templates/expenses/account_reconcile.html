@@ -46,7 +46,8 @@
                         <div class="col-md-6">
                             <label for="{{ form.statement_balance.id_for_label }}" class="form-label fw-semibold">{{ form.statement_balance.label }} ({{ account.currency }})</label>
                             {{ form.statement_balance }}
-                            {% if account.account_type == 'CREDIT_CARD' %}<div class="form-text">{{ form.statement_balance.help_text }}</div>{% else %}<div class="form-text d-md-none">{% trans "As your bank shows it for that day." %}</div>
+                            {% if form.owed %}<input type="hidden" name="balance_owed" value="1">{% endif %}
+                            {% if form.owed %}<div class="form-text">{{ form.statement_balance.help_text }}</div>{% else %}<div class="form-text d-md-none">{% trans "As your bank shows it for that day." %}</div>
                             <div class="form-text d-none d-md-block">{{ form.statement_balance.help_text }}</div>{% endif %}
                             {% for error in form.statement_balance.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
                         </div>

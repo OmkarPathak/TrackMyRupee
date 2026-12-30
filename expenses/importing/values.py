@@ -67,10 +67,8 @@ _UNAMBIGUOUS = [
     '%Y-%m-%d', '%Y/%m/%d', '%y/%m/%d',
     '%d %b %Y', '%d %B %Y', '%d-%b-%Y', '%d-%B-%Y', '%d-%b-%y', '%d %b %y',
     '%b %d, %Y', '%B %d, %Y', '%d %b', '%d-%b', '%d %B', '%b %d', '%B %d',
-    '%Y-%m-%d %H:%M:%S', '%Y-%m-%dT%H:%M:%S', '%Y-%m-%d %H:%M',
-    '%d %b %Y, %I:%M %p', '%b %d, %Y, %I:%M %p', '%b %d, %Y %I:%M %p', '%d %b %Y %H:%M:%S',
 ]
-_TIMED = ['%d/%m/%Y %H:%M:%S', '%d/%m/%Y %H:%M', '%d-%m-%Y %H:%M:%S', '%d-%m-%Y %H:%M']
+_CLOCK = re.compile(r'(?i)[\s,T]+\d{1,2}:\d{2}(:\d{2})?(\.\d+)?(\s*[ap]\.?m\.?)?$')
 _NUMERIC_DATE = re.compile(r'^\s*(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{2,4})(?:\D|$)')
 
 
@@ -104,9 +102,9 @@ def parse_date(value, day_first=True):
         return value
     if not value or not str(value).strip():
         return None
-    text = str(value).strip()
+    text = _CLOCK.sub('', str(value).strip()).replace("'", '')          # "01-Dec-2026 10:11:12", "01 Dec '26"
     numeric = _MONTH_FIRST + _DAY_FIRST if day_first is False else _DAY_FIRST + _MONTH_FIRST
-    for fmt in _TIMED + numeric + _UNAMBIGUOUS:
+    for fmt in numeric + _UNAMBIGUOUS:
         try:
             parsed = datetime.strptime(text, fmt).date()
         except ValueError:

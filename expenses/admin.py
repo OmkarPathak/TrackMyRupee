@@ -40,6 +40,7 @@ from .models import (
     NetWorthSnapshot,
     Notification,
     PaymentHistory,
+    SubscriptionToStop,
     RecurringTransaction,
     SavingsGoal,
     SubscriptionPlan,
@@ -216,6 +217,12 @@ class UserProfileAdmin(DemoExcludeMixin, admin.ModelAdmin):
         return obj.subscription_expired
     subscription_expired.boolean = True
     
+@admin.register(SubscriptionToStop)
+class SubscriptionToStopAdmin(admin.ModelAdmin):
+    list_display = ('subscription_id', 'attempts', 'created_at', 'last_tried_at')
+    readonly_fields = ('attempts', 'created_at', 'last_tried_at')
+
+
 @admin.register(PaymentHistory)
 class PaymentHistoryAdmin(DemoExcludeMixin, admin.ModelAdmin):
     def has_add_permission(self, request):

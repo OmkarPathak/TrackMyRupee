@@ -90,9 +90,9 @@ class AccountDeletionTests(TestCase):
 
     def test_an_auto_renewing_subscription_is_cancelled_so_the_card_is_not_charged_again(self):
         self.subscribe()
-        with patch('expenses.views.settings.razorpay.Client') as client:
+        with patch('expenses.subscription_gateway.razorpay.Client') as client:
             delete_user_account(self.user.id)
-        client.return_value.subscription.cancel.assert_called_once_with('sub_9')
+        self.assertEqual([call.args for call in client.return_value.subscription.cancel.call_args_list], [('sub_9',)])
         self.assertFalse(User.objects.filter(pk=self.user.pk).exists())
 
     def test_payment_records_are_kept_when_the_account_goes_unlinked_from_the_person(self):
@@ -117,7 +117,8 @@ class AccountDeletionTests(TestCase):
         from django.utils import timezone
         PaymentHistory.objects.create(user=self.user, order_id='sub_late', payment_id='pay_a', amount=49, tier='PLUS',
                                       duration='MONTHLY', status='SUCCESS')
-        delete_user_account(self.user.id)
+        with patch('expenses.subscription_gateway.razorpay.Client'):
+            delete_user_account(self.user.id)
         end = int((timezone.now() + timedelta(days=30)).timestamp())
         payload = {'event': 'subscription.charged', 'payload': {
             'subscription': {'entity': {'id': 'sub_late', 'current_end': end}},
@@ -138,30 +139,30 @@ class AccountDeletionTests(TestCase):
 
     def test_a_one_time_payer_has_nothing_to_cancel(self):
         PaymentHistory.objects.create(user=self.user, order_id='order_1', payment_id='pay_1', amount=499, tier='PLUS', status='SUCCESS')
-        with patch('expenses.views.settings.razorpay.Client') as client:
+        with patch('expenses.subscription_gateway.razorpay.Client') as client:
             delete_user_account(self.user.id)
         client.assert_not_called()
 
     def test_a_subscriber_who_also_paid_once_is_cancelled_too(self):
         self.subscribe(latest_is_subscription=False)
-        with patch('expenses.views.settings.razorpay.Client') as client:
+        with patch('expenses.subscription_gateway.razorpay.Client') as client:
             delete_user_account(self.user.id)
         client.return_value.subscription.cancel.assert_called_once()
 
     def test_a_free_user_never_contacts_the_payment_gateway(self):
-        with patch('expenses.views.settings.razorpay.Client') as client:
+        with patch('expenses.subscription_gateway.razorpay.Client') as client:
             delete_user_account(self.user.id)
         client.assert_not_called()
 
     def test_an_already_cancelled_subscription_does_not_stop_the_deletion(self):
         self.subscribe()
-        with patch('expenses.views.settings.razorpay.Client') as client:
+        with patch('expenses.subscription_gateway.razorpay.Client') as client:
             client.return_value.subscription.cancel.side_effect = razorpay.errors.BadRequestError('already cancelled')
             self.assertTrue(delete_user_account(self.user.id))
 
     def test_an_unreachable_gateway_is_logged_loudly_but_the_account_is_still_deleted(self):
         self.subscribe()
-        with patch('expenses.views.settings.razorpay.Client') as client, self.assertLogs('expenses.views.settings', 'ERROR') as logs:
+        with patch('expenses.subscription_gateway.razorpay.Client') as client, self.assertLogs('expenses.subscription_gateway', 'ERROR') as logs:
             client.return_value.subscription.cancel.side_effect = razorpay.errors.GatewayError('down')
             self.assertTrue(delete_user_account(self.user.id))
         self.assertIn('sub_9', ''.join(logs.output))

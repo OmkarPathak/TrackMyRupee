@@ -67,13 +67,16 @@ jobs:
         run: python manage.py test --noinput --parallel 4
 
   e2e:
-    name: Browser tests (${{ matrix.today || 'today' }})
+    name: Browser tests (${{ matrix.part }}, ${{ matrix.today || 'today' }})
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         today: "${{ fromJSON((github.event_name == 'pull_request' || github.event_name == 'push') && '[\"\"]' || '[\"\", \"2026-12-01\", \"2026-12-31\"]') }}"
+        # Three jobs side by side: together they take over an hour. Every test is in exactly one of them (the tags are in
+        # e2e/test_whole_life.py, _phone.py and _twice.py)
+        part: [pages, stories, stories again]
     env:
       TMR_TEST_TODAY: ${{ matrix.today }}
     steps:
@@ -104,14 +107,21 @@ jobs:
       - name: Run the browser tests
         env:
           RUN_E2E: "1"
-        run: python manage.py test e2e --noinput
+          PART: ${{ matrix.part }}
+        run: |
+          case "$PART" in
+            pages) tags="--exclude-tag story" ;;
+            stories) tags="--tag story --exclude-tag again" ;;
+            *) tags="--tag again" ;;
+          esac
+          python manage.py test e2e --noinput $tags
 
       # A failing test saves a screenshot of each page it had open
       - name: Keep the screenshots of failed tests
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: e2e-screenshots-${{ matrix.today || 'today' }}
+          name: e2e-screenshots-${{ matrix.part }}-${{ matrix.today || 'today' }}
           path: e2e/artifacts/
           if-no-files-found: ignore
           retention-days: 7

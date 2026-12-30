@@ -63,7 +63,7 @@ class PlansAndPaymentsTests(Person):
         """Import a statement and return how many rows were saved."""
         before = self.mine(Expense).count()
         self.import_statement(*rows)
-        button = self.page.locator('#import-submit')
+        button = self.import_button
         if button.is_disabled():
             return 0
         with self.page.expect_response(lambda r: r.request.method == 'POST' and reverse('upload') in r.url):
@@ -264,7 +264,7 @@ class PlansAndPaymentsTests(Person):
 
     # -- 6. Pro -----------------------------------------------------------------------------
     def moving_up_to_pro(self):
-        """A renewing Plus is cancelled first; the days already paid for are kept behind the new plan."""
+        """A renewing Plus is cancelled first; the 20 days already paid for count for what they cost: 10 of Pro."""
         page, old = self.page, self.me.profile.razorpay_subscription_id
         self.move_to(self.day(125))
         self.go('home')
@@ -279,8 +279,8 @@ class PlansAndPaymentsTests(Person):
         self.go('pricing')
         page.get_by_role('button', name='Subscribe to Pro').click()
         self.paid()
-        self.assertEqual((self.plan, self.me.profile.auto_renews), (('PRO', YEARLY + 20), True))
+        self.assertEqual((self.plan, self.me.profile.auto_renews), (('PRO', YEARLY + 10), True))
         self.razorpay_says('cancelled', old)                         # the end of the old one is not the end of the new one
-        self.assertEqual((self.plan, self.me.profile.auto_renews), (('PRO', YEARLY + 20), True))
+        self.assertEqual((self.plan, self.me.profile.auto_renews), (('PRO', YEARLY + 10), True))
         self.add_loan('Second Loan', 50000, 'OTHER')
         self.assertEqual(self.net_worth(), sum(self.books.values()) - sum(D(loan.remaining_principal) for loan in self.mine(Loan)))

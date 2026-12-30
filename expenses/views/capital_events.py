@@ -21,7 +21,7 @@ from expenses.views.utils import get_safe_redirect_url
 from ..filters.definitions import CAPITAL_EVENT_FILTERS
 from ..filters.engine import apply_filter_config
 from ..forms import CapitalEventForm
-from ..models import Account, CapitalEvent, Category, Expense, Income, Loan
+from ..models import Account, CapitalEvent, Category, Expense, Income, Loan, still_there
 from ..services import LoanService
 from ..templatetags.digit_filters import ind_comma
 from ..plan_locks import open_loans
@@ -279,6 +279,7 @@ class CapitalEventUpdateView(LoginRequiredMixin, View):
             try:
                 with transaction.atomic():
                     was = None
+                    CapitalEvent.objects.select_related(None).select_for_update().get(pk=event.pk)      # (one change at a time)
                     if {'amount', 'linked_loan', 'prepay_effect', 'subtype'} & set(form.changed_data):
                         was = CapitalEvent.objects.get(pk=event.pk)                 # (as it stands now: what it did is put back before it is saved again)
                     form.save()
@@ -319,9 +320,11 @@ class CapitalEventDeleteView(LoginRequiredMixin, UUIDOrIntLookupMixin, DeleteVie
 
     def form_valid(self, form):
         # Django 4+ deletes through form_valid on POST; a custom delete() is never called.
-        messages.success(self.request, _("Big purchase deleted."))
-        ph_capture(self.request.user, 'capital_event_deleted', {})
         with transaction.atomic():
+            if not still_there(self.object):
+                return redirect(self.get_success_url())              # (sent twice: the loan must not get its months back twice)
+            messages.success(self.request, _("Big purchase deleted."))
+            ph_capture(self.request.user, 'capital_event_deleted', {})
             LoanService.revert_prepayment_effect(self.object)        # (a prepayment that moved the loan's end or EMI puts them back)
             return super().form_valid(form)
 
@@ -350,6 +353,8 @@ class CapitalEventConvertToExpenseView(LoginRequiredMixin, View):
             return redirect('capital-event-list')
         try:
             with transaction.atomic():
+                if not still_there(event):
+                    return redirect('expense-list')                  # (sent twice: the first one made the expense)
                 expense = Expense(
                     user=request.user,
                     date=event.date,

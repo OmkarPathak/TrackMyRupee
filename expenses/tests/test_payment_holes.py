@@ -129,9 +129,9 @@ class SubscriptionAndMoreTests(Base):
         self.assertTrue(self.profile.bought_time_on_top)
         self.assertContains(self.client.get(reverse('payment-history')), 'Access expires on')
         self.assertNotContains(self.client.get(reverse('settings-home')), 'Next billing date')
-        with patch('expenses.views.settings.razorpay.Client') as client:
+        with patch('expenses.subscription_gateway.razorpay.Client') as client:
             delete_user_account(self.user.pk)
-        client.return_value.subscription.cancel.assert_called_once_with('sub_1')
+        self.assertEqual([c.args for c in client.return_value.subscription.cancel.call_args_list], [('sub_1',)])
 
     def test_a_second_subscription_is_refused_while_the_first_still_charges(self):
         from expenses.models import SubscriptionPlan
@@ -178,5 +178,5 @@ class SubscriptionAndMoreTests(Base):
         self.row('order_1', 'PRO', 'YEARLY', status='SUCCESS', payment_id='pay_top')
         self.paid_subscription('sub_1', 'pay_1')
         self.webhook('subscription.charged', payment_id='pay_1')
-        self.assertEqual((self.days_left(), self.profile.razorpay_subscription_id), (130, 'sub_1'))
+        self.assertEqual((self.days_left(), self.profile.razorpay_subscription_id), (115, 'sub_1'))       # (a month of Plus is half a month of Pro)
         self.assertEqual(PaymentHistory.objects.filter(payment_id='pay_1').count(), 1)

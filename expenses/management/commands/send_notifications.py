@@ -74,6 +74,10 @@ class Command(BaseCommand):
         self.today = timezone.localdate()
         self.stdout.write(f"Starting notification run for {self.today}...")
 
+        # Subscriptions that could not be cancelled when they had to be
+        from expenses.subscription_gateway import retry_stops
+        retry_stops()
+
         # Family emergency sheets whose delay ran out with no answer (the owner is told once)
         from expenses.family import emergency
         emergency.notify_due_releases()

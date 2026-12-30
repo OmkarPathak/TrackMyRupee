@@ -30445,3 +30445,24 @@ msgstr "आज तुम्हाला किती देणे आहे?"
 
 msgid "Everything spent and not paid yet. If you have paid too much, put a minus before the amount."
 msgstr "खर्च केलेले आणि अजून न फेडलेले सर्व. जास्त भरले असेल तर रकमेच्या आधी उणे चिन्ह लावा."
+
+msgid "How much did you owe that day?"
+msgstr "त्या दिवशी तुम्हाला किती देणे होते?"
+
+msgid "The total due on the statement. If you had paid too much, put a minus before the amount."
+msgstr "स्टेटमेंटवरील एकूण देय रक्कम. जास्त भरले असेल तर रकमेच्या आधी उणे चिन्ह लावा."
+
+msgid "No schedule was added: your plan has no room for another recurring transaction. Upgrade, or stop one you no longer need."
+msgstr "वेळापत्रक जोडले नाही: तुमच्या प्लॅनमध्ये आणखी एका आवर्ती व्यवहारासाठी जागा नाही. अपग्रेड करा, किंवा आता नको असलेले बंद करा."
+
+msgid "This account already holds this money from what was paid into it. Leave the principal as it was."
+msgstr "या खात्यात हे पैसे आधीच आहेत, कारण ते यात भरले गेले आहेत. मुद्दल पूर्वीसारखीच राहू द्या."
+
+msgid "Refunded"
+msgstr "पैसे परत केले"
+
+msgid "Subscription to stop"
+msgstr "थांबवायची सदस्यता"
+
+msgid "Subscriptions to stop"
+msgstr "थांबवायच्या सदस्यता"

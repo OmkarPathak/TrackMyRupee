@@ -92,7 +92,15 @@ class SettingsTests(Person):
     def connect(self, add=True):
         """Claude opens the consent page in the browser; what the person allows is what its token can do."""
         page = self.page
-        page.context.route('https://claude.ai/**', lambda r: r.fulfill(body='<p>Back in Claude</p>', content_type='text/html'))
+        sent_to = []
+
+        def back_to_claude(route):
+            """Where the app sends the browser is noted, not opened (a route for claude.ai itself would not see a redirect to it)."""
+            if route.request.method != 'POST':
+                return route.fallback()
+            sent_to.append(route.fetch(max_redirects=0).headers['location'])
+            route.fulfill(body='<p>Back in Claude</p>', content_type='text/html')
+        page.context.route(lambda url: urlsplit(url).path == reverse('oauth-authorize'), back_to_claude)
         self.go('oauth-authorize', '?' + urlencode({
             'response_type': 'code', 'client_id': claude.CLIENT_ID, 'redirect_uri': claude.CALLBACK, 'state': 'xyz', 'code_challenge': claude.CHALLENGE,
             'code_challenge_method': 'S256', 'resource': self.live_server_url + '/mcp', 'scope': 'accounts transactions budgets add'}))
@@ -101,8 +109,10 @@ class SettingsTests(Person):
         if add:
             page.check('#share-add')
         page.get_by_role('button', name='Allow').click()
-        page.wait_for_url('https://claude.ai/**')
-        code = parse_qs(urlsplit(page.url).query)['code'][0]
+        page.get_by_text('Back in Claude').wait_for()
+        page.context.unroute_all()
+        self.assertTrue(sent_to[0].startswith(claude.CALLBACK), sent_to)
+        code = parse_qs(urlsplit(sent_to[0]).query)['code'][0]
         answer = Client().post(reverse('oauth-token'), {'client_id': claude.CLIENT_ID, 'resource': self.live_server_url + '/mcp', 'grant_type': 'authorization_code',
                                                         'code': code, 'redirect_uri': claude.CALLBACK, 'code_verifier': claude.VERIFIER})
         self.assertEqual(answer.status_code, 200, answer.content)
@@ -149,7 +159,7 @@ class SettingsTests(Person):
         self.books[self.bank] += 450
         self.check_books()
         self.go('connected-apps')
-        page.locator('tr', has_text='5,000').get_by_text('Undo', exact=True).click()
+        page.locator('.tx-row:visible, tr:visible', has_text='5,000').get_by_role('button', name='Undo').click()
         dialog = page.locator('#deleteModal.show')
         if dialog.count():
             dialog.locator('#deleteModalConfirmBtn').click()

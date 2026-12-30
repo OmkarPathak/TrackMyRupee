@@ -35,17 +35,11 @@ class RecordsTests(Person):
         self.new_account('CASH_WALLET', 'Pocket Cash', balance='500')
         self.live()
 
-    def row_menu(self, address, text):
-        """Open the menu of a row in a list."""
-        self.go(address)
-        self.page.locator('tr', has_text=text).locator('[data-bs-toggle="dropdown"]').first.click()
-        return self.page.locator('.dropdown-menu.show')
-
     # -- 1. Entries ----------------------------------------------------------------
     def one_thing_into_another(self):
         page = self.page
         self.add_expense('broadband 666', 666, category='Bills')
-        self.row_menu('expense-list', 'Broadband').locator('a[data-make-recurring]').click()
+        self.row_menu('Broadband', 'expense-list').locator('a[data-make-recurring]').click()
         page.click('#nextBtn')
         page.click('#nextBtn')
         self.submit()
@@ -57,13 +51,11 @@ class RecordsTests(Person):
 
         sofa = self.add_expense('sofa 4000', 4000, category='Shopping')
         with self.worth(0):                                          # a big purchase, and back again: the same money both ways
-            self.row_menu('expense-list', 'Sofa').locator('.btn-convert-capital').click()
+            self.row_menu('Sofa', 'expense-list').locator('.btn-convert-capital').click()
             self.wait_until(lambda: self.mine(CapitalEvent, amount=4000).exists(), 'it did not become a big purchase')
             self.assertFalse(self.mine(Expense, pk=sofa.pk, is_deleted=False).exists())
             self.check_books()
-            self.go('capital-event-list')
-            page.locator('tr', has_text='4,000').locator('[data-bs-toggle="dropdown"]').first.click()
-            page.locator('.dropdown-menu.show form[action*="convert-to-expense"] button').click()
+            self.row_menu('4,000', 'capital-event-list').locator('form[action*="convert-to-expense"] button').click()
             self.wait_until(lambda: not self.mine(CapitalEvent, amount=4000).exists(), 'it did not become an expense again')
         self.assertEqual(self.mine(Expense, amount=4000).count(), 1)
 
@@ -92,10 +84,7 @@ class RecordsTests(Person):
         if not page.url.endswith(reverse('income-list')):
             self.go('income-list')
             page.evaluate(FAKE_SPEECH)
-        page.click('.navbar .dropdown-toggle:has-text("Add"), header .dropdown-toggle:has-text("Add")')
-        page.click(f'.dropdown-menu.show [data-money-sheet="{kind}"]')
-        page.wait_for_selector('#tmr-money-sheet.show:not(.showing)')
-        page.wait_for_selector(SHEET + '[data-line]')
+        self.open_sheet(kind)
         enter()
         page.wait_for_selector(SHEET + '[data-step="check"]', state='visible')
         if 'Choose' in page.inner_text(SHEET + '[data-row="source"] [data-value]'):
@@ -108,7 +97,7 @@ class RecordsTests(Person):
         """Import a statement and return the names of what was saved."""
         before = set(self.mine(Expense).values_list('pk', flat=True))
         self.import_statement(*rows)
-        button = self.page.locator('#import-submit')
+        button = self.import_button
         if not button.count() or button.is_disabled():
             return []
         with self.page.expect_response(lambda r: r.request.method == 'POST' and reverse('upload') in r.url, timeout=60000):
@@ -168,16 +157,20 @@ class RecordsTests(Person):
     # -- 4. Finding things ---------------------------------------------------------------------
     def found_again(self):
         page = self.page
+        row = '.tx-row' if self.phone else 'tbody tr'
         self.go('expense-list', '?time_period=all')
         for order, sort in (('amount_desc', '-amount'), ('amount_asc', 'amount')):
-            page.click('#tmr-sort-dropdown-btn')
-            page.click(f'[data-sort-key="{order}"]')
-            page.wait_for_url(f'**sort={order}**')
+            if self.phone:                                           # (the order is chosen in the filters)
+                self.go('expense-list', f'?time_period=all&sort={order}')
+            else:
+                page.click('#tmr-sort-dropdown-btn')
+                page.click(f'[data-sort-key="{order}"]')
+                page.wait_for_url(f'**sort={order}**')
             edge = self.mine(Expense).order_by(sort).first()
-            page.wait_for_function('text => document.querySelector("tbody tr").innerText.includes(text)', arg=edge.description)
+            page.wait_for_function('([row, text]) => document.querySelector(row).innerText.includes(text)', arg=[row, edge.description])
         self.go('expense-list', '?time_period=all&category=House+bills')
-        self.assertEqual(page.locator('tbody tr', has_text='Broadband').count(), 1)
-        self.assertEqual(page.locator('tbody tr', has_text='Shop').count(), 0)
+        self.assertEqual(page.locator(row, has_text='Broadband').count(), 1)
+        self.assertEqual(page.locator(row, has_text='Shop').count(), 0)
 
         self.go('calendar')
         page.click(f'.cal-cell[data-date="{self.today.isoformat()}"]')
@@ -199,7 +192,7 @@ class RecordsTests(Person):
         self.assertEqual(self.loan('Car Loan').remaining_principal, 120000 - 19100)          # (900 of it is a month of 9%)
         self.edit('loan-detail', loan)
         page.click('#tab-history-btn')
-        page.wait_for_selector('#tab-history-pane table tbody tr')
+        page.wait_for_selector('#tab-history-pane [data-bs-target="#deleteModal"]', state='attached')
         self.delete_from(reverse('loan-repayment-delete', args=[loan.repayments.get().uuid]))
         self.books[self.bank] = held
         self.check_books()

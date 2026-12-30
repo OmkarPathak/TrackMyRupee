@@ -14,7 +14,7 @@ from django.views.generic import DeleteView, ListView, UpdateView, View
 from expenses.views.utils import get_safe_redirect_url
 
 from ..forms import ExpenseForm
-from ..models import Account, CapitalEvent, Category, Expense, Income
+from ..models import Account, CapitalEvent, Category, Expense, Income, still_there
 from ..posthog_utils import ph_capture
 from ..refunds import net_sum
 from ..phone_rows import expense_rows
@@ -346,6 +346,8 @@ class ExpenseConvertToCapitalEventView(LoginRequiredMixin, View):
             messages.error(request, _("Edit this expense and choose an account first, so the big purchase is charged to an account."))
             return redirect('expense-list')
         with transaction.atomic():
+            if not still_there(expense):
+                return redirect('capital-event-list')                # (sent twice: the first one made the purchase)
             # Match the category to a CapitalEvent subtype if possible, otherwise use 'other'
             subtype = 'other'
             category_lower = expense.category.lower()

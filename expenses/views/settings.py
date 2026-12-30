@@ -1,8 +1,8 @@
 import logging
 import threading
+from datetime import timedelta
 from decimal import Decimal
 
-import razorpay
 from allauth.socialaccount.models import SocialAccount
 from django.conf import settings as django_settings
 from django.contrib import messages
@@ -43,6 +43,7 @@ from ..models import (
 )
 from ..posthog_utils import ph_capture
 from ..signals import invalidate_dashboard_cache
+from ..subscription_gateway import stop_or_keep_trying
 from ..utils import get_exchange_rate
 
 logger = logging.getLogger(__name__)
@@ -112,25 +113,16 @@ def _delete_email_logs(user, email):
 
 
 def _cancel_subscription_before_deletion(user):
-    """Stop an auto-renewing subscription at the payment gateway. Deleting the account removes the record
-    that links the customer to it, so without this the card would keep being charged for an account that no
-    longer exists. Deletion goes ahead even if the gateway is unreachable (the right to delete does not
-    depend on it), but the failure is logged loudly with the subscription id so it can be cancelled by hand."""
+    """Stop what charges this person by itself. Deleting the account removes the record that links the customer to it, so without
+    this the card would keep being charged for an account that no longer exists. Deletion goes ahead even if the gateway is
+    unreachable (the right to delete does not depend on it): the subscription is then written down and stopped as soon as it can be."""
     profile = getattr(user, 'profile', None)
-    sub_id = getattr(profile, 'razorpay_subscription_id', None)
     # (also one we believe has ended, or never saw paid: asking Razorpay again is harmless, missing one is not)
-    if not sub_id:
-        return
-    try:
-        client = razorpay.Client(auth=(django_settings.RAZORPAY_KEY_ID, django_settings.RAZORPAY_KEY_SECRET))
-        client.subscription.cancel(sub_id)
-        logger.info("Cancelled subscription %s for the account being deleted (user %s)", sub_id, user.pk)
-    except razorpay.errors.BadRequestError as e:
-        # Already cancelled, completed or expired at Razorpay: nothing is left to charge.
-        logger.info("Subscription %s needed no cancelling on account deletion: %s", sub_id, e)
-    except Exception:
-        logger.exception(
-            "COULD NOT CANCEL SUBSCRIPTION %s for deleted user %s: cancel it in the Razorpay dashboard", sub_id, user.pk)
+    ids = {getattr(profile, 'razorpay_subscription_id', None)}
+    ids |= set(PaymentHistory.objects.filter(user=user, status='SUCCESS', order_id__startswith='sub_',
+                                             created_at__gte=timezone.now() - timedelta(days=400)).values_list('order_id', flat=True))
+    for sub_id in sorted(filter(None, ids)):
+        stop_or_keep_trying(sub_id)
 
 
 def delete_user_account(user_id):

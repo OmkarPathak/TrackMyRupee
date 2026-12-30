@@ -21,7 +21,7 @@ from ..models import INCOME_GROUP_TYPES, Income, RecurringTransaction
 from ..money_sheet import from_query
 from ..posthog_utils import ph_capture
 from ..savings import LINKED_REFUND
-from ..services_recurring import RecurringService
+from ..services_recurring import RecurringService, ScheduleLimitReached, schedule_limit_message
 from ..phone_rows import income_rows
 from .mixins import (PhoneListMixin, 
     FilterSheetCountMixin,
@@ -249,6 +249,9 @@ def _create_recurring_from_income(request, form):
                 form.instance.date,
                 source=form.instance.source,
             )
+    except ScheduleLimitReached:
+        messages.warning(request, schedule_limit_message())
+        return None
     except IntegrityError:
         # The schedule uniqueness rule ignores `source`, so another source can collide.
         messages.warning(request, duplicate_warning)

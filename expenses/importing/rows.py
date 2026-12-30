@@ -68,6 +68,12 @@ def _hint_from_type(value):
     return None
 
 
+def _says_which_way(rows, layout, role):
+    """A column headed only "Type" is a category in some files and D or C in others (SBI Card): its cells tell."""
+    cells = [c for c in (_cell(row, layout, role) for _number, row in data_rows(rows, layout)) if c not in (None, '')]
+    return bool(cells) and all(_hint_from_type(c) for c in cells)
+
+
 def _marker_direction(marker):
     return {'DR': DEBIT, 'CR': CREDIT}.get(marker)
 
@@ -76,6 +82,7 @@ def parse_rows(rows, layout: Layout, day_first) -> List[ParsedRow]:
     """Every transaction row of a sheet. Rows with no amount (blank lines, balance-only lines) are left out;
     a row that has an amount but cannot be read comes back with `error` set."""
     parsed: List[ParsedRow] = []
+    type_role = 'type' if 'type' in layout.columns else 'category' if _says_which_way(rows, layout, 'category') else None
     for number, row in data_rows(rows, layout):
         if is_footer_or_repeat(row, layout):
             continue
@@ -109,7 +116,7 @@ def parse_rows(rows, layout: Layout, day_first) -> List[ParsedRow]:
         else:
             continue                            # an empty or zero amount is not a transaction
 
-        type_hint = _hint_from_type(_cell(row, layout, 'type'))
+        type_hint = _hint_from_type(_cell(row, layout, type_role)) if type_role else None
         if type_hint:
             item.hint = type_hint
 
@@ -125,7 +132,7 @@ def parse_rows(rows, layout: Layout, day_first) -> List[ParsedRow]:
         if item.error is None and not item.description:
             item.error = _("Missing description")
 
-        category = _cell(row, layout, 'category')
+        category = _cell(row, layout, 'category') if type_role != 'category' else None
         item.category = str(category).strip() if category not in (None, '') else None
         reference = _cell(row, layout, 'reference')
         item.reference = str(reference).strip() if reference not in (None, '') else ''

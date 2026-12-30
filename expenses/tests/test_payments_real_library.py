@@ -168,7 +168,7 @@ class RealLibraryTests(TestCase):
         self.assertTrue(self.send('cancel-subscription', {}).json()['success'])
         self.assertTrue(self.sent[-1][0].endswith('/cancel'))
         self.confirm(self.order('PRO', 'YEARLY', True).json()['id'], 'pay_2')
-        self.assertEqual((self.profile.active_tier, self.days_left()), ('PRO', 730))
+        self.assertEqual((self.profile.active_tier, self.days_left()), ('PRO', 365 + 182))
         self.assertTrue(self.profile.auto_renews)
         self.assertTrue(self.send('cancel-subscription', {}).json()['success'])
         self.assertTrue(self.profile.cancel_at_cycle_end)

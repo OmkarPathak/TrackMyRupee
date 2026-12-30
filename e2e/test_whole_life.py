@@ -26,7 +26,7 @@ from dateutil.relativedelta import relativedelta
 from django.apps import apps
 from django.contrib.auth.models import User
 from django.core.management import call_command
-from django.test import Client, override_settings
+from django.test import Client, override_settings, tag
 from django.urls import reverse
 from django.utils import timezone
 
@@ -61,6 +61,7 @@ CHECKOUT = """window.Razorpay = function (o) { this.open = () => o.handler({razo
 SUBMIT = 'main form button[type="submit"]:visible, main form input[type="submit"]:visible'
 
 
+@tag('story')
 class Person(E2ETestCase):
     """What the person does and what they expect to see: used by every step."""
     phone = False
@@ -251,8 +252,22 @@ class Person(E2ETestCase):
         self.check_books()
         return made
 
-    def sheet(self, kind, text):
-        """Add income or Move Money: open it from the menu, type one line, and let the app read it."""
+    def row_menu(self, text, address=None):
+        """Open what a row in a list offers: its menu on a computer, its sheet on a phone."""
+        if address:
+            self.go(address)
+        if self.phone:
+            self.page.locator('.tx-row:visible', has_text=text).first.locator('.tx-row__hit').click(position={'x': 30, 'y': 15})
+            return self.page.locator('#txSheet.show')
+        self.page.locator('tr', has_text=text).locator('[data-bs-toggle="dropdown"]').first.click()
+        return self.page.locator('.dropdown-menu.show')
+
+    @property
+    def import_button(self):
+        return self.page.locator('[data-import-submit]' if self.phone else '#import-submit')
+
+    def open_sheet(self, kind):
+        """Add income or Move Money, from the menu."""
         page = self.page
         if not page.url.endswith(reverse('income-list')):
             self.go('income-list')
@@ -264,6 +279,11 @@ class Person(E2ETestCase):
             page.click(f'.dropdown-menu.show [data-money-sheet="{kind}"]')
         page.wait_for_selector('#tmr-money-sheet.show:not(.showing)')
         page.wait_for_selector(SHEET + '[data-line]')
+
+    def sheet(self, kind, text):
+        """Add income or Move Money: type one line, and let the app read it."""
+        page = self.page
+        self.open_sheet(kind)
         page.fill(SHEET + '[data-line]', text)
         page.click(SHEET + '[data-go]')
         page.wait_for_selector(SHEET + '[data-step="check"]', state='visible')
@@ -281,7 +301,6 @@ class Person(E2ETestCase):
         with self.page.expect_navigation():
             self.page.click(SHEET + '[data-add]')
         self.page.wait_for_selector('.tmr-toast')
-
 
     def new_account(self, kind, name, second=None, **fields):
         """Add an account of any type. `fields` go on the first step, `second` on the one with the details."""
@@ -395,6 +414,10 @@ class Person(E2ETestCase):
     def window(self, name, **fields):
         """Open one of the windows on a loan's page, fill it in and save it."""
         page = self.page
+        if self.phone:                                               # (its button can be in a folded part of the page)
+            fold = page.locator(f'.ld-fold:has([data-bs-target="#{name}"]) .ld-fold-head[aria-expanded="false"]:visible')
+            if not page.locator(f'[data-bs-target="#{name}"]:visible').count() and fold.count():
+                fold.first.click()
         page.locator(f'[data-bs-target="#{name}"]:visible').first.click()
         self.window_fill(name, **fields)
 

@@ -37,7 +37,7 @@ from ..posthog_utils import ph_capture
 from ..pre_emi import PreEmiService
 from ..services import LoanService, annotate_loan_principal_totals
 from ..templatetags.digit_filters import ind_comma
-from ..services_recurring import RecurringService
+from ..services_recurring import RecurringService, ScheduleLimitReached, schedule_limit_message
 from .mixins import HtmxPartialTemplateMixin, UUIDOrIntLookupMixin
 from .utils import get_object_by_uuid_or_pk, redirect_to_uuid_url_if_needed
 
@@ -701,6 +701,8 @@ class LoanRepaymentCreateView(LoginRequiredMixin, LoanFeatureGateMixin, View):
                                     loan=loan,
                                 )
                             messages.info(request, _("Recurring loan repayment created."))
+                        except ScheduleLimitReached:
+                            messages.warning(request, schedule_limit_message())
                         except IntegrityError:
                             # An identical active schedule exists (the DB rule ignores the account)
                             messages.warning(request, _("The repayment was recorded, but an identical recurring repayment already exists."))

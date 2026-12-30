@@ -85,3 +85,47 @@ class CompoundingLeftOpenTests(TestCase):
         old.refresh_from_db()
         self.assertFalse(self.save(instance=old).deposit_compounding)
         self.assertContains(self.client.get(reverse('account-edit', args=[old.uuid])), "blankCompounding: 'SIMPLE'")
+
+
+class PrincipalInSeveralPaymentsTests(TestCase):
+    nps = DepositWithoutARateTests.nps
+
+    def setUp(self):
+        DepositWithoutARateTests.setUp(self)
+        self.bank = Account.objects.create(user=self.user, name='Big bank', account_type='SAVINGS_ACCOUNT', balance=D('2000000'))
+
+    def pay_on(self, account, amount, days):
+        Transfer.objects.create(user=self.user, from_account=self.bank, to_account=account, amount=D(amount), converted_amount=D(amount),
+                                date=self.today + datetime.timedelta(days=days))
+        account.refresh_from_db()
+
+    def worth_after(self, account, days):
+        return get_current_deposit(account, today=self.today + datetime.timedelta(days=days))
+
+    def test_a_principal_that_arrived_as_two_transfers_is_counted_once(self):
+        for number, (name, days) in enumerate((('same day', (0, 0)), ('days apart', (1, 5)), ('before it was added here', (-300, -200)))):
+            with self.subTest(name):
+                account = self.nps('100000')
+                Account.objects.filter(pk=account.pk).update(name=f'NPS {number}')
+                self.pay_on(account, '60000', days[0])
+                self.pay_on(account, '40000', days[1])
+                self.assertEqual(self.worth_after(account, 10), D('100000'))
+                self.pay_on(account, '2000', 20)                # and what is paid in later adds to it
+                self.assertEqual(self.worth_after(account, 30), D('102000'))
+
+    def test_a_small_sum_every_month_never_swallows_the_principal(self):
+        account = self.nps('30000')
+        for month in range(8):
+            self.pay_on(account, '5000', 30 * month + 1)
+            self.assertEqual(self.worth_after(account, 30 * month + 1), D(30000 + 5000 * (month + 1)))
+
+    def test_a_principal_typed_on_an_account_already_filled_is_refused(self):
+        from expenses.forms import AccountForm
+        account = Account.objects.create(user=self.user, name='Filled', account_type='NPS', balance=D('0'))
+        for month in range(4):
+            self.pay_on(account, '25000', 40 * month - 200)
+        Account.objects.filter(pk=account.pk).update(created_at=timezone.now() - datetime.timedelta(days=300))
+        form = AccountForm({'name': 'Filled', 'account_type': 'NPS', 'currency': '₹', 'balance': '100000', 'deposit_principal': '100000'},
+                           user=self.user, instance=Account.objects.get(pk=account.pk))
+        self.assertIn('deposit_principal', form.errors)
+

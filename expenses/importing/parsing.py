@@ -4,6 +4,7 @@ Nothing here knows what a statement is. Layout detection and row meaning live in
 """
 import csv
 import io
+import re
 from itertools import islice
 
 import openpyxl
@@ -47,9 +48,17 @@ def sniff_delimiter(text):
     return best
 
 
+_TEXT_FORMULA = re.compile(r'^\s*="(.*)"\s*$')        # ="01-12-2026": how some banks (Canara) stop Excel from changing a cell
+
+
 def _csv_rows(text, max_rows):
-    reader = csv.reader(io.StringIO(text), delimiter=sniff_delimiter(text))
-    return list(islice(reader, max_rows + _ROW_SLACK))
+    delimiter = sniff_delimiter(text)
+    if text.count('~|~') > 1:                           # HDFC's card statements separate with three characters
+        text, delimiter = text.replace('~|~', '|'), '|'
+    rows = list(islice(csv.reader(io.StringIO(text), delimiter=delimiter), max_rows + _ROW_SLACK))
+    if '="' in text:
+        rows = [[_TEXT_FORMULA.sub(r'\1', cell) for cell in row] for row in rows]
+    return rows
 
 
 def _html_table_rows(text):
