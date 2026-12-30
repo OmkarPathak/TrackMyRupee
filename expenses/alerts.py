@@ -56,6 +56,7 @@ KINDS = {
     'spendlook': ('tips', 'bi-bar-chart'),
     'calendarlook': ('tips', 'bi-calendar3'),
     'networthlook': ('tips', 'bi-graph-up'),
+    'assistant': ('', 'bi-stars'),              # what a connected AI added (connector/added.py): not one to switch off
     'plan': ('', 'bi-bell'),
 }
 GREETINGS = ('newyear', 'festival', 'season')

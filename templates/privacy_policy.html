@@ -186,7 +186,10 @@
                             <li class="mb-2" id="ai-assistants">
                                 <strong>{% trans "AI Assistants You Connect (optional)" %}:</strong>
                                 {% blocktrans trimmed %}
-                                If you connect an AI assistant such as Claude or ChatGPT, it reads data from your account when you ask it something, and only the kinds you ticked when you connected it: account names, types and balances; transactions (date, amount, type, category, description and account, including the names of loans and investments they involve) and their totals; and budgets. It can only read: it cannot add, change or delete anything.
+                                If you connect an AI assistant such as Claude or ChatGPT, it reads data from your account when you ask it something, and only the kinds you ticked when you connected it: account names, types and balances; transactions (date, amount, type, category, description and account, including the names of loans and investments they involve) and their totals; and budgets. It cannot change or delete these.
+                                {% endblocktrans %}
+                                {% blocktrans trimmed %}
+                                If you also tick it, the assistant can add expenses, income and transfers when you ask it to, and undo what it added. To do that it sees the names of your accounts and categories. These are records only: no money is moved. We keep the name of the assistant with each entry it added, so that you can see which ones they are and undo them.
                                 {% endblocktrans %}
                                 {% blocktrans trimmed %}
                                 We do not send your private notes on big purchases, your password or your payment details. Anything you typed into a name or a description is sent as you wrote it.

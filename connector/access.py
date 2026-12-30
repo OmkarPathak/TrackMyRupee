@@ -31,3 +31,13 @@ def may_connect(user):
         return False
     profile = getattr(user, 'profile', None)
     return bool(profile and profile.is_pro)
+
+
+def writes_enabled():
+    return enabled() and bool(getattr(settings, 'MCP_WRITES_ENABLED', False))
+
+
+def may_write(user):
+    """May this person's assistant add entries? Asked on every request, so turning the switch off stops it at once."""
+    allowed = getattr(settings, 'MCP_WRITE_USER_IDS', ())
+    return writes_enabled() and may_connect(user) and (not allowed or user.pk in allowed)

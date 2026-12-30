@@ -11,6 +11,8 @@ from django.http import JsonResponse
 from django.utils import timezone
 from django.utils.cache import patch_vary_headers
 
+from connector.added import mark
+
 from ..templatetags.digit_filters import grouped_number
 
 from ..capital_kinds import LOAN_PAYDOWN_SUBTYPES
@@ -60,7 +62,9 @@ class PhoneListMixin:
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['phone_rows'] = type(self).phone_rows(context['object_list'])
+        context['phone_rows'] = mark(self.request.user, type(self).phone_rows(context['object_list']))
+        for row in context['phone_rows']:
+            row['obj'].added_by = row.get('added_by')        # (the table on a computer reads the records themselves)
         context['today'] = timezone.localdate()
         context['yesterday'] = context['today'] - timedelta(days=1)
         context['phone_filter_count'] = phone_filter_count(getattr(self, 'applied_state', {}))

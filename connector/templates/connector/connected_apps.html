@@ -1,76 +1,26 @@
 {% extends "expenses/settings_base.html" %}
-{% load i18n static help_tags %}
+{% load i18n static digit_filters expense_extras %}
 {% block title %}{% trans "Connect with your AI" %} · TrackMyRupee{% endblock %}
 
 {% block settings_content %}
+<link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.9">
+<div class="phone-plain">
+<h1 class="h3 fw-bold mb-3">{% trans "Connect with your AI" %}</h1>
+{% if not connections %}{% include 'connector/_connect_steps.html' %}{% endif %}
+
 <div class="card border-0 shadow-sm rounded-4 mb-4">
-    <div class="card-body p-3 p-md-4">
-        <h1 class="h5 fw-bold mb-2">{% trans "Connect with your AI" %}</h1>
-        <p class="text-muted small mb-4">{% trans "Ask Claude or ChatGPT about your money in your own words. It can only read what you choose to share: it cannot add, change or delete anything." %}</p>
-
-        {% if may_connect %}
-        <ol class="small ps-3 mb-4">
-            <li class="mb-2">{% trans "Copy your link." %}
-                <div class="d-flex gap-2 mt-2">
-                    <input type="text" class="form-control rounded-pill px-3" id="connector-link" value="{{ link }}" readonly aria-label="{% trans 'Your link' %}">
-                    <button type="button" class="btn btn-action-primary flex-shrink-0" id="connector-copy" data-copied="{% trans 'Copied' %}">{% trans "Copy link" %}</button>
-                </div>
-            </li>
-            <li>{% trans "Add it to your assistant:" %}
-                <div class="fw-bold mt-2">Claude</div>
-                <ul class="ps-3 mt-1">
-                    <li>{% trans "On claude.ai or the Claude desktop app, open Customize, then Connectors, and choose Add custom connector." %}</li>
-                    <li>{% trans "Paste your link and choose Add, then Connect." %}</li>
-                    <li>{% trans "Choose what to share and allow it. It then works in the Claude phone app too." %}</li>
-                </ul>
-                <div class="fw-bold mt-2">ChatGPT</div>
-                <ul class="ps-3 mt-1 mb-0">
-                    <li>{% trans "Needs a ChatGPT Business, Enterprise or Edu account, on the web." %}</li>
-                    <li>{% trans "Open Plugins, choose the plus button, then Add custom MCP server." %}</li>
-                    <li>{% trans "Paste your link, then choose what to share and allow it." %}</li>
-                </ul>
-            </li>
-        </ol>
-        <script>
-            document.getElementById('connector-copy').addEventListener('click', function () {
-                var button = this, input = document.getElementById('connector-link');
-                function done() { button.textContent = button.getAttribute('data-copied'); }
-                function fallback() { input.select(); if (document.execCommand('copy')) done(); }
-                if (navigator.clipboard && window.isSecureContext) {
-                    navigator.clipboard.writeText(input.value).then(done, fallback);
-                } else {
-                    fallback();
-                }
-            });
-        </script>
-        {% else %}
-        <p class="mb-4">{% trans "Connecting an AI assistant needs TrackMyRupee Pro." %} <a href="{% url 'pricing' %}">{% trans "See plans" %}</a></p>
-        {% endif %}
-
-        <div class="border-top pt-3">
-            <h2 class="h6 fw-bold mb-2">{% trans "Try asking" %}</h2>
-            <ul class="small text-muted ps-3 mb-3">
-                <li>{% trans "How much did I spend last month, by category?" %}</li>
-                <li>{% trans "Which budgets am I close to crossing?" %}</li>
-                <li>{% trans "What are my account balances?" %}</li>
-            </ul>
-            <a href="{% docs_url '25-connect-ai/' 'connect-ai' %}" target="_blank" rel="noopener" data-docs-path="25-connect-ai/" data-docs-src="connect-ai" class="small fw-semibold text-decoration-none">{% trans "Read the guide" %} &rarr;</a>
-        </div>
-    </div>
-</div>
-
-<div class="card border-0 shadow-sm rounded-4">
     <div class="card-body p-3 p-md-4">
         <h2 class="h6 fw-bold mb-3">{% trans "Connected apps" %}</h2>
 
         {% for item in connections %}
-        <div class="d-flex justify-content-between align-items-start gap-3 py-3 border-top">
+        <div class="ca-app d-flex justify-content-between align-items-start gap-3 py-3 border-top">
             <div>
                 <div class="fw-bold">{{ item.app.name }}</div>
                 <div class="small text-muted">{% blocktrans with date=item.connected|date:"d M Y" %}Connected {{ date }}{% endblocktrans %}</div>
                 <ul class="small text-muted mb-0 ps-3">
                     {% for label in item.shares %}<li>{{ label }}</li>{% endfor %}
                 </ul>
+                {% if may_write and not item.can_add %}<p class="small mt-2 mb-0">{% blocktrans with app=item.app.name %}{{ app }} can now add entries too. Disconnect and connect again to allow it.{% endblocktrans %}</p>{% endif %}
             </div>
             <form method="post" action="{% url 'disconnect-app' item.app.pk %}">
                 {% csrf_token %}
@@ -81,5 +31,53 @@
         <p class="text-muted border-top pt-3 mb-0">{% trans "Nothing is connected." %}</p>
         {% endfor %}
     </div>
+</div>
+
+{% if added %}
+<div class="card border-0 shadow-sm rounded-4 mb-4 ca-added" id="added">
+    <div class="card-body p-0">
+        <div class="ca-added__head p-4 pb-3">
+            <h2 class="h6 fw-bold mb-1">{% trans "Added by your assistant" %}</h2>
+            <p class="small text-muted mb-0">{% trans "The last 90 days. Undo removes the entry and puts your balances back." %}</p>
+        </div>
+        <div class="table-responsive d-none d-md-block">
+            <table class="table mb-0 align-middle tmr-table">
+                <thead><tr><th class="ps-4">{% trans "Added on" %}</th><th>{% trans "Entry" %}</th><th>{% trans "Added by" %}</th><th class="text-end">{% trans "Amount" %}</th><th class="text-end pe-4"><span class="visually-hidden">{% trans "Undo" %}</span></th></tr></thead>
+                <tbody>
+                {% for row in added %}
+                    <tr{% if row.state != 'there' %} class="ca-gone"{% endif %}>
+                        <td class="ps-4 text-nowrap">{{ row.added_on|date:"d M Y"|translate_digits }}</td>
+                        <td><span class="fw-semibold">{{ row.title }}</span><span class="d-block small text-muted">{{ row.sub }}</span></td>
+                        <td>{{ row.app }}</td>
+                        <td class="text-end text-nowrap fw-semibold">{% if row.kind == 'INCOME' %}+{% endif %}{{ row.amount|money_exact:row.currency }}</td>
+                        <td class="text-end pe-4">{% include 'connector/_undo.html' %}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="tx-panel d-md-none">
+            {% regroup added by added_on as by_day %}
+            {% for day in by_day %}
+            <div class="tx-day">
+                <div class="tx-day__head"><span>{% if day.grouper == today %}{% trans "Today" %}{% elif day.grouper == yesterday %}{% trans "Yesterday" %}{% else %}{{ day.grouper|date:"j M"|translate_digits }}{% endif %}</span></div>
+                <div class="tx-group">
+                    {% for row in day.list %}
+                    <div class="tx-row{% if row.state != 'there' %} ca-gone{% endif %}">
+                        <span class="tx-row__icon"><i class="bi {% if row.kind == 'EXPENSE' %}{% category_icon row.category user %}{% elif row.kind == 'INCOME' %}bi-plus-circle{% else %}bi-arrow-left-right{% endif %}" aria-hidden="true"></i></span>
+                        <span class="tx-row__info"><span class="tx-row__title">{{ row.title }}</span><span class="tx-row__meta">{{ row.sub }}</span></span>
+                        <span class="tx-row__amount">{% if row.kind == 'INCOME' %}+{% endif %}{{ row.amount|money_exact:row.currency }}</span>
+                        {% include 'connector/_undo.html' %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if connections %}{% include 'connector/_connect_steps.html' %}{% endif %}
 </div>
 {% endblock %}

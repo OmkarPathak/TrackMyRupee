@@ -393,9 +393,14 @@ _mcp_beta = os.getenv('MCP_ALLOWED_USER_IDS', '').strip()
 # (a list that is set but holds no number is a mistake: it allows nobody, not everybody; no account has id 0)
 MCP_ALLOWED_USER_IDS = tuple(int(i) for i in _mcp_beta.split(',') if i.strip().isdigit()) or ((0,) if _mcp_beta else ())
 
+# Letting an assistant add entries has a switch and a list of its own, so it can be tried, or stopped, while reading goes on
+MCP_WRITES_ENABLED = os.getenv('MCP_WRITES_ENABLED', 'False').lower() in {'1', 'true', 'yes', 'on'}
+_mcp_writers = os.getenv('MCP_WRITE_USER_IDS', '').strip()
+MCP_WRITE_USER_IDS = tuple(int(i) for i in _mcp_writers.split(',') if i.strip().isdigit()) or ((0,) if _mcp_writers else ())
+
 OAUTH2_PROVIDER = {
-    'SCOPES': {'accounts': 'Accounts', 'transactions': 'Transactions', 'budgets': 'Budgets'},
-    'DEFAULT_SCOPES': ['accounts', 'transactions', 'budgets'],
+    'SCOPES': {'accounts': 'Accounts', 'transactions': 'Transactions', 'budgets': 'Budgets', 'add': 'Add entries'},
+    'DEFAULT_SCOPES': ['accounts', 'transactions', 'budgets', 'add'],      # (what may be asked for: the person ticks each one)
     # Clients identify themselves with a published description (CIMD); only Claude's and ChatGPT's are read
     'CIMD_ENABLED': True,
     'CIMD_METADATA_FETCHER': 'connector.clients.MetadataFetcher',

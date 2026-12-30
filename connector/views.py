@@ -1,9 +1,12 @@
+from datetime import timedelta
 from functools import wraps
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
@@ -12,10 +15,16 @@ from oauth2_provider.views import AuthorizationView, RevokeTokenView, TokenView
 
 from finance_tracker.client_ip import client_ip
 
-from . import access
+from . import access, added
 from .connections import connections, disconnect
 from .limits import over_limit
-from .scopes import SCOPES
+from .models import AddedEntry
+from .scopes import ADD, READS, SCOPES
+
+
+def offered():
+    """What may be asked for just now."""
+    return list(SCOPES) if access.writes_enabled() else list(READS)
 
 
 def only_when_enabled(view):
@@ -35,7 +44,7 @@ def resource_metadata(request):
     return JsonResponse({
         'resource': access.resource_url(),
         'authorization_servers': [access.base_url()],
-        'scopes_supported': list(SCOPES),
+        'scopes_supported': offered(),
         'bearer_methods_supported': ['header'],
         'resource_name': 'TrackMyRupee',
     })
@@ -57,7 +66,7 @@ def server_metadata(request):
         'revocation_endpoint_auth_methods_supported': ['none'],
         'client_id_metadata_document_supported': True,
         'authorization_response_iss_parameter_supported': True,
-        'scopes_supported': list(SCOPES),
+        'scopes_supported': offered(),
     })
 
 
@@ -92,7 +101,8 @@ class ConsentView(AuthorizationView):
             if form.cleaned_data.get('resource') != access.resource_url():
                 return self.refuse(_('This request was not made for TrackMyRupee. Copy your link again and retry.'))
             requested = (form.cleaned_data.get('scope') or '').split()
-            chosen = [s for s in self.request.POST.getlist('share') if s in requested and s in SCOPES]
+            chosen = [s for s in self.request.POST.getlist('share') if s in requested and s in SCOPES
+                      and (s != ADD or access.may_write(self.request.user))]
             if not chosen:
                 return self.refuse(_('Choose at least one thing to share, or press Cancel.'))
             form.cleaned_data['scope'] = ' '.join(chosen)
@@ -103,7 +113,9 @@ class ConsentView(AuthorizationView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['may_connect'] = access.may_connect(self.request.user)
-        context['shareable'] = [(name, SCOPES[name]) for name in context.get('scopes', []) if name in SCOPES]
+        asked = context.get('scopes', [])
+        context['shareable'] = [(name, READS[name]) for name in asked if name in READS]
+        context['may_add'] = ADD in asked and access.may_write(self.request.user)
         return context
 
     def refuse(self, message, status=400):
@@ -151,6 +163,10 @@ def connected_apps(request):
         'connections': connections(request.user),
         'may_connect': access.may_connect(request.user),
         'link': access.resource_url(),
+        'may_write': access.may_write(request.user),
+        'added': added.recent(request.user),
+        'today': timezone.localdate(),
+        'yesterday': timezone.localdate() - timedelta(days=1),
     })
 
 
@@ -162,3 +178,16 @@ def disconnect_app(request, pk):
     disconnect(request.user, app)
     messages.success(request, _('%(app)s is disconnected.') % {'app': app.name or _('The app')})
     return redirect('connected-apps')
+
+
+@login_required
+@require_POST
+def undo_added(request, pk):
+    # No plan or switch check: taking an entry back must always work
+    record = get_object_or_404(AddedEntry, pk=pk, user=request.user)
+    try:
+        added.undo(record)
+        messages.success(request, _('Undone. Your balances are as they were before it.'))
+    except added.CannotUndo as problem:
+        messages.error(request, str(problem))
+    return redirect(reverse('connected-apps') + '#added' if access.available_to(request.user) else 'all-transactions')

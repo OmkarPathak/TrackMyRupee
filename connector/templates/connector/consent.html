@@ -17,7 +17,7 @@
     <p class="small text-muted mt-2 mb-0">{{ error.error }}{% if error.description %}: {{ error.description }}{% endif %}</p>
 {% else %}
     <h1 class="h4 fw-bold mb-2">{% blocktrans with app=application.name %}Connect {{ app }}?{% endblocktrans %}</h1>
-    <p class="text-muted small mb-4">{% blocktrans with app=application.name email=request.user.email %}{{ app }} will be able to read what you choose from the account {{ email }}. It cannot add, change or delete anything.{% endblocktrans %}</p>
+    <p class="text-muted small mb-4">{% if may_add %}{% blocktrans with app=application.name email=request.user.email %}Choose what {{ app }} can do in the account {{ email }}.{% endblocktrans %}{% else %}{% blocktrans with app=application.name email=request.user.email %}{{ app }} will be able to read what you choose from the account {{ email }}. It cannot add, change or delete anything.{% endblocktrans %}{% endif %}</p>
 
     <form method="post">
         {% csrf_token %}
@@ -25,7 +25,7 @@
 
         {% if may_connect %}
         <fieldset class="mb-4">
-            <legend class="fs-6 fw-bold">{% trans "What to share" %}</legend>
+            <legend class="fs-6 fw-bold">{% if may_add %}{% trans "What it can read" %}{% else %}{% trans "What to share" %}{% endif %}</legend>
             {% for name, label in shareable %}
             <div class="form-check mb-2">
                 <input class="form-check-input" type="checkbox" name="share" value="{{ name }}" id="share-{{ name }}" checked>
@@ -33,6 +33,16 @@
             </div>
             {% endfor %}
         </fieldset>
+        {% if may_add %}
+        <fieldset class="mb-4">
+            <legend class="fs-6 fw-bold">{% trans "What it can do" %}</legend>
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="share" value="add" id="share-add" aria-describedby="share-add-help">
+                <label class="form-check-label" for="share-add">{% trans "Add expenses, income and transfers" %}</label>
+                <div class="small text-muted" id="share-add-help">{% trans "It sees your account and category names to do this, and can undo what it added. It cannot change or delete your other records, and no real money moves." %}</div>
+            </div>
+        </fieldset>
+        {% endif %}
         <p class="small text-muted mb-4">{% trans "What the assistant reads is handled under its own privacy terms. You can disconnect at any time in Settings." %}</p>
         {% else %}
         <p class="mb-4">{% trans "Connecting an AI assistant needs TrackMyRupee Pro." %} <a href="{% url 'pricing' %}">{% trans "See plans" %}</a></p>

@@ -238,7 +238,7 @@
                                         </span>
                                     </td>
                                     <td>
-                                        <div class="tmr-truncate tx-description" title="{{ tx.tx_description|default:'' }}">{{ tx.tx_description|default:"-" }}</div>
+                                        <div class="tmr-truncate tx-description" title="{{ tx.tx_description|default:'' }}">{% include 'expenses/partials/_added_by.html' with by=tx.added_by %}{{ tx.tx_description|default:"-" }}</div>
                                         {% if tx.cc_balance_after_payment is not None %}
                                             <div class="text-muted small mt-1 text-truncate" style="font-size: 0.75rem; max-width: 250px;">
                                                 {{ tx.to_account_name }} · {% trans "Balance after payment" %}: {{ tx.to_account_currency }}{{ tx.cc_balance_after_payment|entry_amount:tx.to_account_currency }}

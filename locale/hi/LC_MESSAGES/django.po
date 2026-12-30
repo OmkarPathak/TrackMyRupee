@@ -29951,3 +29951,105 @@ msgid "%(num)s day left in cycle"
 msgid_plural "%(num)s days left in cycle"
 msgstr[0] "%(num)s दिन बाकी (चक्र में)"
 msgstr[1] "%(num)s दिन बाकी (चक्र में)"
+
+msgid "What it can read"
+msgstr "यह क्या पढ़ सकता है"
+
+msgid "What it can do"
+msgstr "यह क्या कर सकता है"
+
+msgid "Add expenses, income and transfers"
+msgstr "खर्च, आय और ट्रांसफ़र जोड़ना"
+
+msgid "It sees your account and category names to do this, and can undo what it added. It cannot change or delete your other records, and no real money moves."
+msgstr "इसके लिए वह आपके खातों और श्रेणियों के नाम देखता है, और अपनी जोड़ी हुई एंट्री वापस ले सकता है। वह आपके बाकी रिकॉर्ड बदल या हटा नहीं सकता, और कोई असली पैसा इधर-उधर नहीं होता।"
+
+#, python-format
+msgid "Choose what %(app)s can do in the account %(email)s."
+msgstr "चुनें कि %(app)s खाते %(email)s में क्या कर सकता है।"
+
+msgid "Added by your assistant"
+msgstr "आपके असिस्टेंट ने जोड़ा"
+
+msgid "The last 90 days. Undo removes the entry and puts your balances back."
+msgstr "पिछले 90 दिन। वापस लेने पर एंट्री हट जाती है और आपके बैलेंस पहले जैसे हो जाते हैं।"
+
+msgid "Added on"
+msgstr "कब जोड़ा"
+
+msgid "Entry"
+msgstr "एंट्री"
+
+msgid "Added by"
+msgstr "किसने जोड़ा"
+
+msgid "Connect another assistant"
+msgstr "दूसरा असिस्टेंट जोड़ें"
+
+msgid "Ask Claude or ChatGPT about your money in your own words, and let it add entries for you if you choose."
+msgstr "अपने पैसों के बारे में Claude या ChatGPT से अपने शब्दों में पूछें, और चाहें तो उसे अपने लिए एंट्री जोड़ने दें।"
+
+msgid "Add 450 for lunch today from my savings account."
+msgstr "आज के लंच के 450 मेरे बचत खाते से जोड़ो।"
+
+msgid "Deleted"
+msgstr "हटाया गया"
+
+msgid "Undo this entry?"
+msgstr "यह एंट्री वापस लें?"
+
+msgid "This entry was changed after your assistant added it. Undo removes all of it."
+msgstr "असिस्टेंट के जोड़ने के बाद यह एंट्री बदली गई है। वापस लेने पर पूरी एंट्री हट जाएगी।"
+
+#, python-format
+msgid "Added by %(by)s"
+msgstr "%(by)s ने जोड़ा"
+
+msgid "Ask Claude or ChatGPT about your money."
+msgstr "अपने पैसों के बारे में Claude या ChatGPT से पूछें।"
+
+msgid "This entry is no longer there."
+msgstr "यह एंट्री अब मौजूद नहीं है।"
+
+msgid "This was added more than a day ago. It can be undone in TrackMyRupee, under Settings, Connect with your AI."
+msgstr "यह एक दिन से भी पहले जोड़ी गई थी। इसे TrackMyRupee की सेटिंग्स में AI से जोड़ने वाले पेज पर वापस लिया जा सकता है।"
+
+msgid "This entry was changed in TrackMyRupee after it was added. It can only be undone there."
+msgstr "जोड़ने के बाद यह एंट्री TrackMyRupee में बदली गई है। इसे वहीं वापस लिया जा सकता है।"
+
+#, python-format
+msgid "%(from)s to %(to)s"
+msgstr "%(from)s से %(to)s"
+
+msgid "Your assistant"
+msgstr "आपके असिस्टेंट"
+
+#, python-format
+msgid "%(list)s and %(last)s"
+msgstr "%(list)s और %(last)s"
+
+#, python-format
+msgid "%(named)s. Tap to check or undo."
+msgstr "%(named)s। देखने या वापस लेने के लिए टैप करें।"
+
+msgid "Tap to check or undo."
+msgstr "देखने या वापस लेने के लिए टैप करें।"
+
+msgid "Undone. Your balances are as they were before it."
+msgstr "वापस ले लिया। आपके बैलेंस पहले जैसे हैं।"
+
+#, python-format
+msgid "%(app)s added %(n)s entry"
+msgid_plural "%(app)s added %(n)s entries"
+msgstr[0] "%(app)s ने %(n)s एंट्री जोड़ी"
+msgstr[1] "%(app)s ने %(n)s एंट्री जोड़ीं"
+
+#, python-format
+msgid "%(n)s more"
+msgid_plural "%(n)s more"
+msgstr[0] "%(n)s और"
+msgstr[1] "%(n)s और"
+
+#, python-format
+msgid "%(app)s can now add entries too. Disconnect and connect again to allow it."
+msgstr "%(app)s अब एंट्री भी जोड़ सकता है। इसकी अनुमति देने के लिए डिस्कनेक्ट करके फिर से कनेक्ट करें।"
