@@ -25,6 +25,7 @@ from urllib.parse import urlparse
 from dateutil.relativedelta import relativedelta
 from django.apps import apps
 from django.contrib.auth.models import User
+from django.contrib.sessions.models import Session
 from django.core.management import call_command
 from django.test import Client, override_settings, tag
 from django.urls import reverse
@@ -151,6 +152,9 @@ class Person(E2ETestCase):
         """It is noon on `day`: the person has not opened the app since."""
         self.page.goto('about:blank')
         noon = timezone.make_aware(datetime.combine(day, time(12)))
+        # A small request the last page sent as it closed may still be on its way. Were its session over by the time it is answered,
+        # the answer would sign the browser out again, after come_back() signed it in.
+        Session.objects.update(expire_date=noon + timedelta(days=14))
         self.clock.move_to(noon)
         self.page.clock.set_system_time(noon)
         self.today = day
