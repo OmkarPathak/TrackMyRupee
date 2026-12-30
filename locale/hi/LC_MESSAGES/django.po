@@ -2686,14 +2686,12 @@ msgid "Failed to parse XLS as CSV: "
 msgstr "XLS को CSV के रूप में पढ़ने में विफल: "
 
 #: expenses/importing/parsing.py:105
-msgid ""
-"This file appears to be in the older Excel (.xls) format, which is not "
-"supported directly. Please open it in Microsoft Excel, Google Sheets, or "
-"LibreOffice and save it as a newer .xlsx format, then try uploading again."
-msgstr ""
-"यह फ़ाइल पुराने Excel (.xls) प्रारूप में लगती है, जो सीधे समर्थित नहीं है। "
-"कृपया इसे Microsoft Excel, Google Sheets या LibreOffice में खोलकर नए .xlsx "
-"प्रारूप में सहेजें, फिर दोबारा अपलोड करें।"
+msgid "This Excel file could not be read. Open it in Excel, Google Sheets or LibreOffice, save it as .xlsx or .csv, and try again."
+msgstr "यह Excel फ़ाइल पढ़ी नहीं जा सकी। इसे Excel, Google Sheets या LibreOffice में खोलें, .xlsx या .csv के रूप में सहेजें और फिर कोशिश करें।"
+
+#: expenses/importing/parsing.py
+msgid "This file is locked with a password. Open it in Excel, Google Sheets or LibreOffice, save a copy without the password, and upload that copy."
+msgstr "यह फ़ाइल पासवर्ड से लॉक है। इसे Excel, Google Sheets या LibreOffice में खोलें, बिना पासवर्ड की कॉपी सहेजें और वह कॉपी अपलोड करें।"
 
 #: expenses/importing/rows.py:94
 msgid "Both a debit and a credit amount"

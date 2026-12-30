@@ -169,9 +169,13 @@ Date,Transaction Details,,Amount (INR),Debit/Credit
 
 
 def read(file_name, text):
+    return understood(read_sheets(io.BytesIO(text.strip('\n').encode()), file_name))
+
+
+def understood(sheets):
     """What the import makes of a file: (day, money, which way) of each transaction, and what it could not read."""
     found, errors = [], []
-    for sheet in read_sheets(io.BytesIO(text.strip('\n').encode()), file_name):
+    for sheet in sheets:
         layout = detect_layout(sheet)
         if layout is None:
             continue

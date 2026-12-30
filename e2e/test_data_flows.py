@@ -4,11 +4,14 @@ import io
 import zipfile
 from datetime import timedelta
 from decimal import Decimal
+from pathlib import Path
 
 from django.urls import reverse
 from django.utils import timezone
 
 from e2e.base import E2ETestCase, make_account, make_user
+
+OLD_EXCEL = Path(__file__).parent.parent / 'expenses' / 'tests' / 'files'
 
 
 class Base(E2ETestCase):
@@ -50,6 +53,25 @@ class ImportTests(Base):
         self.assertEqual(self.balance(), Decimal('100000') - Decimal('450') - Decimal('230') - Decimal('12000'))
         self.open(page, reverse('import-history'))
         self.assertIn('statement.csv', page.inner_text('body'))
+
+    def test_an_old_excel_statement_is_imported_and_a_locked_one_is_explained(self):
+        from expenses.models import Expense
+        for phone in (False, True):
+            with self.subTest(phone=phone):
+                before = Expense.objects.filter(user=self.user).count()
+                page = self.new_page(self.user, phone=phone)
+                self.open(page, reverse('upload'))
+                page.set_input_files('#formFile', OLD_EXCEL / 'locked.xls')
+                page.locator('button[hx-target="#import-preview"] >> visible=true').click()
+                page.get_by_text('locked with a password').locator('visible=true').wait_for()
+                page.set_input_files('#formFile', OLD_EXCEL / ('icici.xls' if phone else 'hdfc.xls'))
+                page.locator('button[hx-target="#import-preview"] >> visible=true').click()
+                page.wait_for_selector('#import-check', state='attached')
+                text = page.inner_text('#import-preview')
+                self.assertIn('RELIANCE FR', text)
+                if not phone:
+                    page.click('#import-submit')
+                    self.wait_until(lambda before=before: Expense.objects.filter(user=self.user).count() == before + 2, 'the rows were not imported')
 
     def test_an_import_can_be_undone_and_the_balance_comes_back(self):
         from expenses.models import Expense
