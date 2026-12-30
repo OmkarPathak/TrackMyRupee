@@ -28,6 +28,7 @@ from ..models import (
     CapitalEvent,
     DeletionRequestAuditLog,
     Expense,
+    HoldingTransaction,
     Income,
     JournalEntry,
     JournalLine,
@@ -87,7 +88,11 @@ def log_and_notify_deletion(user=None, username=None, email=None):
 def _delete_ledger(user):
     """Remove the user's ledger before the user. A journal line protects its ledger account from deletion, so
     the cascade from the user is refused ("protected foreign keys") for anyone who has recorded a transaction,
-    and the account could never be deleted. Lines first, then entries, then ledger accounts."""
+    and the account could never be deleted. Lines first, then entries, then ledger accounts.
+
+    Sales of shares and funds go before all of it: deleting a sale takes its profit back out of the ledger, and that
+    correction, written once the ledger was gone, belonged to nobody and stopped the whole deletion."""
+    HoldingTransaction.objects.filter(holding__account__user=user, kind='SELL').delete()
     JournalLine.objects.filter(journal_entry__user=user).delete()
     JournalEntry.objects.filter(user=user).delete()
     LedgerAccount.objects.filter(user=user).delete()
@@ -113,7 +118,8 @@ def _cancel_subscription_before_deletion(user):
     depend on it), but the failure is logged loudly with the subscription id so it can be cancelled by hand."""
     profile = getattr(user, 'profile', None)
     sub_id = getattr(profile, 'razorpay_subscription_id', None)
-    if not sub_id or not profile.pays_by_subscription:
+    # (also one we believe has ended, or never saw paid: asking Razorpay again is harmless, missing one is not)
+    if not sub_id:
         return
     try:
         client = razorpay.Client(auth=(django_settings.RAZORPAY_KEY_ID, django_settings.RAZORPAY_KEY_SECRET))

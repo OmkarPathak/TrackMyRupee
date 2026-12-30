@@ -217,6 +217,7 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None, onl
     MAX_CATCHUP_PER_RUN = max_catchup if max_catchup is not None else 100
     backlog_remaining = False
 
+    late = {}                                       # {schedule id: how many entries went in for days gone by}
     early = early and only is not None
     for rt in recurring_txs:
         if only is not None and rt.pk != only:
@@ -498,6 +499,8 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None, onl
                 if not posted_successfully:
                     break
                 
+                if entry_date < today and not exists:
+                    late[rt.pk] = late.get(rt.pk, 0) + 1
                 rt.last_processed_date = current_date
                 current_date = rt.get_next_date(
                     current_date, rt.frequency, rt.start_date,
@@ -508,6 +511,10 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None, onl
                 backlog_remaining = True
 
             rt.save(update_fields=['last_processed_date', 'is_active'])
+
+    if late:
+        from ..alerts import tell_caught_up
+        tell_caught_up(user, late)
 
     if backlog_remaining:
         logger.info(

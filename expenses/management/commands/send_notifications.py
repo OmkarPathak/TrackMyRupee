@@ -169,6 +169,10 @@ class Command(BaseCommand):
                 logger.exception("Alerts failed for user %s", user.id)
                 self.stdout.write(self.style.ERROR(f"Alerts failed for {user.username}"))
 
+        # What assistants added and was deleted since (see connector/audit.py)
+        from connector.audit import purge
+        purge()
+
         # 6. Cleanup Old Notifications
         self._cleanup_old_notifications()
 
@@ -177,6 +181,7 @@ class Command(BaseCommand):
     def _process_user(self, user, profile):
         self._process_short_accounts(user)
         self._process_recurring_reminders(user)
+        self._process_paused_schedules(user)
         self._process_credit_card_reminders(user)
         self._process_emis(user)
         self._process_budget_alerts(user)
@@ -357,6 +362,13 @@ class Command(BaseCommand):
             locked = set(locked_accounts(user).values_list('pk', flat=True))
             found = [rt for rt in found if not locked_account_of(rt, locked)]
         return found
+
+    def _process_paused_schedules(self, user):
+        """Those the plan has locked record nothing: the person hears it once, instead of finding out from a wrong balance."""
+        held = self.active_recurring_by_user.get(user.id, [])
+        if held and user.profile.active_tier != 'PRO':
+            open_ids = {rt.pk for rt in self._schedules(user)}
+            self._deliver(user, alerts.paused_schedules([rt for rt in held if rt.pk not in open_ids and alerts._usable(rt)], self.today))
 
     def _process_short_accounts(self, user):
         self._deliver(user, alerts.short_accounts(self._schedules(user), self.balances, user.profile.currency, self.today))

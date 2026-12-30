@@ -26,7 +26,7 @@
                                 <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill small">
                                     {% if profile.is_lifetime %}
                                         {% trans "Lifetime Access" %}
-                                    {% elif profile.razorpay_subscription_id %}
+                                    {% elif profile.pays_by_subscription and not profile.cancel_at_cycle_end %}
                                         {% trans "Auto-Renewing" %}
                                     {% else %}
                                         {% trans "One-time Payment" %}
@@ -43,7 +43,7 @@
                     {% if profile.tier != 'FREE' and profile.subscription_end_date %}
                     <div class="mb-3">
                         <p class="text-muted small mb-1">
-                            {% if profile.auto_renews %}
+                            {% if profile.auto_renews and not profile.bought_time_on_top %}
                                 {% trans "Next billing date" %}
                             {% else %}
                                 {% trans "Access expires on" %}
@@ -58,7 +58,7 @@
                         <a href="{% url 'pricing' %}" class="btn btn-primary fw-bold px-4 py-2 rounded-pill shadow-sm">
                             {% trans "Upgrade to Pro" %}
                         </a>
-                    {% elif profile.razorpay_subscription_id and not profile.cancel_at_cycle_end %}
+                    {% elif profile.pays_by_subscription and not profile.cancel_at_cycle_end %}
                         <button class="btn btn-outline-danger fw-bold px-4 py-2 rounded-pill" id="cancelSubscriptionBtn">
                             {% trans "Cancel Subscription" %}
                         </button>

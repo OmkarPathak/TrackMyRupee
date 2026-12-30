@@ -1697,6 +1697,11 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
             if field not in allowed_fields:
                 cleaned_data[field] = None
 
+        # Left at "—" on a new deposit: quarterly, as banks do, as Guided Setup does and as this form's own preview says.
+        # (It was saved empty, which counts as simple interest: less than the preview had just shown.)
+        if not self.instance.pk and 'deposit_compounding' in allowed_fields and cleaned_data.get('deposit_rate'):
+            cleaned_data['deposit_compounding'] = cleaned_data.get('deposit_compounding') or 'QUARTERLY'
+
         # The edit page has no pin checkbox (pinning is done from the list), so a save without one keeps the pin
         if self.instance.pk and self.add_prefix('is_pinned') not in self.data:
             cleaned_data['is_pinned'] = self.instance.is_pinned

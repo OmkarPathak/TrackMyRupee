@@ -6,10 +6,11 @@ request; the older ones open with ``initialize``. Nothing is kept between reques
 import hashlib
 import json
 import logging
+import zoneinfo
 
 from django.db import connection, transaction
 from django.http import Http404, HttpResponse, JsonResponse
-from django.utils import translation
+from django.utils import timezone, translation
 from django.views.decorators.csrf import csrf_exempt
 from oauth2_provider.models import get_access_token_model
 
@@ -111,11 +112,20 @@ def endpoint(request):
     if over_limit('mcp-all', 0, CALLS_PER_MINUTE_IN_ALL):
         return _error(Refused(-32000, 'The server is busy. Try again in a minute.', status=429, headers={'Retry-After': '60'}))
     try:
-        with slot(user.pk):
+        with slot(user.pk), _their_clock(user):
             return _answer(request, token)
     except Busy:
         return _error(Refused(-32000, 'The server is busy. Try again in a few seconds.', status=429,
                               headers={'Retry-After': '5'}))
+
+
+def _their_clock(user):
+    """Today, for someone abroad, is their own day: the time zone their browser last had. India's when it is not known."""
+    try:
+        zone = zoneinfo.ZoneInfo(user.profile.timezone) if user.profile.timezone else None
+    except (ValueError, OSError, zoneinfo.ZoneInfoNotFoundError):
+        zone = None
+    return timezone.override(zone)
 
 
 def _answer(request, token):

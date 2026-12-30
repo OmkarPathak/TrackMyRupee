@@ -64,6 +64,9 @@
                                 {% blocktrans %}
                                 Currency and theme preferences &rarr; Interface personalization &rarr; Consent &rarr; Until account deletion.
                                 {% endblocktrans %}
+                                {% blocktrans trimmed %}
+                                We also keep your browser's time zone, so that "today" is your own day.
+                                {% endblocktrans %}
                             </li>
                             <li class="mb-2">
                                 <strong>{% trans "Usage Data" %}:</strong>
@@ -190,6 +193,9 @@
                                 {% endblocktrans %}
                                 {% blocktrans trimmed %}
                                 If you also tick it, the assistant can add expenses, income and transfers when you ask it to, and undo what it added. To do that it sees the names of your accounts and categories. These are records only: no money is moved. We keep the name of the assistant with each entry it added, so that you can see which ones they are and undo them.
+                                {% endblocktrans %}
+                                {% blocktrans trimmed %}
+                                If you undo or delete such an entry, a short note of it (date, amount, description, category and account) stays under Settings, Connect with your AI, and is erased within 90 days.
                                 {% endblocktrans %}
                                 {% blocktrans trimmed %}
                                 We do not send your private notes on big purchases, your password or your payment details. Anything you typed into a name or a description is sent as you wrote it.

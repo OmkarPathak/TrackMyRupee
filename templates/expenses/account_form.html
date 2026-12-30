@@ -176,7 +176,8 @@
             depositRate: '{{ form.deposit_rate.value|default_if_none:"" }}',
             depositStartDate: '{{ form.deposit_start_date.value|date:"Y-m-d"|default:"" }}',
             depositMaturityDate: '{{ form.deposit_maturity_date.value|date:"Y-m-d"|default:"" }}',
-            depositCompounding: '{{ form.deposit_compounding.value|default:"QUARTERLY" }}',
+            depositCompounding: '{{ form.deposit_compounding.value|default:"" }}',
+            blankCompounding: '{% if object %}SIMPLE{% else %}QUARTERLY{% endif %}',   // how a "—" is saved, or was
             depositPayout: '{{ form.deposit_payout.value|default:"" }}',
 
             step2Title() {
@@ -262,7 +263,7 @@
                 const leftoverDays = Math.round((maturity.getTime() - addYears(start, wholeYears).getTime()) / (1000 * 60 * 60 * 24));
                 const years = wholeYears + leftoverDays / 365;
                 const rate = ratePct / 100;
-                const comp = this.depositCompounding || 'QUARTERLY';
+                const comp = this.depositCompounding || this.blankCompounding;
 
                 const paysOut = !!this.depositPayout && this.fieldsMap[this.accountType] && this.fieldsMap[this.accountType].includes('deposit_payout');
 

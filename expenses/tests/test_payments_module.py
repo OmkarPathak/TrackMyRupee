@@ -234,7 +234,7 @@ class WebhookTests(CheckoutBase):
         p.save()
         self.post('subscription.charged', payment_id='pay_plus_again')
         self.assertEqual(self.profile.tier, 'PRO')
-        self.assertAlmostEqual((self.profile.subscription_end_date - timezone.now()).days, 375, delta=1)
+        self.assertAlmostEqual((self.profile.subscription_end_date - timezone.now()).days, 405, delta=1)     # (and the month just paid is added)
 
     def test_subscribing_to_plus_during_the_trial_gives_plus_for_the_time_paid(self):
         self.client.post(reverse('start-trial'))

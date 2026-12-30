@@ -9,9 +9,9 @@ from datetime import timedelta
 from decimal import Decimal
 from typing import Dict, List, Optional
 
+from dateutil.relativedelta import relativedelta
 from django.db import transaction
 from django.db.models import Count, Q, Sum
-from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from ..models import Account, Category, Expense, ImportBatch, Income, Transfer, get_exchange_rate
@@ -268,15 +268,17 @@ def analyse(*, user, uploaded_file, file_name, account, currency, predict_catego
         parsed.extend(sheet_rows)
         infos.append(SheetInfo(layout=layout, sample=[r for _n, r in data_rows(rows, layout)[:3]]))
 
-    today = timezone.localdate()
-    remaining_this_month = None
-    if plan_cap is not None and plan_cap != -1:
-        counted = Expense.objects.exclude(import_batch=resume) if resume else Expense.objects
-        used = counted.filter(user=user, date__year=today.year, date__month=today.month).count()
-        remaining_this_month = max(0, plan_cap - used)
-
     readable = [r for r in parsed if not r.error]
     dated = [r.date for r in readable if r.date]
+    # What is left of the plan's number in each month of the file, as when expenses are added one at a time. (Rows an unfinished
+    # import already wrote are counted here, and come back as DONE below.)
+    room = None
+    if plan_cap is not None and plan_cap != -1:
+        room = Counter()
+        if dated:
+            used = Counter((day.year, day.month) for day in Expense.objects.filter(
+                user=user, date__gte=min(dated).replace(day=1), date__lt=max(dated).replace(day=1) + relativedelta(months=1)).values_list('date', flat=True))
+            room.update({month: plan_cap - used[month] for month in {(day.year, day.month) for day in dated}})
     spending_rows = [r for r in readable if r.direction != CREDIT]
     money_in_rows = [r for r in readable if r.direction == CREDIT]
     expenses = incomes = transfers_out = transfers_in = None
@@ -412,12 +414,12 @@ def analyse(*, user, uploaded_file, file_name, account, currency, predict_catego
             decisions.append(RowDecision(row, EXCLUDED, _("Left out by you"), category))
             continue
 
-        # The plan's monthly cap counts only the current month, like adding expenses one at a time
-        if remaining_this_month is not None and row.date.year == today.year and row.date.month == today.month:
-            if remaining_this_month <= 0:
+        if room is not None:
+            month = (row.date.year, row.date.month)
+            if room[month] <= 0:
                 decisions.append(RowDecision(row, LIMIT, _("Over your plan's monthly expense limit"), category))
                 continue
-            remaining_this_month -= 1
+            room[month] -= 1
 
         expenses.seen.add(key)
         expense = Expense(

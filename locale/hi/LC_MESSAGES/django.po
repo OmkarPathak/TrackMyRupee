@@ -30343,3 +30343,28 @@ msgstr "नेट वर्थ और खाते जो आप परिवा
 
 msgid "EMIs, dues, and what is left to repay"
 msgstr "EMI, बकाया और कितना चुकाना बाकी है"
+
+#, python-format
+msgid "A schedule is paused"
+msgid_plural "%(n)s schedules are paused"
+msgstr[0] "एक शेड्यूल रुका है"
+msgstr[1] "%(n)s शेड्यूल रुके हैं"
+
+#, python-format
+msgid "%(n)s entry was added for a date your plan had paused"
+msgid_plural "%(n)s entries were added for dates your plan had paused"
+msgstr[0] "%(n)s एंट्री जोड़ी गई, उस तारीख की जो आपके प्लान में रुकी थी"
+msgstr[1] "%(n)s एंट्री जोड़ी गईं, उन तारीखों की जो आपके प्लान में रुकी थीं"
+
+#, python-format
+msgid "%(names)s: nothing is added while your plan has them locked. If you upgrade, the dates missed since %(day)s are added then."
+msgstr "%(names)s: आपके प्लान में लॉक रहने तक कुछ नहीं जुड़ता। अपग्रेड करने पर %(day)s से छूटी तारीखें तब जोड़ दी जाएंगी।"
+
+msgid "Your schedules are open again, and what they missed is recorded on its own dates. Delete any that did not happen."
+msgstr "आपके शेड्यूल फिर खुल गए हैं और जो छूटा था वह अपनी-अपनी तारीख पर दर्ज है। जो नहीं हुआ उसे हटा दें।"
+
+msgid "If you undo or delete such an entry, a short note of it (date, amount, description, category and account) stays under Settings, Connect with your AI, and is erased within 90 days."
+msgstr "अगर आप ऐसी एंट्री वापस लेते या हटाते हैं, तो उसका छोटा नोट (तारीख, राशि, विवरण, श्रेणी और खाता) सेटिंग्स में अपने AI से जोड़ें के नीचे रहता है और 90 दिनों के भीतर मिटा दिया जाता है।"
+
+msgid "We also keep your browser's time zone, so that \"today\" is your own day."
+msgstr "हम आपके ब्राउज़र का टाइम ज़ोन भी रखते हैं, ताकि \"आज\" आपका अपना दिन हो।"

@@ -65,6 +65,7 @@ class TimezoneMiddleware:
         if tzname:
             try:
                 timezone.activate(zoneinfo.ZoneInfo(tzname))
+                self._keep(request, tzname)
             except Exception:
                 # Invalid cookie: fall back to the default zone. Without this the zone
                 # activated by a previous request on this thread would leak into this one.
@@ -73,6 +74,15 @@ class TimezoneMiddleware:
             timezone.deactivate()
             
         return self.get_response(request)
+
+    @staticmethod
+    def _keep(request, tzname):
+        """Remember it with the person (written only when it changed), for an assistant's calls, which bring no cookie."""
+        user = getattr(request, 'user', None)
+        profile = getattr(user, 'profile', None) if user is not None and user.is_authenticated else None
+        if profile and profile.timezone != tzname and len(tzname) <= 64 and user.username != 'demo':
+            type(profile).objects.filter(pk=profile.pk).update(timezone=tzname)
+            profile.timezone = tzname
 
 class LocaleMiddlewareByProfile:
     """

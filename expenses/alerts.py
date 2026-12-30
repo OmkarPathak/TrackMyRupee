@@ -16,7 +16,7 @@ from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
 from django.core import signing
 from django.db.models import Q
 from django.urls import reverse
-from django.utils import timezone
+from django.utils import timezone, translation
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext, pgettext
@@ -59,6 +59,7 @@ KINDS = {
     'assistant': ('', 'bi-stars'),              # what a connected AI added (connector/added.py): not one to switch off
     'plan': ('', 'bi-bell'),
 }
+PAUSED = 'paused-'
 GREETINGS = ('newyear', 'festival', 'season')
 LOOKS = ('spendlook', 'calendarlook', 'networthlook')
 GROUPS = ('bills', 'cards', 'budgets', 'checks', 'savings', 'tips')
@@ -481,6 +482,41 @@ def plan_ending(profile, day: date, today: date) -> Alert:
     title = _('Your %(plan)s plan ends on %(day)s') % {'plan': profile.get_tier_display(), 'day': _day(day, today)}
     text = _('Renew to keep its features. Your entries stay with you either way.')
     return Alert('plan', f'plan-{day.isoformat()}', title, text, reverse('pricing'), type='SYSTEM', expires=day, quiet=(title, text))
+
+
+def paused_schedules(waiting, today: date) -> list[Alert]:
+    """Schedules the plan has locked, or whose account it has, once a date of theirs has passed with nothing recorded."""
+    missed = [rt for rt in waiting if rt.next_due_date and rt.next_due_date <= today]
+    if not missed:
+        return []
+    since, n = min(rt.next_due_date for rt in missed), len(missed)
+    title = ngettext('A schedule is paused', '%(n)s schedules are paused', n) % {'n': translate_digits(str(n))}
+    text = _('%(names)s: nothing is added while your plan has them locked. If you upgrade, the dates missed since %(day)s are added then.') % {
+        'names': _names([_payment_name(rt) for rt in missed]), 'day': _day(since, today)}
+    # (one alert for each time this happens: the first missed date stays the same for as long as they are locked)
+    return [Alert('plan', f'{PAUSED}{since.isoformat()}', title, text, reverse('recurring-list'), quiet=(title, _('Open the app to see them.')),
+                  extra={'schedules': [rt.pk for rt in missed]})]
+
+
+def tell_caught_up(user, added: dict) -> None:
+    """The missed dates of schedules that were paused have just been recorded, all at once: say so. ``added``: {schedule id: how many}."""
+    from .models import Notification
+    told = [note for note in Notification.objects.filter(user=user, slug__startswith=PAUSED)
+            if set((note.metadata or {}).get('schedules') or ()) & set(added)]
+    if not told:
+        return                                      # (never paused: its own start date was in the past, which the person chose)
+    paused = {pk for note in told for pk in note.metadata['schedules']}
+    n = sum(count for pk, count in added.items() if pk in paused)
+    with translation.override(user.profile.language or 'en'):
+        title = ngettext('%(n)s entry was added for a date your plan had paused', '%(n)s entries were added for dates your plan had paused', n) % {
+            'n': translate_digits(str(n))}
+        Notification.objects.create(
+            user=user, kind='plan', notification_type='RECURRING', slug=f'caught-up-{told[0].slug[len(PAUSED):]}', title=title[:255], link=reverse('all-transactions'),
+            message=_('Your schedules are open again, and what they missed is recorded on its own dates. Delete any that did not happen.'),
+            metadata={'quiet': [title[:255], _('Open the app to see them.')]})
+    for note in told:
+        note.is_read, note.metadata = True, {**note.metadata, 'schedules': [pk for pk in note.metadata['schedules'] if pk not in added]}
+        note.save(update_fields=['is_read', 'metadata'])
 
 
 # ── The lock screen ──────────────────────────────────────────────────────────────────────────

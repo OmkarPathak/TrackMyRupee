@@ -175,6 +175,13 @@ def _paid_period_start(profile, payment_record):
     return now
 
 
+def _already_used(record, payment_id):
+    """Has this row, or this very payment, bought something before? A row only gets a payment id when it is applied, so a paid row
+    that was later marked FAILED (it could be, by a bad signature) is still a used one."""
+    return (record.status == 'SUCCESS' or bool(record.payment_id)
+            or PaymentHistory.objects.filter(payment_id=payment_id, status='SUCCESS').exclude(pk=record.pk).exists())
+
+
 def _apply_payment(records, payment_id, subscription=False):
     """Give what a confirmed payment bought. Returns (record, whether this call applied it).
 
@@ -184,7 +191,7 @@ def _apply_payment(records, payment_id, subscription=False):
     """
     with transaction.atomic():
         record = records.select_for_update().order_by('-created_at').first()
-        if not record or record.status == 'SUCCESS':
+        if not record or _already_used(record, payment_id):
             return record, False
 
         record.payment_id = payment_id
@@ -213,6 +220,107 @@ def _apply_payment(records, payment_id, subscription=False):
     return record, True
 
 
+def _charged_until(entity, history, paid_until):
+    """The end of the plan after a renewal. Time bought on top of the subscription is kept behind the period just charged,
+    not swallowed by it. (An end a few days after the last period is only the estimate made before Razorpay said the real one.)"""
+    current_end = timezone.datetime.fromtimestamp(entity['current_end'], tz=dt_timezone.utc)
+    if not paid_until or not PaymentHistory.objects.filter(
+            user=history.user_id if history else None, status='SUCCESS').exclude(order_id=entity['id']).exists():
+        return max(current_end, paid_until or current_end)
+    if entity.get('current_start'):
+        started = timezone.datetime.fromtimestamp(entity['current_start'], tz=dt_timezone.utc)
+    else:
+        yearly = PaymentHistory.objects.filter(order_id=history.order_id, duration='YEARLY').exists() if history else False
+        started = current_end - timedelta(days=365 if yearly else 30)
+    on_top = paid_until - started
+    return max(current_end + on_top if on_top > timedelta(days=5) else current_end, paid_until)
+
+
+def _apply_subscription_charge(entity, payment):
+    """Razorpay charged a subscription: its first payment, or a renewal. Applied once per payment.
+
+    The payment row and then the profile are locked, in the same order as _apply_payment: the browser reports the first charge at
+    about the same moment, and each used to save over what the other had just written.
+    """
+    sub_id, payment_id = entity['id'], payment['id']
+    thank_you_for = None
+    with transaction.atomic():
+        history = PaymentHistory.objects.select_for_update().filter(order_id=sub_id).order_by('-created_at', '-pk').first()
+        profiles = UserProfile.objects.select_for_update()
+        profile = profiles.filter(razorpay_subscription_id=sub_id).first()
+        if not profile and history and history.user_id:
+            profile = profiles.get(user_id=history.user_id)
+        if not profile:
+            logger.error("subscription.charged: could not find profile for sub_id=%s. Payment charged but subscription NOT activated.", sub_id)
+            return
+        if PaymentHistory.objects.filter(payment_id=payment_id).exists():        # (Razorpay repeats a report it got no answer to)
+            logger.info("subscription.charged: duplicate delivery for payment_id=%s, skipping.", payment_id)
+            return
+
+        now = timezone.now()
+        paid = PaymentHistory.objects.filter(user=profile.user, status='SUCCESS')
+        # Time and a higher plan already paid for are kept, never cut short by this charge
+        end = profile.subscription_end_date
+        paid_until = end if end and end > now and paid.exists() else None
+        keeps_pro = bool(paid_until and profile.is_pro and paid.filter(tier='PRO').exists())
+        # The tier is the one ordered (create_order); the subscription's notes are the fallback. So the plan is activated even
+        # if the buyer closed the page before verify_payment ran.
+        tier = history.tier if history else (entity.get('notes') or {}).get('plan', profile.tier)
+
+        if history and history.status != 'SUCCESS' and not history.payment_id:
+            history.payment_id, history.status = payment_id, 'SUCCESS'
+            history.save()
+            thank_you_for = history
+        else:
+            row = PaymentHistory.objects.create(
+                user=profile.user, order_id=sub_id, payment_id=payment_id, amount=payment['amount'] / 100, tier=tier,
+                duration='RECURRING', status='SUCCESS')
+            thank_you_for = None if history else row
+
+        if thank_you_for:
+            # The first charge of a new subscription, with time left: that time is added, as verify_payment does
+            until = timezone.datetime.fromtimestamp(entity['current_end'], tz=dt_timezone.utc)
+            until += paid_until - now if paid_until else timedelta(0)
+            profile.cancel_at_cycle_end = False
+        else:
+            until = _charged_until(entity, history, paid_until)
+        profile.tier = 'PRO' if keeps_pro else tier
+        profile.razorpay_subscription_id = sub_id
+        profile.subscription_end_date = until
+        profile.expiry_reminder_sent = False
+        profile.save(update_fields=['tier', 'razorpay_subscription_id', 'subscription_end_date', 'expiry_reminder_sent', 'cancel_at_cycle_end'])
+    logger.info("subscription.charged: activated tier=%s for sub_id=%s until %s", profile.tier, sub_id, profile.subscription_end_date)
+    if thank_you_for:
+        send_upgrade_thank_you(profile.user, thank_you_for)
+
+
+def _end_subscription(sub_id, how):
+    """The subscription is over at Razorpay and will charge nothing more: forget it.
+
+    cancelled: the time already paid for stays. halted (its payments kept failing) and completed (every cycle used): the plan it
+    paid for ends now. What was bought apart from it, a one-time payment or a lifetime plan, is not the subscription's to end.
+    """
+    with transaction.atomic():
+        profile = UserProfile.objects.select_for_update().filter(razorpay_subscription_id=sub_id).first()
+        if not profile:
+            return
+        if how != 'cancelled':
+            now, end = timezone.now(), profile.subscription_end_date
+            apart = PaymentHistory.objects.filter(user_id=profile.user_id, status='SUCCESS').exclude(order_id=sub_id)
+            if profile.is_lifetime or (end and end > now and apart.exists()):
+                bought = apart.filter(duration='LIFETIME') if profile.is_lifetime else apart
+                if bought.exists() and not bought.filter(tier='PRO').exists():
+                    profile.tier = bought.order_by('-created_at', '-pk').first().tier
+            else:
+                profile.tier = 'FREE'
+                if how == 'halted':
+                    profile.subscription_end_date = now
+            logger.warning("subscription.%s for sub_id=%s: user %s is now on %s", how, sub_id, profile.user_id, profile.tier)
+        profile.razorpay_subscription_id = None
+        profile.cancel_at_cycle_end = False
+        profile.save(update_fields=['tier', 'subscription_end_date', 'razorpay_subscription_id', 'cancel_at_cycle_end'])
+
+
 @login_required
 def verify_payment(request):
     if request.method == "POST":
@@ -225,7 +333,9 @@ def verify_payment(request):
             razorpay_order_id = data.get('razorpay_order_id')
             razorpay_subscription_id = data.get('razorpay_subscription_id')
             
-            target_id = razorpay_order_id or razorpay_subscription_id
+            # Only what the signature is for may be activated: naming a paid subscription and somebody's unpaid order
+            # in one request must never activate the order
+            target_id = razorpay_subscription_id or razorpay_order_id
 
             client = razorpay.Client(auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET))
             
@@ -246,7 +356,8 @@ def verify_payment(request):
                     }
                     client.utility.verify_payment_signature(params_dict)
             except razorpay.errors.SignatureVerificationError:
-                PaymentHistory.objects.filter(order_id=target_id, user=request.user).update(status='FAILED')
+                # (never a paid one: marking it failed would let the genuine signature be used again)
+                PaymentHistory.objects.filter(order_id=target_id, user=request.user, status='PENDING').update(status='FAILED')
                 return JsonResponse({'error': 'Signature Verification Failed'}, status=400)
 
             payment_record, applied = _apply_payment(
@@ -290,94 +401,7 @@ def razorpay_webhook(request):
             
             # Handle Subscription Events
             if event == 'subscription.charged':
-                sub_id = event_data['payload']['subscription']['entity']['id']
-                payment_id = event_data['payload']['payment']['entity']['id']
-
-                # Resolve the profile FIRST so `user` (non-nullable FK) is known
-                # before we touch PaymentHistory.
-                profile = UserProfile.objects.filter(razorpay_subscription_id=sub_id).first()
-                if not profile:
-                    history = PaymentHistory.objects.filter(order_id=sub_id).select_related('user__profile').first()
-                    if history and history.user_id:
-                        profile = history.user.profile
-                        # Back-fill the subscription ID so future webhooks match directly.
-                        profile.razorpay_subscription_id = sub_id
-
-                if not profile:
-                    logger.error(
-                        f"subscription.charged: could not find profile for sub_id={sub_id}. "
-                        "Payment charged but subscription NOT activated."
-                    )
-                else:
-                    # Idempotency guard — Razorpay retries on non-2xx/timeout.
-                    if PaymentHistory.objects.filter(payment_id=payment_id).exists():
-                        logger.info(f"subscription.charged: duplicate delivery for payment_id={payment_id}, skipping.")
-                    else:
-                        # Resolve the tier from PaymentHistory (set by create_order) or
-                        # subscription notes (fallback). This makes the webhook fully
-                        # self-sufficient — profile.tier is activated even if the user
-                        # closed the tab before verify_payment ran.
-                        thank_you_for = None
-                        now = timezone.now()
-                        paid = PaymentHistory.objects.filter(user=profile.user, status='SUCCESS').exclude(payment_id=payment_id)
-                        # Time and a higher plan already paid for are kept, never cut short by this charge
-                        paid_until = (profile.subscription_end_date
-                                      if profile.subscription_end_date and profile.subscription_end_date > now and paid.exists() else None)
-                        keeps_pro = paid_until and profile.is_pro and paid.filter(tier='PRO').exists()
-                        history = PaymentHistory.objects.filter(order_id=sub_id).order_by('-created_at').first()
-                        if history:
-                            activated_tier = history.tier
-                            if history.status == 'PENDING':
-                                history.payment_id = payment_id
-                                history.status = 'SUCCESS'
-                                history.save()
-                                thank_you_for = history
-                                profile.cancel_at_cycle_end = False
-                            else:
-                                # Renewal charge on an already active subscription:
-                                # create a new PaymentHistory row instead of mutating the initial row.
-                                PaymentHistory.objects.create(
-                                    user=history.user,
-                                    order_id=sub_id,
-                                    payment_id=payment_id,
-                                    amount=event_data['payload']['payment']['entity']['amount'] / 100,
-                                    tier=activated_tier,
-                                    duration='RECURRING',
-                                    status='SUCCESS',
-                                )
-                        else:
-                            # Fall back to subscription notes if no PaymentHistory exists
-                            notes = event_data['payload']['subscription']['entity'].get('notes', {})
-                            activated_tier = notes.get('plan', profile.tier)
-                            thank_you_for = PaymentHistory.objects.create(
-                                payment_id=payment_id,
-                                user=profile.user,
-                                order_id=sub_id,
-                                amount=event_data['payload']['payment']['entity']['amount'] / 100,
-                                tier=activated_tier,
-                                duration='RECURRING',
-                                status='SUCCESS',
-                            )
-
-                        # Activate the tier so the user has access even if they never
-                        # returned to the app after payment (tab closed, network drop, etc.)
-                        profile.tier = 'PRO' if keeps_pro else activated_tier
-                        profile.expiry_reminder_sent = False
-
-                        # aware UTC datetime for USE_TZ=True compatibility.
-                        current_end = event_data['payload']['subscription']['entity']['current_end']
-                        charged_until = timezone.datetime.fromtimestamp(current_end, tz=dt_timezone.utc)
-                        if thank_you_for and paid_until:
-                            # The first charge of a new subscription, with time left: that time is added, as verify_payment does
-                            charged_until += paid_until - now
-                        profile.subscription_end_date = max(charged_until, paid_until or charged_until)
-                        profile.save()
-                        if thank_you_for:
-                            send_upgrade_thank_you(profile.user, thank_you_for)
-                        logger.info(
-                            f"subscription.charged: activated tier={activated_tier} for sub_id={sub_id} "
-                            f"until {profile.subscription_end_date}"
-                        )
+                _apply_subscription_charge(event_data['payload']['subscription']['entity'], event_data['payload']['payment']['entity'])
 
             elif event in ('order.paid', 'payment.captured'):
                 # A one-time payment. The browser normally reports it (verify_payment), but someone who pays in a UPI app
@@ -389,31 +413,8 @@ def razorpay_webhook(request):
                     send_upgrade_thank_you(record.user, record)
                     logger.info(f"{event}: activated tier={record.tier} for order_id={record.order_id}")
 
-            elif event == 'subscription.cancelled':
-                # User-initiated cancellation at cycle end — they already paid for
-                # the current cycle so subscription_end_date remains correct.
-                sub_id = event_data['payload']['subscription']['entity']['id']
-                profile = UserProfile.objects.filter(razorpay_subscription_id=sub_id).first()
-                if profile:
-                    profile.cancel_at_cycle_end = False
-                    profile.save()
-                    logger.info(f"Subscription confirmed cancelled for {sub_id}")
-
-            elif event == 'subscription.halted':
-                # halted ≠ cancelled. Razorpay halts after repeated
-                # payment failures — the customer has stopped paying. Expire access
-                # immediately and downgrade the tier instead of just clearing the flag.
-                sub_id = event_data['payload']['subscription']['entity']['id']
-                profile = UserProfile.objects.filter(razorpay_subscription_id=sub_id).first()
-                if profile:
-                    profile.tier = 'FREE'
-                    profile.subscription_end_date = timezone.now()
-                    profile.cancel_at_cycle_end = False
-                    profile.save()
-                    logger.warning(
-                        f"Subscription halted (payment failure) for sub_id={sub_id}. "
-                        f"User {profile.user_id} downgraded to FREE."
-                    )
+            elif event in ('subscription.cancelled', 'subscription.halted', 'subscription.completed'):
+                _end_subscription(event_data['payload']['subscription']['entity']['id'], event.split('.')[1])
 
             elif event == 'subscription.pending':
                 # Razorpay is retrying a failed charge — no action needed yet, but
@@ -421,25 +422,9 @@ def razorpay_webhook(request):
                 sub_id = event_data['payload']['subscription']['entity']['id']
                 logger.info(f"subscription.pending: payment retry in progress for sub_id={sub_id}")
 
-            elif event == 'subscription.completed':
-                # Fired when total_count (100) billing cycles are
-                # exhausted. Without this handler the user silently keeps PRO access
-                # until the last subscription_end_date lapses, then loses it with no
-                # notification. Log and downgrade now so the UI prompts renewal.
-                sub_id = event_data['payload']['subscription']['entity']['id']
-                profile = UserProfile.objects.filter(razorpay_subscription_id=sub_id).first()
-                if profile:
-                    profile.tier = 'FREE'
-                    profile.cancel_at_cycle_end = False
-                    profile.save()
-                    logger.info(
-                        f"subscription.completed: all billing cycles exhausted for sub_id={sub_id}. "
-                        f"User {profile.user_id} downgraded to FREE."
-                    )
-
             return JsonResponse({'status': 'ok'})
-        except Exception as e:
-            logger.error(f"Webhook Error: {e}")
+        except Exception:
+            logger.exception("Webhook Error")
             return JsonResponse({'status': 'error'}, status=500)
     return JsonResponse({'error': 'Invalid method'}, status=405)
 

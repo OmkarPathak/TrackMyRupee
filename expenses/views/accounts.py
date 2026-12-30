@@ -132,7 +132,7 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
     def get_queryset(self):
         from .mixins import process_user_recurring_transactions
         process_user_recurring_transactions(self.request.user, max_catchup=2)
-        status = self.request.GET.get('status', 'active')
+        status = self.request.GET.get('status') or 'active'
         is_active = status != 'inactive'
         
         # Order by -is_pinned, created_at to ensure pinned accounts stay at top
@@ -219,7 +219,7 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
         accounts = context.get('accounts', [])
         user_currency = getattr(getattr(self.request.user, 'profile', None), 'currency', '₹')
         total_balance = Decimal('0.00')
-        current_status = self.request.GET.get('status', 'active')
+        current_status = self.request.GET.get('status') or 'active'
         display_balances = {}
         ledger_balances = {}
         ledger_net_worth = None
@@ -302,7 +302,7 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
                 held = Decimal(str(ledger_balances.get(account.id, account.display_balance)))
                 accrued = _compute_deposit_value(account, held, movements=deposit_movements)
                 deposit_principal = account.deposit_principal if account.deposit_principal is not None else held
-                if getattr(account, 'show_accrued_balance', True) and (accrued != deposit_principal or account.deposit_rate is not None):
+                if getattr(account, 'show_accrued_balance', True) and (accrued != held or account.deposit_rate is not None):
                     account.accrued_value = accrued
                     account.effective_principal = deposit_principal
                     account.has_accrued_value = True
@@ -1499,7 +1499,7 @@ class AccountDetailView(LoginRequiredMixin, View):
         if account.account_type in deposit_codes():
             accrued = _compute_deposit_value(account, Decimal(str(account.display_balance)))
             deposit_principal = account.deposit_principal if account.deposit_principal is not None else Decimal(str(account.display_balance))
-            if getattr(account, 'show_accrued_balance', True) and (accrued != deposit_principal or account.deposit_rate is not None):
+            if getattr(account, 'show_accrued_balance', True) and (accrued != Decimal(str(account.display_balance)) or account.deposit_rate is not None):
                 account.accrued_value = accrued
                 account.effective_principal = deposit_principal
                 account.has_accrued_value = True

@@ -312,7 +312,7 @@ class PlanLimitTests(Base):
         res = self.results(csv_file(rows))
         self.assertEqual((res['created_count'], res['limit_skipped']), (2, 3))
 
-    def test_rows_in_other_months_are_not_held_to_the_cap(self):
+    def test_each_month_of_the_file_has_its_own_room(self):
         UserProfile.objects.filter(user=self.user).update(tier='FREE')
         from finance_tracker.plans import get_limit
         cap = get_limit('FREE', 'expenses_per_month')
@@ -320,9 +320,13 @@ class PlanLimitTests(Base):
             Expense.objects.create(user=self.user, account=self.bank, amount=D('1'), date=today(), category='Food',
                                    currency='₹', description=f'old{i}')
         last_year = today() - relativedelta(years=1)      # not .replace(year=): 29 Feb has no last year
-        rows = [['Date', 'Description', 'Amount']] + [[last_year.isoformat(), f'past{i}', 5 + i] for i in range(10)]
+        rows = [['Date', 'Description', 'Amount']] + [[last_year.isoformat(), f'past{i}', 5 + i] for i in range(cap + 3)]
         res = self.results(csv_file(rows))
-        self.assertEqual((res['created_count'], res['limit_skipped']), (10, 0))
+        self.assertEqual((res['created_count'], res['limit_skipped']), (cap, 3))
+        month_before = last_year.replace(day=1) - timedelta(days=1)
+        rows = [['Date', 'Description', 'Amount'], [last_year.isoformat(), 'late', 7], [month_before.isoformat(), 'earlier', 8]]
+        res = self.results(csv_file(rows))
+        self.assertEqual((res['created_count'], res['limit_skipped']), (1, 1))
 
     def test_the_demo_user_cannot_import(self):
         demo = User.objects.create_user(username='demo', email='demo@example.com', password='pw')
