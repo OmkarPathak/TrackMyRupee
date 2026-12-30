@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% trans "You are offline" %} - TrackMyRupee</title>
+    {% include 'components/theme_init.html' %}
     {% include 'components/head_icons.html' %}
     <link href="{% static 'vendor/bootstrap/bootstrap.purged.min.css' %}" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
@@ -11,6 +12,8 @@
     <style>
         @view-transition { navigation: auto; }
         body { font-family: 'DM Sans', system-ui, -apple-system, sans-serif; background: #f9f8f4; color: #1a1a18; }
+        html[data-bs-theme="dark"] { --bs-secondary-color: rgba(236, 234, 227, .72); }
+        html[data-bs-theme="dark"] body { background: #151513; color: #ECEAE3; }
         .offline-btn { background: #0f7657; color: #fff; border: 0; border-radius: 50px; padding: 0.55rem 1.4rem; font-weight: 600; text-decoration: none; }
         .offline-btn:hover { background: #0a5c42; color: #fff; }
     </style>

@@ -27,6 +27,7 @@ from django.utils.translation import gettext as _
 
 from .account_types import holdings_codes
 from .fund_search import fund_name_filter, fund_search_words
+from .plan_locks import open_accounts
 
 D2 = Decimal('0.01')
 D6 = Decimal('0.000001')
@@ -507,7 +508,6 @@ def invest_sources(holding):
     from .account_types import available_cash_codes
     from .account_valuation import holdings_cash_summary
     from .ledger_read_service import LedgerReadService
-    from .models import Account
 
     account = holding.account
     out = []
@@ -515,8 +515,7 @@ def invest_sources(holding):
     if waiting > 0:
         out.append({'value': 'cash', 'label': _('Cash already in %(account)s') % {'account': account.name},
                     'balance': waiting})
-    cash = list(Account.objects.filter(user_id=account.user_id, is_active=True, currency=account.currency,
-                                       account_type__in=available_cash_codes()).exclude(pk=account.pk).order_by('name'))
+    cash = list(open_accounts(account.user).filter(currency=account.currency, account_type__in=available_cash_codes()).exclude(pk=account.pk).order_by('name'))
     balances = LedgerReadService.get_account_balances(cash) if cash else {}
     for a in cash:
         out.append({'value': f'account:{a.pk}', 'label': a.name, 'balance': Decimal(str(balances.get(a.id, a.balance)))})
@@ -568,11 +567,9 @@ def sell_destinations(holding):
     """Where the money of a sale can be moved to: the cash and bank accounts in the holding's currency, and which one it
     most likely belongs in (the account that paid for the latest purchase). ([{'id', 'name'}], default id or None)."""
     from .account_types import available_cash_codes
-    from .models import Account
 
     account = holding.account
-    accounts = list(Account.objects.filter(user_id=account.user_id, is_active=True, currency=account.currency,
-                                           account_type__in=available_cash_codes()).exclude(pk=account.pk).order_by('name'))
+    accounts = list(open_accounts(account.user).filter(currency=account.currency, account_type__in=available_cash_codes()).exclude(pk=account.pk).order_by('name'))
     last = (holding.transactions.filter(kind='BUY', transfer__isnull=False).select_related('transfer')
             .order_by('-date', '-id').first())
     wanted = last.transfer.from_account_id if last else None

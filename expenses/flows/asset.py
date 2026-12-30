@@ -10,6 +10,7 @@ from django.urls import reverse
 
 from ..models import Account, AssetValuation, CapitalEvent, Holding, HoldingTransaction, Loan, PhysicalAsset, RecurringTransaction, Transfer
 from ..forms import MoneyInput
+from ..plan_locks import open_accounts
 from .base import CreateStep, Flow, FlowSnapshot, FlowWizardStep, UniqueAccountNameMixin, default_funding_account, FlowFieldLabels
 from .loan import NewLoanFlow
 from .registry import register_flow
@@ -33,7 +34,7 @@ class CarFlowForm(FlowFieldLabels, UniqueAccountNameMixin, forms.Form):
         super().__init__(*args, **kwargs)
         self.user = user
         if user:
-            accounts = Account.objects.filter(user=user, is_active=True).order_by('name')
+            accounts = open_accounts(user).order_by('name')
             self.fields['from_account'].queryset = accounts
             if not self.is_bound:           # (a POST does not need the starting value)
                 self.fields['from_account'].initial = default_funding_account(accounts)
@@ -63,7 +64,7 @@ class GoldFlowForm(FlowFieldLabels, UniqueAccountNameMixin, forms.Form):
         self.user = user
         self.fields['from_account'].required = False
         if user:
-            accounts = Account.objects.filter(user=user, is_active=True).order_by('name')
+            accounts = open_accounts(user).order_by('name')
             self.fields['from_account'].queryset = accounts
             if not self.is_bound:           # (a POST does not need the starting value)
                 self.fields['from_account'].initial = default_funding_account(accounts)

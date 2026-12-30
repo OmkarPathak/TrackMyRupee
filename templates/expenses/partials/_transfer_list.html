@@ -97,7 +97,7 @@
                                 <span class="badge-soft badge-soft-success text-nowrap d-inline-block text-truncate" style="max-width: 100%;" title="{{ transfer.to_account.name }}">{{ transfer.to_account.name }}</span>
                             </td>
                             <td>
-                                <div class="tmr-truncate" title="{{ transfer.description|default:'' }}">{{ transfer.description|default:"-" }}</div>
+                                <div class="tmr-truncate" title="{{ transfer.description|default:'' }}">{% include 'expenses/partials/_added_by.html' with by=transfer.added_by %}{{ transfer.description|default:"-" }}</div>
                                 {% if transfer.holding_allocations.all %}<div class="small text-muted tmr-truncate"><i class="bi bi-pie-chart me-1" aria-hidden="true"></i>{% for tx in transfer.holding_allocations.all %}{{ tx.holding.instrument_name }} {{ tx.holding.currency }}{{ tx.amount|exact_amount:tx.holding.currency }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
                             </td>
                             <td class="text-end fw-bold tmr-amount amount-transfer">

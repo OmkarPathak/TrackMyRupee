@@ -46,6 +46,7 @@ from ..cache_utils import anonymous_cache_page
 
 logger = logging.getLogger(__name__)
 
+from ..templatetags.public_tags import people_count
 from ..public_features import feature_categories
 from ..models import (
     CURRENCY_CHOICES,
@@ -459,18 +460,13 @@ class LandingPageView(TemplateView):
         return result
 
     def _build_context(self, **kwargs):
-        from django.core.cache import cache
         context = super().get_context_data(**kwargs)
         plans = SubscriptionPlan.objects.filter(is_active=True)
         context['plans_monthly'] = {p.tier: p for p in plans.filter(duration='MONTHLY')}
         context['plans_yearly'] = {p.tier: p for p in plans.filter(duration='YEARLY')}
         context['plans'] = context['plans_yearly']
 
-        total_users_count = cache.get('landing_total_users_count')
-        if total_users_count is None:
-            total_users_count = User.objects.count()
-            cache.set('landing_total_users_count', total_users_count, timeout=3600)
-        context['total_users_count'] = total_users_count
+        context['total_users_count'] = people_count()
 
         if self.variant == 'classic':
             context['demo_networth_rows'] = self._get_demo_net_worth_breakdown()
@@ -589,6 +585,16 @@ class PricingView(TemplateView):
         context['plans_monthly'] = {p.tier: p for p in all_plans if p.duration == 'MONTHLY'}
         context['plans_yearly'] = {p.tier: p for p in all_plans if p.duration == 'YEARLY'}
         context['plans'] = context['plans_yearly']
+        # Which plans can renew by themselves (they need a plan at Razorpay); the others are sold for one period at a time
+        context['renews'] = {f'{p.tier}_{p.duration}': True for p in all_plans if p.razorpay_plan_id}
+        if self.request.user.is_authenticated:
+            profile = self.request.user.profile
+            context.update(on_trial=profile.on_trial, auto_renews=profile.auto_renews, can_add_time=profile.can_add_time)
+            # A plan that is paid for and still running: its end or renewal date is shown on its card
+            context['plan_date'] = profile.subscription_end_date if profile.active_tier != 'FREE' and not (
+                profile.is_lifetime or context['on_trial']) else None
+            # Nothing on the page can start a renewing plan for someone who already has Pro
+            context['can_subscribe'] = not (profile.is_pro and not context['on_trial']) and not context['auto_renews']
         return context
 
 def _resend_for_visitor(request):

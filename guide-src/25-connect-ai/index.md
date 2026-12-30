@@ -1,14 +1,14 @@
 ---
 title: Connect with your AI
-description: Connect Claude or ChatGPT to TrackMyRupee and ask about your money in your own words. It can only read what you choose to share, and you can disconnect at any time.
-keywords: TrackMyRupee Claude, TrackMyRupee ChatGPT, AI assistant, MCP connector, custom connector, ask about spending, read-only
+description: Connect Claude or ChatGPT to TrackMyRupee and ask about your money in your own words. It sees only what you choose to share, can add entries if you allow it, and you can disconnect at any time.
+keywords: TrackMyRupee Claude, TrackMyRupee ChatGPT, AI assistant, MCP connector, custom connector, ask about spending, add expense with AI
 ---
 
 # Connect with your AI
 
 Ask Claude or ChatGPT about your money in your own words: *"How much did I spend on food last month?"* The assistant reads the figures from your TrackMyRupee account and answers.
 
-It can **only read**. It cannot add, change or delete anything.
+It can **read** what you choose to share. If you also allow it, it can **add** expenses, income and transfers for you. It can never change or delete your other records, and it cannot move real money.
 
 !!! info "Pro plan"
     Connecting an AI assistant needs **TrackMyRupee Pro** (the Pro trial counts).
@@ -46,13 +46,20 @@ OpenAI offers custom connections on ChatGPT **Business, Enterprise and Edu** acc
 
 ## 3. Choose what to share
 
-A TrackMyRupee page opens. Sign in if asked, tick what the assistant may read, and choose **Allow**.
+A TrackMyRupee page opens. Sign in if asked, tick what the assistant may do, and choose **Allow**.
 
 | You tick | The assistant can read |
 |---|---|
 | **Account names and balances** | Your active accounts and their balances |
 | **Transactions: date, amount, category, description and account** | Your expenses, income, transfers and other money movements, with totals |
 | **Budgets and spending by category** | Each category's budget, what is spent and what is left |
+
+### Let it add entries
+
+**Add expenses, income and transfers** is a separate choice and is not ticked to begin with. Tick it if you want to say *"Add 450 for lunch today from my savings account"* and have it recorded.
+
+!!! note "Not on the page?"
+    We are turning this on gradually, so you may not see the choice yet. If you connected your assistant before you got it, choose **Disconnect** in TrackMyRupee and connect again to be asked.
 
 ## 4. Ask
 
@@ -63,6 +70,25 @@ A TrackMyRupee page opens. Sign in if asked, tick what the assistant may read, a
 * "How much did I save this month?"
 
 An assistant can be wrong. Check anything important in the app.
+
+## 5. Add entries by asking
+
+If you ticked it, you can also say:
+
+* "Add 450 for lunch today from HDFC Bank."
+* "I got my salary, 80,000, into HDFC Bank."
+* "Record 5,000 moved from HDFC Bank to Axis Savings."
+* "Undo that."
+
+How it stays safe:
+
+* **It asks instead of guessing.** If the account or category is not clear, it is given your list to ask you from.
+* **No doubles.** An entry with the same amount, date and account as one you already have is not added until you say it is a second one.
+* **You can see what it added.** A small stars symbol marks these entries under **Transactions**, **Expenses**, **Income** and **Transfers**, and one notification a day sums them up.
+* **You can undo it.** Open **Settings**, then **Connect with your AI**. **Added by your assistant** lists the last 90 days, each with **Undo**, which also puts your balances back. The assistant itself can undo only what it added in the last 24 hours, and not after you have edited it.
+* **There is a limit** of 50 entries in 24 hours.
+
+It cannot add budgets, loans, investments or subscriptions, and it cannot edit an entry.
 
 ## What it never sees
 

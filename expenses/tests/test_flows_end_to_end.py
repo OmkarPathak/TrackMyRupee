@@ -605,6 +605,7 @@ class TestCreditCardFlowEndToEnd(FlowTestBase):
         profile.save()
         flow = FlowRegistry.get('creditcard')
         existing = Account.objects.create(user=self.user, name='Visa', account_type='CREDIT_CARD', balance=0, currency='₹')
+        Account.objects.exclude(pk=existing.pk).filter(user=self.user).update(is_active=False)      # (a card within the plan, not a locked one)
         form = self.valid_form('creditcard', self.payload(existing_account=str(existing.id)))
         steps = flow.plan(flow.derive({**form.cleaned_data, 'user': self.user}))
         self.assertEqual(flow.check_limits(self.user, steps), [])  # updating never trips the limit

@@ -17,7 +17,7 @@ from ...analytics.links import CAPITAL_EVENT, EXPENSE
 from ...budgets import has_limit, normalize_category
 from .. import sampling
 from ..registry import rule
-from ..types import Action, Evidence, Insight, Kind, Module, Plan, Surface, Tone
+from ..types import Action, Evidence, Insight, Kind, Module, Surface, Tone
 
 D = Decimal
 SPEND_TYPES = (EXPENSE, CAPITAL_EVENT)
@@ -205,7 +205,7 @@ def _month_chips(ctx, name: str, cells) -> tuple[Evidence, ...]:
 
 
 @rule(id='budgets.limit_often_over', module=Module.BUDGETS, surfaces={Surface.DASHBOARD, Surface.MODULE, Surface.MONTHLY},
-      needs={'budgets', 'budget_history'}, cooldown_days=45, min_history=3, min_plan=Plan.PLUS, cost='heavy',
+      needs={'budgets', 'budget_history'}, cooldown_days=45, min_history=3, cost='heavy',
       preview=lambda: _('A pattern in one of your limits'), sample=sampling.often_over_sample)
 def limit_often_over(ctx) -> list[Insight]:
     """A category that finished above its limit in each of the last three budget months."""
@@ -233,7 +233,7 @@ def limit_often_over(ctx) -> list[Insight]:
 
 
 @rule(id='budgets.limit_often_under', module=Module.BUDGETS, surfaces={Surface.DASHBOARD, Surface.MODULE, Surface.MONTHLY},
-      needs={'budgets', 'budget_history'}, cooldown_days=45, min_history=3, min_plan=Plan.PLUS, cost='heavy',
+      needs={'budgets', 'budget_history'}, cooldown_days=45, min_history=3, cost='heavy',
       preview=lambda: _('A limit with room to spare'), sample=sampling.often_under_sample)
 def limit_often_under(ctx) -> list[Insight]:
     """A category that finished at 70% of its limit or less in each of the last three budget months."""

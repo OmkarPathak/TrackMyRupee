@@ -152,7 +152,7 @@ class OwnRecordsOnlyTests(ToolBase):
                  'spending_summary': [{}, {'group_by': 'account'}]}
 
     def test_no_tool_ever_shows_another_persons_records(self):
-        self.assertEqual(len(tools.TOOLS), 6)
+        self.assertEqual([t.writes for t in tools.TOOLS].count(False), 6)         # (the four that add: test_writes.py)
         for tool in tools.TOOLS:
             for arguments in self.ARGUMENTS.get(tool.name, [{}]):
                 with self.subTest(tool.name, arguments=arguments):

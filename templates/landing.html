@@ -1,4 +1,4 @@
-{% load static i18n digit_filters %}{% load help_tags %}
+{% load static i18n digit_filters plan_tags %}{% load help_tags %}
 <!DOCTYPE html>
 <html lang="en">
 
@@ -19,6 +19,7 @@
             }
         })();
     </script>
+    {% include 'components/theme_init.html' %}
     <script>window.tmrLandingVariant="tour";</script>
     {% include 'components/analytics.html' %}
     <title>TrackMyRupee | Personal Finance System for India. No SMS. No Bank Login.</title>
@@ -149,17 +150,14 @@
     ]
     </script>
 
-    <!-- Plus Jakarta Sans, served from this site (no Google connection); the main file is preloaded -->
-    <link rel="preload" href="{% static 'vendor/fonts/plus-jakarta-sans-normal-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+    <!-- DM Sans, the app's font, served from this site (no Google connection); the main file is preloaded -->
+    <link rel="preload" href="{% static 'vendor/fonts/dm-sans-normal-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
     <style>
-        @font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 200 800; font-display: swap;
-            src: url("{% static 'vendor/fonts/plus-jakarta-sans-normal-latin-ext.woff2' %}") format('woff2');
+        @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 300 700; font-display: swap;
+            src: url("{% static 'vendor/fonts/dm-sans-normal-latin-ext.woff2' %}") format('woff2');
             unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-        @font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 200 800; font-display: swap;
-            src: url("{% static 'vendor/fonts/plus-jakarta-sans-normal-latin.woff2' %}") format('woff2');
-            unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-        @font-face { font-family: 'Plus Jakarta Sans'; font-style: italic; font-weight: 300 400; font-display: swap;
-            src: url("{% static 'vendor/fonts/plus-jakarta-sans-italic-latin.woff2' %}") format('woff2');
+        @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 300 700; font-display: swap;
+            src: url("{% static 'vendor/fonts/dm-sans-normal-latin.woff2' %}") format('woff2');
             unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
     </style>
 
@@ -169,7 +167,7 @@
     <noscript><style>#tp-box:not(.tp-on){visibility:visible}</style></noscript>
     <!-- The product tour is below the fold: its stylesheet and script are fetched only once the page has loaded and the
          tour is close to the screen (see the loader at the end of the page), so they never compete with the first paint -->
-    <noscript><link rel="stylesheet" href="{% static 'css/landing_tour.css' %}?v=3"></noscript>
+    <noscript><link rel="stylesheet" href="{% static 'css/landing_tour.css' %}?v=4"></noscript>
     <!-- Bootstrap Icons: non-blocking; all icons appear below-the-fold -->
     <link rel="preload" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <noscript><link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}"></noscript>
@@ -181,7 +179,7 @@
             --tmr-teal-100:  #9FE1CB;
             --tmr-teal-200:  #5DCAA5;
             --tmr-teal-400:  #0F7657;   /* primary brand color (contrast 5.64:1 on white) */
-            --tmr-teal-600:  #0F6E56;
+            --tmr-teal-600:  #0F7657;
             --tmr-teal-800:  #085041;
             --tmr-teal-900:  #04342C;
 
@@ -277,7 +275,7 @@
             --danger-light: var(--tmr-coral-50);
             --border: var(--tmr-surface-3);
             --radius: var(--radius-lg);
-            --sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+            --sans: 'DM Sans', system-ui, sans-serif;
 
             /* ── style.css compatibility vars (used by billing toggle) ── */
             --color-success: #0F7657;
@@ -317,7 +315,7 @@
         /* NAV */
         .landing-nav {
             position: sticky; top: 0; z-index: 102;
-            background: rgba(250,249,246,0.92);
+            background: var(--pub-bar);
             backdrop-filter: blur(12px);
             border-bottom: 1px solid var(--border);
             width: 100%;
@@ -336,7 +334,7 @@
             transition: background .2s, transform .15s;
             display: inline-flex; align-items: center; justify-content: center;
         }
-        .nav-cta:hover { background: var(--color-success-text, #0F7657) !important; transform: translateY(-1px); }
+        .nav-cta:hover { background: var(--pub-btn) !important; transform: translateY(-1px); }
 
         /* HERO */
         .hero {
@@ -368,11 +366,11 @@
             background: var(--accent-light); color: var(--tmr-primary-text, #085041);
             font-size: 12px; font-weight: 600; padding: 5px 12px; border-radius: 99px; margin-bottom: 20px;
         }
-        .hero-eyebrow::before { content: ''; width: 6px; height: 6px; background: var(--color-success-text, #0F7657); border-radius: 50%; display: block; }
+        .hero-eyebrow::before { content: ''; width: 6px; height: 6px; background: var(--pub-btn); border-radius: 50%; display: block; }
         .hero h1 {
-            font-size: clamp(44px, 6.2vw, 64px);
+            font-size: clamp(44px, 4.6vw, 64px);
             font-weight: 800;
-            letter-spacing: -0.035em;
+            letter-spacing: -0.025em;
             line-height: 1.02;
             color: var(--tmr-ink-900);
             margin-bottom: var(--space-4);
@@ -388,12 +386,12 @@
         }
         .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
         .btn-primary-landing {
-            background: var(--tmr-teal-600, #0F6E56);
+            background: var(--pub-btn);
             color: #ffffff;
-            padding: 12px 22px;
+            padding: 0.5rem 1.4rem;
             border-radius: 99px;
-            font-size: 14px;
-            font-weight: 700;
+            font-size: 0.9rem;
+            font-weight: 600;
             letter-spacing: -0.01em;
             text-decoration: none;
             border: none;
@@ -401,14 +399,14 @@
             transition: background .2s, transform .15s;
             display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
         }
-        .btn-primary-landing:hover { background: var(--tmr-teal-800, #085041); transform: translateY(-1px); color: #ffffff; }
+        .btn-primary-landing:hover { background: var(--pub-btn-hover); transform: translateY(-1px); color: #ffffff; }
         .btn-secondary-landing {
             background: transparent;
             color: var(--tmr-ink-600);
-            padding: 12px 18px;
+            padding: 0.5rem 1.4rem;
             border-radius: 99px;
-            font-size: 14px;
-            font-weight: 500;
+            font-size: 0.9rem;
+            font-weight: 600;
             text-decoration: none;
             border: 1px solid var(--tmr-surface-3);
             cursor: pointer;
@@ -436,7 +434,7 @@
             font-size: 0.75rem; font-weight: 800; padding: 4px 12px; border-radius: 99px; }
         .networth-block { background: var(--tmr-surface-1); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
         .networth-label { font-size: 0.75rem; font-weight: 700; color: var(--tmr-ink-400); margin-bottom: 4px; }
-        .networth-value { font-size: 32px; font-weight: 800; color: var(--tmr-ink-900); line-height: 1; letter-spacing: -0.04em; }
+        .networth-value { font-size: 32px; font-weight: 800; color: var(--tmr-ink-900); line-height: 1; letter-spacing: -0.025em; }
         .networth-change { font-size: 12px; font-weight: 700; color: var(--tmr-teal-400); margin-top: 4px; }
         .accounts-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 16px; }
         .account-pill {
@@ -471,13 +469,13 @@
         }
         .section-title {
             font-size: clamp(24px, 3.5vw, 34px); font-weight: 800; 
-            letter-spacing: -0.04em; line-height: 1.05; color: var(--tmr-ink-900); margin-bottom: var(--space-4);
+            letter-spacing: -0.025em; line-height: 1.05; color: var(--tmr-ink-900); margin-bottom: var(--space-4);
         }
         .section-sub { font-size: 17px; line-height: 1.6; color: var(--tmr-ink-600); max-width: 640px; margin-bottom: var(--space-8); }
 
         /* PAIN SECTION */
-        .pain-section { background: var(--tmr-ink-900); }
-        .pain-section .section-title { color: var(--tmr-ink-50); }
+        .pain-section { background: var(--pub-band); }
+        .pain-section .section-title { color: #F7F7F6; }
         .pain-section .section-sub { color: rgba(250,249,246,0.65); }
         .pain-section .section-tag { color: var(--tmr-teal-200, #5DCAA5); }
         .feature-icon {
@@ -490,7 +488,7 @@
         .feature-icon.red { background: var(--danger-light); }
         .feature-new {
             display: inline-block; font-size: 0.75rem; font-weight: 500;
-            background: var(--color-success-text, #0F7657); color: #ffffff;
+            background: var(--pub-btn); color: #ffffff;
             padding: 2px 8px; border-radius: 99px; margin-left: 8px;
             vertical-align: middle; }
 
@@ -551,7 +549,7 @@
         }
 
         .trust-badge-pill {
-            background: #EFECE6;
+            background: var(--tmr-surface-2);
             border-radius: 50px;
             padding: 8px 16px;
             font-size: 12.5px;
@@ -564,7 +562,7 @@
             transition: background 0.2s ease;
         }
         .trust-badge-pill:hover {
-            background: #e6e2d9;
+            background: var(--tmr-surface-3);
             color: var(--tmr-ink-900);
         }
         .trust-comp-row {
@@ -626,7 +624,7 @@
 
         /* NET WORTH REDESIGN (SINGLE COLOR, ZERO GRADIENTS) */
         .networth-dashboard-card {
-            background: #ffffff;
+            background: var(--pub-card);
             border-radius: 20px;
             padding: 24px 22px;
             border: 1px solid var(--tmr-surface-2);
@@ -661,7 +659,7 @@
         .networth-asset-seg-4 { background: var(--tmr-coral-400); width: 10%; }
 
         .networth-metric-box {
-            background: #F4F3EF;
+            background: var(--tmr-surface-1);
             border-radius: 12px;
             padding: 12px 14px;
         }
@@ -697,7 +695,7 @@
         /* PRICING */
         .price-card {
             border: 1.5px solid var(--border); border-radius: var(--radius);
-            padding: 28px; background: white; position: relative;
+            padding: 28px; background: var(--pub-card); position: relative;
             transition: box-shadow .2s;
         }
         .price-card:hover { box-shadow: 0 8px 32px rgba(0,0,0,0.08); }
@@ -705,11 +703,11 @@
         .price-card.featured::before {
             content: 'Most Popular';
             position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
-            background: var(--color-success-text, #0F7657); color: #ffffff;
+            background: var(--pub-btn); color: #ffffff;
             font-size: 0.75rem; font-weight: 700; padding: 4px 14px; border-radius: 99px;
         }
         .price-name { font-size: 13px; font-weight: 700; color: var(--tmr-ink-600); margin-bottom: 8px; }
-        .price-amount { font-size: 38px; font-weight: 800; color: var(--tmr-ink-900); line-height: 1; margin-bottom: 4px; letter-spacing: -0.04em; }
+        .price-amount { font-size: 38px; font-weight: 800; color: var(--tmr-ink-900); line-height: 1; margin-bottom: 4px; letter-spacing: -0.025em; }
         .price-period { font-size: 13px; color: var(--tmr-ink-600); margin-bottom: 20px; }
         .price-divider { border: none; border-top: 1px solid var(--tmr-surface-3); margin: 20px 0; }
         .price-features { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; padding: 0; }
@@ -725,15 +723,15 @@
         }
         .price-btn.outline { background: transparent; border: 1px solid var(--tmr-surface-3); color: var(--tmr-ink-600); }
         .price-btn.outline:hover { border-color: var(--tmr-ink-900); color: var(--tmr-ink-900); transform: translateY(-1px); }
-        .price-btn.solid { background: var(--color-success-text, #0F7657); color: #ffffff; }
-        .price-btn.solid:hover { background: var(--tmr-teal-800, #085041); transform: translateY(-1px); }
+        .price-btn.solid { background: var(--pub-btn); color: #ffffff; }
+        .price-btn.solid:hover { background: var(--pub-btn-hover); transform: translateY(-1px); }
         .price-note { font-size: 12px; color: var(--ink3); text-align: center; margin-top: 24px; }
         
         /* Tabular Pricing Enhancements */
         .feature-category-label {
             font-size: 0.75rem;
             font-weight: 800;
-            color: black;
+            color: var(--tmr-ink-900);
             margin-top: 14px;
             margin-bottom: 2px;
         }
@@ -809,9 +807,9 @@
 
         .billing-pill-option.fw-bold,
         .billing-pill-option.active {
-            background-color: var(--color-success-text, #0F7657) !important;
+            background-color: var(--pub-btn) !important;
             color: #ffffff !important;
-            box-shadow: 0 4px 12px rgba(15, 118, 87, 0.35) !important;
+            box-shadow: none !important;
         }
 
         .billing-pill-option.text-muted:not(.active):not(.fw-bold) {
@@ -834,7 +832,7 @@
 
         .billing-pill-option.fw-bold .discount-badge,
         .billing-pill-option.active .discount-badge {
-            background: var(--tmr-teal-800, #085041) !important;
+            background: var(--pub-btn-hover) !important;
             color: #ffffff !important;
         }
 
@@ -895,14 +893,14 @@
         }
 
         .badge-most-popular {
-            background: var(--color-success-text, #0F7657) !important;
+            background: var(--pub-btn) !important;
             color: #ffffff !important;
             font-size: 0.75rem !important;
             font-weight: 800 !important;
             !important;
             padding: 6px 16px !important;
             border-radius: 9999px !important;
-            box-shadow: 0 4px 14px rgba(15, 118, 87, 0.45) !important; !important;
+            box-shadow: none !important;
             position: absolute !important;
             top: 0 !important;
             left: 50% !important;
@@ -969,10 +967,10 @@
         }
 
         .btn-emerald {
-            background-color: var(--color-success-text, #0F7657) !important;
-            border-color: var(--color-success-text, #0F7657) !important;
+            background-color: var(--pub-btn) !important;
+            border-color: var(--pub-btn) !important;
             color: #ffffff !important;
-            box-shadow: 0 4px 14px rgba(15, 118, 87, 0.35) !important;
+            box-shadow: none !important;
             transition: all 0.2s ease !important;
             display: inline-flex !important;
             align-items: center !important;
@@ -980,8 +978,8 @@
         }
 
         .btn-emerald:hover {
-            background-color: var(--tmr-teal-800, #085041) !important;
-            border-color: var(--tmr-teal-800, #085041) !important;
+            background-color: var(--pub-btn-hover) !important;
+            border-color: var(--pub-btn-hover) !important;
             box-shadow: none !important;
             transform: translateY(-1px) !important;
             color: #ffffff !important;
@@ -1003,7 +1001,7 @@
         }
 
         /* FOUNDER */
-        .founder-section { background: var(--ink); padding: 70px 5%; }
+        .founder-section { background: var(--pub-band); padding: 70px 5%; }
         .founder-inner { max-width: 800px; margin: 0 auto; text-align: center; }
         .founder-avatar {
             width: 80px; height: 80px; border-radius: 50%;
@@ -1154,6 +1152,7 @@
         .ins-point strong { color: var(--tmr-ink-900); display: block; font-size: 16px; }
         .ins-point span { color: var(--tmr-ink-600); font-size: 14px; line-height: 1.55; }
     </style>
+    {% include 'components/public_theme.html' %}
 </head>
 
 <body>
@@ -1178,8 +1177,8 @@
                 </ul>
                 <div class="d-flex flex-column align-items-center">
                     <div class="d-flex justify-content-center flex-wrap gap-3 mb-3">
-                        <a href="{% url 'account_signup' %}" class="btn-primary-landing" style="padding: 16px 32px; font-size: 16px;">{% trans "Start Free" %}</a>
-                        <a href="{% url 'demo_login' %}" class="btn-secondary-landing" style="padding: 16px 32px; font-size: 16px;">{% trans "Try live demo" %}</a>
+                        <a href="{% url 'account_signup' %}" class="btn-primary-landing">{% trans "Start Free" %}</a>
+                        <a href="{% url 'demo_login' %}" class="btn-secondary-landing">{% trans "Try live demo" %}</a>
                     </div>
                     <p class="hero-note mx-auto">{% trans "Everything is entered by you, never pulled from your bank or phone. No ads, ever. No bank or SMS permission, ever." %}</p>
                     <div style="font-size: 13px; color: var(--tmr-ink-600); font-weight: 500;">
@@ -1204,7 +1203,7 @@
 
 <!-- THE WHOLE PRODUCT: animated tour of the logged-in app (replaces the old feature sections). #features and #networth
      stay as anchors because the navbar and footer link to them. -->
-<section class="landing-section tp-sec" id="features" aria-labelledby="tp-title" style="background: #ffffff;">
+<section class="landing-section tp-sec" id="features" aria-labelledby="tp-title" style="background: var(--pub-section);">
     <span id="networth" aria-hidden="true"></span>
     <div class="container py-4 py-md-5">
         <div class="text-center">
@@ -1294,7 +1293,7 @@
 </section>
 
 <!-- CONSOLIDATED TRUST SECTION -->
-<section class="landing-section py-5" style="background: #ffffff;">
+<section class="landing-section py-5" style="background: var(--pub-section);">
     <div class="container">
         <div class="trust-consolidated-card">
             <!-- Header -->
@@ -1408,7 +1407,7 @@
             <div class="pt-4 border-top text-center d-flex flex-wrap align-items-center justify-content-center gap-2" style="border-color: var(--tmr-surface-2) !important;">
                 <span class="trust-badge-pill">
                     <i class="bi bi-github"></i>
-                    <span>{% trans "Open source," %} <a href="https://github.com/OmkarPathak/TrackMyRupee" target="_blank" class="fw-bold text-dark text-decoration-none">{% trans "view on GitHub" %}</a></span>
+                    <span>{% trans "Open source," %} <a href="https://github.com/OmkarPathak/TrackMyRupee" target="_blank" class="fw-bold text-reset text-decoration-none">{% trans "view on GitHub" %}</a></span>
                 </span>
                 <span class="trust-badge-pill">
                     <i class="bi bi-lock-fill"></i>
@@ -1440,7 +1439,7 @@
                     {% trans "Monthly" %}
                 </div>
                 <div id="lp-label-yearly" class="billing-pill-option fw-bold active" style="cursor: pointer;">
-                    {% trans "Yearly" %} <span class="discount-badge">-17%</span>
+                    {% trans "Yearly" %} <span class="discount-badge">{% blocktrans with percent=yearly_saving|translate_digits %}Save {{ percent }}%{% endblocktrans %}</span>
                 </div>
                 <!-- Retain element for script logic -->
                 <div class="d-none" id="lp-billing-track" role="switch" aria-checked="true" aria-label="{% trans 'Toggle billing interval' %}" tabindex="0"></div>
@@ -1461,28 +1460,7 @@
                         <div class="text-muted small fw-medium">{{ PLAN_DETAILS.FREE.tagline }}</div>
                     </div>
                     <div class="pricing-card-body">
-                        <ul class="feature-list">
-                            <li class="feature-item">
-                                <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span>{% trans "90 expenses / month" %}</span>
-                            </li>
-                            <li class="feature-item">
-                                <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span>{% trans "2 accounts · 5 budget categories" %}</span>
-                            </li>
-                            <li class="feature-item">
-                                <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span>{% trans "Full net worth tracking (2mo history)" %}</span>
-                            </li>
-                            <li class="feature-item">
-                                <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span>{% trans "Insights on every page" %}</span>
-                            </li>
-                            <li class="feature-item">
-                                <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span>{% trans "Community support" %}</span>
-                            </li>
-                        </ul>
+                        {% plan_feature_list 'FREE' %}
 
                         <div class="mt-auto">
                             <a href="{% url 'account_signup' %}" class="btn btn-outline-pill rounded-pill w-100 fw-bold py-2-5 text-center text-decoration-none">{% trans "Get started free" %}</a>
@@ -1505,38 +1483,17 @@
                             </span>
                             <small class="fs-6 opacity-75 lp-price-period">/{% trans "yr" %}</small>
                         </div>
-                        <div class="opacity-75 small mb-3 alt-price-plus">or ₹49/mo</div>
+                        <div class="opacity-75 small mb-3 lp-alt-price" data-monthly="{% blocktrans with price=PLAN_DETAILS.PLUS.price_yearly %}or ₹{{ price }}/yr{% endblocktrans %}" data-yearly="{% blocktrans with price=PLAN_DETAILS.PLUS.price_monthly %}or ₹{{ price }}/mo{% endblocktrans %}">{% blocktrans with price=PLAN_DETAILS.PLUS.price_monthly %}or ₹{{ price }}/mo{% endblocktrans %}</div>
                         <div class="opacity-75 small fw-medium">{{ PLAN_DETAILS.PLUS.tagline }}</div>
                     </div>
                     <div class="pricing-card-body">
-                        <ul class="feature-list">
-                            <li class="feature-item">
-                                <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span>{% trans "Unlimited expenses" %}</span>
-                            </li>
-                            <li class="feature-item">
-                                <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span>{% trans "10 accounts · 1 loan · 5 recurring" %}</span>
-                            </li>
-                            <li class="feature-item">
-                                <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span>{% trans "15 budget categories · 5 goals" %}</span>
-                            </li>
-                            <li class="feature-item">
-                                <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span>{% trans "Year in Review + alert emails" %}</span>
-                            </li>
-                            <li class="feature-item">
-                                <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span>{% trans "Email support" %}</span>
-                            </li>
-                        </ul>
+                        {% plan_feature_list 'PLUS' %}
 
                         <div class="mt-auto">
-                            <a href="{% url 'account_signup' %}" class="btn btn-emerald rounded-pill w-100 fw-bold py-2-5 shadow lp-price-btn text-center text-decoration-none"
+                            <a href="{% url 'account_signup' %}" class="btn btn-emerald rounded-pill w-100 fw-bold py-2-5 lp-price-btn text-center text-decoration-none"
                                 data-label="{% trans 'Get Plus' %}"
-                                data-monthly="{{ plans_monthly.PLUS.price|default:'49'|floatformat:0 }}"
-                                data-yearly="{{ plans_yearly.PLUS.price|default:'299'|floatformat:0 }}"
+                                data-monthly="{{ PLAN_DETAILS.PLUS.price_monthly }}"
+                                data-yearly="{{ PLAN_DETAILS.PLUS.price_yearly }}"
                             >{% trans "Get Plus" %}</a>
                         </div>
                     </div>
@@ -1556,46 +1513,17 @@
                             </span>
                             <small class="fs-6 text-muted lp-price-period">/{% trans "yr" %}</small>
                         </div>
-                        <div class="text-muted small mb-3 alt-price-pro">or ₹99/mo</div>
+                        <div class="text-muted small mb-3 lp-alt-price" data-monthly="{% blocktrans with price=PLAN_DETAILS.PRO.price_yearly %}or ₹{{ price }}/yr{% endblocktrans %}" data-yearly="{% blocktrans with price=PLAN_DETAILS.PRO.price_monthly %}or ₹{{ price }}/mo{% endblocktrans %}">{% blocktrans with price=PLAN_DETAILS.PRO.price_monthly %}or ₹{{ price }}/mo{% endblocktrans %}</div>
                         <div class="text-muted small fw-medium">{{ PLAN_DETAILS.PRO.tagline }}</div>
                     </div>
                     <div class="pricing-card-body">
-                        <ul class="feature-list">
-                            <li class="feature-item">
-                                <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span>{% trans "Unlimited accounts, loans, recurring" %}</span>
-                            </li>
-                            <li class="feature-item">
-                                <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span>{% trans "Unlimited budget categories & goals" %}</span>
-                            </li>
-                            <li class="feature-item">
-                                <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span>{% trans "Full net worth history" %}</span>
-                            </li>
-                            <li class="feature-item">
-                                <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span>{% trans "Year in Review + alert emails" %}</span>
-                            </li>
-                        <li class="feature-item">
-                                <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span>{% trans "Weekly insights email" %}</span>
-                            </li>
-                        <li class="feature-item">
-                            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            <span>{% trans "Family sharing for up to 5 people" %}</span>
-                        </li>
-                            <li class="feature-item">
-                                <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span>{% trans "7-day free trial · Priority support" %}</span>
-                            </li>
-                        </ul>
+                        {% plan_feature_list 'PRO' trial=True %}
 
                         <div class="mt-auto">
-                            <a href="{% url 'account_signup' %}" class="btn btn-outline-pill rounded-pill w-100 fw-bold py-2-5 shadow-sm lp-price-btn text-center text-decoration-none"
+                            <a href="{% url 'account_signup' %}" class="btn btn-outline-pill rounded-pill w-100 fw-bold py-2-5 lp-price-btn text-center text-decoration-none"
                                 data-label="{% trans 'Get Pro' %}"
-                                data-monthly="{{ plans_monthly.PRO.price|default:'99'|floatformat:0 }}"
-                                data-yearly="{{ plans_yearly.PRO.price|default:'499'|floatformat:0 }}"
+                                data-monthly="{{ PLAN_DETAILS.PRO.price_monthly }}"
+                                data-yearly="{{ PLAN_DETAILS.PRO.price_yearly }}"
                             >{% trans "Get Pro" %}</a>
                         </div>
                     </div>
@@ -1611,7 +1539,7 @@
 </section>
 
 <!-- TESTIMONIALS -->
-<section class="landing-section" style="background: #ffffff;">
+<section class="landing-section" style="background: var(--pub-section);">
     <div class="container py-5">
         <div class="text-center">
             <div class="section-tag mx-auto">{% trans "Trusted by users" %}</div>
@@ -1668,7 +1596,7 @@
 </section>
 
 <!-- FOUNDER AND CLOSING CALL TO ACTION -->
-<section class="founder-section" style="background: var(--tmr-ink-900); padding: var(--space-10) 0;">
+<section class="founder-section" style="background: var(--pub-band); padding: var(--space-10) 0;">
     <div class="container text-center">
         <div style="font-size: 0.75rem; font-weight: 700; color: var(--tmr-teal-200, #5DCAA5); margin-bottom: var(--space-4);">{% trans "Built with purpose, not VC pressure" %}</div>
         <img src="{% static 'img/founder-omkar-pathak.jpg' %}" alt="Omkar Pathak" class="founder-avatar rounded-circle mb-4" width="80" height="80" loading="lazy">
@@ -1683,8 +1611,8 @@
             <h2 class="section-title mx-auto" style="color: white;">{% trans "Your salary deserves a better story. Start writing it today." %}</h2>
             <p class="mx-auto mb-4" style="font-size: 17px; color: rgba(255,255,255,0.78); max-width: 520px;">{% trans "Free to start. No bank access needed." %}</p>
             <div class="cta-actions d-flex flex-wrap justify-content-center gap-3">
-                <a href="{% url 'account_signup' %}" class="btn-primary-landing" style="padding: 16px 32px; font-size: 16px;">{% trans "Start Free" %}</a>
-                <a href="{% url 'demo_login' %}" class="btn-secondary-landing" style="padding: 16px 32px; font-size: 16px; background: transparent; color: white; border-color: rgba(255,255,255,0.4);">{% trans "Try live demo" %}</a>
+                <a href="{% url 'account_signup' %}" class="btn-primary-landing">{% trans "Start Free" %}</a>
+                <a href="{% url 'demo_login' %}" class="btn-secondary-landing" style="color: white; border-color: rgba(255,255,255,0.4);">{% trans "Try live demo" %}</a>
             </div>
         </div>
     </div>
@@ -1731,11 +1659,8 @@
             el.textContent = isYearly ? '/yr' : '/mo';
         });
 
-        document.querySelectorAll('.alt-price-plus').forEach(el => {
-            el.textContent = isYearly ? 'or ₹49/mo' : 'or ₹499/yr';
-        });
-        document.querySelectorAll('.alt-price-pro').forEach(el => {
-            el.textContent = isYearly ? 'or ₹99/mo' : 'or ₹999/yr';
+        document.querySelectorAll('.lp-alt-price').forEach(el => {
+            el.textContent = isYearly ? el.dataset.yearly : el.dataset.monthly;
         });
 
         document.querySelectorAll('.lp-price-btn').forEach(el => {
@@ -1762,7 +1687,7 @@
             started = true;
             var link = document.createElement('link');
             link.rel = 'stylesheet';
-            link.href = "{% static 'css/landing_tour.css' %}?v=3";
+            link.href = "{% static 'css/landing_tour.css' %}?v=4";
             link.onload = function () {
                 var script = document.createElement('script');
                 script.src = "{% static 'js/landing_tour.js' %}?v=2";

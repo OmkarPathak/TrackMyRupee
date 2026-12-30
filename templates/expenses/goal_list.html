@@ -5,7 +5,7 @@
 {% load help_tags %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.8">
+    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.9">
     <script src="{% static 'js/tx_phone.js' %}?v=2.1" defer></script>
 {% endblock %}
 
@@ -63,14 +63,14 @@
             <div class="card h-100 border-0 shadow-sm hover-elevate transition-all" style="border-radius: var(--r-lg);">
                 <div class="card-body p-4 position-relative">
                     
-                    {% if goal.is_completed %}
+                    {% if goal.is_completed and not goal.is_locked %}
                     <span class="badge bg-success position-absolute top-0 end-0 m-3 rounded-pill px-3 py-1 shadow-sm small">
                         <i class="bi bi-check-circle-fill me-1"></i> {% trans "Achieved" %}
                     </span>
                     {% endif %}
 
                     <!-- Header: Title -->
-                    <div class="d-flex align-items-center mb-4">
+                    <div class="d-flex align-items-center justify-content-between gap-2 mb-4">
                         <div>
                             <h3 class="h5 fw-bold mb-0 text-truncate" style="max-width: 200px;">{{ goal.name }}</h3>
                             <p class="text-secondary small mb-0 mt-1 d-flex align-items-center gap-1">
@@ -81,6 +81,7 @@
                                 {% endif %}
                             </p>
                         </div>
+                        {% if goal.is_locked %}<span class="badge bg-body-secondary text-secondary border rounded-pill flex-shrink-0 px-2 py-1" title="{% trans 'Locked (Plan Limit)' %}"><i class="bi bi-lock-fill me-1" aria-hidden="true"></i>{% trans "Locked" %}</span>{% endif %}
                     </div>
 
                     <!-- Progress Stats Layout -->
@@ -126,14 +127,9 @@
                     <!-- Actions Layout -->
                     <div class="d-flex justify-content-between align-items-center">
                         {% if goal.is_locked %}
-                        <div class="d-flex flex-column gap-1">
-                            <span class="badge bg-warning text-dark rounded-pill px-2 py-1 small shadow-sm mb-2" style="width: fit-content;">
-                                <i class="bi bi-lock-fill me-1"></i> {% trans "Locked (Plan Limit)" %}
-                            </span>
-                            <a href="{% url 'pricing' %}" class="btn btn-outline-primary btn-sm px-3 fw-bold rounded-3 shadow-sm">
-                                <i class="bi bi-arrow-up-circle me-1"></i>{% trans "Upgrade" %}
-                            </a>
-                        </div>
+                        <a href="{% url 'pricing' %}" class="btn btn-outline-primary btn-sm px-3 fw-bold rounded-3 shadow-sm">
+                            <i class="bi bi-arrow-up-circle me-1" aria-hidden="true"></i>{% trans "Upgrade" %}
+                        </a>
                         {% else %}
                         <a href="{% url 'goal-detail' goal.uuid %}" class="btn btn-success btn-sm px-3 fw-bold rounded-3 shadow-sm" onclick="window.showLoader()">
                             <i class="bi bi-eye me-1"></i>{% trans "View Goal" %}

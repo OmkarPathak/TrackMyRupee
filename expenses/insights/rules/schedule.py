@@ -10,7 +10,7 @@ from django.utils.translation import gettext as _
 
 from .. import sampling
 from ..registry import rule
-from ..types import Action, Evidence, Insight, Kind, Module, Plan, Surface, Tone
+from ..types import Action, Evidence, Insight, Kind, Module, Surface, Tone
 
 D = Decimal
 WEEKS = 6                       # earlier weeks that make up a "typical" one
@@ -20,7 +20,7 @@ SPENDING_TYPES = ('EXPENSE', 'INSURANCE_PREMIUM')   # what the savings definitio
 
 
 @rule(id='calendar.heavy_week', module=Module.CALENDAR, surfaces={Surface.DASHBOARD, Surface.MODULE, Surface.BELL, Surface.PUSH},
-      needs={'pending', 'facts'}, cooldown_days=7, min_history=2, min_plan=Plan.PLUS, push=True, requires={'recurring'},
+      needs={'pending', 'facts'}, cooldown_days=7, min_history=2, push=True, requires={'recurring'},
       preview=lambda: _('A busy week of payments ahead'), sample=sampling.heavy_week_sample)
 def heavy_week(ctx) -> list[Insight]:
     """What is scheduled to go out over the next seven days against the person's own median week of spending."""

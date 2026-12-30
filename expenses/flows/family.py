@@ -64,7 +64,7 @@ class FamilyFlow(Flow):
         """Why this user cannot start a family right now, in words, or an empty list."""
         if households.household_for(user) is not None:
             return [str(_('You are already in a family.'))]
-        if not user.profile.is_pro:
+        if not user.profile.plan_has('family_members'):
             return [str(_('Family sharing needs a Pro plan, and so does everyone in your family.'))]
         return []
 

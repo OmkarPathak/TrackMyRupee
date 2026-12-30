@@ -15,7 +15,8 @@ from .composer import CURRENCY_CODES, account_info, visible_accounts
 from .entry_examples import income_examples, move_examples
 from .form_defaults import default_account, most_used_account
 from .forms import INCOME_SOURCE_ICONS, IncomeForm, TransferForm
-from .models import CURRENCY_CHOICES, Account, Income, RecurringTransaction, Transfer
+from .models import CURRENCY_CHOICES, Income, RecurringTransaction, Transfer
+from .plan_locks import open_accounts
 from .templatetags.expense_extras import without_recurring_suffix
 from .transfer_shortcuts import transfer_shortcuts
 
@@ -157,7 +158,7 @@ def from_query(request, kind):
     for param, field in names.items():
         raw = q.get(param, '')
         if raw.isascii() and raw.isdigit() and len(raw) < 19:
-            account = Account.objects.filter(pk=int(raw), user=request.user, is_active=True).first()
+            account = open_accounts(request.user).filter(pk=int(raw)).first()
             if account:
                 found[field] = account.pk
     if kind == INCOME:

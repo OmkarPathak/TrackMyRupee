@@ -14,6 +14,7 @@ from django.utils.translation import gettext_lazy as _
 from ..account_valuation import get_maturity_value
 from ..models import Account, CapitalEvent, Holding, RecurringTransaction
 from ..forms import MoneyInput
+from ..plan_locks import open_accounts
 from ..services_recurring import RecurringService
 from .base import CreateStep, Flow, FlowSnapshot, FlowWizardStep, UniqueAccountNameMixin, default_funding_account, FlowFieldLabels
 from .registry import register_flow
@@ -145,7 +146,7 @@ class SipRdFlowForm(FlowFieldLabels, UniqueAccountNameMixin, forms.Form):
         super().__init__(*args, **kwargs)
         self.user = user
         if user:
-            accounts = Account.objects.filter(user=user, is_active=True).order_by('name')
+            accounts = open_accounts(user).order_by('name')
             self.fields['from_account'].queryset = accounts
             if not self.is_bound:           # (a POST does not need the starting value)
                 self.fields['from_account'].initial = default_funding_account(accounts)
@@ -329,7 +330,7 @@ class FdFlowForm(FlowFieldLabels, UniqueAccountNameMixin, forms.Form):
         super().__init__(*args, **kwargs)
         self.user = user
         if user:
-            accounts = Account.objects.filter(user=user, is_active=True).order_by('name')
+            accounts = open_accounts(user).order_by('name')
             self.fields['from_account'].queryset = accounts
             self.fields['payout_account'].queryset = accounts
             if not self.is_bound:           # (a POST does not need the starting value)
@@ -471,7 +472,7 @@ class PpfEpfNpsFlowForm(FlowFieldLabels, UniqueAccountNameMixin, forms.Form):
         super().__init__(*args, **kwargs)
         self.user = user
         if user:
-            accounts = Account.objects.filter(user=user, is_active=True).order_by('name')
+            accounts = open_accounts(user).order_by('name')
             self.fields['from_account'].queryset = accounts
             if not self.is_bound:           # (a POST does not need the starting value)
                 self.fields['from_account'].initial = default_funding_account(accounts)

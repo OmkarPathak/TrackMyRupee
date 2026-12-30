@@ -12,6 +12,7 @@ from django.utils import timezone
 from expenses.insights import channel_enabled
 from expenses.insights.adapters import digest
 from expenses.models import InsightState
+from finance_tracker.plans import tiers_with
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +38,7 @@ class Command(BaseCommand):
         sent = failed = 0
         for start in range(0, len(ids), options['batch_size']):
             chunk = ids[start:start + options['batch_size']]
-            for user in (User.objects.filter(pk__in=chunk, is_active=True, profile__tier='PRO').exclude(email='')
+            for user in (User.objects.filter(pk__in=chunk, is_active=True, profile__tier__in=tiers_with('weekly_email')).exclude(email='')
                          .exclude(username='demo').filter(Exists(EmailAddress.objects.filter(
                              user=OuterRef('pk'), email__iexact=OuterRef('email'), verified=True)))
                          .select_related('profile')):

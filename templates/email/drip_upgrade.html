@@ -29,15 +29,13 @@
         <div style="background: #fdf4ff; border-radius: 12px; padding: 20px;">
             <p style="margin: 0 0 12px; font-weight: 700; color: #7c3aed; font-size: 18px;">🔮 Pro Plan</p>
             <table style="width: 100%; font-size: 14px; color: #4a5568;">
-                <tr><td style="padding: 6px 0;">♾️ Unlimited Everything</td></tr>
-                <tr><td style="padding: 6px 0;">🏦 Unlimited Accounts and Loans</td></tr>
-                <tr><td style="padding: 6px 0;">📈 Full Net Worth History</td></tr>
-                <tr><td style="padding: 6px 0;">⚡ Priority Email Support</td></tr>
+                {% for line in pro_lines %}<tr><td style="padding: 6px 0;">✓ {{ line }}</td></tr>
+                {% endfor %}
             </table>
         </div>
     </div>
     
-    <p style="font-size: 14px; color: #6c757d;">Plans start from just <strong>₹{{ monthly_price|default:"29" }}/month</strong>. That's less than a cup of coffee. ☕</p>
+    <p style="font-size: 14px; color: #6c757d;">Plans start from just <strong>₹{{ monthly_price }}/month</strong>. That's less than a cup of coffee. ☕</p>
     
     <div style="margin: 35px 0;">
         <a href="https://trackmyrupee.com/pricing/" class="btn btn-primary" style="display:inline-block;background-color:#0F7657;color:#ffffff !important;text-decoration:none;font-weight:600;padding:14px 36px;border-radius:50px;font-size:16px;"><span style="color:#ffffff !important;text-decoration:none;">View Plans & Upgrade</span></a>

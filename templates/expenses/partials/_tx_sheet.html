@@ -19,6 +19,7 @@
     {% if tx.obj.refunded_base %}<div><dt>{% trans "Net" %}</dt><dd>{{ tx.obj.net_base_amount|money_exact:user.profile.currency }}</dd></div>{% endif %}
     {% if tx.obj.refund_for_capital_event_id %}<div><dt>{% trans "Pays back" %}</dt><dd>{{ tx.obj.refund_for_capital_event.report_category }}</dd></div>{% elif tx.obj.refund_for_expense_id %}<div><dt>{% trans "Pays back" %}</dt><dd>{{ tx.obj.refund_for_expense.description }}</dd></div>{% endif %}
     <div><dt>{% trans "Date" %}</dt><dd>{{ tx.date|date:"D, j M Y"|translate_digits }}</dd></div>
+    {% if tx.added_by %}<div><dt>{% trans "Added by" %}</dt><dd><i class="bi bi-stars tx-ai" aria-hidden="true"></i> {{ tx.added_by }}</dd></div>{% endif %}
     {% if tx.cc_balance_after_payment is not None %}<div><dt>{% trans "Balance after payment" %}</dt><dd>{{ tx.cc_balance_after_payment|money_exact:tx.to_account_currency }}</dd></div>{% endif %}
 </dl>
 {% if tx.funds %}

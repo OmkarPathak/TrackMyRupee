@@ -6,10 +6,8 @@
 
 {% block account_content %}
 <div class="text-center mb-4">
-    <div class="display-1 text-primary opacity-25 mb-3">
-        <i class="bi bi-google"></i>
-    </div>
-    <h2 class="fw-bold mb-2">{% trans "Sign In Via Google" %}</h2>
+    <span class="auth-mark" aria-hidden="true"><i class="bi bi-google"></i></span>
+    <h1 class="h3 fw-bold mb-2">{% trans "Sign In Via Google" %}</h1>
     <p class="text-muted small">
         {% blocktrans with provider_name=account.get_provider.name %}You are about to sign in using a third-party account from {{provider_name}}.{% endblocktrans %}
     </p>
@@ -20,7 +18,7 @@
     {% if back.carried %}<input type="hidden" name="cancel_to" value="{{ back.carried }}">{% endif %}
     {% csrf_token %}
     <div class="d-grid gap-2">
-        <button type="submit" class="btn btn-primary btn-lg py-3 fw-bold">
+        <button type="submit" class="btn btn-action-primary">
             {% trans "Continue" %}
         </button>
         <a href="{{ back.url }}" class="btn btn-link text-decoration-none text-muted small">

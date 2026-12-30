@@ -357,6 +357,7 @@ ANALYTICS_CACHE_SECONDS = 0 if IS_TESTING else 300
 # deploys, sessions read through it). Neither: the process's own memory, as before.
 # ---------------------------------------------------------------------------
 from .cache_config import build_cache_settings  # noqa: E402
+from .plans import PLAN_DETAILS  # noqa: E402
 
 _cache_settings = build_cache_settings(os.environ.get('REDIS_URL'), 'test' in sys.argv)
 CACHES = _cache_settings['CACHES']
@@ -393,9 +394,14 @@ _mcp_beta = os.getenv('MCP_ALLOWED_USER_IDS', '').strip()
 # (a list that is set but holds no number is a mistake: it allows nobody, not everybody; no account has id 0)
 MCP_ALLOWED_USER_IDS = tuple(int(i) for i in _mcp_beta.split(',') if i.strip().isdigit()) or ((0,) if _mcp_beta else ())
 
+# Letting an assistant add entries has a switch and a list of its own, so it can be tried, or stopped, while reading goes on
+MCP_WRITES_ENABLED = os.getenv('MCP_WRITES_ENABLED', 'False').lower() in {'1', 'true', 'yes', 'on'}
+_mcp_writers = os.getenv('MCP_WRITE_USER_IDS', '').strip()
+MCP_WRITE_USER_IDS = tuple(int(i) for i in _mcp_writers.split(',') if i.strip().isdigit()) or ((0,) if _mcp_writers else ())
+
 OAUTH2_PROVIDER = {
-    'SCOPES': {'accounts': 'Accounts', 'transactions': 'Transactions', 'budgets': 'Budgets'},
-    'DEFAULT_SCOPES': ['accounts', 'transactions', 'budgets'],
+    'SCOPES': {'accounts': 'Accounts', 'transactions': 'Transactions', 'budgets': 'Budgets', 'add': 'Add entries'},
+    'DEFAULT_SCOPES': ['accounts', 'transactions', 'budgets', 'add'],      # (what may be asked for: the person ticks each one)
     # Clients identify themselves with a published description (CIMD); only Claude's and ChatGPT's are read
     'CIMD_ENABLED': True,
     'CIMD_METADATA_FETCHER': 'connector.clients.MetadataFetcher',
@@ -590,7 +596,7 @@ NET_WORTH_EXTENDED_MODELS_ENABLED = _env_bool('NET_WORTH_EXTENDED_MODELS_ENABLED
 # FAMILY_USER_IDS (comma separated) turns it on for just those users while it is being tried out.
 FAMILY_ENABLED = _env_bool('FAMILY_ENABLED', False)
 FAMILY_USER_IDS = _env_int_set('FAMILY_USER_IDS')
-FAMILY_MAX_MEMBERS = max(2, _env_int('FAMILY_MAX_MEMBERS', 5))
+FAMILY_MAX_MEMBERS = max(2, _env_int('FAMILY_MAX_MEMBERS', PLAN_DETAILS['PRO']['limits']['family_members']))
 FAMILY_INVITE_DAYS = max(1, _env_int('FAMILY_INVITE_DAYS', 7))
 FAMILY_PRO_WARNING_DAYS = max(1, _env_int('FAMILY_PRO_WARNING_DAYS', 14))
 FAMILY_EMERGENCY_DELAY_DAYS = max(1, _env_int('FAMILY_EMERGENCY_DELAY_DAYS', 7))

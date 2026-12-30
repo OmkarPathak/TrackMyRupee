@@ -1,0 +1,14 @@
+{% extends "account/base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Account Inactive" %} · TrackMyRupee{% endblock %}
+
+{% block account_content %}
+<div class="text-center mb-4">
+    <span class="auth-mark auth-mark--warn" aria-hidden="true"><i class="bi bi-person-lock"></i></span>
+    <h1 class="h3 fw-bold mb-2">{% trans "Account Inactive" %}</h1>
+    <p class="text-muted small mb-0">{% trans "This account is inactive. Write to us if you think this is a mistake." %}</p>
+</div>
+<div class="d-grid">
+    <a href="{% url 'contact' %}" class="btn btn-action-primary">{% trans "Contact Support" %}</a>
+</div>
+{% endblock %}

@@ -80,9 +80,10 @@ class Command(BaseCommand):
 
                 # Upgrade pitch (day 14 and 30): numbers come from the plan table, never typed in the template
                 if day_threshold in (14, 30):
-                    from finance_tracker.plans import PLAN_DETAILS
+                    from finance_tracker.plans import PLAN_DETAILS, plan_features
                     context['monthly_price'] = PLAN_DETAILS['PLUS']['price_monthly']
                     context['plus'] = PLAN_DETAILS['PLUS']['limits']
+                    context['pro_lines'] = plan_features('PRO')
 
                 # For Day 30: include user stats
                 if day_threshold == 30:

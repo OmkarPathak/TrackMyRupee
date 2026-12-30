@@ -1,6 +1,6 @@
 from django.conf import settings
 
-from .plans import PLAN_DETAILS
+from .plans import PLAN_DETAILS, yearly_saving
 
 
 def canonical_url(request):
@@ -57,5 +57,6 @@ def plan_details(request):
     Exposes PLAN_DETAILS from plans.py to all templates.
     """
     return {
-        'PLAN_DETAILS': PLAN_DETAILS
+        'PLAN_DETAILS': PLAN_DETAILS,
+        'yearly_saving': yearly_saving(),
     }

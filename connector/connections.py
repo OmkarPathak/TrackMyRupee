@@ -5,7 +5,7 @@ from django.utils import timezone
 from oauth2_provider.models import (get_access_token_model, get_application_model, get_grant_model,
                                     get_refresh_token_model)
 
-from .scopes import labels
+from .scopes import ADD, labels
 
 
 def connections(user):
@@ -23,6 +23,7 @@ def connections(user):
             'app': app,
             'connected': first.created if first else None,
             'shares': labels(latest.scope.split()) if latest else [],
+            'can_add': bool(latest) and ADD in latest.scope.split(),
         })
     return found
 

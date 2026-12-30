@@ -13,7 +13,7 @@ from ...analytics.money import percent
 from ...utils import get_safe_date
 from .. import sampling
 from ..registry import rule
-from ..types import Action, Evidence, Insight, Kind, Module, Plan, Surface, Tone
+from ..types import Action, Evidence, Insight, Kind, Module, Surface, Tone
 from .expenses import _is_posting
 
 D = Decimal
@@ -168,7 +168,7 @@ def _payday(ctx):
 
 
 @rule(id='cashflow.low_point_before_salary', module=Module.CASHFLOW, surfaces={Surface.DASHBOARD, Surface.MODULE},
-      needs={'rows', 'cash', 'pending'}, cooldown_days=7, min_history=1, min_plan=Plan.PLUS, cost='heavy',
+      needs={'rows', 'cash', 'pending'}, cooldown_days=7, min_history=1, cost='heavy',
       preview=lambda: _('A closer look at the days before payday'), sample=sampling.low_point_sample)
 def low_point_before_salary(ctx) -> list[Insight]:
     """The lowest the bank balance could get before the next salary, at the person's everyday pace: what is held now,

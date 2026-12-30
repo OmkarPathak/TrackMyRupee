@@ -134,6 +134,8 @@ class PreEmiService:
             for period in PreEmiService.periods(fresh, today):
                 if period.posted or not period.due or (through and period.end <= through):
                     continue
+                if fresh.user.profile.is_account_locked(fresh.pre_emi_account):
+                    break           # (the plan has locked the paying account: the months wait for it, and none is counted as done)
                 if period.amount > 0:
                     PreEmiService._post(fresh, period)
                     made += 1

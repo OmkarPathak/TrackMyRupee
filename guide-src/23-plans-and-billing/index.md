@@ -19,6 +19,8 @@ keywords: TrackMyRupee plans, Plus, Pro, pricing, subscription, cancel, free tri
 | Net worth history | 2 months | 6 months | Full |
 | Alert emails | No | Yes | Yes |
 | Year in Review | No | Yes | Yes |
+| Weekly insights email | No | No | Yes |
+| [Connect Claude or ChatGPT](../25-connect-ai/index.md) | No | No | Yes |
 | [Family sharing](../24-family-sharing/index.md) | No | No | Yes, for every member |
 
 Exporting your data is free on every plan. Prices are on the [pricing page](https://trackmyrupee.com/pricing/). The Free plan never expires.
@@ -61,6 +63,14 @@ If a renewal payment keeps failing, the subscription stops and the account retur
 Your data is never deleted. The account behaves as Free from the moment the plan ends:
 
 - If you are over a limit, your **oldest** accounts, categories, subscriptions and goals stay usable and the newer ones are locked until you upgrade or delete some.
-- Loans and Year in Review need Plus or Pro again. Exporting your data stays available on every plan.
+- A locked account keeps its balance in your net worth, but it cannot be opened or chosen for new entries, and its investments are locked with it. Entries already in it can still be corrected.
+- A locked subscription adds nothing while it is locked. When you upgrade, it adds the entries it missed. The same goes for a subscription, transfer or EMI that uses a locked account. You can edit it to use an account that is open.
+- On Free, the 90 expenses are counted by the month of each expense's date. When a month is full, no more can be added or moved into it. Subscriptions you already set up still record theirs.
+- Free does not include loans, so all of them are locked. They stay in the list and in your net worth.
+- Year in Review needs Plus or Pro again. Exporting your data stays available on every plan.
+
+**Moving from Pro to Plus** works the same way with the Plus numbers. If you have more than one loan, the oldest one you are still repaying stays open and the others are locked. Loans you have paid off can still be opened.
+
+Upgrading again opens everything as it was.
 
 Your payment history is under **Settings → Payment history**.

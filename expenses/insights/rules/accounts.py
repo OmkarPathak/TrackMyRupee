@@ -13,7 +13,7 @@ from ...utils import get_safe_date
 from .. import sampling
 from ..format import Fmt
 from ..registry import rule
-from ..types import Action, Evidence, Insight, Kind, Module, Plan, Surface, Tone
+from ..types import Action, Evidence, Insight, Kind, Module, Surface, Tone
 
 D = Decimal
 BILL_WINDOW_DAYS = 10           # the Accounts page's own "bill due soon" window
@@ -92,7 +92,7 @@ def card_billing_soon(ctx) -> list[Insight]:
 
 
 @rule(id='accounts.card_utilisation', module=Module.ACCOUNTS, surfaces={Surface.DASHBOARD, Surface.MODULE},
-      needs={'cards'}, cooldown_days=30, min_plan=Plan.PLUS, requires={'cards'}, sample=sampling.cards_sample)
+      needs={'cards'}, cooldown_days=30, requires={'cards'}, sample=sampling.cards_sample)
 def card_utilisation(ctx) -> list[Insight]:
     """The card using the largest share of a known limit, when that is half or more."""
     busy = [(owed / card.credit_limit * 100, card, owed) for card, owed in ctx.cards
@@ -117,7 +117,7 @@ def card_utilisation(ctx) -> list[Insight]:
 
 
 @rule(id='accounts.idle_cash', module=Module.ACCOUNTS, surfaces={Surface.DASHBOARD, Surface.MODULE, Surface.MONTHLY},
-      needs={'cash', 'facts'}, cooldown_days=60, min_history=2, min_plan=Plan.PLUS, cost='heavy',   # net worth is ~8 queries
+      needs={'cash', 'facts'}, cooldown_days=60, min_history=2, cost='heavy',   # net worth is ~8 queries
       preview=lambda: _('A look at the cash you hold'), sample=sampling.idle_cash_sample)
 def idle_cash(ctx) -> list[Insight]:
     """Cash and bank balances in months of the person's usual spending, when that is well above the cushion they
@@ -145,7 +145,7 @@ def idle_cash(ctx) -> list[Insight]:
 
 
 @rule(id='accounts.not_reconciled', module=Module.ACCOUNTS, surfaces={Surface.MODULE}, needs={'accounts_all', 'reconciliations'},
-      cooldown_days=30, min_plan=Plan.PLUS, cost='heavy', preview=lambda: _('A balance could use a check'),
+      cooldown_days=30, cost='heavy', preview=lambda: _('A balance could use a check'),
       sample=sampling.reconcile_sample)
 def not_reconciled(ctx) -> list[Insight]:
     """An account the person has matched to a statement before, but not for two months."""

@@ -8,7 +8,7 @@ from django.utils.translation import gettext as _
 
 from .. import sampling
 from ..registry import rule
-from ..types import Evidence, Insight, Kind, Module, Plan, Surface, Tone
+from ..types import Evidence, Insight, Kind, Module, Surface, Tone
 
 D = Decimal
 MIN_POINTS = D(3)               # percentage points the one-offs must move the savings rate before they are mentioned
@@ -16,7 +16,7 @@ MIN_POINTS = D(3)               # percentage points the one-offs must move the s
 
 @rule(id='capital_events.rate_effect', module=Module.CAPITAL_EVENTS,
       surfaces={Surface.MODULE, Surface.ANALYTICS, Surface.DASHBOARD}, needs={'facts'}, cooldown_days=30, min_history=1,
-      min_plan=Plan.PLUS, preview=lambda: _('A one-off cost shaped this cycle'), sample=sampling.rate_effect_sample)
+      preview=lambda: _('A one-off cost shaped this cycle'), sample=sampling.rate_effect_sample)
 def rate_effect(ctx) -> list[Insight]:
     """The savings rate without the one-off capital events (how the app counts it by default) and with them counted."""
     without = ctx.summary(ctx.key)

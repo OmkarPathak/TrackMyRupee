@@ -15,6 +15,7 @@ from finance_tracker.plans import get_limit
 from ..models import CURRENCY_CHOICES, Account, CapitalEvent, Loan, LoanDisbursement, LoanInterestRate, RecurringTransaction
 from ..chip_select import ChipSelect
 from ..forms import MoneyInput
+from ..plan_locks import open_accounts
 from ..services import LoanService
 from ..services_recurring import RecurringService
 from .base import CreateStep, Flow, FlowAddon, FlowSnapshot, FlowWizardStep, default_funding_account
@@ -63,7 +64,7 @@ class NewLoanFlowForm(forms.Form):
         from ..models import Account
 
         if user:
-            accounts = Account.objects.filter(user=user, is_active=True).order_by('name')
+            accounts = open_accounts(user).order_by('name')
             self.fields['payment_account'].queryset = accounts
             self.fields['down_payment_account'].queryset = accounts
             self.fields['loan_received_account'].queryset = accounts

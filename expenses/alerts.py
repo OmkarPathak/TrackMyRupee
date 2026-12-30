@@ -56,6 +56,7 @@ KINDS = {
     'spendlook': ('tips', 'bi-bar-chart'),
     'calendarlook': ('tips', 'bi-calendar3'),
     'networthlook': ('tips', 'bi-graph-up'),
+    'assistant': ('', 'bi-stars'),              # what a connected AI added (connector/added.py): not one to switch off
     'plan': ('', 'bi-bell'),
 }
 GREETINGS = ('newyear', 'festival', 'season')
@@ -548,7 +549,7 @@ def record_emi(notification) -> bool:
         loan = Loan.objects.select_for_update().filter(pk=meta.get('loan'), user_id=notification.user_id, is_active=True).first()
         due = date.fromisoformat(meta['due'])
         last = loan.repayments.filter(is_deleted=False).order_by('-date', '-id').first() if loan else None
-        if last is None:
+        if last is None or notification.user.profile.is_loan_locked(loan):
             return False
         if last.date < due - timedelta(days=EMI_GRACE_DAYS):
             form = LoanRepaymentForm({'from_account': last.from_account_id or '', 'amount': str(last.amount), 'date': due.isoformat(),

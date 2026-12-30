@@ -8,7 +8,7 @@ from django.utils.translation import gettext as _
 
 from .. import sampling
 from ..registry import rule
-from ..types import Evidence, Insight, Kind, Module, Plan, Surface, Tone
+from ..types import Evidence, Insight, Kind, Module, Surface, Tone
 
 D = Decimal
 MIN_POINTS = 5                  # percentage points away from their usual before it is worth a mention
@@ -17,7 +17,7 @@ MIN_CYCLE_SHARE = D('0.5')      # and at least half the cycle gone, so a payday 
 
 @rule(id='transfers.invested_share', module=Module.TRANSFERS,
       surfaces={Surface.MODULE, Surface.ANALYTICS, Surface.MONTHLY, Surface.YEAR_IN_REVIEW}, needs={'facts'},
-      cooldown_days=30, min_history=3, min_plan=Plan.PLUS, preview=lambda: _('Share of income you invest'),
+      cooldown_days=30, min_history=3, preview=lambda: _('Share of income you invest'),
       sample=sampling.invested_share_sample)
 def invested_share(ctx) -> list[Insight]:
     """Invested money as a share of income this cycle, against their three earlier cycles taken together."""

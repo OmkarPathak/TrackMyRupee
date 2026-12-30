@@ -13,7 +13,7 @@
 <div class="container py-5">
     <div class="row justify-content-center">
         <div class="col-lg-10 col-xl-8">
-            <h1 class="display-4 fw-bold mb-4 text-center">{% trans "Privacy Policy" %}</h1>
+            <h1 class="public-title mb-4 text-center">{% trans "Privacy Policy" %}</h1>
             <p class="text-muted text-center mb-5">{% trans "Last updated: December 2026" %}</p>
 
                     <p class="lead mb-4">
@@ -22,7 +22,7 @@
                         {% endblocktrans %}
                     </p>
 
-                    <div class="bg-body-tertiary p-4 rounded mb-5">
+                    <div class="bg-body-tertiary p-4 rounded-4 mb-5">
                         <h5 class="fw-bold mb-3">{% trans "Table of Contents" %}</h5>
                         <ul class="list-unstyled mb-0">
                             <li><a href="#section-1" class="text-decoration-none">{% trans "1. Information We Collect" %}</a></li>
@@ -186,7 +186,10 @@
                             <li class="mb-2" id="ai-assistants">
                                 <strong>{% trans "AI Assistants You Connect (optional)" %}:</strong>
                                 {% blocktrans trimmed %}
-                                If you connect an AI assistant such as Claude or ChatGPT, it reads data from your account when you ask it something, and only the kinds you ticked when you connected it: account names, types and balances; transactions (date, amount, type, category, description and account, including the names of loans and investments they involve) and their totals; and budgets. It can only read: it cannot add, change or delete anything.
+                                If you connect an AI assistant such as Claude or ChatGPT, it reads data from your account when you ask it something, and only the kinds you ticked when you connected it: account names, types and balances; transactions (date, amount, type, category, description and account, including the names of loans and investments they involve) and their totals; and budgets. It cannot change or delete these.
+                                {% endblocktrans %}
+                                {% blocktrans trimmed %}
+                                If you also tick it, the assistant can add expenses, income and transfers when you ask it to, and undo what it added. To do that it sees the names of your accounts and categories. These are records only: no money is moved. We keep the name of the assistant with each entry it added, so that you can see which ones they are and undo them.
                                 {% endblocktrans %}
                                 {% blocktrans trimmed %}
                                 We do not send your private notes on big purchases, your password or your payment details. Anything you typed into a name or a description is sent as you wrote it.

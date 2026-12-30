@@ -153,8 +153,12 @@ class LoanServiceTest(TestCase):
         self.user.profile.save(update_fields=['tier'])
         self.client.force_login(self.user)
 
-        response = self.client.get(reverse('loan-list'))
+        response = self.client.get(reverse('loan-create'))
         self.assertRedirects(response, reverse('pricing'))
+        # someone who has a loan from a plan that has ended still sees it in the list, locked
+        self.assertContains(self.client.get(reverse('loan-list')), 'Locked (Plan Limit)')
+        Loan.objects.filter(user=self.user).delete()
+        self.assertRedirects(self.client.get(reverse('loan-list')), reverse('pricing'))
 
     def test_loan_views_include_chart_data(self):
         self.client.force_login(self.user)

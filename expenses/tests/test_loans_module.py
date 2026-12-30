@@ -654,13 +654,16 @@ class TestLoanAccessAndList(LoanBase):
         free = self.make_user('free-loans', tier='FREE')
         self.client.force_login(free)
         loan = self.loan(user=free)
-        for name, kwargs in (('loan-list', {}), ('loan-create', {}), ('loan-detail', {'pk': loan.pk}),
+        for name, kwargs in (('loan-create', {}), ('loan-detail', {'pk': loan.pk}),
                              ('loan-edit', {'pk': loan.pk}), ('loan-tab-schedule', {'pk': loan.pk}),
                              ('loan-tab-history', {'pk': loan.pk})):
             with self.subTest(page=name):
                 self.assertRedirects(self.client.get(reverse(name, kwargs=kwargs)), reverse('pricing'), fetch_redirect_response=False)
-        self.assertRedirects(self.client.post(reverse('loan-delete', kwargs={'pk': loan.pk})), reverse('pricing'), fetch_redirect_response=False)
-        self.assertTrue(Loan.objects.filter(pk=loan.pk).exists())
+        # what they already have is listed (locked) and can be deleted; with nothing there, the list goes to the plans too
+        self.assertEqual(self.client.get(reverse('loan-list')).status_code, 200)
+        self.client.post(reverse('loan-delete', kwargs={'pk': loan.pk}))
+        self.assertFalse(Loan.objects.filter(pk=loan.pk).exists())
+        self.assertRedirects(self.client.get(reverse('loan-list')), reverse('pricing'), fetch_redirect_response=False)
 
     def ctx(self, **params):
         response = self.client.get(self.url, params)

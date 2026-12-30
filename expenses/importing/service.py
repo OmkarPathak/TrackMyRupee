@@ -15,6 +15,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from ..models import Account, Category, Expense, ImportBatch, Income, Transfer, get_exchange_rate
+from ..plan_locks import locked_accounts
 from .categories import CategoryMatcher, create_categories, split_by_plan
 from .commit import clear_caches_after_import, save_batch, save_income_batch
 from .layout import Layout, apply_overrides, data_rows, detect_layout
@@ -293,6 +294,8 @@ def analyse(*, user, uploaded_file, file_name, account, currency, predict_catego
             transfers_out = _TransferPool(user, account, incoming=False, first=first, last=last, resume=resume)
             if incomes is not None:
                 transfers_in = _TransferPool(user, account, incoming=True, first=first, last=last, resume=resume)
+    # Money to or from an account the plan has locked is not recorded: it is neither a transfer nor spending
+    locked_ids = set(locked_accounts(user).values_list('pk', flat=True)) if own_accounts else set()
     own_by_id = {a.id: a for a in Account.objects.filter(user=user, pk__in=[a.id for a in own_accounts])}
     written = _written_keys(resume)
 
@@ -326,6 +329,8 @@ def analyse(*, user, uploaded_file, file_name, account, currency, predict_catego
             if transfer_key in written:
                 return RowDecision(row, DONE, _("Already imported by the unfinished import"), income_type=source_type,
                                    target=target, incoming=True)
+            if target_id in locked_ids:
+                return RowDecision(row, ERROR, _("%(account)s is locked on your plan") % {'account': target.name}, income_type=source_type)
             if row_id in excluded:
                 return RowDecision(row, EXCLUDED, _("Left out by you"), income_type=source_type, target=target, incoming=True)
             return RowDecision(
@@ -382,6 +387,8 @@ def analyse(*, user, uploaded_file, file_name, account, currency, predict_catego
             if transfer_key in written:
                 decisions.append(RowDecision(row, DONE, _("Already imported by the unfinished import"), category,
                                              target=target))
+            elif target_id in locked_ids:
+                decisions.append(RowDecision(row, ERROR, _("%(account)s is locked on your plan") % {'account': target.name}, category))
             elif row_id in excluded:
                 decisions.append(RowDecision(row, EXCLUDED, _("Left out by you"), category, target=target))
             else:

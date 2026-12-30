@@ -43,6 +43,7 @@ from .models import (
     Transfer,
     UserProfile,
 )
+from .plan_locks import open_accounts, open_loans
 from .services_recurring import RecurringService
 from .utils import BOOTSTRAP_ICONS, get_exchange_rate
 
@@ -248,14 +249,8 @@ class ExpenseForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.ModelFo
                 accounts_qs = account_cache.get('queryset')
                 account_map = account_cache.get('account_map', {})
             else:
-                all_accounts = Account.objects.filter(user=user, is_active=True).order_by('created_at', 'id')
-                loaded = list(all_accounts)       # one query: the unlocked ones, the lookup map and the default come from it
-                limit = get_limit(active_tier, 'accounts')
-                if limit != -1:
-                    loaded = loaded[:limit]
-                    accounts_qs = all_accounts.filter(id__in=[acc.id for acc in loaded])
-                else:
-                    accounts_qs = all_accounts
+                accounts_qs = open_accounts(user).order_by('created_at', 'id')
+                loaded = list(accounts_qs)        # one query: the open ones, the lookup map and the default come from it
 
                 account_map = {acc.id: acc for acc in loaded}
                 user._expense_form_account_cache = {
@@ -263,6 +258,11 @@ class ExpenseForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.ModelFo
                     'queryset': accounts_qs,
                     'account_map': account_map,
                 }
+
+            own = self.instance.account if self.instance.pk and self.instance.account_id else None
+            if own and own.is_active and own.id not in account_map:     # (locked by the plan since: this expense keeps it)
+                accounts_qs = open_accounts(user, keep=[own.id]).order_by('created_at', 'id')
+                account_map = {**account_map, own.id: own}
 
             existing_field = self.fields['account']
             account_widget = AccountSelect(attrs=dict(existing_field.widget.attrs))
@@ -310,6 +310,9 @@ class ExpenseForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.ModelFo
         # One day of slack so users ahead of the server's timezone can still log "today".
         if value and value > timezone.localdate() + timedelta(days=1):
             raise forms.ValidationError(_('Expense date cannot be in the future.'))
+        was = self.instance.date if self.instance.pk else None
+        if value and was and (value.year, value.month) != (was.year, was.month) and not self.instance.user.profile.can_add_expense(value):
+            raise forms.ValidationError(_("Your plan's expenses for that month are used up. Upgrade to add more."))
         return value
 
     def clean(self):
@@ -401,14 +404,8 @@ class IncomeForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.ModelFor
         if self.user:
             self.fields['currency'].initial = self.user.profile.currency
             
-            # Enforce Tier Limits for Accounts
-            all_accounts = Account.objects.filter(user=self.user, is_active=True).order_by('created_at', 'id')
-            limit = get_limit(self.user.profile.active_tier, 'accounts')
-            if limit != -1:
-                unlocked_ids = all_accounts.values_list('id', flat=True)[:limit]
-                self.fields['account'].queryset = all_accounts.filter(id__in=unlocked_ids)
-            else:
-                self.fields['account'].queryset = all_accounts
+            # The accounts the plan leaves open; an entry being edited keeps the one it has
+            self.fields['account'].queryset = open_accounts(self.user, keep=[self.instance.account_id]).order_by('created_at', 'id')
 
             if not self.instance.pk and not self.is_bound:
                 found = default_account(
@@ -609,14 +606,8 @@ class RecurringTransactionForm(SearchableSelectFormMixin, forms.ModelForm):
         if user:
             self.fields['currency'].initial = user.profile.currency
             
-            # Enforce Tier Limits for Accounts
-            all_accounts = Account.objects.filter(user=user, is_active=True).order_by('created_at', 'id')
-            limit = get_limit(user.profile.active_tier, 'accounts')
-            if limit != -1:
-                unlocked_ids = all_accounts.values_list('id', flat=True)[:limit]
-                accounts_qs = all_accounts.filter(id__in=unlocked_ids)
-            else:
-                accounts_qs = all_accounts
+            # The accounts the plan leaves open; an entry being edited keeps the one it has
+            accounts_qs = open_accounts(user, keep=[self.instance.account_id, self.instance.from_account_id, self.instance.to_account_id]).order_by('created_at', 'id')
 
             self.fields['account'].queryset = accounts_qs
             self.fields['from_account'].queryset = accounts_qs
@@ -627,7 +618,7 @@ class RecurringTransactionForm(SearchableSelectFormMixin, forms.ModelForm):
                                          cash=False)
                 if usual:
                     self.fields['account'].initial = usual
-            self.fields['loan'].queryset = Loan.objects.filter(user=user, is_active=True).order_by('-created_at')
+            self.fields['loan'].queryset = open_loans(user, keep=[self.instance.loan_id]).order_by('-created_at')
             self.fields['physical_asset'].queryset = (
                 PhysicalAsset.objects.filter(user=user, is_active=True, asset_class='INSURANCE')
                 .exclude(linked_accounts__is_active=False)
@@ -707,6 +698,14 @@ class RecurringTransactionForm(SearchableSelectFormMixin, forms.ModelForm):
                 self.add_error('to_account', _('Source and destination accounts must be different.'))
 
         self._clean_splits(cleaned_data, transaction_type)
+
+        user = getattr(self, 'user', None) or (self.instance.user if self.instance else None)
+        if user and cleaned_data.get('is_active', False):
+            # (an old schedule's own account is still in the list, so the form can say why it has to change)
+            used = ('from_account', 'to_account') if transaction_type == 'TRANSFER' else ('account',)
+            for name in used:
+                if cleaned_data.get(name) and user.profile.is_account_locked(cleaned_data[name]):
+                    self.add_error(name, _('%(account)s is locked on your plan. Choose another account, or upgrade.') % {'account': cleaned_data[name].name})
 
         if transaction_type == 'LOAN':
             account = cleaned_data.get('account')
@@ -1145,14 +1144,8 @@ class GoalContributionForm(AccountRequiredMixin, SearchableSelectFormMixin, form
         super().__init__(*args, **kwargs)
         self.fields['date'].initial = timezone.localdate
         if user:
-            # Enforce Tier Limits for Accounts
-            all_accounts = Account.objects.filter(user=user, is_active=True).order_by('created_at', 'id')
-            limit = get_limit(user.profile.active_tier, 'accounts')
-            if limit != -1:
-                unlocked_ids = all_accounts.values_list('id', flat=True)[:limit]
-                self.fields['account'].queryset = all_accounts.filter(id__in=unlocked_ids)
-            else:
-                self.fields['account'].queryset = all_accounts
+            # The accounts the plan leaves open; an entry being edited keeps the one it has
+            self.fields['account'].queryset = open_accounts(user, keep=[self.instance.account_id]).order_by('created_at', 'id')
             if not self.instance.pk and not self.is_bound:
                 last = default_account(self.fields['account'].queryset,
                                        GoalContribution.objects.filter(goal__user=user).order_by('-date', '-id'), 'account_id',
@@ -1469,9 +1462,7 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
         self.fields['deposit_payout'].label = _('Interest paid')
         if self.user:
             self.fields['currency'].initial = self.user.profile.currency
-            self.fields['linked_loan'].queryset = Loan.objects.filter(
-                user=self.user, is_active=True
-            ).order_by('name')
+            self.fields['linked_loan'].queryset = open_loans(self.user, keep=[self.instance.linked_loan_id]).order_by('name')
             self.fields['linked_physical_asset'].queryset = (
                 PhysicalAsset.objects.filter(user=self.user, is_active=True)
                 .exclude(linked_accounts__is_active=False)
@@ -1479,7 +1470,7 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
                 .order_by('name')
             )
             self.fields['premium_payment_account'].queryset = (
-                Account.objects.filter(user=self.user, is_active=True).order_by('name')
+                open_accounts(self.user, keep=self._premium_account_ids()).order_by('name')
             )
         else:
             self.fields['linked_loan'].queryset = Loan.objects.none()
@@ -1513,6 +1504,12 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
                 ).first()
                 if rt and rt.account:
                     self.initial['premium_payment_account'] = rt.account
+
+    def _premium_account_ids(self):
+        """The account that pays this policy's premium now: it stays on offer even if the plan has locked it since."""
+        policy = self.instance.linked_physical_asset_id if self.instance.pk else None
+        return list(RecurringTransaction.objects.filter(physical_asset=policy, transaction_type='INSURANCE_PREMIUM')
+                    .values_list('account_id', flat=True)) if policy else []
 
     def _is_balance_only_deposit(self, account_type):
         """An existing deposit of this type that was saved without a rate or a start date."""
@@ -1975,14 +1972,8 @@ class TransferForm(SearchableSelectFormMixin, forms.ModelForm):
             self.fields['client_dedup_key'].initial = str(uuid.uuid4())
         self.fields['date'].initial = timezone.localdate
         if user:
-            # Enforce Tier Limits for Accounts
-            all_accounts = Account.objects.filter(user=user, is_active=True).order_by('created_at', 'id')
-            limit = get_limit(user.profile.active_tier, 'accounts')
-            if limit != -1:
-                unlocked_ids = all_accounts.values_list('id', flat=True)[:limit]
-                accounts_qs = all_accounts.filter(id__in=unlocked_ids)
-            else:
-                accounts_qs = all_accounts
+            # The accounts the plan leaves open; an entry being edited keeps the one it has
+            accounts_qs = open_accounts(user, keep=[self.instance.from_account_id, self.instance.to_account_id]).order_by('created_at', 'id')
 
             self.fields['from_account'].queryset = accounts_qs
             self.fields['to_account'].queryset = accounts_qs
@@ -2162,7 +2153,7 @@ class LoanForm(SearchableSelectFormMixin, forms.ModelForm):
         
         if not self.instance.pk and user:
             from .account_types import liability_codes
-            accounts = Account.objects.filter(user=user, is_active=True).exclude(account_type__in=liability_codes()).order_by('name')
+            accounts = open_accounts(user).exclude(account_type__in=liability_codes()).order_by('name')
             self.fields['received_account'].queryset = accounts
             self.fields['pre_emi_account'].queryset = accounts
             if not self.is_bound:
@@ -2268,7 +2259,7 @@ class LoanPreEmiSetupForm(forms.Form):
         self.loan = loan
         if user:
             from .account_types import liability_codes
-            accounts = Account.objects.filter(user=user, is_active=True).exclude(account_type__in=liability_codes()).order_by('name')
+            accounts = open_accounts(user).exclude(account_type__in=liability_codes()).order_by('name')
             self.fields['pre_emi_account'].queryset = accounts
             if not self.is_bound:
                 last = loan.disbursements.filter(is_deleted=False, account__isnull=False).order_by('-date', '-id').first() if loan else None
@@ -2305,7 +2296,7 @@ class LoanPreEmiRecordForm(forms.Form):
         self.loan = loan
         if user:
             from .account_types import liability_codes
-            accounts = Account.objects.filter(user=user, is_active=True).exclude(account_type__in=liability_codes()).order_by('name')
+            accounts = open_accounts(user).exclude(account_type__in=liability_codes()).order_by('name')
             self.fields['account'].queryset = accounts
             if not self.is_bound and loan and loan.pre_emi_account_id:
                 self.fields['account'].initial = loan.pre_emi_account
@@ -2344,7 +2335,7 @@ class LoanDisbursementForm(AccountRequiredMixin, SearchableSelectFormMixin, form
         self.fields['date'].input_formats = ['%Y-%m-%d', '%d/%m/%Y', '%d-%m-%Y', '%m/%d/%Y', '%d/%m/%y', '%d-%m-%y']
         if user:
             from .account_types import liability_codes
-            accounts = Account.objects.filter(user=user, is_active=True).exclude(account_type__in=liability_codes()).order_by('name')
+            accounts = open_accounts(user).exclude(account_type__in=liability_codes()).order_by('name')
             self.fields['account'].queryset = accounts
             if not self.is_bound:
                 self.fields['account'].initial = default_account(accounts, LoanDisbursement.objects.filter(loan__user=user).order_by('-date', '-id'), 'account_id')
@@ -2386,7 +2377,7 @@ class LoanTopUpForm(SearchableSelectFormMixin, forms.Form):
         self.fields['date'].input_formats = ['%Y-%m-%d', '%d/%m/%Y', '%d-%m-%Y', '%m/%d/%Y', '%d/%m/%y', '%d-%m-%y']
         if user:
             from .account_types import liability_codes
-            accounts = Account.objects.filter(user=user, is_active=True).exclude(account_type__in=liability_codes()).order_by('name')
+            accounts = open_accounts(user).exclude(account_type__in=liability_codes()).order_by('name')
             self.fields['received_account'].queryset = accounts
             if not self.is_bound:
                 self.fields['received_account'].initial = default_account(accounts, LoanDisbursement.objects.filter(loan__user=user).order_by('-date', '-id'), 'account_id')
@@ -2463,14 +2454,8 @@ class LoanRepaymentForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.M
         self.fields['date'].input_formats = ['%Y-%m-%d', '%d/%m/%Y', '%d-%m-%Y', '%m/%d/%Y', '%d/%m/%y', '%d-%m-%y']
         
         if user:
-            # Enforce Tier Limits for Accounts
-            all_accounts = Account.objects.filter(user=user, is_active=True).order_by('created_at', 'id')
-            limit = get_limit(user.profile.active_tier, 'accounts')
-            if limit != -1:
-                unlocked_ids = list(all_accounts.values_list('id', flat=True)[:limit])
-                self.fields['from_account'].queryset = all_accounts.filter(id__in=unlocked_ids)
-            else:
-                self.fields['from_account'].queryset = all_accounts
+            # The accounts the plan leaves open; an entry being edited keeps the one it has
+            self.fields['from_account'].queryset = open_accounts(user, keep=[self.instance.from_account_id]).order_by('created_at', 'id')
 
             if not self.instance.pk:
                 default_account = default_payer_account(self.fields['from_account'].queryset, loan, user)
@@ -2634,15 +2619,8 @@ class CapitalEventForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.Mo
         )
         if user:
             self.fields['currency'].initial = user.profile.currency
-            all_accounts = Account.objects.filter(user=user, is_active=True).order_by('created_at', 'id')
-            limit = get_limit(user.profile.active_tier, 'accounts')
-            if limit != -1:
-                # Same rule as every other money form: accounts beyond the plan limit are locked
-                unlocked_ids = list(all_accounts.values_list('id', flat=True)[:limit])
-                if self.instance.pk and self.instance.account_id:
-                    unlocked_ids.append(self.instance.account_id)
-                all_accounts = all_accounts.filter(id__in=unlocked_ids)
-            self.fields['account'].queryset = all_accounts.order_by('name')
+            # Same rule as every other money form: accounts beyond the plan limit are locked
+            self.fields['account'].queryset = open_accounts(user, keep=[self.instance.account_id]).order_by('name')
             if not self.instance.pk and not self.is_bound:
                 last = last_used_account(
                     self.fields['account'].queryset, CapitalEvent.objects.filter(user=user).order_by('-date', '-id'), 'account_id',
@@ -2652,7 +2630,7 @@ class CapitalEventForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.Mo
                 )
                 if last:
                     self.fields['account'].initial = last
-            self.fields['linked_loan'].queryset = Loan.objects.filter(user=user, is_active=True).order_by('name')
+            self.fields['linked_loan'].queryset = open_loans(user, keep=[self.instance.linked_loan_id]).order_by('name')
             self.fields['linked_loan'].required = False
             self.fields['linked_loan'].empty_label = _('— No linked loan —')
         self.fields['prepay_effect'].required = False

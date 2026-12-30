@@ -3950,11 +3950,11 @@ msgstr "एकदा सेट करा, विसरून जा"
 #: expenses/public_features.py:136
 msgid ""
 "Rent, salary, subscriptions, SIPs and insurance premiums post by themselves "
-"on their due dates. You get a reminder three days before, and a Renewing "
+"on their due dates. You get a reminder the day before, and a Renewing "
 "Soon list shows what is coming."
 msgstr ""
 "भाडे, पगार, सबस्क्रिप्शन, SIP आणि विमा प्रीमियम त्यांच्या देय तारखांना आपोआप"
-" नोंदवले जातात. तीन दिवस आधी रिमाइंडर मिळतो, आणि Renewing Soon यादीत काय येत"
+" नोंदवले जातात. एक दिवस आधी रिमाइंडर मिळतो, आणि Renewing Soon यादीत काय येत"
 " आहे ते दिसते."
 
 #: expenses/public_features.py:139
@@ -30015,3 +30015,310 @@ msgid "%(num)s day left in cycle"
 msgid_plural "%(num)s days left in cycle"
 msgstr[0] "%(num)s दिवस बाकी (चक्रात)"
 msgstr[1] "%(num)s दिवस बाकी (चक्रात)"
+
+msgid "What it can read"
+msgstr "ते काय वाचू शकते"
+
+msgid "What it can do"
+msgstr "ते काय करू शकते"
+
+msgid "Add expenses, income and transfers"
+msgstr "खर्च, उत्पन्न आणि ट्रान्सफर जोडणे"
+
+msgid "It sees your account and category names to do this, and can undo what it added. It cannot change or delete your other records, and no real money moves."
+msgstr "यासाठी ते तुमच्या खात्यांची आणि वर्गांची नावे पाहते, आणि स्वतः जोडलेली नोंद मागे घेऊ शकते. ते तुमच्या इतर नोंदी बदलू किंवा हटवू शकत नाही, आणि खरे पैसे कुठेही हलत नाहीत."
+
+#, python-format
+msgid "Choose what %(app)s can do in the account %(email)s."
+msgstr "%(app)s हे %(email)s या खात्यात काय करू शकते ते निवडा."
+
+msgid "Added by your assistant"
+msgstr "तुमच्या असिस्टंटने जोडलेले"
+
+msgid "The last 90 days. Undo removes the entry and puts your balances back."
+msgstr "मागील 90 दिवस. मागे घेतल्यास नोंद हटते आणि तुमच्या शिल्लक रकमा पूर्ववत होतात."
+
+msgid "Added on"
+msgstr "कधी जोडले"
+
+msgid "Entry"
+msgstr "नोंद"
+
+msgid "Added by"
+msgstr "कोणी जोडले"
+
+msgid "Connect another assistant"
+msgstr "दुसरा असिस्टंट जोडा"
+
+msgid "Ask Claude or ChatGPT about your money in your own words, and let it add entries for you if you choose."
+msgstr "तुमच्या पैशांबद्दल Claude किंवा ChatGPT ला तुमच्या शब्दांत विचारा, आणि हवे असल्यास त्याला तुमच्यासाठी नोंदी जोडू द्या."
+
+msgid "Add 450 for lunch today from my savings account."
+msgstr "आजच्या जेवणाचे 450 माझ्या बचत खात्यातून जोड."
+
+msgid "Deleted"
+msgstr "हटवले"
+
+msgid "Undo this entry?"
+msgstr "ही नोंद मागे घ्यायची?"
+
+msgid "This entry was changed after your assistant added it. Undo removes all of it."
+msgstr "असिस्टंटने जोडल्यानंतर ही नोंद बदलली आहे. मागे घेतल्यास संपूर्ण नोंद हटेल."
+
+#, python-format
+msgid "Added by %(by)s"
+msgstr "%(by)s ने जोडले"
+
+msgid "Ask Claude or ChatGPT about your money."
+msgstr "तुमच्या पैशांबद्दल Claude किंवा ChatGPT ला विचारा."
+
+msgid "This entry is no longer there."
+msgstr "ही नोंद आता नाही."
+
+msgid "This was added more than a day ago. It can be undone in TrackMyRupee, under Settings, Connect with your AI."
+msgstr "ही एका दिवसापेक्षा आधी जोडली होती. ती TrackMyRupee च्या सेटिंग्जमध्ये AI जोडण्याच्या पानावर मागे घेता येईल."
+
+msgid "This entry was changed in TrackMyRupee after it was added. It can only be undone there."
+msgstr "जोडल्यानंतर ही नोंद TrackMyRupee मध्ये बदलली आहे. ती तिथेच मागे घेता येईल."
+
+#, python-format
+msgid "%(from)s to %(to)s"
+msgstr "%(from)s ते %(to)s"
+
+msgid "Your assistant"
+msgstr "तुमच्या असिस्टंट"
+
+#, python-format
+msgid "%(list)s and %(last)s"
+msgstr "%(list)s आणि %(last)s"
+
+#, python-format
+msgid "%(named)s. Tap to check or undo."
+msgstr "%(named)s. पाहण्यासाठी किंवा मागे घेण्यासाठी टॅप करा."
+
+msgid "Tap to check or undo."
+msgstr "पाहण्यासाठी किंवा मागे घेण्यासाठी टॅप करा."
+
+msgid "Undone. Your balances are as they were before it."
+msgstr "मागे घेतले. तुमच्या शिल्लक रकमा पूर्वीसारख्या आहेत."
+
+#, python-format
+msgid "%(app)s added %(n)s entry"
+msgid_plural "%(app)s added %(n)s entries"
+msgstr[0] "%(app)s ने %(n)s नोंद जोडली"
+msgstr[1] "%(app)s ने %(n)s नोंदी जोडल्या"
+
+#, python-format
+msgid "%(n)s more"
+msgid_plural "%(n)s more"
+msgstr[0] "आणखी %(n)s"
+msgstr[1] "आणखी %(n)s"
+
+#, python-format
+msgid "%(app)s can now add entries too. Disconnect and connect again to allow it."
+msgstr "%(app)s आता नोंदीही जोडू शकते. परवानगी देण्यासाठी डिस्कनेक्ट करून पुन्हा कनेक्ट करा."
+
+#, python-format
+msgid "Save %(percent)s%%"
+msgstr "%(percent)s%% वाचवा"
+
+msgid "How often to pay"
+msgstr "किती वेळा पैसे भरायचे"
+
+msgid "7 days free, no card needed"
+msgstr "7 दिवस मोफत, कार्डची गरज नाही"
+
+msgid "2 accounts · 2 recurring"
+msgstr "2 खाती · 2 आवर्ती"
+
+msgid "5 budget categories · 1 goal"
+msgstr "5 बजेट वर्ग · 1 ध्येय"
+
+msgid "Net worth, with 2 months of history"
+msgstr "नेट वर्थ, 2 महिन्यांच्या इतिहासासह"
+
+msgid "Net worth, with 6 months of history"
+msgstr "नेट वर्थ, 6 महिन्यांच्या इतिहासासह"
+
+msgid "Connect Claude or ChatGPT"
+msgstr "Claude किंवा ChatGPT जोडा"
+
+#, python-format
+msgid "Your free trial ends on %(date)s"
+msgstr "तुमची मोफत चाचणी %(date)s रोजी संपेल"
+
+#, python-format
+msgid "or ₹%(price)s/yr"
+msgstr "किंवा ₹%(price)s/वर्ष"
+
+#, python-format
+msgid "or ₹%(price)s/mo"
+msgstr "किंवा ₹%(price)s/महिना"
+
+msgid "mo"
+msgstr "महिना"
+
+msgid "Absolutely! You can upgrade your plan at any time."
+msgstr "नक्कीच! तुम्ही कधीही तुमचा प्लॅन अपग्रेड करू शकता."
+
+msgid "We accept all major Credit/Debit Cards, UPI, and Netbanking via Razorpay."
+msgstr "आम्ही Razorpay द्वारे सर्व प्रमुख क्रेडिट/डेबिट कार्ड, UPI आणि नेटबँकिंग स्वीकारतो."
+
+msgid "Yes! You can switch billing cycles when your current period expires."
+msgstr "होय! तुमचा सध्याचा कालावधी संपल्यावर तुम्ही बिलिंग चक्र बदलू शकता."
+
+#, python-format
+msgid "Ends on %(date)s"
+msgstr "%(date)s रोजी संपेल"
+
+#, python-format
+msgid "Renews on %(date)s"
+msgstr "%(date)s रोजी रिन्यू होईल"
+
+msgid "Add 1 more year"
+msgstr "आणखी 1 वर्ष जोडा"
+
+msgid "Add 1 more month"
+msgstr "आणखी 1 महिना जोडा"
+
+msgid "Go to my subscription"
+msgstr "माझ्या सदस्यत्वाकडे जा"
+
+msgid "Pays once. The time you add starts when your current plan ends."
+msgstr "एकदाच पैसे भरा. जोडलेला वेळ तुमचा सध्याचा प्लॅन संपल्यावर सुरू होतो."
+
+msgid "Your Plus plan renews by itself. Cancel it first, then come back for Pro. The time you have paid for is added to it."
+msgstr "तुमचा Plus प्लॅन आपोआप रिन्यू होतो. आधी तो रद्द करा, मग Pro साठी परत या. ज्या काळाचे पैसे भरले आहेत तो त्यात जोडला जाईल."
+
+msgid "Your payment went through, but we could not confirm it here. Please don't pay again. Contact support with this payment ID:"
+msgstr "तुमचे पैसे भरले गेले आहेत, पण आम्हाला इथे खात्री करता आली नाही. कृपया पुन्हा पैसे भरू नका. या पेमेंट ID सह सपोर्टशी संपर्क साधा:"
+
+#, python-format
+msgid "%(n)s account"
+msgid_plural "%(n)s accounts"
+msgstr[0] "%(n)s खाते"
+msgstr[1] "%(n)s खाती"
+
+#, python-format
+msgid "%(n)s budget category"
+msgid_plural "%(n)s budget categories"
+msgstr[0] "%(n)s बजेट श्रेणी"
+msgstr[1] "%(n)s बजेट श्रेणी"
+
+#, python-format
+msgid "%(n)s recurring"
+msgid_plural "%(n)s recurring"
+msgstr[0] "%(n)s आवर्ती"
+msgstr[1] "%(n)s आवर्ती"
+
+#, python-format
+msgid "Net worth, with %(n)s month of history"
+msgid_plural "Net worth, with %(n)s months of history"
+msgstr[0] "नेट वर्थ, %(n)s महिन्याच्या इतिहासासह"
+msgstr[1] "नेट वर्थ, %(n)s महिन्यांच्या इतिहासासह"
+
+#, python-format
+msgid "%(n)s expenses / month"
+msgstr "%(n)s खर्च / महिना"
+
+#, python-format
+msgid "%(plan)s gives you"
+msgstr "%(plan)s मध्ये तुम्हाला मिळते"
+
+#, python-format
+msgid "%(plan)s starts at ₹%(price)s a month. The categories you have stay as they are."
+msgstr "%(plan)s दरमहा ₹%(price)s पासून सुरू होतो. तुमच्या सध्याच्या श्रेणी तशाच राहतील."
+
+msgid "7-day free trial"
+msgstr "7 दिवसांचा मोफत ट्रायल"
+
+msgid "Alert emails"
+msgstr "अलर्ट ईमेल"
+
+#, python-format
+msgid "Family sharing for up to %(n)s people"
+msgstr "%(n)s लोकांपर्यंत कुटुंब शेअरिंग"
+
+#, python-format
+msgid "Now, on %(plan)s"
+msgstr "आत्ता, %(plan)s वर"
+
+msgid "See the plans"
+msgstr "प्लॅन पाहा"
+
+msgid "This account is locked. Please upgrade your plan to access it."
+msgstr "हे खाते लॉक आहे. ते उघडण्यासाठी कृपया तुमचा प्लॅन अपग्रेड करा."
+
+msgid "This loan is locked on your plan. Upgrade to open it. Its records are kept."
+msgstr "हे कर्ज तुमच्या प्लॅनमध्ये लॉक आहे. ते उघडण्यासाठी अपग्रेड करा. त्याच्या नोंदी सुरक्षित आहेत."
+
+msgid "Try Pro free for 7 days"
+msgstr "Pro 7 दिवस मोफत वापरून पाहा"
+
+msgid "Unlimited accounts"
+msgstr "अमर्यादित खाती"
+
+msgid "Unlimited budget categories"
+msgstr "अमर्यादित बजेट श्रेणी"
+
+msgid "Unlimited goals"
+msgstr "अमर्यादित उद्दिष्टे"
+
+msgid "Unlimited recurring"
+msgstr "अमर्यादित आवर्ती"
+
+#, python-format
+msgid "You have used all %(n)s categories of the %(plan)s plan"
+msgstr "तुम्ही %(plan)s प्लॅनमधील सर्व %(n)s श्रेणी वापरल्या आहेत"
+
+msgid "Your records are kept and still counted in your net worth. Upgrade to open this loan again."
+msgstr "तुमच्या नोंदी सुरक्षित आहेत आणि तुमच्या नेट वर्थमध्ये धरल्या जातात. हे कर्ज पुन्हा उघडण्यासाठी अपग्रेड करा."
+
+msgid "Account locked"
+msgstr "खाते लॉक आहे"
+
+#, python-format
+msgid "%(account)s is locked on your plan"
+msgstr "तुमच्या प्लॅनमध्ये %(account)s लॉक आहे"
+
+#, python-format
+msgid "%(account)s is locked on your plan. Choose another account for this schedule, or upgrade."
+msgstr "तुमच्या प्लॅनमध्ये %(account)s लॉक आहे. या शेड्यूलसाठी दुसरे खाते निवडा, किंवा अपग्रेड करा."
+
+#, python-format
+msgid "%(account)s is locked on your plan. Choose another account, or upgrade."
+msgstr "तुमच्या प्लॅनमध्ये %(account)s लॉक आहे. दुसरे खाते निवडा, किंवा अपग्रेड करा."
+
+#, python-format
+msgid "Nothing is recorded while %(account)s is locked on your plan. Edit this to choose another account, or upgrade."
+msgstr "तुमच्या प्लॅनमध्ये %(account)s लॉक असेपर्यंत काहीही नोंदवले जाणार नाही. दुसरे खाते निवडण्यासाठी हे बदला, किंवा अपग्रेड करा."
+
+msgid "Your plan's expenses for that month are used up. Upgrade to add more."
+msgstr "त्या महिन्यासाठी तुमच्या प्लॅनमधील खर्चांची संख्या पूर्ण झाली आहे. आणखी जोडण्यासाठी अपग्रेड करा."
+
+msgid "Your plan has no room for another account. Pick one you already have, or upgrade."
+msgstr "तुमच्या प्लॅनमध्ये आणखी एका खात्यासाठी जागा नाही. आधीचे खाते निवडा, किंवा अपग्रेड करा."
+
+msgid "Please click the link in that email to verify your account and start tracking your finances. The link will expire in 3 days."
+msgstr "तुमचे खाते पडताळण्यासाठी आणि पैशांचा हिशोब सुरू करण्यासाठी त्या ईमेलमधील लिंकवर क्लिक करा. लिंक 3 दिवसांत संपेल."
+
+msgid "This link has expired"
+msgstr "ही लिंक आता चालत नाही"
+
+msgid "Account Inactive"
+msgstr "खाते निष्क्रिय आहे"
+
+msgid "This account is inactive. Write to us if you think this is a mistake."
+msgstr "हे खाते निष्क्रिय आहे. ही चूक आहे असे वाटल्यास आम्हाला लिहा."
+
+msgid "Sign Up Closed"
+msgstr "साइन अप बंद आहे"
+
+msgid "New accounts are closed for now. Please try again later."
+msgstr "सध्या नवीन खाती बंद आहेत. कृपया नंतर प्रयत्न करा."
+
+msgid "Login Cancelled"
+msgstr "लॉगिन रद्द केले"
+
+msgid "You stopped signing in with Google. Nothing was changed."
+msgstr "तुम्ही Google ने साइन इन करणे थांबवले. काहीही बदलले नाही."

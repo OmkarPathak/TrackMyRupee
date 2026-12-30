@@ -32,6 +32,7 @@ from ..models import (
     Notification,
     RecurringTransaction,
 )
+from ..plan_locks import open_loans
 from ..posthog_utils import ph_capture
 from ..pre_emi import PreEmiService
 from ..services import LoanService, annotate_loan_principal_totals
@@ -42,16 +43,33 @@ from .utils import get_object_by_uuid_or_pk, redirect_to_uuid_url_if_needed
 
 
 class LoanFeatureGateMixin:
+    """Loans need a plan that has them, and a loan beyond the plan's number is locked: every page that opens or changes one
+    goes through here. ``open_when_locked`` is for the list, which shows what is locked, and for deleting a loan."""
+    open_when_locked = False
+
+    def _loan_asked_for(self, request, pk):
+        """The loan this address is about: the loan itself, or the one a repayment, payout or top-up belongs to."""
+        model = getattr(self, 'model', None) or Loan
+        if model is Loan:
+            return get_object_by_uuid_or_pk(Loan, pk, user=request.user)
+        return get_object_by_uuid_or_pk(model.objects.select_related('loan'), pk, loan__user=request.user).loan
+
     def dispatch(self, request, *args, **kwargs):
-        if get_limit(request.user.profile.active_tier, 'loans') == 0:
+        limit = get_limit(request.user.profile.active_tier, 'loans') if request.user.is_authenticated else -1
+        if limit == 0 and not (self.open_when_locked and Loan.objects.filter(user=request.user).exists()):
             messages.info(request, _("Loan tracking is available on Plus and Pro plans. Please upgrade to unlock this feature."))
             return redirect('pricing')
+        if 'pk' in kwargs and not self.open_when_locked and limit != -1:
+            if request.user.profile.is_loan_locked(self._loan_asked_for(request, kwargs['pk'])):
+                messages.error(request, _("This loan is locked on your plan. Upgrade to open it. Its records are kept."))
+                return redirect('pricing')
         return super().dispatch(request, *args, **kwargs)
 
 
 class LoanListView(HtmxPartialTemplateMixin, LoginRequiredMixin, LoanFeatureGateMixin, ListView):
     model = Loan
     template_name = 'expenses/loan_list.html'
+    open_when_locked = True
     htmx_template_name = 'expenses/partials/_loan_list_partial.html'
     context_object_name = 'loans'
 
@@ -115,8 +133,11 @@ class LoanListView(HtmxPartialTemplateMixin, LoginRequiredMixin, LoanFeatureGate
 
         filtered_loans = self.object_list
 
+        limit = get_limit(self.request.user.profile.active_tier, 'loans')
+        within = None if limit == -1 else set(open_loans(self.request.user).values_list('pk', flat=True))
         loan_summaries = []
         for loan in filtered_loans:
+            loan.is_locked = limit == 0 or (within is not None and loan.is_active and loan.pk not in within)
             r = repayment_map.get(loan.id, {})
             principal_paid = r.get('total_principal') or Decimal('0.00')
             interest_paid = r.get('total_interest') or Decimal('0.00')
@@ -307,6 +328,7 @@ class LoanUpdateView(LoginRequiredMixin, LoanFeatureGateMixin, UUIDOrIntLookupMi
 class LoanDeleteView(ConversionSafeDeleteMixin, LoginRequiredMixin, LoanFeatureGateMixin, UUIDOrIntLookupMixin, DeleteView):
     model = Loan
     success_url = reverse_lazy('loan-list')
+    open_when_locked = True
 
     def get_queryset(self):
         return Loan.objects.filter(user=self.request.user)
@@ -901,7 +923,7 @@ class PayEmiView(LoginRequiredMixin, LoanFeatureGateMixin, View):
     template_name = 'expenses/pay_emi.html'
 
     def get(self, request):
-        loans = list(Loan.objects.filter(user=request.user, is_active=True).order_by('start_date', 'id'))
+        loans = list(open_loans(request.user).order_by('start_date', 'id'))
         loan = None
         wanted = request.GET.get('loan')
         if wanted:

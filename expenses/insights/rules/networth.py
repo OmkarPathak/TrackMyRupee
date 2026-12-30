@@ -9,7 +9,7 @@ from django.utils.translation import gettext as _
 
 from .. import sampling
 from ..registry import rule
-from ..types import Evidence, Insight, Kind, Module, Plan, Surface, Tone
+from ..types import Evidence, Insight, Kind, Module, Surface, Tone
 
 D = Decimal
 MIN_DAYS = 10                   # days into the cycle before the split means anything
@@ -18,7 +18,7 @@ MIN_MOVE = D(1000)              # and a movement worth describing
 
 @rule(id='networth.what_moved', module=Module.ACCOUNTS,
       surfaces={Surface.DASHBOARD, Surface.MODULE, Surface.ANALYTICS, Surface.MONTHLY, Surface.YEAR_IN_REVIEW},
-      needs={'networth', 'facts'}, cooldown_days=30, min_history=2, min_plan=Plan.PLUS, cost='heavy',
+      needs={'networth', 'facts'}, cooldown_days=30, min_history=2, cost='heavy',
       preview=lambda: _('What moved your net worth'), sample=sampling.net_worth_sample)
 def what_moved(ctx) -> list[Insight]:
     """The change in net worth since the cycle began, against what the person kept (income less spending). What is
@@ -53,7 +53,7 @@ def what_moved(ctx) -> list[Insight]:
 
 
 @rule(id='networth.what_moved_period', module=Module.ACCOUNTS, surfaces={Surface.ANALYTICS}, needs={'page'}, mode='inline',
-      cooldown_days=0, min_plan=Plan.PLUS, sample=sampling.net_worth_period_sample)
+      cooldown_days=0, sample=sampling.net_worth_period_sample)
 def what_moved_period(ctx) -> list[Insight]:
     """The Net worth tab's sentence: over the period shown, what the person kept and what changes in value did. It
     needs the whole picture, so it says nothing while the toolbar's filters narrow the page."""

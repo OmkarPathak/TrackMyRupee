@@ -4,10 +4,12 @@
 {% load static i18n digit_filters humanize %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.8">
+    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.9">
+    <script src="{% static 'js/tx_phone.js' %}?v=2.1" defer></script>
 {% endblock %}
 
 {% block content %}
+{% include 'components/tx_sheet_host.html' %}
 {% include 'expenses/partials/_loan_list_partial.html' %}
 {% endblock %}
 

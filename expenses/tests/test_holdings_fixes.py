@@ -21,6 +21,7 @@ class HoldingsBase(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(username='holder', password='password')
         UserProfile.objects.get_or_create(user=self.user, defaults={'currency': '₹'})
+        UserProfile.objects.filter(user=self.user).update(tier='PRO', is_lifetime=True)      # (these need many accounts)
         self.client.force_login(self.user)
 
     def account(self, account_type, name=None):

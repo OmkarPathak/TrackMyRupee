@@ -48,6 +48,7 @@ from ..models import (
     RecurringTransaction,
     Transfer,
 )
+from ..plan_locks import open_accounts
 from ..posthog_utils import ph_capture
 from .mixins import HtmxPartialTemplateMixin
 
@@ -159,7 +160,7 @@ class _Upload:
 
 def read_upload(request):
     """Validate an uploaded statement and its account and currency (shared by the preview and the import)."""
-    accounts_qs = Account.objects.filter(user=request.user, is_active=True).exclude(account_type__in=physical_asset_codes())
+    accounts_qs = open_accounts(request.user).exclude(account_type__in=physical_asset_codes())
     uploaded_file = request.FILES.get('file')
     selected_account_id = request.POST.get('account')
     upload = _Upload(selected_account_id=selected_account_id)
@@ -201,7 +202,7 @@ def upload_view(request):
     """Import expenses from an Excel or CSV statement (the work is in expenses.importing)."""
     results = None
     # (a house or a vehicle holds no money a statement could be imported into)
-    accounts_qs = Account.objects.filter(user=request.user, is_active=True).exclude(account_type__in=physical_asset_codes()).order_by('name')
+    accounts_qs = open_accounts(request.user).exclude(account_type__in=physical_asset_codes()).order_by('name')
 
     def page(selected_account_id):
         return render(request, 'upload.html', {

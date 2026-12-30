@@ -21,6 +21,8 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.generic import ListView
 
+from connector.added import mark
+
 from .. import holdings_service as hs
 from ..cache_utils import user_cached
 from ..ledger_read_service import LedgerReadService
@@ -690,7 +692,7 @@ class AllTransactionsListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, L
                 if tx.get('type') == 'TRANSFER':
                     tx['funds'] = funds.get(str(tx['pk']).replace('-', ''))
 
-        context['transactions'] = tx_list
+        context['transactions'] = mark(user, tx_list)            # (which ones a connected AI added)
         context['today'] = timezone.localdate()
         context['yesterday'] = context['today'] - timedelta(days=1)
         context['phone_filter_count'] = len(applied_filters) + (self.request.GET.get('sort', 'date_desc') != 'date_desc')

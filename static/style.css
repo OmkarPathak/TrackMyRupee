@@ -3194,8 +3194,8 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   min-height: 65px;
 }
 [data-bs-theme="dark"] .landing-nav {
-  background: rgba(26, 26, 24, 0.92);
-  border-bottom-color: rgba(255, 255, 255, 0.1);
+  background: rgba(21, 21, 19, 0.94);
+  border-bottom-color: var(--color-border, #34342F);
 }
 .nav-logo {
   font-family: var(--sans, "DM Sans", sans-serif);
@@ -3342,8 +3342,8 @@ html.is-mobile-app .sticky-action-bar .action-bar-content {
   padding: var(--space-10, 40px) 0 var(--space-6, 24px);
 }
 [data-bs-theme="dark"] .landing-footer {
-  background: rgba(255, 255, 255, 0.02);
-  border-top-color: rgba(255, 255, 255, 0.1);
+  background: #1A1A17 !important;
+  border-top-color: var(--color-border, #34342F) !important;
 }
 .footer-brand p {
   font-size: 13px;
@@ -5369,3 +5369,16 @@ h1.fw-bold > .h1, h1.fw-bold > .h2, h1.fw-bold > .h3, h1.fw-bold > .h4 { font-we
 .tmr-alerts__head { margin: 0; padding: .6rem 0 .1rem; font-size: .8rem; font-weight: 600; color: var(--bs-secondary-color); }
 .tmr-alert-sheet { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
 .tmr-alert-sheet > .offcanvas-body { min-height: 0; overscroll-behavior: contain; }
+
+/* ── Filled buttons, chips and badges have crisp edges in both themes. A shadow there reads as a glow around the green.
+   (html and body: stronger than the pages' own rules. The keyboard focus ring stays.) */
+html[data-bs-theme] body :is(.btn, .btn-emerald, .btn-action-primary, .header-action-btn, .tmr-chip, .billing-pill-option, .badge, .badge-most-popular):not(:focus-visible) { box-shadow: none !important; }
+
+/* ── Public pages (someone who is not signed in) ─────────────────────────────
+   One size of page heading, and the app's warm grey for boxes instead of Bootstrap's bluish one. */
+.public-title { font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+html:not([data-bs-theme="dark"]) body:not(.is-authenticated) { --bs-tertiary-bg: #F3F1EB; --bs-tertiary-bg-rgb: 243, 241, 235; --bs-light: #F3F1EB; --bs-light-rgb: 243, 241, 235; }
+/* The mark at the top of a sign-in page: one round badge, whatever the message */
+.auth-mark { width: 72px; height: 72px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1.9rem; margin-bottom: 1.1rem; background: rgba(15, 118, 87, .1); color: var(--color-success-text, #0F7657); }
+.auth-mark--warn { background: rgba(180, 83, 9, .1); color: var(--color-warning-text, #8F4E00); }
+.auth-mark .bi { line-height: 1; }

@@ -1,15 +1,34 @@
-{% load i18n digit_filters %}{# One loan on a phone: tapping it opens the loan's own page, whose menu has Edit and Delete. #}
+{% load i18n digit_filters %}{% comment %}
+  One loan on a phone: tapping it opens the loan's own page, whose menu has Edit and Delete. A loan the plan has locked opens
+  a sheet instead (static/js/tx_phone.js).
+{% endcomment %}
 <div class="tx-row">
-    <a class="tx-row__hit" href="{% url 'loan-detail' summary.loan.uuid %}" aria-label="{{ summary.loan.name }}" onclick="window.showLoader()"></a>
-    <span class="tx-row__icon"><i class="bi {{ summary.icon }}" aria-hidden="true"></i></span>
+    {% if summary.loan.is_locked %}<button type="button" class="tx-row__hit" data-tx-open aria-label="{{ summary.loan.name }}" aria-haspopup="dialog"></button>
+    {% else %}<a class="tx-row__hit" href="{% url 'loan-detail' summary.loan.uuid %}" aria-label="{{ summary.loan.name }}" onclick="window.showLoader()"></a>{% endif %}
+    <span class="tx-row__icon"><i class="bi {% if summary.loan.is_locked %}bi-lock-fill{% else %}{{ summary.icon }}{% endif %}" aria-hidden="true"></i></span>
     <div class="tx-row__info">
         <div class="tx-row__line">
             <span>
-                <span class="tx-row__title">{{ summary.loan.name }}</span>
-                <span class="tx-row__meta">{% if summary.loan.is_active %}{{ summary.progress|floatformat:"-1"|translate_digits }}% {% trans "paid off" %}{% else %}{% trans "Paid off" %}{% endif %}</span>
+                <span class="tx-row__title{% if summary.loan.is_locked %} text-muted{% endif %}">{{ summary.loan.name }}</span>
+                <span class="tx-row__meta">{% if summary.loan.is_locked %}{% trans "Locked (Plan Limit)" %}{% elif summary.loan.is_active %}{{ summary.progress|floatformat:"-1"|translate_digits }}% {% trans "paid off" %}{% else %}{% trans "Paid off" %}{% endif %}</span>
             </span>
             <span class="tx-row__amount">{{ summary.loan.currency }}{{ summary.remaining_principal|ind_comma:summary.loan.currency|translate_digits }}<span class="tx-row__other">{% trans "of" context "amount of a total" %} {{ summary.loan.currency }}{{ summary.loan.initial_principal|ind_comma:summary.loan.currency|translate_digits }}</span></span>
         </div>
         <div class="progress tx-row__bar" role="progressbar" aria-label="{{ summary.loan.name }}" aria-valuenow="{{ summary.progress|stringformat:'f' }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar bg-primary" style="width: {{ summary.progress|stringformat:'f' }}%"></div></div>
     </div>
+    {% if summary.loan.is_locked %}<template>
+        <div class="drawer-handle-pill" aria-hidden="true"></div>
+        <div class="d-flex align-items-center gap-3">
+            <span class="tx-row__icon"><i class="bi bi-lock-fill" aria-hidden="true"></i></span>
+            <h2 class="h6 fw-bold mb-0 flex-grow-1 min-width-0 text-break" id="txSheetTitle">{{ summary.loan.name }}</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{% trans 'Close' %}"></button>
+        </div>
+        <div class="tx-sheet__amount">{{ summary.loan.currency }}{{ summary.remaining_principal|ind_comma:summary.loan.currency|translate_digits }}<span class="tx-row__other">{% trans "Locked (Plan Limit)" %}</span></div>
+        <p class="small text-muted mb-0">{% trans "Your records are kept and still counted in your net worth. Upgrade to open this loan again." %}</p>
+        <div class="tx-sheet__actions">
+            <button type="button" class="btn btn-action-cancel text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'loan-delete' summary.loan.uuid %}"
+                    data-message="{% blocktrans with name=summary.loan.name %}Are you sure you want to delete the loan '{{ name }}'? This will remove all associated records.{% endblocktrans %}">{% trans "Delete" %}</button>
+            <a class="btn btn-action-primary" href="{% url 'pricing' %}">{% trans "Upgrade" %}</a>
+        </div>
+    </template>{% endif %}
 </div>

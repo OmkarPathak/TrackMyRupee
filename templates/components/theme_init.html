@@ -1,0 +1,9 @@
+{# The theme the person chose, set before anything is drawn. Light unless they chose otherwise (the device's own setting is only followed on "auto"). #}
+<script>
+    (function () {
+        var theme = null;
+        try { theme = localStorage.getItem('theme'); } catch (e) { /* private window */ }
+        if (theme === 'auto') theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-bs-theme', theme === 'dark' ? 'dark' : 'light');
+    })();
+</script>

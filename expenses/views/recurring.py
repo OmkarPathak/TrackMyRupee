@@ -19,6 +19,7 @@ from expenses.views.utils import get_safe_redirect_url
 from ..filters import RECURRING_FILTERS, apply_filter_config
 from ..forms import RecurringTransactionForm
 from ..models import RecurringTransaction
+from ..plan_locks import locked_account_of, locked_accounts
 from ..posthog_utils import ph_capture
 from ..recurring_prefill import prefill
 from ..recurring_utils import FIXED_COST_TYPES, calculate_recurring_equivalents
@@ -91,6 +92,11 @@ class RecurringTransactionListView(HtmxPartialTemplateMixin, LoginRequiredMixin,
                 sub.is_locked = idx >= limit
             
         cancelled_subs = [t for t in all_transactions if not t.is_active]
+
+        # A schedule on an account the plan has locked records nothing: the list says so, and it can be moved to another account
+        locked_ids = set(locked_accounts(self.request.user).values_list('pk', flat=True))
+        for sub in active_subs:
+            sub.waiting_for = None if sub.is_locked else locked_account_of(sub, locked_ids)
         
         # Calculate Totals (Monthly & Yearly): only running costs, the same set the "fixed costs" insight uses
         total_monthly = 0
@@ -370,13 +376,23 @@ def recurring_run_now(request, pk):
     from ..services_recurring import RecurringService
     rt = get_object_by_uuid_or_pk(RecurringTransaction.objects.filter(user=request.user), pk)
     back = get_safe_redirect_url(request, request.POST.get('next'), reverse_lazy('recurring-list'))
+    if request.user.profile.is_recurring_locked(rt):
+        messages.error(request, _("This subscription is locked."))
+        return redirect(back)
     if not rt.is_active:
         messages.warning(request, _("This schedule is paused. Resume it to run it."))
+        return redirect(back)
+    waiting_for = locked_account_of(rt, set(locked_accounts(request.user).values_list('pk', flat=True)))
+    if waiting_for:
+        messages.error(request, _("%(account)s is locked on your plan. Choose another account for this schedule, or upgrade.") % {'account': waiting_for.name})
         return redirect(back)
     today = timezone.localdate()
     # (a schedule last processed today may have today's entry missing: that is what "Run now" checks, never the next cycle)
     if (request.POST.get('mode') == 'early' and rt.next_due_date and rt.next_due_date > today
             and rt.last_processed_date != today):
+        if rt.transaction_type in ('EXPENSE', 'INSURANCE_PREMIUM') and not request.user.profile.can_add_expense():
+            messages.error(request, _("Your plan's expenses for that month are used up. Upgrade to add more."))
+            return redirect(back)
         return _run_next_early(request, rt, back)
     latest = RecurringService.last_due_on_or_before(
         today, rt.start_date, rt.frequency, rt.is_last_day_of_month, rt.is_last_working_day)

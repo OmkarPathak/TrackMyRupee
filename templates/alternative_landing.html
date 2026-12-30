@@ -39,13 +39,14 @@
 
             <article class="blog-content fs-blog-content text-break">
                 <!-- Hero / Heading -->
-                <h1 class="display-6 fw-bold mb-3">{{ h1_title }}</h1>
+                <h1 class="public-title mb-3">{{ h1_title }}</h1>
                 <p class="lead text-muted mb-4">{{ subtitle }}</p>
 
                 <!-- Comparison Table -->
                 <h3 class="fw-bold mt-5 mb-3">{% trans "Feature Comparison Matrix" %}</h3>
                 <div class="table-responsive mb-5">
                     <style>
+                        .cmp-head th { background: var(--bs-tertiary-bg); color: var(--bs-body-color); }
                         .cmp-table { word-break: normal; overflow-wrap: normal; }   /* words are never split across lines */
                         @media (max-width: 575.98px) {
                             .cmp-table { font-size: .8rem; }
@@ -54,11 +55,11 @@
                         }
                     </style>
                     <table class="table table-bordered align-middle cmp-table">
-                        <thead class="table-light">
+                        <thead class="cmp-head">
                             <tr>
                                 <th scope="col" style="width: 45%;">{% trans "Feature / Parameter" %}</th>
                                 <th scope="col" class="text-center" style="width: 25%;">{{ competitor_name }}</th>
-                                <th scope="col" class="text-center table-primary-header" style="width: 30%; background-color: rgba(15, 118, 87, 0.08); border-color: rgba(15, 118, 87, 0.15);">
+                                <th scope="col" class="text-center" style="width: 30%;">
                                     TrackMyRupee
                                 </th>
                             </tr>
@@ -212,7 +213,7 @@
                 </div>
 
                 <!-- CTA Box -->
-                <div class="card my-5 bg-light border-0 rounded-4">
+                <div class="card my-5 border-0 overflow-hidden rounded-4">
                     <div class="card-body p-4 p-md-5 text-center bg-body-tertiary">
                         <h3 class="fw-bold mb-3">{% trans "Ready for a cleaner budgeting experience?" %}</h3>
                         <p class="text-muted mb-4" style="font-size: 15px;">

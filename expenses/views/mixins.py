@@ -11,6 +11,8 @@ from django.http import JsonResponse
 from django.utils import timezone
 from django.utils.cache import patch_vary_headers
 
+from connector.added import mark
+
 from ..templatetags.digit_filters import grouped_number
 
 from ..capital_kinds import LOAN_PAYDOWN_SUBTYPES
@@ -60,7 +62,9 @@ class PhoneListMixin:
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['phone_rows'] = type(self).phone_rows(context['object_list'])
+        context['phone_rows'] = mark(self.request.user, type(self).phone_rows(context['object_list']))
+        for row in context['phone_rows']:
+            row['obj'].added_by = row.get('added_by')        # (the table on a computer reads the records themselves)
         context['today'] = timezone.localdate()
         context['yesterday'] = context['today'] - timedelta(days=1)
         context['phone_filter_count'] = phone_filter_count(getattr(self, 'applied_state', {}))
@@ -129,7 +133,9 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None, onl
     is_testing = 'test' in sys.argv or getattr(settings, 'TESTING', False)
     cooldown_key = f'recurring_processed_{user.id}_{today}'
     if not is_testing and not force:
-        has_due_items = RecurringTransaction.objects.filter(user=user, is_active=True, next_due_date__lte=today).exists()
+        # (only the schedules the plan leaves open: a locked one stays due, and would start this whole run on every page)
+        from ..plan_locks import open_schedules
+        has_due_items = open_schedules(user).filter(next_due_date__lte=today).exists()
         if not has_due_items:
             if not cache.add(cooldown_key, True, 86400):  # atomic lock acquisition for 24 hours
                 return
@@ -204,6 +210,10 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None, onl
                 if rt.pk in fresh:
                     rt.amount = fresh[rt.pk]
 
+    # The accounts the plan has locked take no new entries: a schedule on one waits, and catches up once the account is open again
+    from ..plan_locks import locked_account_of, locked_accounts
+    locked_ids = set(locked_accounts(user).values_list('pk', flat=True))
+
     MAX_CATCHUP_PER_RUN = max_catchup if max_catchup is not None else 100
     backlog_remaining = False
 
@@ -222,6 +232,9 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None, onl
             ):
                 rt.is_active = False
                 rt.save(update_fields=['is_active'])
+                continue
+
+            if locked_account_of(rt, locked_ids):
                 continue
 
             if not rt.last_processed_date:

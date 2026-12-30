@@ -7,7 +7,7 @@ keywords: TrackMyRupee loans, EMI, gold loan, bullet repayment, outstanding prin
 Track your active loans, watch repayment progress, and let the app calculate your remaining principal automatically.
 
 !!! note "Plan required"
-    The Loans feature is available on the Plus and Pro plans. **Plus** lets you track **one active loan at a time**, **Pro** has no limit. A loan that is fully paid off no longer uses up your allowance, so on Plus you can add your next loan as soon as the current one closes. On the Free plan the Loans pages take you to the pricing page.
+    The Loans feature is available on the Plus and Pro plans. **Plus** lets you track **one active loan at a time**, **Pro** has no limit. A loan that is fully paid off no longer uses up your allowance, so on Plus you can add your next loan as soon as the current one closes. On the Free plan the Loans pages take you to the pricing page. If you move to a smaller plan with more loans than it includes, the oldest one stays open and the others are **locked**: they stay in the list and in your net worth, but they cannot be opened until you upgrade. See [When a plan ends](../23-plans-and-billing/index.md#when-a-plan-ends).
 
 !!! tip "The quickest way to add a loan"
     The [I took a loan](../13-tmr-flows/debt.md#i-took-a-loan) Flow creates the loan, its interest rate, a recurring EMI, and an optional down payment from one short form, and shows you the calculated EMI before you confirm.

@@ -193,3 +193,16 @@
 .tx-sheet__actions { display: flex; gap: .5rem; padding-top: .75rem; }
 .tx-sheet__actions > * { display: inline-flex; flex: 1 1 auto; align-items: center; justify-content: center; padding-left: .6rem; padding-right: .6rem; white-space: nowrap; }
 .tx-sheet .tx-sheet__actions .btn.text-danger { color: var(--bs-danger-text-emphasis) !important; }
+
+/* An entry a connected AI added: the small sign before its details (_added_by.html) */
+.tx-ai { display: inline-block; margin-right: .35em; font-size: .85em; color: var(--bs-primary); }
+[data-bs-theme="dark"] .tx-ai { color: var(--color-success-text); }
+
+/* Settings, Connect with your AI: what was undone or deleted is still listed, quietly */
+.ca-gone, .ca-gone > td, .ca-gone .tx-row__title, .ca-gone .tx-row__amount, .ca-gone .fw-semibold { color: var(--bs-secondary-color) !important; font-weight: 400 !important; }
+@media (max-width: 767.98px) {
+  .phone-plain .ca-app { position: relative; padding: 0 0 .75rem !important; border: 0 !important; }
+  .phone-plain .ca-app form { position: absolute; top: 0; right: 0; }
+  .phone-plain .ca-added__head { padding: 0 !important; }
+  .phone-plain .ca-added { padding-top: .75rem !important; }
+}

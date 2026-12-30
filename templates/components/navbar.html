@@ -519,7 +519,7 @@
                         <span class="mmt-label">{% trans "Investments" %}</span>
                     </a>
                 </div>
-                {% if user.profile.can_track_loans %}
+                {% if user.profile.can_track_loans or active_loans_count %}
                 <div class="col">
                     <a href="{% url 'loan-list' %}" class="mmt mobile-grid-item">
                         <i class="bi bi-shield-lock text-primary"></i>

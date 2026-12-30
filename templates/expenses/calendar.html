@@ -5,7 +5,7 @@
 
 {% block content %}
 <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=5.1">
-<link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.8">
+<link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.9">
 <link rel="stylesheet" href="{% static 'css/calendar.css' %}?v=5.1">
 <script>
 /* A phone's month in ticks or in amounts, as they left it (set before the grid is drawn; static/js/calendar_phone.js changes it) */
@@ -13,7 +13,7 @@ try { if (localStorage.getItem('tmr_cal_view') === 'amounts') document.documentE
 </script>
 <script defer src="{% static 'js/day_log.js' %}?v=2.3"></script>
 <script defer src="{% static 'js/tx_phone.js' %}?v=2.1"></script>
-<script defer src="{% static 'js/calendar_phone.js' %}?v=1.0"></script>
+<script defer src="{% static 'js/calendar_phone.js' %}?v=1.1"></script>
 <div class="fade-in">
     {% include 'expenses/partials/_calendar_content.html' %}
 </div>

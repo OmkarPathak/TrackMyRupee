@@ -1,4 +1,5 @@
-"""What an assistant can ask for. Every tool only reads, and only the signed-in person's own records.
+"""What an assistant can ask for: the tools here only read, and only the signed-in person's own records. Those that add are in
+writes.py, which puts them on the same list.
 
 A tool is a function of the person (never a user id from the request) and its arguments, returning the data and
 how many rows it holds. ``scopes`` names what the person must have ticked (any one of them); none needs no tick.
@@ -46,16 +47,21 @@ class Tool:
     run: Callable
     scopes: tuple = ()
     properties: dict = field(default_factory=dict)
+    required: tuple = ()
+    writes: bool = False            # it is also given the app's name, and is offered only where adding is allowed
+    destructive: bool = False
 
     def allowed(self, granted):
         return not self.scopes or any(s in granted for s in self.scopes)
 
     def describe(self):
-        return {
-            'name': self.name, 'title': self.title, 'description': self.description,
-            'inputSchema': {'type': 'object', 'properties': self.properties, 'additionalProperties': False},
-            'annotations': {'title': self.title, 'readOnlyHint': True, 'openWorldHint': False},
-        }
+        schema = {'type': 'object', 'properties': self.properties, 'additionalProperties': False}
+        if self.required:
+            schema['required'] = list(self.required)
+        hints = {'title': self.title, 'readOnlyHint': not self.writes, 'openWorldHint': False}
+        if self.writes:
+            hints['destructiveHint'] = self.destructive
+        return {'name': self.name, 'title': self.title, 'description': self.description, 'inputSchema': schema, 'annotations': hints}
 
 
 # ── Arguments ────────────────────────────────────────────────────────────────────────────────────
@@ -338,8 +344,8 @@ TOOLS = [
 ]
 
 
-def available(granted):
-    return [t for t in TOOLS if t.allowed(granted)]
+def available(granted, may_write=False):
+    return [t for t in TOOLS if t.allowed(granted) and (may_write or not t.writes)]
 
 
 def find(name):

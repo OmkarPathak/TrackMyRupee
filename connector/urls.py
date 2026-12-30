@@ -13,4 +13,5 @@ urlpatterns = [
     path('oauth/revoke/', views.revoke, name='oauth-revoke'),
     path('settings/connected-apps/', views.connected_apps, name='connected-apps'),
     path('settings/connected-apps/<int:pk>/disconnect/', views.disconnect_app, name='disconnect-app'),
+    path('settings/connected-apps/added/<int:pk>/undo/', views.undo_added, name='undo-added'),
 ]

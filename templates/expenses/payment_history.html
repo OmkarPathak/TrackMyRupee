@@ -43,10 +43,10 @@
                     {% if profile.tier != 'FREE' and profile.subscription_end_date %}
                     <div class="mb-3">
                         <p class="text-muted small mb-1">
-                            {% if profile.cancel_at_cycle_end %}
-                                {% trans "Access expires on" %}
-                            {% else %}
+                            {% if profile.auto_renews %}
                                 {% trans "Next billing date" %}
+                            {% else %}
+                                {% trans "Access expires on" %}
                             {% endif %}
                         </p>
                         <h6 class="fw-bold">{{ profile.subscription_end_date|date:"F d, Y"|translate_digits }}</h6>

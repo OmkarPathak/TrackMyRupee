@@ -267,6 +267,11 @@ def handle_step2(
                         currency=profile.currency,
                     )
 
+            # The setup can be opened again later: it keeps to the plan like every other page
+            if created_or_updated_account.pk is None and not profile.can_add_account():
+                return {'success': False, 'error': _('Your plan has no room for another account. Pick one you already have, or upgrade.')}
+            if created_or_updated_account.pk and profile.is_account_locked(created_or_updated_account):
+                return {'success': False, 'error': _('This account is locked. Please upgrade your plan to access it.')}
             if account_is_new:
                 created_or_updated_account.balance = Decimal('0.00')
             created_or_updated_account.save()
@@ -349,7 +354,7 @@ def handle_step2(
                 for k, v in rule_defaults.items():
                     setattr(recurring_obj, k, v)
                 recurring_obj.save()
-            else:
+            elif profile.can_add_recurring():
                 recurring_obj = RecurringTransaction.objects.create(
                     user=user,
                     description=description,
@@ -435,6 +440,10 @@ def handle_step3_confirm(
         target_account = Account.objects.filter(user=user, is_active=True).order_by('created_at', 'id').first()
     if not target_account:
         return {'success': False, 'error': _('Add an account first so this expense is recorded against it.')}
+    if profile.is_account_locked(target_account):
+        return {'success': False, 'error': _('This account is locked. Please upgrade your plan to access it.')}
+    if not (state.expense and not state.expense.is_deleted) and not profile.can_add_expense(date_val):
+        return {'success': False, 'error': _('Your plan\'s expenses for that month are used up. Upgrade to add more.')}
 
     with transaction.atomic():
         # A double tap sends the step twice at once: the second waits here, then sees the expense the first made

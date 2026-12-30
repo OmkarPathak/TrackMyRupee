@@ -222,7 +222,7 @@ class SettingsHomeView(LoginRequiredMixin, TemplateView):
         # What the next plan adds, so a locked feature can be found in a place people look (Settings)
         from finance_tracker.plans import NEXT_TIER, PLAN_DETAILS, plan_unlocks
         tier = user.profile.active_tier
-        context['plan_unlocks'] = plan_unlocks(tier)
+        context['plan_unlocks'] = plan_unlocks(tier, ai=django_settings.MCP_ENABLED and not django_settings.MCP_ALLOWED_USER_IDS)
         context['next_plan_name'] = PLAN_DETAILS[NEXT_TIER[tier]]['name'] if tier in NEXT_TIER else ''
         return context
 
