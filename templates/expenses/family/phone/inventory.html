@@ -11,7 +11,7 @@
     {% endif %}
     {% for group in holdings %}
     <section data-fp-group{% if not group.shown %} hidden{% endif %}>
-        <h2 class="fp-h">{{ group.label }}{% for whose, total in group.totals %}<small data-fp-total="{{ whose }}"{% if group.owed and total %} class="fp-owed"{% endif %}{% if whose != who %} hidden{% endif %}>{% if group.yearly %}{% blocktrans trimmed with amount=total|money_exact:data.currency %}{{ amount }} a year{% endblocktrans %}{% else %}{{ total|money_exact:data.currency }}{% endif %}</small>{% endfor %}</h2>
+        <h2 class="fp-h">{{ group.label }}{% for whose, total in group.totals %}<small data-fp-total="{{ whose }}"{% if group.owed and total > 0 %} class="fp-owed"{% endif %}{% if whose != who %} hidden{% endif %}>{% if group.yearly %}{% blocktrans trimmed with amount=total|money_exact:data.currency %}{{ amount }} a year{% endblocktrans %}{% elif group.owed %}{{ total|money_exact:data.currency|cut:"-" }}{% else %}{{ total|money_exact:data.currency }}{% endif %}</small>{% endfor %}</h2>
         <div class="tx-group">{% for row in group.rows %}{% include 'expenses/family/phone/_item.html' with item=row.item icon=row.icon owner=True nominee='' %}{% endfor %}</div>
     </section>
     {% endfor %}

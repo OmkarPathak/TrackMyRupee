@@ -1425,6 +1425,23 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
             'credit_card_due_day': forms.NumberInput(attrs={'class': 'form-control', 'step': '1', 'min': '1', 'max': '31'}),
         }
 
+    @staticmethod
+    def _is_owed(account_type):
+        """Cards, pay later and overdrafts: the form asks what is owed, and the account holds it below zero."""
+        from .account_types import STRATEGY, strategy_for
+        return strategy_for(account_type) == STRATEGY.REVOLVING_CREDIT
+
+    @property
+    def owed_types_json(self):
+        import json
+
+        from .account_types import ACCOUNT_TYPE_META
+        return json.dumps([code for code in ACCOUNT_TYPE_META if self._is_owed(code)])
+
+    @property
+    def asks_what_is_owed(self):
+        return self._is_owed(self['account_type'].value() or '')
+
     @property
     def available_cash_types_json(self):
         import json
@@ -1484,6 +1501,8 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
             self.fields['currency'].help_text = _('Locked: this account already has transactions.')
 
         if self.instance and self.instance.pk:
+            if self._is_owed(self.instance.account_type):
+                self.initial['balance'] = -self.instance.balance
             if self.instance.linked_physical_asset:
                 asset = self.instance.linked_physical_asset
                 self.initial['create_new_asset'] = 'CREATE_NEW'
@@ -1600,6 +1619,9 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
 
         from .account_types import STRATEGY, get_fields_for_account_type, strategy_for
         strategy = strategy_for(account_type)
+        # 'balance_owed' is on the page that asks what is owed. A page left open from before asks for the balance itself.
+        if strategy == STRATEGY.REVOLVING_CREDIT and self.data.get('balance_owed') and cleaned_data.get('balance') is not None:
+            cleaned_data['balance'] = -cleaned_data['balance']
         self._clean_new_funds(cleaned_data, account_type)
         allowed_fields = set(get_fields_for_account_type(account_type))
 

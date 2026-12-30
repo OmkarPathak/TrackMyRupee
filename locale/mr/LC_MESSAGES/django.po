@@ -30432,3 +30432,16 @@ msgstr "तुम्ही अशी नोंद मागे घेतली �
 
 msgid "We also keep your browser's time zone, so that \"today\" is your own day."
 msgstr "आम्ही तुमच्या ब्राउझरचा टाइम झोनही ठेवतो, म्हणजे \"आज\" हा तुमचाच दिवस असेल."
+
+msgid "Loan locked"
+msgstr "कर्ज लॉक आहे"
+
+#, python-format
+msgid "Nothing is recorded while %(loan)s is locked on your plan. What it misses is added when you upgrade."
+msgstr "तुमच्या प्लॅनमध्ये %(loan)s लॉक असेपर्यंत काहीही नोंदवले जात नाही. जे राहील ते अपग्रेड केल्यावर जोडले जाईल."
+
+msgid "How much do you owe today?"
+msgstr "आज तुम्हाला किती देणे आहे?"
+
+msgid "Everything spent and not paid yet. If you have paid too much, put a minus before the amount."
+msgstr "खर्च केलेले आणि अजून न फेडलेले सर्व. जास्त भरले असेल तर रकमेच्या आधी उणे चिन्ह लावा."

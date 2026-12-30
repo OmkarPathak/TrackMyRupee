@@ -34,7 +34,7 @@ from expenses.models import (
 )
 from expenses.insights.gating import plan_of, rule_allowed
 from expenses.insights.types import Plan
-from expenses.plan_locks import locked_account_of, locked_accounts, open_loans
+from expenses.plan_locks import Waiting, open_loans
 from finance_tracker.plans import PLAN_DETAILS, get_limit, insight_tier
 
 logger = logging.getLogger(__name__)
@@ -357,10 +357,9 @@ class Command(BaseCommand):
         """The active schedules the person's plan allows (in the order the plan lock uses)."""
         limit = get_limit(user.profile.active_tier, 'recurring_transactions')
         found = sorted(self.active_recurring_by_user.get(user.id, []), key=lambda x: (x.created_at or timezone.now(), x.id))
-        found = found if limit == -1 else found[:limit]
-        if found and get_limit(user.profile.active_tier, 'accounts') != -1:         # (one on a locked account records nothing)
-            locked = set(locked_accounts(user).values_list('pk', flat=True))
-            found = [rt for rt in found if not locked_account_of(rt, locked)]
+        if found and limit != -1:         # (one on a locked account or loan records nothing, and holds no place)
+            waiting = Waiting(user)
+            found = [rt for rt in found if not waiting.on(rt)][:limit]
         return found
 
     def _process_paused_schedules(self, user):

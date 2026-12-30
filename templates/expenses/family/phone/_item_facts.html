@@ -9,7 +9,7 @@
         {% if item.premium %}<div><dt>{% trans "Premium" %}</dt><dd>{{ item.premium|money_exact:item.currency }} {{ item.premium_per }}</dd></div>{% endif %}
         {% if item.next_due %}<div><dt>{% trans "Next due" %}</dt><dd>{{ item.next_due|date:"j M"|translate_digits }}</dd></div>{% endif %}
     {% else %}
-        {% if item.amount is not None %}<div><dt>{% if item.kind == 'card' %}{% trans "Used" %}{% elif item.kind == 'loan' %}{% trans "Outstanding" %}{% else %}{% trans "Amount" %}{% endif %}</dt><dd{% if item.kind == 'card' or item.kind == 'loan' %} class="fp-owed"{% endif %}>{% if item.kind == 'card' or item.kind == 'loan' %}{{ item.amount|money_exact:item.currency|cut:"-" }}{% else %}{{ item.amount|money_exact:item.currency }}{% endif %}</dd></div>{% endif %}
+        {% if item.amount is not None %}<div><dt>{% if item.kind == 'card' and item.amount <= 0 %}{% trans "Used" %}{% elif item.kind == 'loan' %}{% trans "Outstanding" %}{% else %}{% trans "Amount" %}{% endif %}</dt><dd{% if item.kind == 'loan' or item.kind == 'card' and item.amount <= 0 %} class="fp-owed"{% endif %}>{% if item.kind == 'loan' or item.kind == 'card' and item.amount <= 0 %}{{ item.amount|money_exact:item.currency|cut:"-" }}{% else %}{{ item.amount|money_exact:item.currency }}{% endif %}</dd></div>{% endif %}
         {% if item.limit %}<div><dt>{% trans "Limit" %}</dt><dd>{{ item.limit|money_exact:item.currency }}</dd></div>{% endif %}
         {% if item.available is not None %}<div><dt>{% trans "Available" %}</dt><dd>{{ item.available|money_exact:item.currency }}</dd></div>{% endif %}
         {% if item.next_bill %}<div><dt>{% trans "Next bill" %}</dt><dd>{{ item.next_bill|date:"j M"|translate_digits }}</dd></div>{% endif %}

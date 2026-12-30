@@ -172,6 +172,7 @@
             createNewAsset: '{{ form.create_new_asset.value|default:"CREATE_NEW" }}',
             fieldsMap: {{ form.fields_by_type_json|safe }},
             cashTypes: {{ form.available_cash_types_json|safe }},
+            owedTypes: {{ form.owed_types_json|safe }},
             depositPrincipal: '{{ form.deposit_principal.value|default_if_none:"" }}',
             depositRate: '{{ form.deposit_rate.value|default_if_none:"" }}',
             depositStartDate: '{{ form.deposit_start_date.value|date:"Y-m-d"|default:"" }}',
@@ -322,6 +323,13 @@
                 });
                 document.addEventListener('change', (e) => {
                     if (e.target && (e.target.name === 'account_type' || e.target.id === 'id_account_type')) {
+                        {% if form.instance.pk %}
+                        // what is owed on a card is below zero in any other account: the same money, asked for the other way
+                        const amount = document.getElementById('{{ form.balance.id_for_label }}');
+                        if (amount && amount.value && this.owedTypes.includes(this.accountType) !== this.owedTypes.includes(e.target.value)) {
+                            amount.value = amount.value.startsWith('-') ? amount.value.slice(1) : '-' + amount.value;
+                        }
+                        {% endif %}
                         this.accountType = e.target.value;
                         {% if not form.instance.pk %}
                         const policyType = document.getElementById('{{ form.policy_type.id_for_label }}');
@@ -488,12 +496,14 @@
                             <div class="col-12 col-md-6"{% if not form.instance.pk %} :class="{ 'tmr-currency-only': accountType === 'MUTUAL_FUND' }"{% endif %}>
                                 {# a new mutual fund account takes its balance from step 2; only the currency stays here #}
                                 <label class="form-label fw-bold tmr-currency-label" for="{{ form.currency.id_for_label }}">{% trans "Currency" %}</label>
-                                <label class="form-label fw-bold tmr-amount-only" for="{{ form.balance.id_for_label }}">{% if form.instance.pk %}{% trans "Balance" %}{% else %}{% trans "Initial balance" %}{% endif %}</label>
+                                <label class="form-label fw-bold tmr-amount-only" for="{{ form.balance.id_for_label }}"><span x-show="!owedTypes.includes(accountType)"{% if form.asks_what_is_owed %} x-cloak{% endif %}>{% if form.instance.pk %}{% trans "Balance" %}{% else %}{% trans "Initial balance" %}{% endif %}</span><span x-show="owedTypes.includes(accountType)"{% if not form.asks_what_is_owed %} x-cloak{% endif %}>{% trans "How much do you owe today?" %}</span></label>
+                                <input type="hidden" name="balance_owed" value="{% if form.asks_what_is_owed %}1{% endif %}" :value="owedTypes.includes(accountType) ? '1' : ''">
                                 <div class="input-group">
                                     <span class="input-group-text bg-transparent border-end-0"><i class="bi bi-wallet2"></i></span>
                                     {{ form.balance }}
                                 </div>
-                                <div class="form-text tmr-amount-only">{% if form.instance.pk %}{% trans "What is in this account right now. Changing it records an adjustment." %}{% else %}{% trans "What is in this account today. You can change it later." %}{% endif %}</div>
+                                <div class="form-text tmr-amount-only" x-show="owedTypes.includes(accountType)"{% if not form.asks_what_is_owed %} x-cloak{% endif %}>{% trans "Everything spent and not paid yet. If you have paid too much, put a minus before the amount." %}</div>
+                                <div class="form-text tmr-amount-only" x-show="!owedTypes.includes(accountType)"{% if form.asks_what_is_owed %} x-cloak{% endif %}>{% if form.instance.pk %}{% trans "What is in this account right now. Changing it records an adjustment." %}{% else %}{% trans "What is in this account today. You can change it later." %}{% endif %}</div>
                                 {% if form.balance.errors %}
                                     <div class="text-danger small mt-1">{{ form.balance.errors|first }}</div>
                                 {% endif %}

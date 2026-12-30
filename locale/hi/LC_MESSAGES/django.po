@@ -30368,3 +30368,16 @@ msgstr "अगर आप ऐसी एंट्री वापस लेते 
 
 msgid "We also keep your browser's time zone, so that \"today\" is your own day."
 msgstr "हम आपके ब्राउज़र का टाइम ज़ोन भी रखते हैं, ताकि \"आज\" आपका अपना दिन हो।"
+
+msgid "Loan locked"
+msgstr "लोन लॉक है"
+
+#, python-format
+msgid "Nothing is recorded while %(loan)s is locked on your plan. What it misses is added when you upgrade."
+msgstr "आपके प्लान में %(loan)s लॉक रहने तक कुछ दर्ज नहीं होता। जो छूटेगा वह अपग्रेड करने पर जोड़ दिया जाएगा।"
+
+msgid "How much do you owe today?"
+msgstr "आज आप पर कितना बकाया है?"
+
+msgid "Everything spent and not paid yet. If you have paid too much, put a minus before the amount."
+msgstr "जो खर्च किया और अभी नहीं चुकाया, वह सब। अगर ज़्यादा चुका दिया है, तो रकम के आगे माइनस लगाएँ।"

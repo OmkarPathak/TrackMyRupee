@@ -93,8 +93,7 @@ def _build(owner_name, currency, account, name, show_amounts, value, share_id=0,
     if not show_amounts:
         return SharedItem(**base)
     extra = {}
-    if kind in (catalog.CARD, catalog.LOAN):
-        value = -abs(value)          # what is owed is negative, whichever way the valuation signs it
+    value = catalog.signed(kind, value)
     extra['value'] = value
     extra['asset_class'] = catalog.asset_class_of(account.account_type) if value > 0 else ''
     if kind == catalog.CARD:
@@ -211,10 +210,6 @@ class FamilySummary:
         return sum(1 for i in self.items if i.value is not None)
 
 
-def _signed(kind, value):
-    return -abs(value) if kind in (catalog.CARD, catalog.LOAN) else value
-
-
 def _month_ends(first, last):
     """Last days of every month from ``first``'s month up to the month before ``last``'s."""
     out, year, month = [], first.year, first.month
@@ -263,7 +258,7 @@ def _history(shares_by_owner, kinds, currency_of_owner, viewer_currency, today):
             if raw is None:
                 continue
             seen = True
-            total += _signed(kinds[share.account_id], Decimal(str(raw)))
+            total += catalog.signed(kinds[share.account_id], Decimal(str(raw)))
         if seen:
             points.append((end, total))
     if start and not any(d == start[0] for d, _v in points):

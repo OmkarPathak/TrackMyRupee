@@ -30,9 +30,7 @@ def _values_now(user, accounts):
     values = LedgerReadService.get_net_worth(user, only_account_ids=[a.pk for a in accounts])[1]
     out = {}
     for account in accounts:
-        value = values.get(account.pk, Decimal('0.00'))
-        liability = catalog.kind_of(account.account_type) in (catalog.CARD, catalog.LOAN)
-        out[account.pk] = -abs(value) if liability else value
+        out[account.pk] = catalog.signed(catalog.kind_of(account.account_type), values.get(account.pk, Decimal('0.00')))
     return out
 
 

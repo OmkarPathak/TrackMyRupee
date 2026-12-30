@@ -49,6 +49,58 @@ class Base(E2ETestCase):
                 D(used.group(1)) if used else None)
 
 
+class AskedWhatIsOwedTests(Base):
+    LABEL = 'label[for="id_balance"]'
+
+    def asks(self, page, words):
+        self.wait_until(lambda: page.inner_text(self.LABEL).strip(' *') == words, f'it does not ask {words!r}')
+
+    def held(self, name):
+        from expenses.models import Account
+        return Account.objects.get(user=self.user, name=name).balance
+
+    def test_a_new_card_asks_what_is_owed_and_a_bank_account_what_is_in_it(self):
+        for phone in (False, True):
+            with self.subTest(phone=phone):
+                page = self.new_page(self.user, phone=phone)
+                self.open(page, reverse('account-create') + '?type=CREDIT_CARD')
+                self.asks(page, 'How much do you owe today?')
+                self.assertFalse(page.get_by_text('What is in this account today').is_visible())
+                page.fill('#id_name', f'Visa {phone}')
+                page.fill('#id_balance', '4000')
+                page.click('#nextBtn')
+                page.click('main form button[type="submit"]:visible')
+                page.wait_for_url(lambda url: '/add' not in url)
+                self.assertEqual(self.held(f'Visa {phone}'), D('-4000'))
+                self.open(page, reverse('account-create') + '?type=SAVINGS_ACCOUNT')
+                self.asks(page, 'Initial balance')
+
+    def test_a_card_added_from_move_money_is_asked_the_same(self):
+        page = self.new_page(self.user)
+        self.open(page, reverse('transfer-create'))
+        page.evaluate("bootstrap.Modal.getOrCreateInstance('#quickAddAccountModal').show()")
+        page.wait_for_selector('#quickAddAccountModal.show #quick_account_name')
+        page.fill('#quick_account_name', 'Small card')
+        self.set_select(page, '#quick_account_type', 'CREDIT_CARD')
+        self.assertIn('How much do you owe today?', page.inner_text('#quickBalanceLabel'))
+        page.fill('#quick_initial_balance', '1500')
+        page.click('#quickAddAccountSubmit')
+        self.wait_until(lambda: self.user.accounts.filter(name='Small card').exists(), 'the card was not added')
+        self.assertEqual(self.held('Small card'), D('-1500'))
+        self.wait_until(lambda: 'Initial' in page.inner_text('#quickBalanceLabel') or not page.is_visible('#quickAddAccountModal'))
+
+    def test_a_card_that_becomes_another_kind_of_account_keeps_the_same_money(self):
+        card = self.card(name='Not a card', balance=-4200)
+        page = self.new_page(self.user)
+        self.open(page, reverse('account-edit', args=[card.uuid]))
+        self.assertEqual(D(page.input_value('#id_balance').replace(',', '')), D('4200'))
+        self.set_select(page, '#id_account_type', 'SAVINGS_ACCOUNT')
+        self.assertEqual(D(page.input_value('#id_balance').replace(',', '')), D('-4200'))
+        self.asks(page, 'Balance')
+        self.set_select(page, '#id_account_type', 'CREDIT_CARD')
+        self.assertEqual(D(page.input_value('#id_balance').replace(',', '')), D('4200'))
+
+
 class OwedTests(Base):
     def test_spending_makes_the_balance_negative_and_lowers_net_worth_for_every_kind(self):
         page = self.new_page(self.user)

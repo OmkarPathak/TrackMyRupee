@@ -2,6 +2,7 @@
 from datetime import date
 from decimal import Decimal
 
+from django.core.cache import cache
 from django.db import connection
 from django.test import override_settings
 from django.test.utils import CaptureQueriesContext
@@ -135,6 +136,25 @@ class WhatFamilySeesTests(SharingFixture):
         card = by_name['Everyday Card']
         self.assertEqual((card.amount, card.limit, card.available), (D('-4000.00'), D('100000.00'), D('96000.00')))
         self.assertIsNotNone(card.next_bill)
+
+    def test_a_card_in_credit_is_not_counted_as_owed(self):
+        """Refunded after the bill was paid: the same money their own net worth counts, not a debt."""
+        self.share_all()
+        before = summary.family_summary(self.household, self.owner)
+        card = self.owner.accounts.get(name='Everyday Card')
+        type(card).objects.filter(pk=card.pk).delete()
+        card = add_account(self.owner, 'Refunded Card', 'CREDIT_CARD', '1500.00', credit_limit=D('50000'))
+        shares.set_share(self.owner, card, 'AMOUNTS')
+        item = next(i for i in summary.shared_items(self.owner, self.household) if i.name == 'Refunded Card')
+        self.assertEqual((item.value, item.available, item.asset_class), (D('1500.00'), D('51500.00'), ''))
+        self.assertEqual(FamilyShare.objects.get(account=card).amounts_start_value, D('1500.00'))
+        cache.clear()                                   # (it is told of the change once this is saved for good)
+        after = summary.family_summary(self.household, self.owner)
+        self.assertEqual((after.owns - before.owns, after.owes), (D('1500.00'), before.owes - D('4000.00')))
+        self.client.force_login(self.owner)
+        row = self.client.get(reverse('family-inventory')).content.decode().split('aria-label="Refunded Card"')[1].split('</template>')[0]
+        self.assertIn('₹1,500', row)
+        self.assertNotIn('fp-owed', row)
 
     def test_an_insurance_policy_shows_cover_premium_due_date_and_who_it_covers(self):
         policy = self.world.policy

@@ -154,8 +154,12 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None, onl
     # Enforce Tier Limits for processing
     from finance_tracker.plans import get_limit
     limit = get_limit(profile.active_tier, 'recurring_transactions')
+    # What the plan has locked takes no new entries: a schedule on such an account or loan waits, holding no place in the plan's
+    # number, and catches up once it is open again
     if limit != -1:
-        recurring_txs = recurring_txs[:limit]
+        from ..plan_locks import Waiting
+        waiting = Waiting(user)
+        recurring_txs = [rt for rt in recurring_txs if not waiting.on(rt)][:limit]
 
     loan_principal_paid_map = {}
     loan_balance_changes = {}       # {loan id: [(date, change to the principal)]}: prepayments (-) and top-ups (+)
@@ -210,10 +214,6 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None, onl
                 if rt.pk in fresh:
                     rt.amount = fresh[rt.pk]
 
-    # The accounts the plan has locked take no new entries: a schedule on one waits, and catches up once the account is open again
-    from ..plan_locks import locked_account_of, locked_accounts
-    locked_ids = set(locked_accounts(user).values_list('pk', flat=True))
-
     MAX_CATCHUP_PER_RUN = max_catchup if max_catchup is not None else 100
     backlog_remaining = False
 
@@ -233,9 +233,6 @@ def process_user_recurring_transactions(user, force=False, max_catchup=None, onl
             ):
                 rt.is_active = False
                 rt.save(update_fields=['is_active'])
-                continue
-
-            if locked_account_of(rt, locked_ids):
                 continue
 
             if not rt.last_processed_date:

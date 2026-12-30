@@ -54,7 +54,22 @@ behind money changes (about 4 minutes for each):
 RUN_E2E=1 python manage.py test e2e.test_whole_life e2e.test_whole_life_phone --noinput
 ```
 
-A failure names the step it stopped at. The steps are listed in `STEPS`; `WHOLE_LIFE_UNTIL=recurring` stops after that one, and
+Five shorter stories go further into one part of a life each (about a minute each). They keep the same books, and three of them move the
+clock (`requirements-e2e.txt`), so months pass between one visit and the next:
+
+| File | The story |
+|---|---|
+| `test_whole_life_plans.py` | A failed payment and a second try, Plus and its limits, moving to Pro, a one-time plan beside a subscription, renewals that work, fail or arrive twice, a downgrade and coming back, the monthly limit however an entry is made, a trial that runs out |
+| `test_whole_life_year.py` | Thirteen months: salary, rent, SIPs, EMIs, pre-EMI interest and RD instalments on their days, a deposit that matures, the card's bill cycle, budgets that start afresh, the net worth of every month, a loan paid to the end |
+| `test_whole_life_records.py` | Entries turned into something else, "Your usual", voice and paste, messy and 1,000-row statements, categories and budgets changed, sorting and the calendar's day, loan and share records taken back, an account with a past deleted, every Guided Setup |
+| `test_whole_life_family.py` | Two phones: invitations that are taken back, replaced and run out, the family's figure against both people's own, asking for the emergency sheet (refused, not answered, extended, withdrawn), a new owner, leaving and being removed |
+| `test_whole_life_settings.py` | A forgotten password, an email to confirm, Claude connected, adding, undoing and sent away, the Detailed figures, the home page rearranged, every kind of reminder switched off, consent withdrawn |
+
+```bash
+RUN_E2E=1 python manage.py test --noinput --pattern "test_whole_life_*.py" e2e       # (these five, and the long story on a phone)
+```
+
+A failure names the step it stopped at. The steps are listed in `STEPS` of each file; `WHOLE_LIFE_UNTIL=recurring` stops after that one, and
 `WHOLE_LIFE_TIMEOUT=9000` (milliseconds) fails sooner while you are working on it. A new kind of account must be added to
 `every_kind_of_account`, which fails until it is. `TMR_TEST_TODAY=2028-02-29` runs the story on another day.
 
@@ -62,7 +77,7 @@ A failure names the step it stopped at. The steps are listed in `STEPS`; `WHOLE_
 
 | File | Flows |
 |---|---|
-| `test_whole_life.py`, `test_whole_life_phone.py` | One person's whole life with the app, from sign-up to deleting the account (see above) |
+| `test_whole_life*.py` | One person's whole life with the app, from sign-up to deleting the account, and five stories that go further into one part (see above) |
 | `test_smoke.py` | Every main page opens for a person with real data (computer and phone), shows its heading, no server error, no script error |
 | `test_public_and_more.py` | The public pages (computer and phone), landing to sign-up and sign-in, signing out, adding income, the calendar, the first-visit tour |
 | `test_signup_onboarding.py` | Sign-up with the consent step, age confirmation, a taken username; the three-step welcome that creates the account, salary and first expense |

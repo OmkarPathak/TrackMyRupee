@@ -46,19 +46,42 @@ def open_loans(user, keep=()):
     return _within(Loan.objects.filter(user=user, is_active=True), user, 'loans', keep)
 
 
-def open_schedules(user):
-    """The schedules that will record something: within the plan's number, and not on an account the plan has locked."""
+def locked_loans(user):
+    """The loans beyond the plan (all of them on a plan without loans)."""
+    from .models import Loan
+    if get_limit(user.profile.active_tier, 'loans') in (-1, None):
+        return Loan.objects.none()
+    return Loan.objects.filter(user=user, is_active=True).exclude(pk__in=open_loans(user).values('pk'))
+
+
+def counted_schedules(user):
+    """The active schedules that use up the plan's number. One on an account or a loan the plan has locked records nothing, so
+    it only waits: it does not take the place of one that works."""
     from .models import RecurringTransaction
-    found = _within(RecurringTransaction.objects.filter(user=user, is_active=True), user, 'recurring_transactions')
-    if get_limit(user.profile.active_tier, 'accounts') in (-1, None):
-        return found
-    locked = locked_accounts(user).values('pk')
-    return found.exclude(account__in=locked).exclude(from_account__in=locked).exclude(to_account__in=locked)
+    found = RecurringTransaction.objects.filter(user=user, is_active=True)
+    if get_limit(user.profile.active_tier, 'accounts') not in (-1, None):
+        locked = locked_accounts(user).values('pk')
+        found = found.exclude(account__in=locked).exclude(from_account__in=locked).exclude(to_account__in=locked)
+    if get_limit(user.profile.active_tier, 'loans') not in (-1, None):
+        found = found.exclude(loan__in=locked_loans(user).values('pk'))
+    return found
 
 
-def locked_account_of(schedule, locked_ids):
-    """The locked account this schedule would use, or None."""
-    for name in ('account', 'from_account', 'to_account'):
-        if getattr(schedule, f'{name}_id') in locked_ids:
-            return getattr(schedule, name)
-    return None
+def open_schedules(user):
+    """The schedules that will record something: within the plan's number, and not on an account or a loan the plan has locked."""
+    return _within(counted_schedules(user), user, 'recurring_transactions')
+
+
+class Waiting:
+    """What the plan has locked, looked up once, to ask about many schedules."""
+
+    def __init__(self, user):
+        self.accounts = set(locked_accounts(user).values_list('pk', flat=True))
+        self.loans = set(locked_loans(user).values_list('pk', flat=True))
+
+    def on(self, schedule):
+        """The locked account or loan this schedule would use, or None."""
+        for name in ('account', 'from_account', 'to_account'):
+            if getattr(schedule, f'{name}_id') in self.accounts:
+                return getattr(schedule, name)
+        return schedule.loan if schedule.loan_id in self.loans else None

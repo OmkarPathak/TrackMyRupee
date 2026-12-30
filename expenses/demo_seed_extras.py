@@ -553,7 +553,7 @@ def seed_net_worth_history(user, today: date) -> None:
 def seed_family_history(user, today: date) -> None:
     """The family has been sharing for about five months, not since this minute, so the family net worth has a history to
     draw: each share's amounts count from then, starting from what the account held on that day."""
-    from expenses.family import catalog, households, summary
+    from expenses.family import catalog, households
 
     since = today - timedelta(days=150)
     moment = timezone.make_aware(timezone.datetime(since.year, since.month, since.day, 12, 0))
@@ -563,7 +563,7 @@ def seed_family_history(user, today: date) -> None:
         snap = m.NetWorthSnapshot.objects.filter(user_id=share.owner_id, as_of_date=snapshot_day).first()
         raw = snap.breakdown.get(str(share.account_id)) if snap else None
         if raw is not None and share.level == m.FamilyShare.AMOUNTS:
-            start_value = summary._signed(catalog.kind_of(share.account.account_type), D(str(raw)))
+            start_value = catalog.signed(catalog.kind_of(share.account.account_type), D(str(raw)))
         m.FamilyShare.objects.filter(pk=share.pk).update(amounts_since=moment, amounts_start_value=start_value)
     households.bump(m.Household.objects.get(owner=user))         # the family pages were cached before the dates moved
 

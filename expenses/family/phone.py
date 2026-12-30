@@ -40,7 +40,7 @@ def holdings(data, who=None):
     """[{'label', 'kind', 'owed', 'rows', 'totals', 'shown'}] of a FamilySummary, one per kind of thing the family holds.
 
     ``totals`` holds (whose, amount) for everyone (whose = 0) and for each person who has something there, so choosing a person
-    needs no other request. ``who`` is the person the page opens on."""
+    needs no other request (of cards and loans it is what is owed: below zero when the cards are in credit). ``who`` is the person the page opens on."""
     out = []
     for kind, label in HOLDINGS:
         items = [i for i in data.items if i.kind == kind]
@@ -52,7 +52,7 @@ def holdings(data, who=None):
             if amount is None or item.currency != data.currency:
                 continue
             for whose in (0, item.owner_id):
-                totals[whose] = totals.get(whose, ZERO) + abs(amount)
+                totals[whose] = totals.get(whose, ZERO) + (-amount if kind in OWED else amount)
         out.append({
             'kind': kind, 'label': label, 'owed': kind in OWED, 'yearly': kind == catalog.INSURANCE,
             'rows': [{'item': i, 'icon': icon_for(i)} for i in items],

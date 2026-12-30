@@ -18,6 +18,7 @@ import zipfile
 from contextlib import contextmanager
 from datetime import datetime, time, timedelta
 from decimal import Decimal
+from itertools import count
 from unittest.mock import patch
 from urllib.parse import urlparse
 
@@ -25,7 +26,7 @@ from dateutil.relativedelta import relativedelta
 from django.apps import apps
 from django.contrib.auth.models import User
 from django.core.management import call_command
-from django.test import override_settings
+from django.test import Client, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -55,7 +56,7 @@ from expenses.utils import format_indian_number
 D = Decimal
 EMAIL, PASSWORD, NEW_PASSWORD = 'asha.whole.life@example.com', 'Sup3r-secret-pw!', 'Mango-river-2041!'
 SHEET = '#tmr-money-sheet [data-kind]:not([hidden]) '
-CHECKOUT = """window.Razorpay = function (o) { this.open = () => o.handler({razorpay_payment_id: 'pay_e2e', razorpay_signature: 's',
+CHECKOUT = """window.Razorpay = function (o) { this.open = () => o.handler({razorpay_payment_id: 'pay_' + (o.order_id || o.subscription_id), razorpay_signature: 's',
   razorpay_order_id: o.order_id, razorpay_subscription_id: o.subscription_id}); };"""
 SUBMIT = 'main form button[type="submit"]:visible, main form input[type="submit"]:visible'
 
@@ -72,8 +73,9 @@ class Person(E2ETestCase):
         outside = patch('requests.get', side_effect=OSError('no internet in this test'))       # (fund prices, exchange rates)
         outside.start()
         self.addCleanup(outside.stop)
-        self.razorpay.order.create.return_value = {'id': 'order_e2e'}
-        self.razorpay.subscription.create.return_value = {'id': 'sub_e2e'}
+        orders, subscriptions = count(1), count(1)                   # (every payment has its own id, as Razorpay's do)
+        self.razorpay.order.create.side_effect = lambda **_: {'id': f'order_{next(orders)}'}
+        self.razorpay.subscription.create.side_effect = lambda *_, **__: {'id': f'sub_{next(subscriptions)}'}
         for tier, price in (('PLUS', 499), ('PRO', 999)):
             for duration in ('YEARLY', 'MONTHLY'):
                 SubscriptionPlan.objects.update_or_create(tier=tier, duration=duration, defaults={
@@ -87,7 +89,77 @@ class Person(E2ETestCase):
         self.page = self.new_page(phone=self.phone)
         self.page.set_default_timeout(int(os.environ.get('WHOLE_LIFE_TIMEOUT', 30000)))
         self.page.route('https://checkout.razorpay.com/**', lambda r: r.fulfill(content_type='text/javascript', body=CHECKOUT))
-        self.page.on('dialog', lambda d: d.accept())
+        self.said = []                                               # what the app's own message boxes said
+        self.page.on('dialog', lambda d: (self.said.append(d.message), d.accept()))
+
+    # -- the other journeys start further on -----------------------------------
+    STEPS = ()
+
+    def live(self):
+        """Take the steps one after another, and check the books after each."""
+        until = os.environ.get('WHOLE_LIFE_UNTIL')
+        for number, name in enumerate(self.STEPS, 1):
+            try:
+                getattr(self, name)()
+                self.check_books()
+            except Exception as error:
+                error.add_note(f'The step that failed: {number}. {name.replace("_", " ")} (at {self.page.url})')
+                raise
+            if name == until:
+                break
+
+    def settle_in(self, tier='PRO', **accounts):
+        """Somebody who signed up a while ago (test_whole_life.py does that part through the screens), with these bank accounts."""
+        user = make_user('asha')
+        User.objects.filter(pk=user.pk).update(email=EMAIL, first_name='Asha')
+        UserProfile.objects.filter(user=user).update(tier=tier, is_lifetime=tier != 'FREE', subscription_end_date=None)
+        for name in ('Food', 'Bills', 'Shopping', 'Travel'):
+            Category.objects.get_or_create(user=user, name=name)
+        for name, balance in accounts.items():
+            make_account(user, name.replace('_', ' '), balance=balance)
+            self.books[name.replace('_', ' ')] = D(balance)
+        self.bank = next(iter(self.books), None)
+        self.come_back()
+
+    def come_back(self):
+        """Signed in again, whatever became of the last visit (sessions end while the clock moves)."""
+        client = Client()
+        client.force_login(self.me)
+        self.page.context.add_cookies([{'name': 'sessionid', 'value': client.cookies['sessionid'].value, 'url': self.live_server_url}])
+
+    def sign_in(self, password=PASSWORD):
+        self.open(self.page, '/accounts/login/')
+        self.page.fill('input[name="login"]', EMAIL)
+        self.page.fill('input[name="password"]', password)
+        self.page.locator('form button[type="submit"]:visible').first.click()
+
+    def sign_out(self):
+        self.page.context.clear_cookies(name='sessionid')
+
+    # -- a clock that can be moved ------------------------------------------------
+    def hold_the_clock(self):
+        """Take charge of the time, for the server and the browser. It keeps ticking, and move_to() takes it further."""
+        from freezegun import freeze_time            # (requirements-e2e.txt)
+        noon = timezone.make_aware(datetime.combine(self.today, time(12)))
+        freezer = freeze_time(noon, tick=True, ignore=['asyncio', 'playwright'])
+        self.clock = freezer.start()
+        self.addCleanup(freezer.stop)
+        self.page.clock.install(time=noon)
+
+    def move_to(self, day):
+        """It is noon on `day`: the person has not opened the app since."""
+        self.page.goto('about:blank')
+        noon = timezone.make_aware(datetime.combine(day, time(12)))
+        self.clock.move_to(noon)
+        self.page.clock.set_system_time(noon)
+        self.today = day
+        self.come_back()
+
+    def nightly(self):
+        """The jobs the server runs every day (the reminders; emails and phone messages go nowhere)."""
+        with patch('expenses.management.commands.send_notifications.send_user_notification'):
+            call_command('send_notifications', stdout=io.StringIO())
+            call_command('process_recurring_transactions', stdout=io.StringIO())
 
     # -- looking things up ---------------------------------------------------
     @property
@@ -131,6 +203,8 @@ class Person(E2ETestCase):
     # -- the books ---------------------------------------------------------------
     def check_books(self):
         """The app's balance of every account is what the books say, and the page of each shows it."""
+        if not self.books:
+            return
         balances = {a.name: a.balance for a in self.mine(Account) if a.name in self.books}
         wrong = {name: f'{balances.get(name)}, should be {D(held)}' for name, held in self.books.items() if balances.get(name) != held}
         self.assertFalse(wrong, f'the app and the books disagree: {wrong}')
@@ -209,6 +283,200 @@ class Person(E2ETestCase):
         self.page.wait_for_selector('.tmr-toast')
 
 
+    def new_account(self, kind, name, second=None, **fields):
+        """Add an account of any type. `fields` go on the first step, `second` on the one with the details."""
+        page = self.page
+        self.go('account-create', f'?type={kind}')
+        self.fill(name=name, **fields)
+        if second:
+            page.click('#nextBtn')
+            page.wait_for_selector(f'#id_{next(iter(second))}', state='visible')
+            self.fill(**second)
+        elif page.locator('#nextBtn').is_visible():
+            page.click('#nextBtn')
+        self.submit()
+        made = self.account(name)
+        self.assertEqual(made.account_type, kind)
+        self.books[name] = made.balance if second else D(fields.get('balance', 0))
+        return made
+
+    def tick(self, *descriptions):
+        self.go('expense-list')
+        if self.phone:
+            self.page.click('#mobileSelectToggle')
+            for text in descriptions:
+                self.page.locator('.tx-row', has_text=text).locator('.tx-row__hit').first.click()
+        else:
+            for text in descriptions:
+                self.page.locator('tr', has_text=text).locator('.expense-checkbox').check()
+
+    def transfer(self, source, destination, amount):
+        self.go('transfer-create')
+        self.set_select(self.page, '#id_from_account', str(self.account(source).pk))
+        self.set_select(self.page, '#id_to_account', str(self.account(destination).pk))
+        self.fill(amount=amount)
+        self.submit('#moveMoneySubmit')
+        self.books[source] -= amount
+        self.books[destination] += amount
+        self.check_books()
+
+    def due_since(self, start):
+        """The monthly dates from `start` up to today, counted without the app."""
+        return sum(start + relativedelta(months=n) <= self.today for n in range(60))
+
+    def add_recurring(self, kind, name, amount, start, frequency='MONTHLY', catch_up=False, **last):
+        page = self.page
+        self.go('recurring-create')
+        self.set_select(page, '#id_transaction_type', kind)
+        self.fill(amount=amount, description=name)
+        page.click('#nextBtn')
+        self.set_select(page, '#id_frequency', frequency)
+        self.fill(start_date=start)
+        if catch_up:
+            page.check('#id_create_historical_entries')
+        page.click('#nextBtn')
+        for field, value in last.items():
+            self.set_select(page, f'#id_{field}', str(value))
+        self.submit()
+        return self.mine(RecurringTransaction).get(description=name)
+
+    def loan(self, name):
+        return self.mine(Loan).get(name=name)
+
+    def add_loan(self, name, principal, kind='HOME', received=None, **more):
+        self.go('loan-create', '?quick=1')
+        box = self.page.locator('#id_record_received')
+        if box.is_visible():
+            box.set_checked(bool(received))
+        selects = {'received_account': self.account(received).pk} if received else {}
+        self.loan_form(name, principal, kind=kind, **more, **selects)
+        if received:
+            self.books[received] += principal
+        self.check_books()
+        self.assertEqual(self.loan(name).loan_type, kind)
+
+    def guided_loan(self, name, principal, kind, how, *, start=None, past=False, paid_before=0, down=0):
+        """The step-by-step setup that Add loan opens."""
+        page = self.page
+        self.go('loan-create')
+        page.wait_for_selector('#stepCounterBadge')
+
+        def forward():
+            page.locator('#tmr-flow-form-loan button:has-text("Next")').locator('visible=true').first.click()
+
+        for field, value in (('name', name), ('principal', principal), ('annual_rate', 9), ('tenure_months', 24), ('start_date', (start or self.today).isoformat())):
+            page.fill(f'input[name="{field}"]', str(value))
+        self.set_select(page, 'select[name="loan_type"]', kind)
+        self.set_select(page, 'select[name="repayment_type"]', how)
+        page.uncheck('input[name="record_loan_received"]')
+        forward()
+        schedule = page.locator('input[name="create_repayment_schedule"]')
+        schedule.wait_for()
+        if past:
+            self.set_select(page, 'select[name="payment_account"]', str(self.account(self.bank).pk))
+            page.check('input[name="create_historical_entries"]')
+        else:
+            schedule.uncheck()
+        forward()
+        page.locator('input[name="mid_tenure"]').wait_for()
+        if paid_before:
+            page.check('input[name="mid_tenure"]')
+            page.fill('input[name="opening_paid_principal"]', str(paid_before))
+        if down:
+            page.check('input[name="include_down_payment"]')
+            page.fill('input[name="down_payment_amount"]', str(down))
+            self.set_select(page, 'select[name="down_payment_account"]', str(self.account(self.bank).pk))
+        forward()
+        self.review_text(page, 'loan', 'What we')
+        page.locator('[data-confirm-btn]').locator('visible=true').first.click()
+        page.wait_for_url(lambda url: '/flows/loan' not in url)
+        self.assertEqual((self.loan(name).loan_type, self.loan(name).repayment_type), (kind, how))
+
+    def window(self, name, **fields):
+        """Open one of the windows on a loan's page, fill it in and save it."""
+        page = self.page
+        page.locator(f'[data-bs-target="#{name}"]:visible').first.click()
+        self.window_fill(name, **fields)
+
+    def window_fill(self, name, **fields):
+        page = self.page
+        page.wait_for_selector(f'#{name}.show')
+        page.wait_for_function(f"!bootstrap.Modal.getInstance('#{name}')._isTransitioning")
+        for field, value in fields.items():
+            box = page.locator(f'#{name} [name="{field}"]').first
+            if box.evaluate('e => e.tagName') == 'SELECT':
+                self.set_select(page, f'#{name} [name="{field}"]', str(value))
+            else:
+                box.fill(value.isoformat() if hasattr(value, 'isoformat') else str(value))
+                box.press('Tab')
+        page.wait_for_timeout(300)                                   # (the split into principal and interest follows the amount)
+        self.submit(f'#{name} button[type="submit"]')
+
+    def loan_form(self, name, principal='1200000', rate='9', months='120', start=None, kind=None, **selects):
+        page = self.page
+        self.fill(name=name, initial_principal=principal, interest_rate=rate, duration_months=months, start_date=start or self.today)
+        if kind:
+            self.set_select(page, 'select[name="loan_type"]', kind)
+        for field, value in selects.items():
+            self.set_select(page, f'#id_{field}', str(value))
+        self.submit()
+
+    def open_holding_form(self):
+        self.page.locator('#investAddMenu:visible').click()
+        self.page.locator('.dropdown-menu.show [data-bs-target="#addHoldingModal"]').click()
+
+    def holding_action(self, holding, label, window, _value=None, **fields):
+        self.go('holding-detail', pk=holding.pk)
+        self.page.locator('main .dropdown button[aria-label="More actions"]:visible, .hd-head button[aria-label="More actions"]:visible').first.click()
+        self.page.locator(f'.dropdown-menu.show [data-bs-target="#{window}"]', has_text=label).click()
+        if _value is not None:
+            self.page.wait_for_selector(f'#{window}.show')
+            self.page.fill('#sellValue', str(_value))
+        self.window_fill(window, **fields)
+
+    def big_purchase(self, kind, amount, **selects):
+        self.go('capital-event-create')
+        self.fill(amount=amount)
+        self.set_select(self.page, '#id_subtype', kind)
+        for field, value in {'account': self.account(self.bank).pk, **selects}.items():
+            self.set_select(self.page, f'#id_{field}', str(value))
+        self.submit()
+        return self.mine(CapitalEvent).get(amount=amount)
+
+    def set_budget(self, category, limit):
+        page = self.page
+        self.go('budget')
+        page.click('[data-bdx-new] >> visible=true')
+        page.wait_for_selector('#bdx-new', state='visible')
+        page.wait_for_function("!bootstrap.Modal.getInstance('#bdx-new')._isTransitioning")
+        self.set_select(page, '#bdx-new-cat', str(self.mine(Category).get(name=category).pk))
+        page.fill('#bdx-new-amount', str(limit))
+        page.click('#bdx-new-save')
+        page.wait_for_selector('#bdx-new', state='hidden')
+
+    def budget_of(self, category, month=''):
+        """What the budget page works with, for one category."""
+        page = self.page.evaluate('url => fetch(url).then(r => r.json())', reverse('budgets-api') + (f'?month={month}' if month else ''))
+        return next(row for row in page['categories'] if row['name'] == category)
+
+    def delete_from(self, address):
+        """The Delete of a row's menu, and the window that asks first."""
+        self.page.locator(f'[data-bs-target="#deleteModal"][data-url*="{address}"]').first.dispatch_event('click')
+        self.page.wait_for_selector('#deleteModal.show')
+        with self.page.expect_navigation():
+            self.page.click('#deleteModalConfirmBtn')
+
+    def import_statement(self, *rows, account=None):
+        """Bring in a statement of (date, description, amount) rows, taking everything the app ticks."""
+        page = self.page
+        text = 'Date,Description,Amount\n' + ''.join(f'{day},{name},{amount}\n' for day, name, amount in rows)
+        self.go('upload')
+        self.set_select(page, 'select[name="account"]', str(self.account(account or self.bank).pk))
+        page.set_input_files('#formFile', {'name': 'statement.csv', 'mimeType': 'text/csv', 'buffer': text.encode()})
+        page.locator('button[hx-target="#import-preview"] >> visible=true').click()
+        page.wait_for_selector('#import-check', state='attached')
+
+
 @override_settings(FAMILY_ENABLED=True, ACCOUNT_DELETION_ASYNC=False, CURRENCY_RECALCULATION_ASYNC=False)
 class WholeLifeTests(Person):
     STEPS = ('sign_up', 'sign_back_in', 'welcome', 'first_look_at_home', 'first_expenses', 'first_income',
@@ -219,16 +487,7 @@ class WholeLifeTests(Person):
              'family', 'notifications', 'plan_runs_out_and_comes_back', 'leave_for_good')
 
     def test_a_whole_life(self):
-        until = os.environ.get('WHOLE_LIFE_UNTIL')
-        for number, name in enumerate(self.STEPS, 1):
-            try:
-                getattr(self, name)()
-                self.check_books()
-            except Exception as error:
-                error.add_note(f'The step that failed: {number}. {name.replace("_", " ")} (at {self.page.url})')
-                raise
-            if name == until:
-                break
+        self.live()
 
     # -- 1. Getting in ----------------------------------------------------------------
     def sign_up(self):
@@ -245,15 +504,6 @@ class WholeLifeTests(Person):
         page.click('#btn_submit_consent')
         page.wait_for_url('**/onboarding**')
         self.assertEqual(self.me.profile.active_tier, 'FREE')
-
-    def sign_in(self, password=PASSWORD):
-        self.open(self.page, '/accounts/login/')
-        self.page.fill('input[name="login"]', EMAIL)
-        self.page.fill('input[name="password"]', password)
-        self.page.locator('form button[type="submit"]:visible').first.click()
-
-    def sign_out(self):
-        self.page.context.clear_cookies(name='sessionid')
 
     def sign_back_in(self):
         self.sign_out()
@@ -380,23 +630,6 @@ class WholeLifeTests(Person):
         self.assertEqual(page.locator('#comparePlansModal.show').count(), 0)
 
     # -- 4. Every kind of account --------------------------------------------------------------
-    def new_account(self, kind, name, second=None, **fields):
-        """Add an account of any type. `fields` go on the first step, `second` on the one with the details."""
-        page = self.page
-        self.go('account-create', f'?type={kind}')
-        self.fill(name=name, **fields)
-        if second:
-            page.click('#nextBtn')
-            page.wait_for_selector(f'#id_{next(iter(second))}', state='visible')
-            self.fill(**second)
-        elif page.locator('#nextBtn').is_visible():
-            page.click('#nextBtn')
-        self.submit()
-        made = self.account(name)
-        self.assertEqual(made.account_type, kind)
-        self.books[name] = made.balance if second else D(fields.get('balance', 0))
-        return made
-
     def every_kind_of_account(self):
         """One of every type the app offers. A type added to the app without being added here fails the test."""
         start, kinds = self.today - relativedelta(years=1), {}
@@ -490,14 +723,7 @@ class WholeLifeTests(Person):
         self.assertEqual(self.mine(Expense, amount=900).get().category, 'Pet care')
 
         for name, limit in (('Pet care', '500'), ('Food', '6000')):          # one already overspent, one with room left
-            self.go('budget')
-            page.click('[data-bdx-new] >> visible=true')
-            page.wait_for_selector('#bdx-new', state='visible')
-            page.wait_for_function("!bootstrap.Modal.getInstance('#bdx-new')._isTransitioning")
-            self.set_select(page, '#bdx-new-cat', str(self.mine(Category).get(name=name).pk))
-            page.fill('#bdx-new-amount', limit)
-            page.click('#bdx-new-save')
-            page.wait_for_selector('#bdx-new', state='hidden')
+            self.set_budget(name, limit)
         self.go('budget')
         self.shows('₹6,500')                                         # the whole budget
         attention = page.locator('#bdx-attn').locator('xpath=ancestor::section[1]').inner_text()
@@ -522,16 +748,6 @@ class WholeLifeTests(Person):
         page.click('#bulkDeleteModal .btn-action-danger')
         self.wait_until(lambda: not self.mine(Expense, amount__in=(300, 200)).exists(), 'they were not deleted')
         self.books[self.bank] += 500
-
-    def tick(self, *descriptions):
-        self.go('expense-list')
-        if self.phone:
-            self.page.click('#mobileSelectToggle')
-            for text in descriptions:
-                self.page.locator('.tx-row', has_text=text).locator('.tx-row__hit').first.click()
-        else:
-            for text in descriptions:
-                self.page.locator('tr', has_text=text).locator('.expense-checkbox').check()
 
     # -- 6. Paying for the app ------------------------------------------------------------------------
     def buy_pro(self):
@@ -581,37 +797,7 @@ class WholeLifeTests(Person):
             self.transfer(self.bank, 'Visa Card', 1500)
         self.see_balance('Visa Card')
 
-    def transfer(self, source, destination, amount):
-        self.go('transfer-create')
-        self.set_select(self.page, '#id_from_account', str(self.account(source).pk))
-        self.set_select(self.page, '#id_to_account', str(self.account(destination).pk))
-        self.fill(amount=amount)
-        self.submit('#moveMoneySubmit')
-        self.books[source] -= amount
-        self.books[destination] += amount
-        self.check_books()
-
     # -- 8. What repeats ----------------------------------------------------------------------------------------
-    def due_since(self, start):
-        """The monthly dates from `start` up to today, counted without the app."""
-        return sum(start + relativedelta(months=n) <= self.today for n in range(60))
-
-    def add_recurring(self, kind, name, amount, start, frequency='MONTHLY', catch_up=False, **last):
-        page = self.page
-        self.go('recurring-create')
-        self.set_select(page, '#id_transaction_type', kind)
-        self.fill(amount=amount, description=name)
-        page.click('#nextBtn')
-        self.set_select(page, '#id_frequency', frequency)
-        self.fill(start_date=start)
-        if catch_up:
-            page.check('#id_create_historical_entries')
-        page.click('#nextBtn')
-        for field, value in last.items():
-            self.set_select(page, f'#id_{field}', str(value))
-        self.submit()
-        return self.mine(RecurringTransaction).get(description=name)
-
     def recurring(self):
         page = self.page
         bank, start, soon = self.account(self.bank), self.ago(65), self.today + timedelta(days=1)
@@ -648,58 +834,6 @@ class WholeLifeTests(Person):
         self.assertNotIn('Water', page.inner_text('main'))
 
     # -- 9. Loans -------------------------------------------------------------------------------------------------------
-    def loan(self, name):
-        return self.mine(Loan).get(name=name)
-
-    def add_loan(self, name, principal, kind='HOME', received=None, **more):
-        self.go('loan-create', '?quick=1')
-        box = self.page.locator('#id_record_received')
-        if box.is_visible():
-            box.set_checked(bool(received))
-        selects = {'received_account': self.account(received).pk} if received else {}
-        self.loan_form(name, principal, kind=kind, **more, **selects)
-        if received:
-            self.books[received] += principal
-        self.check_books()
-        self.assertEqual(self.loan(name).loan_type, kind)
-
-    def guided_loan(self, name, principal, kind, how, *, start=None, past=False, paid_before=0, down=0):
-        """The step-by-step setup that Add loan opens."""
-        page = self.page
-        self.go('loan-create')
-        page.wait_for_selector('#stepCounterBadge')
-
-        def forward():
-            page.locator('#tmr-flow-form-loan button:has-text("Next")').locator('visible=true').first.click()
-
-        for field, value in (('name', name), ('principal', principal), ('annual_rate', 9), ('tenure_months', 24), ('start_date', (start or self.today).isoformat())):
-            page.fill(f'input[name="{field}"]', str(value))
-        self.set_select(page, 'select[name="loan_type"]', kind)
-        self.set_select(page, 'select[name="repayment_type"]', how)
-        page.uncheck('input[name="record_loan_received"]')
-        forward()
-        schedule = page.locator('input[name="create_repayment_schedule"]')
-        schedule.wait_for()
-        if past:
-            self.set_select(page, 'select[name="payment_account"]', str(self.account(self.bank).pk))
-            page.check('input[name="create_historical_entries"]')
-        else:
-            schedule.uncheck()
-        forward()
-        page.locator('input[name="mid_tenure"]').wait_for()
-        if paid_before:
-            page.check('input[name="mid_tenure"]')
-            page.fill('input[name="opening_paid_principal"]', str(paid_before))
-        if down:
-            page.check('input[name="include_down_payment"]')
-            page.fill('input[name="down_payment_amount"]', str(down))
-            self.set_select(page, 'select[name="down_payment_account"]', str(self.account(self.bank).pk))
-        forward()
-        self.review_text(page, 'loan', 'What we')
-        page.locator('[data-confirm-btn]').locator('visible=true').first.click()
-        page.wait_for_url(lambda url: '/flows/loan' not in url)
-        self.assertEqual((self.loan(name).loan_type, self.loan(name).repayment_type), (kind, how))
-
     def loans(self):
         page, bank = self.page, self.account(self.bank)
         with self.worth(-1200000):                                   # owed for a while already: the money came before the app
@@ -757,26 +891,6 @@ class WholeLifeTests(Person):
         for name in ('Home Loan', 'Car Loan', 'Personal Loan', 'Education Loan', 'Business Loan', 'Cousin', 'Bike Loan', 'Plot Loan'):
             self.shows(name)
 
-    def window(self, name, **fields):
-        """Open one of the windows on a loan's page, fill it in and save it."""
-        page = self.page
-        page.locator(f'[data-bs-target="#{name}"]:visible').first.click()
-        self.window_fill(name, **fields)
-
-    def window_fill(self, name, **fields):
-        page = self.page
-        page.wait_for_selector(f'#{name}.show')
-        page.wait_for_function(f"!bootstrap.Modal.getInstance('#{name}')._isTransitioning")
-        for field, value in fields.items():
-            box = page.locator(f'#{name} [name="{field}"]').first
-            if box.evaluate('e => e.tagName') == 'SELECT':
-                self.set_select(page, f'#{name} [name="{field}"]', str(value))
-            else:
-                box.fill(value.isoformat() if hasattr(value, 'isoformat') else str(value))
-                box.press('Tab')
-        page.wait_for_timeout(300)                                   # (the split into principal and interest follows the amount)
-        self.submit(f'#{name} button[type="submit"]')
-
     def loans_paid_changed_and_deleted(self):
         page, bank = self.page, self.account(self.bank)
         self.edit('loan-detail', self.loan('Home Loan'))
@@ -820,15 +934,6 @@ class WholeLifeTests(Person):
         page.wait_for_function("document.querySelectorAll('#tab-schedule-pane.active tr').length > 100")
 
     # -- loans: the form every loan is added with (used again below) ---------------------------------
-    def loan_form(self, name, principal='1200000', rate='9', months='120', start=None, kind=None, **selects):
-        page = self.page
-        self.fill(name=name, initial_principal=principal, interest_rate=rate, duration_months=months, start_date=start or self.today)
-        if kind:
-            self.set_select(page, 'select[name="loan_type"]', kind)
-        for field, value in selects.items():
-            self.set_select(page, f'#id_{field}', str(value))
-        self.submit()
-
     # -- 10. Investing ----------------------------------------------------------------------------------------------------
     def shares_funds_and_a_sip(self):
         """The share account has 20,000 waiting in it (see move_money). What is bought comes out of that; what it is worth is units x price."""
@@ -862,29 +967,7 @@ class WholeLifeTests(Person):
         self.go('portfolio-summary')
         self.shows('Infosys')
 
-    def open_holding_form(self):
-        self.page.locator('#investAddMenu:visible').click()
-        self.page.locator('.dropdown-menu.show [data-bs-target="#addHoldingModal"]').click()
-
-    def holding_action(self, holding, label, window, _value=None, **fields):
-        self.go('holding-detail', pk=holding.pk)
-        self.page.locator('main .dropdown button[aria-label="More actions"]:visible, .hd-head button[aria-label="More actions"]:visible').first.click()
-        self.page.locator(f'.dropdown-menu.show [data-bs-target="#{window}"]', has_text=label).click()
-        if _value is not None:
-            self.page.wait_for_selector(f'#{window}.show')
-            self.page.fill('#sellValue', str(_value))
-        self.window_fill(window, **fields)
-
     # -- 11. Big one-time things ----------------------------------------------------------------------------------------------
-    def big_purchase(self, kind, amount, **selects):
-        self.go('capital-event-create')
-        self.fill(amount=amount)
-        self.set_select(self.page, '#id_subtype', kind)
-        for field, value in {'account': self.account(self.bank).pk, **selects}.items():
-            self.set_select(self.page, f'#id_{field}', str(value))
-        self.submit()
-        return self.mine(CapitalEvent).get(amount=amount)
-
     def big_purchases(self):
         with self.worth(-40000):
             sofa = self.big_purchase('large_purchase', 45000)
@@ -954,22 +1037,11 @@ class WholeLifeTests(Person):
         self.shows('Goa in May')
         self.assertNotIn('Never mind', page.inner_text('main'))
 
-    def delete_from(self, address):
-        """The Delete of a row's menu, and the window that asks first."""
-        self.page.locator(f'[data-bs-target="#deleteModal"][data-url*="{address}"]').first.dispatch_event('click')
-        self.page.wait_for_selector('#deleteModal.show')
-        with self.page.expect_navigation():
-            self.page.click('#deleteModalConfirmBtn')
-
     # -- 13. In and out of the app --------------------------------------------------------------------------------------------------
     def import_and_export(self):
         page, before = self.page, self.mine(Expense).count()
         rows = ((2, 'Zomato', 450), (3, 'Uber', 230), (4, 'Medplus', 1200))
-        text = 'Date,Description,Amount\n' + ''.join(f'{self.ago(n).isoformat()},{name},{amount}\n' for n, name, amount in rows)
-        self.go('upload')
-        self.set_select(page, 'select[name="account"]', str(self.account(self.bank).pk))
-        page.set_input_files('#formFile', {'name': 'statement.csv', 'mimeType': 'text/csv', 'buffer': text.encode()})
-        page.locator('button[hx-target="#import-preview"] >> visible=true').click()
+        self.import_statement(*((self.ago(n), name, amount) for n, name, amount in rows))
         page.locator('#import-submit, [data-import-submit]').locator('visible=true').first.click()
         self.wait_until(lambda: self.mine(Expense).count() == before + 3, 'the statement was not imported')
         self.books[self.bank] -= 1880
@@ -1179,7 +1251,8 @@ class WholeLifeTests(Person):
         """They stop paying. Nothing is lost: what is over the Free plan is locked, and opens again when they come back."""
         page = self.page
         self.go('payment-history')
-        page.click('#cancelSubscriptionBtn')
+        with page.expect_navigation():                               # (the page reads itself again when it is done)
+            page.click('#cancelSubscriptionBtn')
         self.wait_until(lambda: not self.me.profile.auto_renews, 'the subscription was not cancelled')
         self.assertEqual(self.me.profile.active_tier, 'PRO')         # paid for until the end
         accounts, loans, worth = self.mine(Account).count(), self.mine(Loan).count(), self.net_worth()

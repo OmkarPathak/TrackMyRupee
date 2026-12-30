@@ -240,7 +240,8 @@
                             </div>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label text-muted small fw-bold" for="quick_initial_balance">{% trans "Initial Balance" %}</label>
+                            <label class="form-label text-muted small fw-bold" for="quick_initial_balance" id="quickBalanceLabel" data-owed="{% trans 'How much do you owe today?' %}">{% trans "Initial Balance" %}</label>
+                            <input type="hidden" name="balance_owed" id="quickBalanceOwed" value="">
                             <div class="input-group">
                                 <span class="input-group-text bg-transparent"><i class="bi bi-wallet2"></i></span>
                                 <input type="number" data-money name="balance" id="quick_initial_balance" class="form-control" step="0.01" value="0.00">
@@ -276,6 +277,18 @@ document.addEventListener('DOMContentLoaded', function() {
             if (opt.value === userCurrency) { opt.selected = true; break; }
         }
     }
+
+    // A card is asked for what is owed on it, as on the account page
+    const typeSelect = document.getElementById('quick_account_type');
+    const balanceLabel = document.getElementById('quickBalanceLabel');
+    const balanceText = balanceLabel.textContent;
+    const askForBalance = () => {
+        const owed = typeSelect.value === 'CREDIT_CARD';
+        balanceLabel.textContent = owed ? balanceLabel.dataset.owed : balanceText;
+        document.getElementById('quickBalanceOwed').value = owed ? '1' : '';
+    };
+    typeSelect.addEventListener('change', askForBalance);
+    form.addEventListener('reset', () => setTimeout(askForBalance));
 
     submitBtn.addEventListener('click', function() {
         const formData = new FormData(form);

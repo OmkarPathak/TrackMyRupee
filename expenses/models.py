@@ -2275,7 +2275,8 @@ class UserProfile(models.Model):
         """Checks recurring transaction limit based on tier."""
         limit = get_limit(self.active_tier, 'recurring_transactions')
         if limit == -1: return True
-        return self.user.recurringtransaction_set.filter(is_active=True).count() < limit
+        from .plan_locks import counted_schedules
+        return counted_schedules(self.user).count() < limit
 
     def can_add_category(self):
         """Checks category limit based on tier."""
@@ -2311,11 +2312,15 @@ class UserProfile(models.Model):
             return False
 
         from django.db.models import Q
+
+        from .plan_locks import counted_schedules
         # Same rule as the list page and the posting engine: only ACTIVE schedules use up the quota,
-        # oldest first. A cancelled schedule must not lock a newer active one.
-        earlier_count = self.user.recurringtransaction_set.filter(
+        # oldest first. A cancelled schedule, or one waiting for a locked account or loan, must not lock a newer one that works.
+        counted = counted_schedules(self.user)
+        if obj.is_active and not counted.filter(pk=obj.pk).exists():
+            return False                    # (it waits, and can be opened to choose another account)
+        earlier_count = counted.filter(
             Q(created_at__lt=obj.created_at) | Q(created_at=obj.created_at, id__lt=obj.id),
-            is_active=True,
         ).count()
         return earlier_count >= limit
 

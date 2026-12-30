@@ -293,7 +293,8 @@ class Flow:
         if limit_key == 'accounts':
             return user.accounts.filter(is_active=True).count()
         if limit_key == 'recurring_transactions':
-            return user.recurringtransaction_set.filter(is_active=True).count()
+            from ..plan_locks import counted_schedules
+            return counted_schedules(user).count()
         if limit_key == 'loans':
             return user.loans.filter(is_active=True).count()
         if limit_key == 'savings_goals':
