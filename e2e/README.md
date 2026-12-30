@@ -43,10 +43,26 @@ makes pages slow enough to time out.
 
 Run one file or one test: `RUN_E2E=1 python manage.py test e2e.test_move_money --noinput`.
 
+### After a big change: the whole life of a user
+
+`test_whole_life.py` is one long story, on a computer (and again on a phone in `test_whole_life_phone.py`): someone signs up, uses
+every part of the app, lets the plan run out, comes back, and deletes the account. After every step the balance of every account is
+compared with a set of books the test keeps itself, and most steps also check how far the net worth moved. Run it whenever the logic
+behind money changes (about 4 minutes for each):
+
+```bash
+RUN_E2E=1 python manage.py test e2e.test_whole_life e2e.test_whole_life_phone --noinput
+```
+
+A failure names the step it stopped at. The steps are listed in `STEPS`; `WHOLE_LIFE_UNTIL=recurring` stops after that one, and
+`WHOLE_LIFE_TIMEOUT=9000` (milliseconds) fails sooner while you are working on it. A new kind of account must be added to
+`every_kind_of_account`, which fails until it is. `TMR_TEST_TODAY=2028-02-29` runs the story on another day.
+
 ## What they cover
 
 | File | Flows |
 |---|---|
+| `test_whole_life.py`, `test_whole_life_phone.py` | One person's whole life with the app, from sign-up to deleting the account (see above) |
 | `test_smoke.py` | Every main page opens for a person with real data (computer and phone), shows its heading, no server error, no script error |
 | `test_public_and_more.py` | The public pages (computer and phone), landing to sign-up and sign-in, signing out, adding income, the calendar, the first-visit tour |
 | `test_signup_onboarding.py` | Sign-up with the consent step, age confirmation, a taken username; the three-step welcome that creates the account, salary and first expense |
