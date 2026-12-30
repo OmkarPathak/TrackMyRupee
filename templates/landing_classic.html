@@ -2348,7 +2348,7 @@
                     {% trans "Monthly" %}
                 </div>
                 <div id="lp-label-yearly" class="billing-pill-option fw-bold active" style="cursor: pointer;">
-                    {% trans "Yearly" %} <span class="discount-badge">-17%</span>
+                    {% trans "Yearly" %} <span class="discount-badge">{% blocktrans with percent=yearly_saving|translate_digits %}Save {{ percent }}%{% endblocktrans %}</span>
                 </div>
                 <!-- Retain element for script logic -->
                 <div class="d-none" id="lp-billing-track" role="switch" aria-checked="true" aria-label="{% trans 'Toggle billing interval' %}" tabindex="0"></div>

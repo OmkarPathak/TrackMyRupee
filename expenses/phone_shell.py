@@ -35,8 +35,12 @@ PARENTS = {
     'family-share-edit': _SHARING, 'family-preview': _SHARING, 'family-preview-member': _SHARING,
     **dict.fromkeys(('category-list', 'currency-settings', 'language-settings', 'profile-settings', 'payment-history',
                      'export-data', 'upload-preview', 'import-history', 'connected-apps', 'withdraw-consent', 'user-delete'), _SETTINGS),
+    'pricing': _SETTINGS,
     'account_change_password': ('profile-settings', _('Profile')), 'account_set_password': ('profile-settings', _('Profile')),
 }
+
+# Pages whose heading is a greeting or a sentence, too long for the bar
+TITLES = {'home': _('Home'), 'pricing': _('Pricing')}
 
 # Pages with their own full-screen look
 BARE = frozenset({'onboarding', 'year_in_review', 'year_in_review_default', 'offline'})
@@ -60,7 +64,7 @@ def phone_shell(request):
     if match is None or user is None or not user.is_authenticated:
         return {}
     name = match.url_name or ''
-    phone = {'kind': 'tab', 'tab': _tab(name), 'title': _('Home') if name == 'home' else ''}
+    phone = {'kind': 'tab', 'tab': _tab(name), 'title': TITLES.get(name, '')}
     if name in BARE:
         phone['kind'] = 'bare'
     elif name in FORMS:

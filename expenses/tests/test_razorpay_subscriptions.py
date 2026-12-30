@@ -242,7 +242,7 @@ class RazorpaySubscriptionTest(TestCase):
         self.assertTrue(response.json()['success'])
         
         # Verify Razorpay cancel called with correct arguments
-        mock_client_instance.subscription.cancel.assert_called_with('sub_cancel_123', {'cancel_at_cycle_end': 1})
+        mock_client_instance.subscription.cancel.assert_called_with('sub_cancel_123', {'cancel_at_cycle_end': 1}, timeout=20)
 
     @patch('expenses.views_payment.razorpay.Client')
     def test_cancel_subscription_already_cancelled_in_razorpay(self, MockRazorpayClient):

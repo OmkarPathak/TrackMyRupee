@@ -1,6 +1,6 @@
 {% load static i18n digit_filters %}
 <!DOCTYPE html>
-<html lang="{{ request.LANGUAGE_CODE|default:'en' }}">
+<html lang="{{ request.LANGUAGE_CODE|default:'en' }}"{% if phone_page %} data-phone-kind="{{ phone_page.kind }}" data-phone-depth="{% if phone_page.kind == 'sub' %}1{% else %}0{% endif %}"{% endif %}>
 
 <head>
     {% include 'components/analytics.html' %}
@@ -36,7 +36,10 @@
     <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
     <link rel="stylesheet" href="{% static 'vendor/fonts.css' %}">
     <!-- Application Styles -->
-    <link rel="stylesheet" href="{% static 'style.css' %}?v=1.9">
+    <link rel="stylesheet" href="{% static 'style.css' %}?v=11.1">
+    {# Signed in, a phone gets the app's own bar at the top, with the way back (templates/base.html) #}
+    {% if phone_page %}<link rel="stylesheet" href="{% static 'css/phone_shell.css' %}?v=2.0">
+    <script src="{% static 'js/phone_motion.js' %}?v=1.0"></script>{% endif %}
 
     <title>{% block title %}TrackMyRupee | Pricing{% endblock %}</title>
     <link rel="canonical" href="{{ canonical_url }}">
@@ -44,13 +47,14 @@
     {% block extra_head %}{% endblock %}
 </head>
 
-<body class="d-flex flex-column min-vh-100 {% if user.is_authenticated %}is-authenticated has-sidebar{% endif %}">
+<body class="d-flex flex-column min-vh-100 {% if user.is_authenticated %}is-authenticated has-sidebar{% if phone_page %} is-phone-{{ phone_page.kind }}{% endif %}{% endif %}">
 {% include 'partials/clear_saved_filters.html' %}
     {% if user.is_authenticated %}
         {% include 'components/sidebar.html' %}
     {% endif %}
     {% include "components/navbar.html" with is_landing=False %}
 
+    {% if phone_page %}{% include 'components/phone_bar.html' %}{% endif %}
     <main class="container pt-2 pt-lg-4 pb-4 flex-grow-1">
         <div class="main-content-container">
             {% block content %}{% endblock %}
@@ -68,10 +72,11 @@
         {# The sidebar is included above: its collapse button and page search need the same script as on app pages #}
         <script src="{% url 'tmr-javascript-catalog' %}?l={{ request.LANGUAGE_CODE|default:'en' }}"></script>
         <script defer src="{% static 'js/sidebar.js' %}?v=1.3"></script>
+        {% if phone_page %}<script defer src="{% static 'js/phone_shell.js' %}?v=1.0"></script>{% endif %}
     {% endif %}
 
-    <!-- Razorpay Checkout -->
-    <script defer src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <!-- Razorpay Checkout: only someone signed in can pay -->
+    {% if user.is_authenticated %}<script defer src="https://checkout.razorpay.com/v1/checkout.js"></script>{% endif %}
 
     <script defer src="{% static 'js/guide_links.js' %}?v=1.0"></script>
     {% block extra_js %}{% endblock %}

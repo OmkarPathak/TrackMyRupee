@@ -30117,3 +30117,78 @@ msgstr[1] "आणखी %(n)s"
 #, python-format
 msgid "%(app)s can now add entries too. Disconnect and connect again to allow it."
 msgstr "%(app)s आता नोंदीही जोडू शकते. परवानगी देण्यासाठी डिस्कनेक्ट करून पुन्हा कनेक्ट करा."
+
+#, python-format
+msgid "Save %(percent)s%%"
+msgstr "%(percent)s%% वाचवा"
+
+msgid "How often to pay"
+msgstr "किती वेळा पैसे भरायचे"
+
+msgid "7 days free, no card needed"
+msgstr "7 दिवस मोफत, कार्डची गरज नाही"
+
+msgid "2 accounts · 2 recurring"
+msgstr "2 खाती · 2 आवर्ती"
+
+msgid "5 budget categories · 1 goal"
+msgstr "5 बजेट वर्ग · 1 ध्येय"
+
+msgid "Net worth, with 2 months of history"
+msgstr "नेट वर्थ, 2 महिन्यांच्या इतिहासासह"
+
+msgid "Net worth, with 6 months of history"
+msgstr "नेट वर्थ, 6 महिन्यांच्या इतिहासासह"
+
+msgid "Connect Claude or ChatGPT"
+msgstr "Claude किंवा ChatGPT जोडा"
+
+#, python-format
+msgid "Your free trial ends on %(date)s"
+msgstr "तुमची मोफत चाचणी %(date)s रोजी संपेल"
+
+#, python-format
+msgid "or ₹%(price)s/yr"
+msgstr "किंवा ₹%(price)s/वर्ष"
+
+#, python-format
+msgid "or ₹%(price)s/mo"
+msgstr "किंवा ₹%(price)s/महिना"
+
+msgid "mo"
+msgstr "महिना"
+
+msgid "Absolutely! You can upgrade your plan at any time."
+msgstr "नक्कीच! तुम्ही कधीही तुमचा प्लॅन अपग्रेड करू शकता."
+
+msgid "We accept all major Credit/Debit Cards, UPI, and Netbanking via Razorpay."
+msgstr "आम्ही Razorpay द्वारे सर्व प्रमुख क्रेडिट/डेबिट कार्ड, UPI आणि नेटबँकिंग स्वीकारतो."
+
+msgid "Yes! You can switch billing cycles when your current period expires."
+msgstr "होय! तुमचा सध्याचा कालावधी संपल्यावर तुम्ही बिलिंग चक्र बदलू शकता."
+
+#, python-format
+msgid "Ends on %(date)s"
+msgstr "%(date)s रोजी संपेल"
+
+#, python-format
+msgid "Renews on %(date)s"
+msgstr "%(date)s रोजी रिन्यू होईल"
+
+msgid "Add 1 more year"
+msgstr "आणखी 1 वर्ष जोडा"
+
+msgid "Add 1 more month"
+msgstr "आणखी 1 महिना जोडा"
+
+msgid "Go to my subscription"
+msgstr "माझ्या सदस्यत्वाकडे जा"
+
+msgid "Pays once. The time you add starts when your current plan ends."
+msgstr "एकदाच पैसे भरा. जोडलेला वेळ तुमचा सध्याचा प्लॅन संपल्यावर सुरू होतो."
+
+msgid "Your Plus plan renews by itself. Cancel it first, then come back for Pro. The time you have paid for is added to it."
+msgstr "तुमचा Plus प्लॅन आपोआप रिन्यू होतो. आधी तो रद्द करा, मग Pro साठी परत या. ज्या काळाचे पैसे भरले आहेत तो त्यात जोडला जाईल."
+
+msgid "Your payment went through, but we could not confirm it here. Please don't pay again. Contact support with this payment ID:"
+msgstr "तुमचे पैसे भरले गेले आहेत, पण आम्हाला इथे खात्री करता आली नाही. कृपया पुन्हा पैसे भरू नका. या पेमेंट ID सह सपोर्टशी संपर्क साधा:"

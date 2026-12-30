@@ -589,6 +589,18 @@ class PricingView(TemplateView):
         context['plans_monthly'] = {p.tier: p for p in all_plans if p.duration == 'MONTHLY'}
         context['plans_yearly'] = {p.tier: p for p in all_plans if p.duration == 'YEARLY'}
         context['plans'] = context['plans_yearly']
+        # Which plans can renew by themselves (they need a plan at Razorpay); the others are sold for one period at a time
+        context['renews'] = {f'{p.tier}_{p.duration}': True for p in all_plans if p.razorpay_plan_id}
+        if self.request.user.is_authenticated:
+            profile = self.request.user.profile
+            context.update(on_trial=profile.on_trial, auto_renews=profile.auto_renews, can_add_time=profile.can_add_time)
+            # A plan that is paid for and still running: its end or renewal date is shown on its card
+            context['plan_date'] = profile.subscription_end_date if profile.active_tier != 'FREE' and not (
+                profile.is_lifetime or context['on_trial']) else None
+            # Nothing on the page can start a renewing plan for someone who already has Pro
+            context['can_subscribe'] = not (profile.is_pro and not context['on_trial']) and not context['auto_renews']
+        # Named among what Pro adds only once everyone on Pro can use it, not while it is being tried by a few
+        context['ai_connections'] = settings.MCP_ENABLED and not settings.MCP_ALLOWED_USER_IDS
         return context
 
 def _resend_for_visitor(request):

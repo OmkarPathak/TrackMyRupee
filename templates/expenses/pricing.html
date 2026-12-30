@@ -68,7 +68,7 @@
 
     .billing-pill-option.fw-bold,
     .billing-pill-option.active {
-        background-color: var(--color-success-text, #0F7657) !important;
+        background-color: var(--bs-primary) !important;
         color: #ffffff !important;
         box-shadow: 0 4px 12px rgba(15, 118, 87, 0.35) !important;
     }
@@ -93,7 +93,7 @@
 
     .billing-pill-option.fw-bold .discount-badge,
     .billing-pill-option.active .discount-badge {
-        background: rgba(255, 255, 255, 0.22) !important;
+        background: rgba(0, 0, 0, 0.18) !important;
         color: #ffffff !important;
     }
 
@@ -122,10 +122,10 @@
         color: #ffffff !important;
     }
 
-    [data-bs-theme="dark"] .pricing-card-light {
-        background: var(--surface-color) !important;
-        border-color: var(--border-color) !important;
-        color: var(--color-text) !important;
+    /* In the dark the card itself cannot be the darker one, so the popular plan has the green edge */
+    [data-bs-theme="dark"] .pricing-card-dark {
+        background: #262622 !important;
+        border: 2px solid var(--bs-primary) !important;
     }
 
     .pricing-card-header {
@@ -160,7 +160,7 @@
     }
 
     .badge-most-popular {
-        background: var(--color-success-text, #0F7657) !important;
+        background: var(--bs-primary) !important;
         color: #ffffff !important;
         font-size: 0.75rem !important;
         font-weight: 800 !important;
@@ -201,9 +201,9 @@
     }
 
     [data-bs-theme="dark"] .pricing-card-light {
-        background: #181c24 !important;
+        background: var(--surface-color) !important;
         border-color: rgba(255, 255, 255, 0.12) !important;
-        color: #f4f4f5 !important;
+        color: var(--color-text) !important;
     }
 
     [data-bs-theme="dark"] .pricing-card-light .feature-item {
@@ -233,25 +233,31 @@
         flex-shrink: 0 !important;
     }
 
+    /* The Plus card is dark in both themes */
+    .pricing-card-dark .check-icon {
+        color: #5DCAA5 !important;
+        stroke: #5DCAA5 !important;
+    }
+
     /* Buttons */
     .btn-emerald {
-        background-color: var(--color-success-text, #0F7657) !important;
-        border-color: var(--color-success-text, #0F7657) !important;
+        background-color: var(--bs-primary) !important;
+        border-color: var(--bs-primary) !important;
         color: #ffffff !important;
         box-shadow: 0 4px 14px rgba(15, 118, 87, 0.35) !important;
         transition: all 0.2s ease !important;
     }
 
     .btn-emerald:hover {
-        background-color: var(--bs-primary-text-emphasis, #085041) !important;
-        border-color: var(--bs-primary-text-emphasis, #085041) !important;
+        background-color: #085041 !important;
+        border-color: #085041 !important;
         box-shadow: none !important;
         transform: translateY(-1px) !important;
         color: #ffffff !important;
     }
 
     .btn-outline-pill {
-        border: 1px solid var(--border-color) !important;
+        border: 1px solid rgba(26, 26, 24, 0.28) !important;
         background: transparent !important;
         color: var(--color-text) !important;
         transition: all 0.2s ease !important;
@@ -263,12 +269,23 @@
     }
 
     [data-bs-theme="dark"] .btn-outline-pill {
-        border-color: var(--border-color) !important;
+        border-color: rgba(255, 255, 255, 0.32) !important;
         color: var(--color-text) !important;
     }
 
     .hover-lift:hover {
         transform: translateY(-4px) !important;
+    }
+
+    /* The switch is made of real buttons, so it works from a keyboard */
+    button.billing-pill-option { border: 0 !important; background: transparent; line-height: inherit !important; }
+
+    [data-bs-theme="dark"] #pricingFAQ .accordion-button::after { filter: grayscale(1) brightness(1.7); }
+
+    /* Stacked cards, signed in: the plans someone came to see are first, and their own or a lower one is last */
+    @media (max-width: 991.98px) {
+        .plan-later { order: 1; }
+        .plan-last { order: 2; }
     }
 </style>
 
@@ -282,22 +299,19 @@
 
     <!-- Monthly / Yearly Toggle -->
     <div class="d-flex flex-column align-items-center mb-5">
-        <div class="billing-switch-wrapper mb-2">
-            <div id="label-monthly" class="billing-pill-option text-muted"
-                 onclick="const t=document.getElementById('billingToggle'); t.checked=false; t.dispatchEvent(new Event('change'));">
-                {% trans "Monthly" %}
-            </div>
-            <div id="label-yearly" class="billing-pill-option fw-bold"
-                 onclick="const t=document.getElementById('billingToggle'); t.checked=true; t.dispatchEvent(new Event('change'));">
-                {% trans "Yearly" %} <span class="discount-badge">-17%</span>
-            </div>
+        <div class="billing-switch-wrapper mb-2" role="group" aria-label="{% trans 'How often to pay' %}">
+            <button type="button" id="label-monthly" class="billing-pill-option text-muted" aria-pressed="false">{% trans "Monthly" %}</button>
+            <button type="button" id="label-yearly" class="billing-pill-option fw-bold active" aria-pressed="true">{% trans "Yearly" %} <span class="discount-badge">{% blocktrans with percent=yearly_saving|translate_digits %}Save {{ percent }}%{% endblocktrans %}</span></button>
             <!-- Retain checkbox element for script logic -->
-            <input class="d-none" type="checkbox" role="switch" id="billingToggle" checked>
+            <input class="d-none" type="checkbox" id="billingToggle" checked>
         </div>
 
-        {% if user.is_authenticated %}
+        {% if user.is_authenticated and not can_subscribe %}
+        <input class="d-none" type="checkbox" id="autoRenewToggle">
+        {% if can_add_time %}<div class="text-muted small mt-1 text-center">{% trans "Pays once. The time you add starts when your current plan ends." %}</div>{% endif %}
+        {% elif user.is_authenticated %}
         <!-- Auto-renew: on = the plan renews by itself until cancelled, off = a single period is paid for -->
-        <div class="form-check form-switch d-flex align-items-center gap-2 opacity-75 mt-1">
+        <div class="form-check form-switch d-flex align-items-center gap-2 mt-1 ps-0">
             <input class="form-check-input ms-0" type="checkbox" role="switch" id="autoRenewToggle" checked style="cursor: pointer;">
             <label class="form-check-label text-muted small fw-medium" for="autoRenewToggle">
                 {% trans "Renew automatically" %}
@@ -313,7 +327,7 @@
     <!-- Pricing Cards Grid -->
     <div class="row row-cols-1 row-cols-lg-3 g-4 align-items-stretch mb-5">
         <!-- Free Plan -->
-        <div class="col">
+        <div class="col{% if user.is_authenticated %} plan-last{% endif %}">
             <div class="pricing-card pricing-card-light hover-lift">
                 <div class="pricing-card-header">
                     <div class="plan-badge-label mb-2">{{ PLAN_DETAILS.FREE.name }}</div>
@@ -331,11 +345,15 @@
                         </li>
                         <li class="feature-item">
                             <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            <span>{% trans "2 accounts · 5 budget categories" %}</span>
+                            <span>{% trans "2 accounts · 2 recurring" %}</span>
                         </li>
                         <li class="feature-item">
                             <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            <span>{% trans "Full net worth tracking (2mo history)" %}</span>
+                            <span>{% trans "5 budget categories · 1 goal" %}</span>
+                        </li>
+                        <li class="feature-item">
+                            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                            <span>{% trans "Net worth, with 2 months of history" %}</span>
                         </li>
                         <li class="feature-item">
                             <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
@@ -352,14 +370,14 @@
                     {% elif user.profile.active_tier == 'FREE' %}
                         <button type="button" class="btn btn-outline-pill rounded-pill fw-bold py-2-5 px-4" disabled>{% trans "Current Plan" %}</button>
                     {% else %}
-                        <a href="{% url 'home' %}" class="btn btn-outline-pill rounded-pill fw-bold py-2-5 px-4 text-center text-decoration-none">{% trans "Get started free" %}</a>
+                        <button type="button" class="btn btn-outline-pill rounded-pill fw-bold py-2-5 px-4" disabled>{% trans "Included" %}</button>
                     {% endif %}
                 </div>
             </div>
         </div>
 
         <!-- Plus Plan (Featured / Dark) -->
-        <div class="col">
+        <div class="col{% if user.is_authenticated and user.profile.active_tier != 'FREE' %} plan-later{% endif %}">
             <div class="pricing-card pricing-card-dark hover-lift">
                 <span class="badge-most-popular">{% trans "Most popular" %}</span>
                 <div class="pricing-card-header">
@@ -372,8 +390,9 @@
                         </span>
                         <small class="fs-6 opacity-75 plan-suffix">/{% trans "yr" %}</small>
                     </div>
-                    <div class="opacity-75 small mb-3 alt-price-plus">or ₹49/mo</div>
+                    <div class="opacity-75 small mb-3 alt-price" data-monthly="{% blocktrans with price=PLAN_DETAILS.PLUS.price_yearly %}or ₹{{ price }}/yr{% endblocktrans %}" data-yearly="{% blocktrans with price=PLAN_DETAILS.PLUS.price_monthly %}or ₹{{ price }}/mo{% endblocktrans %}">{% blocktrans with price=PLAN_DETAILS.PLUS.price_monthly %}or ₹{{ price }}/mo{% endblocktrans %}</div>
                     <div class="opacity-75 small fw-medium">{{ PLAN_DETAILS.PLUS.tagline }}</div>
+                    {% if plan_date and user.profile.active_tier == 'PLUS' %}<div class="small fw-semibold mt-2" style="color: #5DCAA5;">{% if auto_renews %}{% blocktrans with date=plan_date|date:"j F Y"|translate_digits %}Renews on {{ date }}{% endblocktrans %}{% else %}{% blocktrans with date=plan_date|date:"j F Y"|translate_digits %}Ends on {{ date }}{% endblocktrans %}{% endif %}</div>{% endif %}
                 </div>
                 <div class="pricing-card-body">
                     <ul class="feature-list">
@@ -391,6 +410,10 @@
                         </li>
                         <li class="feature-item">
                             <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                            <span>{% trans "Net worth, with 6 months of history" %}</span>
+                        </li>
+                        <li class="feature-item">
+                            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
                             <span>{% trans "Year in Review + alert emails" %}</span>
                         </li>
                         <li class="feature-item">
@@ -400,13 +423,15 @@
                     </ul>
 
                     {% if not user.is_authenticated %}
-                        <a href="{% url 'account_signup' %}" class="btn btn-emerald rounded-pill fw-bold py-2-5 px-4 shadow text-center text-decoration-none">{% trans "Start free" %}</a>
+                        <a href="{% url 'account_signup' %}" class="btn btn-emerald rounded-pill fw-bold py-2-5 px-4 shadow text-center text-decoration-none">{% trans "Get Plus" %}</a>
+                    {% elif user.profile.active_tier == 'PLUS' and can_add_time %}
+                         <button type="button" onclick="startPayment('PLUS', this)" class="btn btn-emerald rounded-pill fw-bold py-2-5 px-4 shadow-sm btn-add-time">{% trans "Add 1 more year" %}</button>
                     {% elif user.profile.active_tier == 'PLUS' %}
                          <button type="button" class="btn btn-outline-light rounded-pill fw-bold py-2-5 px-4" disabled>{% trans "Current Plan" %}</button>
                     {% elif user.profile.is_pro %}
                          <button type="button" class="btn btn-outline-light rounded-pill fw-bold py-2-5 px-4" disabled>{% trans "Included" %}</button>
                     {% else %}
-                        <button onclick="startPayment('PLUS')" class="btn btn-emerald rounded-pill fw-bold py-2-5 px-4 shadow btn-upgrade" data-plan="Plus">{% trans "Get Plus" %}</button>
+                        <button onclick="startPayment('PLUS', this)" class="btn btn-emerald rounded-pill fw-bold py-2-5 px-4 shadow btn-upgrade" data-plan="Plus" data-renews-monthly="{{ renews.PLUS_MONTHLY|yesno:'1,' }}" data-renews-yearly="{{ renews.PLUS_YEARLY|yesno:'1,' }}">{% trans "Get Plus" %}</button>
                     {% endif %}
                 </div>
             </div>
@@ -425,9 +450,9 @@
                         </span>
                         <small class="fs-6 text-muted plan-suffix">/{% trans "yr" %}</small>
                     </div>
-                    <div class="text-muted small mb-3 alt-price-pro">or ₹99/mo</div>
+                    <div class="text-muted small mb-3 alt-price" data-monthly="{% blocktrans with price=PLAN_DETAILS.PRO.price_yearly %}or ₹{{ price }}/yr{% endblocktrans %}" data-yearly="{% blocktrans with price=PLAN_DETAILS.PRO.price_monthly %}or ₹{{ price }}/mo{% endblocktrans %}">{% blocktrans with price=PLAN_DETAILS.PRO.price_monthly %}or ₹{{ price }}/mo{% endblocktrans %}</div>
                     <div class="text-muted small fw-medium">{{ PLAN_DETAILS.PRO.tagline }}</div>
-                    {% if not user.is_authenticated or user.profile.can_start_trial %}<div class="small fw-semibold mt-2" style="color: var(--color-success-text);">{% trans "7 days free, then billed" %}</div>{% endif %}
+                    {% if not user.is_authenticated or user.profile.can_start_trial %}<div class="small fw-semibold mt-2" style="color: var(--color-success-text);">{% trans "7 days free, no card needed" %}</div>{% elif on_trial %}<div class="small fw-semibold mt-2" style="color: var(--color-success-text);">{% blocktrans with date=user.profile.subscription_end_date|date:"j F"|translate_digits %}Your free trial ends on {{ date }}{% endblocktrans %}</div>{% elif plan_date and user.profile.active_tier == 'PRO' %}<div class="small fw-semibold mt-2" style="color: var(--color-success-text);">{% if auto_renews %}{% blocktrans with date=plan_date|date:"j F Y"|translate_digits %}Renews on {{ date }}{% endblocktrans %}{% else %}{% blocktrans with date=plan_date|date:"j F Y"|translate_digits %}Ends on {{ date }}{% endblocktrans %}{% endif %}</div>{% endif %}
                 </div>
                 <div class="pricing-card-body">
                     <ul class="feature-list">
@@ -455,6 +480,12 @@
                             <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
                             <span>{% trans "Family sharing for up to 5 people" %}</span>
                         </li>
+                        {% if ai_connections %}
+                        <li class="feature-item">
+                            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                            <span>{% trans "Connect Claude or ChatGPT" %}</span>
+                        </li>
+                        {% endif %}
                         <li class="feature-item">
                             <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 18px !important; height: 18px !important; min-width: 18px !important; max-width: 18px !important; flex-shrink: 0 !important;"><polyline points="20 6 9 17 4 12"></polyline></svg>
                             <span>{% trans "Priority support" %}</span>
@@ -463,6 +494,14 @@
 
                     {% if not user.is_authenticated %}
                         <a href="{% url 'account_signup' %}" class="btn btn-emerald rounded-pill fw-bold py-2-5 px-4 shadow-sm text-center text-decoration-none">{% trans "Start free trial" %}</a>
+                    {% elif on_trial %}
+                        <button onclick="startPayment('PRO', this)" class="btn btn-emerald rounded-pill fw-bold py-2-5 px-4 shadow-sm btn-upgrade" data-plan="Pro" data-renews-monthly="{{ renews.PRO_MONTHLY|yesno:'1,' }}" data-renews-yearly="{{ renews.PRO_YEARLY|yesno:'1,' }}">{% trans "Subscribe to Pro" %}</button>
+                    {% elif user.profile.is_pro and can_add_time %}
+                        <button type="button" onclick="startPayment('PRO', this)" class="btn btn-emerald rounded-pill fw-bold py-2-5 px-4 shadow-sm btn-add-time">{% trans "Add 1 more year" %}</button>
+                    {% elif auto_renews and not user.profile.is_pro %}
+                        {# A second renewing plan would be billed beside the first, so the first is cancelled before moving up #}
+                        <div class="small text-muted mb-3">{% trans "Your Plus plan renews by itself. Cancel it first, then come back for Pro. The time you have paid for is added to it." %}</div>
+                        <a href="{% url 'payment-history' %}" class="btn btn-emerald rounded-pill fw-bold py-2-5 px-4 shadow-sm text-center text-decoration-none">{% trans "Go to my subscription" %}</a>
                     {% elif user.profile.is_pro %}
                         <button type="button" class="btn btn-outline-pill rounded-pill fw-bold py-2-5 px-4" disabled>{% trans "Current Plan" %}</button>
                     {% else %}
@@ -470,9 +509,9 @@
                             <button onclick="startTrial()" class="btn btn-emerald rounded-pill fw-bold py-2-5 px-4 mb-2 shadow-sm">
                                 {% trans "Start 7-Day Free Trial" %}
                             </button>
-                            <button onclick="startPayment('PRO')" class="btn btn-outline-pill rounded-pill fw-bold py-2-5 px-4 shadow-sm btn-upgrade" data-plan="Pro">{% trans "Subscribe to Pro" %}</button>
+                            <button onclick="startPayment('PRO', this)" class="btn btn-outline-pill rounded-pill fw-bold py-2-5 px-4 shadow-sm btn-upgrade" data-plan="Pro" data-renews-monthly="{{ renews.PRO_MONTHLY|yesno:'1,' }}" data-renews-yearly="{{ renews.PRO_YEARLY|yesno:'1,' }}">{% trans "Subscribe to Pro" %}</button>
                          {% else %}
-                            <button onclick="startPayment('PRO')" class="btn btn-outline-pill rounded-pill fw-bold py-2-5 px-4 shadow-sm btn-upgrade" data-plan="Pro">{% trans "Subscribe to Pro" %}</button>
+                            <button onclick="startPayment('PRO', this)" class="btn btn-emerald rounded-pill fw-bold py-2-5 px-4 shadow-sm btn-upgrade" data-plan="Pro" data-renews-monthly="{{ renews.PRO_MONTHLY|yesno:'1,' }}" data-renews-yearly="{{ renews.PRO_YEARLY|yesno:'1,' }}">{% trans "Subscribe to Pro" %}</button>
                          {% endif %}
                     {% endif %}
                 </div>
@@ -488,36 +527,36 @@
     <!-- FAQ Section -->
     <div class="row justify-content-center pt-3">
         <div class="col-lg-8">
-            <h3 class="text-center fw-bold mb-4">{% trans "Frequently Asked Questions" %}</h3>
+            <h2 class="h3 text-center fw-bold mb-4">{% trans "Frequently Asked Questions" %}</h2>
             <div class="accordion accordion-flush" id="pricingFAQ">
                  <div class="accordion-item bg-transparent">
-                    <h2 class="accordion-header">
+                    <h3 class="accordion-header">
                         <button class="accordion-button collapsed bg-transparent fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
                             {% trans "Can I switch plans later?" %}
                         </button>
-                    </h2>
+                    </h3>
                     <div id="faq1" class="accordion-collapse collapse" data-bs-parent="#pricingFAQ">
-                        <div class="accordion-body text-muted">{% trans "A: Absolutely! You can upgrade your plan at any time." %}</div>
+                        <div class="accordion-body text-muted">{% trans "Absolutely! You can upgrade your plan at any time." %}</div>
                     </div>
                 </div>
                  <div class="accordion-item bg-transparent">
-                    <h2 class="accordion-header">
+                    <h3 class="accordion-header">
                         <button class="accordion-button collapsed bg-transparent fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
                              {% trans "What payment methods are accepted?" %}
                         </button>
-                    </h2>
+                    </h3>
                     <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#pricingFAQ">
-                        <div class="accordion-body text-muted">{% trans "A: We accept all major Credit/Debit Cards, UPI, and Netbanking via Razorpay." %}</div>
+                        <div class="accordion-body text-muted">{% trans "We accept all major Credit/Debit Cards, UPI, and Netbanking via Razorpay." %}</div>
                     </div>
                 </div>
                  <div class="accordion-item bg-transparent">
-                    <h2 class="accordion-header">
+                    <h3 class="accordion-header">
                         <button class="accordion-button collapsed bg-transparent fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
                              {% trans "Can I switch between monthly and yearly?" %}
                         </button>
-                    </h2>
+                    </h3>
                     <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#pricingFAQ">
-                        <div class="accordion-body text-muted">{% trans "A: Yes! You can switch billing cycles when your current period expires." %}</div>
+                        <div class="accordion-body text-muted">{% trans "Yes! You can switch billing cycles when your current period expires." %}</div>
                     </div>
                 </div>
             </div>
@@ -526,7 +565,6 @@
 </div>
 
 {% if user.is_authenticated %}{% include 'components/start_trial_js.html' %}{% endif %}
-<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script>
 // Track current billing duration
 let currentDuration = 'YEARLY';
@@ -536,9 +574,16 @@ const labelMonthly = document.getElementById('label-monthly');
 const labelYearly = document.getElementById('label-yearly');
 const autoRenewToggle = document.getElementById('autoRenewToggle');
 
+function canRenew(btn, yearly) {
+    return !!(yearly ? btn.dataset.renewsYearly : btn.dataset.renewsMonthly);
+}
+
 function updatePricing() {
     const isYearly = billingToggle.checked;
-    const isRecurring = autoRenewToggle.checked;
+    const upgradeBtns = [...document.querySelectorAll('.btn-upgrade')];
+    // A plan that cannot renew by itself right now is sold for one period, and says so, rather than failing at the last step
+    if (upgradeBtns.length) autoRenewToggle.disabled = !upgradeBtns.some(btn => canRenew(btn, isYearly));
+    const isRecurring = autoRenewToggle.checked && !autoRenewToggle.disabled;
     currentDuration = isYearly ? 'YEARLY' : 'MONTHLY';
 
     // Update label styles
@@ -550,6 +595,9 @@ function updatePricing() {
     labelYearly.classList.toggle('fw-bold', isYearly);
     labelYearly.classList.toggle('active', isYearly);
 
+    labelMonthly.setAttribute('aria-pressed', String(!isYearly));
+    labelYearly.setAttribute('aria-pressed', String(isYearly));
+
     // Update prices
     document.querySelectorAll('.plan-price').forEach(el => {
         const price = isYearly ? el.dataset.yearly : el.dataset.monthly;
@@ -557,17 +605,14 @@ function updatePricing() {
     });
 
     // Update suffix
-    const suffixText = isYearly ? '/yr' : '/mo';
+    const suffixText = '/' + (isYearly ? "{% trans 'yr' %}" : "{% trans 'mo' %}");
     document.querySelectorAll('.plan-suffix').forEach(el => {
         el.textContent = suffixText;
     });
 
-    // Update alt price text
-    document.querySelectorAll('.alt-price-plus').forEach(el => {
-        el.textContent = isYearly ? 'or ₹49/mo' : 'or ₹499/yr';
-    });
-    document.querySelectorAll('.alt-price-pro').forEach(el => {
-        el.textContent = isYearly ? 'or ₹99/mo' : 'or ₹999/yr';
+    // The other way to pay, beside the price
+    document.querySelectorAll('.alt-price').forEach(el => {
+        el.textContent = isYearly ? el.dataset.yearly : el.dataset.monthly;
     });
 
     // Say plainly what renewing means
@@ -580,28 +625,41 @@ function updatePricing() {
     }
 
     // Update button text
-    const upgradeBtns = document.querySelectorAll('.btn-upgrade');
     upgradeBtns.forEach(btn => {
         const planName = btn.dataset.plan;
-        if (isRecurring) {
+        if (isRecurring && canRenew(btn, isYearly)) {
             btn.textContent = `{% trans "Subscribe to" %} ${planName}`;
         } else {
             const period = isYearly ? '{% trans "Year" %}' : '{% trans "Month" %}';
             btn.textContent = `{% trans "Buy 1" %} ${period}`;
         }
     });
+
+    document.querySelectorAll('.btn-add-time').forEach(btn => {
+        btn.textContent = isYearly ? "{% trans 'Add 1 more year' as t %}{{ t|escapejs }}" : "{% trans 'Add 1 more month' as t %}{{ t|escapejs }}";
+    });
 }
 
-billingToggle.addEventListener('change', updatePricing);
+[[labelMonthly, false], [labelYearly, true]].forEach(([button, yearly]) => {
+    button.addEventListener('click', () => { billingToggle.checked = yearly; updatePricing(); });
+});
 autoRenewToggle.addEventListener('change', updatePricing);
 
 // Initialize
 updatePricing();
 
-async function startPayment(planType) {
+let preparing = false;
+
+async function startPayment(planType, button) {
     try {
-        const autoRenewToggle = document.getElementById('autoRenewToggle');
-        
+        // One payment at a time: a second tap while the first is being prepared would make a second order
+        if (preparing) return;
+        preparing = true;
+        document.querySelectorAll('.btn-upgrade, .btn-add-time').forEach(b => { b.disabled = true; });
+        // Adding to a plan that is running is always a single payment
+        const recurring = autoRenewToggle.checked && canRenew(button, currentDuration === 'YEARLY');
+        const duration = currentDuration;
+
         const response = await fetch("{% url 'create-order' %}", {
             method: 'POST',
             headers: {
@@ -610,10 +668,14 @@ async function startPayment(planType) {
             },
             body: JSON.stringify({
                 plan_type: planType, 
-                duration: currentDuration,
-                is_recurring: autoRenewToggle.checked
+                duration: duration,
+                is_recurring: recurring
             })
         });
+        if (response.redirected || response.status === 403) {        // signed out meanwhile, or signed in again in another tab
+            window.location.href = "{% url 'account_login' %}?next={% url 'pricing' %}";
+            return;
+        }
         
         const orderData = await response.json();
         
@@ -626,12 +688,12 @@ async function startPayment(planType) {
         if (typeof posthog !== 'undefined' && localStorage.getItem('cookieConsent') === 'accepted') {
             posthog.capture('payment_initiated', {
                 plan_type: planType,
-                duration: currentDuration,
-                is_recurring: autoRenewToggle.checked,
+                duration: duration,
+                is_recurring: recurring,
             });
         }
 
-        const durationLabel = currentDuration === 'MONTHLY' ? 'Monthly' : 'Yearly';
+        const durationLabel = duration === 'MONTHLY' ? 'Monthly' : 'Yearly';
 
         var options = {
             "key": "{{ RAZORPAY_KEY_ID }}",
@@ -650,22 +712,34 @@ async function startPayment(planType) {
                     verifyDataPayload.razorpay_order_id = response.razorpay_order_id;
                 }
 
-                const verifyRes = await fetch("{% url 'verify-payment' %}", {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                         'X-CSRFToken': '{{ csrf_token }}'
-                    },
-                    body: JSON.stringify(verifyDataPayload)
-                });
-                
-                const verifyData = await verifyRes.json();
+                // The money has been taken: a dropped connection or a busy server is tried again, and never met with silence
+                let verifyData = null;
+                for (let attempt = 0; attempt < 4 && !verifyData; attempt++) {
+                    if (attempt) await new Promise(done => setTimeout(done, attempt * 1500));
+                    try {
+                        const verifyRes = await fetch("{% url 'verify-payment' %}", {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRFToken': '{{ csrf_token }}'
+                            },
+                            body: JSON.stringify(verifyDataPayload)
+                        });
+                        if (verifyRes.status < 500) verifyData = await verifyRes.json();
+                    } catch (e) {
+                        console.error(e);
+                    }
+                }
+                if (!verifyData) {
+                    alert("{% trans "Your payment went through, but we could not confirm it here. Please don't pay again. Contact support with this payment ID:" as js_msg %}{{ js_msg|escapejs }} " + response.razorpay_payment_id);
+                    return;
+                }
                 if (verifyData.success) {
                     // PostHog: payment completed
                     if (typeof posthog !== 'undefined' && localStorage.getItem('cookieConsent') === 'accepted') {
                         posthog.capture('payment_completed', {
                             plan_type: planType,
-                            duration: currentDuration,
+                            duration: duration,
                         });
                     }
                     window.location.href = "{% url 'settings-home' %}?upgraded=true";
@@ -674,11 +748,11 @@ async function startPayment(planType) {
                 }
             },
             "prefill": {
-                "name": "{{ user.username }}",
-                "email": "{{ user.email }}"
+                "name": "{{ user.username|escapejs }}",
+                "email": "{{ user.email|escapejs }}"
             },
             "theme": {
-                "color": "#059669"
+                "color": "#0F7757"
             }
         };
 
@@ -697,6 +771,9 @@ async function startPayment(planType) {
     } catch (e) {
         console.error(e);
         alert("{% trans "Something went wrong. Please try again." as js_msg %}{{ js_msg|escapejs }}");
+    } finally {
+        preparing = false;
+        document.querySelectorAll('.btn-upgrade, .btn-add-time').forEach(b => { b.disabled = false; });
     }
 }
 </script>

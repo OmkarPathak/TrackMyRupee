@@ -214,6 +214,35 @@ class WebhookTests(CheckoutBase):
         self.assertEqual(PaymentHistory.objects.count(), 0)
         self.assertEqual(self.profile.tier, 'FREE')
 
+    def test_moving_to_a_renewing_plan_keeps_the_time_already_paid_for(self):
+        p = self.user.profile
+        p.tier, p.subscription_end_date, p.razorpay_subscription_id, p.cancel_at_cycle_end = 'PLUS', timezone.now() + timedelta(days=100), 'sub_w', True
+        p.save()
+        PaymentHistory.objects.create(user=self.user, order_id='order_old', payment_id='pay_old', amount=499, tier='PLUS', status='SUCCESS')
+        PaymentHistory.objects.create(user=self.user, order_id='sub_w', amount=99, tier='PRO', duration='MONTHLY', status='PENDING')
+        self.post('subscription.charged', payment_id='pay_first')
+        self.assertEqual(self.profile.tier, 'PRO')
+        self.assertAlmostEqual((self.profile.subscription_end_date - timezone.now()).days, 130, delta=1)
+        self.assertFalse(self.profile.cancel_at_cycle_end)      # so the new one can be cancelled
+        self.assertTrue(self.profile.auto_renews)
+
+    def test_a_plus_renewal_does_not_take_away_pro_that_is_paid_for(self):
+        self.subscribed('PLUS')
+        PaymentHistory.objects.create(user=self.user, order_id='order_pro', payment_id='pay_pro', amount=999, tier='PRO', status='SUCCESS')
+        p = self.profile
+        p.tier, p.subscription_end_date = 'PRO', timezone.now() + timedelta(days=375)
+        p.save()
+        self.post('subscription.charged', payment_id='pay_plus_again')
+        self.assertEqual(self.profile.tier, 'PRO')
+        self.assertAlmostEqual((self.profile.subscription_end_date - timezone.now()).days, 375, delta=1)
+
+    def test_subscribing_to_plus_during_the_trial_gives_plus_for_the_time_paid(self):
+        self.client.post(reverse('start-trial'))
+        PaymentHistory.objects.create(user=self.user, order_id='sub_w', amount=49, tier='PLUS', duration='MONTHLY', status='PENDING')
+        self.post('subscription.charged', payment_id='pay_first')
+        self.assertEqual(self.profile.tier, 'PLUS')
+        self.assertAlmostEqual((self.profile.subscription_end_date - timezone.now()).days, 30, delta=1)
+
     def test_an_unhandled_event_is_acknowledged(self):
         self.assertEqual(self.post('payment.authorized').status_code, 200)
 
@@ -377,8 +406,70 @@ class PriceConsistencyTests(TestCase):
         from finance_tracker.plans import PLAN_DETAILS
         expected = [f"₹{PLAN_DETAILS['PLUS']['price_monthly']}/mo", f"₹{PLAN_DETAILS['PLUS']['price_yearly']}/yr",
                     f"₹{PLAN_DETAILS['PRO']['price_monthly']}/mo", f"₹{PLAN_DETAILS['PRO']['price_yearly']}/yr"]
-        for name in ('templates/expenses/pricing.html', 'templates/landing.html'):
-            text = (Path(settings.BASE_DIR) / name).read_text()
+        pages = {'templates/landing.html': (Path(settings.BASE_DIR) / 'templates/landing.html').read_text(),
+                 'the pricing page': self.client.get(reverse('pricing')).content.decode()}
+        for name, text in pages.items():
             for price in expected:
                 self.assertIn(price, text, f'{name} does not mention {price}')
             self.assertNotIn('9999999999', text)
+
+    def test_the_yearly_saving_is_not_overstated(self):
+        from finance_tracker.plans import PLAN_DETAILS, yearly_saving
+        for tier in ('PLUS', 'PRO'):
+            plan = PLAN_DETAILS[tier]
+            self.assertLessEqual(plan['price_yearly'], plan['price_monthly'] * 12 * (100 - yearly_saving()) / 100)
+        for page in ('pricing', 'landing'):
+            self.assertContains(self.client.get(reverse(page)), f'Save {yearly_saving()}%')
+
+
+class PricingPageTests(CheckoutBase):
+    def page(self):
+        return self.client.get(reverse('pricing'))
+
+    def test_someone_on_the_free_trial_can_pay_for_pro(self):
+        self.assertContains(self.page(), '7 days free, no card needed')
+        self.client.post(reverse('start-trial'))
+        page = self.page()
+        self.assertContains(page, "startPayment('PRO', this)")
+        self.assertContains(page, 'Your free trial ends on')
+        PaymentHistory.objects.create(user=self.user, order_id='o1', amount=999, tier='PRO', status='SUCCESS')
+        self.assertNotContains(self.page(), "Your free trial ends on")
+
+    def plan(self, tier, days, paid='order_1', sub='', cancelled=False, lifetime=False):
+        p = self.user.profile
+        p.tier, p.is_lifetime, p.cancel_at_cycle_end, p.razorpay_subscription_id = tier, lifetime, cancelled, sub
+        p.subscription_end_date = timezone.now() + timedelta(days=days) if days is not None else None
+        p.save()
+        PaymentHistory.objects.all().delete()
+        if paid:
+            PaymentHistory.objects.create(user=self.user, order_id=paid, payment_id='p0', amount=1, tier=tier, status='SUCCESS')
+
+    def test_every_kind_of_plan_gets_the_button_that_helps(self):
+        PLUS, PRO, MORE = "startPayment('PLUS', this)", "startPayment('PRO', this)", 'btn-emerald rounded-pill fw-bold py-2-5 px-4 shadow-sm btn-add-time'
+        for name, args, plus, pro, more, text in (
+            ('paid once for Pro', dict(tier='PRO', days=90), False, True, True, 'Ends on'),
+            ('cancelled Pro', dict(tier='PRO', days=90, paid='sub_1', sub='sub_1', cancelled=True), False, True, True, 'Ends on'),
+            ('Pro that renews', dict(tier='PRO', days=90, paid='sub_1', sub='sub_1'), False, False, False, 'Renews on'),
+            ('Pro for life', dict(tier='PRO', days=None, lifetime=True), False, False, False, 'Current Plan'),
+            ('Pro that was given', dict(tier='PRO', days=90, paid=''), False, False, False, 'Ends on'),
+            ('Pro that was given, last week', dict(tier='PRO', days=5, paid=''), False, True, True, 'Ends on'),
+            ('paid once for Plus', dict(tier='PLUS', days=90), True, True, True, 'Ends on'),
+            ('Plus that renews', dict(tier='PLUS', days=90, paid='sub_1', sub='sub_1'), False, False, False, 'Go to my subscription'),
+            ('Pro that has ended', dict(tier='PRO', days=-2), True, True, False, 'Subscribe to Pro'),
+        ):
+            with self.subTest(name):
+                self.plan(**args)
+                page = self.page().content.decode()
+                self.assertEqual((PLUS in page, PRO in page, MORE in page), (plus, pro, more))
+                self.assertIn(text, page)
+
+    def test_every_plan_reads_the_same_date_on_the_payments_page(self):
+        self.plan('PRO', 90)
+        self.assertContains(self.client.get(reverse('payment-history')), 'Access expires on')
+        self.plan('PRO', 90, paid='sub_1', sub='sub_1')
+        self.assertContains(self.client.get(reverse('payment-history')), 'Next billing date')
+
+    def test_connecting_an_assistant_is_named_only_when_all_of_pro_can(self):
+        for on, some, named in ((True, (), True), (True, (1,), False), (False, (), False)):
+            with self.settings(MCP_ENABLED=on, MCP_ALLOWED_USER_IDS=some):
+                self.assertEqual('Connect Claude or ChatGPT' in self.page().content.decode(), named)

@@ -2361,6 +2361,30 @@ class UserProfile(models.Model):
         """Check if user is eligible to start a free 7-day Pro trial."""
         return self.tier == 'FREE' and not self.has_used_trial
 
+    @property
+    def on_trial(self):
+        """In the free week of Pro, and nothing paid yet."""
+        return bool(self.has_used_trial and self.is_pro and not self.is_lifetime and self.subscription_end_date
+                    and self.subscription_end_date <= timezone.now() + timedelta(days=7) and not self._has_paid)
+
+    @property
+    def _has_paid(self):
+        return PaymentHistory.objects.filter(user_id=self.user_id, status='SUCCESS').exists()
+
+    @property
+    def auto_renews(self):
+        """An active plan that Razorpay will charge again by itself."""
+        return bool(self.pays_by_subscription and not self.cancel_at_cycle_end
+                    and self.subscription_end_date and self.subscription_end_date > timezone.now())
+
+    @property
+    def can_add_time(self):
+        """An active paid plan that will simply end: one more payment now is added after the time left. A plan that was
+        granted is offered this only in its last week, because paying starts a new period at once (see _paid_period_start)."""
+        if self.active_tier == 'FREE' or self.is_lifetime or not self.subscription_end_date or self.auto_renews or self.on_trial:
+            return False
+        return self._has_paid or self.subscription_end_date <= timezone.now() + timedelta(days=7)
+
     def __str__(self):
         return f"{self.user.username}'s Profile ({self.tier})"
 

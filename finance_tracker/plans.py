@@ -78,6 +78,13 @@ def get_limit(tier, limit_key):
     return PLAN_DETAILS.get(tier, PLAN_DETAILS['FREE'])['limits'].get(limit_key)
 
 
+
+def yearly_saving():
+    """What paying for a year saves, in whole percent: the smaller of the two plans', rounded down, so it is never too much."""
+    paid = [plan for plan in PLAN_DETAILS.values() if plan['price_monthly']]
+    return min(int(100 - 100 * plan['price_yearly'] / (12 * plan['price_monthly'])) for plan in paid)
+
+
 NEXT_TIER = {'FREE': 'PLUS', 'PLUS': 'PRO'}
 
 
