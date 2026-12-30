@@ -298,6 +298,7 @@ class UserAdmin(BaseUserAdmin):
         from django.urls import path
         return [
             path('activity/', self.admin_site.admin_view(self.activity_view), name='auth_user_activity'),
+            path('where-people-stop/', self.admin_site.admin_view(self.journey_view), name='auth_user_journey'),
         ] + super().get_urls()
 
     def activity_view(self, request):
@@ -314,6 +315,25 @@ class UserAdmin(BaseUserAdmin):
             'stats': activity_stats(),
         }
         return TemplateResponse(request, 'admin/auth/user/activity_stats.html', context)
+
+    def journey_view(self, request):
+        from django.core.exceptions import PermissionDenied
+        from django.template.response import TemplateResponse
+
+        from .admin_journey import where_people_stop
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        found = where_people_stop(fresh='refresh' in request.GET)
+        asked = request.GET.get('year', '')
+        year = 'all' if asked == 'all' else next((y for y in found['years'] if str(y) == asked), found['years'][0])
+        context = {
+            **self.admin_site.each_context(request),
+            'title': 'Where people stop',
+            'opts': self.model._meta,
+            'found': found, 'year': year,
+            'stats': found['all'] if year == 'all' else found['by_year'][year],
+        }
+        return TemplateResponse(request, 'admin/auth/user/journey.html', context)
 
     def get_queryset(self, request):
         return super().get_queryset(request).exclude(username='demo')

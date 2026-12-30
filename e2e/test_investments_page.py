@@ -101,7 +101,7 @@ class PhoneTests(Base):
     def test_the_more_menu_says_investments(self):
         page = self.open_page(phone=True)
         page.click('.mobile-nav-item-more')
-        page.wait_for_selector('#moreMenuSheet .mmt-label', state='visible')
+        page.wait_for_selector('#moreMenuSheet .more-name', state='visible')
         self.assertIn('Investments', page.inner_text('#moreMenuSheet'))
         self.assertNotIn('Holdings', page.inner_text('#moreMenuSheet'))
 

@@ -40,7 +40,7 @@ The first time you open the Dashboard after the wizard, a short tour points out 
 
 ### Getting around on a phone
 
-The bottom bar names each page under its icon: **Dashboard**, **Transactions**, **Accounts** and **More**, with the **+** button beside it for adding things. **More** holds everything else, in two groups: **Everyday** (Expenses, Income, Budgets, Subscriptions, Calendar, Analytics) and **Money & plans** (Holdings, Loans, Goals, Big purchases, Family, Guided Setup). Alerts, Settings, Legal, Theme and Logout sit underneath.
+The bottom bar names each page under its icon: **Home**, **Transactions**, **Accounts** and **More**, with the **+** button beside it for adding things. **More** opens over the bar and holds everything else, in three groups: **Day to day** (Expenses, Income, Subscriptions, Calendar), **Plan** (Budgets, Goals, Analytics, Guided Setup) and **What you own and owe** (Investments, Loans, Big purchases, Family). Your profile, the theme and your alerts are at the top; Settings, Help, Legal and Logout are at the bottom. Swipe it down to close it.
 
 
 ### Help, one tap away

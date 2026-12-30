@@ -1104,7 +1104,9 @@ class TestTransferList(AccountBase):
 
     def test_there_is_no_back_arrow(self):
         self.make(1)
-        self.assertNotContains(self.get(), 'bi-arrow-left"')
+        html = self.get().content.decode()
+        page = html.split('id="moreMenuSheet"')[0] + html.split('<main', 1)[1]               # (the More menu has one of its own)
+        self.assertNotIn('bi-arrow-left"', page)
 
     def test_it_shows_every_transfer_by_default_not_just_this_month(self):
         self.make(1, date=today() - datetime.timedelta(days=200))

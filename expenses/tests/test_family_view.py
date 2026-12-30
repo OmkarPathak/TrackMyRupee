@@ -156,6 +156,12 @@ class HistoryTests(ViewFixture):
         self.assertLess(graph['dots'][1]['y'], graph['dots'][0]['y'])          # higher value, higher on the page
         self.assertEqual(len(chart(((date(2026, m, 28), D(m)) for m in range(1, 10)), D('1'), today, months=3)['dots']), 4)
 
+    def test_a_net_worth_that_did_not_move_is_a_level_line_and_not_one_at_zero(self):
+        graph = chart(((date(2026, 8, 31), D('100')), (date(2026, 9, 30), D('100'))), D('100'), date(2026, 10, 28))
+        heights = {d['y'] for d in graph['dots']}
+        self.assertEqual(len(heights), 1)
+        self.assertLess(heights.pop(), graph['base_y'] * 0.8)
+
 
 class FamilyPagesTests(ViewFixture):
     PAGES = ('family-networth', 'family-inventory')

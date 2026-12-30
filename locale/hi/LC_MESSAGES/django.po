@@ -30258,3 +30258,88 @@ msgstr "लॉगिन रद्द किया गया"
 
 msgid "You stopped signing in with Google. Nothing was changed."
 msgstr "आपने Google से साइन इन करना रोक दिया। कुछ भी नहीं बदला।"
+
+msgid "The number is what you spent"
+msgstr "संख्या बताती है कि आपने कितना खर्च किया"
+
+msgid "No bills or subscriptions are due."
+msgstr "कोई बिल या सब्सक्रिप्शन बाकी नहीं है।"
+
+msgid "Days with nothing spent, paydays and your biggest investment show here."
+msgstr "बिना खर्च वाले दिन, वेतन के दिन और आपका सबसे बड़ा निवेश यहाँ दिखेंगे।"
+
+msgid "What you spend"
+msgstr "आपका खर्च"
+
+msgid "What you earn"
+msgstr "आपकी कमाई"
+
+msgid "Bills that repeat"
+msgstr "बार-बार आने वाले बिल"
+
+msgid "Limits you set"
+msgstr "आपकी तय सीमाएँ"
+
+msgid "What you save for"
+msgstr "आपकी बचत के लक्ष्य"
+
+msgid "Where it goes"
+msgstr "पैसा कहाँ जाता है"
+
+msgid "Step by step"
+msgstr "एक-एक कदम"
+
+msgid "Funds and stocks"
+msgstr "फंड और शेयर"
+
+msgid "EMIs and dues"
+msgstr "EMI और बकाया"
+
+msgid "Home, car, gold"
+msgstr "घर, कार, सोना"
+
+msgid "Money together"
+msgstr "साथ में पैसा"
+
+msgid "Day to day"
+msgstr "रोज़ का"
+
+msgid "What you own and owe"
+msgstr "आपकी संपत्ति और कर्ज़"
+
+msgid "Help"
+msgstr "मदद"
+
+msgid "About us"
+msgstr "हमारे बारे में"
+
+msgid "Policies"
+msgstr "नीतियाँ"
+
+msgid "Why we built TrackMyRupee"
+msgstr "हमने TrackMyRupee क्यों बनाया"
+
+msgid "Ask us anything"
+msgstr "कुछ भी पूछें"
+
+msgid "Ideas for your money"
+msgstr "आपके पैसे के लिए सुझाव"
+
+msgid "What we do with your data"
+msgstr "हम आपके डेटा का क्या करते हैं"
+
+msgid "The rules for using the app"
+msgstr "ऐप इस्तेमाल करने के नियम"
+
+msgid "How to get your money back"
+msgstr "पैसे वापस कैसे पाएँ"
+
+msgid "How we protect your account"
+msgstr "हम आपके खाते को कैसे सुरक्षित रखते हैं"
+
+msgid "Net worth and accounts you share with your family"
+msgstr "नेट वर्थ और खाते जो आप परिवार के साथ साझा करते हैं"
+
+
+msgid "EMIs, dues, and what is left to repay"
+msgstr "EMI, बकाया और कितना चुकाना बाकी है"

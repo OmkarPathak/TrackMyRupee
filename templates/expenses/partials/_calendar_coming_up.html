@@ -1,0 +1,19 @@
+{% load i18n digit_filters expense_extras %}{# What is due next, or that nothing is (a phone leaves out the empty one, and the one of a whole month) #}
+<div class="cal-card{% if not coming_up %} is-empty{% endif %}{% if month_card %} is-month{% endif %}">
+<h2 class="cal-card-title">{% trans "Coming up" %}</h2>
+{% if coming_up %}
+<div class="cal-group">
+{% for c in coming_up %}
+<div class="cal-row">
+    <span class="cal-row-main">
+        <span class="cal-date" aria-hidden="true"><b>{{ c.date|date:"j"|translate_digits }}</b>{{ c.date|date:"M" }}</span>
+        <span class="cal-row-text"><span class="cal-row-title d-block">{{ c.title }}</span><span class="cal-row-sub">{{ c.date|date:"D j M" }} · {% trans "Pending" %}</span></span>
+    </span>
+    <span class="cal-row-amount{% if c.kind == 'in' %} cal-in{% endif %}">{% if c.kind == 'in' %}+{% endif %}{{ currency_symbol }}{{ c.amount|entry_amount:currency_symbol }}</span>
+</div>
+{% endfor %}
+</div>
+{% else %}
+<div class="cal-none">{% include 'illustrations/empty_recurring.svg' %}<p>{% trans "No bills or subscriptions are due." %}</p></div>
+{% endif %}
+</div>

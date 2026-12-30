@@ -163,9 +163,13 @@ variables, the same way the Accounts page does, so nothing here is a new colour.
     .fam-chart .area { fill: var(--fam-green); opacity: .14; }
     .fam-chart .line { fill: none; stroke: var(--fam-green); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
     .fam-chart .dot { fill: var(--fam-green); }
-    .fam-chart .axis { stroke: var(--fam-line); }
-    .fam-chart .mark { stroke: var(--fam-muted); stroke-dasharray: 4 4; }
-    .fam-chart text { fill: var(--fam-muted); font-size: 12px; font-family: inherit; }
+    .fam-graph { margin: 1.25rem 0 .75rem; }
+    .fam-graph .fam-chart { height: 180px; border-bottom: 1px solid var(--fam-line); }
+    .fam-graph :is(.line, .point) { vector-effect: non-scaling-stroke; }
+    .fam-graph .line { stroke-width: 2; }
+    .fam-graph .point { fill: none; stroke: var(--fam-green); stroke-width: 8; stroke-linecap: round; }
+    .fam-graph__names { position: relative; height: 1.5rem; font-size: .8rem; color: var(--fam-muted); }
+    .fam-graph__names span { position: absolute; top: .4rem; transform: translateX(-50%); white-space: nowrap; }
     .fam-grid2 { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
     @media (min-width: 992px) { .fam-grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     .fam-bar { display: flex; height: 12px; border-radius: 99px; overflow: hidden; gap: 2px; margin: .8rem 0; }

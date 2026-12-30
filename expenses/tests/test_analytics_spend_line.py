@@ -116,13 +116,11 @@ class InsightsMenuTests(PageCase):
         self.assertLess(insights, link)
         self.assertLess(link, sidebar.index('>Settings<'))
 
-    def test_on_the_phone_analytics_is_one_of_the_everyday_places(self):
+    def test_on_the_phone_analytics_is_listed_with_the_plans(self):
         html = self.page_html()
         sheet = html[html.index('id="moreMenuSheet"'):]
-        everyday = sheet.index('Everyday')
-        money = sheet.index('Money & plans')
-        self.assertLess(everyday, sheet.index(reverse('analytics')))
-        self.assertLess(sheet.index(reverse('analytics')), money)
+        self.assertLess(sheet.index('>Plan<'), sheet.index(reverse('analytics')))
+        self.assertLess(sheet.index(reverse('analytics')), sheet.index('>What you own and owe<'))
 
 
 class SpendingCardsTests(PageCase):

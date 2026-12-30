@@ -292,13 +292,10 @@ def month_matches(user, year: int, month: int, search: str) -> list[dict]:
     return _entries(user, {'date__range': (first, last)}, search)[::-1]
 
 
-def day_detail(user, day: date, today: date, search: str = '') -> dict:
-    """The transactions of one day, what is still scheduled for it, and what is coming up next."""
-    items = _entries(user, {'date': day}, search)
-
-    scheduled = pending_by_day(user, day, day + timedelta(days=COMING_UP_DAYS), search)
+def coming_up(scheduled: dict[date, list[dict]]) -> list[dict]:
+    """The first few days of `scheduled` something is due on, a line for each kind of a day."""
     coming = []
-    for due in sorted(d for d in scheduled if d > day)[:COMING_UP_LIMIT]:
+    for due in sorted(d for d in scheduled if scheduled[d])[:COMING_UP_LIMIT]:
         # a line for each kind of the day: a salary and a rent due together must not add up to one figure
         for kind in ('in', 'out', 'invest', 'transfer'):
             group = [p for p in scheduled[due] if p['kind'] == kind]
@@ -311,13 +308,26 @@ def day_detail(user, day: date, today: date, search: str = '') -> dict:
                 'amount': sum((p['amount'] for p in group), Decimal('0')),
                 'kind': kind,
             })
+    return coming
 
+
+def month_coming_up(weeks: list[list[dict | None]]) -> list[dict]:
+    """What is due first in a month build_month() has already read."""
+    return coming_up({p['date']: d['pending'] for week in weeks for d in week if d for p in d['pending'][:1]})
+
+
+def day_detail(user, day: date, today: date, search: str = '') -> dict:
+    """The transactions of one day, what is still scheduled for it, and what is coming up next."""
+    items = _entries(user, {'date': day}, search)
+
+    scheduled = pending_by_day(user, day, day + timedelta(days=COMING_UP_DAYS), search)
     return {
         'date': day,
         'is_today': day == today,
         'items': items,
         'pending': scheduled.get(day, []),
-        'coming_up': coming,
+        'coming_up': coming_up({due: rows for due, rows in scheduled.items() if due > day}),
+        'is_past': day < today,
         # (a gift received is shown as money in, but it is not income: the month grid leaves it out too)
         'income': sum((i['amount'] for i in items if i['flow'] == 'in' and i['kind'] != 'capital'), Decimal('0')),
         'outflow': sum((i['amount'] for i in items if i['flow'] == 'out'), Decimal('0')),

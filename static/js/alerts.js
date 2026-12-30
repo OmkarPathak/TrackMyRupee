@@ -21,7 +21,7 @@
         }
         var label = document.getElementById('notificationsSheetLabel');
         if (bell && label && !count) bell.setAttribute('aria-label', label.textContent);
-        document.querySelectorAll('#notification-badge-more, #moreMenuSheet .mmt .bg-danger.rounded-circle').forEach(function (dot) { dot.hidden = !count; dot.classList.toggle('d-none', !count); });
+        document.querySelectorAll('#notification-badge-more, #moreMenuSheet .more-dot').forEach(function (dot) { dot.hidden = !count; dot.classList.toggle('d-none', !count); });
     }
 
     function post(url, data) {

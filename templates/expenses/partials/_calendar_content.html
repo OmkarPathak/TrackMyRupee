@@ -34,7 +34,7 @@
 
         {# While searching, the grid holds only the matches, so the card that is already on the page is kept as it is. #}
         <section class="cal-card cal-days" id="cal-days-{{ current_year|stringformat:'d' }}-{{ current_month|stringformat:'d' }}"{% if search_query %} hx-preserve="true" hidden{% endif %} data-days aria-live="polite">
-            <p class="cal-days-title" data-days-title>&nbsp;</p>
+            <p class="cal-days-title"><i class="bi bi-check-lg cal-days-ok" aria-hidden="true"></i><span data-days-title>&nbsp;</span></p>
             <button type="button" class="cal-days-key d-md-none" data-bs-toggle="offcanvas" data-bs-target="#calKeySheet" aria-label="{% trans 'What the signs mean' %}"><i class="bi bi-info-circle" aria-hidden="true"></i></button>
             <button type="button" class="btn btn-link btn-sm cal-days-fill" data-days-fill hidden><span data-days-fill-text></span> <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
         </section>
@@ -85,21 +85,21 @@
                  hx-get="{% url 'calendar-day' current_year current_month d.day %}"
                  hx-target="#cal-day-panel" hx-swap="innerHTML" hx-include="#calendar-search-input" hx-sync="#cal-day-panel:replace"
                  hx-trigger="click, keyup[key=='Enter']">
-                <span class="visually-hidden">{{ d.day }} {{ month_name }}{% if d.total_count %}, {{ d.total_count }} {% trans 'transactions' %}{% endif %}{% if d.pending %}, {% trans 'scheduled' %}: {{ d.pending|length }}{% endif %}<span data-coin-text></span>. </span>
+                <span class="visually-hidden">{{ d.day }} {{ month_name }}{% if d.total_count %}, {{ d.total_count }} {% trans 'transactions' %}{% endif %}{% if d.income > 0 %}, {% trans 'Money in' %} {{ currency_symbol }}{{ d.income|compact_amount:currency_symbol|translate_digits }}{% endif %}{% if d.investment > 0 %}, {% trans 'Invested' %} {{ currency_symbol }}{{ d.investment|compact_amount:currency_symbol|translate_digits }}{% endif %}{% if d.pending %}, {% trans 'scheduled' %}: {{ d.pending|length }}{% endif %}<span data-coin-text></span>. </span>
                 <div class="cal-cell-head">
                     <span class="cal-daynum">{{ d.day|translate_digits }}</span>
                     {% if not search_query %}<i class="cal-coin{% if d.total_count and d.date <= today %} is-logged bi bi-check-lg{% endif %}" data-coin aria-hidden="true"></i>{% endif %}
                     {% if d.is_salary_day %}<i class="bi bi-star-fill cal-star" title="{% trans 'Salary day' %}" aria-hidden="true"></i>{% endif %}
+                    {% if d.income > 0 or d.investment > 0 %}<span class="cal-dots" aria-hidden="true">{% if d.income > 0 %}<i></i>{% endif %}{% if d.investment > 0 %}<i class="invest"></i>{% endif %}</span>{% endif %}
                 </div>
 
+                {# one number: what was spent, or else what came in, or else what was invested. The dots say what else there is #}
                 <div class="cal-lines">
-                    {% if d.income > 0 %}
-                    <div class="cal-line"><b class="cal-in">+{{ currency_symbol }}{{ d.income|compact_amount:currency_symbol|translate_digits }}</b></div>
-                    {% endif %}
                     {% if d.expense > 0 %}
                     <div class="cal-line"><b>{{ currency_symbol }}{{ d.expense|compact_amount:currency_symbol|translate_digits }}</b></div>
-                    {% endif %}
-                    {% if d.investment > 0 %}
+                    {% elif d.income > 0 %}
+                    <div class="cal-line"><b class="cal-in">+{{ currency_symbol }}{{ d.income|compact_amount:currency_symbol|translate_digits }}</b></div>
+                    {% elif d.investment > 0 %}
                     <div class="cal-line"><b class="cal-invest">{{ currency_symbol }}{{ d.investment|compact_amount:currency_symbol|translate_digits }}</b></div>
                     {% endif %}
                     {% if d.pending %}
@@ -128,14 +128,14 @@
     </div>
     <!-- Legend -->
     <div class="cal-legend" aria-label="{% trans 'Legend' %}">
+        <span>{% trans "The number is what you spent" %}</span>
+        <span><span class="dot income"></span>{% trans "Money in" %}</span>
+        <span><span class="dot invest"></span>{% trans "Invested" %}</span>
+        <span><span class="dot pending"></span>{% trans "Scheduled" %}</span>
         {% if not search_query %}
-        <span><i class="cal-coin is-logged bi bi-check-lg" aria-hidden="true"></i>{% trans "Logged" %}</span>
         <span><i class="cal-coin is-nothing bi tmr-leaf" aria-hidden="true"></i>{% trans "Spent nothing" %}</span>
         <span><i class="cal-coin is-blank" aria-hidden="true"></i>{% trans "Blank" %}</span>
         {% endif %}
-        <span><i class="bi bi-star-fill star" aria-hidden="true"></i>{% trans "Salary day" %}</span>
-        <span><span class="dot pending"></span>{% trans "Scheduled" %}</span>
-        <span><span class="dot invest"></span>{% trans "Investments" %}</span>
     </div>
     </div><!-- /cal-month -->
 
@@ -163,7 +163,7 @@
 
   <div class="cal-side">
     <!-- What is coming up after the day that was tapped: _calendar_day.html sends it along with the day -->
-    <div id="cal-coming-up"></div>
+    <div id="cal-coming-up">{% if month_ahead and not search_query %}{% include 'expenses/partials/_calendar_coming_up.html' with coming_up=month_coming_up month_card=True %}{% endif %}</div>
 
     <!-- Insights about the week ahead: one compact line each -->
     {% if INSIGHTS_ON %}<div hx-get="{% url 'insights-panel' %}?surface=module&modules=calendar&strip=1" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}
@@ -172,10 +172,11 @@
     <section class="cal-card" data-earned aria-labelledby="cal-earned-title" hidden>
         <h2 class="cal-card-title" id="cal-earned-title">{% trans "Earned this month" %}</h2>
         <ul class="cal-earned" data-earned-list></ul>
+        <div class="cal-none">{% include 'illustrations/empty_goals.svg' %}<p>{% trans "Days with nothing spent, paydays and your biggest investment show here." %}</p></div>
     </section>
 
     <section class="cal-card" data-sofar aria-labelledby="cal-sofar-title" hidden>
-        <h2 class="cal-card-title" id="cal-sofar-title">{% blocktrans with month=month_name %}{{ month }} so far{% endblocktrans %}</h2>
+        <h2 class="cal-card-title" id="cal-sofar-title">{% if selected_iso %}{% blocktrans with month=month_name %}{{ month }} so far{% endblocktrans %}{% else %}{{ month_name }}{% endif %}</h2>
         <dl class="cal-figures">
             <div><dt>{% trans "Money in" %}</dt><dd class="cal-in" data-figure="income"></dd></div>
             <div><dt>{% trans "Money out" %}</dt><dd class="cal-out" data-figure="expense"></dd></div>

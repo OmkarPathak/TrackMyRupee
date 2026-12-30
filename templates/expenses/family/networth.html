@@ -56,14 +56,16 @@
             <div class="fam-tile"><div class="fam-row-sub">{% trans "What you owe" %}</div><span class="fam-amt is-neg">{{ data.owes|money_whole:data.currency }}</span></div>
         </div>
         {% if graph %}
-        <svg class="fam-chart" viewBox="0 0 {{ graph.width }} {{ graph.height }}" role="img"
+        {# stretched to the card's width; the line and the points keep their size, and the names are ordinary text #}
+        <div class="fam-graph">
+        <svg class="fam-chart" viewBox="{{ graph.wide_box }}" preserveAspectRatio="none" role="img"
              aria-label="{% blocktrans trimmed with first=graph.first|money_whole:data.currency last=graph.last|money_whole:data.currency %}Family net worth by month-end since sharing started, from {{ first }} to {{ last }} now{% endblocktrans %}">
             <path class="area" d="{{ graph.area }}"/>
             <path class="line" d="{{ graph.line }}"/>
-            {% for d in graph.dots %}<circle class="dot" cx="{{ d.x }}" cy="{{ d.y }}" r="4.5"/>{% endfor %}
-            <line class="axis" x1="{{ graph.axis_x1 }}" y1="{{ graph.base_y }}" x2="{{ graph.axis_x2 }}" y2="{{ graph.base_y }}"/>
-            {% for d in graph.dots %}<text x="{{ d.x }}" y="{{ graph.label_y }}" text-anchor="middle">{% if d.now %}{% trans "Now" %}{% elif d.start %}{% trans "Start" %}{% else %}{{ d.date|date:"M" }}{% endif %}</text>{% endfor %}
+            {% for d in graph.dots %}<path class="point" d="M{{ d.x }} {{ d.y }}h.01"/>{% endfor %}
         </svg>
+        <div class="fam-graph__names" aria-hidden="true">{% for d in graph.dots %}<span style="left: {{ d.left }}%">{% if d.now %}{% trans "Now" %}{% elif d.start %}{% trans "Start" %}{% else %}{{ d.date|date:"M" }}{% endif %}</span>{% endfor %}</div>
+        </div>
         <p class="fam-note">{% trans "Month-end points, starting the day each item was shared. Nothing from before is revealed, and daily movements are never shown." %}
             {% if data.since %}{% blocktrans trimmed with date=data.since|date:"j M Y" %}Sharing started {{ date }}.{% endblocktrans %}{% endif %}</p>
         {% else %}

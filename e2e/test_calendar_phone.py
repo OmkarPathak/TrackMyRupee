@@ -6,7 +6,7 @@ from decimal import Decimal
 from django.urls import reverse
 from django.utils import timezone
 
-from expenses.models import Expense
+from expenses.models import Expense, Income
 
 from .base import E2ETestCase, make_account, make_user
 
@@ -122,6 +122,29 @@ class CalendarOnAPhoneTests(E2ETestCase):
         self.page.wait_for_selector('.cal-found .cal-row')
         self.page.tap('.tx-search-cancel')
         self.page.wait_for_function("!document.querySelector('.cal-found') && document.querySelector('.cal-sum').getClientRects().length")
+
+    def test_a_payday_shows_its_star_and_no_tick(self):
+        Income.objects.create(user=self.user, account=self.bank, date=self.month.replace(day=5), amount=Decimal(90000),
+                              base_amount=Decimal(90000), currency='₹', source='Salary', source_type='Salary')
+        self.open(self.page, self.url(self.month))
+        self.assertTrue(self.page.locator(f'{self.day(5)} .cal-star').is_visible())
+        self.assertFalse(self.page.locator(f'{self.day(5)} .cal-coin').is_visible())
+        self.assertFalse(self.page.locator(f'{self.day(5)} .cal-dots').is_visible())
+
+    def test_a_large_screen_has_one_number_a_day_and_does_not_stretch(self):
+        Income.objects.create(user=self.user, account=self.bank, date=self.month.replace(day=9), amount=Decimal(500),
+                              base_amount=Decimal(500), currency='₹', source='Refund', source_type='Other')
+        page = self.new_page(self.user)
+        page.set_viewport_size({'width': 1920, 'height': 1080})
+        self.open(page, self.url(self.month))
+        day = page.locator(self.day(9))
+        self.assertEqual(day.locator('.cal-lines').inner_text().strip(), '₹21,141')      # the money in is a dot
+        self.assertTrue(day.locator('.cal-dots').is_visible())
+        self.assertFalse(day.locator('.cal-coin').is_visible())
+        self.assertTrue(page.locator(f'{self.day(15)} .cal-coin.is-blank').is_visible())
+        self.assertLess(page.locator('.cal-month').bounding_box()['width'], 800)
+        page.locator(self.day(20)).click()
+        page.wait_for_selector('#cal-day-panel >> text=₹214')
 
     def test_what_the_signs_mean(self):
         self.page.tap('.cal-days-key')
