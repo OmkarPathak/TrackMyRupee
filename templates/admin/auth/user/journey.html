@@ -1,0 +1,79 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">Home</a> &rsaquo;
+    <a href="{% url 'admin:app_list' app_label='auth' %}">Authentication and Authorization</a> &rsaquo;
+    <a href="{% url 'admin:auth_user_changelist' %}">Users</a> &rsaquo; Where people stop
+</div>
+{% endblock %}
+
+{% block content %}
+<style>
+    .stop-table { width: 100%; }
+    .stop-table td, .stop-table thead th { white-space: nowrap; }
+    .stop-table tbody th { font-weight: 400; }
+    .stop-table .is-biggest th, .stop-table .is-biggest td { font-weight: 700; }
+    .stop-table tbody td.stop-bar { width: 40%; min-width: 90px; vertical-align: middle; }
+    .stop-bar span { display: block; height: 8px; border-radius: 4px; background: var(--link-fg); }
+    .stop-scroll { overflow-x: auto; }
+    .stop-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 24px; }
+</style>
+<div id="content-main">
+    <p>People who signed up in
+        {% for y in found.years %}{% if y == year %}<strong>{{ y }}</strong>{% else %}<a href="?year={{ y }}">{{ y }}</a>{% endif %} &nbsp;{% endfor %}
+        {% if year == "all" %}<strong>All years</strong>{% else %}<a href="?year=all">All years</a>{% endif %}
+    </p>
+    <p class="help">{% if year != "all" %}1 January to 31 December {{ year }}. {% endif %}Worked out {{ found.as_of|date:"j M Y, H:i" }}, kept for an hour. <a href="?year={{ year }}&amp;refresh=1">Work out again</a></p>
+
+    <div class="module stop-scroll">
+        <table class="stop-table">
+            <caption>Where {{ stats.total }} {{ stats.total|pluralize:"person is,people are" }} now</caption>
+            <thead><tr><th scope="col">Stage</th><th scope="col">People</th><th scope="col"><span class="visually-hidden">Share</span></th></tr></thead>
+            <tbody>
+                {% for s in stats.stages %}
+                <tr{% if s.biggest %} class="is-biggest"{% endif %}>
+                    <th scope="row">{{ s.label }}{% if s.biggest %} (most people stop here){% endif %}</th>
+                    <td>{{ s.n }} <span class="quiet">({{ s.pct|default_if_none:0 }}%)</span></td>
+                    <td class="stop-bar"><span style="width: {{ s.pct|default_if_none:0 }}%"></span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="module stop-scroll">
+        <table class="stop-table">
+            <caption>{% if year == "all" %}Everyone{% else %}By the month they signed up{% endif %}</caption>
+            <thead>
+                <tr><th scope="col">Signed up</th><th scope="col">People</th><th scope="col">Added a first entry</th><th scope="col">Came back after 7 days</th><th scope="col">Still adding after 30 days</th></tr>
+            </thead>
+            <tbody>
+                <tr class="is-biggest">
+                    <th scope="row">{% if year == "all" %}All years{% else %}Whole year{% endif %}</th><td>{{ stats.everyone.joined }}</td>
+                    {% include "admin/auth/user/_share.html" with c=stats.everyone.added %}{% include "admin/auth/user/_share.html" with c=stats.everyone.back %}{% include "admin/auth/user/_share.html" with c=stats.everyone.month %}
+                </tr>
+                {% for w in stats.months %}
+                <tr>
+                    <th scope="row">{{ w.start|date:"F" }}</th><td>{{ w.joined }}</td>
+                    {% if w.joined %}{% include "admin/auth/user/_share.html" with c=w.added %}{% include "admin/auth/user/_share.html" with c=w.back %}{% include "admin/auth/user/_share.html" with c=w.month %}{% else %}<td class="quiet">-</td><td class="quiet">-</td><td class="quiet">-</td>{% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="stop-pair">
+        {% include "admin/auth/user/_last_things.html" with caption="The last thing they did: never added an entry" things=stats.before_adding %}
+        {% include "admin/auth/user/_last_things.html" with caption="The last thing they did: added entries, then stopped" things=stats.after_adding %}
+    </div>
+
+    <ul class="help" style="margin: 1rem 0 0 1.5rem; list-style: disc">
+        <li><strong>An entry</strong> is an expense, income or transfer someone added, or a file they imported, by the day it was added. What a schedule posts by itself is not counted.</li>
+        <li><strong>Stopped</strong> means nothing added for {{ found.quiet }} days. They may still open the app to look.</li>
+        <li><strong>Came back after 7 days:</strong> opened the app, or added an entry, a week or more after signing up.</li>
+        <li><strong>Too early:</strong> nobody who signed up then has been here long enough. If only some have, only they are counted.</li>
+        <li>With few people in a month, one person moves the percentage a lot. The demo account is left out, and so is anyone who deleted their account.</li>
+    </ul>
+</div>
+{% endblock %}

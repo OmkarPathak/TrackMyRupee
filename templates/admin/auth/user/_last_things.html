@@ -1,0 +1,8 @@
+<div class="module">
+    <table class="stop-table">
+        <caption>{{ caption }}</caption>
+        <tbody>
+            {% for what, people in things %}<tr><th scope="row">{{ what }}</th><td>{{ people }}</td></tr>{% empty %}<tr><td class="quiet">Nobody</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</div>
