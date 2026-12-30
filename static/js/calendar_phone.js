@@ -52,7 +52,9 @@
 
   document.addEventListener('click', function (e) {
     var arrow = e.target.closest('.cal-nav-btn');
-    if (arrow) turning = arrow === arrows(arrow.closest('.cal'))[0] ? -1 : 1;
+    if (!arrow) return;
+    if (window.htmx) window.htmx.process(arrow);          // a month that has only just arrived is not wired up yet, and the turn would be lost
+    turning = arrow === arrows(arrow.closest('.cal'))[0] ? -1 : 1;
   }, true);
   document.addEventListener('htmx:afterRequest', function (e) { if (e.detail.failed) turning = 0; });      // the month stays, and can be swiped again
 

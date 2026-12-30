@@ -61,6 +61,30 @@ class CalendarOnAPhoneTests(E2ETestCase):
         self.swipe(300, 100)
         self.month_is(self.month)
 
+    def test_a_swipe_the_moment_a_month_arrives_still_turns_it(self):
+        """The arrows are wired up a moment after the month is drawn. A swipe in between was lost, and no later one worked either."""
+        self.page.evaluate("""() => {
+            const swipe = (from, to) => {
+                const month = document.querySelector('.cal-month');
+                const at = x => [new Touch({ identifier: 1, target: month, clientX: x, clientY: 320 })];
+                const send = (name, touches) => month.dispatchEvent(new TouchEvent(name, { bubbles: true, touches }));
+                send('touchstart', at(from)); send('touchmove', at(to)); send('touchend', []);
+            };
+            const old = document.getElementById('calendar-shell');
+            new MutationObserver((_, watch) => {
+                const now = document.getElementById('calendar-shell');
+                if (!now || now === old) return;
+                watch.disconnect();
+                window.swipedBack = true;
+                swipe(300, 100);
+            }).observe(document.body, { childList: true, subtree: true });
+            swipe(100, 300);
+        }""")
+        self.page.wait_for_function('window.swipedBack')
+        self.month_is(self.month)
+        self.swipe(100, 300)
+        self.month_is(self.before)
+
     def test_ticks_or_amounts_is_remembered(self):
         tick, amount = f'{self.day(9)} .cal-coin', f'{self.day(9)} .cal-amts'
         self.assertEqual((self.page.is_visible(tick), self.page.is_visible(amount)), (True, False))
