@@ -181,8 +181,7 @@ def _account_rows(user):
                'balance': _number(balance)}
         if account.account_type in deposit_codes() and account.show_accrued_balance:
             accrued = _compute_deposit_value(account, Decimal(str(balance)), movements=movements)
-            principal = account.deposit_principal if account.deposit_principal is not None else balance
-            if accrued != principal or account.deposit_rate is not None:
+            if accrued != Decimal(str(balance)) or account.deposit_rate is not None:
                 row['value_with_interest'] = _number(accrued)
         rows.append(row)
     return rows

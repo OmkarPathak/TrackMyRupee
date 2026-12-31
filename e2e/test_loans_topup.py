@@ -240,6 +240,23 @@ class RecordTests(Base):
                 self.assertIn('Could not add the top-up', page.inner_text('body'))
         self.assertEqual(self.balance(), D('100000.00'))
 
+    def test_a_missing_amount_can_be_filled_in_and_saved(self):
+        page = self.open_loan()
+        self.open_window(page)
+        page.click(f'{MODAL} button[type="submit"]')                # nothing typed: asked for, and the button stays a button
+        self.assertEqual(page.inner_text(f'{MODAL} button[type="submit"]').strip(), 'Add')
+        self.fill(page, amount=100000)
+        self.save(page)
+        self.wait_until(lambda: self.loan.topups.count() == 1)
+
+    def test_the_cursor_stays_in_the_field_being_typed_in(self):
+        page = self.open_loan()
+        self.open_window(page)
+        page.click(f'{MODAL} [name="amount"]')
+        page.wait_for_timeout(800)                                  # (the window puts the cursor in its first field after half a second)
+        page.keyboard.type('5000')
+        self.assertEqual(page.input_value(f'{MODAL} [name="amount"]').replace(',', ''), '5000')
+
     def test_a_rate_above_a_hundred_is_stopped_before_it_is_sent(self):
         page = self.open_loan()
         self.open_window(page)
@@ -330,8 +347,8 @@ class ReopenAndDeleteTests(Base):
         topup = self.loan.topups.get()
         page.click(f'#topups-card button[data-url="{reverse("loan-topup-delete", kwargs={"pk": topup.uuid})}"]')
         page.wait_for_selector('#deleteModal.show')
-        page.click('#deleteModalConfirmBtn')
-        page.wait_for_load_state('load')
+        with page.expect_navigation():
+            page.click('#deleteModalConfirmBtn')
         self.wait_until(lambda: self.loan.topups.count() == 0)
         self.assertEqual(self.balance(), D('100000.00'))
         self.assertEqual(self.fresh().remaining_principal, D('1000000.00'))

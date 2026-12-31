@@ -185,7 +185,7 @@
                                             {% if sub.is_locked %}
                                                 <span class="text-muted small">{% trans "Locked" %}</span>
                                             {% elif sub.waiting_for %}
-                                                <span class="text-muted small" title="{% blocktrans with account=sub.waiting_for.name %}Nothing is recorded while {{ account }} is locked on your plan. Edit this to choose another account, or upgrade.{% endblocktrans %}">{% trans "Account locked" %}</span>
+                                                <span class="text-muted small" title="{% if sub.waiting_for.loan_type %}{% blocktrans with loan=sub.waiting_for.name %}Nothing is recorded while {{ loan }} is locked on your plan. What it misses is added when you upgrade.{% endblocktrans %}{% else %}{% blocktrans with account=sub.waiting_for.name %}Nothing is recorded while {{ account }} is locked on your plan. Edit this to choose another account, or upgrade.{% endblocktrans %}{% endif %}">{% if sub.waiting_for.loan_type %}{% trans "Loan locked" %}{% else %}{% trans "Account locked" %}{% endif %}</span>
                                             {% elif sub.annotated_next_date %}
                                                 <span class="fw-semibold text-body">
                                                     {{ sub.annotated_next_date|date:"d M Y"|translate_digits }}
@@ -334,7 +334,7 @@
                                             {% if sub.is_locked %}
                                                 <span class="text-muted small">{% trans "Locked" %}</span>
                                             {% elif sub.waiting_for %}
-                                                <span class="text-muted small">{% trans "Account locked" %}</span>
+                                                <span class="text-muted small">{% if sub.waiting_for.loan_type %}{% trans "Loan locked" %}{% else %}{% trans "Account locked" %}{% endif %}</span>
                                             {% elif sub.annotated_next_date %}
                                                 <span class="fw-semibold text-body">
                                                     {{ sub.annotated_next_date|date:"d M Y"|translate_digits }}

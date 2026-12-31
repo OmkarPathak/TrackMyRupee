@@ -5,8 +5,17 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from .models import RecurringTransaction
+
+
+class ScheduleLimitReached(Exception):
+    """The plan has no room for one more schedule."""
+
+
+def schedule_limit_message():
+    return _("No schedule was added: your plan has no room for another recurring transaction. Upgrade, or stop one you no longer need.")
 
 
 class RecurringService:
@@ -209,6 +218,8 @@ class RecurringService:
         ).first()
         if recurring:
             return recurring
+        if not user.profile.can_add_recurring():
+            raise ScheduleLimitReached()        # (one more would be saved and never run)
 
         recurring = RecurringTransaction(
             user=user,

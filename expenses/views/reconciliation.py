@@ -44,13 +44,13 @@ def account_reconcile_view(request, pk):
 
     comparison = None
     if request.method == 'POST':
-        form = AccountReconcileForm(request.POST)
+        form = AccountReconcileForm(request.POST, account=account)
         if form.is_valid():
             comparison = reconciliation.compare(
                 account, form.cleaned_data['statement_date'], form.cleaned_data['statement_balance'],
             )
     else:
-        form = AccountReconcileForm()
+        form = AccountReconcileForm(account=account)
 
     last = AccountReconciliation.objects.filter(account=account).first()
     return render(request, 'expenses/account_reconcile.html', {
@@ -73,7 +73,7 @@ def account_reconcile_confirm_view(request, pk):
         messages.warning(request, _("Reconciliation is disabled in the demo."))
         return redirect('account-detail', pk=account.uuid)
 
-    form = AccountReconcileForm(request.POST)
+    form = AccountReconcileForm(request.POST, account=account)
     action = request.POST.get('action')
     if not form.is_valid() or action not in {'adjust', 'accept', 'open'}:
         messages.error(request, _("Those statement details are not valid. Please check them and try again."))

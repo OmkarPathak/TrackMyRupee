@@ -188,6 +188,30 @@ class TestAccountCreate(AccountBase):
         card = Account.objects.get(name='Card')
         self.assertEqual((card.credit_limit, card.credit_card_billing_day), (D('50000.00'), 15))
 
+    def test_what_is_owed_is_kept_below_zero(self):
+        for kind, asked, held in (('CREDIT_CARD', '4000', '-4000'), ('BNPL', '250.50', '-250.50'), ('OVERDRAFT', '0', '0'),
+                                  ('CREDIT_CARD', '-300', '300'), ('SAVINGS_ACCOUNT', '900', '900')):       # (paid too much; not a card)
+            with self.subTest(kind=kind, asked=asked):
+                name = f'{kind} {asked}'
+                self.client.post(reverse('account-create'), self.form_data(name=name, account_type=kind, balance=asked, balance_owed='1'))
+                self.assertEqual(Account.objects.get(name=name).balance, D(held))
+
+    def test_a_page_left_open_from_before_still_means_the_balance(self):
+        self.client.post(reverse('account-create'), self.form_data(name='Old tab', account_type='CREDIT_CARD', balance='-4000'))
+        self.assertEqual(Account.objects.get(name='Old tab').balance, D('-4000'))
+
+    def test_editing_a_card_shows_what_is_owed_and_saving_it_changes_nothing(self):
+        card = self.acct('Visa', account_type='CREDIT_CARD', balance=D('-4200'))
+        url = reverse('account-edit', args=[card.uuid])
+        form = self.client.get(url).context['form']
+        self.assertEqual(form['balance'].value(), D('4200'))
+        self.client.post(url, self.form_data(name='Visa', account_type='CREDIT_CARD', balance='4200', balance_owed='1'))
+        card.refresh_from_db()
+        self.assertEqual(card.balance, D('-4200'))
+        self.client.post(url, self.form_data(name='Visa', account_type='CREDIT_CARD', balance='5000', balance_owed='1'))
+        card.refresh_from_db()
+        self.assertEqual(card.balance, D('-5000'))
+
     def test_login_is_required(self):
         self.client.logout()
         response = self.client.post(reverse('account-create'), self.form_data())

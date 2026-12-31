@@ -2686,14 +2686,12 @@ msgid "Failed to parse XLS as CSV: "
 msgstr "XLS को CSV के रूप में पढ़ने में विफल: "
 
 #: expenses/importing/parsing.py:105
-msgid ""
-"This file appears to be in the older Excel (.xls) format, which is not "
-"supported directly. Please open it in Microsoft Excel, Google Sheets, or "
-"LibreOffice and save it as a newer .xlsx format, then try uploading again."
-msgstr ""
-"यह फ़ाइल पुराने Excel (.xls) प्रारूप में लगती है, जो सीधे समर्थित नहीं है। "
-"कृपया इसे Microsoft Excel, Google Sheets या LibreOffice में खोलकर नए .xlsx "
-"प्रारूप में सहेजें, फिर दोबारा अपलोड करें।"
+msgid "This Excel file could not be read. Open it in Excel, Google Sheets or LibreOffice, save it as .xlsx or .csv, and try again."
+msgstr "यह Excel फ़ाइल पढ़ी नहीं जा सकी। इसे Excel, Google Sheets या LibreOffice में खोलें, .xlsx या .csv के रूप में सहेजें और फिर कोशिश करें।"
+
+#: expenses/importing/parsing.py
+msgid "This file is locked with a password. Open it in Excel, Google Sheets or LibreOffice, save a copy without the password, and upload that copy."
+msgstr "यह फ़ाइल पासवर्ड से लॉक है। इसे Excel, Google Sheets या LibreOffice में खोलें, बिना पासवर्ड की कॉपी सहेजें और वह कॉपी अपलोड करें।"
 
 #: expenses/importing/rows.py:94
 msgid "Both a debit and a credit amount"
@@ -30343,3 +30341,62 @@ msgstr "नेट वर्थ और खाते जो आप परिवा
 
 msgid "EMIs, dues, and what is left to repay"
 msgstr "EMI, बकाया और कितना चुकाना बाकी है"
+
+#, python-format
+msgid "A schedule is paused"
+msgid_plural "%(n)s schedules are paused"
+msgstr[0] "एक शेड्यूल रुका है"
+msgstr[1] "%(n)s शेड्यूल रुके हैं"
+
+#, python-format
+msgid "%(n)s entry was added for a date your plan had paused"
+msgid_plural "%(n)s entries were added for dates your plan had paused"
+msgstr[0] "%(n)s एंट्री जोड़ी गई, उस तारीख की जो आपके प्लान में रुकी थी"
+msgstr[1] "%(n)s एंट्री जोड़ी गईं, उन तारीखों की जो आपके प्लान में रुकी थीं"
+
+#, python-format
+msgid "%(names)s: nothing is added while your plan has them locked. If you upgrade, the dates missed since %(day)s are added then."
+msgstr "%(names)s: आपके प्लान में लॉक रहने तक कुछ नहीं जुड़ता। अपग्रेड करने पर %(day)s से छूटी तारीखें तब जोड़ दी जाएंगी।"
+
+msgid "Your schedules are open again, and what they missed is recorded on its own dates. Delete any that did not happen."
+msgstr "आपके शेड्यूल फिर खुल गए हैं और जो छूटा था वह अपनी-अपनी तारीख पर दर्ज है। जो नहीं हुआ उसे हटा दें।"
+
+msgid "If you undo or delete such an entry, a short note of it (date, amount, description, category and account) stays under Settings, Connect with your AI, and is erased within 90 days."
+msgstr "अगर आप ऐसी एंट्री वापस लेते या हटाते हैं, तो उसका छोटा नोट (तारीख, राशि, विवरण, श्रेणी और खाता) सेटिंग्स में अपने AI से जोड़ें के नीचे रहता है और 90 दिनों के भीतर मिटा दिया जाता है।"
+
+msgid "We also keep your browser's time zone, so that \"today\" is your own day."
+msgstr "हम आपके ब्राउज़र का टाइम ज़ोन भी रखते हैं, ताकि \"आज\" आपका अपना दिन हो।"
+
+msgid "Loan locked"
+msgstr "लोन लॉक है"
+
+#, python-format
+msgid "Nothing is recorded while %(loan)s is locked on your plan. What it misses is added when you upgrade."
+msgstr "आपके प्लान में %(loan)s लॉक रहने तक कुछ दर्ज नहीं होता। जो छूटेगा वह अपग्रेड करने पर जोड़ दिया जाएगा।"
+
+msgid "How much do you owe today?"
+msgstr "आज आप पर कितना बकाया है?"
+
+msgid "Everything spent and not paid yet. If you have paid too much, put a minus before the amount."
+msgstr "जो खर्च किया और अभी नहीं चुकाया, वह सब। अगर ज़्यादा चुका दिया है, तो रकम के आगे माइनस लगाएँ।"
+
+msgid "How much did you owe that day?"
+msgstr "उस दिन आप पर कितना बकाया था?"
+
+msgid "The total due on the statement. If you had paid too much, put a minus before the amount."
+msgstr "स्टेटमेंट पर लिखी कुल बकाया रकम। अगर ज़्यादा चुका दिया था, तो रकम के आगे माइनस लगाएँ।"
+
+msgid "No schedule was added: your plan has no room for another recurring transaction. Upgrade, or stop one you no longer need."
+msgstr "कोई शेड्यूल नहीं जोड़ा गया: आपके प्लान में एक और आवर्ती लेन-देन की जगह नहीं है। अपग्रेड करें, या जो अब ज़रूरी नहीं है उसे बंद करें।"
+
+msgid "This account already holds this money from what was paid into it. Leave the principal as it was."
+msgstr "इस खाते में यह पैसा पहले से है, क्योंकि यह इसमें जमा किया जा चुका है। मूलधन को पहले जैसा ही रहने दें।"
+
+msgid "Refunded"
+msgstr "पैसे लौटाए गए"
+
+msgid "Subscription to stop"
+msgstr "रोकी जाने वाली सदस्यता"
+
+msgid "Subscriptions to stop"
+msgstr "रोकी जाने वाली सदस्यताएँ"

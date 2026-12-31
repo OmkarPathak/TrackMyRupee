@@ -48,6 +48,7 @@ from ..forms import AccountForm, TransferForm
 from ..investments_overview import build_investments_overview
 from ..cache_utils import user_cached
 from ..ledger_read_service import LedgerReadService, _compute_deposit_value
+from ..services_recurring import schedule_limit_message
 from ..money_sheet import from_query
 from ..models import (
     Account,
@@ -132,7 +133,7 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
     def get_queryset(self):
         from .mixins import process_user_recurring_transactions
         process_user_recurring_transactions(self.request.user, max_catchup=2)
-        status = self.request.GET.get('status', 'active')
+        status = self.request.GET.get('status') or 'active'
         is_active = status != 'inactive'
         
         # Order by -is_pinned, created_at to ensure pinned accounts stay at top
@@ -219,7 +220,7 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
         accounts = context.get('accounts', [])
         user_currency = getattr(getattr(self.request.user, 'profile', None), 'currency', '₹')
         total_balance = Decimal('0.00')
-        current_status = self.request.GET.get('status', 'active')
+        current_status = self.request.GET.get('status') or 'active'
         display_balances = {}
         ledger_balances = {}
         ledger_net_worth = None
@@ -302,7 +303,7 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
                 held = Decimal(str(ledger_balances.get(account.id, account.display_balance)))
                 accrued = _compute_deposit_value(account, held, movements=deposit_movements)
                 deposit_principal = account.deposit_principal if account.deposit_principal is not None else held
-                if getattr(account, 'show_accrued_balance', True) and (accrued != deposit_principal or account.deposit_rate is not None):
+                if getattr(account, 'show_accrued_balance', True) and (accrued != held or account.deposit_rate is not None):
                     account.accrued_value = accrued
                     account.effective_principal = deposit_principal
                     account.has_accrued_value = True
@@ -913,6 +914,8 @@ class AccountCreateView(LoginRequiredMixin, CreateView):
         for code in codes:
             NAVFetchService().fetch_scheme(code, force=True)
         messages.success(self.request, _("Account created successfully!"))
+        if getattr(form, 'schedule_left_out', False):
+            messages.warning(self.request, schedule_limit_message())
         if self.object:
             ph_capture(self.request.user, 'account_created', {'account_type': self.object.account_type, 'currency': self.object.currency, 'has_credit_limit': bool(getattr(self.object, 'credit_limit', None))})
         return response
@@ -961,6 +964,8 @@ class AccountUpdateView(LoginRequiredMixin, UUIDOrIntLookupMixin, UpdateView):
         with transaction.atomic():
             response = self._save_keeping_balance(form)
             codes = _add_typed_funds(self.object, form.new_funds)
+        if getattr(form, 'schedule_left_out', False):
+            messages.warning(self.request, schedule_limit_message())
         for code in codes:
             NAVFetchService().fetch_scheme(code, force=True)
         return response
@@ -1499,7 +1504,7 @@ class AccountDetailView(LoginRequiredMixin, View):
         if account.account_type in deposit_codes():
             accrued = _compute_deposit_value(account, Decimal(str(account.display_balance)))
             deposit_principal = account.deposit_principal if account.deposit_principal is not None else Decimal(str(account.display_balance))
-            if getattr(account, 'show_accrued_balance', True) and (accrued != deposit_principal or account.deposit_rate is not None):
+            if getattr(account, 'show_accrued_balance', True) and (accrued != Decimal(str(account.display_balance)) or account.deposit_rate is not None):
                 account.accrued_value = accrued
                 account.effective_principal = deposit_principal
                 account.has_accrued_value = True

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
@@ -427,6 +427,39 @@ def _top_ups_value(account: Account, payments: list[tuple[date, Decimal]], today
     return total
 
 
+PRINCIPAL_ARRIVES_WITHIN = 31       # days
+
+
+def _principal_not_in_ledger(account: Account, ledger_balance: Decimal, today: date | None, movements: DepositMovements | None) -> Decimal:
+    """How much of the principal typed on a deposit with no rate (an NPS) its ledger balance does not have yet.
+
+    The form asks for the principal and leaves the opening balance at zero, so the ledger alone said the account was empty. The
+    principal is left out where it is already there: typed as the opening balance too, or moved in from another account."""
+    principal = account.deposit_principal
+    if not account.pk or not principal or principal <= 0:
+        return Decimal('0.00')
+    eval_today = today or timezone.localdate()
+    if account.created_at and timezone.localtime(account.created_at).date() > eval_today:
+        return Decimal('0.00')                                      # (a day before the account was added)
+    movements = movements or DepositMovements()
+    paid_in = sorted(movements.paid_in(account, eval_today))
+    opening = ledger_balance - sum((amount for _day, amount in paid_in), Decimal('0.00')) + movements.withdrawn(account, eval_today)
+    missing = principal - opening
+    if account.created_at:
+        # What was paid in before the day the account was added here is part of the principal typed that day
+        added = timezone.localtime(account.created_at).date()
+        missing -= sum((amount for day, amount in paid_in if day < added), Decimal('0.00'))
+        paid_in = [(day, amount) for day, amount in paid_in if day >= added]
+    if missing <= 0 or not paid_in:
+        return max(missing, Decimal('0.00'))
+    # The principal itself arriving: its very amount, or several payments in the first weeks that come to it exactly. (Only the
+    # first weeks: a small sum paid in every month would come to it one day too, and is new money.)
+    sums = {Decimal('0.00')}
+    for _day, amount in [p for p in paid_in if p[0] <= paid_in[0][0] + timedelta(days=PRINCIPAL_ARRIVES_WITHIN)][:12]:
+        sums |= {so_far + amount for so_far in sums}
+    return Decimal('0.00') if missing in sums or missing in [amount for _day, amount in paid_in] else missing
+
+
 def get_current_deposit(account: Account, ledger_balance: Decimal | None = None, today: date | None = None,
                         movements: DepositMovements | None = None, adjust: bool = True) -> Decimal:
     """
@@ -442,7 +475,7 @@ def get_current_deposit(account: Account, ledger_balance: Decimal | None = None,
         ledger_balance = _get_account_ledger_balance(account)
 
     if account.deposit_rate is None or account.deposit_start_date is None:
-        return ledger_balance
+        return ledger_balance + _principal_not_in_ledger(account, ledger_balance, today, movements)
 
     eval_today = today or timezone.localdate()
     end_date = eval_today

@@ -20,7 +20,7 @@ class CannotUndo(Exception):
     """The sentence is safe to show."""
 
 
-def _models():
+def models():
     from expenses.models import Expense, Income, Transfer
     return {AddedEntry.EXPENSE: Expense, AddedEntry.INCOME: Income, AddedEntry.TRANSFER: Transfer}
 
@@ -53,7 +53,7 @@ def _changed(record, entry):
 def _entries(user, records):
     """{uuid: entry} of those that are still there, one query for each kind."""
     found = {}
-    for kind, model in _models().items():
+    for kind, model in models().items():
         wanted = [r.entry for r in records if r.kind == kind]
         if wanted:
             rows = model.objects.filter(user=user, uuid__in=wanted, is_deleted=False)
@@ -83,7 +83,7 @@ def mark(user, rows):
         any_added = AddedEntry.objects.filter(user=user).exists()
         cache.set(key, any_added, 60 * 60 * 24)
     if any_added:
-        wanted = [row['pk'] for row in rows if row.get('type') in _models()]
+        wanted = [row['pk'] for row in rows if row.get('type') in models()]
         names = {uid.hex: app or 'AI' for uid, app in
                  AddedEntry.objects.filter(user=user, entry__in=wanted).values_list('entry', 'app')}
         for row in rows:

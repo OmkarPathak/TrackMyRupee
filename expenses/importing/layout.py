@@ -30,10 +30,12 @@ def classify_header(text):
     if not h:
         return None
     w = set(h.split())
+    if w & {'intl', 'international', 'foreign', 'fcy'}:     # the same purchase in the shop's own currency: the rupee column counts
+        return None
     if w & {'balance', 'bal'}:
         return 'balance'
     if ('dr' in w and 'cr' in w) or ('debit' in w and 'credit' in w) or {'income', 'expense'} <= w or h in (
-            'transaction type', 'txn type', 'trans type', 'tran type', 'indicator', 'cr dr', 'dr cr'):
+            'transaction type', 'txn type', 'trans type', 'tran type', 'indicator', 'cr dr', 'dr cr', 'billingamountsign'):
         return 'type'
     if w & {'ref', 'reference', 'utr', 'rrn', 'cheque', 'chq'} or h in (
             'transaction id', 'txn id', 'trans id', 'transaction no', 'txn no', 'transaction number'):
@@ -67,12 +69,19 @@ class Layout:
         return 'amount' in self.columns or 'debit' in self.columns or 'credit' in self.columns
 
 
+def _says_dr_or_cr(cell):
+    words = set(_words(cell).split())
+    return {'dr', 'cr'} <= words or {'debit', 'credit'} <= words
+
+
 def _header_columns(row):
     columns = {}
     for index, cell in enumerate(row):
         role = classify_header(cell) if cell is not None else None
         if role and role not in columns:
             columns[role] = index
+        elif role == 'type' and _says_dr_or_cr(cell) and not _says_dr_or_cr(row[columns['type']]):
+            columns[role] = index                       # "Debit / Credit" says more than "Transaction type" (Domestic, International)
     if 'date' not in columns and 'value_date' in columns:
         columns['date'] = columns['value_date']
     columns.pop('value_date', None)
@@ -184,10 +193,22 @@ def is_footer_or_repeat(row, layout):
     return parse_date(row[date_at] if date_at is not None and date_at < len(row) else None) is None
 
 
+_SUMMARY = re.compile(r'^\s*statement summary\b', re.I)
+
+
 def data_rows(rows, layout):
-    """(row number, row) for every non-empty row after the header; numbers start at 1 as in a spreadsheet."""
+    """(row number, row) for every non-empty row after the header; numbers start at 1 as in a spreadsheet.
+
+    The totals under "STATEMENT SUMMARY" are left out, up to the next header if another statement follows in the file."""
     out: List[tuple] = []
+    in_summary = False
     for number, row in enumerate(rows[layout.start:], start=layout.start + 1):
+        if row and _SUMMARY.match(next((str(c) for c in row if c not in (None, '')), '')):
+            in_summary = True
+        elif in_summary and row and _is_header_row(row, layout):
+            in_summary = False
+        if in_summary:
+            continue
         if row and any(v is not None and str(v).strip() for v in row):
             out.append((number, row))
     return out

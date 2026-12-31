@@ -109,6 +109,20 @@ def _undo_amount(source_type, source_id, account, *, inflow, fallback):
     return amount if amount > 0 else fallback
 
 
+def _already_deleted(entry):
+    """True when another request deleted this entry while this one waited for its account (a double tap, a request
+    sent twice). Asked once the account is locked: giving the money back a second time would make the balance wrong."""
+    still_there = type(entry)._base_manager.filter(pk=entry.pk)
+    if any(field.name == 'is_deleted' for field in entry._meta.fields):
+        still_there = still_there.filter(is_deleted=False)
+    return not still_there.exists()
+
+
+def still_there(entry):
+    """Locks the entry and says whether it is still there, before it is turned into something else or taken back. Of two requests
+    that arrive together the second waits here, and finds it gone. Inside a transaction."""
+    return type(entry).objects.select_related(None).select_for_update().filter(pk=entry.pk).exists()
+
 
 def _ledger_inputs_unchanged(old, new):
     """True when an edit changes nothing the ledger records (amounts, currency, accounts, the category or
@@ -1022,6 +1036,8 @@ class Expense(models.Model):
         with transaction.atomic():
             if self.account:
                 locked_account = Account.objects.select_for_update().get(pk=self.account_id)
+                if _already_deleted(self):
+                    return 0, {}
                 # Convert to account currency for deletion reversal
                 apply_amount = self.amount
                 if self.currency != locked_account.currency:
@@ -1473,6 +1489,8 @@ class Income(models.Model):
         with transaction.atomic():
             if self.account:
                 locked_account = Account.objects.select_for_update().get(pk=self.account_id)
+                if _already_deleted(self):
+                    return 0, {}
                 # Convert to account currency for deletion reversal
                 apply_amount = self.amount
                 if self.currency != locked_account.currency:
@@ -1749,6 +1767,8 @@ class Transfer(models.Model):
     def delete(self, *args, **kwargs):
         with transaction.atomic():
             from_account = Account.objects.select_for_update().get(pk=self.from_account_id)
+            if _already_deleted(self):
+                return 0, {}
             to_account = Account.objects.select_for_update().get(pk=self.to_account_id)
             from_account.balance += self.amount
             from_account.save(update_fields=['balance', 'updated_at'])
@@ -2145,6 +2165,7 @@ class UserProfile(models.Model):
     razorpay_customer_id = models.CharField(max_length=100, blank=True, null=True)
     cancel_at_cycle_end = models.BooleanField(default=False)
     has_used_trial = models.BooleanField(default=False)
+    timezone = models.CharField(max_length=64, blank=True, default='')      # the browser's, for what runs without one (an assistant's "today")
 
     # Lifecycle email drip tracking
     last_drip_email_day = models.IntegerField(default=0)
@@ -2183,15 +2204,25 @@ class UserProfile(models.Model):
 
     @property
     def pays_by_subscription(self):
-        """True when the latest successful payment was a recurring Razorpay subscription charge
-        (as opposed to a one-time order, a trial or a manual grant)."""
+        """True while Razorpay charges this person by itself. A one-time payment made meanwhile does not change that: it used to
+        hide the subscription, so a second one could be started and deleting the account left the first one charging.
+
+        A subscription whose last charge is longer ago than its period has ended, even if we were never told."""
         if not self.razorpay_subscription_id:
             return False
-        latest_order_id = (
-            PaymentHistory.objects.filter(user_id=self.user_id, status='SUCCESS')
-            .order_by('-created_at', '-id').values_list('order_id', flat=True).first()
-        )
-        return latest_order_id == self.razorpay_subscription_id
+        charges = list(PaymentHistory.objects.filter(
+            user_id=self.user_id, status='SUCCESS', order_id=self.razorpay_subscription_id).values_list('created_at', 'duration'))
+        if not charges:
+            return False
+        period = 31 if any(duration == 'MONTHLY' for _when, duration in charges) else 366
+        return max(when for when, _duration in charges) > timezone.now() - timedelta(days=period + 7)
+
+    @property
+    def bought_time_on_top(self):
+        """Subscribed, and a one-time payment came after the last charge: the end date is not the next billing date."""
+        latest = (PaymentHistory.objects.filter(user_id=self.user_id, status='SUCCESS')
+                  .order_by('-created_at', '-id').values_list('order_id', flat=True).first())
+        return bool(latest and latest != self.razorpay_subscription_id)
 
     @property
     def is_pro(self):
@@ -2250,7 +2281,8 @@ class UserProfile(models.Model):
         """Checks recurring transaction limit based on tier."""
         limit = get_limit(self.active_tier, 'recurring_transactions')
         if limit == -1: return True
-        return self.user.recurringtransaction_set.filter(is_active=True).count() < limit
+        from .plan_locks import counted_schedules
+        return counted_schedules(self.user).count() < limit
 
     def can_add_category(self):
         """Checks category limit based on tier."""
@@ -2286,11 +2318,15 @@ class UserProfile(models.Model):
             return False
 
         from django.db.models import Q
+
+        from .plan_locks import counted_schedules
         # Same rule as the list page and the posting engine: only ACTIVE schedules use up the quota,
-        # oldest first. A cancelled schedule must not lock a newer active one.
-        earlier_count = self.user.recurringtransaction_set.filter(
+        # oldest first. A cancelled schedule, or one waiting for a locked account or loan, must not lock a newer one that works.
+        counted = counted_schedules(self.user)
+        if obj.is_active and not counted.filter(pk=obj.pk).exists():
+            return False                    # (it waits, and can be opened to choose another account)
+        earlier_count = counted.filter(
             Q(created_at__lt=obj.created_at) | Q(created_at=obj.created_at, id__lt=obj.id),
-            is_active=True,
         ).count()
         return earlier_count >= limit
 
@@ -2424,6 +2460,22 @@ class PaymentHistory(models.Model):
     def __str__(self):
         who = self.user.username if self.user_id else (self.user_username or 'deleted account')
         return f"{who} - {self.tier} ({self.duration}) - {self.status}"
+
+class SubscriptionToStop(models.Model):
+    """A subscription that must be cancelled at Razorpay and could not be yet (see subscription_gateway.py). It holds no person: the
+    account may be deleted by now."""
+    subscription_id = models.CharField(max_length=100, unique=True)
+    attempts = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_tried_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = _('Subscription to stop')
+        verbose_name_plural = _('Subscriptions to stop')
+
+    def __str__(self):
+        return self.subscription_id
+
 
 class SubscriptionPlan(models.Model):
     DURATION_CHOICES = [
@@ -2750,6 +2802,8 @@ class GoalContribution(models.Model):
     def delete(self, *args, **kwargs):
         with transaction.atomic():
             locked_goal = SavingsGoal.objects.select_for_update().get(pk=self.goal_id)
+            if _already_deleted(self):
+                return 0, {}
             self.goal = locked_goal
 
             # Update account balance and goal's current amount when deleting a contribution
@@ -3264,6 +3318,8 @@ class LoanRepayment(models.Model):
         with transaction.atomic():
             if self.from_account:
                 locked_account = Account.objects.select_for_update().get(pk=self.from_account_id)
+                if _already_deleted(self):
+                    return 0, {}
                 # Convert to account currency for deletion reversal
                 apply_amount = self.amount
                 if self.loan.currency != locked_account.currency:
@@ -3414,6 +3470,8 @@ class LoanDisbursement(models.Model):
         with transaction.atomic():
             if self.account_id:
                 locked_account = Account.objects.select_for_update().get(pk=self.account_id)
+                if _already_deleted(self):
+                    return 0, {}
                 undo = _undo_amount('LOAN_DISBURSEMENT', self.pk, locked_account, inflow=True,
                                     fallback=self._amount_in_account_currency(locked_account))
                 locked_account.balance -= undo
@@ -3652,6 +3710,8 @@ class CapitalEvent(models.Model):
         with transaction.atomic():
             if self.account and self.include_in_net_worth:
                 locked_account = Account.objects.select_for_update().get(pk=self.account_id)
+                if _already_deleted(self):
+                    return 0, {}
                 apply_amount = self.amount
                 if self.currency != locked_account.currency:
                     rate = get_exchange_rate(self.currency, locked_account.currency)

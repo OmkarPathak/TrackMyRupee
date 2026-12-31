@@ -5,6 +5,8 @@ choose from, so the assistant asks the person. An entry like one already there i
 also covers a call that is sent twice. Only what an assistant added can be undone, and nothing can be edited.
 """
 import hashlib
+import re
+import unicodedata
 import uuid
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
@@ -38,8 +40,9 @@ COMMON = {
     'description': {'type': 'string', 'maxLength': MAX_DESCRIPTION, 'description': "What it was, in the person's words"},
     'allow_duplicate': {'type': 'boolean', 'description': 'Only when the person has said that a second, identical entry is right'},
     'request_id': {'type': 'string', 'maxLength': 100,
-                   'description': 'Any text of your own that names this one entry. Sending it again never adds a second one.'},
+                   'description': 'Any text of your own that names this one entry: a new one for each entry. Sending the same call again never adds a second one.'},
 }
+GROUPED = re.compile(r'\d{1,3}(,\d{2,3})*,\d{3}(\.\d*)?')        # 80,000 and 1,20,000; not 12,50, which may be 12.50 or 1250
 CURRENCY = {'type': 'string', 'enum': list(CURRENCY_CODES.values()), 'description': "Default the person's main currency"}
 
 
@@ -48,7 +51,10 @@ def _amount(arguments):
     try:
         if isinstance(value, bool):
             raise InvalidOperation
-        amount = Decimal(str(value).replace(',', '').strip())
+        text = str(value).strip()
+        if ',' in text and not GROUPED.fullmatch(text):
+            raise InvalidOperation
+        amount = Decimal(text.replace(',', ''))
         if not amount.is_finite():
             raise InvalidOperation
     except InvalidOperation:
@@ -77,8 +83,13 @@ def _day(arguments):
     return day
 
 
+def _words(text):
+    """In lower case, with one space between the words and one at each end. (Marks belong to the letter before them, as in Hindi.)"""
+    return f" {' '.join(''.join(c if unicodedata.category(c)[0] in 'LNM' else ' ' for c in text.lower()).split())} "
+
+
 def _one(what, wanted, names, ask):
-    """The one name meant: spelled in full (in any case), or a part of just one of them."""
+    """The one name meant: spelled in full (in any case), or some whole words of just one of them ("car" is not in Healthcare)."""
     listed = ', '.join(names[:SHOWN_CHOICES])
     if not names:
         raise ArgumentError(f'There is no {ask} yet. It is made in TrackMyRupee.')
@@ -88,7 +99,8 @@ def _one(what, wanted, names, ask):
         raise ArgumentError(f'{what} must be the name of the {ask}: {listed}')
     wanted = ' '.join(wanted.split()).lower()
     exact = [n for n in names if ' '.join(n.split()).lower() == wanted]
-    close = exact or [n for n in names if wanted and wanted in n.lower()]
+    part = _words(wanted)
+    close = exact or [n for n in names if part.strip() and part in _words(n)]
     if len(close) == 1:
         return close[0]
     if len(close) > 1:
@@ -175,9 +187,18 @@ def _done(user, app, kind, entry, new, **more):
     return answer, 1
 
 
-def _saved_before(user, kind, model, key):
-    """What an earlier copy of the same call added. (Only an assistant's own entries carry such a key.)"""
-    return model.objects.filter(user=user, client_dedup_key=key, is_deleted=False).first() if key else None
+def _saved_before(user, model, key, **asked):
+    """What an earlier copy of the same call added. (Only an assistant's own entries carry such a key.) The same request_id with
+    anything else in it is not a copy: saying "saved before" would lose the new entry, so the assistant is told to name it anew."""
+    entry = model.objects.filter(user=user, client_dedup_key=key, is_deleted=False).first() if key else None
+    if entry is None:
+        return None
+    record = AddedEntry.objects.filter(user=user, entry=entry.uuid).first()
+    was = record.details if record else {}              # (as it was added, so one edited in the app since is still the same)
+    if was and any(str(value) != str(was.get(name)) for name, value in asked.items() if name != 'description' or value):
+        raise ArgumentError('Not added: this request_id was already used for another entry '
+                            f"({was['amount']} on {was['date']}). If this is a new one, call again with a new request_id.")
+    return entry
 
 
 def _first(errors):
@@ -205,7 +226,8 @@ def add_expense(user, arguments, app):
     currency, method = _currency(user, arguments, account), _payment_method(user, arguments, account)
     key = _key(app, arguments)
     _hold(user)
-    entry, new = _saved_before(user, AddedEntry.EXPENSE, Expense, key), False
+    entry, new = _saved_before(
+        user, Expense, key, amount=amount, date=day, description=description, currency=currency, account_id=account.pk, category=category), False
     if entry is None:
         _room(user)
         _not_twice(arguments, Expense.objects.filter(user=user, date=day, amount=amount, currency=currency, account=account, is_deleted=False),
@@ -262,7 +284,8 @@ def add_income(user, arguments, app):
     kind = _one('income_type', arguments.get('income_type'), list(INCOME_TYPES), 'income type')
     currency, key = _currency(user, arguments, account), _key(app, arguments)
     _hold(user)
-    entry, new = _saved_before(user, AddedEntry.INCOME, Income, key), False
+    entry, new = _saved_before(
+        user, Income, key, amount=amount, date=day, description=description, currency=currency, account_id=account.pk, category=kind), False
     if entry is None:
         _room(user)
         _not_twice(arguments, Income.objects.filter(user=user, date=day, amount=amount, currency=currency, account=account, is_deleted=False),
@@ -292,7 +315,8 @@ def add_transfer(user, arguments, app):
         raise ArgumentError('from_account and to_account must be two different accounts')
     key = _key(app, arguments)
     _hold(user)
-    entry, new = _saved_before(user, AddedEntry.TRANSFER, Transfer, key), False
+    entry, new = _saved_before(
+        user, Transfer, key, amount=amount, date=day, description=description, account_id=source.pk, to_account_id=target.pk), False
     if entry is None:
         _room(user)
         _not_twice(arguments, Transfer.objects.filter(user=user, date=day, amount=amount, from_account=source, to_account=target, is_deleted=False),

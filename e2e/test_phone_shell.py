@@ -124,6 +124,24 @@ class PhoneShellTests(E2ETestCase):
         self.assertEqual(go(reverse('account-list')), 'down')
         self.assertEqual(go(reverse('all-transactions')), 'swap')
 
+    def test_nothing_starts_to_move_on_the_way_out(self):
+        """A page that does not move cannot finish a movement the last page began: the browser reports that as an error there."""
+        for way, going in (('signed out', "document.querySelector('form[action$=\"/logout/\"]').requestSubmit()"),
+                           ('signed out elsewhere', f"location.href = '{reverse('account-list')}'")):
+            with self.subTest(way):
+                page = self.new_page(self.user, phone=True)
+                page.on('dialog', lambda d: d.accept())
+                page.add_init_script("""addEventListener('pageswap', e => { if (!e.viewTransition) return;
+                    const skip = e.viewTransition.skipTransition.bind(e.viewTransition);
+                    sessionStorage.setItem('began', 'yes');
+                    e.viewTransition.skipTransition = () => { sessionStorage.setItem('began', 'given up'); skip(); }; });""")
+                self.open(page, reverse('profile-settings'))
+                if 'elsewhere' in way:
+                    page.context.clear_cookies()
+                with page.expect_navigation():
+                    page.evaluate(going)
+                self.assertEqual(page.evaluate("sessionStorage.getItem('began')"), 'given up', page.url)
+
     def test_a_slow_page_fades_in_over_the_placeholder(self):
         page = self.new_page(self.user, phone=True)
         page.add_init_script("""

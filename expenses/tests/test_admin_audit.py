@@ -175,9 +175,9 @@ class UserDeletionFromAdminTests(Base):
         profile.razorpay_subscription_id = 'sub_admin'
         profile.save()
         PaymentHistory.objects.create(user=self.user, order_id='sub_admin', amount=49, tier='PLUS', status='SUCCESS')
-        with patch('expenses.views.settings.razorpay.Client') as client, self.settings(RAZORPAY_KEY_ID='k', RAZORPAY_KEY_SECRET='s'):
+        with patch('expenses.subscription_gateway.razorpay.Client') as client, self.settings(RAZORPAY_KEY_ID='k', RAZORPAY_KEY_SECRET='s'):
             self.client.post(reverse('admin:auth_user_delete', args=[self.user.pk]), {'post': 'yes'})
-        client.return_value.subscription.cancel.assert_called_once_with('sub_admin')
+        self.assertEqual([call.args for call in client.return_value.subscription.cancel.call_args_list], [('sub_admin',)])
 
     def test_the_demo_account_is_not_listed_or_deletable(self):
         demo = User.objects.create_user(username='demo', email='demo@example.com', password='pw')

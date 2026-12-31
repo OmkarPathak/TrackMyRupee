@@ -15,7 +15,7 @@ Go to **Settings → Import**.
 | Format | Notes |
 |---|---|
 | `.csv` | Comma, semicolon or tab separated |
-| `.xlsx` / `.xls` | One sheet per file |
+| `.xlsx` / `.xls` | One sheet per file. If it asks for a password, save a copy without one first |
 | `.pdf` | Read **in your browser**. The PDF and its password never leave your device |
 
 A file can be up to 5 MB and 5,000 rows. Split a bigger one.

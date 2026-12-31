@@ -256,6 +256,7 @@ class RazorpaySubscriptionTest(TestCase):
         mock_client_instance.subscription.cancel.side_effect = razorpay.errors.BadRequestError(
             "Subscription is in 'cancelled' state"
         )
+        mock_client_instance.subscription.fetch.return_value = {'status': 'cancelled'}
 
         url = reverse('cancel-subscription')
         response = self.client.post(url)

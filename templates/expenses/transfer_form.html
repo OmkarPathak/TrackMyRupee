@@ -240,7 +240,8 @@
                             </div>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label text-muted small fw-bold" for="quick_initial_balance">{% trans "Initial Balance" %}</label>
+                            <label class="form-label text-muted small fw-bold" for="quick_initial_balance" id="quickBalanceLabel" data-owed="{% trans 'How much do you owe today?' %}">{% trans "Initial Balance" %}</label>
+                            <input type="hidden" name="balance_owed" id="quickBalanceOwed" value="">
                             <div class="input-group">
                                 <span class="input-group-text bg-transparent"><i class="bi bi-wallet2"></i></span>
                                 <input type="number" data-money name="balance" id="quick_initial_balance" class="form-control" step="0.01" value="0.00">
@@ -276,6 +277,18 @@ document.addEventListener('DOMContentLoaded', function() {
             if (opt.value === userCurrency) { opt.selected = true; break; }
         }
     }
+
+    // A card is asked for what is owed on it, as on the account page
+    const typeSelect = document.getElementById('quick_account_type');
+    const balanceLabel = document.getElementById('quickBalanceLabel');
+    const balanceText = balanceLabel.textContent;
+    const askForBalance = () => {
+        const owed = typeSelect.value === 'CREDIT_CARD';
+        balanceLabel.textContent = owed ? balanceLabel.dataset.owed : balanceText;
+        document.getElementById('quickBalanceOwed').value = owed ? '1' : '';
+    };
+    typeSelect.addEventListener('change', askForBalance);
+    form.addEventListener('reset', () => setTimeout(askForBalance));
 
     submitBtn.addEventListener('click', function() {
         const formData = new FormData(form);
@@ -443,12 +456,15 @@ document.addEventListener('DOMContentLoaded', function() {
     const plain = btn.textContent.trim();
     function refresh() {
         const value = parseFloat((amount.value || '').replace(/[^0-9.]/g, ''));
-        if (!(value > 0)) { btn.textContent = plain; return; }
+        // Written only when it changes: Safari drops the click if the words are replaced between pressing the button and letting go,
+        // and pressing it is what makes the amount lose its focus
+        const say = (words) => { if (btn.textContent !== words) btn.textContent = words; };
+        if (!(value > 0)) { say(plain); return; }
         let symbol = '';
         try { symbol = JSON.parse(from.dataset.currencies || '{}')[from.value] || ''; } catch (e) {}
         // grouped the way the amount field groups it: lakhs for rupees, thousands for the rest
         const shown = new Intl.NumberFormat(symbol === '₹' || !symbol ? 'en-IN' : 'en-US', { minimumFractionDigits: Number.isInteger(Number(value)) ? 0 : 2, maximumFractionDigits: 2 }).format(value);
-        btn.textContent = btn.dataset.withAmount.replace('{amount}', symbol + shown);
+        say(btn.dataset.withAmount.replace('{amount}', symbol + shown));
     }
     ['input', 'change', 'blur'].forEach(ev => amount.addEventListener(ev, refresh));
     if (from) from.addEventListener('change', refresh);

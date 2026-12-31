@@ -58,6 +58,12 @@ TYPE_LABELS = {
 }
 
 
+def signed(kind, value):
+    """What something adds to a net worth. A loan is valued as what is left to pay, so it is turned negative here. A card's
+    balance is negative already while money is owed, and above zero when it is in credit (overpaid, or refunded after paying)."""
+    return -abs(value) if kind == LOAN else value
+
+
 def type_label(account):
     """The account's type in words (translated), e.g. "Savings account"."""
     label = TYPE_LABELS.get(account.account_type)

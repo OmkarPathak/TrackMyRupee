@@ -286,7 +286,8 @@ class SubscriptionTierTest(TestCase):
 
         from expenses.views import process_user_recurring_transactions
 
-        process_user_recurring_transactions(self.user)
+        # (a fresh user, as a request has: self.user still remembers the Free plan it was made with, and Free has no loans)
+        process_user_recurring_transactions(User.objects.get(pk=self.user.pk))
 
         repayments = LoanRepayment.objects.filter(loan=loan).order_by('date')
         self.assertEqual(repayments.count(), 18)

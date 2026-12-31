@@ -323,10 +323,13 @@ class OnThePhoneTests(Journeys):
 
     def test_an_emi_is_recorded_from_the_lock_screen(self):
         there = self.arrives(self.only('emi'))
-        self.assertEqual((there['title'], there['body'], there['actions']), ('An EMI is due today', 'Did it go out?', ['Yes, record it', 'Tomorrow']))
+        last = self.loan.repayments.get().date
+        due = get_safe_date(last.year + last.month // 12, last.month % 12 + 1, last.day)      # (paid on 30 November, asked for on 30 December, also on the 31st)
+        title = 'An EMI is due today' if due == self.today else f'An EMI was due on {due:%A}'
+        self.assertEqual((there['title'], there['body'], there['actions']), (title, 'Did it go out?', ['Yes, record it', 'Tomorrow']))
         self.tap('record')
         self.wait_until(lambda: [n['title'] for n in self.shown()] == ['EMI recorded'] or self.phone_page.wait_for_timeout(50))
-        self.assertEqual(LoanRepayment.objects.filter(loan=self.loan, date=self.today).count(), 1)
+        self.assertEqual(LoanRepayment.objects.filter(loan=self.loan, date=due).count(), 1)            # on the day it was due
         self.assertIsNone(self.worker.evaluate('self.wanted'))        # the app was not opened
         self.assertTrue(Notification.objects.get(kind='emi').is_read)
         self.tap()                                              # and "Tap to see the loan" opens it

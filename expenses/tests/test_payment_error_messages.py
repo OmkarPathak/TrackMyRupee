@@ -77,6 +77,7 @@ class PaymentFailureTests(TestCase):
         with patch('expenses.views_payment.razorpay.Client') as gateway:
             gateway.return_value.subscription.cancel.side_effect = razorpay.errors.BadRequestError(
                 'This subscription is already cancelled')
+            gateway.return_value.subscription.fetch.return_value = {'status': 'cancelled'}
             response = self.client.post(reverse('cancel-subscription'))
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.json()['success'])

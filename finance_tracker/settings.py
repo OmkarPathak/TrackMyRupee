@@ -154,6 +154,7 @@ MIDDLEWARE = [
     'expenses.middleware.TimezoneMiddleware', # Active user timezone
     'expenses.middleware.LocaleMiddlewareByProfile',
     'expenses.middleware.DemoReadOnlyMiddleware',
+    'expenses.once.OnceMiddleware',  # a form sent twice (a double tap, a lost answer) is saved once
     'expenses.middleware.AgentMarkdownMiddleware',
 ]
 

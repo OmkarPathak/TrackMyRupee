@@ -4,9 +4,11 @@ Nothing here knows what a statement is. Layout detection and row meaning live in
 """
 import csv
 import io
+import re
 from itertools import islice
 
 import openpyxl
+import xlrd
 from django.utils.translation import gettext as _
 
 MAX_IMPORT_BYTES = 5 * 1024 * 1024
@@ -47,9 +49,17 @@ def sniff_delimiter(text):
     return best
 
 
+_TEXT_FORMULA = re.compile(r'^\s*="(.*)"\s*$')        # ="01-12-2026": how some banks (Canara) stop Excel from changing a cell
+
+
 def _csv_rows(text, max_rows):
-    reader = csv.reader(io.StringIO(text), delimiter=sniff_delimiter(text))
-    return list(islice(reader, max_rows + _ROW_SLACK))
+    delimiter = sniff_delimiter(text)
+    if text.count('~|~') > 1:                           # HDFC's card statements separate with three characters
+        text, delimiter = text.replace('~|~', '|'), '|'
+    rows = list(islice(csv.reader(io.StringIO(text), delimiter=delimiter), max_rows + _ROW_SLACK))
+    if '="' in text:
+        rows = [[_TEXT_FORMULA.sub(r'\1', cell) for cell in row] for row in rows]
+    return rows
 
 
 def _html_table_rows(text):
@@ -66,10 +76,57 @@ def _html_table_rows(text):
     return sheets
 
 
+_OLD_EXCEL = b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1'       # how an .xls from Excel 97 to 2003 begins, and also a new .xlsx that has a password
+
+
+def _old_excel_value(cell, datemode):
+    """A cell of an old .xls as openpyxl would give it: whole numbers without ".0", dates as dates."""
+    if cell.ctype == xlrd.XL_CELL_DATE:
+        try:
+            when = xlrd.xldate_as_datetime(cell.value, datemode)
+        except (ValueError, OverflowError):
+            return cell.value
+        return when.time() if 0 <= cell.value < 1 else when
+    if cell.ctype == xlrd.XL_CELL_NUMBER:
+        return int(cell.value) if cell.value.is_integer() else cell.value
+    return cell.value if cell.ctype == xlrd.XL_CELL_TEXT else None
+
+
+def _old_excel_sheets(content, max_rows):
+    """The sheets of an Excel 97-2003 file, which is what several Indian banks still hand out."""
+    locked = 'EncryptedPackage'.encode('utf-16-le') in content
+    if not locked:
+        try:
+            # ragged_rows: a row holds only the cells it has, so a small file cannot claim an enormous table
+            workbook = xlrd.open_workbook(file_contents=content, on_demand=True, ragged_rows=True, logfile=io.StringIO())
+            sheets = []
+            for number in range(workbook.nsheets):
+                sheet = workbook.sheet_by_index(number)
+                rows = [[_old_excel_value(cell, workbook.datemode) for cell in sheet.row(r)]
+                        for r in range(min(sheet.nrows, max_rows + _ROW_SLACK))]
+                workbook.unload_sheet(number)
+                if rows:
+                    sheets.append(rows)
+            return sheets
+        except Exception as error:          # (a damaged file fails in many ways inside xlrd)
+            locked = 'encrypted' in str(error).lower()
+    if locked:
+        raise ImportFileError(_(
+            "This file is locked with a password. Open it in Excel, Google Sheets or LibreOffice, save a copy without the "
+            "password, and upload that copy."))
+    raise ImportFileError(_(
+        "This Excel file could not be read. Open it in Excel, Google Sheets or LibreOffice, save it as .xlsx or .csv, "
+        "and try again."))
+
+
 def read_sheets(uploaded_file, file_name, max_rows=MAX_IMPORT_ROWS):
-    """All the sheets of a spreadsheet or CSV as lists of rows. Raises ImportFileError for an unreadable .xls."""
+    """All the sheets of a spreadsheet or CSV as lists of rows. Raises ImportFileError for a file that cannot be read."""
     name = (file_name or '').lower()
     uploaded_file.seek(0)
+    start = uploaded_file.read(len(_OLD_EXCEL))
+    uploaded_file.seek(0)
+    if start == _OLD_EXCEL:                             # (by what it holds, not by its name)
+        return _old_excel_sheets(uploaded_file.read(), max_rows)
     if name.endswith('.csv'):
         text = decode_bytes(uploaded_file.read())
         rows = _csv_rows(text, max_rows) if text else []
@@ -102,8 +159,6 @@ def read_sheets(uploaded_file, file_name, max_rows=MAX_IMPORT_ROWS):
                 sheets = [rows] if rows else []
         if not sheets:
             raise ImportFileError(_(
-                "This file appears to be in the older Excel (.xls) format, which is not supported directly. "
-                "Please open it in Microsoft Excel, Google Sheets, or LibreOffice and save it as a newer .xlsx format, "
-                "then try uploading again."
-            ))
+                "This Excel file could not be read. Open it in Excel, Google Sheets or LibreOffice, save it as .xlsx or .csv, "
+                "and try again."))
         return sheets

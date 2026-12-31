@@ -47,7 +47,7 @@ class VoiceAndPasteTests(E2ETestCase):
             page = self.new_page(self.user, phone=True)
             if speech:
                 page.add_init_script(speech)
-            page.context.grant_permissions(['clipboard-read', 'clipboard-write'])
+            self.allow_clipboard(page)
             self.open_place(page, name)
             with self.subTest(place=name):
                 yield name, page, at

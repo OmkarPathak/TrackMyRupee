@@ -19,7 +19,7 @@ from expenses.views.utils import get_safe_redirect_url
 from ..filters import RECURRING_FILTERS, apply_filter_config
 from ..forms import RecurringTransactionForm
 from ..models import RecurringTransaction
-from ..plan_locks import locked_account_of, locked_accounts
+from ..plan_locks import Waiting
 from ..posthog_utils import ph_capture
 from ..recurring_prefill import prefill
 from ..recurring_utils import FIXED_COST_TYPES, calculate_recurring_equivalents
@@ -86,18 +86,18 @@ class RecurringTransactionListView(HtmxPartialTemplateMixin, LoginRequiredMixin,
         limit = get_limit(profile.active_tier, 'recurring_transactions')
         if limit == -1:
             for sub in active_subs:
-                sub.is_locked = False
+                sub.is_locked, sub.waiting_for = False, None
         else:
-            for idx, sub in enumerate(active_subs):
-                sub.is_locked = idx >= limit
-            
+            # One on an account or a loan the plan has locked records nothing: the list says so, and it can be moved to another
+            # account. It does not count towards the plan's number.
+            waiting, counted = Waiting(self.request.user), 0
+            for sub in active_subs:
+                sub.waiting_for = waiting.on(sub)
+                sub.is_locked = sub.waiting_for is None and counted >= limit
+                counted += sub.waiting_for is None
+
         cancelled_subs = [t for t in all_transactions if not t.is_active]
 
-        # A schedule on an account the plan has locked records nothing: the list says so, and it can be moved to another account
-        locked_ids = set(locked_accounts(self.request.user).values_list('pk', flat=True))
-        for sub in active_subs:
-            sub.waiting_for = None if sub.is_locked else locked_account_of(sub, locked_ids)
-        
         # Calculate Totals (Monthly & Yearly): only running costs, the same set the "fixed costs" insight uses
         total_monthly = 0
         total_yearly = 0
@@ -382,7 +382,10 @@ def recurring_run_now(request, pk):
     if not rt.is_active:
         messages.warning(request, _("This schedule is paused. Resume it to run it."))
         return redirect(back)
-    waiting_for = locked_account_of(rt, set(locked_accounts(request.user).values_list('pk', flat=True)))
+    waiting_for = Waiting(request.user).on(rt)
+    if waiting_for and waiting_for == rt.loan:
+        messages.error(request, _("This loan is locked on your plan. Upgrade to open it. Its records are kept."))
+        return redirect(back)
     if waiting_for:
         messages.error(request, _("%(account)s is locked on your plan. Choose another account for this schedule, or upgrade.") % {'account': waiting_for.name})
         return redirect(back)

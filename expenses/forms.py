@@ -1425,6 +1425,23 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
             'credit_card_due_day': forms.NumberInput(attrs={'class': 'form-control', 'step': '1', 'min': '1', 'max': '31'}),
         }
 
+    @staticmethod
+    def _is_owed(account_type):
+        """Cards, pay later and overdrafts: the form asks what is owed, and the account holds it below zero."""
+        from .account_types import STRATEGY, strategy_for
+        return strategy_for(account_type) == STRATEGY.REVOLVING_CREDIT
+
+    @property
+    def owed_types_json(self):
+        import json
+
+        from .account_types import ACCOUNT_TYPE_META
+        return json.dumps([code for code in ACCOUNT_TYPE_META if self._is_owed(code)])
+
+    @property
+    def asks_what_is_owed(self):
+        return self._is_owed(self['account_type'].value() or '')
+
     @property
     def available_cash_types_json(self):
         import json
@@ -1484,6 +1501,8 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
             self.fields['currency'].help_text = _('Locked: this account already has transactions.')
 
         if self.instance and self.instance.pk:
+            if self._is_owed(self.instance.account_type):
+                self.initial['balance'] = -self.instance.balance
             if self.instance.linked_physical_asset:
                 asset = self.instance.linked_physical_asset
                 self.initial['create_new_asset'] = 'CREATE_NEW'
@@ -1516,6 +1535,16 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
         saved = self.instance
         return bool(saved.pk and saved.account_type == account_type
                     and saved.deposit_rate is None and saved.deposit_start_date is None)
+
+    def _holds_principal_already(self, cleaned_data):
+        """A principal typed later on a scheme that was filled by recorded payments: it would be counted on top of them."""
+        from .account_valuation import _principal_not_in_ledger
+        principal, saved = cleaned_data.get('deposit_principal'), self.instance
+        if not saved.pk or not principal or principal == self.initial.get('deposit_principal') or not self._has_activity():
+            return False
+        held = Account.objects.get(pk=saved.pk)
+        held.deposit_principal = principal
+        return held.balance >= principal and _principal_not_in_ledger(held, held.balance, None, None) > 0
 
     def _has_activity(self):
         """True once anything has been posted to this account (its currency is then fixed)."""
@@ -1600,6 +1629,9 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
 
         from .account_types import STRATEGY, get_fields_for_account_type, strategy_for
         strategy = strategy_for(account_type)
+        # 'balance_owed' is on the page that asks what is owed. A page left open from before asks for the balance itself.
+        if strategy == STRATEGY.REVOLVING_CREDIT and self.data.get('balance_owed') and cleaned_data.get('balance') is not None:
+            cleaned_data['balance'] = -cleaned_data['balance']
         self._clean_new_funds(cleaned_data, account_type)
         allowed_fields = set(get_fields_for_account_type(account_type))
 
@@ -1617,6 +1649,8 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
                 cleaned_data['deposit_principal'] = None
 
             start_date = cleaned_data.get('deposit_start_date')
+            if account_type == 'NPS' and cleaned_data.get('deposit_rate') is None and self._holds_principal_already(cleaned_data):
+                self.add_error('deposit_principal', _('This account already holds this money from what was paid into it. Leave the principal as it was.'))
             if account_type == 'NPS':
                 # NPS returns follow the market, so a rate is only an optional assumption. Without one the account
                 # is worth what has been paid into it; with one, it needs the date to count from.
@@ -1696,6 +1730,11 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
         for field in strategy_fields:
             if field not in allowed_fields:
                 cleaned_data[field] = None
+
+        # Left at "—" on a new deposit: quarterly, as banks do, as Guided Setup does and as this form's own preview says.
+        # (It was saved empty, which counts as simple interest: less than the preview had just shown.)
+        if not self.instance.pk and 'deposit_compounding' in allowed_fields and cleaned_data.get('deposit_rate'):
+            cleaned_data['deposit_compounding'] = cleaned_data.get('deposit_compounding') or 'QUARTERLY'
 
         # The edit page has no pin checkbox (pinning is done from the list), so a save without one keeps the pin
         if self.instance.pk and self.add_prefix('is_pinned') not in self.data:
@@ -1882,6 +1921,9 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
             if renamed:
                 rt.description = description
             rt.is_active = True
+        elif not self.user.profile.can_add_recurring():
+            self.schedule_left_out = True       # (the page says so: one more would be saved and never run)
+            return
         else:
             rt = RecurringTransaction(
                 user=self.user, transaction_type='INSURANCE_PREMIUM', physical_asset=asset, account=payment_account,
@@ -2696,7 +2738,21 @@ class HoldingForm(forms.ModelForm):
 
 
 class AccountReconcileForm(forms.Form):
-    """Statement details a user checks an account's balance against."""
+    """Statement details a user checks an account's balance against.
+
+    A card, pay later or overdraft is asked what was owed, as the account form asks it, and it is held below zero."""
+
+    def __init__(self, *args, account=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.owed = bool(account and AccountForm._is_owed(account.account_type))
+        if self.owed:
+            self.fields['statement_balance'].label = _('How much did you owe that day?')
+            self.fields['statement_balance'].help_text = _('The total due on the statement. If you had paid too much, put a minus before the amount.')
+
+    def clean_statement_balance(self):
+        value = self.cleaned_data['statement_balance']
+        # ('balance_owed' is on the page that asks what was owed: the second step, and a page left open from before, send the balance)
+        return -value if self.owed and self.data.get('balance_owed') else value
 
     statement_date = forms.DateField(
         label=_('Statement date'),

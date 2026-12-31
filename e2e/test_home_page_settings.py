@@ -37,7 +37,8 @@ class HomePageSettingsTests(E2ETestCase):
         return page
 
     def save(self, page):
-        page.click('#home-form button.btn-action-primary')
+        with page.expect_navigation():
+            page.click('#home-form button.btn-action-primary')
         page.wait_for_url('**/settings/profile/#home')
 
     def dashboard_order(self, page):
@@ -150,7 +151,8 @@ class HomePageSettingsTests(E2ETestCase):
         page.uncheck('#hp-on-goals')
         self.save(page)
         self.assertNotEqual(self.layout(), {})
-        page.click('#home-form button[name="reset"]')
+        with page.expect_navigation():
+            page.click('#home-form button[name="reset"]')
         page.wait_for_url('**/settings/profile/#home')
         self.assertEqual(self.layout(), {})
         self.assertIn('simple-goals', self.dashboard_order(page))

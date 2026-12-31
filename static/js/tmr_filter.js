@@ -1841,7 +1841,7 @@ class TMRFilterSystem {
           // a goal's page always answers with the whole page: only its list is taken from it
           ...(shell.id === 'goal-detail-shell' ? { select: '#goal-detail-shell' } : {}),
           indicator: '#global-progress-bar'
-        });
+        }).catch(() => {});       // (typing on gives up the list that was asked for a moment ago: not an error)
       } else {
         // Fallback page navigation if HTMX unavailable
         window.location.href = newRelativePathQuery;

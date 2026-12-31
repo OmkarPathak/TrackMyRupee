@@ -3,6 +3,7 @@ import logging
 from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand
 
+from expenses.subscription_gateway import retry_stops
 from expenses.views.mixins import process_user_recurring_transactions
 
 logger = logging.getLogger(__name__)
@@ -16,6 +17,8 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         user_id = options.get('user_id')
+        if not user_id:
+            retry_stops()       # (subscriptions that could not be cancelled when they had to be)
         if user_id:
             users = User.objects.filter(id=user_id, is_active=True)
         else:
