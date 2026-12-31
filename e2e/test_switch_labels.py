@@ -1,4 +1,4 @@
-"""The switches of the subscription form sit beside the text that names them, never over it."""
+"""The controls of the subscription form sit beside their text, never over it: its switches, and the x that clears a dropdown."""
 from django.urls import reverse
 from django.utils import timezone
 
@@ -32,3 +32,20 @@ class SwitchLabelTests(E2ETestCase):
                     page.set_viewport_size({'width': width, 'height': 900})
                     self.open(page, path)
                     self.assertEqual(page.evaluate(COVERED), {'seen': 4, 'covered': []}, (path, width))
+
+    def test_a_long_name_ends_before_the_x_that_clears_it(self):
+        user = make_user('longnames')
+        account = make_account(user, 'HDFC Bank savings account for the salary and everything else at home', balance=9000)
+        for phone in (True, False):
+            page = self.new_page(user, phone=phone)
+            self.open(page, reverse('recurring-create'))
+            page.evaluate("document.querySelector('#step3Content').classList.remove('d-none')")
+            page.evaluate("""pk => { const s = document.querySelector('#id_account'); s.value = pk; s.dispatchEvent(new Event('change', {bubbles: true})); }""",
+                          str(account.pk))
+            clear = page.locator('#accountGroup .searchable-select-clear')
+            clear.wait_for()
+            ends = page.evaluate("""() => { const b = document.querySelector('#accountGroup .searchable-select-btn');
+                return b.getBoundingClientRect().right - parseFloat(getComputedStyle(b).paddingRight); }""")
+            self.assertLessEqual(ends, clear.bounding_box()['x'] + 1)
+            clear.click()
+            self.assertEqual(page.input_value('#id_account'), '')
