@@ -30432,3 +30432,144 @@ msgstr "आपके रंग सेव नहीं हो सके। अप
 #, python-format
 msgid "%(cur)s%(amount)s a month is yours again."
 msgstr "हर महीने %(cur)s%(amount)s अब फिर से आपके हैं।"
+
+#, python-format
+msgid "%(before)s removed"
+msgstr "%(before)s हटाया गया"
+
+#, python-format
+msgid "%(month)s only"
+msgstr "सिर्फ़ %(month)s"
+
+#, python-format
+msgid "%(name)s added"
+msgstr "%(name)s जोड़ा गया"
+
+#, python-format
+msgid "%(name)s changed"
+msgstr "%(name)s बदला गया"
+
+#, python-format
+msgid "%(name)s deleted"
+msgstr "%(name)s हटाया गया"
+
+#, python-format
+msgid "%(name)s limit"
+msgstr "%(name)s की सीमा"
+
+msgid "Action"
+msgstr "क्या हुआ"
+
+msgid "Changed"
+msgstr "बदला गया"
+
+msgid "Budgets and categories"
+msgstr "बजट और श्रेणियाँ"
+
+#, python-format
+msgid "Checked against the statement: %(amount)s"
+msgstr "स्टेटमेंट से मिलाया: %(amount)s"
+
+msgid "Correction"
+msgstr "सुधार"
+
+msgid "Everything"
+msgstr "सब कुछ"
+
+#, python-format
+msgid "From %(file)s"
+msgstr "%(file)s से"
+
+msgid "Home page"
+msgstr "होम पेज"
+
+msgid "Import undone"
+msgstr "इम्पोर्ट वापस लिया गया"
+
+msgid "Interest rate"
+msgstr "ब्याज दर"
+
+msgid "Made active"
+msgstr "चालू किया गया"
+
+msgid "Made inactive"
+msgstr "बंद किया गया"
+
+msgid "Monthly installment"
+msgstr "मासिक किस्त"
+
+msgid "New device"
+msgstr "नया डिवाइस"
+
+msgid "Nothing found"
+msgstr "कुछ नहीं मिला"
+
+msgid "Nothing here yet"
+msgstr "अभी यहाँ कुछ नहीं है"
+
+msgid "Nothing matches what you chose."
+msgstr "आपके चुने हुए से कुछ मेल नहीं खाता।"
+
+msgid "Off"
+msgstr "बंद"
+
+msgid "On"
+msgstr "चालू"
+
+msgid "Pages"
+msgstr "पेज"
+
+msgid "Search activity..."
+msgstr "गतिविधि खोजें..."
+
+msgid "See what was added, changed or deleted."
+msgstr "देखें कि क्या जोड़ा, बदला या हटाया गया।"
+
+msgid "What was added, changed or deleted"
+msgstr "क्या जोड़ा, बदला या हटाया गया"
+
+msgid "What was added, changed or deleted in your account in the last year."
+msgstr "पिछले एक साल में आपके खाते में क्या जोड़ा, बदला या हटाया गया।"
+
+msgid "What you add, change or delete from now on is listed here."
+msgstr "अब से आप जो भी जोड़ेंगे, बदलेंगे या हटाएँगे, वह यहाँ दिखेगा।"
+
+msgid "Settings and sign-ins"
+msgstr "सेटिंग्स और साइन-इन"
+
+msgid "Signed in"
+msgstr "साइन इन किया"
+
+msgid "Your account"
+msgstr "आपका खाता"
+
+msgid "What was added, changed or deleted in your account, when you signed in, and the kind of device (such as \"iPhone\" or \"Chrome, Windows\") &rarr; Showing you your own account's activity under Settings, Activity &rarr; Consent &rarr; One year, or until account deletion."
+msgstr "आपके खाते में क्या जोड़ा, बदला या हटाया गया, आपने कब साइन इन किया, और किस तरह का डिवाइस था (जैसे \"iPhone\" या \"Chrome, Windows\") &rarr; सेटिंग्स, गतिविधि में आपको आपके ही खाते की गतिविधि दिखाना &rarr; सहमति &rarr; एक साल, या खाता हटाने तक।"
+
+msgid "We also count how many people use each part of the app, without names, amounts or descriptions, to decide what to improve."
+msgstr "हम यह भी गिनते हैं कि ऐप का हर हिस्सा कितने लोग इस्तेमाल करते हैं, बिना नाम, रकम या विवरण के, ताकि तय कर सकें कि क्या बेहतर करना है।"
+
+#, python-format
+msgid "%(count)s entry"
+msgid_plural "%(count)s entries"
+msgstr[0] "%(count)s एंट्री"
+msgstr[1] "%(count)s एंट्री"
+
+#, python-format
+msgid "%(count)s item"
+msgid_plural "%(count)s items"
+msgstr[0] "%(count)s चीज़"
+msgstr[1] "%(count)s चीज़ें"
+
+msgctxt "who or which device did it"
+msgid "From"
+msgstr "कहाँ से"
+
+msgid "If you delete an entry, its name and amount stay in your Activity list until that year is over."
+msgstr "अगर आप कोई एंट्री हटाते हैं, तो उसका नाम और रकम वह साल पूरा होने तक आपकी गतिविधि की सूची में रहते हैं।"
+
+msgid "Your Activity list, including the names and amounts of entries you have deleted, is kept for one year. It goes sooner if you delete your account."
+msgstr "आपकी गतिविधि की सूची, जिसमें आपकी हटाई गई एंट्री के नाम और रकम भी शामिल हैं, एक साल तक रखी जाती है। खाता हटाने पर यह उससे पहले ही हट जाती है।"
+
+msgid "We also count how many people use each feature, without names, amounts or descriptions, to improve the Service."
+msgstr "हम यह भी गिनते हैं कि हर सुविधा कितने लोग इस्तेमाल करते हैं, बिना नाम, रकम या विवरण के, ताकि सेवा को बेहतर बना सकें।"

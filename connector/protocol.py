@@ -14,6 +14,8 @@ from django.utils import timezone, translation
 from django.views.decorators.csrf import csrf_exempt
 from oauth2_provider.models import get_access_token_model
 
+from expenses import activity
+
 from . import (
     access,
     audit,
@@ -111,6 +113,7 @@ def endpoint(request):
     # (counted after the person's own limit, so one busy assistant cannot use up everyone's allowance)
     if over_limit('mcp-all', 0, CALLS_PER_MINUTE_IN_ALL):
         return _error(Refused(-32000, 'The server is busy. Try again in a minute.', status=429, headers={'Retry-After': '60'}))
+    activity.acting(user, token.application.name if token.application else '')
     try:
         with slot(user.pk), _their_clock(user):
             return _answer(request, token)

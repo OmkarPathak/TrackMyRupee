@@ -4224,6 +4224,32 @@ class FinancialAuditLog(models.Model):
         return f"{self.user.username} - {self.action} on {self.model_name} {self.object_id}"
 
 
+class Activity(models.Model):
+    """One line of Settings, Activity: something the person did, or an assistant did for them. Kept for a year. Written and
+    explained in expenses/activity.py; the words are made in expenses/activity_page.py."""
+    ACTION_CHOICES = [('ADD', _('Added')), ('CHANGE', _('Changed')), ('DELETE', _('Deleted')), ('SIGNIN', _('Signed in'))]
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='activity')
+    created_at = models.DateTimeField(default=timezone.now)
+    date = models.DateField()                                   # the person's own day
+    action = models.CharField(max_length=6, choices=ACTION_CHOICES)
+    kind = models.CharField(max_length=20)
+    title = models.CharField(max_length=200, blank=True)
+    target = models.CharField(max_length=40, blank=True)        # what it can be opened by
+    facts = models.JSONField(default=dict, blank=True)          # {'set': {...}, 'was': {...}, 'currency': '₹'}
+    device = models.CharField(max_length=60, blank=True)
+    by = models.CharField(max_length=100, blank=True)           # the assistant
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+        verbose_name_plural = 'activity'
+        indexes = [models.Index(fields=['user', '-created_at'], name='activity_user_at_idx'),
+                   models.Index(fields=['created_at'], name='activity_at_idx')]
+
+    def __str__(self):
+        return f'{self.action} {self.kind} {self.created_at:%Y-%m-%d %H:%M}'
+
+
 def invalidate_announcement_cache():
     try:
         from django.core.cache import cache

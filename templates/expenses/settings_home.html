@@ -127,6 +127,13 @@
             </div>
             <i class="bi bi-chevron-right text-muted small"></i>
         </a>
+        <a href="{% url 'activity' %}" class="list-group-item list-group-item-action border-0 d-flex justify-content-between align-items-center py-3">
+            <div class="d-flex align-items-center">
+                <i class="bi bi-clock-history me-3 text-primary fs-5"></i>
+                <span class="fw-medium">{% trans "Activity" %}</span>
+            </div>
+            <i class="bi bi-chevron-right text-muted small"></i>
+        </a>
     </div>
 
     <!-- ACCOUNT -->
@@ -323,6 +330,19 @@
                     <div class="settings-tile-text">
                         <h3 class="h6 fw-bold mb-1">{% trans "Export Data" %}</h3>
                         <p class="text-muted smaller mb-0">{% trans "Backup your financial records for offline use." %}</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6 col-lg-4 col-xl-3">
+            <a href="{% url 'activity' %}" class="card h-100 border-0 shadow-sm rounded-4 text-decoration-none settings-card-hover">
+                <div class="card-body p-4">
+                    <div class="bg-info bg-opacity-10 text-info rounded-3 d-flex align-items-center justify-content-center mb-3" style="width: 44px; height: 44px;">
+                        <i class="bi bi-clock-history fs-5"></i>
+                    </div>
+                    <div class="settings-tile-text">
+                        <h3 class="h6 fw-bold mb-1">{% trans "Activity" %}</h3>
+                        <p class="text-muted smaller mb-0">{% trans "See what was added, changed or deleted." %}</p>
                     </div>
                 </div>
             </a>

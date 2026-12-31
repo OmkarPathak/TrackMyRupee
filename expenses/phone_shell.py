@@ -34,7 +34,7 @@ PARENTS = {
     'family-emergency-sheet': ('family-emergency', _('Emergency sheet')),
     'family-share-edit': _SHARING, 'family-preview': _SHARING, 'family-preview-member': _SHARING,
     **dict.fromkeys(('category-list', 'currency-settings', 'language-settings', 'profile-settings', 'payment-history',
-                     'export-data', 'upload-preview', 'import-history', 'connected-apps', 'withdraw-consent', 'user-delete'), _SETTINGS),
+                     'export-data', 'activity', 'upload-preview', 'import-history', 'connected-apps', 'withdraw-consent', 'user-delete'), _SETTINGS),
     'pricing': _SETTINGS,
     'account_change_password': ('profile-settings', _('Profile')), 'account_set_password': ('profile-settings', _('Profile')),
 }

@@ -1,0 +1,112 @@
+{% load i18n digit_filters expense_extras filter_tags %}
+
+<div id="activity-shell">
+    <div class="page-head" style="margin-bottom:.25rem">
+        <div>
+            <h1 class="h3 mb-0 fw-bold">{% trans "Activity" %}</h1>
+            <p class="page-sub">{% trans "What was added, changed or deleted in your account in the last year." %}</p>
+        </div>
+    </div>
+    <div class="mb-3"></div>
+    <div class="d-none d-md-block">{% render_filter_toolbar filter_config applied_state %}</div>
+    <div class="dropdown d-md-none">
+        <button type="button" class="tx-period mt-0 mb-1" data-bs-toggle="dropdown" aria-expanded="false">{% if group %}{{ group.1 }}{% else %}{% trans "Everything" %}{% endif %} <i class="bi bi-chevron-down" aria-hidden="true"></i></button>
+        <ul class="dropdown-menu shadow-sm border-0">
+            <li><a class="dropdown-item py-2{% if not group %} fw-semibold{% endif %}" href="{% url 'activity' %}?sort=date_desc">{% trans "Everything" %}</a></li>
+            {% for key, label in groups %}<li><a class="dropdown-item py-2{% if group.0 == key %} fw-semibold{% endif %}" href="{% url 'activity' %}?about={{ key }}">{{ label }}</a></li>{% endfor %}
+        </ul>
+    </div>
+
+    <div class="card shadow-sm border-0 rounded-4 tx-plain-card">
+        <div class="card-body p-0">
+            {% if rows %}
+            <div class="table-responsive d-none d-md-block">
+                <table class="table table-hover table-striped mb-0 text-start align-middle tmr-table" style="min-width: 760px; table-layout: fixed;">
+                    <colgroup><col style="width: 180px"><col style="width: 112px"><col style="width: 18%"><col><col style="width: 160px"><col style="width: 92px"></colgroup>
+                    <thead>
+                        <tr>
+                            <th class="ps-4" style="width: 180px;" scope="col">{% trans "When" %}</th>
+                            <th style="width: 112px;" scope="col">{% trans "Action" %}</th>
+                            <th style="width: 18%;" scope="col">{% trans "Item" %}</th>
+                            <th style="width: auto;" scope="col">{% trans "Details" %}</th>
+                            <th style="width: 160px;" scope="col">{% trans "From" context "who or which device did it" %}</th>
+                            <th class="text-end pe-4" style="width: 92px;" scope="col">{% trans "Actions" %}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in rows %}
+                        <tr style="height: 48px;">
+                            <td class="ps-4 text-nowrap">{% if row.date.year == today.year %}{{ row.at|date:"j M, g:i A"|translate_digits }}{% else %}{{ row.at|date:"j M Y, g:i A"|translate_digits }}{% endif %}</td>
+                            <td><span class="type-badge {{ row.badge }}">{{ row.action }}</span></td>
+                            <td><div class="d-flex align-items-center gap-2 min-width-0"><i class="bi {{ row.icon }} text-muted" aria-hidden="true"></i><span class="text-truncate text-nowrap" title="{{ row.name }}">{{ row.name|translate_digits }}</span></div></td>
+                            <td class="text-muted"><div class="text-truncate text-nowrap" title="{{ row.details|join:', ' }}">{{ row.details|join:", "|translate_digits }}</div></td>
+                            <td class="small text-muted"><div class="text-truncate text-nowrap" title="{{ row.by|default:row.device }}">{% if row.by %}<i class="bi bi-stars me-1" aria-hidden="true"></i>{{ row.by }}{% else %}{{ row.device }}{% endif %}</div></td>
+                            <td class="text-end pe-4 text-nowrap">
+                                {% if row.url %}
+                                <div class="dropdown hstack gap-3 justify-content-end">
+                                    <button class="btn btn-sm btn-link text-decoration-none p-0 d-inline-flex align-items-center dropdown-toggle no-caret" type="button" data-bs-toggle="dropdown" aria-expanded="false" data-bs-popper-config='{"strategy":"fixed"}' aria-label="{% blocktrans with name=row.name %}Actions for {{ name }}{% endblocktrans %}">
+                                        <i class="bi bi-three-dots-vertical text-muted" aria-hidden="true"></i>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+                                        <li><a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{{ row.url }}"><i class="bi bi-box-arrow-up-right text-primary" aria-hidden="true"></i><span>{% trans "Open" %}</span></a></li>
+                                    </ul>
+                                </div>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="tx-panel d-md-none">
+                {% regroup rows by date as by_date %}
+                {% for day in by_date %}
+                <div class="tx-day">
+                    <div class="tx-day__head"><span>{% if day.grouper == today %}{% trans "Today" %}{% elif day.grouper == yesterday %}{% trans "Yesterday" %}{% elif day.grouper.year == today.year %}{{ day.grouper|date:"j M"|translate_digits }}{% else %}{{ day.grouper|date:"j M Y"|translate_digits }}{% endif %}</span></div>
+                    <div class="tx-group">
+                        {% for row in day.list %}
+                        <div class="tx-row">
+                            {% if row.url %}<a href="{{ row.url }}" class="tx-row__hit" aria-label="{{ row.said }}"></a>{% endif %}
+                            <span class="tx-row__icon"><i class="bi {{ row.phone_icon }}" aria-hidden="true"></i></span>
+                            <span class="tx-row__info">
+                                <span class="tx-row__title tx-row__title--wrap">{{ row.said|translate_digits }}</span>
+                                {% if row.details %}<span class="tx-row__meta tx-row__meta--wrap">{{ row.details|join:" · "|translate_digits }}</span>{% endif %}
+                                <span class="tx-row__meta tx-row__meta--wrap">{{ row.at|date:"g:i A"|translate_digits }}{% if row.by %} · <i class="bi bi-stars" aria-hidden="true"></i> {{ row.by }}{% elif row.device %} · {{ row.device }}{% endif %}</span>
+                            </span>
+                            {% if row.url %}<i class="bi bi-chevron-right text-muted small" aria-hidden="true"></i>{% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-5 px-3">
+                <i class="bi bi-clock-history fs-1 text-muted" aria-hidden="true"></i>
+                {% if narrowed %}
+                <h4 class="fw-bold text-muted mt-3">{% trans "Nothing found" %}</h4>
+                <p class="text-muted mb-0">{% trans "Nothing matches what you chose." %}</p>
+                {% else %}
+                <h4 class="fw-bold text-muted mt-3">{% trans "Nothing here yet" %}</h4>
+                <p class="text-muted mb-0">{% trans "What you add, change or delete from now on is listed here." %}</p>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+        {% if is_paginated %}
+        <div class="card-footer bg-transparent py-3 border-top">
+            <nav aria-label="{% trans 'Pages' %}">
+                <ul class="pagination justify-content-center mb-0">
+                    {% if page_obj.has_previous %}<li class="page-item"><button type="button" class="page-link" hx-get="{% url 'activity' %}?{% url_replace page=page_obj.previous_page_number %}" hx-target="#activity-shell" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#global-progress-bar" aria-label="{% trans 'Previous' %}"><span aria-hidden="true">&laquo;</span></button></li>{% else %}<li class="page-item disabled"><span class="page-link">&laquo;</span></li>{% endif %}
+                    {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}<li class="page-item active"><span class="page-link">{{ num|translate_digits }}</span></li>
+                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}<li class="page-item"><button type="button" class="page-link" hx-get="{% url 'activity' %}?{% url_replace page=num %}" hx-target="#activity-shell" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#global-progress-bar">{{ num|translate_digits }}</button></li>{% endif %}
+                    {% endfor %}
+                    {% if page_obj.has_next %}<li class="page-item"><button type="button" class="page-link" hx-get="{% url 'activity' %}?{% url_replace page=page_obj.next_page_number %}" hx-target="#activity-shell" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#global-progress-bar" aria-label="{% trans 'Next' %}"><span aria-hidden="true">&raquo;</span></button></li>{% else %}<li class="page-item disabled"><span class="page-link">&raquo;</span></li>{% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+</div>

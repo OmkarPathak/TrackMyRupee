@@ -75,6 +75,18 @@
                                 {% endblocktrans %}
                             </li>
                             <li class="mb-2">
+                                <strong>{% trans "Activity" %}:</strong>
+                                {% blocktrans trimmed %}
+                                What was added, changed or deleted in your account, when you signed in, and the kind of device (such as "iPhone" or "Chrome, Windows") &rarr; Showing you your own account's activity under Settings, Activity &rarr; Consent &rarr; One year, or until account deletion.
+                                {% endblocktrans %}
+                                {% blocktrans trimmed %}
+                                If you delete an entry, its name and amount stay in your Activity list until that year is over.
+                                {% endblocktrans %}
+                                {% blocktrans trimmed %}
+                                We also count how many people use each part of the app, without names, amounts or descriptions, to decide what to improve.
+                                {% endblocktrans %}
+                            </li>
+                            <li class="mb-2">
                                 <strong>{% trans "Family Sharing (optional)" %}:</strong>
                                 {% blocktrans trimmed %}
                                 Your family membership, the accounts you choose to share and at what level (amounts or list only), an optional nickname for each, and an emergency sheet if you write one (what exists and where to look, never account numbers or passwords) &rarr; Showing a combined family view to the other members of your family &rarr; Consent, given when you join &rarr; Until you stop sharing, leave the family, are removed from it, the owner deletes it, or you delete your account.
@@ -381,6 +393,12 @@
                                 <strong>{% trans "Active Accounts" %}:</strong>
                                 {% blocktrans %}
                                 Data is retained while your account remains active.
+                                {% endblocktrans %}
+                            </li>
+                            <li class="mb-2">
+                                <strong>{% trans "Activity" %}:</strong>
+                                {% blocktrans trimmed %}
+                                Your Activity list, including the names and amounts of entries you have deleted, is kept for one year. It goes sooner if you delete your account.
                                 {% endblocktrans %}
                             </li>
                             <li class="mb-2">

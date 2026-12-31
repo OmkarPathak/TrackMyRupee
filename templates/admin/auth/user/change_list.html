@@ -2,6 +2,7 @@
 {% load i18n admin_urls %}
 {% block object-tools-items %}
     <li><a href="{% url 'admin:auth_user_activity' %}" class="historylink">Activity stats</a></li>
+    <li><a href="{% url 'admin:auth_user_usage' %}" class="historylink">What people use</a></li>
     <li><a href="{% url 'admin:auth_user_journey' %}" class="historylink">Where people stop</a></li>
     {{ block.super }}
 {% endblock %}

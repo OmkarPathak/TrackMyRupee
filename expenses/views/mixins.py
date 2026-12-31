@@ -15,6 +15,7 @@ from connector.added import mark
 
 from ..templatetags.digit_filters import grouped_number
 
+from .. import activity
 from ..capital_kinds import LOAN_PAYDOWN_SUBTYPES
 from ..models import (
     CapitalEvent,
@@ -116,7 +117,13 @@ def _tell_transfer_skipped(user, rt, entry_date, error):
         link=reverse('recurring-list'))
 
 
-def process_user_recurring_transactions(user, force=False, max_catchup=None, only=None, early=False):
+def process_user_recurring_transactions(user, **how):
+    """See _process_user_recurring_transactions. What a schedule posts is not something the person did (Settings, Activity)."""
+    with activity.quiet():
+        return _process_user_recurring_transactions(user, **how)
+
+
+def _process_user_recurring_transactions(user, force=False, max_catchup=None, only=None, early=False):
     """Posts what is due. ``only``: the id of one schedule, to post just that one. ``early`` (with ``only``): post the
     schedule's next entry now, dated today, and count that cycle as done: the schedule's own dates do not change."""
     if not user.is_authenticated:

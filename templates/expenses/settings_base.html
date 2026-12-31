@@ -28,6 +28,9 @@
         <a href="{% url 'category-list' %}" class="tmr-tab {% if 'category' in request.resolver_match.url_name %}active{% endif %}">
             {% trans "Categories" %}
         </a>
+        <a href="{% url 'activity' %}" class="tmr-tab {% if request.resolver_match.url_name == 'activity' %}active{% endif %}">
+            {% trans "Activity" %}
+        </a>
         <a href="{% url 'payment-history' %}" class="tmr-tab {% if request.resolver_match.url_name == 'payment-history' %}active{% endif %}">
             {% trans "Payments" %}
         </a>

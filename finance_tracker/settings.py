@@ -153,6 +153,7 @@ MIDDLEWARE = [
     'expenses.middleware.DPDPAConsentMiddleware',
     'expenses.middleware.TimezoneMiddleware', # Active user timezone
     'expenses.middleware.LocaleMiddlewareByProfile',
+    'expenses.activity.ActivityMiddleware',  # Settings, Activity: after the time zone and language, so its day is the person's
     'expenses.middleware.DemoReadOnlyMiddleware',
     'expenses.once.OnceMiddleware',  # a form sent twice (a double tap, a lost answer) is saved once
     'expenses.middleware.AgentMarkdownMiddleware',

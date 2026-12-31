@@ -155,6 +155,7 @@ urlpatterns = [
     path('recurring/<uuid_or_int:pk>/delete/', views.RecurringTransactionDeleteView.as_view(), name='recurring-delete'),
     path('settings/currency/', views.CurrencyUpdateView.as_view(), name='currency-settings'),
     path('settings/language/', views.LanguageUpdateView.as_view(), name='language-settings'),
+    path('settings/activity/', views.ActivityView.as_view(), name='activity'),
     path('settings/profile/', views.ProfileUpdateView.as_view(), name='profile-settings'),
     path('settings/dashboard-view/', views.dashboard_view_update, name='dashboard-view'),
     path('settings/colours/', views.colours_update, name='colours'),
