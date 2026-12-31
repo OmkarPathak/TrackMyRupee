@@ -14,7 +14,7 @@
     <div class="row justify-content-center">
         <div class="col-lg-10 col-xl-8">
             <h1 class="public-title mb-4 text-center">{% trans "Terms of Service" %}</h1>
-            <p class="text-muted text-center mb-5">{% trans "Last updated: October 2026" %}</p>
+            <p class="text-muted text-center mb-5">{% trans "Last updated: December 2026" %}</p>
 
                     <div class="bg-body-tertiary p-4 rounded-4 mb-5">
                         <h5 class="fw-bold mb-3">{% trans "Table of Contents" %}</h5>
@@ -69,6 +69,9 @@
                         <p class="text-muted">
                             {% blocktrans %}
                             By using the Service, you grant us a limited, non-exclusive license to use your data only to provide the features of the Service to your account (for example, generating charts, forecasts, and reports for you). If you accept analytics cookies, we also collect product-usage events, such as which features are used, as described in the Privacy Policy. These events do not include your transaction descriptions or amounts. We never sell your data or use it for advertising.
+                            {% endblocktrans %}
+                            {% blocktrans trimmed %}
+                            We also count how many people use each feature, without names, amounts or descriptions, to improve the Service.
                             {% endblocktrans %}
                         </p>
                         <p class="text-muted">

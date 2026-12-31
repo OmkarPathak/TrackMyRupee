@@ -190,7 +190,7 @@
             <div class="sidebar-section sidebar-section-title px-3 mt-3 mb-2">{% trans "Settings" %}</div>
 
             <!-- Settings -->
-            <a href="{% url 'settings-home' %}" id="tour-nav-settings" class="nav-link d-flex align-items-center gap-3 rounded-3 {% with here=request.resolver_match.url_name %}{% if 'settings' in here or 'category' in here or 'upload' in here or here == 'import-history' or here == 'export-data' or here == 'payment-history' or here == 'connected-apps' %}active{% endif %}{% endwith %}" title="{% trans 'Settings' %}">
+            <a href="{% url 'settings-home' %}" id="tour-nav-settings" class="nav-link d-flex align-items-center gap-3 rounded-3 {% with here=request.resolver_match.url_name %}{% if 'settings' in here or 'category' in here or 'upload' in here or here == 'import-history' or here == 'export-data' or here == 'activity' or here == 'payment-history' or here == 'connected-apps' %}active{% endif %}{% endwith %}" title="{% trans 'Settings' %}">
                 <i class="bi bi-gear fs-5"></i>
                 <span class="nav-text">{% trans "Settings" %}</span>
             </a>
@@ -492,6 +492,14 @@
                         <div>
                             <div class="fw-semibold text-body">{% trans "Categories" %}</div>
                             <small class="text-muted" style="font-size: 0.75rem;">{% trans "Manage expense and income categories" %}</small>
+                        </div>
+                        <i class="bi bi-arrow-return-left ms-auto text-muted small opacity-50"></i>
+                    </a>
+                    <a href="{% url 'activity' %}" class="list-group-item list-group-item-action d-flex align-items-center gap-3 border-0 rounded-3 py-2 px-3 search-page-item">
+                        <i class="bi bi-clock-history fs-5 text-secondary"></i>
+                        <div>
+                            <div class="fw-semibold text-body">{% trans "Activity" %}</div>
+                            <small class="text-muted" style="font-size: 0.75rem;">{% trans "What was added, changed or deleted" %}</small>
                         </div>
                         <i class="bi bi-arrow-return-left ms-auto text-muted small opacity-50"></i>
                     </a>

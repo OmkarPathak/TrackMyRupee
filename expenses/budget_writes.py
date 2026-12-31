@@ -17,6 +17,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from . import activity
 from . import budget_resolver as resolver
 from .budget_cycle import current_budget_month
 from .budgets import has_limit, monthly_spend_by_category, normalize_category
@@ -70,7 +71,26 @@ def _check(user, category, month, scope, allowed_ids=None):
     return month
 
 
+def _tell(user, category, month, before, amount, scope):
+    """The line in Settings, Activity."""
+    if before == amount:
+        return
+    action = activity.CHANGED if before is not None and amount is not None else activity.DELETED if amount is None else activity.ADDED
+    only = {'only': month.isoformat()} if scope == THIS_MONTH else {}
+    plain = lambda value: None if value is None else str(value)
+    activity.note(user.pk, action, 'budget', category.name, category.uuid, {'limit': plain(amount if amount is not None else before), **only},
+                  {'limit': plain(before)} if action == activity.CHANGED else None, user.profile.currency)
+
+
 def _write(user, category, month, amount, scope, actor):
+    if not activity.listening():
+        return _save(user, category, month, amount, scope, actor)
+    before = resolver.effective_limit(user, category, month)
+    _save(user, category, month, amount, scope, actor)
+    _tell(user, category, month, before if has_limit(before) else None, amount if has_limit(amount) else None, scope)
+
+
+def _save(user, category, month, amount, scope, actor):
     from .models import BudgetLimitVersion, BudgetMonthOverride
 
     name = normalize_category(category.name)
@@ -128,10 +148,13 @@ def reset_override(user, category, month):
     from .models import BudgetMonthOverride
 
     month = _check(user, category, month, THIS_MONTH)
+    before = resolver.effective_limit(user, category, month)
     BudgetMonthOverride.objects.filter(
         user=user, category_name=normalize_category(category.name), month=month).delete()
     _invalidate(user)
-    return resolver.effective_limit(user, category, month)
+    now = resolver.effective_limit(user, category, month)
+    _tell(user, category, month, before if has_limit(before) else None, now if has_limit(now) else None, THIS_MONTH)
+    return now
 
 
 def rebalance(user, month, scope, moves, actor=None):

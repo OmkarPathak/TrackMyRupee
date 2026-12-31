@@ -1,0 +1,62 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">Home</a> &rsaquo;
+    <a href="{% url 'admin:app_list' app_label='auth' %}">Authentication and Authorization</a> &rsaquo;
+    <a href="{% url 'admin:auth_user_changelist' %}">Users</a> &rsaquo; What people use
+</div>
+{% endblock %}
+
+{% block content %}
+<style>
+    .use-table { width: 100%; }
+    .use-table td, .use-table tbody th { white-space: nowrap; }
+    .use-table thead th { vertical-align: bottom; }
+    .use-table tbody th { font-weight: 400; }
+    .use-table .is-best th, .use-table .is-best td { font-weight: 700; }
+    .use-table tbody td.use-bar { width: 30%; min-width: 90px; vertical-align: middle; }
+    .use-bar span { display: block; height: 8px; border-radius: 4px; background: var(--link-fg); }
+    .use-scroll { overflow-x: auto; }
+</style>
+<div id="content-main">
+    <p>People who used the app in
+        {% for p in found.periods %}{% if p.key == period.key %}<strong>{{ p.label }}</strong>{% else %}<a href="?period={{ p.key }}">{{ p.label }}</a>{% endif %} &nbsp;{% endfor %}
+    </p>
+    <p class="help">Counts only: no names, amounts or descriptions. Worked out {{ found.as_of|date:"j M Y, H:i" }}, kept for an hour. <a href="?period={{ period.key }}&amp;refresh=1">Work out again</a></p>
+
+    <div class="module">
+        <h2>What makes people stay</h2>
+        <p style="padding: 0 10px">
+            {% if found.best %}<strong>{{ found.best.label }}</strong> in the first week sets those who stay apart the most: {{ found.best.stayed }}% of the people who stayed did it, against {{ found.best.stopped }}% of those who stopped.
+            {% else %}Too early to say. It needs {{ found.enough }} people who stayed for 30 days and {{ found.enough }} who stopped; there are {{ found.stayed }} and {{ found.stopped }}.{% endif %}
+        </p>
+    </div>
+
+    <div class="module use-scroll">
+        <table class="use-table">
+            <caption>What {{ period.people }} {{ period.people|pluralize:"person,people" }} used in {{ period.label }}</caption>
+            <thead><tr><th scope="col">Feature</th><th scope="col">People</th><th scope="col"><span class="visually-hidden">Share</span></th><th scope="col">Used it on another day too</th><th scope="col">First week: stayed</th><th scope="col">First week: stopped</th></tr></thead>
+            <tbody>
+                {% for row in period.rows %}
+                <tr{% if row.label == found.best.label %} class="is-best"{% endif %}>
+                    <th scope="row">{{ row.label }}</th>
+                    <td>{{ row.people }}</td>
+                    <td class="use-bar"><span style="width: {{ row.bar }}%"></span></td>
+                    <td>{% if row.again is None %}<span class="quiet">-</span>{% else %}{{ row.again }}%{% endif %}</td>
+                    <td>{% if row.stayed is None %}<span class="quiet">Too early</span>{% else %}{{ row.stayed }}%{% endif %}</td>
+                    <td>{% if row.stopped is None %}<span class="quiet">Too early</span>{% else %}{{ row.stopped }}%{% endif %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <ul class="help" style="margin: 1rem 0 0 1.5rem; list-style: disc">
+        <li><strong>Used</strong> means added something with it. Only looking at a page is not recorded, and what a schedule posts by itself is not counted.</li>
+        <li><strong>First week</strong> is the same for every month: of everyone who signed up 30 days ago or more, the share who used it in their first 7 days. <strong>Stayed</strong> ({{ found.stayed }}) opened the app or added something 30 days or more after signing up; <strong>stopped</strong> ({{ found.stopped }}) did not.</li>
+        <li>It shows what goes together, not what causes it: someone who already means to stay may also set up more.</li>
+        <li>What someone has deleted, and anyone who deleted their account, is not counted. The demo account is left out.</li>
+    </ul>
+</div>
+{% endblock %}

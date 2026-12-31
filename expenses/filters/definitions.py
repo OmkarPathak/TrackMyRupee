@@ -1034,6 +1034,57 @@ CATEGORY_LIST_FILTERS = FilterSetConfig(
 CATEGORY_FILTERS = CATEGORY_LIST_FILTERS
 
 
+
+def filter_activity_about(queryset: QuerySet, values: List[str]) -> QuerySet:
+    from ..activity_page import KINDS
+    return queryset.filter(kind__in=[name for name, kind in KINDS.items() if kind.group in values])
+
+
+ACTIVITY_FILTERS = FilterSetConfig(
+    page_key="activity",
+    filters=[
+        FilterDef(
+            key="action",
+            label="Action",
+            type="multi_select",
+            source="static",
+            field_name="action",
+            options=[
+                {"value": "ADD", "label": "Added"},
+                {"value": "CHANGE", "label": "Changed"},
+                {"value": "DELETE", "label": "Deleted"},
+                {"value": "SIGNIN", "label": "Signed in"},
+            ],
+        ),
+        FilterDef(
+            key="about",
+            label="Item",
+            type="multi_select",
+            source="static",
+            options=[
+                {"value": "entries", "label": "Entries"},
+                {"value": "accounts", "label": "Accounts"},
+                {"value": "loans", "label": "Loans"},
+                {"value": "budgets", "label": "Budgets and categories"},
+                {"value": "schedules", "label": "Subscriptions"},
+                {"value": "goals", "label": "Goals"},
+                {"value": "settings", "label": "Settings and sign-ins"},
+            ],
+            custom_filter_fn=filter_activity_about,
+        ),
+    ],
+    sort_options=[
+        {"key": "date_desc", "label": "Date, newest"},
+        {"key": "date_asc", "label": "Date, oldest"},
+    ],
+    default_sort="date_desc",
+    default_time_range="all",
+    supports_search=True,
+    search_placeholder="Search activity...",
+    search_field="title",
+)
+
+
 def filter_budget_status(queryset: QuerySet, values: List[str]) -> QuerySet:
     """Status depends on the month's spend, so the Budget view narrows its rows by it after the
     payload is built; the category queryset (search) is left alone."""

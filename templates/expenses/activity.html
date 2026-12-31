@@ -1,0 +1,13 @@
+{% extends 'expenses/settings_base.html' %}
+{% load static i18n %}
+{% block title %}{% trans "Activity" %} · TrackMyRupee{% endblock %}
+
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=5.2">
+    <script src="{% static 'js/tmr_filter.js' %}?v=4.5" defer></script>
+    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=4.0">
+{% endblock %}
+
+{% block settings_content %}
+<div class="fade-in">{% include 'expenses/partials/_activity_list.html' %}</div>
+{% endblock %}

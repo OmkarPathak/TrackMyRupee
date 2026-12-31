@@ -12,6 +12,7 @@ from django.utils.translation import gettext_lazy as _
 from django.db.models import Q
 from django.urls import reverse
 
+from .. import activity
 from ..models import Account, CURRENCY_CHOICES, FinancialFlow, Income, RecurringTransaction, UserProfile
 from ..forms import MoneyInput
 from ..plan_locks import open_accounts
@@ -137,6 +138,7 @@ class SalaryFlow(Flow):
         if is_replay:
             return result
         profile = user.profile
+        activity.knew(profile, salary_date=profile.salary_date)
         profile.salary_date = int(cleaned_data.get('salary_date') or profile.salary_date)
         profile.save(update_fields=['salary_date'])
 

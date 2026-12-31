@@ -305,6 +305,7 @@ class UserAdmin(BaseUserAdmin):
         from django.urls import path
         return [
             path('activity/', self.admin_site.admin_view(self.activity_view), name='auth_user_activity'),
+            path('what-people-use/', self.admin_site.admin_view(self.usage_view), name='auth_user_usage'),
             path('where-people-stop/', self.admin_site.admin_view(self.journey_view), name='auth_user_journey'),
         ] + super().get_urls()
 
@@ -341,6 +342,24 @@ class UserAdmin(BaseUserAdmin):
             'stats': found['all'] if year == 'all' else found['by_year'][year],
         }
         return TemplateResponse(request, 'admin/auth/user/journey.html', context)
+
+    def usage_view(self, request):
+        from django.core.exceptions import PermissionDenied
+        from django.template.response import TemplateResponse
+
+        from .admin_usage import what_people_use
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        found = what_people_use(fresh='refresh' in request.GET)
+        asked = request.GET.get('period', '')
+        period = next((p for p in found['periods'] if p['key'] == asked), found['periods'][0])
+        context = {
+            **self.admin_site.each_context(request),
+            'title': 'What people use',
+            'opts': self.model._meta,
+            'found': found, 'period': period,
+        }
+        return TemplateResponse(request, 'admin/auth/user/usage.html', context)
 
     def get_queryset(self, request):
         return super().get_queryset(request).exclude(username='demo')

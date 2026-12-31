@@ -9,6 +9,7 @@ import time
 from django.core.cache import cache
 from django.utils import timezone
 
+from .. import activity
 from ..models import ImportBatch
 from .commit import clear_caches_after_import
 
@@ -49,7 +50,8 @@ def undo_batch(batch, budget_seconds=UNDO_BUDGET_SECONDS):
         done = False
         for queryset in (transfers.order_by('id'), incomes, expenses):
             for item in queryset.iterator(chunk_size=100):
-                item.delete()
+                with activity.quiet():          # (the import is one line, not each of its entries)
+                    item.delete()
                 deleted += 1
                 if time.monotonic() >= deadline:    # always at least one, so a call can never stall
                     done = True
