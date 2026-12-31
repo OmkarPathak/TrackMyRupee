@@ -18,8 +18,8 @@ class RdEarlierMoneyTests(TestCase):
         self.today = timezone.localdate()
         self.bank = Account.objects.create(user=self.user, name='Bank', account_type='SAVINGS_ACCOUNT', balance=D('100000'), currency='₹')
 
-    def rd(self, start, balance):
-        return Account.objects.create(user=self.user, name='RD', account_type='RD', balance=D(balance), currency='₹', deposit_rate=D('6'),
+    def rd(self, start, balance, name='RD'):
+        return Account.objects.create(user=self.user, name=name, account_type='RD', balance=D(balance), currency='₹', deposit_rate=D('6'),
                                       deposit_compounding='ANNUAL', deposit_start_date=start, deposit_maturity_date=start + relativedelta(months=10),
                                       rd_installment_amount=D('2000'), rd_installment_day=start.day)
 
@@ -51,6 +51,37 @@ class RdEarlierMoneyTests(TestCase):
         Income.objects.create(user=self.user, account=rd, amount=D('900'), currency='₹', date=self.today, source='Interest', source_type='Investment Returns')
         rd.refresh_from_db()
         self.assertEqual(get_current(rd), before)
+
+    def test_a_balance_with_the_banks_interest_in_it_does_not_hide_the_interest(self):
+        """A year of installments typed with the interest the bank shows: that interest is not counted as money put in
+        (closing the RD books value less invested as its interest)."""
+        start = self.today - relativedelta(months=8, days=2)
+        plain, typed, more = self.rd(start, '18000', 'Plain'), self.rd(start, '18350', 'With interest'), self.rd(start, '30000', 'More')
+        interest = get_current(plain) - get_baseline(plain)
+        self.assertGreater(interest, D('300'))
+        for rd in (typed, more):
+            with self.subTest(rd.name):
+                self.assertEqual(get_current(rd) - get_baseline(rd), interest)
+                self.assertEqual(get_current(rd), max(rd.balance, get_current(plain)))
+                self.assertEqual(get_rd_plan(rd)['interest_at_maturity'], get_rd_plan(plain)['interest_at_maturity'])
+                self.assertEqual(get_rd_plan(rd)['paid_total'], get_baseline(rd))
+
+    def test_a_past_day_is_worth_what_was_in_it_then(self):
+        start = self.today - relativedelta(months=6, days=2)
+        paid = self.rd(start, '0', 'Paid from the app')
+        for i in range(7):
+            self.pay(paid, start + relativedelta(months=i))
+        typed = self.rd(start, '14000', 'Typed')
+        day = self.today - relativedelta(months=3)
+        self.assertEqual(get_baseline(paid, today=day), D('8000'))
+        self.assertLess(get_current(paid, today=day), D('8200'))
+        self.assertLess(get_current(typed, ledger_balance=D('14000'), today=day), D('8200'))       # (it grows month by month on the trend)
+
+    def test_an_ordinary_rd_costs_no_more_queries(self):
+        rd = self.rd(self.today - relativedelta(months=1, days=5), '4000')
+        for value in (get_current, get_baseline, get_rd_plan):
+            with self.subTest(value.__name__), self.assertNumQueries(1):
+                value(rd, ledger_balance=D('4000'))
 
 
 class FundRoundingTests(TestCase):
