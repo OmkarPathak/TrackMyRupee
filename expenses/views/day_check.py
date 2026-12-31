@@ -10,6 +10,7 @@ from datetime import date
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
+from django.http.request import RawPostDataException
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone, translation
@@ -35,7 +36,8 @@ def _day(raw) -> date | None:
 def _body(request) -> dict:
     try:
         data = json.loads(request.body or b'{}')
-    except (ValueError, UnicodeDecodeError):
+    except (ValueError, UnicodeDecodeError, RawPostDataException):
+        # RawPostDataException: a form-encoded body was already read, so it is not the JSON we expect anyway
         return {}
     return data if isinstance(data, dict) else {}
 

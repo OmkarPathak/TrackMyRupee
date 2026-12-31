@@ -13,6 +13,7 @@ from django.core.cache import cache
 from django.core.management import call_command
 from django.db.models import F
 from django.http import JsonResponse
+from django.http.request import RawPostDataException
 from django.shortcuts import redirect, render, resolve_url
 from django.utils import timezone, translation
 from django.utils.translation import gettext as _
@@ -147,7 +148,7 @@ def alert_answer(request):
     """A button tapped on the phone's own notification. The signed token says which alert, so no session is needed (or used)."""
     try:
         data = json.loads(request.body or b'{}')
-    except ValueError:
+    except (ValueError, RawPostDataException):
         data = {}
     data = data if isinstance(data, dict) else {}
     notification = alerts.read_answer_token(str(data.get('token') or ''))

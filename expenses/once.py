@@ -49,7 +49,10 @@ class OnceMiddleware:
 
     def process_view(self, request, view_func, view_args, view_kwargs):
         # (a file is not compared, so a form with one is left alone: the import page has its own guard)
-        if request.method != 'POST' or not request.POST.get('_once') or request.FILES or not request.user.is_authenticated:
+        # is_authenticated is tested first on purpose: reading request.POST or request.FILES consumes a
+        # multipart body, so for a visitor it would break a later request.body read (a 500 on the signed
+        # token endpoints). A visitor never has a _once form, so there is nothing to miss by skipping early.
+        if not request.user.is_authenticated or request.method != 'POST' or request.FILES or not request.POST.get('_once'):
             return None
         try:
             key = _key(request)
