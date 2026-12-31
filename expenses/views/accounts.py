@@ -312,8 +312,8 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
                     account.has_accrued_value = False
 
                 if account.deposit_maturity_date and account.deposit_rate is not None:
-                    from ..account_valuation import get_maturity_value
-                    account.maturity_value = get_maturity_value(account, ledger_balance=held)
+                    from ..account_valuation import get_maturity_value, get_rd_plan
+                    account.maturity_value = get_maturity_value(account, ledger_balance=held, plan=get_rd_plan(account, ledger_balance=held))
                     account.has_maturity_value = True
                 else:
                     account.has_maturity_value = False
@@ -1513,7 +1513,7 @@ class AccountDetailView(LoginRequiredMixin, View):
 
             if account.deposit_maturity_date and account.deposit_rate is not None:
                 from ..account_valuation import get_maturity_value, get_rd_plan
-                account.rd_plan = get_rd_plan(account)       # installments paid and still to come (RD only)
+                account.rd_plan = get_rd_plan(account, ledger_balance=Decimal(str(account.display_balance)))       # installments paid and still to come (RD only)
                 account.maturity_value = get_maturity_value(account, ledger_balance=Decimal(str(account.display_balance)), plan=account.rd_plan)
                 account.has_maturity_value = True
                 if account.rd_plan and getattr(account, 'has_accrued_value', False):

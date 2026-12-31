@@ -92,6 +92,17 @@
 .is-nothing .sdx-day-coin { color: var(--bs-body-bg); background: var(--color-warning); }
 .is-blank .sdx-day-coin, .is-today .sdx-day-coin { background: transparent; border: 2px dashed var(--bs-secondary-color); }
 .is-now .sdx-day-coin { box-shadow: 0 0 0 2px var(--color-surface, var(--bs-body-bg)), 0 0 0 4px var(--bs-body-color); }
+/* the week has just been filled: a ripple along the coins, and then the gold tick */
+@media (prefers-reduced-motion: no-preference) {
+  .is-whole-now .sdx-day-coin { animation: sdx-hop .36s ease-in-out backwards; }
+  .is-whole-now .sdx-day:nth-child(2) .sdx-day-coin { animation-delay: 55ms; }
+  .is-whole-now .sdx-day:nth-child(3) .sdx-day-coin { animation-delay: 110ms; }
+  .is-whole-now .sdx-day:nth-child(4) .sdx-day-coin { animation-delay: 165ms; }
+  .is-whole-now .sdx-day:nth-child(5) .sdx-day-coin { animation-delay: 220ms; }
+  .is-whole-now .sdx-day:nth-child(6) .sdx-day-coin { animation-delay: 275ms; }
+  .is-whole-now .sdx-day:nth-child(7) .sdx-day-coin { animation-delay: 330ms; }
+}
+@keyframes sdx-hop { 50% { transform: translateY(-6px); } }
 /* today, still blank: one ring says both (a second one around the dashes looked like a mistake) */
 .is-now.is-today .sdx-day-coin { border-color: var(--bs-body-color); box-shadow: none; }
 /* the leaf on a day with nothing spent (Bootstrap Icons has none): takes the text colour, like an icon */

@@ -593,4 +593,4 @@ class SafeToSpendMatchesTheBudgetPageTests(TestCase):
         self.assertEqual(hero['safe_today'], int(page['safe_to_spend_per_day']))
         UserProfile.objects.filter(user=self.user).update(has_seen_tutorial=True)
         self.client.force_login(User.objects.get(pk=self.user.pk))
-        self.assertContains(self.client.get(reverse('budget')), f'class="bdx-amount">₹{int(hero["safe_today"]):,}<')
+        self.assertContains(self.client.get(reverse('budget')), f'class="bdx-amount" data-roll="safe">₹{int(hero["safe_today"]):,}<')

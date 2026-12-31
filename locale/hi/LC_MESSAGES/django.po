@@ -30427,3 +30427,8 @@ msgstr "लाइट और डार्क दोनों में काम 
 
 msgid "Your colours could not be saved. Check your connection and try again."
 msgstr "आपके रंग सेव नहीं हो सके। अपना कनेक्शन जाँचें और फिर कोशिश करें।"
+
+#: templates/expenses/loan_detail.html
+#, python-format
+msgid "%(cur)s%(amount)s a month is yours again."
+msgstr "हर महीने %(cur)s%(amount)s अब फिर से आपके हैं।"

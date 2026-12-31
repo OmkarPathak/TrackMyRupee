@@ -637,6 +637,10 @@ class LoanDetailView(LoginRequiredMixin, LoanFeatureGateMixin, View):
         if is_paid_off:
             last_dates = [r.date for r in repayments[:1]] + [e.date for e in paydowns]
             context['paid_off_on'] = max(last_dates) if last_dates else None
+            # What the EMI took each month, for the first weeks after the last one (only when a schedule says what it was)
+            if (posted_schedule and posted_schedule.frequency == 'MONTHLY' and context['paid_off_on']
+                    and (timezone.localdate() - context['paid_off_on']).days <= 45):
+                context['freed_a_month'] = posted_schedule.amount
         context['is_paid_off'] = is_paid_off
         return render(request, self.template_name, context)
 
