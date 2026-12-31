@@ -18,7 +18,7 @@ class TileTextTests(Base):
         return re.findall(r'<a class="sdx-stat".*?</a>', block, re.S)[:3]
 
     def sub(self, tile):
-        return re.sub(r'\s+', ' ', re.search(r'<span class="sdx-sub[^"]*">(.*?)</span>', tile, re.S).group(1)).strip()
+        return re.sub(r'\s+', ' ', re.search(r'<span class="sdx-sub[^"]*"[^>]*>(.*?)</span>', tile, re.S).group(1)).strip()
 
     def test_every_tile_has_a_second_line(self):
         self.earn(100000)

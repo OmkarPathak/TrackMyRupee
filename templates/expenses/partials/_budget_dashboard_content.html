@@ -1,5 +1,5 @@
 {% load insights_tags %}{% load i18n digit_filters filter_tags %}{% with cs=currency_symbol %}
-<div id="budget-shell" class="bdx fade-in pb-4"
+<div id="budget-shell" class="bdx fade-in pb-4" data-moments="{{ user.pk|stringformat:'d' }}:budget:{{ page.month }}"
      data-url="{{ request.get_full_path }}"
      data-month="{{ page.month }}"
      data-month-label="{{ month_start|date:'M Y'|translate_digits }}"
@@ -88,14 +88,14 @@
                 {% if page.phase == 'current' %}
                     <p id="bdx-hero-label" class="bdx-eyebrow">{% trans "Safe to spend today" %}</p>
                     <p class="bdx-big">
-                        <span class="bdx-amount">{{ cs }}{{ page.safe_today_whole|ind_comma:cs|translate_digits }}</span>
+                        <span class="bdx-amount" data-roll="safe">{{ cs }}{{ page.safe_today_whole|ind_comma:cs|translate_digits }}</span>
                         <span class="bdx-big-unit">{% filter translate_digits %}{% blocktrans count days=page.days_left %}per day · {{ days }} day to go{% plural %}per day · {{ days }} days to go{% endblocktrans %}{% endfilter %}</span>
                     </p>
                     {% if page.state == 'over_budget' %}
                         <p class="bdx-note bdx-note--over"><i class="bi bi-exclamation-octagon-fill" aria-hidden="true"></i>
                             {% blocktrans with amount=page.over_by|ind_comma:cs|translate_digits %}Over budget by {{ cs }}{{ amount }}. Nothing is left to spend safely this month.{% endblocktrans %}</p>
                     {% else %}
-                        <p class="bdx-note">
+                        <p class="bdx-note" data-roll="note">
                             {% if page.pace_state == 'under' %}
                                 {% blocktrans with amount=page.pace_delta|ind_comma:cs|translate_digits day=today_day|translate_digits free=page.remaining|ind_comma:cs|translate_digits total=page.total|ind_comma:cs|translate_digits %}You're <strong class="bdx-good">{{ cs }}{{ amount }} under</strong> expected pace for day {{ day }}. {{ cs }}{{ free }} of your {{ cs }}{{ total }} budget is still free.{% endblocktrans %}
                             {% elif page.pace_state == 'ahead' %}
@@ -131,13 +131,13 @@
                 <div class="bdx-pace">
                     <div class="bdx-pace-track" role="img"
                          aria-label="{% blocktrans with pct=page.percent|default:0|floatformat:0|translate_digits %}{{ pct }}% of the budget used{% endblocktrans %}">
-                        <div class="bdx-pace-fill {% if page.state == 'over_budget' %}is-over{% endif %}" style="width: {% if page.percent > 100 %}100{% else %}{{ page.percent|default:0|stringformat:'.1f' }}{% endif %}%"></div>
+                        <div class="bdx-pace-fill {% if page.state == 'over_budget' %}is-over{% endif %}" data-grow="total" style="width: {% if page.percent > 100 %}100{% else %}{{ page.percent|default:0|stringformat:'.1f' }}{% endif %}%"></div>
                         {% if page.phase == 'current' and page.expected_pace is not None %}
                             <div class="bdx-pace-marker" style="left: {{ pace_marker_pct|stringformat:'.1f' }}%" title="{% trans 'Expected pace' %}"></div>
                         {% endif %}
                     </div>
                     <div class="bdx-pace-legend">
-                        <span>{% blocktrans with spent=page.spent|ind_comma:cs|translate_digits pct=page.percent|default:0|floatformat:1|translate_digits %}{{ cs }}{{ spent }} spent · {{ pct }}%{% endblocktrans %}</span>
+                        <span data-roll="spent">{% blocktrans with spent=page.spent|ind_comma:cs|translate_digits pct=page.percent|default:0|floatformat:1|translate_digits %}{{ cs }}{{ spent }} spent · {{ pct }}%{% endblocktrans %}</span>
                         {% if page.phase == 'current' %}<span class="bdx-pace-exp">{% blocktrans with amount=page.expected_pace|ind_comma:cs|translate_digits %}Expected pace · {{ cs }}{{ amount }}{% endblocktrans %}</span>{% endif %}
                         <span>{{ cs }}{{ page.total|ind_comma:cs|translate_digits }}</span>
                     </div>
@@ -197,7 +197,7 @@
                         </span>
                     </div>
                     <div class="bdx-bar" role="progressbar" aria-label="{{ c.name }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{% if c.percent > 100 %}100{% else %}{{ c.percent|floatformat:0 }}{% endif %}">
-                        <span class="bdx-bar-fill bdx-bar-fill--{{ c.status }}" style="width: {% if c.percent > 100 %}100{% else %}{{ c.percent|stringformat:'.1f' }}{% endif %}%"></span>
+                        <span class="bdx-bar-fill bdx-bar-fill--{{ c.status }}" data-grow="c{{ c.id|stringformat:'s' }}" style="width: {% if c.percent > 100 %}100{% else %}{{ c.percent|stringformat:'.1f' }}{% endif %}%"></span>
                     </div>
                     <div class="bdx-cat-foot">
                         <span class="bdx-cat-meta" data-bdx-meta>
@@ -231,18 +231,18 @@
                     <div class="bdx-cat-head">
                         <span class="bdx-avatar" aria-hidden="true">{{ c.name|slice:":1"|upper }}</span>
                         <h3 class="bdx-cat-name">{{ c.name }}</h3>
-                        <span class="bdx-pct">{{ c.percent|floatformat:0|translate_digits }}%</span>
+                        <span class="bdx-pct" data-roll="p{{ c.id|stringformat:'s' }}">{{ c.percent|floatformat:0|translate_digits }}%</span>
                         <button type="button" class="bdx-iconbtn bdx-edit" data-bdx-edit data-scope="every_month"
                                 aria-label="{% blocktrans with name=c.name %}Edit limit for {{ name }}{% endblocktrans %}" title="{% trans 'Edit limit' %}">
                             <i class="bi bi-pencil" aria-hidden="true"></i>
                         </button>
                     </div>
                     <div class="bdx-bar" role="progressbar" aria-label="{{ c.name }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ c.percent|floatformat:0 }}">
-                        <span class="bdx-bar-fill bdx-bar-fill--ontrack" style="width: {{ c.percent|stringformat:'.1f' }}%"></span>
+                        <span class="bdx-bar-fill bdx-bar-fill--ontrack" data-grow="c{{ c.id|stringformat:'s' }}" style="width: {{ c.percent|stringformat:'.1f' }}%"></span>
                     </div>
                     <div class="bdx-cat-foot">
-                        <span class="bdx-cat-meta" data-bdx-meta>{% blocktrans with spent=c.spent|ind_comma:cs|translate_digits limit=c.limit|ind_comma:cs|translate_digits %}{{ cs }}{{ spent }} of {{ cs }}{{ limit }}{% endblocktrans %}</span>
-                        <strong class="bdx-left" data-bdx-left>
+                        <span class="bdx-cat-meta" data-bdx-meta data-roll="m{{ c.id|stringformat:'s' }}">{% blocktrans with spent=c.spent|ind_comma:cs|translate_digits limit=c.limit|ind_comma:cs|translate_digits %}{{ cs }}{{ spent }} of {{ cs }}{{ limit }}{% endblocktrans %}</span>
+                        <strong class="bdx-left" data-bdx-left data-roll="l{{ c.id|stringformat:'s' }}">
                             {% if c.spent %}{% blocktrans with amount=c.remaining|ind_comma:cs|translate_digits %}{{ cs }}{{ amount }} left{% endblocktrans %}{% else %}{% blocktrans with amount=c.remaining|ind_comma:cs|translate_digits %}{{ cs }}{{ amount }} free{% endblocktrans %}{% endif %}
                         </strong>
                     </div>

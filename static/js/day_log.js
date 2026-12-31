@@ -77,7 +77,12 @@
   function bootWeek(card) {
     var ask = card.querySelector('[data-ask]'), yes = card.querySelector('[data-ask-nothing]'), add = card.querySelector('[data-ask-add]');
     function paint(info) {
-      card.querySelector('[data-filled]').textContent = info.filled_text;
+      // Seven days of seven: said in place of the month's count, with the gold tick (it moves once, when the last day is filled)
+      var whole = info.week.length === 7 && info.week.every(function (d) { return d.state === 'logged' || d.state === 'nothing'; });
+      var medal = card.querySelector('.tmr-done'), moments = window.TMRMoments;
+      card.querySelector('[data-filled]').textContent = whole ? t('A full week') : info.filled_text;
+      medal.hidden = !whole;
+      if (moments && moments.finished(card.dataset.user + ':week', whole)) { moments.tick(medal, 500); card.querySelector('[data-week]').classList.add('is-whole-now'); }
       window.TMRDay.paintWeek(card.querySelector('[data-week]'), info.week, { day: 'sdx-day', name: 'sdx-day-name', coin: 'sdx-day-coin' });
       ask.hidden = !info.ask;
       if (!info.ask) return;

@@ -159,6 +159,8 @@ class E2ETestCase(StaticLiveServerTestCase):
 
     # ── helpers ────────────────────────────────────────────────────────────
 
+    figures_roll = False          # True for the tests of the movement itself (test_moments)
+
     def new_page(self, user=None, *, phone=False):
         """A page in its own browser context, signed in as `user` (without going through the sign-in form)."""
         options = dict(PHONE if phone else DESKTOP)
@@ -168,6 +170,9 @@ class E2ETestCase(StaticLiveServerTestCase):
         context.set_default_timeout(30000)        # (a limit, not a delay: pages that load fast are not waited for; this is for a busy machine)
         # no cookie banner over the page
         context.add_init_script("try { localStorage.setItem('cookieConsent', 'declined'); } catch (e) {}")
+        if not self.figures_roll:
+            # (static/js/moments.js finds itself already there and does nothing: a test reads the page's figure, not one on its way to it)
+            context.add_init_script("window.TMRMoments = {finished: () => false, tick() {}};")
         pinned = browser_time()
         if pinned:                                  # TMR_TEST_TODAY: the browser's clock agrees with the server's (it keeps ticking)
             context.clock.install(time=pinned)

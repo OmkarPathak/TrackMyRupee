@@ -123,7 +123,8 @@
                                 <i class="bi bi-receipt me-1"></i><span class="fw-semibold text-body-emphasis">{{ total_transactions|translate_digits }}</span> {% blocktrans count counter=total_transactions %}transaction{% plural %}transactions{% endblocktrans %}
                             </span>
                         </div>
-                        <div class="text-body-emphasis" style="font-size: clamp(2rem, 6vw, 2.75rem); letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; font-weight: 800;">
+                        <div class="tmr-done-line"{% if account.account_type == 'CREDIT_CARD' %} data-moments="{{ user.pk|stringformat:'d' }}:card:{{ account.uuid }}"{% endif %}>
+                        <div class="text-body-emphasis" data-roll="balance" style="font-size: clamp(2rem, 6vw, 2.75rem); letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; font-weight: 800;">
                             {% if account.is_protection %}
                                 {{ currency_symbol }}{{ account.premiums_paid|ind_comma:currency_symbol|translate_digits }}
                             {% elif account.has_accrued_value %}
@@ -131,6 +132,9 @@
                             {% else %}
                                 {{ currency_symbol }}{{ account.display_balance|ind_comma:currency_symbol|translate_digits }}
                             {% endif %}
+                        </div>
+                        {# a card whose bill has just been cleared #}
+                        {% if account.account_type == 'CREDIT_CARD' %}<span class="d-inline-flex" data-done="cleared" data-is-done="{% if account.balance < 0 %}0{% else %}1{% endif %}">{% include 'components/done_tick.html' with hidden=True only %}</span>{% endif %}
                         </div>
                     </div>
 

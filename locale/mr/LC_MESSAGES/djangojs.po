@@ -563,3 +563,7 @@ msgstr "%s गुंतवले"
 
 msgid "%s to come"
 msgstr "%s बाकी"
+
+#: static/js/day_log.js
+msgid "A full week"
+msgstr "पूर्ण आठवडा"

@@ -5457,3 +5457,23 @@ html:not([data-bs-theme="dark"]) body:not(.is-authenticated) { --bs-tertiary-bg:
 [data-colours] a.ld-in { color: var(--brand-text); }
 [data-colours] svg [stroke="#0F7657"] { stroke: var(--brand-text); }
 [data-colours] svg [fill="#0F7657"] { fill: var(--brand-text); }
+
+/* ---- What just changed (static/js/moments.js): figures that roll, bars that grow, and the gold tick for something finished ---- */
+[data-roll] { font-variant-numeric: tabular-nums; }                   /* digits of one width: a rolling figure does not shake */
+.tmr-grown { position: absolute; top: 0; bottom: 0; border-radius: inherit; background: rgba(255, 255, 255, .5); pointer-events: none; }
+.tmr-done { position: relative; display: inline-grid; place-items: center; flex: none; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: #F4B44E; color: #3a2600; }
+.tmr-done[hidden] { display: none; }
+.tmr-done--sm { width: 1.25rem; height: 1.25rem; }
+.tmr-done svg { display: block; width: 62%; height: 62%; }
+.tmr-done path { fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; }
+.tmr-done-line { display: flex; align-items: center; gap: .6rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .tmr-done.is-new { animation: tmr-done-in .42s cubic-bezier(.3, 1.5, .5, 1) backwards; }
+  .tmr-done.is-new path { animation: tmr-done-draw .3s ease-out calc(var(--tick-wait, 0ms) + 180ms) backwards; }
+  .tmr-done.is-new::after { content: ""; position: absolute; inset: 0; border: 2px solid #F4B44E; border-radius: 50%; opacity: 0; animation: tmr-done-ring .6s ease-out calc(var(--tick-wait, 0ms) + 120ms); }
+  .tmr-row-new { animation: tmr-row-new 1.6s ease-out; }
+}
+@keyframes tmr-done-in { from { transform: scale(0); } }
+@keyframes tmr-done-draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+@keyframes tmr-done-ring { from { opacity: .8; transform: none; } to { opacity: 0; transform: scale(2.1); } }
+@keyframes tmr-row-new { from, 40% { background-color: rgba(var(--brand-text-rgb, var(--bs-primary-rgb)), .13); box-shadow: -.5rem 0 0 rgba(var(--brand-text-rgb, var(--bs-primary-rgb)), .13), .5rem 0 0 rgba(var(--brand-text-rgb, var(--bs-primary-rgb)), .13); } }

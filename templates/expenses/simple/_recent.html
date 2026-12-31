@@ -1,9 +1,9 @@
 {% load i18n humanize digit_filters currency_filters expense_extras %}
 <section class="sdx-card" id="simple-recent" aria-labelledby="sdx-recent-title">
     <div class="d-flex justify-content-between align-items-baseline"><h2 class="sdx-card-title" id="sdx-recent-title">{% trans "Recent" %}</h2><a class="sdx-link" href="{% url 'all-transactions' %}">{% trans "All transactions" %} →</a></div>
-    <ul class="sdx-list">
+    <ul class="sdx-list" data-rows="recent">
         {% for row in recent %}
-        <li class="sdx-row"><span class="sdx-row-text"><span class="sdx-row-title">{{ row.description }}</span><span class="sdx-row-sub">{{ row.date|naturalday:"j M"|capfirst|translate_digits }}{% if row.label %} · {{ row.label }}{% endif %}</span></span>
+        <li class="sdx-row" data-row="{{ row.key }}"><span class="sdx-row-text"><span class="sdx-row-title">{{ row.description }}</span><span class="sdx-row-sub">{{ row.date|naturalday:"j M"|capfirst|translate_digits }}{% if row.label %} · {{ row.label }}{% endif %}</span></span>
             <span class="sdx-row-amount">{% if row.kind == 'income' %}+{% elif row.kind == 'expense' %}&minus;{% endif %}{{ row.amount|money_exact:currency_symbol|translate_digits }}</span></li>
         {% empty %}
         <li class="sdx-empty">{% trans "Your latest transactions will show here." %}</li>

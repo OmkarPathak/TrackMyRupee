@@ -105,14 +105,14 @@ def recent_transactions(user, limit: int = RECENT_LIMIT, *, transfers: bool = Tr
 
     rows = []
     for e in Expense.objects.filter(user=user).order_by('-date', '-id')[:limit]:
-        rows.append({'kind': 'expense', 'description': e.description or e.category, 'label': e.category,
+        rows.append({'kind': 'expense', 'key': f'e{e.id}', 'description': e.description or e.category, 'label': e.category,
                      'amount': e.base_amount, 'date': e.date, 'sort': (e.date, e.id)})
     for i in Income.objects.filter(user=user).order_by('-date', '-id')[:limit]:
-        rows.append({'kind': 'income', 'description': i.description or i.source, 'label': i.source_type or i.source,
+        rows.append({'kind': 'income', 'key': f'i{i.id}', 'description': i.description or i.source, 'label': i.source_type or i.source,
                      'amount': i.base_amount, 'date': i.date, 'sort': (i.date, i.id)})
     if transfers:
         for t in Transfer.objects.filter(user=user).select_related('from_account', 'to_account').order_by('-date', '-id')[:limit]:
-            rows.append({'kind': 'transfer', 'description': t.description or f'{t.from_account.name} → {t.to_account.name}',
+            rows.append({'kind': 'transfer', 'key': f't{t.id}', 'description': t.description or f'{t.from_account.name} → {t.to_account.name}',
                          'label': '', 'amount': t.amount, 'date': t.date, 'sort': (t.date, t.id)})
     rows.sort(key=lambda r: r['sort'], reverse=True)
     return rows[:limit]
