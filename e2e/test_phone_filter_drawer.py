@@ -10,14 +10,17 @@ from django.utils import timezone
 from e2e.base import E2ETestCase, make_account, make_user
 from expenses.models import Category, Expense, SavingsGoal
 
-# the answers about a filter's values wait until the test lets them through
+# The answers about a filter's values wait until the test lets them through. The hold is a gate the test opens
+# and shuts (arm/release below), so it works whether applying a filter reloads the page or swaps it in place,
+# and so a filter whose request the slower CI machine fires a moment late is still caught by the same gate.
 HOLD = """
-window.__held = [];
-const real = window.fetch;
-window.fetch = (url, ...more) => String(url).includes('/api/filters/options')
-    ? new Promise(go => window.__held.push(go)).then(() => real(url, ...more)) : real(url, ...more);
+if (!window.__gate) {
+    window.__gate = {hold: true, held: []};
+    const real = window.fetch;
+    window.fetch = (url, ...more) => (String(url).includes('/api/filters/options') && window.__gate.hold)
+        ? new Promise(go => window.__gate.held.push(go)).then(() => real(url, ...more)) : real(url, ...more);
+}
 """
-RELEASE = 'window.__held.splice(0).forEach(go => go())'
 GAPS = """above => {
     const strip = document.querySelector('.insight-strip').getBoundingClientRect(), box = document.querySelector(above).getBoundingClientRect();
     return Math.round(strip.top - box.bottom);
@@ -34,6 +37,16 @@ class PhoneFilterDrawerTests(E2ETestCase):
                                    date=timezone.localdate())
         self.page = self.new_page(self.user, phone=True)
 
+    @staticmethod
+    def _arm(page):
+        """Hold the next request for a filter's values (and forget any still held from before)."""
+        page.evaluate("if (window.__gate) { window.__gate.hold = true; window.__gate.held = []; }")
+
+    @staticmethod
+    def _release(page):
+        """Let the held requests through, and any that start from here on."""
+        page.evaluate("if (window.__gate) { window.__gate.hold = false; window.__gate.held.splice(0).forEach(go => go()); }")
+
     def test_it_opens_before_the_values_arrive_and_then_fills_in(self):
         page = self.page
         page.add_init_script(HOLD)
@@ -41,10 +54,10 @@ class PhoneFilterDrawerTests(E2ETestCase):
         page.locator('[data-tx-filter]:visible').first.click()
         category = page.locator('.tmr-sheet-group', has_text='Category')
         category.wait_for(timeout=3000)
-        page.wait_for_function('window.__held.length > 0')              # nothing has been answered yet
+        page.wait_for_function('window.__gate.held.length > 0')          # nothing has been answered yet
         category.locator('.tmr-sheet-head').click()
         self.assertIn('Loading options', category.inner_text())
-        page.evaluate(RELEASE)
+        self._release(page)
         category.locator('.tmr-sheet-chip', has_text='Travel').click()
         self.assertEqual(category.locator('.tmr-sheet-chosen').inner_text(), 'Travel')
         page.click('.tmr-sheet-apply')
@@ -53,9 +66,10 @@ class PhoneFilterDrawerTests(E2ETestCase):
         self.assertIn('Travel', page.locator('.tx-row:visible').inner_text())
 
         # opened again with a choice made: it is named, and its section is the open one, once its values are here
+        self._arm(page)
         page.locator('[data-tx-filter]:visible').first.click()
-        page.wait_for_function('window.__held.length > 0')
-        page.evaluate(RELEASE)
+        page.wait_for_function('window.__gate.held.length > 0')
+        self._release(page)
         page.locator('.tmr-sheet-group', has_text='Category').locator('.tmr-sheet-head[aria-expanded="true"]').wait_for()
         self.assertEqual(page.locator('.tmr-sheet-chip[data-value="Travel"][aria-pressed="true"]').count(), 1)
 
@@ -65,7 +79,7 @@ class PhoneFilterDrawerTests(E2ETestCase):
         self.open(page, reverse('expense-list'))
         page.locator('[data-tx-filter]:visible').first.click()
         page.locator('.tmr-filter-sheet .btn-close-drawer').click()
-        page.evaluate(RELEASE)
+        self._release(page)
         page.wait_for_timeout(300)
         self.assertEqual(page.locator('.tmr-popover-menu, .tmr-popover-backdrop').count(), 0)
 
