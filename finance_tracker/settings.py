@@ -175,6 +175,7 @@ TEMPLATES = [
                 'expenses.context_processors.global_badge_data',
                 'expenses.context_processors.personalization',
                 'expenses.context_processors.prompt_flags',
+                'expenses.colours.colours_context',
                 'expenses.phone_shell.phone_shell',
                 'expenses.insights.context_processors.insights_flags',
                 'expenses.family.context_processors.family_flags',

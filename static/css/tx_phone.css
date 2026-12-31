@@ -131,7 +131,7 @@
   .pick-list__sign--long { font-size: .7rem; }
   .pick-list__name { flex: 1 1 auto; min-width: 0; font-weight: 600; }
   .pick-list__name small { display: block; font-size: .8rem; font-weight: 400; color: var(--bs-secondary-color); }
-  .pick-list__tick { flex: none; font-size: 1.25rem; line-height: 1; color: var(--color-success); visibility: hidden; }
+  .pick-list__tick { flex: none; font-size: 1.25rem; line-height: 1; color: var(--brand-text, var(--color-success)); visibility: hidden; }
   .pick-list__row[aria-checked="true"] .pick-list__tick { visibility: visible; }
 
   /* Import preview: the form steps aside while its rows are checked ("Change" brings it back) */
@@ -196,7 +196,7 @@
 
 /* An entry a connected AI added: the small sign before its details (_added_by.html) */
 .tx-ai { display: inline-block; margin-right: .35em; font-size: .85em; color: var(--bs-primary); }
-[data-bs-theme="dark"] .tx-ai { color: var(--color-success-text); }
+[data-bs-theme="dark"] .tx-ai { color: var(--brand-text, var(--color-success-text)); }
 
 /* Settings, Connect with your AI: what was undone or deleted is still listed, quietly */
 .ca-gone, .ca-gone > td, .ca-gone .tx-row__title, .ca-gone .tx-row__amount, .ca-gone .fw-semibold { color: var(--bs-secondary-color) !important; font-weight: 400 !important; }

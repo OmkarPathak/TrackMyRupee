@@ -1,6 +1,6 @@
 {% load static i18n digit_filters blog_extras %}
 <!DOCTYPE html>
-<html lang="{{ request.LANGUAGE_CODE|default:'en' }}"{% if phone_page and not request.bare_page %} data-phone-kind="{{ phone_page.kind }}" data-phone-depth="{% if phone_page.kind == 'form' %}2{% elif phone_page.kind == 'sub' %}1{% else %}0{% endif %}"{% endif %}>
+<html lang="{{ request.LANGUAGE_CODE|default:'en' }}"{% if phone_page and not request.bare_page %} data-phone-kind="{{ phone_page.kind }}" data-phone-depth="{% if phone_page.kind == 'form' %}2{% elif phone_page.kind == 'sub' %}1{% else %}0{% endif %}"{% endif %}{% if colours %} data-colours="{{ colours.key }}"{% endif %}>
 
 <head>
     <script src="{% url 'tmr-javascript-catalog' %}?l={{ request.LANGUAGE_CODE|default:'en' }}"></script>
@@ -86,6 +86,28 @@
                 document.documentElement.setAttribute('data-bs-theme', theme);
             }
         })();
+
+        // The app's own colour for something drawn by a script (a chart's line); an amount of money keeps its green or red
+        window.tmrBrand = function (alpha) {
+            const rgb = getComputedStyle(document.documentElement).getPropertyValue('--brand-text-rgb').trim() || '15, 118, 87';
+            return 'rgba(' + rgb + ', ' + (alpha === undefined ? 1 : alpha) + ')';
+        };
+        // The colour theme (Settings > Profile > Colours); 'forest' is the app without one
+        window.tmrColours = function (key, bar) {
+            const root = document.documentElement;
+            if (key === 'forest') root.removeAttribute('data-colours'); else root.setAttribute('data-colours', key);
+            document.querySelector('meta[name="theme-color"]').content = bar;
+            try { localStorage.setItem('tmrColours', key + ' ' + bar); } catch (e) {}
+        };
+        {% if user.is_authenticated %}
+        try { localStorage.setItem('tmrColours', '{{ colours.key|default:"forest" }} {{ colours.day.button|default:"#0F7657" }}'); } catch (e) {}
+        // A page the browser kept from before the colours were changed takes on the new ones when the person goes back to it
+        window.addEventListener('pageshow', function (e) {
+            let last = '';
+            try { last = localStorage.getItem('tmrColours') || ''; } catch (err) {}
+            if (e.persisted && last) window.tmrColours(...last.split(' '));
+        });
+        {% endif %}
 
         // Global Digit Translation Utility
         window.translateDigits = function(value) {
@@ -258,13 +280,13 @@
             text-decoration: none !important;
         }
         .btn-action-outline:hover, .btn-action-outline:focus {
-            background-color: rgba(15, 118, 87, 0.1) !important;
+            background-color: rgba(var(--brand-rgb, 15, 118, 87), 0.1) !important;
             color: var(--color-secondary, #0F7657) !important;
             border-color: var(--color-secondary, #0F7657) !important;
         }
         [data-bs-theme="dark"] .btn-action-outline {
-            color: #34d399 !important;
-            border-color: #34d399 !important;
+            color: var(--brand-lift, #34d399) !important;
+            border-color: var(--brand-lift, #34d399) !important;
         }
         [data-bs-theme="dark"] .btn-action-outline:hover, [data-bs-theme="dark"] .btn-action-outline:focus {
             background-color: rgba(52, 211, 153, 0.15) !important;
@@ -327,7 +349,7 @@
 
     <!-- PWA -->
     <link rel="manifest" href="{% url 'manifest' %}">
-    <meta name="theme-color" content="#0F7657">
+    <meta name="theme-color" content="{{ colours.day.button|default:"#0F7657" }}">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     {# No black-translucent: iOS 26 blurs the top ~40pt of a page running under the status bar. Default style starts the page below an opaque bar. Only applies to apps (re)added to the Home Screen. #}
@@ -554,10 +576,10 @@
 
     {% load static %}
     <!-- Preload critical local stylesheet so the browser fetches it in parallel -->
-    <link rel="preload" href="{% static 'style.css' %}?v=11.4" as="style">
-    <link rel="stylesheet" href="{% static 'style.css' %}?v=11.4">
-    <link rel="stylesheet" href="{% static 'skeleton-loader.css' %}?v=1.8">
-    {% if phone_page and not request.bare_page %}<link rel="stylesheet" href="{% static 'css/phone_shell.css' %}?v=2.0">
+    <link rel="preload" href="{% static 'style.css' %}?v=11.5" as="style">
+    <link rel="stylesheet" href="{% static 'style.css' %}?v=11.5">
+    <link rel="stylesheet" href="{% static 'skeleton-loader.css' %}?v=1.9">
+    {% if phone_page and not request.bare_page %}<link rel="stylesheet" href="{% static 'css/phone_shell.css' %}?v=2.1">
     <script src="{% static 'js/phone_motion.js' %}?v=1.1"></script>
     <script defer src="{% static 'js/phone_feel.js' %}?v=1.0"></script>{% endif %}
     <style>
@@ -585,8 +607,8 @@
         .multiselect.dropdown-toggle:focus,
         .multiselect.dropdown-toggle:active,
         .btn-group.show .multiselect.dropdown-toggle {
-            border-color: #0F7657 !important;
-            box-shadow: 0 0 0 0.25rem rgba(15, 118, 87, 0.15) !important;
+            border-color: var(--brand, #0F7657) !important;
+            box-shadow: 0 0 0 0.25rem rgba(var(--brand-rgb, 15, 118, 87), 0.15) !important;
             outline: 0;
             color: var(--bs-body-color);
             background-color: var(--bs-body-bg);
@@ -643,12 +665,12 @@
         }
 
         .multiselect-container>li>a:hover {
-            background-color: rgba(15, 118, 87, 0.05);
+            background-color: rgba(var(--brand-rgb, 15, 118, 87), 0.05);
             color: var(--bs-body-color);
         }
 
         .multiselect-container>li.active>a {
-            background-color: rgba(15, 118, 87, 0.1);
+            background-color: rgba(var(--brand-rgb, 15, 118, 87), 0.1);
             color: var(--bs-body-color);
         }
 
@@ -723,7 +745,7 @@
         }
 
         .multiselect-container input[type="checkbox"]:checked {
-            background-color: #0F7657;
+            background-color: var(--brand, #0F7657);
             border-color: transparent;
         }
 
@@ -846,7 +868,7 @@
     {% endif %}
     {% if request.user.username == 'demo' %}
     <div class="alert alert-primary text-center fw-bold m-0 rounded-0 shadow-sm demo-banner d-flex justify-content-center align-items-center flex-wrap gap-2 gap-sm-3"
-        role="alert" style="z-index: 1060; border: none; background: linear-gradient(90deg, #0F7657, #1a4a35); color: white; position: fixed; top: 0; left: 0; right: 0; min-height: 40px; padding: 0.5rem 1rem;">
+        role="alert" style="z-index: 1060; border: none; background: linear-gradient(90deg, var(--brand, #0F7657), var(--brand-dark, #1a4a35)); color: white; position: fixed; top: 0; left: 0; right: 0; min-height: 40px; padding: 0.5rem 1rem;">
         <div class="d-flex align-items-center">
             <i class="bi bi-stars me-2"></i> 
             <span class="d-none d-sm-inline">{% trans "You're in Demo Mode. This is a demo with sample data for illustration." %}</span>
@@ -1399,7 +1421,7 @@
 
     {% block scripts %}{% endblock %}
     <script defer src="{% static 'js/sidebar.js' %}?v=1.3"></script>
-    <script defer src="{% static 'js/app_base.js' %}?v=2.9"></script>
+    <script defer src="{% static 'js/app_base.js' %}?v=3.0"></script>
     <script defer src="{% static 'js/form_errors.js' %}?v=1.0"></script>
     {% if phone_page and not request.bare_page %}<script defer src="{% static 'js/phone_shell.js' %}?v=1.0"></script>{% endif %}
     <script defer src="{% static 'js/clearable_fields.js' %}?v=1.0"></script>
@@ -1477,7 +1499,7 @@
     <!-- Mobile Filter Drawer -->
 
 {% if active_announcement %}
-<link rel="stylesheet" href="{% static 'css/announcement_modal.css' %}?v=2">
+<link rel="stylesheet" href="{% static 'css/announcement_modal.css' %}?v=3">
 
 <!-- Feature Announcement Modal (styles in static/css/announcement_modal.css) -->
 <div class="modal fade announce-modal" id="announcementModal" tabindex="-1" aria-labelledby="announcementModalLabel" aria-hidden="true">

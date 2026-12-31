@@ -1,4 +1,4 @@
-"""Which dashboard a person sees is a setting: existing accounts keep the detailed one, Profile settings and a small
+"""Which dashboard a person sees is a setting: new accounts start on the simple one, Profile settings and a small
 endpoint change it, and both choices are shown as small drawings that follow the theme."""
 from django.contrib.auth.models import User
 from django.core.cache import cache
@@ -13,7 +13,7 @@ class Base(TestCase):
     def setUp(self):
         cache.clear()
         self.user = User.objects.create_user('viewer', 'viewer@example.com', 'pw')
-        UserProfile.objects.filter(user=self.user).update(has_seen_tutorial=True, consent_granted=True, app_tour_pending=False)
+        UserProfile.objects.filter(user=self.user).update(dashboard_view='DETAILED', has_seen_tutorial=True, consent_granted=True, app_tour_pending=False)
         self.user.refresh_from_db()
         self.client.force_login(self.user)
 
@@ -27,8 +27,8 @@ class Base(TestCase):
 
 
 class DefaultTests(Base):
-    def test_an_account_starts_on_the_detailed_dashboard(self):
-        self.assertEqual(self.view(), 'DETAILED')
+    def test_an_account_starts_on_the_simple_dashboard(self):
+        self.assertEqual(User.objects.create_user('fresh').profile.dashboard_view, 'SIMPLE')
 
     def test_the_choices_are_simple_and_detailed(self):
         self.assertEqual(dict(UserProfile.DASHBOARD_VIEW_CHOICES), {'SIMPLE': 'Simple', 'DETAILED': 'Detailed'})

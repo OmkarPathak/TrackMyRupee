@@ -40,6 +40,7 @@ from expenses.savings import (
     savings_for_period,
 )
 from expenses.services import SalaryAnalysisService
+from expenses.tests.detailed import setUpModule, tearDownModule  # noqa: F401  (about the Detailed dashboard)
 
 D = Decimal
 

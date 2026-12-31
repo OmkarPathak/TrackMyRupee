@@ -11,6 +11,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from expenses.models import Account, Expense
+from expenses.tests.detailed import setUpModule, tearDownModule  # noqa: F401  (about the Detailed dashboard)
 
 
 def at(year, month, day, hour=12):

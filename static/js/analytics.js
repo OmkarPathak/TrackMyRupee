@@ -225,7 +225,7 @@
     }
     var c = data('anx-data-cum');
     if (c) {
-      var lines = [line('current', c.current, tone('income'), { fill: true, backgroundColor: tone('income') + '22', borderWidth: 2.5 })];
+      var lines = [line('current', c.current, tone('brand'), { fill: true, backgroundColor: tone('brand') + '22', borderWidth: 2.5 })];
       if (c.compare) lines.push(line('compare', c.compare, tone('muted'), { borderDash: [5, 4] }));
       if (c.counted) lines.push(line('counted', c.counted, tone('invest'), { borderWidth: 2 }));
       if (c.budget) lines.push(line('budget', c.budget, tone('budget'), { borderDash: [2, 4] }));
@@ -242,7 +242,7 @@
   function drawCashflow() {
     var cmp = data('anx-data-cmp');
     if (cmp) {
-      var sets = [line('current', cmp.current, tone('income'), { pointRadius: 3, borderWidth: 2.5 })];
+      var sets = [line('current', cmp.current, tone('brand'), { pointRadius: 3, borderWidth: 2.5 })];
       if (cmp.compare) sets.push(line('compare', cmp.compare, tone('muted'), { borderDash: [5, 4] }));
       makeChart('anx-cmp', 'line', { labels: cmp.labels, datasets: sets }, cmp.tips);
     }
@@ -284,7 +284,7 @@
     if (!s) return;
     makeChart('anx-nw', 'line', {
       labels: s.labels,
-      datasets: [line('net worth', s.total, tone('income'), { fill: true, backgroundColor: tone('income') + '26', borderWidth: 2.5, pointRadius: 3 })]
+      datasets: [line('net worth', s.total, tone('brand'), { fill: true, backgroundColor: tone('brand') + '26', borderWidth: 2.5, pointRadius: 3 })]
     }, s.tips, { y: { beginAtZero: false } });
     var debt = data('anx-data-debt');
     if (debt) {

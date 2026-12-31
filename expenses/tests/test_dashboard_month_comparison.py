@@ -16,6 +16,7 @@ from django.utils import timezone
 
 from expenses.models import Account, Expense, Income, Transfer, UserProfile
 from expenses.templatetags.digit_filters import compact_money
+from expenses.tests.detailed import setUpModule, tearDownModule  # noqa: F401  (about the Detailed dashboard)
 
 D = Decimal
 

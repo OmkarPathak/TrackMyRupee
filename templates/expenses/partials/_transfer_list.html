@@ -94,7 +94,7 @@
                                 <span class="badge-soft badge-soft-danger text-nowrap d-inline-block text-truncate" style="max-width: 100%;" title="{{ transfer.from_account.name }}">{{ transfer.from_account.name }}</span>
                             </td>
                             <td>
-                                <span class="badge-soft badge-soft-success text-nowrap d-inline-block text-truncate" style="max-width: 100%;" title="{{ transfer.to_account.name }}">{{ transfer.to_account.name }}</span>
+                                <span class="badge-soft badge-soft-success tone-app text-nowrap d-inline-block text-truncate" style="max-width: 100%;" title="{{ transfer.to_account.name }}">{{ transfer.to_account.name }}</span>
                             </td>
                             <td>
                                 <div class="tmr-truncate" title="{{ transfer.description|default:'' }}">{% include 'expenses/partials/_added_by.html' with by=transfer.added_by %}{{ transfer.description|default:"-" }}</div>

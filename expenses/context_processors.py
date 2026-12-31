@@ -39,7 +39,7 @@ def _build_global_badge_data(user):
     next_week = today + timedelta(days=7)
 
     unread_qs = alerts.current(user, today)          # (not the ones put off until tomorrow)
-    unread_notifications = list(unread_qs.order_by('-created_at')[:9])
+    unread_notifications = list(unread_qs.order_by('-needs_you', '-created_at')[:9])       # what needs the person first
     # The menu lists at most nine, but the badge must show how many there really are
     unread_count = len(unread_notifications) if len(unread_notifications) < 9 else unread_qs.count()
     all_accounts = list(Account.objects.filter(user=user, is_active=True).order_by('name'))

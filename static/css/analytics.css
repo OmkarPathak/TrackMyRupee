@@ -2,6 +2,7 @@
    colour clears 3:1 against the card (WCAG 1.4.11). */
 .anx {
     --anx-tone-income: var(--color-success);
+    --anx-tone-brand: var(--brand-text, var(--color-success));   /* a line that is neither money in nor money out */
     --anx-tone-kept: var(--color-success);
     --anx-tone-spend: var(--color-danger);
     --anx-tone-shortfall: var(--color-danger);
@@ -33,7 +34,7 @@
    gold, violet, green and stone in that order. Every colour stays above 5:1 against the card, except the darker stone
    used for "Other", which is above 3.4:1. */
 [data-bs-theme="dark"] .anx {
-    --anx-tone-income: #4FB08E; --anx-tone-kept: #4FB08E; --anx-tone-g_invest: var(--asset-invest);
+    --anx-tone-income: #4FB08E; --anx-tone-brand: var(--brand-text, #4FB08E); --anx-tone-kept: #4FB08E; --anx-tone-g_invest: var(--asset-invest);
     --anx-tone-spend: #E4806E; --anx-tone-shortfall: #E4806E; --anx-tone-cat: #E4806E; --anx-tone-g_debt: var(--asset-debt);
     --anx-tone-interest: #E2B04F; --anx-tone-budget: #E2B04F; --anx-tone-g_cash: var(--asset-cash);
     --anx-tone-invest: #6B9BE2; --anx-tone-g_fixed: var(--asset-deposit);
@@ -66,7 +67,7 @@
 .anx-insight { color: var(--bs-body-color); }
 
 /* ---- "In one line": the lead sentence on the Spending tab (brand green tint; the dark theme uses the page's own dark green) ---- */
-.anx-line { background: rgba(15, 118, 87, .09); border: 1px solid rgba(15, 118, 87, .25); }
+.anx-line { background: rgba(var(--brand-rgb, 15, 118, 87), .09); border: 1px solid rgba(var(--brand-rgb, 15, 118, 87), .25); }
 .anx-line-label { font-size: 0.75rem; font-weight: 500; color: #0B6B4F; margin-bottom: .25rem; }
 .anx-line-text { font-size: .95rem; font-weight: 400; line-height: 1.45; color: var(--bs-body-color); }
 [data-bs-theme="dark"] .anx-line { background: rgba(79, 176, 142, .12); border-color: rgba(79, 176, 142, .32); }
@@ -87,7 +88,7 @@
 .anx-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; flex: none; background: var(--anx-tone-muted); }
 
 /* tone -> colour, for dots, bars and blocks */
-.anx [data-tone="income"] { --anx-c: var(--anx-tone-income); } .anx [data-tone="kept"] { --anx-c: var(--anx-tone-kept); }
+.anx [data-tone="brand"] { --anx-c: var(--anx-tone-brand); } .anx [data-tone="income"] { --anx-c: var(--anx-tone-income); } .anx [data-tone="kept"] { --anx-c: var(--anx-tone-kept); }
 .anx [data-tone="spend"] { --anx-c: var(--anx-tone-spend); } .anx [data-tone="shortfall"] { --anx-c: var(--anx-tone-shortfall); }
 .anx [data-tone="cat"] { --anx-c: var(--anx-tone-cat); } .anx [data-tone="interest"] { --anx-c: var(--anx-tone-interest); }
 .anx [data-tone="budget"] { --anx-c: var(--anx-tone-budget); } .anx [data-tone="invest"] { --anx-c: var(--anx-tone-invest); }
@@ -121,7 +122,7 @@
 .anx-flow-amount { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .anx-flow-amount small { font-weight: 600; margin-left: 4px; }
 .anx-takeaways li { position: relative; padding-left: 1.1rem; margin-bottom: 4px; }
-.anx-takeaways li::before { content: ""; position: absolute; left: 0; top: .6em; width: 6px; height: 6px; border-radius: 50%; background: var(--color-success); }
+.anx-takeaways li::before { content: ""; position: absolute; left: 0; top: .6em; width: 6px; height: 6px; border-radius: 50%; background: var(--brand-text, var(--color-success)); }
 .anx-split { display: flex; height: 34px; gap: 2px; border-radius: 10px; overflow: hidden; }
 .anx-split-part { display: flex; align-items: center; justify-content: center; color: var(--anx-on-tone); font-weight: 800; font-size: .8rem; text-decoration: none; min-width: 4px; }
 .anx-split-part:hover { filter: brightness(1.08); color: var(--anx-on-tone); }
@@ -158,9 +159,9 @@
 
 /* ---- the year heatmap: the app's greens, mixed over the card so the steps look even on light and dark ---- */
 .anx {
-    --hm-empty: #F2F0EB; --hm-1: #C3DDD5; --hm-2: #87BAAB; --hm-3: #4B9881; --hm-4: #0F7657;
+    --hm-empty: var(--page-2, #F2F0EB); --hm-1: #C3DDD5; --hm-2: #87BAAB; --hm-3: #4B9881; --hm-4: var(--brand, #0F7657);
 }
-[data-bs-theme="dark"] .anx { --hm-empty: #272723; --hm-1: #2E493E; --hm-2: #3E7460; --hm-3: #4D9F82; --hm-4: #5DCAA5; }
+[data-bs-theme="dark"] .anx { --hm-empty: var(--night-2, #272723); --hm-1: #2E493E; --hm-2: #3E7460; --hm-3: #4D9F82; --hm-4: var(--brand-text, #5DCAA5); }
 .anx-heat-wait { min-height: 220px; opacity: .55; background: linear-gradient(90deg, transparent, rgba(var(--bs-body-color-rgb), .05), transparent) var(--bs-card-bg); background-size: 200% 100%; animation: hmWait 1.4s linear infinite; }
 @keyframes hmWait { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .anx-heat-wait { animation: none; } }
@@ -211,8 +212,8 @@
 .hm-stat-label { display: block; font-size: .85rem; font-weight: 500; color: var(--bs-body-color); }
 .hm-stat small { display: block; font-size: .75rem; color: var(--color-muted-text); }
 .hm-stat b { font-size: 1.05rem; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.hm-tip { position: fixed; z-index: 2100; pointer-events: none; padding: 5px 9px; border-radius: 8px; background: #1E1E1B; color: #fff; font-size: .78rem; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
-[data-bs-theme="dark"] .hm-tip { background: #F4F2EE; color: #151513; }
+.hm-tip { position: fixed; z-index: 2100; pointer-events: none; padding: 5px 9px; border-radius: 8px; background: var(--night-card, #1E1E1B); color: #fff; font-size: .78rem; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+[data-bs-theme="dark"] .hm-tip { background: #F4F2EE; color: var(--night, #151513); }
 
 /* wide screens: the squares on the left, the three figures beside them in a panel as tall as the grid; the squares grow
    a little (to 15px) when there is room, so the two halves stay in step */

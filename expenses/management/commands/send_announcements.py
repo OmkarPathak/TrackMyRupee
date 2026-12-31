@@ -1,7 +1,9 @@
 import logging
+from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.core.mail import EmailMultiAlternatives
 from django.core.management.base import BaseCommand
 from django.template.loader import render_to_string
@@ -11,10 +13,30 @@ from webpush import send_user_notification
 from webpush.models import PushInformation
 
 from blog.templatetags.blog_extras import markdown as render_markdown
-from expenses.models import Announcement
+from expenses.context_processors import global_badge_data_cache_key
+from expenses.models import Announcement, Notification
 from expenses.utils import markdown_to_plain_text
 
 logger = logging.getLogger(__name__)
+
+DAYS_IN_NOTIFICATIONS = 30
+
+
+def add_to_notifications(announcement, users, text, site_url):
+    """One quiet entry each, below what needs the person: the title, the first line and the button. It has no ``kind``, so the
+    nightly command never pushes it (this command does that, if asked to) and it does not use up the day's one push."""
+    last_day = timezone.localdate(announcement.expires_at or timezone.now() + timedelta(days=DAYS_IN_NOTIFICATIONS))
+    slug, link = f'announcement-{announcement.pk}', announcement.cta_link
+    if link.startswith(site_url + '/'):
+        link = link[len(site_url):]
+    first_line = next((line.strip() for line in text.splitlines() if line.strip()), '')
+    told = set(Notification.objects.filter(slug=slug).values_list('user_id', flat=True))
+    new = [Notification(user=user, slug=slug, title=announcement.title, message=first_line, link=link, expires_on=last_day,
+                        metadata={'icon': 'bi-stars', 'button': announcement.cta_text})
+           for user in users if user.pk not in told]
+    Notification.objects.bulk_create(new, batch_size=500)
+    cache.delete_many([global_badge_data_cache_key(note.user_id) for note in new])       # the number on the bell
+    return len(new)
 
 
 class Command(BaseCommand):
@@ -55,6 +77,10 @@ class Command(BaseCommand):
             body_html = render_markdown(announcement.body)
             body_plain = markdown_to_plain_text(announcement.body)
             hosted_image_url = f"{site_url}{announcement.image.url}" if announcement.image else None
+
+            if announcement.show_in_notifications:
+                added = add_to_notifications(announcement, target_users, body_plain, site_url)
+                self.stdout.write(f'Added to the Notifications of {added} users.')
 
             push_count = 0
             email_count = 0

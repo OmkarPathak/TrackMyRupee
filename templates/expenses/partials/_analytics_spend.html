@@ -104,7 +104,7 @@
                     {% if cumulative.split %}{% blocktrans with counted=cumulative.split.counted outside=cumulative.split.outside %}{{ counted }} of your spending counts against it; {{ outside }} is not in the budget.{% endblocktrans %}{% endif %}
                 </p>
                 <ul class="anx-legend list-unstyled d-flex flex-wrap gap-3 small text-muted mb-2">
-                    <li><i class="anx-dot" data-tone="income"></i>{% trans "This period" %}</li>
+                    <li><i class="anx-dot" data-tone="brand"></i>{% trans "This period" %}</li>
                     {% if cumulative.compare %}<li><i class="anx-dot" data-tone="muted"></i>{% trans "Comparison" %}</li>{% endif %}
                     {% if cumulative.counted %}<li><i class="anx-dot" data-tone="invest"></i>{% trans "Counted in budget" %}</li>{% endif %}
                     {% if cumulative.budget %}<li><i class="anx-dot" data-tone="budget"></i>{% trans "Budget pace" %}</li>{% endif %}

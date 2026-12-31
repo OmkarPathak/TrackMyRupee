@@ -1,5 +1,6 @@
 import time
 from datetime import timedelta
+from io import StringIO
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
@@ -9,6 +10,7 @@ from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import RequestFactory, TestCase, override_settings
+from django.urls import reverse
 from django.utils import timezone
 
 from expenses.context_processors import global_badge_data
@@ -201,6 +203,46 @@ class FeatureAnnouncementTests(TestCase):
         recipients = [m.to[0] for m in mail.outbox]
         self.assertIn(self.plus_user.email, recipients)
         self.assertNotIn(self.free_user.email, recipients)
+
+    def sent(self, **extra):
+        from django.core.management import call_command
+
+        from expenses.models import Notification
+        ann = Announcement.objects.create(**{'title': 'Happy New Year!', 'body': 'Your **biggest** update yet.\n\n- One\n- Two', 'status': 'QUEUED',
+                                             'cta_text': 'See my new home page', 'cta_link': 'https://trackmyrupee.com/calendar/', **extra})
+        with self.settings(SITE_URL='https://trackmyrupee.com'):
+            call_command('send_announcements', stdout=StringIO())
+        return ann, Notification.objects.filter(slug=f'announcement-{ann.pk}')
+
+    def test_a_sent_announcement_is_kept_in_notifications(self):
+        from expenses.context_processors import global_badge_data_cache_key
+        cache.set(global_badge_data_cache_key(self.free_user.pk), {'old': True})
+        _, notes = self.sent()
+        self.assertEqual(notes.count(), 3)
+        note = notes.get(user=self.free_user)
+        self.assertEqual((note.title, note.message, note.link, note.needs_you, note.kind),
+                         ('Happy New Year!', 'Your biggest update yet.', '/calendar/', False, ''))
+        self.assertEqual(note.expires_on, timezone.localdate() + timedelta(days=30))
+        self.assertIsNone(cache.get(global_badge_data_cache_key(self.free_user.pk)))         # the bell counts it at once
+        self.free_user.profile.__class__.objects.filter(user=self.free_user).update(has_seen_tutorial=True, consent_granted=True)
+        self.client.force_login(self.free_user)
+        sheet = self.client.get(reverse('notification-sheet')).content.decode()
+        self.assertIn('Your biggest update yet.', sheet)
+        self.assertIn('See my new home page', sheet)
+        self.assertRedirects(self.client.get(reverse('notification-redirect', args=[note.uuid])), '/calendar/', fetch_redirect_response=False)
+
+    def test_only_its_audience_gets_the_entry_and_only_once(self):
+        ann, notes = self.sent(audience='PAID')
+        self.assertEqual([n.user for n in notes], [self.plus_user])
+        Announcement.objects.filter(pk=ann.pk).update(status='QUEUED')
+        from django.core.management import call_command
+        call_command('send_announcements', stdout=StringIO())
+        self.assertEqual(notes.count(), 1)
+
+    def test_the_entry_can_be_left_out_and_ends_with_the_announcement(self):
+        self.assertEqual(self.sent(show_in_notifications=False)[1].count(), 0)
+        ends = timezone.now() + timedelta(days=5)
+        self.assertEqual(self.sent(expires_at=ends)[1].first().expires_on, timezone.localdate(ends))
 
     def test_send_test_to_self_admin_action(self):
         ann = Announcement.objects.create(

@@ -505,6 +505,9 @@ class ProfileUpdateView(LoginRequiredMixin, UpdateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['page_title'] = _('Profile Settings')
+        from ..colours import THEMES
+        context['colour_themes'] = THEMES
+        context['colour_theme'] = getattr(getattr(self.request.user, 'profile', None), 'colour_theme', 'forest')
         user = self.request.user
 
         # Rarely-changing flags, cached like SettingsHomeView's counts (5 min)
@@ -606,3 +609,21 @@ def dashboard_view_update(request):
     if not target or not url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
         target = reverse('home')
     return redirect(target)
+
+
+@login_required
+@require_POST
+def colours_update(request):
+    """Save the colour theme picked in Settings > Profile (static/js/colours.js)."""
+    from ..colours import BY_KEY
+    from ..models import UserProfile
+
+    choice = (request.POST.get('colour_theme') or '').strip().lower()
+    if choice not in BY_KEY:
+        return JsonResponse({'success': False, 'error': 'unknown colours'}, status=400)
+    profile, _created = UserProfile.objects.get_or_create(user=request.user)
+    if profile.colour_theme != choice:
+        ph_capture(request.user, 'colours_changed', {'from': profile.colour_theme, 'to': choice})
+        profile.colour_theme = choice
+        profile.save(update_fields=['colour_theme'])
+    return JsonResponse({'success': True, 'colour_theme': choice})

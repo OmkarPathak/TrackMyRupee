@@ -11,6 +11,7 @@ from django.urls import reverse
 
 from expenses.models import CapitalEvent, Category, UserProfile
 from expenses.services import SalaryAnalysisService
+from expenses.tests.detailed import setUpModule, tearDownModule  # noqa: F401  (about the Detailed dashboard)
 from expenses.tests.test_dashboard_calculations import DashBase, D, today
 
 

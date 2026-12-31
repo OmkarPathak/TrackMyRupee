@@ -452,7 +452,7 @@
                                     <td class="text-nowrap">{{ expense.date|date:"d M Y"|translate_digits }}</td>
                                     <td data-bs-toggle="tooltip" data-bs-placement="top" title="{{ expense.description }}">{% include 'expenses/partials/_added_by.html' with by=expense.added_by %}{{ expense.description }}</td>
                                     <td>
-                                        <span class="badge-soft badge-soft-success align-items-center gap-1" title="{{ expense.category }}">
+                                        <span class="badge-soft badge-soft-success tone-app align-items-center gap-1" title="{{ expense.category }}">
                                             <i class="bi {% category_icon expense.category user %}"></i>
                                             {{ expense.category }}
                                         </span>

@@ -60,7 +60,7 @@ class StructureTests(Base):
         html = self.page()
         self.assertIn('id="dashboard-view-setting"', html)
         self.assertEqual(html.count('class="dv-thumb"'), 2)
-        self.assertRegex(html, r'id="dashboard-view-detailed"[^>]*checked')
+        self.assertRegex(html, r'id="dashboard-view-simple"[^>]*checked')
 
     def test_the_reminder_and_its_states_are_there(self):
         html = self.page()
@@ -157,7 +157,7 @@ class StyleTests(TestCase):
         css = self.css()
         self.assertTrue(set(re.findall(r'#[0-9a-fA-F]{3,8}', css)) <= {'#0F7657', '#4cc9a0', '#1e1e2d'})
         for rgba in re.findall(r'rgba\(([^)]*)\)', css):
-            self.assertTrue(rgba.startswith(('var(--bs-', '0, 0, 0', '255, 255, 255')), rgba)
+            self.assertTrue(rgba.startswith(('var(--bs-', 'var(--brand', '0, 0, 0', '255, 255, 255')), rgba)
 
     def test_the_card_follows_the_theme_in_both_modes(self):
         css = self.css()

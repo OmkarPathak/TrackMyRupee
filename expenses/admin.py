@@ -447,7 +447,7 @@ class GoalContributionAdmin(PerObjectDeleteMixin, admin.ModelAdmin):
 
 @admin.register(Announcement)
 class AnnouncementAdmin(DemoExcludeMixin, admin.ModelAdmin):
-    list_display = ('title', 'audience', 'status', 'send_push', 'send_email', 'show_modal', 'is_active_display', 'created_at', 'sent_at')
+    list_display = ('title', 'audience', 'status', 'send_push', 'send_email', 'show_modal', 'show_in_notifications', 'is_active_display', 'created_at', 'sent_at')
     list_filter = ('status', 'audience', 'send_push', 'send_email', 'show_modal')
     search_fields = ('title', 'body')
     readonly_fields = ('created_at', 'sent_at', 'image_preview')

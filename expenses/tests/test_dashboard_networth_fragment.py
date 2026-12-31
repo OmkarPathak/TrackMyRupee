@@ -11,6 +11,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from expenses.models import Account, Expense
+from expenses.tests.detailed import setUpModule, tearDownModule  # noqa: F401  (about the Detailed dashboard)
 from expenses.views.dashboard_networth import cached_net_worth_card, networth_cache_key
 
 FRAGMENT_URL = 'dashboard-networth'

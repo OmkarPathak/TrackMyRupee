@@ -10,7 +10,7 @@
         :root {
             --tmr-primary: var(--color-secondary, #0F7657);
             --tmr-primary-dark: var(--color-secondary-dark, #0A5C42);
-            --tmr-primary-light: rgba(15, 118, 87, 0.08);
+            --tmr-primary-light: rgba(var(--brand-rgb, 15, 118, 87), 0.08);
             --tmr-bg-card: var(--color-surface, #ffffff);
             --tmr-border: var(--border-color, rgba(26, 26, 24, 0.12));
             --tmr-text-main: var(--ink, #1a1a18);
@@ -22,7 +22,7 @@
             --tmr-border: rgba(255, 255, 255, 0.12);
             --tmr-text-main: #f1f3f5;
             --tmr-text-muted: #9ba3af;
-            --tmr-primary-light: rgba(15, 118, 87, 0.2);
+            --tmr-primary-light: rgba(var(--brand-rgb, 15, 118, 87), 0.2);
         }
 
         .onboarding-page-wrapper {
@@ -311,7 +311,7 @@
 
         /* Step 3: Result Card */
         .understood-card {
-            border: 1px solid rgba(15, 118, 87, 0.18);   /* a quiet edge that reads on both themes */
+            border: 1px solid rgba(var(--brand-rgb, 15, 118, 87), 0.18);   /* a quiet edge that reads on both themes */
             background: var(--tmr-primary-light);
             border-radius: 14px;
             padding: 16px;

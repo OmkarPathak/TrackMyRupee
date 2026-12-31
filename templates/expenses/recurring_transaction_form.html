@@ -38,17 +38,17 @@
         transition: all 0.2s ease;
     }
     .monthly-rule-card:hover, .card-switch-wrapper:hover {
-        border-color: rgba(15, 118, 87, 0.4) !important;
+        border-color: rgba(var(--brand-rgb, 15, 118, 87), 0.4) !important;
     }
 
     [data-bs-theme="dark"] .wizard-step-title {
         color: #9ca3af !important;
     }
     [data-bs-theme="dark"] .wizard-step-tab.active .wizard-step-title {
-        color: #34d399 !important;
+        color: var(--brand-lift, #34d399) !important;
     }
     [data-bs-theme="dark"] .wizard-step-tab.completed .wizard-step-title {
-        color: #34d399 !important;
+        color: var(--brand-lift, #34d399) !important;
     }
     [data-bs-theme="dark"] .monthly-rule-card,
     [data-bs-theme="dark"] .card-switch-wrapper {

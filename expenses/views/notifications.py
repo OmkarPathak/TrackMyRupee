@@ -110,7 +110,8 @@ def alert_sections(user, limit):
     for note in found:
         meta = note.metadata if isinstance(note.metadata, dict) else {}
         note.icon = alerts.KINDS[note.kind][1] if note.kind in alerts.KINDS else TYPE_ICONS.get(note.notification_type, 'bi-bell')
-        note.button = alerts.button_label(meta.get('do', '')) if note.link else ''
+        note.icon = meta.get('icon') or note.icon
+        note.button = (meta.get('button') or alerts.button_label(meta.get('do', ''))) if note.link else ''     # (an announcement brings its own)
         note.later = meta.get('later', '')
         note.later_text = alerts.later_label(note.kind, note.later)
     return {'alerts_need': [n for n in found if n.needs_you], 'alerts_know': [n for n in found if not n.needs_you]}

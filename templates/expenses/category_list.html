@@ -4,10 +4,10 @@
 {% load static i18n digit_filters expense_extras %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=5.1">
-    <script src="{% static 'js/tmr_filter.js' %}?v=4.4" defer></script>
+    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=5.2">
+    <script src="{% static 'js/tmr_filter.js' %}?v=4.5" defer></script>
     <script src="{% static 'js/bulk_select.js' %}?v=1.2" defer></script>
-    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.9">
+    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=4.0">
     <script src="{% static 'js/tx_phone.js' %}?v=2.1" defer></script>
 {% endblock %}
 
@@ -237,7 +237,7 @@
                             #modalIconPickerBtn:focus, #modalIconPickerBtn:active, #modalIconPickerBtn.show {
                                 box-shadow: none !important;
                                 outline: none !important;
-                                border-color: #0F7657 !important;
+                                border-color: var(--brand, #0F7657) !important;
                             }
                             [data-bs-theme="dark"] #modalIconPickerBtn {
                                 background-color: var(--bs-tertiary-bg) !important;

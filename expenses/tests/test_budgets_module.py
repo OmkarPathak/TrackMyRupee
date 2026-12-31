@@ -37,6 +37,7 @@ from expenses.models import (
     UserProfile,
 )
 from expenses.tests.budget_helpers import legacy_page_ctx
+from expenses.tests.detailed import setUpModule, tearDownModule  # noqa: F401  (about the Detailed dashboard)
 from finance_tracker.plans import get_limit
 
 D = Decimal

@@ -21,6 +21,7 @@ from django.utils.translation import gettext_lazy as _
 
 from finance_tracker.plans import get_limit
 
+from .colours import CHOICES as COLOUR_CHOICES, FOREST
 from .utils import get_exchange_rate
 
 CURRENCY_CHOICES = [
@@ -2174,12 +2175,14 @@ class UserProfile(models.Model):
     reminder_amounts = models.BooleanField(default=True, verbose_name=_('Show amounts in the reminder'))
     
     # Which dashboard this person sees: a calm one with what is needed each day, or the one with every chart.
-    # Existing accounts keep the detailed one; the first-time setup offers both.
+    # New accounts start on the simple one; the first-time setup and Settings > Profile offer both.
     SIMPLE_DASHBOARD, DETAILED_DASHBOARD = 'SIMPLE', 'DETAILED'
     DASHBOARD_VIEW_CHOICES = [(SIMPLE_DASHBOARD, _('Simple')), (DETAILED_DASHBOARD, _('Detailed'))]
     dashboard_view = models.CharField(
-        max_length=10, choices=DASHBOARD_VIEW_CHOICES, default=DETAILED_DASHBOARD, verbose_name=_('Dashboard'),
+        max_length=10, choices=DASHBOARD_VIEW_CHOICES, default=SIMPLE_DASHBOARD, verbose_name=_('Dashboard'),
         help_text=_('Simple shows what you need each day. Detailed shows every chart and breakdown.'))
+    # The app's colours for this person, on every device (see expenses/colours.py)
+    colour_theme = models.CharField(max_length=10, choices=COLOUR_CHOICES, default=FOREST, verbose_name=_('Colours'))
     # Which cards the Simple dashboard shows, their order and options (see expenses/simple_layout.py). Empty means the standard layout.
     simple_layout = models.JSONField(default=dict, blank=True)
 
@@ -4246,6 +4249,8 @@ class Announcement(models.Model):
     send_push = models.BooleanField(default=False)
     send_email = models.BooleanField(default=False)
     show_modal = models.BooleanField(default=False)
+    show_in_notifications = models.BooleanField(
+        default=True, help_text="When it is sent, also add it to each person's Notifications, where it stays for 30 days (or until it expires).")
     cta_link = models.CharField(max_length=500, blank=True)
     cta_text = models.CharField(max_length=100, blank=True, default='Try it now')
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='DRAFT')

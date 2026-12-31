@@ -14,6 +14,7 @@ from expenses.tests.clock import pin_today
 from expenses.models import (
     Account, CapitalEvent, Category, Expense, FXRate, Income, Loan, LoanRepayment, Transfer, UserProfile,
 )
+from expenses.tests.detailed import setUpModule, tearDownModule  # noqa: F401  (about the Detailed dashboard)
 
 D = Decimal
 

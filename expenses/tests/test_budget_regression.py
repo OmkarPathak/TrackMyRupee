@@ -25,6 +25,7 @@ from expenses.models import (
     UserProfile,
 )
 from expenses.tests.budget_helpers import backdate_limits, legacy_page_ctx
+from expenses.tests.detailed import setUpModule, tearDownModule  # noqa: F401  (about the Detailed dashboard)
 
 D = Decimal
 TODAY = timezone.localdate()

@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from expenses.investing import invested_totals
 from expenses.models import Account, Expense, Transfer, UserProfile
+from expenses.tests.detailed import setUpModule, tearDownModule  # noqa: F401  (about the Detailed dashboard)
 
 D = Decimal
 

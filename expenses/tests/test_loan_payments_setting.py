@@ -9,6 +9,7 @@ from django.core.cache import cache
 
 from expenses.models import Account, CapitalEvent, Expense, UserProfile
 from expenses.savings import calculate_savings, monthly_savings, savings_for_period, user_counts_loan_payments
+from expenses.tests.detailed import setUpModule, tearDownModule  # noqa: F401  (about the Detailed dashboard)
 from expenses.tests.test_savings_rate import SavingsDbBase, today
 
 D = Decimal

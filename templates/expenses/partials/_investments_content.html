@@ -8,7 +8,7 @@
     <!-- Summary tiles: the figures of the shared investments overview -->
     <div class="row g-3 mb-3 d-none d-md-flex" id="investments-overview">
         <div class="col-12 col-md-3">
-            <div class="card border-0 rounded-4 p-3 shadow-sm h-100" style="background-color: rgba(var(--bs-primary-rgb), 0.08); border: 1px solid rgba(15, 118, 87, 0.15) !important;">
+            <div class="card border-0 rounded-4 p-3 shadow-sm h-100" style="background-color: rgba(var(--bs-primary-rgb), 0.08); border: 1px solid rgba(var(--brand-rgb, 15, 118, 87), 0.15) !important;">
                 <div class=" small fw-bold text-muted mb-1" style="font-size: 0.75rem; ">{% trans "Current value" %}</div>
                 <div class="fs-3 fw-bold text-success mb-1" data-iv="value">{{ user_currency }}{{ overview.investments_value|ind_comma:user_currency|translate_digits }}</div>
                 <div class="small text-muted">{% blocktrans count n=investment_count %}across {{ n }} investment{% plural %}across {{ n }} investments{% endblocktrans %}</div>

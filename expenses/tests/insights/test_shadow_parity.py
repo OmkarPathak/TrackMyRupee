@@ -16,6 +16,7 @@ from django.utils import timezone
 
 from expenses.insights import shadow
 from expenses.models import Account, RecurringTransaction
+from expenses.tests.detailed import setUpModule, tearDownModule  # noqa: F401  (about the Detailed dashboard)
 
 from .base import D, InsightBase, month_start
 
