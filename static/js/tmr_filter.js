@@ -666,9 +666,11 @@ class TMRFilterSystem {
 
   // --- Popover 1: + Filter Menu ---
   // A phone, on a page that asks for it: every filter in one sheet; nothing changes until "Show results"
-  async openFilterSheet(anchorEl) {
+  // It opens at the tap. Values that have to be asked for (accounts, categories) fill in as they arrive.
+  openFilterSheet(anchorEl) {
     const filters = this.config.filters || [];
-    const options = await Promise.all(filters.map(f => this.fetchFilterOptions(f)));
+    const options = filters.map(f => this.knownFilterOptions(f));       // null: still to be asked for
+    options.forEach((known, i) => { if (known) this.cacheOptionLabels(filters[i].key, known); });
     const draft = {};
     Object.entries(this.state.filters || {}).forEach(([k, v]) => { draft[k] = [...v]; });
     const chip = (f, o) => {
@@ -681,7 +683,7 @@ class TMRFilterSystem {
       return lead.map(o => chip(f, o)).join('') + more
         + (rest.length ? `<button type="button" class="btn btn-link btn-sm text-decoration-none tmr-sheet-more" aria-expanded="false">${gettext('Show more')}</button>` : '');
     };
-    const chosen = (i) => options[i].filter(o => (draft[filters[i].key] || []).includes(String(o.value))).map(o => o.label).join(', ');
+    const chosen = (i) => (options[i] || []).filter(o => (draft[filters[i].key] || []).includes(String(o.value))).map(o => o.label).join(', ');
     const withSort = !!this.config.sheet_sort;
     // a long list (accounts, categories) gets a box that narrows its pills as the person types
     const searchBox = (f) => {
@@ -690,8 +692,16 @@ class TMRFilterSystem {
         <div class="tmr-sheet-none text-muted small" hidden>${gettext('No matches')}</div>`;
     };
     // one section is open at a time: the first with a choice made, else the first
-    const shown = filters.map((f, i) => i).filter(i => options[i].length);
-    const first = shown.find(i => draft[filters[i].key]) ?? (withSort ? undefined : shown[0]);
+    const isShown = (i) => !options[i] || options[i].length > 0;
+    const firstOpen = () => {
+      const shown = filters.map((f, i) => i).filter(isShown);
+      return shown.find(i => draft[filters[i].key]) ?? (withSort ? undefined : shown[0]);
+    };
+    const first = firstOpen();
+    const panelHtml = (f, i) => options[i]
+      ? `${options[i].length > SHOWN_AT_FIRST ? searchBox(f) : ''}<div class="tmr-sheet-options">${optionsHtml(f, i)}</div>`
+      : `<div class="text-muted small pb-3" role="status">${gettext('Loading options...')}</div>`;
+    const nothing = `<div class="text-muted py-3">${gettext('Nothing to filter yet')}</div>`;
     const defaultSort = this.config.default_sort || 'date_desc';
     const sortChoices = this.config.sort_groups ? this.sortGroupChoices() : (this.config.sort_options || []);
     let draftSort = this.config.sort_groups ? this.currentSortKey() : (this.state.sort || defaultSort);
@@ -704,16 +714,16 @@ class TMRFilterSystem {
     const html = `
       <div class="tmr-sheet-body">
         ${sortHtml}
-        ${filters.map((f, i) => options[i].length ? `
-          <div class="tmr-sheet-group" role="group" aria-label="${escapeHtml(f.label)}">
-            <button type="button" class="tmr-sheet-head" aria-expanded="${i === first}">
+        ${filters.map((f, i) => isShown(i) ? `
+          <div class="tmr-sheet-group" role="group" aria-label="${escapeHtml(f.label)}" data-group="${i}">
+            <button type="button" class="tmr-sheet-head" aria-expanded="${i === first && !!options[i]}">
               <span class="tmr-sheet-label">${escapeHtml(f.label)}</span>
               <span class="tmr-sheet-chosen">${escapeHtml(chosen(i))}</span>
               <i class="bi bi-chevron-down" aria-hidden="true"></i>
             </button>
-            <div class="tmr-sheet-panel${i === first ? ' open' : ''}"><div>${options[i].length > SHOWN_AT_FIRST ? searchBox(f) : ''}<div class="tmr-sheet-options">${optionsHtml(f, i)}</div></div></div>
+            <div class="tmr-sheet-panel${i === first && options[i] ? ' open' : ''}"><div>${panelHtml(f, i)}</div></div>
           </div>` : '').join('')}
-        ${shown.length ? '' : `<div class="text-muted py-3">${gettext('Nothing to filter yet')}</div>`}
+        ${filters.some((f, i) => isShown(i)) ? '' : nothing}
       </div>
       <div class="tmr-popover-footer tmr-sheet-foot">
         <button type="button" class="btn btn-action-cancel tmr-sheet-clear">${gettext('Clear all')}</button>
@@ -812,6 +822,34 @@ class TMRFilterSystem {
         }
       });
       count();
+      // The section that opens by itself waits for its values, so it slides open once, at its full height
+      let touched = false;
+      popover.addEventListener('click', (e) => { if (e.target.closest('.tmr-sheet-head')) touched = true; }, true);
+      const openFirst = () => {
+        const i = firstOpen();
+        if (touched || i === undefined || !options[i]) return;
+        const head = popover.querySelector(`[data-group="${i}"] .tmr-sheet-head`);
+        if (popover.querySelector('.tmr-sheet-head[aria-expanded="true"]')) return;
+        head.setAttribute('aria-expanded', 'true');
+        head.nextElementSibling.classList.add('open');
+      };
+      filters.forEach((f, i) => {
+        if (options[i]) return;
+        this.fetchFilterOptions(f).then((found) => {
+          options[i] = found;
+          if (!popover.isConnected) return;
+          const group = popover.querySelector(`[data-group="${i}"]`);
+          if (found.length) {
+            group.querySelector('.tmr-sheet-panel > div').innerHTML = panelHtml(f, i);
+            group.querySelector('.tmr-sheet-chosen').textContent = chosen(i);
+          } else {
+            const body = group.parentElement;
+            group.remove();
+            if (!body.querySelector('.tmr-sheet-group')) body.insertAdjacentHTML('beforeend', nothing);
+          }
+          openFirst();
+        });
+      });
     }, 'tmr-filter-sheet', withSort ? gettext('Filter and sort') : gettext('Filter'));
   }
 
@@ -1083,13 +1121,18 @@ class TMRFilterSystem {
     });
   }
 
-  async fetchFilterOptions(filterDef, query = '') {
-    let opts = [];
+  // The values of a filter that are here already: written with the page, or asked for before. Else null.
+  knownFilterOptions(filterDef) {
     if (filterDef.source === 'static' && filterDef.options) {
-      opts = filterDef.options.map(opt => 
-        typeof opt === 'object' ? opt : { value: opt, label: opt }
-      );
-    } else {
+      return filterDef.options.map(opt => (typeof opt === 'object' ? opt : { value: opt, label: opt }));
+    }
+    return this.dynamicOptionsCache[`${filterDef.key}:`] || null;
+  }
+
+  async fetchFilterOptions(filterDef, query = '') {
+    const written = filterDef.source === 'static' && filterDef.options;
+    let opts = written ? this.knownFilterOptions(filterDef) : [];
+    if (!written) {
       const cacheKey = `${filterDef.key}:${query}`;
       if (this.dynamicOptionsCache[cacheKey]) {
         opts = this.dynamicOptionsCache[cacheKey];
