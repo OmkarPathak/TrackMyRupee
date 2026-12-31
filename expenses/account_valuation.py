@@ -229,7 +229,38 @@ def _rd_accrued_value(account: Account, installments, end_date: date) -> Decimal
     return total_val.quantize(Decimal('0.01'))
 
 
-def get_rd_plan(account: Account, today: date | None = None) -> dict | None:
+def _rd_earlier_money(account: Account, ledger_balance: Decimal | None, as_of: date) -> Decimal:
+    """The money in an RD that its payments from the start date do not explain: what was typed as its balance.
+
+    The balance less the transfers in from the start date and the income recorded in the account (its interest at
+    maturity). A balance typed with a start date of the next installment holds installments the schedule never counts."""
+    from .models import Income, Transfer
+
+    transfers = Transfer.objects.filter(to_account=account, date__gte=account.deposit_start_date).select_related('from_account')
+    incomes = Income.objects.filter(account=account)
+    if as_of < timezone.localdate():        # a past day's balance has nothing from after it
+        transfers, incomes = transfers.filter(date__lte=as_of), incomes.filter(date__lte=as_of)
+    if ledger_balance is None:
+        ledger_balance = _get_account_ledger_balance(account)
+    money = ledger_balance - sum((_in_account_currency(t, account) for t in transfers), Decimal('0.00'))
+    for amount, currency in incomes.values_list('amount', 'currency'):
+        if currency and account.currency and currency != account.currency:
+            from .utils import get_exchange_rate
+            amount = (amount * get_exchange_rate(currency, account.currency)).quantize(Decimal('0.01'))
+        money -= amount
+    return money.quantize(Decimal('0.01'))
+
+
+def _rd_scheduled_only(account: Account, installments, end_date: date) -> list[tuple[date, Decimal]]:
+    """The installments taken from the schedule, with no transfer behind them (those before tracking began)."""
+    from .models import Transfer
+
+    posted = {(d.year, d.month) for d in Transfer.objects.filter(
+        to_account=account, date__gte=account.deposit_start_date, date__lte=end_date).values_list('date', flat=True)}
+    return [(d, amount) for d, amount in installments if (d.year, d.month) not in posted]
+
+
+def get_rd_plan(account: Account, today: date | None = None, ledger_balance: Decimal | None = None) -> dict | None:
     """Where a running Recurring Deposit stands and where it is going, or None when there is nothing to project.
 
     Needs a start date and a maturity (or closed) date. `paid` is what has gone in so far, `upcoming` the
@@ -249,12 +280,17 @@ def get_rd_plan(account: Account, today: date | None = None) -> dict | None:
     paid = [(d, amt) for d, amt, _expected in rows if d <= today]
     upcoming = [{'date': d, 'amount': amt, 'expected': expected} for d, amt, expected in rows if d > today]
     paid_total = sum((amt for _, amt in paid), Decimal('0.00')).quantize(Decimal('0.01'))
+    # Money already in the RD that no installment accounts for is part of it too (see _rd_earlier_money)
+    scheduled = _rd_scheduled_only(account, [(d, amt) for d, amt, expected in rows if not expected], horizon)
+    money = _rd_earlier_money(account, ledger_balance, today)
+    paid_total += max(Decimal('0.00'), money - sum((amt for d, amt in scheduled if d <= today), Decimal('0.00')))
     upcoming_total = sum((u['amount'] for u in upcoming), Decimal('0.00')).quantize(Decimal('0.01'))
     planned_total = paid_total + upcoming_total
 
     maturity_value = None
     if account.deposit_rate is not None and rows:
         maturity_value = _rd_accrued_value(account, [(d, amt) for d, amt, _e in rows], horizon)
+        maturity_value += max(Decimal('0.00'), money - _rd_accrued_value(account, scheduled, horizon))
     return {
         'paid_count': len(paid), 'paid_total': paid_total,
         'upcoming': upcoming, 'upcoming_count': len(upcoming), 'upcoming_total': upcoming_total,
@@ -312,7 +348,10 @@ def get_baseline_deposit(account: Account, ledger_balance: Decimal | None = None
 
         installments = _get_rd_installments(account, end_date)
         if installments:
-            return sum((amt for _, amt in installments), Decimal('0.00')).quantize(Decimal('0.01'))
+            total = sum((amt for _, amt in installments), Decimal('0.00'))
+            scheduled = sum((amt for _, amt in _rd_scheduled_only(account, installments, end_date)), Decimal('0.00'))
+            total += max(Decimal('0.00'), _rd_earlier_money(account, ledger(), eval_today) - scheduled)
+            return total.quantize(Decimal('0.01'))
         return ledger()
 
     # FD / lump-sum deposits
@@ -494,7 +533,10 @@ def get_current_deposit(account: Account, ledger_balance: Decimal | None = None,
         if not installments:
             return ledger_balance
 
-        return _rd_accrued_value(account, installments, end_date)
+        # Never less than the money already in it: what the scheduled installments do not cover is added as it is
+        scheduled = _rd_accrued_value(account, _rd_scheduled_only(account, installments, end_date), end_date)
+        earlier = max(Decimal('0.00'), _rd_earlier_money(account, ledger_balance, eval_today) - scheduled)
+        return _rd_accrued_value(account, installments, end_date) + earlier
 
     # FD / lump-sum deposits
     principal = account.deposit_principal if account.deposit_principal is not None else ledger_balance
@@ -594,9 +636,10 @@ def holdings_cash_summary(accounts) -> dict:
         bal = Decimal(str(ledger.get(a.id, a.balance)))
         gap = bal - cost[a.id]
         # Cost is units x an average cost kept to six places, so a sale can leave a paisa or two of drift against the
-        # ledger. That is rounding, not a missing transfer, so only a gap of half a unit or more is called a shortfall.
+        # ledger. That is rounding, not money or a missing transfer, so only a gap of half a unit or more counts either way.
         shortfall = -gap if -gap >= Decimal('0.50') else Decimal('0.00')
-        out[a.id] = {'ledger': bal, 'cost': cost[a.id], 'uninvested': max(Decimal('0.00'), gap), 'shortfall': shortfall}
+        uninvested = gap if gap >= Decimal('0.50') else Decimal('0.00')
+        out[a.id] = {'ledger': bal, 'cost': cost[a.id], 'uninvested': uninvested, 'shortfall': shortfall}
     return out
 
 
