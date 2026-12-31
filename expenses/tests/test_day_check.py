@@ -161,7 +161,7 @@ class MarkingTests(DayCheckCase):
         for piece in ('id="tmr-composer"', 'data-drawer', 'id="tmr-amount"', 'id="tmr-currency"', 'id="tmr-date-group"', 'id="tmr-description"',
                       'id="tmr-category"', 'id="tmr-account"', 'id="tmr-pay-group"', 'js/expense_composer.js', 'css/expense_composer.css'):
             self.assertIn(piece, html)
-        UserProfile.objects.filter(user=self.user).update(dashboard_view='SIMPLE')
+        UserProfile.objects.filter(user=self.user).update(dashboard_view='SIMPLE', has_seen_tutorial=True)
         home = self.client.get(reverse('home')).content.decode()
         self.assertNotIn('id="tmr-composer"', home)
         self.assertIn('data-day-drawer="add" data-entry="mobile_sheet"', home)

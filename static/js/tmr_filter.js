@@ -359,10 +359,10 @@ class TMRFilterSystem {
         } else if (this.state.cycle_active) {
           if (this.state.time_period === 'this_month' && this.state.cycle_range) {
             labelSpan.innerHTML = `<span class="tmr-cycle-prefix d-none d-md-inline">${gettext('Salary Cycle')} •&nbsp;</span>${escapeHtml(this.state.cycle_range)}`;
-            if (timeIcon) timeIcon.className = 'bi bi-arrow-repeat text-success tmr-btn-icon';
+            if (timeIcon) timeIcon.className = 'bi bi-arrow-repeat text-teal tmr-btn-icon';
           } else if (this.state.time_period === 'last_month' && this.state.prev_cycle_range) {
             labelSpan.innerHTML = `<span class="tmr-cycle-prefix d-none d-md-inline">${gettext('Previous Cycle')} •&nbsp;</span>${escapeHtml(this.state.prev_cycle_range)}`;
-            if (timeIcon) timeIcon.className = 'bi bi-arrow-repeat text-success tmr-btn-icon';
+            if (timeIcon) timeIcon.className = 'bi bi-arrow-repeat text-teal tmr-btn-icon';
           } else if (this.state.time_period === 'calendar_month' && this.state.calendar_month_range) {
             labelSpan.innerHTML = `<span class="tmr-cycle-prefix d-none d-md-inline">${gettext('Calendar Month')} •&nbsp;</span>${escapeHtml(this.state.calendar_month_range)}`;
             if (timeIcon) timeIcon.className = 'bi bi-calendar3 tmr-btn-icon';
@@ -1571,7 +1571,7 @@ class TMRFilterSystem {
 
             if (timeIcon) {
               if (isCycle) {
-                timeIcon.className = 'bi bi-arrow-repeat text-success tmr-btn-icon';
+                timeIcon.className = 'bi bi-arrow-repeat text-teal tmr-btn-icon';
               } else {
                 timeIcon.className = 'bi bi-calendar3 tmr-btn-icon';
               }

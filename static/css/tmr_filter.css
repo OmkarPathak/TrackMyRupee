@@ -3,7 +3,7 @@
 :root {
   /* Themed via the app's shared Bootstrap color-mode variables so light/dark match every
      other input, button and dropdown in the app instead of using one-off hardcoded colors. */
-  --tmr-filter-primary: var(--color-success, #0F7657);
+  --tmr-filter-primary: var(--brand-text, var(--color-success, #0F7657));
   --tmr-filter-primary-hover: var(--tmr-filter-primary);
   --tmr-filter-bg-active: rgba(var(--bs-primary-rgb), 0.1);
   --tmr-filter-border-active: var(--tmr-filter-primary);
@@ -1271,7 +1271,7 @@
 .tmr-popover-menu.tmr-filter-sheet .tmr-sheet-foot { border-top: 1px solid rgba(var(--bs-body-color-rgb), .06); }
 .tmr-filter-sheet .tmr-sheet-head { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 48px; padding: 0; border: 0; background: none; color: var(--bs-body-color); text-align: left; }
 .tmr-filter-sheet .tmr-sheet-label { flex: none; font-weight: 600; }
-.tmr-filter-sheet .tmr-sheet-chosen { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; color: var(--color-success-text, #0F7657); }
+.tmr-filter-sheet .tmr-sheet-chosen { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; color: var(--brand-text, var(--color-success-text, #0F7657)); }
 .tmr-filter-sheet .tmr-sheet-head .bi { color: var(--bs-secondary-color); transition: transform .2s; }
 .tmr-filter-sheet .tmr-sheet-head[aria-expanded="true"] .bi { transform: rotate(180deg); }
 .tmr-filter-sheet .tmr-sheet-panel { display: grid; grid-template-rows: 0fr; visibility: hidden; opacity: 0; transition: grid-template-rows .25s ease, opacity .2s ease, visibility 0s linear .25s; }

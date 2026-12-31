@@ -16,6 +16,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from expenses.models import Account, Expense, Income, NetWorthSnapshot
+from expenses.tests.detailed import setUpModule, tearDownModule  # noqa: F401  (about the Detailed dashboard)
 
 # Measured on a small dataset: cold 62 queries (was 80 before the per-table aggregates were combined
 # into UNION ALL queries), warm 3. Ceilings leave modest headroom.

@@ -23,7 +23,7 @@
 .pf-row-title { font-weight: 600; font-size: 0.93rem; margin: 0; color: var(--bs-body-color); }
 .pf-help { font-size: 0.8rem; color: var(--bs-secondary-color); margin: 0.15rem 0 0; line-height: 1.4; }
 .pf-help a, .pf-link { color: var(--color-secondary, #0F7657); text-decoration: none; font-weight: 500; }
-[data-bs-theme="dark"] .pf-help a, [data-bs-theme="dark"] .pf-link { color: #4cc9a0; }
+[data-bs-theme="dark"] .pf-help a, [data-bs-theme="dark"] .pf-link { color: var(--brand-lift, #4cc9a0); }
 .pf-help a:hover, .pf-link:hover { text-decoration: underline; }
 .pf-link { font-size: 0.85rem; white-space: nowrap; background: none; border: 0; padding: 0; }
 .pf-link[aria-disabled="true"] { color: var(--bs-secondary-color); pointer-events: none; opacity: 0.7; }
@@ -36,12 +36,31 @@
 
 .pf-avatar {
     width: 44px; height: 44px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%;
-    font-weight: 600; font-size: 0.95rem; background: rgba(var(--bs-success-rgb), 0.14); color: var(--bs-success);
+    font-weight: 600; font-size: 0.95rem; background: rgba(var(--brand-text-rgb, var(--bs-success-rgb)), 0.14); color: var(--brand-text, var(--bs-success));
 }
 
 /* the two dashboard choices: small, side by side, never stretched across a wide page */
 .pf-card .dv-options { display: grid; grid-template-columns: repeat(2, minmax(0, 240px)); gap: 0.75rem; padding: 0.9rem 0 1rem; }
 @media (max-width: 575.98px) { .pf-card .dv-options { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; } }
+
+/* the colour themes: a small drawing of each in its own colours */
+.ct-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; padding: 0.75rem 0 0; }
+#colours-setting { padding-bottom: 0.9rem; }
+#colours-setting .pf-help { margin-top: 0.7rem; }
+.ct-option {
+    display: block; width: 100%; padding: 0.45rem 0.45rem 0.5rem; cursor: pointer; text-align: center; font-size: 0.85rem; font-weight: 600;
+    color: var(--bs-body-color); border: 1.5px solid var(--bs-border-color); border-radius: 0.9rem;
+}
+.ct-option svg { display: block; width: 100%; height: auto; margin-bottom: 0.4rem; }
+.ct-option .p { fill: var(--ct-p); } .ct-option .c { fill: var(--ct-c); stroke: var(--ct-l); } .ct-option .b { fill: var(--ct-b); }
+.ct-option .t { fill: var(--bs-secondary-color); opacity: 0.55; } .ct-option .n { fill: var(--bs-body-color); opacity: 0.9; }
+.ct-option path { stroke: var(--bs-white); stroke-width: 1.4; stroke-linecap: round; }
+[data-bs-theme="dark"] .ct-option .p { fill: var(--ct-np); } [data-bs-theme="dark"] .ct-option .c { fill: var(--ct-nc); stroke: var(--ct-nl); }
+[data-bs-theme="dark"] .ct-option .b { fill: var(--ct-nb); }
+.ct-option .bi { display: none; margin-left: 0.25rem; color: var(--brand-text, var(--color-success-text)); }
+.btn-check:checked + .ct-option { border-color: var(--brand-text, var(--color-success-text)); box-shadow: 0 0 0 1px var(--brand-text, var(--color-success-text)); }
+.btn-check:checked + .ct-option .bi { display: inline; }
+.btn-check:focus-visible + .ct-option { outline: 2px solid var(--brand-text, var(--color-success-text)); outline-offset: 2px; }
 
 /* the daily reminder's notice, only when the browser blocks notifications */
 .pf-card [data-variant="settings"] { margin: 0.5rem 0 0 !important; }

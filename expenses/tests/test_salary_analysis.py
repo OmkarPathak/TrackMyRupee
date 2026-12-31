@@ -5,6 +5,7 @@ from django.test import TestCase
 
 from expenses.models import Expense, Income, Loan, LoanRepayment, UserProfile
 from expenses.services import SalaryAnalysisService
+from expenses.tests.detailed import setUpModule, tearDownModule  # noqa: F401  (about the Detailed dashboard)
 
 
 class SalaryAnalysisServiceTest(TestCase):

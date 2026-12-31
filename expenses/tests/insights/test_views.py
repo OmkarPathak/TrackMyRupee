@@ -13,6 +13,7 @@ from expenses.models import Account, InsightFeedback, InsightState, UserProfile
 
 from .base import ENGINE_ON, TODAY, D, InsightBase, temp_rule
 from .test_engine import StoredBase, insight
+from expenses.tests.detailed import setUpModule, tearDownModule  # noqa: F401  (about the Detailed dashboard)
 
 
 @ENGINE_ON

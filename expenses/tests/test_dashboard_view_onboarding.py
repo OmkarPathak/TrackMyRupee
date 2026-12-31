@@ -28,8 +28,13 @@ class Base(TestCase):
 
 
 class FinishingTests(Base):
-    def test_a_new_account_starts_on_the_detailed_dashboard_until_the_setup_is_done(self):
-        self.assertEqual(self.view(), 'DETAILED')
+    def test_a_new_account_is_on_the_simple_dashboard_before_the_setup_is_done_too(self):
+        self.assertEqual(self.view(), 'SIMPLE')
+
+    def test_a_new_account_is_sent_to_the_setup_whichever_dashboard_it_is_on(self):
+        for view in ('SIMPLE', 'DETAILED'):
+            UserProfile.objects.filter(user=self.user).update(dashboard_view=view, has_seen_tutorial=False, consent_granted=True)
+            self.assertRedirects(self.client.get(reverse('home')), reverse('onboarding'), fetch_redirect_response=False)
 
     def test_finishing_the_setup_chooses_simple(self):
         self.assertEqual(self.finish().json(), {'success': True})
@@ -51,7 +56,8 @@ class FinishingTests(Base):
         self.assertIsNotNone(profile.onboarding_completed_at)
 
     def test_someone_who_was_set_up_long_ago_is_not_touched(self):
-        UserProfile.objects.filter(user=self.user).update(has_seen_tutorial=True, onboarding_completed_at=timezone.now())
+        UserProfile.objects.filter(user=self.user).update(
+            dashboard_view='DETAILED', has_seen_tutorial=True, onboarding_completed_at=timezone.now())
         self.client.get(reverse('home'))                      # using the app changes nothing about the choice
         self.assertEqual(self.view(), 'DETAILED')
 
@@ -128,8 +134,9 @@ class PickingTests(Base):
     def test_the_demo_account_cannot_change_it(self):
         demo = User.objects.create_user('demo', 'demo@example.com', 'pw')
         self.client.force_login(demo)
-        self.pick('SIMPLE')           # the read-only middleware answers first; the view itself also does nothing for the demo account
-        self.assertEqual(UserProfile.objects.get(user=demo).dashboard_view, 'DETAILED')
+        before = UserProfile.objects.get(user=demo).dashboard_view
+        self.pick('DETAILED')         # the read-only middleware answers first; the view itself also does nothing for the demo account
+        self.assertEqual(UserProfile.objects.get(user=demo).dashboard_view, before)
 
     def test_the_dashboard_shown_next_follows_the_pick(self):
         UserProfile.objects.filter(user=self.user).update(has_seen_tutorial=True, consent_granted=True)

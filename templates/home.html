@@ -4,9 +4,9 @@
 {% load static currency_filters i18n digit_filters expense_extras humanize filter_tags bento_tags %}{% load help_tags %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=5.1">
+    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=5.2">
     <link rel="stylesheet" href="{% static 'css/metric_card.css' %}?v=2.1">
-    <script src="{% static 'js/tmr_filter.js' %}?v=4.4" defer></script>
+    <script src="{% static 'js/tmr_filter.js' %}?v=4.5" defer></script>
     {% if show_tutorial %}
     {# Product tour assets only ship when the tour will actually start (new users / ?tour=true). #}
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.css" />
@@ -554,7 +554,7 @@
     /* Smart tags */
     .daily-tag-recurring {
         background: rgba(var(--bs-primary-rgb), 0.10);
-        color: var(--color-success-text, #0F7657);
+        color: var(--brand-text, var(--color-success-text, #0F7657));
         font-size: 0.75rem;
         font-weight: 600;
         padding: 2px 8px;
@@ -594,7 +594,7 @@
         opacity: 0.8;
     }
     .salary-cycle-subtle a {
-        color: var(--color-success-text, #0F7657);
+        color: var(--brand-text, var(--color-success-text, #0F7657));
         font-weight: 600;
         text-decoration: none;
         display: inline-flex;
@@ -739,13 +739,13 @@
     /* Net Worth hero block */
     .nw-hero-block {
         position: relative;
-        background: linear-gradient(135deg, rgba(15, 118, 87, 0.06) 0%, rgba(15, 118, 87, 0.02) 100%);
-        border: 1px solid rgba(15, 118, 87, 0.08);
+        background: linear-gradient(135deg, rgba(var(--brand-rgb, 15, 118, 87), 0.06) 0%, rgba(var(--brand-rgb, 15, 118, 87), 0.02) 100%);
+        border: 1px solid rgba(var(--brand-rgb, 15, 118, 87), 0.08);
         overflow: hidden;
     }
     [data-bs-theme="dark"] .nw-hero-block {
-        background: linear-gradient(135deg, rgba(15, 118, 87, 0.15) 0%, rgba(15, 118, 87, 0.05) 100%);
-        border-color: rgba(15, 118, 87, 0.15);
+        background: linear-gradient(135deg, rgba(var(--brand-rgb, 15, 118, 87), 0.15) 0%, rgba(var(--brand-rgb, 15, 118, 87), 0.05) 100%);
+        border-color: rgba(var(--brand-rgb, 15, 118, 87), 0.15);
     }
 
     .nw-trend-badge {
@@ -868,19 +868,19 @@
         color: var(--bs-body-color);
     }
     .spending-pace-tab-btn.active {
-        color: var(--color-success-text, #0F7657);
-        border-bottom-color: var(--color-success-text, #0F7657);
+        color: var(--brand-text, var(--color-success-text, #0F7657));
+        border-bottom-color: var(--brand-text, var(--color-success-text, #0F7657));
     }
     /* Category spend bars: one row per category, the bar is its spend against the biggest category */
     .cat-bar-row { display: flex; align-items: center; gap: 14px; padding: 12px 10px; border-radius: 12px; text-decoration: none; color: inherit; }
     .cat-bar-row:hover { background: var(--bs-primary-bg-subtle); color: inherit; }
-    .cat-bar-icon { width: 38px; height: 38px; flex: 0 0 38px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--bs-primary-bg-subtle); color: var(--color-success-text, #0F7657); font-size: 1rem; }
+    .cat-bar-icon { width: 38px; height: 38px; flex: 0 0 38px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--bs-primary-bg-subtle); color: var(--brand-text, var(--color-success-text, #0F7657)); font-size: 1rem; }
     .cat-bar-main { flex: 1 1 auto; min-width: 0; display: block; }
     .cat-bar-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 0.9rem; line-height: 1.3; }
     .cat-bar-name { font-weight: 600; min-width: 0; }
     .cat-bar-amount { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .cat-bar-track { display: block; height: 6px; margin-top: 8px; border-radius: 99px; background: var(--bs-secondary-bg, rgba(0,0,0,.06)); overflow: hidden; }
-    .cat-bar-fill { display: block; height: 100%; min-width: 4px; border-radius: 99px; background: var(--color-success-text, #0F7657); }
+    .cat-bar-fill { display: block; height: 100%; min-width: 4px; border-radius: 99px; background: var(--brand-text, var(--color-success-text, #0F7657)); }
     /* Hide the status badge when on the Impulse tab */
     #spendingPaceTabs .spending-pace-tab-btn[data-bs-target="#impulse-panel"].active ~ * #spending-pace-status-badge {
         display: none;
@@ -2521,7 +2521,7 @@
 
             if (trendIsDaily && trendLabels.length > 1) {
             // --- Daily view: Area line + 7-day moving average ---
-            const areaGradient = 'rgba(15, 118, 87, 0.12)';
+            const areaGradient = tmrBrand(0.12);
 
             const dailyDatasets = [
                 {
@@ -2541,15 +2541,15 @@
                 {
                     label: '{% trans "Daily Spend" %}',
                     data: trendDatasets[0].data,
-                    borderColor: '#0F7657',
-                    backgroundColor: 'rgba(15, 118, 87, 0.08)',
+                    borderColor: tmrBrand(),
+                    backgroundColor: tmrBrand(0.08),
                     fill: true,
                     tension: 0.35,
                     borderWidth: 2,
                     pointRadius: 3,
-                    pointBackgroundColor: '#0F7657',
+                    pointBackgroundColor: tmrBrand(),
                     pointHoverRadius: 6,
-                    pointHoverBackgroundColor: '#0F6E56',
+                    pointHoverBackgroundColor: tmrBrand(),
                     pointHoverBorderColor: '#fff',
                     pointHoverBorderWidth: 2,
                     order: 1
@@ -3081,12 +3081,12 @@
                                  {
                                      label: '{% trans "Actual Spend" %}',
                                      data: projHistorical,
-                                     borderColor: '#0F7657',
-                                     backgroundColor: 'rgba(15, 118, 87, 0.08)',
+                                     borderColor: tmrBrand(),
+                                     backgroundColor: tmrBrand(0.08),
                                      fill: true,
                                      tension: 0.4,
                                      pointRadius: 4,
-                                     pointBackgroundColor: '#0F7657',
+                                     pointBackgroundColor: tmrBrand(),
                                      spanGaps: true
                                  },
                                  {
@@ -3190,7 +3190,7 @@
 
 <style>
     .category-list-item:hover h6 {
-        color: var(--color-success) !important;
+        color: var(--brand-text, var(--color-success)) !important;
         transition: color 0.2s ease-in-out;
     }
 </style>

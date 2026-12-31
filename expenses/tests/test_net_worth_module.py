@@ -16,6 +16,7 @@ from expenses.models import (
     LoanRepayment, PhysicalAsset, SavingsGoal, UserProfile, Valuation,
 )
 from expenses.services import FinancialService
+from expenses.tests.detailed import setUpModule, tearDownModule  # noqa: F401  (about the Detailed dashboard)
 
 D = Decimal
 

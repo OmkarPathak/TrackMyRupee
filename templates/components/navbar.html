@@ -234,13 +234,13 @@
 
     /* Navbar Greeting Pill */
     .navbar-greeting-pill {
-        background: rgba(15, 118, 87, 0.05);
-        border: 1px solid rgba(15, 118, 87, 0.12) !important;
+        background: rgba(var(--brand-rgb, 15, 118, 87), 0.05);
+        border: 1px solid rgba(var(--brand-rgb, 15, 118, 87), 0.12) !important;
         transition: all 0.3s ease;
     }
     [data-bs-theme="dark"] .navbar-greeting-pill {
-        background: rgba(93, 202, 165, 0.05);
-        border: 1px solid rgba(93, 202, 165, 0.12) !important;
+        background: rgba(var(--brand-text-rgb, 93, 202, 165), 0.05);
+        border: 1px solid rgba(var(--brand-text-rgb, 93, 202, 165), 0.12) !important;
     }
     /* The sheets slide up over the page: a light veil, so the bottom bar and the page behind stay readable */
     .offcanvas-backdrop { --bs-backdrop-opacity: 0.22; }
@@ -368,7 +368,7 @@
 
             {# a loan, a SIP, a salary: where a phone user is about to add something that is easier done step by step #}
             <a href="{% url 'tmr-flows' %}" class="drawer-action-item">
-                <div class="drawer-icon-badge bg-success bg-opacity-10 text-success">
+                <div class="drawer-icon-badge bg-success bg-opacity-10 text-success tone-app">
                     <i class="bi bi-diagram-3"></i>
                 </div>
                 <div class="flex-grow-1">
@@ -412,7 +412,7 @@
     .more-me, .more-tile, .more-foot { border-radius: var(--r-lg); background: var(--more-card); color: var(--bs-body-color); text-decoration: none; }
     .more-me { display: flex; align-items: center; gap: .75rem; padding: .7rem .85rem; }
     .more-avatar { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; font-weight: 700;
-                   background: rgba(var(--bs-success-rgb), .12); color: var(--color-success-text); }
+                   background: rgba(var(--brand-text-rgb, var(--bs-success-rgb)), .12); color: var(--brand-text, var(--color-success-text)); }
     .more-who { flex: 1; min-width: 0; line-height: 1.3; }
     .more-who > span { display: flex; align-items: center; gap: .5rem; }
     .more-who b { min-width: 0; font-size: 1.02rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -427,8 +427,8 @@
     .more-tile i { flex: none; font-size: 1.25rem; line-height: 1; }
     .more-name { display: block; font-size: .92rem; font-weight: 600; }
     .more-tile small { display: block; margin-top: .1rem; font-size: .75rem; color: var(--bs-secondary-color); }
-    .more-tile[aria-current] .more-name { color: var(--color-success-text); }
-    .more-danger { color: var(--color-danger-text); } .more-success { color: var(--color-success-text); }
+    .more-tile[aria-current] .more-name { color: var(--brand-text, var(--color-success-text)); }
+    .more-danger { color: var(--color-danger-text); } .more-success { color: var(--brand-text, var(--color-success-text)); }
     .more-warning { color: var(--color-warning-text); } .more-info { color: var(--color-info-text); }
     .more-list { display: grid; gap: .5rem; }
     .more-list .more-tile > span { flex: 1; }

@@ -5,10 +5,10 @@
 
 {% block extra_head %}
     {{ block.super }}
-    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=5.1">
-    <script src="{% static 'js/tmr_filter.js' %}?v=4.4" defer></script>
-    <link rel="stylesheet" href="{% static 'css/budget.css' %}?v=2.5">
-    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.9">
+    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=5.2">
+    <script src="{% static 'js/tmr_filter.js' %}?v=4.5" defer></script>
+    <link rel="stylesheet" href="{% static 'css/budget.css' %}?v=2.6">
+    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=4.0">
     <script src="{% static 'js/tx_phone.js' %}?v=2.1" defer></script>
 {% endblock %}
 
@@ -184,5 +184,5 @@
          data-bulk-partial="{% trans 'Some limits could not be saved. Try again.' %}"
          data-bulk-label="{% trans 'Limit for %(name)s' %}"
          data-bulk-empty="{% trans 'Every category already has a limit.' %}"></div>
-    <script src="{% static 'js/budget.js' %}?v=1.6" defer></script>
+    <script src="{% static 'js/budget.js' %}?v=1.7" defer></script>
 {% endblock %}

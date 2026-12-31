@@ -6,7 +6,7 @@
 {% load insights_tags %}
 
 {% block settings_content %}
-<link rel="stylesheet" href="{% static 'css/profile_page.css' %}?v=2.1">
+<link rel="stylesheet" href="{% static 'css/profile_page.css' %}?v=2.2">
 <link rel="stylesheet" href="{% static 'css/dashboard_view.css' %}">
 <div class="fade-in pf-page">
     <h1 class="h4 mb-1 fw-bold">{% trans "Profile" %}</h1>
@@ -96,6 +96,9 @@
         </div>
 
         <div>
+            <h2 class="pf-title">{% trans "Colours" %}</h2>
+            {% include 'components/colour_picker.html' %}
+
             <h2 class="pf-title">{% trans "Your dashboard" %}</h2>
             <div class="pf-card" id="dashboard-view-setting">
                 <div class="dv-options" role="radiogroup" aria-label="{% trans 'Home' %}">
@@ -208,6 +211,7 @@
     </div>
     {% endif %}
 </div>
+<script src="{% static 'js/colours.js' %}?v=1.0" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     var form = document.getElementById('profile-form');

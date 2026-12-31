@@ -18,6 +18,7 @@ from expenses.analytics.facts import load_facts
 from expenses.forms import IncomeForm
 from expenses.models import Account, CapitalEvent, Expense, Income, LoanRepayment, UserProfile
 from expenses.savings import income_totals, monthly_parts, monthly_savings, period_totals, savings_for_period
+from expenses.tests.detailed import setUpModule, tearDownModule  # noqa: F401  (about the Detailed dashboard)
 
 D = Decimal
 REFUND = 'Refund / Reimbursement'

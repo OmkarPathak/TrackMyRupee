@@ -27,6 +27,7 @@ from expenses.models import (
     UserProfile,
 )
 from expenses.services import LoanService
+from expenses.tests.detailed import setUpModule, tearDownModule  # noqa: F401  (about the Detailed dashboard)
 
 D = Decimal
 SUBTYPES = [value for value, _label in CAPITAL_SUBTYPE_CHOICES]

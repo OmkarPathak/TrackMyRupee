@@ -30,6 +30,10 @@ Accounts set up before Simple existed stay on Detailed. A line near the top of t
 
 ---
 
+## Colours (Themes)
+
+In **Settings → Profile → Colours** you can choose from six sets of colours: Default (the usual green), Ocean, Violet, Berry, Coffee and Graphite. Tap one and the whole app changes at once, on every device you use. Light and dark is still a separate switch, and every set works with both. To go back to the original look, tap **Default**. Money in stays green and money out stays red.
+
 ## 1. Choosing the period
 
 By default the Dashboard shows the **current month**. If you have set a salary day (see [Getting Started](../01-getting-started/index.md)), it shows the current **salary cycle** instead, for example 25 Sep to 24 Oct, and says so in the header.

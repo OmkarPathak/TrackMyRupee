@@ -34,12 +34,12 @@ DESKTOP = {'viewport': {'width': 1280, 'height': 800}}
 
 
 def make_user(name='e2e-user', *, currency='₹', language='en', tour_pending=False):
-    """A signed-in-able Pro user who has finished the tutorial and the consent step."""
+    """A signed-in-able Pro user who has finished the tutorial and the consent step, on the Detailed dashboard (new accounts start on Simple)."""
     from expenses.models import UserProfile
     user = User.objects.create_user(name, f'{name}@example.com', 'pass12345!')
     UserProfile.objects.filter(user=user).update(
         tier='PRO', subscription_end_date=timezone.now() + timedelta(days=30), currency=currency, language=language,
-        has_seen_tutorial=True, consent_granted=True, app_tour_pending=tour_pending)
+        has_seen_tutorial=True, consent_granted=True, app_tour_pending=tour_pending, dashboard_view='DETAILED')
     return User.objects.get(pk=user.pk)       # (a fresh copy: a stale cached profile would be saved back on sign-in)
 
 

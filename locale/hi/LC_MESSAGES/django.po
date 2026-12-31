@@ -30400,3 +30400,30 @@ msgstr "रोकी जाने वाली सदस्यता"
 
 msgid "Subscriptions to stop"
 msgstr "रोकी जाने वाली सदस्यताएँ"
+
+msgid "Default"
+msgstr "डिफ़ॉल्ट"
+
+msgid "Ocean"
+msgstr "समुद्री नीला"
+
+msgid "Violet"
+msgstr "बैंगनी"
+
+msgid "Berry"
+msgstr "बेरी"
+
+msgid "Coffee"
+msgstr "कॉफ़ी"
+
+msgid "Graphite"
+msgstr "ग्रेफ़ाइट"
+
+msgid "Colours"
+msgstr "रंग"
+
+msgid "Works with both light and dark. Money in stays green and money out stays red."
+msgstr "लाइट और डार्क दोनों में काम करता है। आने वाला पैसा हरा और जाने वाला पैसा लाल ही रहता है।"
+
+msgid "Your colours could not be saved. Check your connection and try again."
+msgstr "आपके रंग सेव नहीं हो सके। अपना कनेक्शन जाँचें और फिर कोशिश करें।"

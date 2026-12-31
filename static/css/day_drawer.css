@@ -47,10 +47,10 @@
 .dayd-daily > div { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; }
 .dayd-daily h3 { margin: 0; font-size: 0.94rem; font-weight: 600; }
 .dayd-daily p { margin: 0.35rem 0 0; font-size: 0.94rem; line-height: 1.45; }
-.dayd-link { color: var(--color-success-text, #0F7657); font-size: 0.88rem; text-decoration: none; white-space: nowrap; }
+.dayd-link { color: var(--brand-text, var(--color-success-text, #0F7657)); font-size: 0.88rem; text-decoration: none; white-space: nowrap; }
 .dayd-link:hover { text-decoration: underline; }
 .dayd-on { display: flex; align-items: center; gap: 0.5rem; }
-.dayd-on .bi { color: var(--color-success-text, #0F7657); font-size: 1.1rem; line-height: 1; }
+.dayd-on .bi { color: var(--brand-text, var(--color-success-text, #0F7657)); font-size: 1.1rem; line-height: 1; }
 .dayd-blank .dayd-two .btn { padding-inline: 0.25rem !important; white-space: nowrap; }   /* (the button classes set their padding with !important) */
 .dayd-blank p:last-child { margin-bottom: 0; }
 .dayd-blank .dayd-error { margin: 0.6rem 0 0; font-size: 0.88rem; color: var(--bs-danger-text-emphasis); }

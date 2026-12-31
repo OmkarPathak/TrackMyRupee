@@ -157,6 +157,7 @@ urlpatterns = [
     path('settings/language/', views.LanguageUpdateView.as_view(), name='language-settings'),
     path('settings/profile/', views.ProfileUpdateView.as_view(), name='profile-settings'),
     path('settings/dashboard-view/', views.dashboard_view_update, name='dashboard-view'),
+    path('settings/colours/', views.colours_update, name='colours'),
     path('settings/home-page/', simple_layout_save, name='simple-layout'),
     path('settings/export/', views.DataExportView.as_view(), name='export-data'),
     path('settings/', views.SettingsHomeView.as_view(), name='settings-home'), # Settings Home

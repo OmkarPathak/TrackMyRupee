@@ -8,6 +8,7 @@ from expenses.models import (
     Expense,
     Income,
 )
+from expenses.tests.detailed import setUpModule, tearDownModule  # noqa: F401  (about the Detailed dashboard)
 
 
 class DataSegregationTest(TestCase):

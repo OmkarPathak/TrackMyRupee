@@ -22,6 +22,7 @@ from expenses.forms import IncomeForm
 from expenses.models import Account, CapitalEvent, Expense, Income, UserProfile
 from expenses.savings import monthly_parts, monthly_savings, savings_for_period
 from expenses.refund_targets import RECENT, search_refund_targets
+from expenses.tests.detailed import setUpModule, tearDownModule  # noqa: F401  (about the Detailed dashboard)
 
 D = Decimal
 REFUND = 'Refund / Reimbursement'

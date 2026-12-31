@@ -3,6 +3,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from expenses.models import Account, Category, Expense, UserProfile
+from expenses.tests.detailed import setUpModule, tearDownModule  # noqa: F401  (about the Detailed dashboard)
 
 
 class BaseHtmlRenderTest(TestCase):

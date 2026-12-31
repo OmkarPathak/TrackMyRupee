@@ -12,6 +12,13 @@
     var fmt = function (tpl, vars) { return String(tpl || '').replace(/%\((\w+)\)s/g, function (_, k) { return vars[k] === undefined ? '' : vars[k]; }); };
     var csrf = function () { return document.body.getAttribute('data-csrf-token') || ''; };
 
+    /* Close a sheet. Bootstrap ignores this while the sheet is still sliding in: then it closes as soon as it has. */
+    function closeSheet(el) {
+        var modal = window.bootstrap.Modal.getOrCreateInstance(el);
+        modal.hide();
+        if (modal._isShown) el.addEventListener('shown.bs.modal', function () { modal.hide(); }, { once: true });
+    }
+
     /* ---- numbers ---- */
     var numberFormat = null;
     function money(n) {
@@ -181,7 +188,7 @@
         var request = funded
             ? function () { return api(T().apiRebalance, 'POST', { month: month, scope: scope, moves: [{ from_category: parseInt(src.value, 10), to_category: s.id, amount: delta }] }); }
             : function () { return api(T().apiLimit, 'PUT', { category_id: s.id, month: month, amount: amount, scope: scope }); };
-        window.bootstrap.Modal.getOrCreateInstance($('#bdx-sheet')).hide();
+        closeSheet($('#bdx-sheet'));
         run(request, s.card, amount, s.spent, T().saved);
     }
 
@@ -198,7 +205,7 @@
     function removeLimit() {
         if (!state) return;
         var s = state, scope = currentScope(), month = shell().getAttribute('data-month');
-        window.bootstrap.Modal.getOrCreateInstance($('#bdx-sheet')).hide();
+        closeSheet($('#bdx-sheet'));
         run(function () { return api(T().apiLimit, 'PUT', { category_id: s.id, month: month, amount: null, scope: scope }); },
             s.card, null, s.spent, T().saved);
     }
@@ -254,13 +261,13 @@
         });
         var err = $('#bdx-bulk-error');
         if (bad) { err.textContent = T().eInvalid; err.hidden = false; return; }
-        if (!limits.length) { window.bootstrap.Modal.getOrCreateInstance($('#bdx-bulk')).hide(); return; }
+        if (!limits.length) { closeSheet($('#bdx-bulk')); return; }
         // one request, all or nothing, so a failure never leaves half the limits saved
         var save = $('#bdx-bulk-save');
         save.disabled = true;
         api(T().apiLimits, 'PUT', { month: month, scope: scope, limits: limits }).then(function () {
             save.disabled = false;
-            window.bootstrap.Modal.getOrCreateInstance($('#bdx-bulk')).hide();
+            closeSheet($('#bdx-bulk'));
             toast(T().bulkSaved); refresh();
         }).catch(function (e) {
             save.disabled = false;
@@ -317,7 +324,7 @@
         step1.then(function (id) {
             return api(t.apiLimit, 'PUT', { category_id: id, month: month, amount: amount, scope: scope });
         }).then(function () {
-            window.bootstrap.Modal.getOrCreateInstance($('#bdx-new')).hide();
+            closeSheet($('#bdx-new'));
             toast(t.nAdded); refresh();
         }).catch(function (err) {
             save.disabled = false;

@@ -72,6 +72,7 @@ class Command(BaseCommand):
         
         # Setup Profile as PRO
         profile, created = UserProfile.objects.get_or_create(user=user)
+        profile.dashboard_view = UserProfile.DETAILED_DASHBOARD          # the demo shows everything there is
         profile.has_seen_tutorial = True
         profile.tier = 'PRO'
         profile.is_lifetime = True

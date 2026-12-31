@@ -13,6 +13,7 @@ from django.utils import timezone, translation
 
 from expenses import background, dashboard_warm
 from expenses.models import Account, Expense
+from expenses.tests.detailed import setUpModule, tearDownModule  # noqa: F401  (about the Detailed dashboard)
 
 
 class WarmBase(TestCase):

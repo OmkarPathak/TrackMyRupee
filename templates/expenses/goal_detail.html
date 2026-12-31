@@ -4,9 +4,9 @@
 {% load static i18n digit_filters currency_filters expense_extras filter_tags %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=5.1">
-    <script src="{% static 'js/tmr_filter.js' %}?v=4.4" defer></script>
-    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.9">
+    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=5.2">
+    <script src="{% static 'js/tmr_filter.js' %}?v=4.5" defer></script>
+    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=4.0">
     <script src="{% static 'js/tx_phone.js' %}?v=2.1" defer></script>
 {% endblock %}
 
@@ -649,8 +649,8 @@ document.addEventListener('DOMContentLoaded', function() {
         label: '{% trans "Saved" %}',
         data: dataValues,
         fill: true,
-        borderColor: '#0F7657',
-        backgroundColor: 'rgba(15, 118, 87, 0.1)',
+        borderColor: tmrBrand(),
+        backgroundColor: tmrBrand(0.1),
         tension: 0.35,
         pointRadius: 0,
         pointHoverRadius: 5,

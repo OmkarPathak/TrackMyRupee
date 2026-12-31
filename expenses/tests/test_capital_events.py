@@ -19,6 +19,7 @@ from expenses.models import (
     LoanRepayment,
 )
 from expenses.services import LoanService
+from expenses.tests.detailed import setUpModule, tearDownModule  # noqa: F401  (about the Detailed dashboard)
 
 # ---------------------------------------------------------------------------
 # Shared fixtures

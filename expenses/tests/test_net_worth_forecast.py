@@ -6,6 +6,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from expenses.models import Account, Expense, Income
+from expenses.tests.detailed import setUpModule, tearDownModule  # noqa: F401  (about the Detailed dashboard)
 
 
 class NetWorthForecastTest(TestCase):

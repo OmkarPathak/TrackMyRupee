@@ -25,10 +25,13 @@ def wants_simple(request) -> bool:
 
 
 def simple_home_view(request):
-    from ..models import Expense
+    from ..models import Expense, Income
     from .dashboard import _apply_prompts, should_offer_tour, should_show_tutorial
 
     user, profile = request.user, request.user.profile
+    # Someone new, with nothing added yet, goes to the first-time setup (as on the Detailed dashboard)
+    if not profile.has_seen_tutorial and not (Expense.objects.filter(user=user).exists() or Income.objects.filter(user=user).exists()):
+        return redirect('onboarding')
     today = timezone.localdate()
     layout = simple_layout.resolve(profile.simple_layout)
     context = dashboard_simple.build(user, today, layout)

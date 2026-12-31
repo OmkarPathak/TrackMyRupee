@@ -109,7 +109,7 @@
 .cal-today-pill { font-size: 0.75rem; font-weight: 700; padding: .15rem .5rem; border-radius: 999px; background: var(--cal-ink); color: var(--cal-on-ink); margin-left: .4rem; vertical-align: middle; }
 .cal-section { font-size: 0.75rem; font-weight: 700; color: var(--bs-secondary-color); margin: 1rem 0 .35rem; }
 .cal-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .55rem 0; border-bottom: 1px solid var(--cal-line); text-decoration: none; color: var(--bs-body-color); }
-.cal-row:hover { color: var(--bs-body-color); background: rgba(var(--bs-success-rgb), 0.05); }
+.cal-row:hover { color: var(--bs-body-color); background: rgba(var(--brand-text-rgb, var(--bs-success-rgb)), 0.05); }
 .cal-row:last-child { border-bottom: 0; }
 .cal-row-main { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: .6rem; }
 .cal-row-text { flex: 1 1 auto; min-width: 0; }
@@ -145,7 +145,7 @@
 .is-empty > .cal-none { display: flex; flex-direction: column; align-items: center; gap: .5rem; padding: .25rem 0 .5rem; text-align: center; }
 .cal-none svg { width: 96px; height: auto; }
 [data-bs-theme="dark"] .cal-none svg [fill="white"] { fill: none; }
-[data-bs-theme="dark"] .cal-none svg [stroke] { stroke: var(--color-success-text); }
+[data-bs-theme="dark"] .cal-none svg [stroke] { stroke: var(--brand-text, var(--color-success-text)); }
 .cal-none p { max-width: 17rem; margin: 0; font-size: .85rem; color: var(--bs-secondary-color); }
 
 /* ── A wide screen: the cards beside the month. The page stops growing at a laptop's width: a wider one would only spread
@@ -218,7 +218,7 @@
   .cal-cell:active, .cal-cell.is-selected { background: rgba(var(--bs-body-color-rgb), .08); box-shadow: none; }
   .cal-cell-head { flex-flow: column nowrap; gap: 4px; margin: 0; }
   .cal-daynum { min-width: 0; height: auto; padding: 0; font-size: .875rem; font-weight: 600; line-height: 1; }
-  .cal-cell.is-today .cal-daynum { background: none; color: var(--color-success-text); font-weight: 800; }
+  .cal-cell.is-today .cal-daynum { background: none; color: var(--brand-text, var(--color-success-text)); font-weight: 800; }
   .cal-cell:has(.is-future) .cal-daynum { color: var(--bs-secondary-color); font-weight: 500; }
   .cal-coin.is-future { background: none; }
   /* a payday: its coin is the star */
@@ -243,7 +243,7 @@
   .cal[data-searching] :is(.cal-cell, .cal-cell-blank) { min-height: 40px; }
   .cal[data-searching] .cal-cell::after, .cal[data-searching] .cal-amts { display: none !important; }
   .cal[data-searching] .cal-cell[data-count="0"] { opacity: .45; }
-  .cal[data-searching] .cal-cell:not([data-count="0"]) .cal-daynum { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(var(--bs-success-rgb), .15); color: var(--color-success-text); font-weight: 800; }
+  .cal[data-searching] .cal-cell:not([data-count="0"]) .cal-daynum { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(var(--brand-text-rgb, var(--bs-success-rgb)), .15); color: var(--brand-text, var(--color-success-text)); font-weight: 800; }
   .cal[data-searching]:not(.has-day) :is(.cal-panel, #cal-coming-up), .cal[data-searching].has-day .cal-found { display: none; }
 
   /* the day, and every card under it: its name on the page, its rows in a block */
@@ -311,7 +311,7 @@
   .cal-cell.is-selected { background: rgba(var(--bs-body-color-rgb), .06); box-shadow: none; }
   .cal-cell-head { gap: .4rem; }
   .cal-daynum { min-width: 1.25rem; padding: 0; justify-content: flex-start; font-weight: 500; }
-  .cal-cell.is-today .cal-daynum { background: none; color: var(--color-success-text); font-weight: 800; }
+  .cal-cell.is-today .cal-daynum { background: none; color: var(--brand-text, var(--color-success-text)); font-weight: 800; }
   .cal-cell:has(.is-future) .cal-daynum { color: var(--bs-secondary-color); }
   .cal-week :is(.cal-coin.is-logged, .cal-coin.is-future, .cal-star) { display: none; }
   .cal-month .cal-coin { width: 1.1rem; height: 1.1rem; }
@@ -330,7 +330,7 @@
   /* how much is filled in: a few words, not a card */
   .cal-card.cal-days { justify-content: flex-start; gap: 0 .75rem; padding: 0; border: 0; border-radius: 0; background: none; }
   .cal-days-title { padding-block: .25rem; font-size: .875rem; font-weight: 400; color: var(--bs-secondary-color); }
-  .cal-days.is-done .cal-days-ok { display: inline-block; margin-right: .3rem; color: var(--color-success-text); }
+  .cal-days.is-done .cal-days-ok { display: inline-block; margin-right: .3rem; color: var(--brand-text, var(--color-success-text)); }
   .cal-days-fill { margin: 0; }
 }
 @media (min-width: 1200px) {

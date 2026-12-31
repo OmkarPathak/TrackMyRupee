@@ -4,7 +4,7 @@
 {% load static i18n digit_filters humanize %}{% load help_tags %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=3.9">
+    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=4.0">
     <script src="{% static 'js/tx_phone.js' %}?v=2.1" defer></script>
 {% endblock %}
 
@@ -21,7 +21,7 @@
                 <div class="d-md-flex align-items-center min-width-0">   {# on a phone the kind of loan sits under its name #}
                 <h1 class="h3 fw-bold mb-0 text-break">{{ loan.name }}</h1>
                 <span class="d-inline-flex align-items-center flex-shrink-0">
-                <span class="ld-pill ld-pill--ok ms-md-3">{{ loan.get_loan_type_display }}</span>
+                <span class="ld-pill ld-pill--ok tone-app ms-md-3">{{ loan.get_loan_type_display }}</span>
                 <a href="{% docs_url '08-loans/' 'loan_detail' %}" target="_blank" rel="noopener" data-docs-path="08-loans/" data-docs-src="loan_detail" class="info-hint" data-bs-toggle="tooltip" title="{% trans 'View Loans Tutorial & Amortization Guide' %}">
                     <i class="bi bi-info-circle" aria-hidden="true"></i>
                 </a>
@@ -1297,11 +1297,11 @@
                             datasets: [{
                                 label: '{% trans "Remaining Balance" %}',
                                 data: data.balance,
-                                borderColor: '#0F7657',
-                                backgroundColor: 'rgba(15, 118, 87, 0.1)',
+                                borderColor: tmrBrand(),
+                                backgroundColor: tmrBrand(0.1),
                                 borderWidth: 2.5,
                                 pointRadius: 4,
-                                pointBackgroundColor: '#0F7657',
+                                pointBackgroundColor: tmrBrand(),
                                 fill: true,
                                 tension: 0.35
                             }]

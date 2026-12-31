@@ -30,6 +30,7 @@ from expenses.models import (
     RecurringTransaction,
     Transfer,
 )
+from expenses.tests.detailed import setUpModule, tearDownModule  # noqa: F401  (about the Detailed dashboard)
 from expenses.views.mixins import process_user_recurring_transactions
 from finance_tracker.plans import PLAN_DETAILS
 

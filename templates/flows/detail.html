@@ -216,7 +216,7 @@
                         </div>
                         <div class="d-flex align-items-center gap-2 flex-shrink-0">
                             {% if flow.key == 'loan' %}<a href="{% url 'loan-create' %}?quick=1" class="btn btn-action-outline btn-sm d-none d-sm-inline-flex align-items-center gap-1 text-nowrap tmr-ic" title="{% trans "One screen, no repayment schedule" %}" data-quick-add-loan x-show="!isReviewStep()"><i class="bi bi-lightning-charge"></i>{% trans "Quick add" %}</a>{% endif %}
-                            <span class="badge rounded-pill px-3 py-2 fw-semibold tmr-step-counter-badge" id="stepCounterBadge" x-text="stepCounterLabel()"></span>
+                            <span class="badge rounded-pill px-3 py-2 fw-semibold tmr-step-counter-badge tone-app" id="stepCounterBadge" x-text="stepCounterLabel()"></span>
                         </div>
                     </div>
                     <p class="small mb-0 mt-2 d-flex flex-wrap align-items-center gap-2 tmr-flow-links" x-show="!isReviewStep()">{% trans "How this setup works" as how_label %}{% docs_help help_page.path how_label 'flow-detail' %}{% if flow.key == 'loan' %}<span class="ld-muted d-sm-none" aria-hidden="true">&middot;</span><a href="{% url 'loan-create' %}?quick=1" class="d-sm-none text-nowrap ld-in" title="{% trans "One screen, no repayment schedule" %}" data-quick-add-loan-mobile>{% trans "Quick add" %}</a>{% endif %}</p>

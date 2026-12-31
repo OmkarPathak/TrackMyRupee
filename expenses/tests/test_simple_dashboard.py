@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.core.cache import cache
+from django.core.management import call_command
 from django.db import connection
 from django.test import TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
@@ -99,9 +100,9 @@ class DispatchTests(Base):
         self.assertTemplateUsed(self.page(tour='true'), 'expenses/dashboard_simple.html')
 
     def test_the_demo_account_stays_on_the_detailed_page(self):
-        demo = User.objects.create_user('demo', 'demo@example.com', 'pw')
-        profile = UserProfile.objects.get(user=demo)
-        self.assertEqual(profile.dashboard_view, 'DETAILED')       # nothing about the demo account asks for the Simple page
+        with patch('sys.stdout'):
+            call_command('setup_demo_user')
+        demo = User.objects.get(username='demo')
         request = type('R', (), {'user': demo, 'GET': {}})()
         self.assertFalse(wants_simple(request))
 
@@ -502,7 +503,7 @@ class StyleTests(TestCase):
         css = pathlib.Path('static/css/dashboard_simple.css').read_text()
         self.assertEqual(set(re.findall(r'#[0-9a-fA-F]{3,8}', css)), {'#0F7657', '#1e1e2d', '#4cc9a0'})
         for rgba in re.findall(r'rgba\(([^)]*)\)', css):
-            self.assertTrue(rgba.startswith(('var(--bs-', '0, 0, 0', '255, 255, 255')), rgba)
+            self.assertTrue(rgba.startswith(('var(--bs-', 'var(--brand', '0, 0, 0', '255, 255, 255')), rgba)
 
     def test_dark_mode_is_handled_for_the_surfaces_that_have_a_fixed_colour(self):
         css = pathlib.Path('static/css/dashboard_simple.css').read_text()
@@ -517,7 +518,7 @@ class StyleTests(TestCase):
         for rule in ('background-color: var(--color-surface', 'border: 1px solid var(--border-color', 'border-radius: var(--r-lg)', 'box-shadow'):
             self.assertIn(rule, stat)
             self.assertIn(rule, card)
-        self.assertIn('[data-bs-theme="dark"] { --sdx-green: #4cc9a0; }', css)         # one green for text, lighter on dark
+        self.assertIn('[data-bs-theme="dark"] { --sdx-green: var(--brand-lift, #4cc9a0); }', css)         # one green for text, lighter on dark
         self.assertIn('.sdx-link { font-size: 0.78rem; color: var(--sdx-green)', css)
 
 

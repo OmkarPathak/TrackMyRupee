@@ -313,7 +313,7 @@
             // Night spreads over the page from the button, and day draws it back in. The browser moves two pictures of the page, so
             // nothing is laid out again on the way. Without support for that, or for someone who asked for less movement, it just changes.
             let running = null;
-            const reveal = (button, dark, change) => {
+            const reveal = (button, dark, change, look) => {
                 if (running) running.skipTransition();
                 if (!document.startViewTransition || !window.matchMedia('(prefers-reduced-motion: no-preference)').matches) return change();
                 const root = document.documentElement, box = button.getBoundingClientRect();
@@ -321,7 +321,7 @@
                 const x = at.left + at.width / 2, y = at.top + at.height / 2;
                 const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
                 const sparks = document.createElement('div');
-                sparks.className = 'theme-sparks';
+                sparks.className = 'theme-sparks' + (look ? ' theme-sparks--' + look : '');
                 sparks.setAttribute('aria-hidden', 'true');
                 root.classList.add('theme-reveal');
                 root.classList.toggle('theme-reveal--day', !dark);
@@ -348,6 +348,9 @@
                     if (running === move) { running = null; root.classList.remove('theme-reveal', 'theme-reveal--day'); }
                 });
             };
+
+            // New colours spread the same way, from the drawing that was tapped (static/js/colours.js)
+            window.tmrReveal = (from, change) => reveal(from, true, change, 'colours');
 
             window.addEventListener('DOMContentLoaded', () => {
                 const currentTheme = document.documentElement.getAttribute('data-bs-theme');

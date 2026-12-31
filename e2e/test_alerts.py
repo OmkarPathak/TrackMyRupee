@@ -1,8 +1,12 @@
 """Alerts in a browser: the bell's drawer on Home, the Notifications page on a phone, and the switches in Settings."""
+from io import StringIO
+
+from django.core.cache import cache
+from django.core.management import call_command
 from django.urls import reverse
 from django.utils import timezone
 
-from expenses.models import Notification, UserProfile
+from expenses.models import Announcement, Notification, UserProfile
 
 from .base import E2ETestCase, make_account, make_user
 
@@ -52,6 +56,27 @@ class AlertTests(E2ETestCase):
         self.assertEqual(page.locator('[name=amount]').input_value().replace(',', '').split('.')[0], '4727')
         self.short.refresh_from_db()
         self.assertTrue(self.short.is_read)
+
+    def test_a_sent_announcement_is_below_what_needs_you_with_its_own_button(self):
+        Announcement.objects.create(title='Happy New Year! Meet the new TrackMyRupee 🎉', status='QUEUED', cta_text='Open my calendar',
+                                    body='Your TrackMyRupee just got its biggest update yet.\n\n- One\n- Two', cta_link=reverse('calendar'))
+        call_command('send_announcements', stdout=StringIO())
+        page = self.drawer()
+        self.assertEqual(page.locator('#simple-bell .badge').inner_text(), '4')
+        row = page.locator('#notificationsSheet [data-alert]', has_text='Happy New Year!')
+        self.assertIn('biggest update yet.', row.inner_text())
+        self.assertGreater(row.bounding_box()['y'], page.locator('[data-alert]', has_text='Regalia').bounding_box()['y'])
+        row.get_by_role('link', name='Open my calendar').click()
+        page.wait_for_url('**' + reverse('calendar') + '**')
+        note = Notification.objects.get(slug__startswith='announcement-')
+        self.assertTrue(note.is_read)
+        Notification.objects.filter(pk=note.pk).update(is_read=False)
+        cache.clear()
+        desk = self.new_page(self.user)                                          # on a computer: the bell's list, in the same order
+        self.open(desk, reverse('home'))
+        titles = [t for t in desk.locator('.dropdown-menu a[href*="/notifications/"]').all_text_contents() if t.strip()]
+        found = [next(i for i, t in enumerate(titles) if words in t) for words in ('HDFC Bank is', 'Regalia', 'Happy New Year!')]
+        self.assertEqual(max(found), found[2])
 
     def test_mark_all_as_read_empties_the_drawer(self):
         page = self.drawer()
