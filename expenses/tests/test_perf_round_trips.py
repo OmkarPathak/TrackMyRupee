@@ -12,7 +12,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
-from expenses.account_valuation import get_baseline_deposit
+from expenses.account_valuation import DepositMovements, get_baseline_deposit
 from expenses.investments_overview import build_investments_overview
 from expenses.ledger_read_service import LedgerReadService
 from expenses.models import (
@@ -53,10 +53,15 @@ class Base(TestCase):
 
 class DepositBaselineTests(Base):
     def test_an_fd_with_a_principal_never_reads_the_ledger(self):
+        """Only what was paid out of it is looked up, once for every deposit that is valued together."""
         fd = self.account('FD', 'FD', balance='100000', deposit_principal=D('100000'), deposit_rate=D('7'),
                           deposit_start_date=self.today - timedelta(days=30), deposit_maturity_date=self.today + timedelta(days=300))
-        count, baseline = self.queries(lambda: get_baseline_deposit(fd))
-        self.assertEqual((count, baseline), (0, D('100000.00')))
+        another = self.account('FD 2', 'FD', balance='5', deposit_principal=D('5'), deposit_rate=D('7'), deposit_start_date=self.today)
+        movements = DepositMovements.load([fd, another])
+        count, baseline = self.queries(lambda: get_baseline_deposit(fd, movements=movements))
+        self.assertEqual((count, baseline), (2, D('100000.00')))            # (the transfers out and the expenses, of both)
+        count, baseline = self.queries(lambda: get_baseline_deposit(another, movements=movements))
+        self.assertEqual((count, baseline), (0, D('5.00')))
 
     def test_a_deposit_with_no_principal_reads_the_ledger_once_only_when_it_has_to(self):
         ppf = self.account('PPF', 'PPF', balance='75000', deposit_rate=D('7.1'), deposit_start_date=self.today - timedelta(days=30))

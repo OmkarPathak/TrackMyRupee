@@ -72,7 +72,10 @@ RUN_E2E=1 python manage.py test e2e --noinput --tag again                       
 
 `test_whole_life_phone.py` lives them on a phone. `test_whole_life_twice.py` lives three of them on a connection so bad that every save
 arrives twice: the books must come out the same, so a new form that saves twice fails there without a test of its own.
-CI runs the pages, the stories and the stories again as three jobs side by side.
+`test_every_account_type.py` takes every account type through its whole life (added, saved untouched, renamed, money in and out, deleted,
+brought back) and `test_account_type_cases.py` the cases beside it; a new type joins by itself (`--tag types`).
+
+CI runs the pages, the account types, the stories and the stories again as four jobs side by side.
 
 A failure names the step it stopped at. The steps are listed in `STEPS` of each file; `WHOLE_LIFE_UNTIL=recurring` stops after that one, and
 `WHOLE_LIFE_TIMEOUT=9000` (milliseconds) fails sooner while you are working on it. A new kind of account must be added to

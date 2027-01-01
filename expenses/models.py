@@ -1586,6 +1586,8 @@ class Transfer(models.Model):
     recurring_schedule = models.ForeignKey('RecurringTransaction', on_delete=models.SET_NULL, null=True, blank=True, related_name='posted_transfers', verbose_name=_('Posted by schedule'))
     # The due date a schedule's transfer stands for, only when it was made later than it was due (it waited for money)
     scheduled_for = models.DateField(null=True, blank=True, editable=False)
+    # Into a deposit with a principal typed on it: is this that money (True) or new money (False)? None: not said (principal_question.py)
+    part_of_principal = models.BooleanField(null=True, blank=True, editable=False)
 
     @property
     def base_amount(self):
@@ -1662,6 +1664,8 @@ class Transfer(models.Model):
                 old_instance = Transfer.objects.select_related('from_account', 'to_account').select_for_update().get(pk=self.pk)
                 old_from_account = Account.objects.select_for_update().get(pk=old_instance.from_account_id)
                 old_to_account = Account.objects.select_for_update().get(pk=old_instance.to_account_id)
+                # (what was said of it was of the account it went to; and it may have been said since this copy was read)
+                self.part_of_principal = old_instance.part_of_principal if old_instance.to_account_id == self.to_account_id else None
                 # Revert old
                 old_from_account.balance += old_instance.amount
                 old_from_account.save(update_fields=['balance', 'updated_at'])

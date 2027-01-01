@@ -5130,6 +5130,10 @@ ul.errorlist {
   min-height: 36px;
   min-width: 36px;
 }
+
+/* A button of the usual size that a finger can hit a little above and below it */
+.tmr-tap-around { position: relative; }
+.tmr-tap-around::after { content: ''; position: absolute; inset: -5px 0; }
 /* Round steps and the tour's close button keep their size; the touch area around them grows */
 .wizard-dot { position: relative; }
 .wizard-dot::after, .driver-popover-close-btn::after {

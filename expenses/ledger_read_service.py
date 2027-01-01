@@ -945,7 +945,7 @@ class LedgerReadService:
                     native_val = _compute_deposit_value(account, ledger_bal, as_of_cut, movements=deposit_movements)
                 else:
                     from .account_valuation import get_baseline_deposit
-                    native_val = get_baseline_deposit(account, ledger_balance=ledger_bal, today=as_of_cut) or ledger_bal
+                    native_val = get_baseline_deposit(account, ledger_balance=ledger_bal, today=as_of_cut, movements=deposit_movements)
                 account_value = FXService.convert_using_map(
                     native_val, account.currency, fx_map
                 )

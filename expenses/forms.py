@@ -19,7 +19,7 @@ from django_recaptcha.widgets import ReCaptchaV3
 
 from finance_tracker.plans import get_limit
 
-from .account_valuation import get_baseline, get_current
+from .account_valuation import get_deposit_interest
 from .chip_select import ChipSelect, DateChipInput
 from .form_defaults import default_account, default_payer_account, last_used_account, most_used_account, only_choice
 from .investing import is_investment_type
@@ -1730,6 +1730,9 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
         for field in strategy_fields:
             if field not in allowed_fields:
                 cleaned_data[field] = None
+        if 'show_accrued_balance' not in allowed_fields:
+            # (asked of deposits only: left off by what was one, it would hide the money of what it is now, with no switch to see)
+            cleaned_data['show_accrued_balance'] = True
 
         # Left at "—" on a new deposit: quarterly, as banks do, as Guided Setup does and as this form's own preview says.
         # (It was saved empty, which counts as simple interest: less than the preview had just shown.)
@@ -1959,9 +1962,7 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
             return
 
         today_val = maturity_or_closed_date or timezone.localdate()
-        current_val = get_current(account, today=today_val)
-        baseline_val = get_baseline(account, today=today_val) or Decimal('0.00')
-        interest_earned = (current_val - baseline_val).quantize(Decimal('0.01'))
+        interest_earned = get_deposit_interest(account, today_val)
 
         if interest_earned > Decimal('0.00'):
             # Only create Income if one does not exist for this account under Investment Returns

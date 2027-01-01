@@ -79,6 +79,7 @@ urlpatterns = [
     path('accounts/<uuid_or_int:pk>/delete/', views.AccountDeleteView.as_view(), name='account-delete'),
     path('accounts/<uuid_or_int:pk>/restore/', views.AccountRestoreView.as_view(), name='account-restore'),
     path('accounts/<uuid_or_int:pk>/pin/', views.AccountPinToggleView.as_view(), name='account-toggle-pin'),
+    path('accounts/<uuid_or_int:pk>/principal/', views.account_principal_view, name='account-principal'),
     path('accounts/<uuid_or_int:pk>/reconcile/', views.account_reconcile_view, name='account-reconcile'),
     path('accounts/<uuid_or_int:pk>/reconcile/confirm/', views.account_reconcile_confirm_view, name='account-reconcile-confirm'),
     path('accounts/<uuid_or_int:pk>/reconciliations/', views.account_reconciliation_history_view, name='account-reconciliation-history'),
