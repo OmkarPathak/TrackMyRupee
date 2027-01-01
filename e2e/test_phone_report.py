@@ -139,6 +139,7 @@ class HomeTests(Base):
         page.click('#home-phone [data-tx-period]')
         page.locator('text=Last month').locator('visible=true').first.click()
         page.wait_for_function("document.querySelector('#home-phone-spent')?.textContent.includes('29,500')")
+        page.wait_for_load_state('load')           # (Home is opened afresh for another period: its scripts come last)
         page.click('.pr-home-head [data-tx-filter]')
         page.wait_for_selector('.tmr-filter-sheet')
 
@@ -207,7 +208,8 @@ class FilterTests(Base):
 
     def figure(self, page, text):
         page.wait_for_function("t => document.querySelector('.pr-overview .pr-figure')?.textContent.includes(t)", arg=text)
-        # (a tap while the answer is still being put in lands on a button that is about to be replaced)
+        # (Home is opened afresh, Analytics has its answer put in: either way the buttons work a moment after the figure shows)
+        page.wait_for_load_state('load')
         page.wait_for_function("!document.querySelector('.htmx-request, .htmx-swapping, .htmx-settling')")
 
     def check(self, name):
