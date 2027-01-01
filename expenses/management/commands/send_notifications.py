@@ -430,7 +430,8 @@ class Command(BaseCommand):
         a recurring subscription renews itself, so it gets no expiry warning."""
         if profile.tier in ['PLUS', 'PRO'] and not profile.is_lifetime and profile.subscription_end_date:
             ends = timezone.localdate(profile.subscription_end_date)
-            if ends == self.today + timedelta(days=2) and not profile.expiry_reminder_sent and not profile.pays_by_subscription:
+            if ends == self.today + timedelta(days=2) and not profile.expiry_reminder_sent and (
+                    profile.subscription_halted or not profile.pays_by_subscription):
                 self._deliver(profile.user, [alerts.plan_ending(profile, ends, self.today)])
                 profile.expiry_reminder_sent = True
                 profile.save(update_fields=['expiry_reminder_sent'])

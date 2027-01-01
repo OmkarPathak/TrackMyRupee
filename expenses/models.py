@@ -920,6 +920,8 @@ class Expense(models.Model):
             # Handle balance reversal for updates
             if self.pk:
                 old_instance = Expense.objects.select_related(None).select_for_update().get(pk=self.pk)
+                if old_instance.user_id == self.user_id:
+                    old_instance.user = self.user           # (not looked up again for the ledger)
                 if old_instance.account_id:
                     old_account = Account.objects.select_for_update().get(pk=old_instance.account_id)
                     # Convert old amount to account currency for reversal
@@ -2165,6 +2167,8 @@ class UserProfile(models.Model):
     razorpay_subscription_id = models.CharField(max_length=100, blank=True, null=True)
     razorpay_customer_id = models.CharField(max_length=100, blank=True, null=True)
     cancel_at_cycle_end = models.BooleanField(default=False)
+    # Its payments kept failing and Razorpay stopped trying. It can start again, so it is still the person's to cancel.
+    subscription_halted = models.BooleanField(default=False)
     has_used_trial = models.BooleanField(default=False)
     timezone = models.CharField(max_length=64, blank=True, default='')      # the browser's, for what runs without one (an assistant's "today")
 
@@ -2431,8 +2435,13 @@ class UserProfile(models.Model):
     @property
     def auto_renews(self):
         """An active plan that Razorpay will charge again by itself."""
-        return bool(self.pays_by_subscription and not self.cancel_at_cycle_end
+        return bool(self.pays_by_subscription and not self.cancel_at_cycle_end and not self.subscription_halted
                     and self.subscription_end_date and self.subscription_end_date > timezone.now())
+
+    @property
+    def can_cancel_subscription(self):
+        """There is a subscription that can still charge. (A halted one can, however long ago its last charge was.)"""
+        return bool(self.razorpay_subscription_id and not self.cancel_at_cycle_end and (self.subscription_halted or self.pays_by_subscription))
 
     @property
     def can_add_time(self):

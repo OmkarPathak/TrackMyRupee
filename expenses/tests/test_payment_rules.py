@@ -86,6 +86,116 @@ class OneSubscriptionTests(GatewayBase):
         self.assertTrue(self.client.post(reverse('cancel-subscription')).json()['success'])
 
 
+class HaltedTests(GatewayBase):
+    """Its payments kept failing and Razorpay stopped trying, but it can start again: until it is cancelled it can still charge."""
+
+    def halted(self, lifetime=False, apart=True):
+        self.running('PLUS')
+        if apart:
+            self.row('order_1', 'PRO', 'LIFETIME' if lifetime else 'YEARLY', status='SUCCESS', payment_id='pay_apart')
+            self.plan('PRO', 200, 'sub_1')
+        if lifetime:
+            UserProfile.objects.filter(user=self.user).update(is_lifetime=True)
+        self.webhook('subscription.halted')
+
+    def pages(self):
+        return [self.client.get(reverse(name)) for name in ('payment-history', 'settings-home')]
+
+    def test_it_is_not_called_cancelled_and_can_be_cancelled(self):
+        for name, how in (('one-time', {}), ('lifetime', {'lifetime': True}), ('on Free now', {'apart': False})):
+            with self.subTest(name):
+                PaymentHistory.objects.all().delete()
+                UserProfile.objects.filter(user=self.user).update(is_lifetime=False, cancel_at_cycle_end=False)
+                self.halted(**how)
+                self.assertFalse(self.profile.auto_renews)
+                billing, settings_page = self.pages()
+                self.assertContains(billing, 'id="cancelSubscriptionBtn"')
+                self.assertContains(settings_page, 'data-bs-target="#cancelSubscriptionModal"')
+                self.assertNotContains(settings_page, '>Cancelled<')
+                tier = self.profile.active_tier
+                self.cancel.reset_mock()
+                self.assertTrue(self.client.post(reverse('cancel-subscription')).json()['success'])
+                self.assertEqual(self.stopped(), ['sub_1'])
+                self.assertEqual(self.profile.active_tier, tier)                       # what was bought apart from it stays
+                billing, settings_page = self.pages()
+                self.assertNotContains(billing, 'id="cancelSubscriptionBtn"')
+                self.assertNotContains(settings_page, 'data-bs-target="#cancelSubscriptionModal"')
+
+    def test_it_can_be_cancelled_however_long_ago_it_last_charged(self):
+        self.halted()
+        PaymentHistory.objects.filter(order_id='sub_1').update(created_at=timezone.now() - timedelta(days=90))
+        self.assertContains(self.pages()[0], 'id="cancelSubscriptionBtn"')
+
+    def test_one_that_could_not_be_stopped_is_not_said_to_be(self):
+        self.halted()
+        self.cancel.side_effect = ConnectionError('down')
+        self.assertFalse(self.client.post(reverse('cancel-subscription')).json().get('success', False))
+        self.assertContains(self.pages()[0], 'id="cancelSubscriptionBtn"')
+
+    def test_one_they_had_cancelled_already_is_stopped_for_good(self):
+        self.running()
+        UserProfile.objects.filter(user=self.user).update(cancel_at_cycle_end=True)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.webhook('subscription.halted')
+        self.assertEqual((self.stopped(), self.profile.razorpay_subscription_id, self.profile.subscription_halted), (['sub_1'], None, False))
+
+    def test_charging_again_makes_it_an_ordinary_one(self):
+        self.halted()
+        self.webhook('subscription.charged', payment_id='pay_2')
+        self.assertTrue(self.profile.auto_renews)
+        self.assertContains(self.pages()[0], 'Auto-Renewing')
+
+    def test_a_plan_that_will_end_is_still_warned_of(self):
+        from expenses.management.commands.send_notifications import Command
+        self.halted()
+        UserProfile.objects.filter(user=self.user).update(subscription_end_date=timezone.now() + timedelta(days=2))
+        command = Command()
+        command.today = timezone.localdate()
+        with patch.object(Command, '_deliver') as deliver:
+            command._process_subscription_reminders(self.profile)
+        self.assertEqual(deliver.call_count, 1)
+
+
+class NoGapTests(GatewayBase):
+    def test_a_monthly_plus_with_a_little_pro_left_lasts_until_its_next_charge(self):
+        self.row('order_1', 'PRO', 'MONTHLY', status='SUCCESS', payment_id='pay_pro', days_ago=27)
+        self.plan('PRO', 3)
+        self.row('sub_1')
+        self.paid_subscription('sub_1', 'pay_1')
+        self.assertEqual(self.profile.tier, 'PLUS')
+        self.assertGreaterEqual(self.days_left(), 30)
+        self.webhook('subscription.charged', payment_id='pay_1')
+        self.assertGreaterEqual(self.days_left(), 30)
+
+    def test_the_same_when_only_the_webhook_tells_of_it_and_at_a_renewal(self):
+        self.row('order_1', 'PRO', 'MONTHLY', status='SUCCESS', payment_id='pay_pro', days_ago=27)
+        self.plan('PRO', 3)
+        self.row('sub_1')
+        self.webhook('subscription.charged', payment_id='pay_1')
+        self.assertEqual(self.profile.active_tier, 'PLUS')
+        self.assertGreaterEqual(self.days_left(), 30)
+        self.plan('PRO', 4, 'sub_1')
+        self.webhook('subscription.charged', payment_id='pay_2')
+        self.assertEqual(self.profile.active_tier, 'PLUS')
+        self.assertGreaterEqual(self.days_left(), 30)
+
+
+class ManyToStopTests(GatewayBase):
+    def test_ones_that_never_stop_do_not_keep_newer_ones_waiting(self):
+        for n in range(60):
+            SubscriptionToStop.objects.create(subscription_id=f'sub_dead_{n}')
+        SubscriptionToStop.objects.create(subscription_id='sub_new')
+        self.fetch.return_value = {}
+
+        def cancel(sub_id, *args, **kwargs):
+            if sub_id != 'sub_new':
+                raise REFUSED
+        self.cancel.side_effect = cancel
+        for _day in range(2):
+            retry_stops()
+        self.assertFalse(SubscriptionToStop.objects.filter(subscription_id='sub_new').exists())
+
+
 class CancellingTests(GatewayBase):
     def cancel_it(self):
         self.running()

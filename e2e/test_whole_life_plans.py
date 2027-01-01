@@ -201,7 +201,8 @@ class PlansAndPaymentsTests(Person):
         self.assertEqual((self.plan, self.me.profile.auto_renews), (('PLUS', MONTHLY - 5), False))
         self.go('payment-history')
         self.shows('Access expires on')
-        self.assertEqual(page.locator('#cancelSubscriptionBtn').count(), 0)
+        self.shows('paused because its payments failed')
+        self.assertEqual(page.locator('#cancelSubscriptionBtn').count(), 1)       # (Razorpay can start it again, so it is still theirs to cancel)
 
     # -- 5. On Free again ----------------------------------------------------------------
     def locked_when_it_ends(self):

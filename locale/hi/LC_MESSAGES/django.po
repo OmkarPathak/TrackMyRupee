@@ -30543,8 +30543,8 @@ msgstr "साइन इन किया"
 msgid "Your account"
 msgstr "आपका खाता"
 
-msgid "What was added, changed or deleted in your account, when you signed in, and the kind of device (such as \"iPhone\" or \"Chrome, Windows\") &rarr; Showing you your own account's activity under Settings, Activity &rarr; Consent &rarr; One year, or until account deletion."
-msgstr "आपके खाते में क्या जोड़ा, बदला या हटाया गया, आपने कब साइन इन किया, और किस तरह का डिवाइस था (जैसे \"iPhone\" या \"Chrome, Windows\") &rarr; सेटिंग्स, गतिविधि में आपको आपके ही खाते की गतिविधि दिखाना &rarr; सहमति &rarr; एक साल, या खाता हटाने तक।"
+msgid "What was added, changed or deleted in your account, with the old and new values of what you change, when you signed in, and the kind of device (such as \"iPhone\" or \"Chrome, Windows\") &rarr; Showing you your own account's activity under Settings, Activity &rarr; Consent &rarr; One year, or until account deletion."
+msgstr "आपके खाते में क्या जोड़ा, बदला या हटाया गया, जो आप बदलते हैं उसके पुराने और नए मान, आपने कब साइन इन किया, और किस तरह का डिवाइस था (जैसे \"iPhone\" या \"Chrome, Windows\") &rarr; सेटिंग्स, गतिविधि में आपको आपके ही खाते की गतिविधि दिखाना &rarr; सहमति &rarr; एक साल, या खाता हटाने तक।"
 
 msgid "We also count how many people use each part of the app, without names, amounts or descriptions, to decide what to improve."
 msgstr "हम यह भी गिनते हैं कि ऐप का हर हिस्सा कितने लोग इस्तेमाल करते हैं, बिना नाम, रकम या विवरण के, ताकि तय कर सकें कि क्या बेहतर करना है।"
@@ -30565,11 +30565,27 @@ msgctxt "who or which device did it"
 msgid "From"
 msgstr "कहाँ से"
 
-msgid "If you delete an entry, its name and amount stay in your Activity list until that year is over."
-msgstr "अगर आप कोई एंट्री हटाते हैं, तो उसका नाम और रकम वह साल पूरा होने तक आपकी गतिविधि की सूची में रहते हैं।"
+msgid "If you change or delete an entry, what it said before, such as its name, amount, date, category or account, stays in your Activity list until that year is over."
+msgstr "अगर आप कोई एंट्री बदलते या हटाते हैं, तो उसमें पहले जो था, जैसे उसका नाम, रकम, तारीख, कैटेगरी या खाता, वह साल पूरा होने तक आपकी गतिविधि की सूची में रहता है।"
 
-msgid "Your Activity list, including the names and amounts of entries you have deleted, is kept for one year. It goes sooner if you delete your account."
-msgstr "आपकी गतिविधि की सूची, जिसमें आपकी हटाई गई एंट्री के नाम और रकम भी शामिल हैं, एक साल तक रखी जाती है। खाता हटाने पर यह उससे पहले ही हट जाती है।"
+msgid "Your Activity list, including the old values of entries you have changed and the names and amounts of entries you have deleted, is kept for one year. It goes sooner if you delete your account."
+msgstr "आपकी गतिविधि की सूची, जिसमें आपकी बदली गई एंट्री के पुराने मान और हटाई गई एंट्री के नाम और रकम भी शामिल हैं, एक साल तक रखी जाती है। खाता हटाने पर यह उससे पहले ही हट जाती है।"
 
 msgid "We also count how many people use each feature, without names, amounts or descriptions, to improve the Service."
 msgstr "हम यह भी गिनते हैं कि हर सुविधा कितने लोग इस्तेमाल करते हैं, बिना नाम, रकम या विवरण के, ताकि सेवा को बेहतर बना सकें।"
+
+msgid "Last updated: January 2027"
+msgstr "अंतिम अपडेट: जनवरी 2027"
+
+msgid "Your subscription is paused because its payments failed. It can start charging again unless you cancel it."
+msgstr "आपका सब्सक्रिप्शन रुका हुआ है क्योंकि उसके भुगतान असफल रहे। रद्द न करने पर यह फिर से पैसे काटना शुरू कर सकता है।"
+
+msgid "Cancel this subscription? It will not be able to charge you again."
+msgstr "यह सब्सक्रिप्शन रद्द करें? इसके बाद यह आपसे फिर पैसे नहीं काट सकेगा।"
+
+#, python-format
+msgid "%(names)s and %(count)s more"
+msgstr "%(names)s और %(count)s अन्य"
+
+msgid "This file is too large or complicated to read. Copy the sheet with your statement into a new file, save it as .xlsx or .csv, and try again."
+msgstr "यह फ़ाइल पढ़ने के लिए बहुत बड़ी या जटिल है। अपने स्टेटमेंट वाली शीट को नई फ़ाइल में कॉपी करें, .xlsx या .csv के रूप में सहेजें और फिर कोशिश करें।"
