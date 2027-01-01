@@ -52,10 +52,15 @@ class PhoneTests(Base):
 class ClockTests(Base):
     def test_the_date_beside_today_is_the_servers_even_when_the_browsers_clock_says_another_day(self):
         page = self.new_page(self.user)
-        page.add_init_script("""(() => { const Real = Date; const fixed = new Real(2020, 0, 5, 12).getTime();
-            window.Date = class extends Real { constructor(...a) { if (a.length === 0) super(fixed); else super(...a); } static now() { return fixed; } }; })();""")
+        today = timezone.localdate()
+        # Freeze the browser clock to the 5th of a month the server is not in, so if the label followed the
+        # browser instead of the server that month would show. (A fixed 'Jan' broke every January, when the
+        # server's own date legitimately reads 'Jan'.)
+        browser_month = 6 if today.month != 6 else 12
+        page.add_init_script("""(() => { const Real = Date; const fixed = new Real(%d, %d, 5, 12).getTime();
+            window.Date = class extends Real { constructor(...a) { if (a.length === 0) super(fixed); else super(...a); } static now() { return fixed; } }; })();""" % (today.year, browser_month - 1))
         self.open(page, reverse('all-transactions'))
         page.click('#tmr-time-dropdown-btn')
         first = page.locator('[data-time-key="today"] .tmr-item-range').first.inner_text()
-        self.assertEqual(first.strip(), timezone.localdate().strftime('%d %b'))
-        self.assertNotIn('Jan', first)
+        self.assertEqual(first.strip(), today.strftime('%d %b'))
+        self.assertNotIn(today.replace(month=browser_month, day=5).strftime('%b'), first)  # the browser's month never leaks in

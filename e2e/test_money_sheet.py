@@ -83,14 +83,14 @@ class MoneySheetTests(E2ETestCase):
 
     def test_save_and_add_another(self):
         page = self.sheet('income')
-        self.read(page, 'salary 20000 yesterday in hdfc')
+        self.read(page, 'salary 20000 today in hdfc')                    # today, so it stays inside the list's default "this month"
         page.dblclick(FORM + '[data-another]')
         page.wait_for_selector(FORM + '[data-added]:has-text("20,000")')
         page.wait_for_selector(FORM + '[data-step="type"]', state='visible')
         self.assertEqual(page.input_value(FORM + '[data-line]'), '')
         self.assertEqual(Income.objects.filter(user=self.user).count(), 1)
         self.read(page, 'cashback 50')
-        self.assertIn('Yesterday', self.value(page, 'date'))             # the next one is usually from the same day
+        self.assertIn('Today', self.value(page, 'date'))                 # the next one is usually from the same day
         page.click(FORM + '[data-another]')
         page.wait_for_selector(FORM + '[data-added]:has-text("₹50")')
         page.click(FORM + '[data-added-undo]')
