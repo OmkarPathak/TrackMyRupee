@@ -18,6 +18,150 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "Fresh day, fresh ledger."
+msgstr "नया दिन, नया हिसाब।"
+
+msgid "A good day to keep track."
+msgstr "हिसाब रखने के लिए अच्छा दिन है।"
+
+msgid "Hope today is easy on the wallet."
+msgstr "उम्मीद है आज जेब पर बोझ न पड़े।"
+
+msgid "A quick note now saves guessing later."
+msgstr "अभी लिख लें, बाद में याद नहीं करना पड़ेगा।"
+
+msgid "Good to see you."
+msgstr "आपको देखकर अच्छा लगा।"
+
+msgid "Let's see how today went."
+msgstr "देखते हैं आज का दिन कैसा रहा।"
+
+msgid "A minute now, and today is sorted."
+msgstr "बस एक मिनट, और आज का हिसाब पूरा।"
+
+msgid "One last look, then sleep."
+msgstr "एक आख़िरी नज़र, फिर आराम।"
+
+msgid "A quiet hour to catch up."
+msgstr "हिसाब देखने का शांत समय।"
+
+msgid "All written down for today?"
+msgstr "आज का सब लिख लिया?"
+
+msgid "Chai first, then expenses?"
+msgstr "पहले चाय, फिर ख़र्चे?"
+
+msgid "Your wallet is still asleep. Shh."
+msgstr "आपका बटुआ अभी सो रहा है। श्श।"
+
+msgid "Lunch counts. Yes, dessert too."
+msgstr "लंच भी गिनेंगे। हाँ, मिठाई भी।"
+
+msgid "Your wallet called. It's doing fine."
+msgstr "बटुए का फ़ोन आया था। सब ठीक है।"
+
+msgid "The cart can wait till tomorrow."
+msgstr "कार्ट कल तक रुक सकता है।"
+
+msgid "Snacks are an expense too. Sorry."
+msgstr "नाश्ता भी ख़र्च है। माफ़ कीजिए।"
+
+msgid "Late-night shopping? Just asking."
+msgstr "देर रात की ख़रीदारी? बस पूछ रहे हैं।"
+
+msgid "New month, clean page."
+msgstr "नया महीना, नया पन्ना।"
+
+msgid "Last day of the month. You made it."
+msgstr "महीने का आख़िरी दिन। आपने कर दिखाया।"
+
+msgid "New week, clean slate."
+msgstr "नया हफ़्ता, नई शुरुआत।"
+
+msgid "Friday. Your wallet has been warned."
+msgstr "शुक्रवार है। बटुए को बता दिया है।"
+
+msgid "Weekend mode. Be brave, wallet."
+msgstr "वीकेंड शुरू। हिम्मत रख, बटुए।"
+
+msgid "Sunday. Spend it slowly."
+msgstr "रविवार है। आराम से बिताएँ।"
+
+msgid "Salary's in. Act natural."
+msgstr "वेतन आ गया। सामान्य बने रहें।"
+
+msgid "Almost month end. Hang in there."
+msgstr "महीना ख़त्म होने वाला है। डटे रहिए।"
+
+#, python-format
+msgid "Good morning, %(name)s"
+msgstr "सुप्रभात, %(name)s"
+
+#, python-format
+msgid "Rise and shine, %(name)s!"
+msgstr "उठिए और चमकिए, %(name)s!"
+
+#, python-format
+msgid "Morning, %(name)s"
+msgstr "नमस्ते, %(name)s"
+
+#, python-format
+msgid "Ready for a new day, %(name)s?"
+msgstr "नए दिन के लिए तैयार, %(name)s?"
+
+#, python-format
+msgid "Good afternoon, %(name)s"
+msgstr "शुभ दोपहर, %(name)s"
+
+#, python-format
+msgid "Hope your day is going well, %(name)s"
+msgstr "उम्मीद है दिन अच्छा जा रहा है, %(name)s"
+
+#, python-format
+msgid "Happy afternoon, %(name)s"
+msgstr "दोपहर की शुभकामनाएँ, %(name)s"
+
+#, python-format
+msgid "Taking a midday break, %(name)s?"
+msgstr "दोपहर का आराम चल रहा है, %(name)s?"
+
+#, python-format
+msgid "Good evening, %(name)s"
+msgstr "शुभ संध्या, %(name)s"
+
+#, python-format
+msgid "Unwinding for the day, %(name)s?"
+msgstr "दिनभर के बाद आराम, %(name)s?"
+
+#, python-format
+msgid "Hope you had a great day, %(name)s"
+msgstr "उम्मीद है आपका दिन शानदार रहा, %(name)s"
+
+#, python-format
+msgid "Evening, %(name)s"
+msgstr "नमस्ते, %(name)s"
+
+#, python-format
+msgid "Burning the midnight oil, %(name)s?"
+msgstr "देर रात तक काम, %(name)s?"
+
+#, python-format
+msgid "Up late, %(name)s?"
+msgstr "इतनी रात तक, %(name)s?"
+
+#, python-format
+msgid "Still awake, %(name)s?"
+msgstr "अभी तक जाग रहे हैं, %(name)s?"
+
+msgid "Nice to have you back."
+msgstr "आप आए, अच्छा लगा।"
+
+msgid "Time to put your feet up."
+msgstr "अब थोड़ा आराम कीजिए।"
+
+msgid "Your money is asleep already."
+msgstr "आपके पैसे तो सो गए।"
+
 #: expenses/adapters.py:41 expenses/adapters.py:48
 msgid "This account is inactive. Please contact support."
 msgstr "यह खाता निष्क्रिय है। कृपया सहायता से संपर्क करें।"
@@ -30882,147 +31026,3 @@ msgstr "लोन खोलें"
 #, python-format
 msgid "%(account)s is a loan: moving money out of it would not raise what you owe. If you borrowed more, add a top-up on the loan instead."
 msgstr "%(account)s एक लोन है: इससे पैसे निकालने से आपका बकाया नहीं बढ़ेगा। अगर आपने और उधार लिया है, तो इसके बजाय लोन पर टॉप-अप जोड़ें।"
-
-msgid "Fresh day, fresh ledger."
-msgstr "नया दिन, नया हिसाब।"
-
-msgid "A good day to keep track."
-msgstr "हिसाब रखने के लिए अच्छा दिन है।"
-
-msgid "Hope today is easy on the wallet."
-msgstr "उम्मीद है आज जेब पर बोझ न पड़े।"
-
-msgid "A quick note now saves guessing later."
-msgstr "अभी लिख लें, बाद में याद नहीं करना पड़ेगा।"
-
-msgid "Good to see you."
-msgstr "आपको देखकर अच्छा लगा।"
-
-msgid "Let's see how today went."
-msgstr "देखते हैं आज का दिन कैसा रहा।"
-
-msgid "A minute now, and today is sorted."
-msgstr "बस एक मिनट, और आज का हिसाब पूरा।"
-
-msgid "One last look, then sleep."
-msgstr "एक आख़िरी नज़र, फिर आराम।"
-
-msgid "A quiet hour to catch up."
-msgstr "हिसाब देखने का शांत समय।"
-
-msgid "All written down for today?"
-msgstr "आज का सब लिख लिया?"
-
-msgid "Chai first, then expenses?"
-msgstr "पहले चाय, फिर ख़र्चे?"
-
-msgid "Your wallet is still asleep. Shh."
-msgstr "आपका बटुआ अभी सो रहा है। श्श।"
-
-msgid "Lunch counts. Yes, dessert too."
-msgstr "लंच भी गिनेंगे। हाँ, मिठाई भी।"
-
-msgid "Your wallet called. It's doing fine."
-msgstr "बटुए का फ़ोन आया था। सब ठीक है।"
-
-msgid "The cart can wait till tomorrow."
-msgstr "कार्ट कल तक रुक सकता है।"
-
-msgid "Snacks are an expense too. Sorry."
-msgstr "नाश्ता भी ख़र्च है। माफ़ कीजिए।"
-
-msgid "Late-night shopping? Just asking."
-msgstr "देर रात की ख़रीदारी? बस पूछ रहे हैं।"
-
-msgid "New month, clean page."
-msgstr "नया महीना, नया पन्ना।"
-
-msgid "Last day of the month. You made it."
-msgstr "महीने का आख़िरी दिन। आपने कर दिखाया।"
-
-msgid "New week, clean slate."
-msgstr "नया हफ़्ता, नई शुरुआत।"
-
-msgid "Friday. Your wallet has been warned."
-msgstr "शुक्रवार है। बटुए को बता दिया है।"
-
-msgid "Weekend mode. Be brave, wallet."
-msgstr "वीकेंड शुरू। हिम्मत रख, बटुए।"
-
-msgid "Sunday. Spend it slowly."
-msgstr "रविवार है। आराम से बिताएँ।"
-
-msgid "Salary's in. Act natural."
-msgstr "वेतन आ गया। सामान्य बने रहें।"
-
-msgid "Almost month end. Hang in there."
-msgstr "महीना ख़त्म होने वाला है। डटे रहिए।"
-
-#, python-format
-msgid "Good morning, %(name)s"
-msgstr "सुप्रभात, %(name)s"
-
-#, python-format
-msgid "Rise and shine, %(name)s!"
-msgstr "उठिए और चमकिए, %(name)s!"
-
-#, python-format
-msgid "Morning, %(name)s"
-msgstr "नमस्ते, %(name)s"
-
-#, python-format
-msgid "Ready for a new day, %(name)s?"
-msgstr "नए दिन के लिए तैयार, %(name)s?"
-
-#, python-format
-msgid "Good afternoon, %(name)s"
-msgstr "शुभ दोपहर, %(name)s"
-
-#, python-format
-msgid "Hope your day is going well, %(name)s"
-msgstr "उम्मीद है दिन अच्छा जा रहा है, %(name)s"
-
-#, python-format
-msgid "Happy afternoon, %(name)s"
-msgstr "दोपहर की शुभकामनाएँ, %(name)s"
-
-#, python-format
-msgid "Taking a midday break, %(name)s?"
-msgstr "दोपहर का आराम चल रहा है, %(name)s?"
-
-#, python-format
-msgid "Good evening, %(name)s"
-msgstr "शुभ संध्या, %(name)s"
-
-#, python-format
-msgid "Unwinding for the day, %(name)s?"
-msgstr "दिनभर के बाद आराम, %(name)s?"
-
-#, python-format
-msgid "Hope you had a great day, %(name)s"
-msgstr "उम्मीद है आपका दिन शानदार रहा, %(name)s"
-
-#, python-format
-msgid "Evening, %(name)s"
-msgstr "नमस्ते, %(name)s"
-
-#, python-format
-msgid "Burning the midnight oil, %(name)s?"
-msgstr "देर रात तक काम, %(name)s?"
-
-#, python-format
-msgid "Up late, %(name)s?"
-msgstr "इतनी रात तक, %(name)s?"
-
-#, python-format
-msgid "Still awake, %(name)s?"
-msgstr "अभी तक जाग रहे हैं, %(name)s?"
-
-msgid "Nice to have you back."
-msgstr "आप आए, अच्छा लगा।"
-
-msgid "Time to put your feet up."
-msgstr "अब थोड़ा आराम कीजिए।"
-
-msgid "Your money is asleep already."
-msgstr "आपके पैसे तो सो गए।"
