@@ -760,7 +760,8 @@ class PromptStateView(LoginRequiredMixin, View):
                 return JsonResponse({'status': 'error'}, status=400)
             prompts.save(request.user.pk, new)
             if data['key'] == 'reminder_amounts' and request.user.username != 'demo':
-                UserProfile.objects.filter(pk=profile.pk).update(reminder_amounts=data['value'] == 'on')
+                profile.reminder_amounts = data['value'] == 'on'
+                profile.save(update_fields=['reminder_amounts'])        # (saved, not updated: Activity hears it)
         return JsonResponse({'status': 'success'})
 
 

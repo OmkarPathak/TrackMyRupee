@@ -1,4 +1,5 @@
 """Settings, Activity: what is written down when something is saved, what is not, and how the page shows it."""
+import json
 from datetime import timedelta
 from decimal import Decimal
 from unittest import mock
@@ -6,13 +7,13 @@ from unittest import mock
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.db import connection
-from django.test import TransactionTestCase
+from django.test import TransactionTestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
 from expenses import activity
-from expenses.models import Account, Activity, BudgetLimitVersion, Category, Expense, Income, RecurringTransaction, Transfer
+from expenses.models import Account, Activity, BudgetLimitVersion, Category, Expense, Income, RecurringTransaction, Transfer, UserProfile
 
 IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
 WINDOWS = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36'
@@ -236,6 +237,42 @@ class ThroughTheAppTests(Base):
         self.assertEqual((self.row()['name'], self.row()['details']), ('2 entries', ['From dec.csv']))
         self.client.post(reverse('import-undo', args=[self.user.import_batches.get().uuid]))
         self.assertEqual(self.lines(), [('ADD', 'import', 'dec.csv'), ('DELETE', 'import', 'dec.csv')])
+
+    def test_an_import_cut_short_is_a_line_for_what_it_wrote(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from expenses.importing import service
+        from expenses.views import misc
+        day = timezone.localdate().strftime('%d/%m/%Y')
+        text = 'Date,Amount,Description,Category\n' + ''.join(f'{day},{n}00,Shop {n},Food\n' for n in range(1, 6))
+        send = lambda: self.client.post(reverse('upload'), {'file': SimpleUploadedFile('dec.csv', text.encode()), 'account': self.account.pk, 'currency': '₹'})
+        with mock.patch.object(service, 'BATCH_SIZE', 2), mock.patch.object(misc, 'IMPORT_BUDGET_SECONDS', 0):
+            send()
+        self.assertEqual(self.lines(), [('ADD', 'import', 'dec.csv')])          # (they may never come back to it)
+        self.assertEqual(self.row()['name'], '2 entries')
+        send()                                                                  # and when they do, what the rest was
+        self.assertEqual(self.lines(), [('ADD', 'import', 'dec.csv')] * 2)
+        self.assertEqual(sorted(line.facts['set']['count'] for line in Activity.objects.all()), [2, 3])
+
+    def test_amounts_in_the_reminder_switched_from_the_question_about_it(self):
+        self.client.post(reverse('prompt-state'), json.dumps({'key': 'reminder_amounts', 'action': 'choice', 'value': 'off'}), content_type='application/json')
+        self.assertFalse(UserProfile.objects.get(user=self.user).reminder_amounts)
+        self.assertEqual((self.row()['name'], self.row()['details']), ('Show amounts in the reminder', ['On → Off']))
+
+    @override_settings(FAMILY_ENABLED=True)
+    def test_what_an_owner_does_to_the_family(self):
+        from expenses.models import Household, HouseholdMember
+        UserProfile.objects.filter(user=self.user).update(tier='PRO', is_lifetime=True)
+        riya = User.objects.create_user('riya', password='pw', first_name='Riya')
+        home = Household.objects.create(name='Home', owner=self.user)
+        HouseholdMember.objects.create(household=home, user=self.user)
+        hers = HouseholdMember.objects.create(household=home, user=riya)
+        self.client.post(reverse('family-member-remove', args=[hers.pk]))
+        self.assertFalse(HouseholdMember.objects.filter(user=riya).exists())
+        self.assertEqual((self.row()['name'], self.row()['details']), ('Home', ['Riya removed']))
+        self.assertEqual(Activity.objects.filter(user=riya).count(), 0)         # (it is not something they did: a notice tells them)
+        self.client.post(reverse('family-delete'), {'confirm_name': 'Home'})
+        self.assertFalse(Household.objects.exists())
+        self.assertEqual(self.lines(), [('CHANGE', 'family', 'Home'), ('DELETE', 'family', 'Home')])
 
 
 class PageTests(Base):

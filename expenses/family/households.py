@@ -20,7 +20,9 @@ from expenses.models import (
     HouseholdInvitation,
     HouseholdMember,
 )
+from .. import activity
 from . import notices
+from .presenters import display_name
 
 CONSENT_PURPOSE = 'family_sharing'
 CONSENT_VERSION = '1.0'
@@ -259,6 +261,7 @@ def delete_household(owner, confirm_name):
         # Members, shares, invitations and dismissed notes all go with the household (cascade)
         household.delete()
         _audit(owner, 'DELETE', 'Household', household_id, {'members': [u.id for u in member_users]})
+        activity.note(owner.pk, activity.DELETED, 'family', household_name, household_id)
     notices.family_deleted(member_users, owner, household_name)
 
 
@@ -313,4 +316,7 @@ def remove_member(owner, membership):
                                     consent_version=CONSENT_VERSION)
         bump(household)
         _audit(owner, 'DELETE', 'HouseholdMember', membership_id, {'removed_user': removed_user.id})
+        # (the membership was not the owner's own, so that it went is not heard as something they did)
+        activity.note(owner.pk, activity.CHANGED, 'family', household.name, household.pk, {'member': None},
+                      {'member': display_name(removed_user)})
     notices.member_removed(removed_user, owner, household.name)
