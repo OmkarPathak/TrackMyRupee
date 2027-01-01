@@ -1,4 +1,5 @@
 """The Hindi and Marathi catalogues stay complete and consistent, and translated pages render."""
+import gettext
 import re
 import unittest
 from decimal import Decimal
@@ -6,6 +7,7 @@ from pathlib import Path
 
 from django.conf import settings
 from django.contrib.auth.models import User
+from django.utils.translation import trans_real
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase
@@ -25,6 +27,11 @@ def compile_catalogues():
         call_command('compilemessages', locale=['hi', 'mr'], ignore_patterns=['env/*', 'node_modules/*'], verbosity=0)
     except CommandError as exc:
         raise unittest.SkipTest(f'gettext tools are not installed: {exc}')
+    # Forget what was read before they were compiled, as Django does when a .mo file changes
+    gettext._translations = {}
+    trans_real._translations = {}
+
+
 PLACEHOLDER = re.compile(r'%\([^)]*\)[sdifrx]|%[sdifrx]')
 DEVANAGARI = re.compile(r'[ऀ-ॿ]')
 

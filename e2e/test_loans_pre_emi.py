@@ -434,6 +434,34 @@ class LoanPageTests(StagedFixture):
         page.wait_for_selector('text=Could not set up pre-EMI interest')
         self.assertFalse(Loan.objects.get(pk=loan.pk).pre_emi_enabled)
 
+    def change_settings(self, loan, press):
+        """Press, and say which button shows it is working while the answer is on its way."""
+        page = self.open_loan(loan)
+        page.click('[data-pre-emi-change]')
+        page.wait_for_selector('#preEmiSetupModal.show')
+        page.wait_for_timeout(400)
+        page.fill('#preEmiSetupModal input[name="pre_emi_day"]', '7')
+        page.evaluate("""() => document.addEventListener('submit', () => { window.sent = [...document.querySelectorAll('#preEmiSetupModal button[type=submit]')]
+            .filter(b => b.querySelector('.spinner-border')).map(b => b.hasAttribute('data-pre-emi-off') ? 'off' : 'save');
+            sessionStorage.setItem('sent', window.sent.join()); })""")
+        press(page)
+        page.wait_for_function("sessionStorage.getItem('sent') !== null")
+        page.wait_for_load_state('load')
+        return page.evaluate("sessionStorage.getItem('sent')")
+
+    def test_saving_shows_on_the_save_button(self):
+        from expenses.models import Loan
+        loan = self.staged_loan()
+        self.assertEqual(self.change_settings(loan, lambda page: page.click('#preEmiSetupModal button[type="submit"]:has-text("Save")')), 'save')
+        self.wait_until(lambda: Loan.objects.get(pk=loan.pk).pre_emi_day == 7, 'not saved')
+
+    def test_enter_in_a_field_saves_and_never_turns_it_off(self):
+        from expenses.models import Loan
+        loan = self.staged_loan()
+        self.change_settings(loan, lambda page: page.press('#preEmiSetupModal input[name="pre_emi_day"]', 'Enter'))
+        self.wait_until(lambda: Loan.objects.get(pk=loan.pk).pre_emi_day == 7, 'not saved')
+        self.assertTrue(Loan.objects.get(pk=loan.pk).pre_emi_enabled)
+
     def test_turning_it_off_keeps_what_was_added(self):
         loan = self.staged_loan()
         page = self.open_loan(loan)

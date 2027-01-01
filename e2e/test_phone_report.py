@@ -207,6 +207,8 @@ class FilterTests(Base):
 
     def figure(self, page, text):
         page.wait_for_function("t => document.querySelector('.pr-overview .pr-figure')?.textContent.includes(t)", arg=text)
+        # (a tap while the answer is still being put in lands on a button that is about to be replaced)
+        page.wait_for_function("!document.querySelector('.htmx-request, .htmx-swapping, .htmx-settling')")
 
     def check(self, name):
         page = self.phone(reverse(name) + LAST)

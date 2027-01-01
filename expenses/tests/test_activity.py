@@ -121,8 +121,17 @@ class WrittenTests(Base):
             for n in range(activity.MANY + 1):
                 self.expense(description=f'Tea {n}')
         self.request(add)
-        self.assertEqual(Activity.objects.get().facts['set'], {'count': 11})
         self.assertEqual(self.row()['name'], '11 entries')
+        self.assertEqual(self.row()['details'], ['Tea 0, Tea 1, Tea 2 and 8 more'])
+
+    def test_many_changed_at_once_say_what_to(self):
+        expenses = [self.expense(description=f'Tea {n}', category='Food' if n % 2 else 'Snacks') for n in range(activity.MANY + 2)]
+        self.client.post(reverse('expense-bulk-edit'), {'expense_ids': [e.pk for e in expenses], 'bulk_category': 'Dining Out',
+                                                          'bulk_payment_method': 'UPI'})
+        self.assertEqual(self.lines(), [('CHANGE', 'expense', '')])
+        details = ' | '.join(self.row()['details'])
+        for said in ('Dining Out', 'UPI', 'and 9 more'):
+            self.assertIn(said, details)
 
     def test_added_and_taken_back_in_one_go_is_nothing(self):
         self.request(lambda: self.expense().delete())
@@ -145,6 +154,20 @@ class WrittenTests(Base):
                                             account=self.account, frequency='MONTHLY', start_date=timezone.localdate())
         self.request(lambda: process_user_recurring_transactions(User.objects.get(pk=self.user.pk), force=True))
         self.assertEqual((Expense.objects.count(), self.lines()), (1, []))
+
+    def test_add_it_now_is_something_the_person_did(self):
+        today = timezone.localdate()
+        for kind, mode, start, more in (('EXPENSE', 'early', today - timedelta(days=5), {'category': 'Food'}), ('INCOME', 'early', today - timedelta(days=5), {'source': 'Salary'}),
+                                        ('EXPENSE', '', today, {'category': 'Bills'})):
+            with self.subTest(kind, mode=mode):
+                schedule = RecurringTransaction.objects.create(user=self.user, transaction_type=kind, description=f'Gym {kind} {mode}', amount=Decimal('900'), currency='₹',
+                                                               frequency='MONTHLY', start_date=start, account=self.account, **more)
+                if mode:
+                    RecurringTransaction.objects.filter(pk=schedule.pk).update(last_processed_date=start)
+                    schedule.refresh_from_db(); schedule.save()
+                Activity.objects.all().delete()
+                self.client.post(reverse('recurring-run-now', args=[schedule.uuid]), {'mode': mode})
+                self.assertEqual(self.lines(), [('ADD', kind.lower(), f'Gym {kind} {mode} (Recurring)')])
 
     def test_deleting_the_account_for_good(self):
         from expenses.views.settings import delete_user_account
@@ -216,6 +239,22 @@ class ThroughTheAppTests(Base):
 
 
 class PageTests(Base):
+    def test_an_import_that_finds_only_duplicates_says_nothing(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from expenses.importing import service
+        day = timezone.localdate().strftime('%d/%m/%Y')
+        text = f'Date,Amount,Description,Category\n{day},100,Tea,Food\n{day},200,Lunch,Food\n'.encode()
+        send = lambda: self.client.post(reverse('upload'), {'file': SimpleUploadedFile('dec.csv', text), 'account': self.account.pk, 'currency': '₹'})
+        send()
+        send()
+        self.assertEqual(self.lines(), [('ADD', 'import', 'dec.csv')])
+        # the same file confirmed in two tabs: the second finds its rows taken only as it writes them
+        Expense.objects.all().delete()
+        Activity.objects.all().delete()
+        with mock.patch.object(service, 'save_batch'):
+            send()
+        self.assertEqual(self.lines(), [])
+
     def test_only_ones_own(self):
         other = User.objects.create_user('rohan', password='pw')
         Activity.objects.create(user=other, action='ADD', kind='expense', title='Secret', date=timezone.localdate())

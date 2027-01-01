@@ -30607,8 +30607,8 @@ msgstr "साइन इन केले"
 msgid "Your account"
 msgstr "तुमचे खाते"
 
-msgid "What was added, changed or deleted in your account, when you signed in, and the kind of device (such as \"iPhone\" or \"Chrome, Windows\") &rarr; Showing you your own account's activity under Settings, Activity &rarr; Consent &rarr; One year, or until account deletion."
-msgstr "तुमच्या खात्यात काय जोडले, बदलले किंवा हटवले, तुम्ही कधी साइन इन केले, आणि कोणत्या प्रकारचे डिव्हाइस होते (जसे \"iPhone\" किंवा \"Chrome, Windows\") &rarr; सेटिंग्ज, घडामोडी मध्ये तुम्हाला तुमच्याच खात्यातील घडामोडी दाखवणे &rarr; संमती &rarr; एक वर्ष, किंवा खाते हटवेपर्यंत."
+msgid "What was added, changed or deleted in your account, with the old and new values of what you change, when you signed in, and the kind of device (such as \"iPhone\" or \"Chrome, Windows\") &rarr; Showing you your own account's activity under Settings, Activity &rarr; Consent &rarr; One year, or until account deletion."
+msgstr "तुमच्या खात्यात काय जोडले, बदलले किंवा हटवले, तुम्ही जे बदलता त्याची जुनी आणि नवी माहिती, तुम्ही कधी साइन इन केले, आणि कोणत्या प्रकारचे डिव्हाइस होते (जसे \"iPhone\" किंवा \"Chrome, Windows\") &rarr; सेटिंग्ज, घडामोडी मध्ये तुम्हाला तुमच्याच खात्यातील घडामोडी दाखवणे &rarr; संमती &rarr; एक वर्ष, किंवा खाते हटवेपर्यंत."
 
 msgid "We also count how many people use each part of the app, without names, amounts or descriptions, to decide what to improve."
 msgstr "अ‍ॅपचा प्रत्येक भाग किती लोक वापरतात हेही आम्ही मोजतो, नावे, रकमा किंवा वर्णनांशिवाय, म्हणजे काय सुधारायचे ते ठरवता येते."
@@ -30629,11 +30629,11 @@ msgctxt "who or which device did it"
 msgid "From"
 msgstr "कुठून"
 
-msgid "If you delete an entry, its name and amount stay in your Activity list until that year is over."
-msgstr "तुम्ही एखादी नोंद हटवली तरी तिचे नाव आणि रक्कम ते वर्ष पूर्ण होईपर्यंत तुमच्या घडामोडींच्या यादीत राहतात."
+msgid "If you change or delete an entry, what it said before, such as its name, amount, date, category or account, stays in your Activity list until that year is over."
+msgstr "तुम्ही एखादी नोंद बदलली किंवा हटवली तर त्यात आधी जे होते, जसे तिचे नाव, रक्कम, तारीख, श्रेणी किंवा खाते, ते वर्ष पूर्ण होईपर्यंत तुमच्या घडामोडींच्या यादीत राहते."
 
-msgid "Your Activity list, including the names and amounts of entries you have deleted, is kept for one year. It goes sooner if you delete your account."
-msgstr "तुमच्या घडामोडींची यादी, तुम्ही हटवलेल्या नोंदींची नावे आणि रकमांसह, एक वर्ष ठेवली जाते. खाते हटवल्यास ती त्याआधीच जाते."
+msgid "Your Activity list, including the old values of entries you have changed and the names and amounts of entries you have deleted, is kept for one year. It goes sooner if you delete your account."
+msgstr "तुमच्या घडामोडींची यादी, तुम्ही बदललेल्या नोंदींची जुनी माहिती आणि हटवलेल्या नोंदींची नावे व रकमांसह, एक वर्ष ठेवली जाते. खाते हटवल्यास ती त्याआधीच जाते."
 
 msgid "We also count how many people use each feature, without names, amounts or descriptions, to improve the Service."
 msgstr "प्रत्येक सुविधा किती लोक वापरतात हेही आम्ही मोजतो, नावे, रकमा किंवा वर्णनांशिवाय, म्हणजे सेवा सुधारता येते."
@@ -30866,3 +30866,19 @@ msgid "See it"
 msgid_plural "See all %(shown)s"
 msgstr[0] "ते पहा"
 msgstr[1] "सर्व %(shown)s पहा"
+
+msgid "Last updated: January 2027"
+msgstr "शेवटचे अद्यतन: जानेवारी 2027"
+
+msgid "Your subscription is paused because its payments failed. It can start charging again unless you cancel it."
+msgstr "तुमचे सबस्क्रिप्शन थांबले आहे कारण त्याची पेमेंट्स अयशस्वी झाली. रद्द न केल्यास ते पुन्हा पैसे कापू शकते."
+
+msgid "Cancel this subscription? It will not be able to charge you again."
+msgstr "हे सबस्क्रिप्शन रद्द करायचे? त्यानंतर ते तुमच्याकडून पुन्हा पैसे कापू शकणार नाही."
+
+#, python-format
+msgid "%(names)s and %(count)s more"
+msgstr "%(names)s आणि आणखी %(count)s"
+
+msgid "This file is too large or complicated to read. Copy the sheet with your statement into a new file, save it as .xlsx or .csv, and try again."
+msgstr "ही फाइल वाचण्यासाठी खूप मोठी किंवा गुंतागुंतीची आहे. तुमच्या स्टेटमेंटची शीट नवीन फाइलमध्ये कॉपी करा, .xlsx किंवा .csv म्हणून जतन करा आणि पुन्हा प्रयत्न करा."

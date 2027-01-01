@@ -5,20 +5,41 @@ Nothing here knows what a statement is. Layout detection and row meaning live in
 import csv
 import io
 import re
+import time
 from itertools import islice
 
 import openpyxl
 import xlrd
+from openpyxl.reader.excel import ExcelReader
 from django.utils.translation import gettext as _
 
 MAX_IMPORT_BYTES = 5 * 1024 * 1024
 MAX_IMPORT_ROWS = 5000
 _ROW_SLACK = 25                         # rows read past the limit, so a file over it is noticed
+MAX_SHEETS = 60                         # a sheet for each month of five years
+MAX_NESTED_TABLES = 6                   # of a web page saved as .xls: a table inside a table inside...
+READ_SECONDS = 15                       # a real file of the largest size takes a few
 _DELIMITERS = [',', ';', '\t', '|']
 
 
 class ImportFileError(ValueError):
     """A problem with the file itself, worded for the person who uploaded it."""
+
+
+def _too_much():
+    return ImportFileError(_(
+        "This file is too large or complicated to read. Copy the sheet with your statement into a new file, save it as .xlsx or .csv, "
+        "and try again."))
+
+
+class _Clock:
+    """A small file can be made to take minutes: reading stops when it has gone on for too long."""
+    def __init__(self):
+        self.until = time.monotonic() + READ_SECONDS
+
+    def check(self):
+        if time.monotonic() > self.until:
+            raise _too_much()
 
 
 def decode_bytes(content):
@@ -64,10 +85,19 @@ def _csv_rows(text, max_rows):
 
 def _html_table_rows(text):
     from bs4 import BeautifulSoup
+    # A cell is read again for every table around it, so tables inside each other multiply the work
+    depth = deepest = 0
+    for tag in re.finditer(r'<(/?)table\b', text, re.IGNORECASE):
+        depth = max(depth - 1, 0) if tag[1] else depth + 1
+        deepest = max(deepest, depth)
+    if deepest > MAX_NESTED_TABLES:
+        raise _too_much()
+    clock = _Clock()
     sheets = []
     for table in BeautifulSoup(text, 'html.parser').find_all('table'):
         rows = []
         for tr in table.find_all('tr'):
+            clock.check()
             cells = [td.get_text(strip=True) for td in tr.find_all(['td', 'th'])]
             if any(cells):
                 rows.append(cells)
@@ -99,8 +129,12 @@ def _old_excel_sheets(content, max_rows):
         try:
             # ragged_rows: a row holds only the cells it has, so a small file cannot claim an enormous table
             workbook = xlrd.open_workbook(file_contents=content, on_demand=True, ragged_rows=True, logfile=io.StringIO())
-            sheets = []
+            # (the same sheet listed again and again makes a small file a long job)
+            if workbook.nsheets > MAX_SHEETS:
+                raise _too_much()
+            clock, sheets = _Clock(), []
             for number in range(workbook.nsheets):
+                clock.check()
                 sheet = workbook.sheet_by_index(number)
                 rows = [[_old_excel_value(cell, workbook.datemode) for cell in sheet.row(r)]
                         for r in range(min(sheet.nrows, max_rows + _ROW_SLACK))]
@@ -108,6 +142,8 @@ def _old_excel_sheets(content, max_rows):
                 if rows:
                     sheets.append(rows)
             return sheets
+        except ImportFileError:
+            raise
         except Exception as error:          # (a damaged file fails in many ways inside xlrd)
             locked = 'encrypted' in str(error).lower()
     if locked:
@@ -117,6 +153,17 @@ def _old_excel_sheets(content, max_rows):
     raise ImportFileError(_(
         "This Excel file could not be read. Open it in Excel, Google Sheets or LibreOffice, save it as .xlsx or .csv, "
         "and try again."))
+
+
+def _check_listed_sheets(uploaded_file):
+    """Refuse an .xlsx that lists very many sheets, or one sheet more than once: openpyxl reads each listing in full."""
+    reader = ExcelReader(uploaded_file, data_only=True)
+    reader.read_manifest()
+    reader.read_workbook()
+    parts = [rel.target for _sheet, rel in reader.parser.find_sheets()]
+    if len(parts) > MAX_SHEETS or len(set(parts)) < len(parts):
+        raise _too_much()
+    uploaded_file.seek(0)
 
 
 def read_sheets(uploaded_file, file_name, max_rows=MAX_IMPORT_ROWS):
@@ -133,6 +180,7 @@ def read_sheets(uploaded_file, file_name, max_rows=MAX_IMPORT_ROWS):
         return [rows] if rows else []
 
     try:
+        _check_listed_sheets(uploaded_file)
         workbook = openpyxl.load_workbook(uploaded_file, data_only=True)
         sheets = []
         for sheet in workbook.worksheets:
@@ -140,6 +188,8 @@ def read_sheets(uploaded_file, file_name, max_rows=MAX_IMPORT_ROWS):
             if rows:
                 sheets.append(rows)
         return sheets
+    except ImportFileError:
+        raise
     except Exception:
         # Some banks save an HTML table or a CSV as ".xls"
         uploaded_file.seek(0)
@@ -149,6 +199,8 @@ def read_sheets(uploaded_file, file_name, max_rows=MAX_IMPORT_ROWS):
             if '<table' in text.lower() or '<html' in text.lower():
                 try:
                     sheets = _html_table_rows(text)
+                except ImportFileError:
+                    raise
                 except Exception as error:
                     raise ImportFileError(_("Failed to parse XLS as HTML table: ") + str(error))
             else:

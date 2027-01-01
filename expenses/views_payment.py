@@ -176,6 +176,9 @@ def create_order(request):
     return JsonResponse({'error': 'Invalid method'}, status=405)
 
 
+NEXT_CHARGE_MAY_BE_LATE = timedelta(days=3)
+
+
 def _worth(span, tier, in_tier):
     """Time on one plan as time on the other, of the same money: 11 months of Plus are about 5.5 months of Pro."""
     if tier == in_tier or tier not in PLAN_DETAILS or in_tier not in PLAN_DETAILS or not PLAN_DETAILS[in_tier]['price_yearly']:
@@ -193,13 +196,18 @@ def _time_already_paid(profile, exclude=None):
     return end - now if paid.exclude(pk=exclude).exists() else timedelta(0)
 
 
-def _add_paid_time(profile, tier, span, exclude=None):
+def _add_paid_time(profile, tier, span, exclude=None, renews=False):
     """Put `span` of `tier` behind the time already paid for. Two plans never mix: the person has the higher one, and the time of
-    the lower one counts for what it cost. Nothing paid for is lost, and nothing is given away."""
+    the lower one counts for what it cost. Nothing paid for is lost, and nothing is given away.
+
+    ``renews``: a subscription paid for `span`. Counted as the higher plan it could run out before the next charge, which would leave
+    someone who pays every month on Free for days: then all of it is time on the plan they subscribed to."""
     left = _time_already_paid(profile, exclude)
     together = 'PRO' if left and 'PRO' in (profile.tier, tier) else tier
-    span = _worth(span, tier, together) + _worth(left, profile.tier, together)
-    profile.tier, profile.subscription_end_date = together, timezone.now() + span
+    total = _worth(span, tier, together) + _worth(left, profile.tier, together)
+    if renews and together != tier and total < span + NEXT_CHARGE_MAY_BE_LATE:
+        together, total = tier, span + _worth(left, profile.tier, tier)
+    profile.tier, profile.subscription_end_date = together, timezone.now() + total
 
 
 def _already_used(record, payment_id):
@@ -229,7 +237,7 @@ def _apply_payment(records, payment_id, subscription=False):
         before = profile.razorpay_subscription_id
         if subscription:
             profile.razorpay_subscription_id = record.order_id
-            profile.cancel_at_cycle_end = False       # a new one: an earlier cancellation was of the one before
+            profile.cancel_at_cycle_end = profile.subscription_halted = False       # a new one: what was so of the one before is not of this
         else:
             profile.razorpay_order_id = record.order_id
 
@@ -240,7 +248,7 @@ def _apply_payment(records, payment_id, subscription=False):
             # A subscription's real end date arrives with the webhook (Razorpay's current_end);
             # this is the provisional window until then. A one-time payment is final.
             days = 30 if record.duration == 'MONTHLY' else 365
-            _add_paid_time(profile, record.tier, timedelta(days=days), exclude=record.pk)
+            _add_paid_time(profile, record.tier, timedelta(days=days), exclude=record.pk, renews=subscription)
 
         profile.expiry_reminder_sent = False
         profile.save()
@@ -327,19 +335,21 @@ def _apply_subscription_charge(entity, payment):
         if thank_you_for:
             # The first charge of a new subscription, with time left: that time is added, as verify_payment does
             until = timezone.datetime.fromtimestamp(entity['current_end'], tz=dt_timezone.utc)
-            _add_paid_time(profile, tier, until - now, exclude=thank_you_for.pk)
+            _add_paid_time(profile, tier, until - now, exclude=thank_you_for.pk, renews=True)
             profile.cancel_at_cycle_end = False
         elif left and profile.tier != tier:
             # A renewal of one plan while time on the other is left: what was charged is added to it for what it cost
-            _add_paid_time(profile, tier, _period(entity, history))
+            _add_paid_time(profile, tier, _period(entity, history), renews=True)
         else:
             if profile.active_tier == 'FREE':
                 profile.cancel_at_cycle_end = False         # (a halted one that Razorpay made active again)
             profile.subscription_end_date = _charged_until(entity, history, now + left if left else None)
             profile.tier = tier
         profile.razorpay_subscription_id = sub_id
+        profile.subscription_halted = False
         profile.expiry_reminder_sent = False
-        profile.save(update_fields=['tier', 'razorpay_subscription_id', 'subscription_end_date', 'expiry_reminder_sent', 'cancel_at_cycle_end'])
+        profile.save(update_fields=['tier', 'razorpay_subscription_id', 'subscription_end_date', 'expiry_reminder_sent', 'cancel_at_cycle_end',
+                                    'subscription_halted'])
     logger.info("subscription.charged: activated tier=%s for sub_id=%s until %s", profile.tier, sub_id, profile.subscription_end_date)
     if thank_you_for:
         _keep_only(sub_id, before)
@@ -370,8 +380,13 @@ def _end_subscription(sub_id, how):
             logger.warning("subscription.%s for sub_id=%s: user %s is now on %s", how, sub_id, profile.user_id, profile.tier)
         if how != 'halted':
             profile.razorpay_subscription_id = None
-        profile.cancel_at_cycle_end = how == 'halted'       # (it does not renew by itself now; a charge says that it does again)
-        profile.save(update_fields=['tier', 'subscription_end_date', 'razorpay_subscription_id', 'cancel_at_cycle_end'])
+            profile.cancel_at_cycle_end = False
+        elif profile.cancel_at_cycle_end:
+            # They had cancelled it already: it does not get the chance to start again
+            profile.razorpay_subscription_id, profile.cancel_at_cycle_end = None, False
+            transaction.on_commit(lambda: stop_or_keep_trying(sub_id))
+        profile.subscription_halted = how == 'halted' and bool(profile.razorpay_subscription_id)       # (it does not renew by itself now; a charge says that it does again)
+        profile.save(update_fields=['tier', 'subscription_end_date', 'razorpay_subscription_id', 'cancel_at_cycle_end', 'subscription_halted'])
 
 
 def _take_back(payment_id):
@@ -405,8 +420,9 @@ def _take_back(payment_id):
                     profile.tier = kept.first().tier
             if profile.razorpay_subscription_id == record.order_id:
                 profile.razorpay_subscription_id = None
-                profile.cancel_at_cycle_end = False
-            profile.save(update_fields=['tier', 'is_lifetime', 'subscription_end_date', 'razorpay_subscription_id', 'cancel_at_cycle_end'])
+                profile.cancel_at_cycle_end = profile.subscription_halted = False
+            profile.save(update_fields=['tier', 'is_lifetime', 'subscription_end_date', 'razorpay_subscription_id', 'cancel_at_cycle_end',
+                                        'subscription_halted'])
             logger.warning("Payment %s was returned: user %s is now on %s", payment_id, profile.user_id, profile.active_tier)
     if record.order_id.startswith('sub_'):
         stop_or_keep_trying(record.order_id)
@@ -551,6 +567,14 @@ def cancel_subscription(request):
             
             client = razorpay.Client(auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET))
             
+            if profile.subscription_halted:
+                # It has no cycle to wait for, and could start charging again: it is stopped now, and only said to be when it is
+                if not stop_now(sub_id, client):
+                    return JsonResponse({'error': CANCEL_ERROR_MESSAGE}, status=502)
+                UserProfile.objects.filter(pk=profile.pk, razorpay_subscription_id=sub_id).update(
+                    razorpay_subscription_id=None, subscription_halted=False, cancel_at_cycle_end=False)
+                return JsonResponse({'success': True, 'message': 'Your subscription has ended. Nothing more will be charged.'})
+
             # Cancel at the end of the billing cycle
             # This ensures the user gets what they paid for until the expiry date
             try:

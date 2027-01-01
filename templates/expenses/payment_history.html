@@ -26,7 +26,7 @@
                                 <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill small">
                                     {% if profile.is_lifetime %}
                                         {% trans "Lifetime Access" %}
-                                    {% elif profile.pays_by_subscription and not profile.cancel_at_cycle_end %}
+                                    {% elif profile.can_cancel_subscription and not profile.subscription_halted %}
                                         {% trans "Auto-Renewing" %}
                                     {% else %}
                                         {% trans "One-time Payment" %}
@@ -54,11 +54,16 @@
                     {% endif %}
                 </div>
                 <div class="col-md-5 text-md-end mt-3 mt-md-0">
-                    {% if profile.tier == 'FREE' %}
+                    {% if profile.subscription_halted and profile.can_cancel_subscription %}
+                        <p class="small text-muted mb-2">{% trans "Your subscription is paused because its payments failed. It can start charging again unless you cancel it." %}</p>
+                        <button class="btn btn-outline-danger fw-bold px-4 py-2 rounded-pill" id="cancelSubscriptionBtn">
+                            {% trans "Cancel Subscription" %}
+                        </button>
+                    {% elif profile.tier == 'FREE' %}
                         <a href="{% url 'pricing' %}" class="btn btn-primary fw-bold px-4 py-2 rounded-pill shadow-sm">
                             {% trans "Upgrade to Pro" %}
                         </a>
-                    {% elif profile.pays_by_subscription and not profile.cancel_at_cycle_end %}
+                    {% elif profile.can_cancel_subscription %}
                         <button class="btn btn-outline-danger fw-bold px-4 py-2 rounded-pill" id="cancelSubscriptionBtn">
                             {% trans "Cancel Subscription" %}
                         </button>
@@ -190,7 +195,7 @@
 <!-- Cancel Subscription Script -->
 <script>
     document.getElementById('cancelSubscriptionBtn')?.addEventListener('click', function() {
-        if (confirm("{% trans 'Are you sure you want to cancel your auto-renewing subscription? You will still have access until the end of your current billing cycle.' %}")) {
+        if (confirm({% if profile.subscription_halted %}"{% trans 'Cancel this subscription? It will not be able to charge you again.' %}"{% else %}"{% trans 'Are you sure you want to cancel your auto-renewing subscription? You will still have access until the end of your current billing cycle.' %}"{% endif %})) {
             const btn = this;
             btn.disabled = true;
             btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>{% trans "Processing..." %}';

@@ -1099,7 +1099,9 @@
                 form.appendChild(mark);
             }
             // Find valid submit button (exclude disabled ones to avoid double triggering if logic exists)
-            const submitBtn = form.querySelector('button[type="submit"]:not(.no-loader)');
+            // (the one that was pressed, in a form that has several; Enter in a field presses the first)
+            const pressed = e.submitter && e.submitter.matches('button') ? e.submitter : null;
+            const submitBtn = pressed ? (pressed.classList.contains('no-loader') ? null : pressed) : form.querySelector('button[type="submit"]:not(.no-loader)');
             if (submitBtn && !e.defaultPrevented) {
                 // If it's a delete button, use "Deleting..."
                 const isDelete = submitBtn.classList.contains('btn-danger') || submitBtn.textContent.toLowerCase().includes('delete');

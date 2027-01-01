@@ -5,13 +5,17 @@ test_import_bank_layouts.py, ICICI's with true date and number cells; the locked
 """
 import io
 from pathlib import Path
+from unittest import mock
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase
 from django.utils import translation
+from openpyxl import Workbook
 
+from expenses.importing import parsing
 from expenses.importing.parsing import ImportFileError, read_sheets
 from expenses.models import Expense
+from expenses.tests import crafted_books
 from expenses.tests.test_import_audit import Base, D
 from expenses.tests.test_import_bank_layouts import STORY, understood
 
@@ -71,3 +75,41 @@ class UploadTests(Base):
         response = self.upload(old_excel('locked.xls'))
         self.assertTrue(any('locked with a password' in m for m in self.messages(response)), self.messages(response))
         self.assertEqual(Expense.objects.count(), 0)
+
+
+class SmallFileLongJobTests(SimpleTestCase):
+    """A small file can be made to cost minutes. It is refused before the work starts, and no file is read for longer than a while."""
+    REFUSED = 'too large or complicated to read'
+
+    def refused(self, data, name):
+        with self.assertRaisesMessage(ImportFileError, self.REFUSED):
+            read_sheets(io.BytesIO(data), name)
+
+    def test_one_sheet_listed_many_times(self):
+        for kind in ('xls', 'xlsx'):
+            with self.subTest(kind):
+                book = getattr(crafted_books, kind)
+                self.assertEqual(len(read_sheets(io.BytesIO(book(20, 1)), f'a.{kind}')[0]), 20)
+                self.refused(book(20, parsing.MAX_SHEETS + 1), f'a.{kind}')
+        self.refused(crafted_books.xlsx(20, 2), 'a.xlsx')           # (each listing is read in full, and never happens by itself)
+
+    def test_a_workbook_with_a_sheet_a_month_is_read(self):
+        book = Workbook()
+        for n in range(24):
+            (book.create_sheet(f'M{n}') if n else book.active).append(['Date', 'Amount', n])
+        buffer = io.BytesIO()
+        book.save(buffer)
+        self.assertEqual(len(read_sheets(buffer, 'a.xlsx')), 24)
+
+    def test_tables_inside_tables(self):
+        row = '<tr><td>1</td><td>x</td></tr>'
+        nested = lambda deep: (f'<table>{row}<tr><td>' * deep + '</td></tr></table>' * deep).encode()
+        self.assertEqual(len(read_sheets(io.BytesIO(nested(3)), 'a.xls')), 3)
+        self.assertEqual(len(read_sheets(io.BytesIO(f'<table>{row}</table>'.encode() * 50), 'a.xls')), 50)
+        self.refused(nested(40), 'a.xls')
+        self.refused(f'<table>{row}<tr><td>'.encode() * 40, 'a.xls')              # (never closed)
+
+    def test_reading_stops_after_a_while(self):
+        with mock.patch.object(parsing, 'READ_SECONDS', -1):
+            self.refused(crafted_books.xls(20, 1), 'a.xls')
+            self.refused(b'<table><tr><td>1</td></tr></table>', 'a.xls')

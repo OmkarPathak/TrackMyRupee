@@ -25,6 +25,7 @@ logger = logging.getLogger(__name__)
 
 KEEP_DAYS = 365
 MANY = 10               # more of one kind than this in one request is one line: "30 entries"
+NAMED = 3               # which says the names of the first few
 
 ADDED, CHANGED, DELETED, SIGNED_IN = 'ADD', 'CHANGE', 'DELETE', 'SIGNIN'
 
@@ -226,6 +227,11 @@ def _title(instance, spec):
     return _read(instance, spec.title) if spec.title else ''
 
 
+def remember(instance):
+    """For one just read from the database and about to be changed: what it holds now is what it was."""
+    knew(instance, **{path: _read(instance, path) for path in WATCHED[type(instance)].fields})
+
+
 def knew(instance, **was):
     """For a caller that has the old values at hand: they are not looked up again when it saves."""
     instance._activity_knew = was
@@ -282,7 +288,7 @@ def _gone(sender, instance, origin=None, **kwargs):
             heard.gone.add(instance.pk)
         return
     spec = WATCHED[sender]
-    if not listening() or spec.kind == 'settings':
+    if not listening() or spec.kind in ('settings', 'import'):       # (an import is undone, not deleted: see _imported)
         return
     # What goes along with something else (an account's entries) is not a line of its own
     asked = origin is instance or getattr(origin, 'model', None) is sender
@@ -354,7 +360,13 @@ def _settle(notes):
     settled = []
     for (owner, action, kind), some in alike.items():
         if len(some) > MANY:
-            settled.append({**some[0], 'title': '', 'target': '', 'facts': {'count': len(some)}, 'was': {}, 'currency': ''})
+            names = [said['title'] for said in some if said['title']][:NAMED]
+            facts = {'count': len(some), **({'names': names} if names else {})}
+            if action == CHANGED:           # (what all of them were changed to)
+                facts['all'] = {k: v for k, v in some[0]['facts'].items() if all(k in s['facts'] and s['facts'][k] == v for s in some)}
+            currencies = {said['currency'] for said in some}
+            settled.append({**some[0], 'title': '', 'target': '', 'facts': facts, 'was': {},
+                            'currency': currencies.pop() if len(currencies) == 1 else ''})
         else:
             settled += some
     return settled
