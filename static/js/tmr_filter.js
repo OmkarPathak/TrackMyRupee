@@ -15,6 +15,7 @@ const SHOWN_AT_FIRST = 7;      // values of a filter before "Show more"; a longe
 // A chip shows its value alone ("Account transfers", "UPI"). These filters keep their name in front, because the value
 // does not say what it filters: "500 to 2,000", which side of a transfer an account is on, "Include in spending".
 const CHIP_LABEL_PREFIX = new Set(['amount_range', 'from_account', 'to_account', 'capital_events']);
+const FOLD_CHIPS_AT = 3;       // this many chosen filters fold into one pill on a phone (the CSS folds only there)
 
 class TMRFilterSystem {
   constructor(pageKey) {
@@ -473,6 +474,7 @@ class TMRFilterSystem {
             if (textSpan) {
               textSpan.textContent = updatedText;
               nameChip(updatedText);
+              this.nameFoldedChips();
             }
           });
         }
@@ -502,6 +504,58 @@ class TMRFilterSystem {
       this.clearAllChips();
     });
     this.chipRow.appendChild(clearAllBtn);
+    this.foldChips(clearAllBtn);
+  }
+
+  /* On a phone, three or more chosen filters are one pill, "3 filters  HDFC, Cash, ...", that opens to the pills themselves.
+     Opened stays opened for this tab: taking filters off one by one reloads the page each time. */
+  foldChips(clearAllBtn) {
+    const chips = this.chipRow.querySelectorAll('.tmr-chip');
+    const openKey = `tmr_chips_open:${this.pageKey}`;
+    let open = false;
+    try { open = sessionStorage.getItem(openKey) === '1'; } catch (e) { /* private mode */ }
+    this.chipRow.classList.remove('tmr-chips-folded');
+    if (chips.length < FOLD_CHIPS_AT) {
+      try { sessionStorage.removeItem(openKey); } catch (e) { /* private mode */ }
+      return;
+    }
+    if (this.chipRow.querySelector('.tmr-chip-unset')) return;        // its value is being picked
+
+    const summary = document.createElement('div');
+    summary.className = 'tmr-chip tmr-chip-summary';
+    summary.innerHTML = `<button type="button" class="tmr-chip-value-btn"><span class="tmr-chip-count">${escapeHtml(interpolate(gettext('%s filters'), [chips.length]))}</span>`
+      + '<span class="tmr-chip-names"></span><i class="bi bi-caret-down-fill" aria-hidden="true"></i></button>';
+    const less = document.createElement('button');
+    less.type = 'button';
+    less.className = 'tmr-clear-all-btn tmr-chips-less';
+    less.textContent = gettext('Show less');
+    this.chipRow.prepend(summary);
+    clearAllBtn.before(less);
+    this.nameFoldedChips();
+
+    const more = summary.querySelector('button');
+    const show = (opened) => {
+      this.chipRow.classList.toggle('tmr-chips-folded', !opened);
+      more.setAttribute('aria-expanded', String(opened));
+      less.setAttribute('aria-expanded', String(opened));
+    };
+    const choose = (opened) => {
+      try { sessionStorage.setItem(openKey, opened ? '1' : '0'); } catch (e) { /* private mode */ }
+      show(opened);
+      (opened ? chips[0].querySelector('button') : more).focus({ preventScroll: true });
+    };
+    more.addEventListener('click', () => choose(true));
+    less.addEventListener('click', () => choose(false));
+    show(open);
+  }
+
+  nameFoldedChips() {
+    const summary = this.chipRow.querySelector('.tmr-chip-summary');
+    if (!summary) return;
+    const chips = [...this.chipRow.querySelectorAll('.tmr-chip[data-filter-key] .tmr-chip-value-btn')];
+    summary.querySelector('.tmr-chip-names').textContent = chips.map(c => c.querySelector('.tmr-chip-text').textContent).join(', ');
+    summary.querySelector('button').setAttribute('aria-label',
+      `${summary.querySelector('.tmr-chip-count').textContent}. ${chips.map(c => c.title).join(', ')}`);
   }
 
   cacheOptionLabels(filterKey, opts) {

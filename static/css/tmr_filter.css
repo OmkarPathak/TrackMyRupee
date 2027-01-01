@@ -265,6 +265,20 @@
 .tmr-chip-row .tmr-chip .tmr-chip-remove-btn:hover { color: var(--bs-danger); }
 .tmr-chip-row .tmr-chip.tmr-chip-unset .tmr-chip-remove-btn:not(:hover) { color: var(--bs-secondary-color); }
 
+/* Three or more on a phone: one pill with their number and values, which opens to the pills (foldChips in tmr_filter.js) */
+.tmr-chip-row .tmr-chip.tmr-chip-summary, .tmr-chip-row .tmr-chips-less { display: none; }
+.tmr-chip-row .tmr-chips-less { color: var(--tmr-filter-primary); }
+@media (max-width: 767.98px) {
+  .tmr-chip-row.tmr-chips-folded { flex-wrap: nowrap; }
+  .tmr-chip-row.tmr-chips-folded .tmr-chip { display: none; }
+  .tmr-chip-row.tmr-chips-folded .tmr-chip.tmr-chip-summary { display: inline-flex; min-width: 0; }
+  .tmr-chip-row:not(.tmr-chips-folded) .tmr-chips-less { display: inline-flex; }
+  .tmr-chip-row.tmr-chips-folded .tmr-clear-all-btn { flex: none; }
+  .tmr-chip-row .tmr-chip-summary .tmr-chip-value-btn { min-width: 0; padding-right: 11px; }
+  .tmr-chip-summary .tmr-chip-count, .tmr-chip-summary i { flex: none; }
+  .tmr-chip-summary .tmr-chip-names { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.5; font-weight: 500; }
+}
+
 .tmr-chip-value-btn {
   padding: 6px 8px;
   color: var(--tmr-filter-primary);

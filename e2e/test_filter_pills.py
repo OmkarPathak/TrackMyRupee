@@ -36,3 +36,46 @@ class FilterPillTests(E2ETestCase):
         self.open(page, reverse('expense-list') + '?payment_method=UPI')
         corner = 'e => getComputedStyle(e).borderTopLeftRadius'
         self.assertEqual(self.pill(page, 'payment_method').evaluate(corner), page.locator('.tmr-search-box input').first.evaluate(corner))
+
+    def three(self):
+        return reverse('transfer-list') + f'?from_account={self.bank.id}&to_account={self.other.id}&amount_range=500 to 2,000'
+
+    def test_three_filters_are_one_line_on_a_phone_and_open_to_the_pills(self):
+        page = self.new_page(self.user, phone=True)
+        self.open(page, self.three())
+        summary, clear, less = page.locator('.tmr-chip-summary'), page.get_by_role('button', name='Clear all'), page.locator('.tmr-chips-less')
+        self.wait_until(lambda: ' '.join(summary.inner_text().split()) == '3 filters Everyday Bank, Rainy Day, 500 to 2,000', 'the values are not named')
+        self.assertEqual(summary.locator('button').get_attribute('aria-label'),
+                         '3 filters. From Account: Everyday Bank, To Account: Rainy Day, Amount: 500 to 2,000')
+        self.assertFalse(self.pill(page, 'to_account').is_visible())
+        a, b = summary.bounding_box(), clear.bounding_box()
+        self.assertLess(abs(a['y'] + a['height'] / 2 - b['y'] - b['height'] / 2), 4)           # one line, all of it on the screen
+        self.assertLessEqual(b['x'] + b['width'], page.viewport_size['width'])
+
+        summary.locator('button').tap()
+        self.assertTrue(self.pill(page, 'to_account').is_visible())
+        self.assertFalse(summary.is_visible())
+        less.tap()
+        self.assertTrue(summary.is_visible())
+        self.assertFalse(less.is_visible())
+
+    def test_opened_pills_stay_open_while_filters_are_taken_off(self):
+        page = self.new_page(self.user, phone=True)
+        self.open(page, self.three())
+        page.locator('.tmr-chip-summary button').tap()
+        self.open(page, self.three())
+        self.assertTrue(self.pill(page, 'to_account').is_visible())
+        self.pill(page, 'amount_range').locator('.tmr-chip-remove-btn').tap()
+        self.wait_until(lambda: 'amount_range' not in page.url and self.pill(page, 'amount_range').count() == 0, 'the filter was not taken off')
+        self.assertTrue(self.pill(page, 'to_account').is_visible())
+        self.assertEqual(page.locator('.tmr-chip-summary').count(), 0)                         # two filters: nothing to fold
+        self.open(page, self.three())
+        self.assertTrue(page.locator('.tmr-chip-summary').is_visible())
+
+    def test_a_computer_shows_every_pill(self):
+        page = self.new_page(self.user)
+        self.open(page, self.three())
+        for key in ('from_account', 'to_account', 'amount_range'):
+            self.assertTrue(self.pill(page, key).is_visible(), key)
+        self.assertFalse(page.locator('.tmr-chip-summary').is_visible())
+        self.assertFalse(page.locator('.tmr-chips-less').is_visible())
