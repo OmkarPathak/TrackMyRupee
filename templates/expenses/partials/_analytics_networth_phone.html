@@ -1,0 +1,32 @@
+{% load i18n %}{# The Net worth tab on a phone (expenses/analytics/phone.py works it out) #}
+<section class="pr-overview d-md-none tx-panel">
+    <div class="pr-figure" aria-label="{{ phone.exact }}">{{ phone.amount }}</div>
+    <p class="pr-line">{% if phone.delta %}{% include 'expenses/partials/_phone_delta.html' with d=phone.delta %}{% else %}{{ phone.exact }}{% endif %}</p>
+    {% if phone.line %}{% include 'expenses/partials/_phone_worth_line.html' with line=phone.line %}{% endif %}
+
+    {% if phone.own %}
+    <h2 class="pr-head">{% trans "What you own" %}<a href="{% url 'account-list' %}">{% trans "Accounts" %}</a></h2>
+    <div class="tx-group pr-own">
+        <div class="pr-split" aria-hidden="true">{% for row in phone.own %}<i data-tone="g_{{ row.key }}" style="flex-grow: {{ row.width|stringformat:'s' }}"></i>{% endfor %}</div>
+        {% for row in phone.own %}<a class="pr-own__row" href="{{ row.href }}"><i class="anx-dot" data-tone="g_{{ row.key }}" aria-hidden="true"></i><span>{{ row.name }}</span><small>{{ row.share }}</small><strong>{{ row.amount }}</strong></a>{% endfor %}
+    </div>
+    {% endif %}
+
+    {% if phone.owe or phone.debt_screen %}
+    <h2 class="pr-head">{% trans "What you owe" %}{% if phone.debt_screen %}<a href="#debt" class="no-loader" data-screen-open="debt" data-screen-title="{% trans 'What you owe' %}">{% trans "Over time" %}</a>{% endif %}</h2>
+    {% if phone.owe %}
+    <div class="tx-group">
+        {% for row in phone.owe %}
+        <div class="tx-row">
+            <a class="tx-row__hit" href="{{ row.href }}" aria-label="{{ row.name }}: {{ row.amount }}"></a>
+            <span class="tx-row__icon"><i class="bi {{ row.icon }}" aria-hidden="true"></i></span>
+            <span class="tx-row__info"><span class="tx-row__title">{{ row.name }}</span><span class="tx-row__meta">{{ row.text }}</span></span>
+            <span class="tx-row__amount">{{ row.amount }}</span><i class="bi bi-chevron-right pr-go" aria-hidden="true"></i>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}<p class="pr-foot">{% trans "Debt-free" %}</p>{% endif %}
+    {% endif %}
+
+    {% include 'expenses/partials/_phone_look.html' with look=phone.look %}
+</section>

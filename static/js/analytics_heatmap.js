@@ -56,8 +56,10 @@
         if (!heat && root.classList && root.classList.contains('anx-heat')) heat = root;
         // Only once per heatmap: anything else finishing loading must not pull the strip away from where the person is
         if (!heat || heat.hasAttribute('data-opened')) return;
+        var scroller = heat.querySelector('.hm-scroll');
+        if (!scroller || !scroller.clientWidth) return;      // not on screen yet (a phone opens it from "Look closer")
         heat.setAttribute('data-opened', '');
-        var scroller = heat.querySelector('.hm-scroll'), grid = heat.querySelector('.hm-grid');
+        var grid = heat.querySelector('.hm-grid');
         var column = parseInt(heat.getAttribute('data-today-column'), 10) || 0;
         var first = grid && grid.children[8 * column];
         if (first && scroller.scrollWidth > scroller.clientWidth) {
@@ -65,4 +67,5 @@
         }
     }
     document.body.addEventListener('htmx:afterSettle', function (e) { openOnToday(document); });
+    document.addEventListener('tmr:screen-opened', function () { openOnToday(document); });
 })();

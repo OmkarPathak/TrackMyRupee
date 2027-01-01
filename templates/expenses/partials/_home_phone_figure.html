@@ -1,0 +1,30 @@
+{% load i18n digit_filters %}
+<section class="pr-overview d-md-none tx-panel" id="home-phone">
+    <button type="button" class="tx-period" data-tx-period><span>{% trans "Spent" %} &middot; {% if phone_home.month %}{{ phone_home.month|date:"F" }}{% if phone_home.month.year != today_year %} {{ phone_home.month.year|stringformat:"d"|translate_digits }}{% endif %}{% else %}{% include "components/_time_period_label.html" with readable_dates=True %}{% endif %}</span> <i class="bi bi-chevron-down" aria-hidden="true"></i></button>
+    <div class="pr-figure-row">
+        <div class="pr-figure" id="home-phone-spent">{{ phone_home.amount }}</div>
+        {% if prev_month_url or next_month_url %}<div class="pr-steps">
+            {% if prev_month_url %}<a href="{{ prev_month_url }}" aria-label="{% trans 'Previous Month' %}"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>{% endif %}
+            {% if next_month_url %}<a href="{{ next_month_url }}" aria-label="{% trans 'Next Month' %}"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>{% endif %}
+        </div>{% endif %}
+    </div>
+    {% if phone_home.delta or phone_home.loan_note %}<p class="pr-line">{% if phone_home.delta %}{% include 'expenses/partials/_phone_delta.html' with d=phone_home.delta %}{% endif %}{% if phone_home.loan_note %}<span class="d-block">{{ phone_home.loan_note }}</span>{% endif %}</p>{% endif %}
+
+    {% with chart=phone_home.chart %}{% if chart %}
+    <div class="pr-plot" role="img" aria-label="{% trans 'Spending as it adds up' %}: {{ chart.text }}{% if chart.before %}. {{ chart.before.text }}{% endif %}">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            {% if chart.line.area %}<path class="pr-plot__area" d="{{ chart.line.area }}"/>{% endif %}
+            {% if chart.before %}<path class="pr-plot__then" d="{{ chart.before.line.line }}"/>{% endif %}
+            <path class="pr-plot__line" d="{{ chart.line.line }}"/>
+        </svg>
+        <span class="pr-plot__dot is-last" style="left: {{ chart.line.end_x|stringformat:'s' }}%; top: {{ chart.line.end_y|stringformat:'s' }}%"></span>
+        {% if chart.before %}<span class="pr-plot__text is-{{ chart.before.edge }}{% if chart.before.under %} is-under{% endif %}" style="left: {{ chart.before.line.end_x|stringformat:'s' }}%; top: {{ chart.before.text_y|stringformat:'s' }}%">{{ chart.before.text }}</span>{% endif %}
+        <span class="pr-plot__text is-last is-{{ chart.edge }}{% if chart.under %} is-under{% endif %}" style="left: {{ chart.line.end_x|stringformat:'s' }}%; top: {{ chart.text_y|stringformat:'s' }}%">{{ chart.text }}</span>
+    </div>
+    <div class="pr-axis pr-axis--places" aria-hidden="true">{% for m in chart.axis %}<span class="is-{{ m.edge }}" style="left: {{ m.x|stringformat:'s' }}%">{{ m.text }}</span>{% endfor %}</div>
+    {% endif %}{% endwith %}
+
+    <div class="tx-group pr-stats">
+        {% for s in phone_home.stats %}<a href="{{ s.href }}"><span>{{ s.name }}</span><strong>{{ s.amount }}</strong>{% if s.note %}<small{% if s.good %} class="pr-good"{% endif %}>{{ s.note }}</small>{% endif %}</a>{% endfor %}
+    </div>
+</section>

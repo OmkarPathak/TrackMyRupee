@@ -1,0 +1,45 @@
+{% load i18n %}{# The Spending tab on a phone (expenses/analytics/phone.py works it out) #}
+<section class="pr-overview d-md-none tx-panel">
+    <div class="pr-figure">{{ phone.amount }}</div>
+    <p class="pr-line">{% if phone.delta %}{% include 'expenses/partials/_phone_delta.html' with d=phone.delta %}{% if phone.per_day %} &middot; {% endif %}{% endif %}{{ phone.per_day }}{% if phone.loan_note %}<span class="d-block">{{ phone.loan_note }}</span>{% endif %}</p>
+    {% if phone.chart.bars %}{% trans "Spending over time" as chart_label %}{% include 'expenses/partials/_phone_bars.html' with bars=phone.chart.bars swap=phone.chart.moves label=chart_label %}{% endif %}
+
+    {% if phone.top %}
+    <h2 class="pr-head">{% trans "Where it went" %}{% if phone.categories|length > phone.top|length %}<a href="#categories" class="no-loader" data-screen-open="categories" data-screen-title="{% trans 'Where it went' %}">{% trans "All categories" %}</a>{% endif %}</h2>
+    <div class="tx-group">{% for row in phone.top %}{% include 'expenses/partials/_phone_category_row.html' %}{% endfor %}</div>
+    {% endif %}
+
+    {% if phone.changes %}
+    <h2 class="pr-head">{% trans "What changed" %}{% if phone.more_changes %}<a href="#changes" class="no-loader" data-screen-open="changes" data-screen-title="{% trans 'What changed' %}">{% trans "See all" %}</a>{% endif %}</h2>
+    <div class="tx-group">
+        {% for row in phone.changes.rows %}
+        <div class="tx-row">
+            <a class="tx-row__hit" href="{{ row.href }}" aria-label="{{ row.name }}: {{ row.diff }}"></a>
+            <span class="tx-row__icon"><i class="bi {% if row.up %}bi-arrow-up-right{% else %}bi-arrow-down-right{% endif %}" aria-hidden="true"></i></span>
+            <span class="tx-row__info"><span class="tx-row__title">{{ row.name }}</span><span class="tx-row__meta">{{ row.text }}</span></span>
+            <span class="tx-row__amount {% if row.up %}pr-bad{% else %}pr-good{% endif %}">{{ row.diff }}</span>
+        </div>
+        {% endfor %}
+    </div>
+    <p class="pr-foot">{% trans "against" %} {{ phone.changes.since }}</p>
+    {% endif %}
+
+    {% include 'expenses/partials/_phone_look.html' with look=phone.look %}
+</section>
+
+<div class="pr-screen d-md-none tx-panel" data-card="categories"><div class="tx-group">{% for row in phone.categories %}{% include 'expenses/partials/_phone_category_row.html' %}{% endfor %}</div></div>
+{% if phone.payment %}<div class="pr-screen d-md-none tx-panel" data-card="payment">{% include 'expenses/partials/_phone_share_rows.html' with rows=phone.payment %}</div>{% endif %}
+{% if phone.planned %}
+<div class="pr-screen d-md-none tx-panel" data-card="planned">
+    {% include 'expenses/partials/_phone_share_rows.html' with rows=phone.planned.rows %}
+    <p class="pr-foot">{% trans "Planned is what matches one of your subscriptions or bills. Everything else is unplanned." %}</p>
+</div>
+{% endif %}
+{% if phone.next %}
+<div class="pr-screen d-md-none tx-panel" data-card="next">
+    <div class="pr-figure">{{ phone.next.average }}</div>
+    <p class="pr-line">{% trans "a month, if you spend as you have been" %}</p>
+    {% trans "Next three months" as chart_label %}{% include 'expenses/partials/_phone_bars.html' with bars=phone.next.bars label=chart_label %}
+    <p class="pr-foot">{% trans "The average of your last full months. The dark bars are what comes next." %}</p>
+</div>
+{% endif %}

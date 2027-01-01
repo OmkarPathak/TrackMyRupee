@@ -12,7 +12,7 @@
   let goBackTo = null;     // the same, while the whole list is on its way back
   let lastHit = null;      // the row whose sheet was opened: the keyboard goes back to it
 
-  const shell = () => document.querySelector('#calendar-shell, #transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #account-detail-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell, #category-list-shell, #account-list-shell, #budget-shell, #investments-shell, #analytics-shell');
+  const shell = () => document.querySelector('#full-report-view, #calendar-shell, #transactions-shell, #expense-list-shell, #income-list-shell, #transfer-list-shell, #account-detail-shell, #capital-event-list-shell, #recurring-list-shell, #goal-detail-shell, #category-list-shell, #account-list-shell, #budget-shell, #investments-shell, #analytics-shell');
 
   const root = document.documentElement;
 

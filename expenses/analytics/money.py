@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from decimal import ROUND_HALF_UP, Decimal
 
-from ..templatetags.digit_filters import compact_amount, ind_comma
+from ..templatetags.digit_filters import compact_amount, ind_comma, short_money
 from ..utils import translate_digits
 
 
@@ -26,6 +26,12 @@ class Money:
         number = Decimal(str(value or 0))
         sign = '−' if number < 0 and self._whole(number) != 0 else ''
         return translate_digits(f'{sign}{self.symbol}{compact_amount(abs(number), self.symbol)}')
+
+    def short(self, value) -> str:
+        """₹57k, for the label over a bar."""
+        number = Decimal(str(value or 0))
+        sign = '−' if number < 0 and self._whole(number) != 0 else ''
+        return translate_digits(f'{sign}{short_money(abs(number), self.symbol)}')
 
     def signed(self, value) -> str:
         number = self._whole(value)

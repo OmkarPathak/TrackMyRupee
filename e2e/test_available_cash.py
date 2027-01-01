@@ -61,8 +61,8 @@ class ShownTests(Base):
 class CardSizeTests(Base):
     HEIGHTS = "() => Array.from(document.querySelectorAll('.bento-metric-card')).map(c => Math.round(c.getBoundingClientRect().height))"
 
-    def check(self, phone):
-        page = self.new_page(self.user, phone=phone)
+    def test_the_cards_stay_as_short_as_they_were_on_a_computer(self):
+        page = self.new_page(self.user)
         self.open(page, reverse('home'))
         page.wait_for_selector('#nw-available-cash')
         page.wait_for_timeout(1000)
@@ -76,17 +76,11 @@ class CardSizeTests(Base):
         self.assertLessEqual(max(with_line) - max(before), 1, (with_line, before))
         self.assertTrue(page.evaluate("() => { const l = document.getElementById('nw-available-cash'); return l.scrollWidth <= l.clientWidth + 1; }"))
 
-    def test_the_cards_stay_as_short_as_they_were_on_a_computer(self):
-        self.check(phone=False)
-
-    def test_the_cards_stay_as_short_as_they_were_on_a_phone(self):
-        self.check(phone=True)
-
-    def test_the_line_is_one_line_with_the_short_label_on_a_phone(self):
+    def test_a_phone_says_it_in_its_net_worth_card(self):
         page = self.new_page(self.user, phone=True)
         self.open(page, reverse('home'))
-        page.wait_for_selector('#nw-available-cash')
-        self.assertRegex(page.inner_text('#nw-available-cash').strip(), r'^Cash\s+₹3,01,000$')
+        page.wait_for_selector('#home-phone-networth a')
+        self.assertIn('₹3.01L is cash you can use', page.inner_text('#home-phone-networth'))
 
 
 class MovingMoneyTests(Base):

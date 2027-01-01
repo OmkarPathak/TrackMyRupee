@@ -1106,7 +1106,7 @@ class WholeLifeTests(Person):
         self.go('home')
         for figure in (spent, income):
             self.assertIn(f'₹{format_indian_number(figure.quantize(D("1"))).split(".")[0]}', page.text_content('main'))
-        for name, text in (('calendar', self.today.strftime('%B')), ('analytics', 'Spending'), ('analytics-cashflow', 'Income'), ('analytics-networth', 'Net worth'),
+        for name, text in (('calendar', self.today.strftime('%B')), ('analytics', 'Spending'), ('analytics-cashflow', 'Came in' if self.phone else 'Income'), ('analytics-networth', 'Net worth'),
                            ('budget', 'Pet care'), ('loan-list', 'Home Loan'), ('flow-landing', 'Already set up'), ('year_in_review_default', self.today.strftime('%Y'))):
             self.go(name)
             self.shows(text)

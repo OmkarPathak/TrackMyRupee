@@ -1,0 +1,1 @@
+{# ▲ or ▼ with its amount, then the words: "▼ 17% less than the same days last month" #}<span class="pr-delta pr-delta--{{ d.tone }}">{% if d.arrow == 'up' %}<i class="bi bi-caret-up-fill" aria-hidden="true"></i>{% elif d.arrow == 'down' %}<i class="bi bi-caret-down-fill" aria-hidden="true"></i>{% endif %}{% if d.strong %} {{ d.strong }}{% endif %}</span> {{ d.text }}

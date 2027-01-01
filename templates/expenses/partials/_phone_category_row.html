@@ -1,0 +1,27 @@
+{% load i18n digit_filters expense_extras %}{# One category: its share as a bar. Tapping it opens a sheet with its latest entries (static/js/tx_phone.js) #}
+<div class="tx-row pr-share">
+    {% if row.loan or not row.entries %}<a class="tx-row__hit" href="{{ row.href }}" aria-label="{{ row.name }}: {{ row.amount }}"></a>
+    {% else %}<button type="button" class="tx-row__hit" data-tx-open aria-haspopup="dialog" aria-label="{{ row.name }}: {{ row.amount }}"></button>{% endif %}
+    <span class="tx-row__icon"><i class="bi {% if row.icon %}{{ row.icon }}{% else %}{% category_icon row.raw user %}{% endif %}" aria-hidden="true"></i></span>
+    <span class="tx-row__info"><span class="tx-row__title">{{ row.name }}</span><span class="pr-share__bar" aria-hidden="true"><i style="width: {{ row.width|stringformat:'s' }}%"></i></span></span>
+    <span class="tx-row__amount">{{ row.amount }}<span class="tx-row__other">{{ row.share }}</span></span>
+    {% if row.entries %}
+    <template>
+        <div class="drawer-handle-pill" aria-hidden="true"></div>
+        <div class="d-flex align-items-center gap-3">
+            <span class="tx-row__icon"><i class="bi {% category_icon row.raw user %}" aria-hidden="true"></i></span>
+            <h2 class="h6 fw-bold mb-0 flex-grow-1 min-width-0 text-break" id="txSheetTitle">{{ row.name }}</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{% trans 'Close' %}"></button>
+        </div>
+        <div class="tx-sheet__amount">{{ row.amount }}<span class="tx-row__other">{% blocktrans with pct=row.share %}{{ pct }} of what you spent{% endblocktrans %}{% if row.delta %} &middot; {{ row.delta }}{% endif %}</span></div>
+        <dl class="tx-sheet__rows">
+            {% if row.limit %}<div><dt>{% trans "Monthly limit" %}</dt><dd>{{ row.limit }}</dd></div>{% endif %}
+            {% for e in row.entries %}<div><dt class="pr-entry">{{ e.title|without_recurring_suffix }}<small>{{ e.date }}</small></dt><dd>{{ e.amount }}</dd></div>{% endfor %}
+        </dl>
+        <div class="tx-sheet__actions">
+            <a class="btn btn-action-cancel" href="{{ row.limit_href }}">{% if row.limit %}{% trans "Change the limit" %}{% else %}{% trans "Set a limit" %}{% endif %}</a>
+            <a class="btn btn-action-primary" href="{{ row.href }}">{% blocktrans count n=row.count with shown=row.count|translate_digits %}See it{% plural %}See all {{ shown }}{% endblocktrans %}</a>
+        </div>
+    </template>
+    {% endif %}
+</div>

@@ -1,0 +1,12 @@
+{% load i18n %}{# "Look closer": each row opens one of the page's cards as its own screen (static/js/phone_report.js) #}
+<h2 class="pr-head">{% trans "Look closer" %}</h2>
+<div class="tx-group">
+    {% for row in look %}{% if row.key != 'year' or wrapped_available %}
+    <div class="tx-row">
+        <a class="tx-row__hit no-loader" href="#{{ row.key }}" data-screen-open="{{ row.key }}" data-screen-title="{{ row.title }}" aria-label="{{ row.title }}"></a>
+        <span class="tx-row__icon"><i class="bi {{ row.icon }}" aria-hidden="true"></i></span>
+        <span class="tx-row__info"><span class="tx-row__title tx-row__title--wrap">{{ row.title }}</span>{% if row.text %}<span class="tx-row__meta">{{ row.text }}</span>{% endif %}</span>
+        <i class="bi bi-chevron-right pr-go" aria-hidden="true"></i>
+    </div>
+    {% endif %}{% endfor %}
+</div>

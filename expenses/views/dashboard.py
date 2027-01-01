@@ -19,7 +19,7 @@ from django.utils.html import escape, format_html, format_html_join, mark_safe
 from django.utils.translation import gettext as _
 from django.views.generic import TemplateView
 
-from .. import prompts
+from .. import home_phone, prompts
 from ..account_types import investment_codes
 from ..filters import DASHBOARD_FILTERS
 from ..investing import into_investments, invested_totals, investing_transfers, is_investment_type, out_of_investments
@@ -168,6 +168,7 @@ def home_view(request):
                 'filters': {},
             }
         _apply_prompts(request, context, has_any_data)
+        _phone_screen(request, context)
         return render(request, 'home.html', context)
 
     # Process recurring transactions on cache miss / custom filter
@@ -391,11 +392,13 @@ def home_view(request):
         applied_filters['account'] = selected_accounts
 
     cycle_ctx = get_cycle_context(user=request.user, today=today)
+    # (a month named in the address, as the month arrows do: the toolbar is told its dates)
+    one_month = bool(time_period == 'custom' and not (start_date_obj or end_date_obj) and effective_start_date and effective_end_date)
     applied_state = {
         'search': '',
         'time_period': time_period,
-        'start_date': start_date_str if time_period == 'custom' else (effective_start_date.strftime('%Y-%m-%d') if time_period == 'custom' and effective_start_date else ''),
-        'end_date': end_date_str if time_period == 'custom' else (effective_end_date.strftime('%Y-%m-%d') if time_period == 'custom' and effective_end_date else ''),
+        'start_date': start_date_str or (effective_start_date.isoformat() if one_month else ''),
+        'end_date': end_date_str or (effective_end_date.isoformat() if one_month else ''),
         'sort': '',
         'filters': applied_filters,
         'cycle_active': cycle_ctx['cycle_active'],
@@ -1129,8 +1132,8 @@ def home_view(request):
             base_qs = []
             for c in selected_categories:
                 base_qs.append(f'category={c}')
-            for pm in selected_payment_methods:
-                base_qs.append(f'payment_method={pm}')
+            for method in selected_payment_methods:
+                base_qs.append(f'payment_method={method}')
             for a in selected_accounts:
                 base_qs.append(f'account={a}')
             
@@ -1814,12 +1817,10 @@ def home_view(request):
     today_date = timezone.localdate()
     seven_days_later = today_date + timedelta(days=7)
 
-    upcoming_payments = list(
-        open_schedules(request.user).filter(
-            next_due_date__gte=today_date,
-            next_due_date__lte=seven_days_later
-        ).order_by('next_due_date')[:3]
-    )
+    # (read once: the recurring summary and the phone's "Coming up" below use the same schedules)
+    active_recurring = list(open_schedules(request.user).select_related('account', 'from_account', 'to_account'))
+    upcoming_payments = sorted((s for s in active_recurring if s.next_due_date and today_date <= s.next_due_date <= seven_days_later),
+                               key=lambda s: s.next_due_date)[:3]
     
     shadow_legacy['recurring.bills_soon'] = [(p.description.strip(), p.next_due_date.isoformat()) for p in upcoming_payments]
     for payment in upcoming_payments:
@@ -2170,7 +2171,6 @@ def home_view(request):
         'CAPITAL': {'items': [], 'total': Decimal('0.00'), 'icon': '💼', 'label': _('Big purchases')},
         'INSURANCE_PREMIUM': {'items': [], 'total': Decimal('0.00'), 'icon': '🛡️', 'label': _('Insurance Premiums')},
     }
-    active_recurring = open_schedules(request.user).select_related('account', 'from_account', 'to_account')
     for rt in active_recurring:
         # Find if it occurs in the viewed month
         due_date = rt.start_date
@@ -2484,6 +2484,11 @@ def home_view(request):
         'proj_forecast': proj_forecast,
         # Capital Events
         'capital_event_annotations': capital_event_annotations,
+        # A phone's own view of the same figures (numbers and dates; put into words by _phone_screen)
+        'phone_facts': home_phone.facts(
+            request.user, start=effective_start_date, end=effective_end_date, before=home_phone.previous_dates(prev_window), today=today,
+            spent=total_expenses, categories=selected_categories, account_ids=selected_accounts,
+            narrowed=bool(selected_payment_methods), schedules=active_recurring),
     }
 
     if home_cache_key and dashboard_version(request.user.id) == dashboard_ver:   # nothing was saved while this built
@@ -2602,7 +2607,14 @@ def home_view(request):
         cache.set(nudge_repeat_cache_key, True, 60 * 60 * 24)
 
     _apply_prompts(request, context, has_any_data)
+    _phone_screen(request, context)
     return render(request, 'home.html', context)
+
+
+def _phone_screen(request, context):
+    context['phone_home'] = home_phone.screen(context, request.user.profile.currency)
+    context['phone_filter_count'] = phone_filter_count(context['applied_state'], '')
+    context['today_year'] = timezone.localdate().year
 
 
 def _apply_prompts(request, context, has_any_data) -> None:

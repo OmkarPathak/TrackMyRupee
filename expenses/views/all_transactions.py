@@ -495,13 +495,18 @@ class AllTransactionsListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, L
                                                     count_loan_payments=user_counts_loan_payments(user))
             net_remaining = savings_result.savings
             figures['net_remaining'] = net_remaining
+            # what Home and Analytics call spent: the cost of loans is in it
+            figures['spent_amount'] = savings_result.spending
+            figures['spent_loans'] = (savings_result.loan_interest + savings_result.debt_repaid if savings_result.count_loan_payments
+                                      else savings_result.loan_interest)
+            figures['spent_loan_payments'] = savings_result.count_loan_payments
             figures['net_saved'] = net_remaining
             figures['savings_rate'] = float(savings_result.rate_rounded(1))
             return figures
 
         # The counts, totals and savings of everything the filters let through take a handful of queries; they only change
         # when the person saves something, so they are kept until then (and for at most ten minutes).
-        context.update(user_cached(user.id, 'alltx_figures',
+        context.update(user_cached(user.id, 'alltx_figures_2',
                                    (sorted(self.request.GET.lists()), str(timezone.localdate())), 600, build_figures))
 
         # What stands over the list, on a phone and on a computer, is about what the list shows, so a type filter leaves out
@@ -515,6 +520,10 @@ class AllTransactionsListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, L
             shown = not selected_types or bool(types & set(selected_types))
             for part in ('count', 'amount'):
                 phone[f'{kind}_{part}'] = context[f'{kind}_{part}'] if shown else 0
+        # (with a type chosen, only that type is shown, and the figure is about what is shown)
+        loans = context['spent_loans'] if not selected_types and context['spent_loans'] >= 1 else 0
+        phone['spent_amount'] = context['spent_amount'] if not selected_types else phone['expense_amount']
+        phone['spent_loans'], phone['spent_loan_payments'] = loans, context['spent_loan_payments']
         phone['has_figure'] = not selected_types or any(phone[f'{kind}_count'] for kind in kinds_shown)
         # The kinds with no figure of their own (a loan's money coming in, units bought or sold) are rows of the list too, so
         # they belong in the total: it is the number of entries.

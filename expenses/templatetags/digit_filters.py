@@ -233,6 +233,7 @@ def ind_comma_tip(value, currency_symbol='₹'):
 # (ind_comma_plain is for the few places that cannot hold markup, such as the text of an <option>.)
 register.filter('compact_amount', compact_amount_tip)
 register.filter('compact_money', compact_money_tip)
+register.filter('compact_money_plain', compact_money)
 register.filter('short_money', short_money_tip)
 register.filter('ind_comma', ind_comma_tip)
 register.filter('ind_comma_plain', ind_comma)
@@ -312,3 +313,10 @@ def short_ago(moment):
     else:
         text = _('%(n)s d') % {'n': minutes // (24 * 60)}
     return utils_translate_digits(text)
+
+
+@register.filter
+def whole_money(value, currency='₹'):
+    """₹3,244 as plain text, for an amount inside a sentence."""
+    from ..analytics.money import Money
+    return Money(currency).full(value)

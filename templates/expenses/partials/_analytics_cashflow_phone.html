@@ -1,0 +1,34 @@
+{% load i18n %}{# The Cashflow tab on a phone (expenses/analytics/phone.py works it out) #}
+<section class="pr-overview d-md-none tx-panel">
+    <div class="pr-figure">{{ phone.amount }}</div>
+    <p class="pr-line">{% if phone.share %}<span class="pr-delta pr-delta--good">{{ phone.share }}</span> {% trans "of what came in" %}{% else %}{{ phone.note }}{% endif %}</p>
+
+    <div class="tx-group pr-flows">
+        {% for f in phone.flows %}
+        <a class="pr-flow" href="{{ f.href }}"><span class="pr-flow__line"><span>{{ f.name }}</span><strong>{{ f.amount }}</strong></span><span class="pr-track" aria-hidden="true"><i data-tone="{{ f.tone }}" style="width: {{ f.width|stringformat:'s' }}%"></i></span></a>
+        {% endfor %}
+        {% if phone.loan_note %}<p class="pr-flows__text">{{ phone.loan_note }}</p>{% endif %}
+        {% if phone.line %}<p class="pr-flows__text">{{ phone.line.before }} <strong>{{ phone.line.amount }}</strong> {{ phone.line.after }}</p>{% endif %}
+    </div>
+
+    {% if phone.kept %}
+    <h2 class="pr-head">{% trans "Kept each month" %}<small>{% trans "income less spending" %}</small></h2>
+    <div class="tx-group pr-pad">{% trans "Kept each month" as chart_label %}{% include 'expenses/partials/_phone_bars.html' with bars=phone.kept both=True label=chart_label %}</div>
+    {% endif %}
+
+    {% if phone.health %}
+    <h2 class="pr-head">{% trans "Health check" %}</h2>
+    <div class="tx-group">
+        {% for row in phone.health %}
+        <div class="tx-row">
+            <a class="tx-row__hit" href="{{ row.href }}" aria-label="{{ row.label }}: {{ row.value }}"></a>
+            <span class="tx-row__icon"><i class="bi {{ row.icon }}" aria-hidden="true"></i></span>
+            <span class="tx-row__info"><span class="tx-row__title tx-row__title--wrap">{{ row.label }}</span><span class="tx-row__meta tx-row__meta--wrap">{{ row.goal|default:row.hint }}</span></span>
+            <span class="tx-row__amount">{{ row.value }}{% if row.status %}<span class="tx-row__other pr-status pr-status--{{ row.tone }}">{{ row.status }}</span>{% endif %}</span>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% include 'expenses/partials/_phone_look.html' with look=phone.look %}
+</section>

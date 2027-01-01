@@ -1,0 +1,8 @@
+{% load i18n digit_filters %}{# The top of Home on a phone: what was spent, how it built up, and three figures beside it (expenses/home_phone.py) #}
+<header class="pr-home-head d-md-none">
+    <h1>{% trans "Home" %}</h1>
+    <div class="d-flex gap-2 flex-shrink-0">
+        <a class="btn rounded-circle icon-btn tmr-more-btn tx-head-btn position-relative d-inline-flex align-items-center justify-content-center no-loader" id="simple-bell" href="{% url 'notification-list' %}" data-bs-toggle="offcanvas" data-bs-target="#notificationsSheet" aria-controls="notificationsSheet" aria-label="{% trans 'Notifications' %}{% if has_unread_notifications %}: {{ unread_notifications_count }} {% trans 'New alerts' %}{% endif %}"><i class="bi bi-bell" aria-hidden="true"></i>{% if has_unread_notifications %}<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger sdx-bell-count" aria-hidden="true">{% if unread_notifications_count > 9 %}9+{% else %}{{ unread_notifications_count }}{% endif %}</span>{% endif %}</a>
+        {% include 'components/tx_phone_buttons.html' with no_search=True %}
+    </div>
+</header>

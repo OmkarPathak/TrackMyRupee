@@ -6,7 +6,11 @@
 {% block extra_head %}
     <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=5.2">
     <link rel="stylesheet" href="{% static 'css/metric_card.css' %}?v=2.1">
-    <script src="{% static 'js/tmr_filter.js' %}?v=4.6" defer></script>
+    <script src="{% static 'js/tmr_filter.js' %}?v=4.7" defer></script>
+    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=4.2">
+    <link rel="stylesheet" href="{% static 'css/phone_report.css' %}?v=1">
+    <script src="{% static 'js/tx_phone.js' %}?v=2.2" defer></script>
+    <script src="{% static 'js/phone_report.js' %}?v=1" defer></script>
     {% if show_tutorial %}
     {# Product tour assets only ship when the tour will actually start (new users / ?tour=true). #}
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.css" />
@@ -627,7 +631,15 @@
 
 
 <!-- Full Report View (Main Dashboard) -->
-<div id="full-report-view">
+<div id="full-report-view"{% if phone_home %} data-report{% endif %}>
+{% if phone_home %}
+<!-- A phone: the way back from a card opened as its own screen (static/js/phone_report.js), and the page's own header -->
+<div class="pr-back d-md-none">
+    <div class="pr-back__bar"><button type="button" class="phone-bar__back" data-screen-close><i class="bi bi-chevron-left" aria-hidden="true"></i><span>{% trans "Home" %}</span></button></div>
+    <h2 data-screen-name tabindex="-1"></h2>
+</div>
+{% include 'expenses/partials/_home_phone_top.html' %}
+{% endif %}
 
 <div class="dashboard-header-container mb-2 fade-in" style="position: relative; z-index: 100;">
     <div class="dashboard-header-main d-flex align-items-center justify-content-between">
@@ -694,6 +706,7 @@
 </div>
 
 {% include 'components/nudge_stack.html' %}
+{% if phone_home %}{% include 'expenses/partials/_home_phone_figure.html' %}{% endif %}
 
 <style>
     .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -1067,6 +1080,7 @@
         }
     </style>
     <div class="col-12 col-lg-6 nw-animate-in insights-col" id="tour-smart-insights-card" style="animation-delay: 0.2s;">
+        <h2 class="pr-head d-md-none">{% trans "Worth a look" %}<button type="button" data-all-insights aria-expanded="false" aria-controls="insights-panel">{% trans "All insights" %}</button></h2>
         <div class="card shadow-lg border-0 h-100 rounded-4 insights-card">
             <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center fw-bold flex-shrink-0">
                 <div class="d-inline-flex align-items-center">
@@ -1097,6 +1111,7 @@
     {% else %}
     <!-- Smart Insights Card -->
     <div class="col-12 col-lg-6 nw-animate-in" id="tour-smart-insights-card" style="animation-delay: 0.2s;">
+        <h2 class="pr-head d-md-none">{% trans "Worth a look" %}</h2>
         <div class="card shadow-lg border-0 h-100 rounded-4">
             <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center fw-bold">
                  <div class="d-inline-flex align-items-center">
@@ -1168,7 +1183,7 @@
 
     <!-- Spending Pace Card -->
     <div class="col-12 col-lg-4">
-        <div class="card shadow-lg border-0 h-100 rounded-4 hero-metric-card spending-pace-card metric-redesign">
+        <div data-card="pace" class="card shadow-lg border-0 h-100 rounded-4 hero-metric-card spending-pace-card metric-redesign">
             <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center fw-bold">
                 <div class="d-inline-flex align-items-center">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="me-1 text-muted flex-shrink-0">
@@ -1496,6 +1511,8 @@
         </div>
     </div>
 </div>
+
+{% if phone_home %}{% include 'expenses/partials/_home_phone_lists.html' %}{% endif %}
 
 <!-- SECTION: SPENDING -->
 <h2 class="h6 text-muted small fw-bold mb-4 mt-4 px-1 d-flex align-items-center fade-in" style="">
@@ -3204,6 +3221,7 @@
 
 {% block modals %}
     {{ block.super }}
+    {% if phone_home %}{% include 'expenses/simple/_notifications_sheet.html' %}{% endif %}
     <div class="modal fade" id="savingsMethodModal" tabindex="-1" aria-labelledby="savingsMethodModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable modal-fullscreen-md-down">
             <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden" id="savingsMethodContent" data-src="{% url 'savings-guide-partial' %}">

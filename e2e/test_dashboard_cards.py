@@ -27,8 +27,8 @@ class Base(E2ETestCase):
             Expense.objects.create(user=self.user, account=self.bank, amount=D(spent), description='Rent', category='Rent', date=when, currency='₹')
             Transfer.objects.create(user=self.user, from_account=self.bank, to_account=self.funds, amount=D(invested), date=when)
 
-    def open_home(self, phone=False):
-        page = self.new_page(self.user, phone=phone)
+    def open_home(self):
+        page = self.new_page(self.user)
         self.open(page, reverse('home'))
         page.wait_for_selector('#nw-available-cash')
         page.wait_for_timeout(1000)
@@ -74,11 +74,10 @@ class ConsistencyTests(Base):
             self.assertEqual(self.lines(page, card)[-1]['label'], 'vs last month', card)
         self.assertEqual(self.lines(page, 'networth')[0]['label'], 'this month')
 
-    def test_the_cards_are_the_same_height_on_a_computer_and_on_a_phone(self):
-        for phone in (False, True):
-            page = self.open_home(phone=phone)
-            heights = page.evaluate("() => Array.from(document.querySelectorAll('.bento-metric-card')).map(c => Math.round(c.getBoundingClientRect().height))")
-            self.assertEqual(len(set(heights)), 1, (phone, heights))
+    def test_the_cards_are_the_same_height_on_a_computer(self):
+        page = self.open_home()
+        heights = page.evaluate("() => Array.from(document.querySelectorAll('.bento-metric-card')).map(c => Math.round(c.getBoundingClientRect().height))")
+        self.assertEqual(len(set(heights)), 1, heights)
 
     def test_a_card_with_no_change_says_so_in_the_same_words(self):
         from expenses.models import Expense

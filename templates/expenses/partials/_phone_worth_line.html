@@ -1,0 +1,6 @@
+{% load i18n %}{# Net worth as a line without a fill: it does not start at zero, and an area would say it does #}
+<div class="pr-plot pr-plot--worth" role="img" aria-label="{% trans 'Net worth over the period' %}">
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="pr-plot__line" d="{{ line.line }}"/></svg>
+    {% for m in line.marks %}<span class="pr-plot__dot{% if m.last %} is-last{% endif %}" style="left: {{ m.x|stringformat:'s' }}%; top: {{ m.y|stringformat:'s' }}%"></span>{% if m.text %}<span class="pr-plot__text{% if m.last %} is-last{% endif %}{% if m.under %} is-under{% endif %}{% if m.edge %} is-{{ m.edge }}{% endif %}" style="left: {{ m.x|stringformat:'s' }}%; top: {{ m.y|stringformat:'s' }}%">{{ m.text }}</span>{% endif %}{% endfor %}
+</div>
+<div class="pr-axis" aria-hidden="true"><span>{{ line.first }}</span><span>{{ line.last }}</span></div>

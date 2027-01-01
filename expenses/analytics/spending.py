@@ -391,7 +391,8 @@ def tiles(page: Page) -> list[dict]:
 
 
 def build(page: Page) -> dict:
-    return {
+    from . import phone
+    built = {
         'spend_line': spend_line(page),
         'headline': headline(page),
         'changes': what_changed(page),
@@ -406,3 +407,5 @@ def build(page: Page) -> dict:
         'trend': top_category_chart(page),
         'has_spending': page.summary.spending > 0,
     }
+    built['phone'] = phone.spending(page, built)
+    return built
