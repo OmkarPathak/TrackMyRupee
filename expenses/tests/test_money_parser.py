@@ -44,6 +44,7 @@ INCOMES = [      # text, amount, description, source('?' ask), days ago, account
     ('birthday gift 2000 from mom','2000','Birthday gift from mom',O,0,None,None),
     ('sold old phone 7000 olx','7000','Sold old phone olx',O,0,None,None),
     ('bonus 1.5 lakh','150000','Bonus',S,0,None,None),
+    ('salary 1.2L','120000','Salary',S,0,None,None),
     ('client payment $300','300','Client payment',F,0,None,None),
     ('tuition 3000 on friday','3000','Tuition',F,3,None,None),
     ('5000','5000','','?',0,None,None),
@@ -141,6 +142,10 @@ MOVES = [       # text, amount, from, to, note, ago
     ('move money','X',None,None,'',0),
     ('hdfc to icici 900','900',1,5,'',0),
     ('sbi to sbi 100','100',3,'?','',0),
+    ('2.68L hdfc to icici','268000',1,5,'',0),
+    ('2.68l hdfc to icici','268000',1,5,'',0),
+    ('hdfc to sbi 2 L','200000',1,3,'',0),
+    ('₹1.5L hdfc to sbi','150000',1,3,'',0),
 
 ]
 

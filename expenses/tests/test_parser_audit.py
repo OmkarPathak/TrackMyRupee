@@ -34,6 +34,19 @@ class AmountTests(TestCase):
         self.assertEqual(self.amount('2.5 lakh car service'), '250000.00')
         self.assertEqual(self.amount('2 crore flat'), '20000000.00')
 
+    def test_l_is_lakh_or_litres(self):
+        for text, amount in (('laptop ₹1.2L', '120000.00'), ('laptop 1.2L', '120000.00'), ('car 5L', '500000.00'), ('milk 2l 130', '130.00'),
+                             ('1.5L coke 90', '90.00'), ('petrol 5L', None), ('1.5l coke', None), ('car 5l', None)):
+            with self.subTest(text=text):
+                self.assertEqual(self.amount(text), amount)
+        self.assertEqual(parse('laptop ₹1.2L')['confidence']['amount'], 'high')
+        self.assertEqual(parse('laptop 1.2L')['confidence']['amount'], 'low')             # it could be litres: ask
+
+    def test_a_number_is_never_cut_short(self):
+        for text in ('shoes 2.68xyz', 'shoes 1,500xyz'):
+            self.assertIsNone(self.amount(text), text)
+        self.assertEqual(self.amount('coffee 120,2 people'), '120.00')
+
     def test_zero_is_not_an_amount(self):
         r = parse('0 coffee')
         self.assertFalse(r['success'])
