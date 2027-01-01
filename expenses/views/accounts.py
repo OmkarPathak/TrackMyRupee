@@ -36,9 +36,12 @@ from ..account_types import STRATEGY, deposit_codes, holdings_codes, strategy_fo
 from ..asset_colors import asset_color
 from ..available_cash import available_cash
 from ..account_valuation import (
+    DepositMovements,
     get_baseline,
+    get_baseline_deposit,
     get_current,
     get_current_insurance_surrender,
+    get_deposit_interest,
     get_interest_summary,
     get_premiums_paid,
     holdings_cash_summary,
@@ -271,7 +274,6 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
             last_reconciliation.setdefault(rec.account_id, rec)
 
         # What moved in and out of the deposits, loaded once for all of them
-        from ..account_valuation import DepositMovements
         deposit_movements = DepositMovements.load([a for a in all_accounts if a.account_type in _deposit_codes])
 
         # A deposit with no principal earns its interest on what the ledger holds. The balances above already have that
@@ -314,7 +316,7 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
 
                 if account.deposit_maturity_date and account.deposit_rate is not None:
                     from ..account_valuation import get_maturity_value, get_rd_plan
-                    account.maturity_value = get_maturity_value(account, ledger_balance=held, plan=get_rd_plan(account, ledger_balance=held))
+                    account.maturity_value = get_maturity_value(account, ledger_balance=held, plan=get_rd_plan(account, ledger_balance=held, movements=deposit_movements))
                     account.has_maturity_value = True
                 else:
                     account.has_maturity_value = False
@@ -638,7 +640,6 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
         # Money moved into an NPS: is it the principal typed on it? It is counted by a guess until they say
         asking = [a for a in Account.objects.filter(user=user, is_active=True, deposit_principal__gt=0) if principal_question.may_ask(a)]
         if asking:
-            from ..account_valuation import DepositMovements
             movements = DepositMovements.load(asking)
             balances = LedgerReadService.get_account_balances(asking)
             unsure = [a for a in asking if principal_question.waiting(a, Decimal(str(balances.get(a.id, a.balance))), movements)]
@@ -1535,8 +1536,14 @@ class AccountDetailView(LoginRequiredMixin, View):
                 # The page still shows the ledger's balance, but a figure that cannot be worked out should be noticed
                 logger.warning('Could not value %s account %s', account.account_type, account.pk, exc_info=True)
 
+        # An investment account is worth what its holdings are worth today and the cash beside them, not what was put in
+        if account.is_active and strategy_for(account.account_type) == STRATEGY.HOLDINGS:
+            value_of = get_current if account.show_accrued_balance else get_baseline
+            account.display_balance = value_of(account, ledger_balance=Decimal(str(account.display_balance)))
+
         if account.account_type in deposit_codes():
-            accrued = _compute_deposit_value(account, Decimal(str(account.display_balance)))
+            movements = DepositMovements()
+            accrued = _compute_deposit_value(account, Decimal(str(account.display_balance)), movements=movements)
             deposit_principal = account.deposit_principal if account.deposit_principal is not None else Decimal(str(account.display_balance))
             if getattr(account, 'show_accrued_balance', True) and (accrued != Decimal(str(account.display_balance)) or account.deposit_rate is not None):
                 account.accrued_value = accrued
@@ -1545,10 +1552,15 @@ class AccountDetailView(LoginRequiredMixin, View):
             else:
                 account.has_accrued_value = False
 
+            in_ledger = Decimal(str(account.display_balance))
+            if not account.show_accrued_balance:
+                # Set to leave the interest out: what is in it without it, as the list and net worth say
+                account.display_balance = get_baseline_deposit(account, ledger_balance=in_ledger, movements=movements)
+
             if account.deposit_maturity_date and account.deposit_rate is not None:
                 from ..account_valuation import get_maturity_value, get_rd_plan
-                account.rd_plan = get_rd_plan(account, ledger_balance=Decimal(str(account.display_balance)))       # installments paid and still to come (RD only)
-                account.maturity_value = get_maturity_value(account, ledger_balance=Decimal(str(account.display_balance)), plan=account.rd_plan)
+                account.rd_plan = get_rd_plan(account, ledger_balance=in_ledger, movements=movements)       # installments paid and still to come (RD only)
+                account.maturity_value = get_maturity_value(account, ledger_balance=in_ledger, plan=account.rd_plan)
                 account.has_maturity_value = True
                 if account.rd_plan and getattr(account, 'has_accrued_value', False):
                     account.effective_principal = account.rd_plan['paid_total']     # an RD's principal is what has gone in
@@ -1891,10 +1903,8 @@ class AccountDetailView(LoginRequiredMixin, View):
 
         question, answered = None, False
         if principal_question.may_ask(account):
-            from ..account_valuation import DepositMovements
-            movements = DepositMovements()
             question = principal_question.question(account, changing=request.GET.get('principal') == 'change', movements=movements,
-                                                            ledger_balance=Decimal(str(account.display_balance)))
+                                                            ledger_balance=Decimal(str(getattr(account, '_ledger_balance', account.balance))))
             answered = question is None and principal_question.answered(account, movements)
 
         context = {
@@ -2197,9 +2207,7 @@ class RecordMaturityIncomeView(LoginRequiredMixin, View):
         with transaction.atomic():
             locked_account = Account.objects.select_for_update().get(pk=account.pk)
             today_val = locked_account.deposit_closed_date or locked_account.deposit_maturity_date or timezone.localdate()
-            current_val = get_current(locked_account, today=today_val)
-            baseline_val = get_baseline(locked_account, today=today_val) or Decimal('0.00')
-            interest_earned = (current_val - baseline_val).quantize(Decimal('0.01'))
+            interest_earned = get_deposit_interest(locked_account, today_val)
 
             if interest_earned <= Decimal('0.00'):
                 messages.warning(request, _("No accrued interest earned to record for %(name)s.") % {'name': locked_account.name})

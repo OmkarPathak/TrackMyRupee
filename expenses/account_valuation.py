@@ -234,7 +234,8 @@ def _rd_accrued_value(account: Account, installments, end_date: date) -> Decimal
     return total_val.quantize(Decimal('0.01'))
 
 
-def _rd_earlier_money(account: Account, transfers: list, ledger_balance: Decimal | None = None, as_of: date | None = None) -> Decimal:
+def _rd_earlier_money(account: Account, transfers: list, ledger_balance: Decimal | None = None, as_of: date | None = None,
+                      movements: DepositMovements | None = None) -> Decimal:
     """The money in an RD that neither its transfers nor its schedule explain: installments from before a start date that
     was typed as the date of the next one. It is part of the value, the invested amount and the maturity figures alike,
     so the interest between them stays the interest of the schedule.
@@ -248,6 +249,8 @@ def _rd_earlier_money(account: Account, transfers: list, ledger_balance: Decimal
     today = timezone.localdate()
     if ledger_balance is None:
         ledger_balance, as_of = _get_account_ledger_balance(account), None
+    # (what was taken out again had been in it: the caller takes it off the whole value)
+    ledger_balance += (movements or DepositMovements()).withdrawn(account, as_of if as_of and as_of < today else today)
     if ledger_balance <= 0:
         return Decimal('0.00')
     until = min(d for d in (today, account.deposit_maturity_date, account.deposit_closed_date) if d)
@@ -272,7 +275,8 @@ def _rd_earlier_money(account: Account, transfers: list, ledger_balance: Decimal
     return max(Decimal('0.00'), money).quantize(Decimal('0.01'))
 
 
-def get_rd_plan(account: Account, today: date | None = None, ledger_balance: Decimal | None = None) -> dict | None:
+def get_rd_plan(account: Account, today: date | None = None, ledger_balance: Decimal | None = None,
+                movements: DepositMovements | None = None) -> dict | None:
     """Where a running Recurring Deposit stands and where it is going, or None when there is nothing to project.
 
     Needs a start date and a maturity (or closed) date. `paid` is what has gone in so far, `upcoming` the
@@ -294,7 +298,7 @@ def get_rd_plan(account: Account, today: date | None = None, ledger_balance: Dec
     upcoming = [{'date': d, 'amount': amt, 'expected': expected} for d, amt, expected in rows if d > today]
     paid_total = sum((amt for _, amt in paid), Decimal('0.00')).quantize(Decimal('0.01'))
     # Money already in the RD that no installment accounts for is part of it too (see _rd_earlier_money)
-    earlier = _rd_earlier_money(account, transfers, ledger_balance, today)
+    earlier = _rd_earlier_money(account, transfers, ledger_balance, today, movements)
     paid_total += earlier
     upcoming_total = sum((u['amount'] for u in upcoming), Decimal('0.00')).quantize(Decimal('0.01'))
     planned_total = paid_total + upcoming_total
@@ -333,12 +337,14 @@ def get_maturity_value(account: Account, ledger_balance: Decimal | None = None, 
     return get_current_deposit(account, ledger_balance=ledger_balance, today=account.deposit_maturity_date, adjust=False)
 
 
-def get_baseline_deposit(account: Account, ledger_balance: Decimal | None = None, today: date | None = None) -> Decimal | None:
+def get_baseline_deposit(account: Account, ledger_balance: Decimal | None = None, today: date | None = None,
+                         movements: DepositMovements | None = None) -> Decimal | None:
     """
-    Baseline for DEPOSIT strategy:
+    Baseline for DEPOSIT strategy: the money in it without its interest, so less what has left it, as get_current_deposit.
     For RD: sum of posted installments (from Transfers) or expected installments.
-    For FD/lump-sum: account.deposit_principal if set and non-zero, else ledger_balance.
+    For FD/lump-sum: account.deposit_principal if set and non-zero (and what was paid into a scheme since), else ledger_balance.
     """
+    movements = movements or DepositMovements()
     # The ledger balance is looked up only when nothing else gives the baseline (an RD with installments and an FD with a
     # principal never need it), so valuing many deposits does not cost a few queries each.
     def ledger():
@@ -361,12 +367,19 @@ def get_baseline_deposit(account: Account, ledger_balance: Decimal | None = None
         installments = _get_rd_installments(account, end_date, transfers)
         if installments:
             total = sum((amt for _, amt in installments), Decimal('0.00'))
-            return (total + _rd_earlier_money(account, transfers, ledger_balance, eval_today)).quantize(Decimal('0.01'))
+            total += _rd_earlier_money(account, transfers, ledger_balance, eval_today, movements)
+            return _less_what_left(account, total, eval_today, movements).quantize(Decimal('0.01'))
         return ledger()
 
     # FD / lump-sum deposits
     if account.deposit_principal is not None and account.deposit_principal > Decimal('0.00'):
-        return account.deposit_principal.quantize(Decimal('0.01'))
+        eval_today = today or timezone.localdate()
+        if account.deposit_rate is None or account.deposit_start_date is None:
+            return get_current_deposit(account, ledger_balance=ledger_balance, today=today, movements=movements)     # (no interest in it)
+        total = account.deposit_principal
+        if account.account_type in _TOP_UP_SCHEMES:
+            total += sum((amount for _day, amount in movements.top_ups(account, account.deposit_start_date, eval_today)), Decimal('0.00'))
+        return _less_what_left(account, total, eval_today, movements).quantize(Decimal('0.01'))
     return ledger()
 
 
@@ -485,6 +498,13 @@ class DepositMovements:
     def paid_in(self, account: Account, as_of: date) -> list[tuple[date, Decimal]]:
         return [(p.day, p.amount) for p in self.payments(account, as_of)]
 
+    def with_nothing_out(self, account: Account) -> 'DepositMovements':
+        """The same movements, as if nothing had been taken out of this account."""
+        self._ensure(account)
+        other = DepositMovements()
+        other._out, other._into, other._pending = {**self._out, account.pk: []}, self._into, self._pending
+        return other
+
     def supposing(self, said: dict[int, bool]) -> 'DepositMovements':
         """The same movements, as if this had been said of these payments (by id)."""
         other = DepositMovements()
@@ -588,7 +608,10 @@ def get_current_deposit(account: Account, ledger_balance: Decimal | None = None,
             return ledger_balance
 
         # Never less than the money already in it: what the installments do not explain is added as it is
-        return _rd_accrued_value(account, installments, end_date) + _rd_earlier_money(account, transfers, ledger_balance, eval_today if balance_given else None)
+        movements = movements or DepositMovements()
+        value = _rd_accrued_value(account, installments, end_date) + _rd_earlier_money(
+            account, transfers, ledger_balance, eval_today if balance_given else None, movements)
+        return _less_what_left(account, value, eval_today, movements) if adjust else value
 
     # FD / lump-sum deposits
     principal = account.deposit_principal if account.deposit_principal is not None else ledger_balance
@@ -625,14 +648,25 @@ def get_current_deposit(account: Account, ledger_balance: Decimal | None = None,
     # (The ledger cannot say it: a balance equal to the principal can also be money in matching money out, such as
     # interest credited and a part withdrawn. The movements are loaded once for all deposits, so looking is cheap.)
     movements = movements or DepositMovements()
-    withdrawn = movements.withdrawn(account, eval_today)
-    if withdrawn > 0 and account.deposit_closed_date and account.deposit_closed_date <= eval_today:
+    if account.account_type in _TOP_UP_SCHEMES:
+        value += _top_ups_value(account, movements.top_ups(account, start, eval_today), eval_today)
+    return _less_what_left(account, value, eval_today, movements)
+
+
+def _less_what_left(account: Account, value: Decimal, today: date, movements: DepositMovements) -> Decimal:
+    withdrawn = movements.withdrawn(account, today)
+    if withdrawn > 0 and account.deposit_closed_date and account.deposit_closed_date <= today:
         # A closed deposit holds nothing: what the bank paid out can be less than the accrued value (tax deducted at
         # source, rounding), and that difference is not still sitting in the deposit.
         return Decimal('0.00')
-    if account.account_type in _TOP_UP_SCHEMES:
-        value += _top_ups_value(account, movements.top_ups(account, start, eval_today), eval_today)
     return max(Decimal('0.00'), value - withdrawn)
+
+
+def get_deposit_interest(account: Account, today: date) -> Decimal:
+    """The interest a deposit has earned by `today`, over everything that was paid into it. Money taken out does not change it."""
+    movements = DepositMovements().with_nothing_out(account)
+    return (get_current_deposit(account, today=today, movements=movements)
+            - (get_baseline_deposit(account, today=today, movements=movements) or Decimal('0.00'))).quantize(Decimal('0.01'))
 
 
 def get_baseline_holdings(account: Account, ledger_balance: Decimal | None = None, today: date | None = None) -> Decimal | None:
@@ -701,44 +735,18 @@ def get_current_holdings(account: Account, ledger_balance: Decimal | None = None
     - Σ latest Valuation.value per active holding (falling back to units × avg_cost if zero Valuations exist).
     - Additive-cash fix: includes uninvested ledger_balance sitting in the account.
     """
-    from .models import Holding
+    from .ledger_read_service import LedgerReadService
     from .utils import get_exchange_rate
 
     ledger_bal = ledger_balance if ledger_balance is not None else _get_account_ledger_balance(account)
-    active_holdings = Holding.objects.filter(account=account, is_active=True).prefetch_related('valuations')
-
-    holdings_total = Decimal('0.00')
-    cost_basis_total = Decimal('0.00')
-    for holding in active_holdings:
-        units = holding.units or Decimal('0.00')
-        avg_cost = holding.avg_cost or Decimal('0.00')
-        cost_val = (units * avg_cost).quantize(Decimal('0.01'))
-
-        latest_val = holding.valuations.order_by('-as_of_date', '-created_at').first()
-        if latest_val:
-            val = latest_val.value_for(holding.units)
-        else:
-            # SPEC §3a point 5: Staleness fallback to FundNAVCache if scheme_code set
-            cache_nav = None
-            if holding.scheme_code:
-                from .models import FundNAVCache
-                c = FundNAVCache.objects.filter(scheme_code=holding.scheme_code).first()
-                if c and c.latest_nav is not None:
-                    cache_nav = c.latest_nav
-
-            if cache_nav is not None:
-                val = (units * cache_nav).quantize(Decimal('0.01'))
-            else:
-                # Fallback to cost basis if no valuation posted yet
-                val = cost_val
-
-        if holding.currency and holding.currency != account.currency:
-            rate = get_exchange_rate(holding.currency, account.currency)
-            val = (val * rate).quantize(Decimal('0.01'))
-            cost_val = (cost_val * rate).quantize(Decimal('0.01'))
-
-        holdings_total += val
-        cost_basis_total += cost_val
+    holdings_total = cost_basis_total = Decimal('0.00')
+    # (one query for all of them, and the same value of each as in net worth)
+    for held in LedgerReadService._fetch_latest_holding_valuations([account.pk]).get(account.pk, []):
+        rate = Decimal('1')
+        if held['currency'] and held['currency'] != account.currency:
+            rate = get_exchange_rate(held['currency'], account.currency)
+        holdings_total += (held['value'] * rate).quantize(Decimal('0.01'))
+        cost_basis_total += (held['cost_basis'] * rate).quantize(Decimal('0.01'))
 
     # Net uninvested cash: max(0, ledger_balance - cost_basis_total). A sale puts its proceeds in as cash and
     # records its profit or loss in the ledger (holdings_service), so what is left here is real cash.
@@ -1087,9 +1095,7 @@ def process_matured_deposit_incomes(user=None):
     for account in qs:
         if not Income.objects.filter(account=account, source_type='Investment Returns').exists():
             maturity_or_closed_date = account.deposit_closed_date or account.deposit_maturity_date or today
-            current_val = get_current(account, today=maturity_or_closed_date)
-            baseline_val = get_baseline(account, today=maturity_or_closed_date) or Decimal('0.00')
-            interest_earned = (current_val - baseline_val).quantize(Decimal('0.01'))
+            interest_earned = get_deposit_interest(account, maturity_or_closed_date)
 
             if interest_earned > Decimal('0.00') and not account.user.profile.is_account_locked(account):
                 inc = Income.objects.create(

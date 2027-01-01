@@ -166,8 +166,7 @@ class LockedAccountTests(Base):
             user=self.user, name='FD', account_type='FD', balance=100000, record_maturity_income=True,
             deposit_start_date=self.today - timedelta(days=400), deposit_maturity_date=self.today - timedelta(days=1))
         self.to('FREE')
-        with patch('expenses.account_valuation.get_current', return_value=Decimal('107000')), \
-                patch('expenses.account_valuation.get_baseline', return_value=Decimal('100000')):
+        with patch('expenses.account_valuation.get_deposit_interest', return_value=Decimal('7000')):
             process_matured_deposit_incomes(self.user)
             self.assertFalse(Income.objects.filter(account=deposit).exists())
             self.to('PRO')
