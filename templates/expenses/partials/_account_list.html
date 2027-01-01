@@ -460,6 +460,8 @@
                     <span class="acx-attn-main">
                         {% if card.kind == 'bill' %}
                             {{ card.title }} &middot; {{ card.currency }}{{ card.amount|ind_comma:card.currency|translate_digits }}<span class="acx-hide-mobile"> {% trans "on" %} {{ card.date|date:"j M" }}</span>{% if card.more %} <span class="text-muted" title="{% trans 'More credit card bills due soon' %}">{% blocktrans with n=card.more|translate_digits %}+{{ n }} more{% endblocktrans %}</span>{% endif %}
+                        {% elif card.kind == 'principal' %}
+                            {{ card.title }} &middot; {% trans "Is the money you moved in part of its principal?" %}{% if card.more %} <span class="text-muted">{% blocktrans with n=card.more|translate_digits %}+{{ n }} more{% endblocktrans %}</span>{% endif %}
                         {% else %}
                             {{ card.count|translate_digits }} {% if card.is_fd %}{% if card.count == 1 %}{% trans "FD" %}{% else %}{% trans "FDs" %}{% endif %}{% else %}{% if card.count == 1 %}{% trans "deposit" %}{% else %}{% trans "deposits" %}{% endif %}{% endif %} &middot; {{ card.currency }}{{ card.amount|ind_comma:card.currency|translate_digits }}<span class="acx-hide-mobile"> {% trans "on" %} {{ card.date|date:"j M Y" }}</span>{% if card.more %} <span class="text-muted" title="{% trans 'More deposits maturing in the next 6 months, on later dates' %}">{% blocktrans with n=card.more|translate_digits %}+{{ n }} more{% endblocktrans %}</span>{% endif %}
                         {% endif %}
@@ -467,6 +469,7 @@
                     <span class="acx-attn-sub acx-only-mobile">
                         {% if card.kind == 'bill' %}
                             {% if card.days == 0 %}{% blocktrans with d=card.date|date:"j M" %}Bill date {{ d }}, today{% endblocktrans %}{% elif card.days == 1 %}{% blocktrans with d=card.date|date:"j M" %}Bill date {{ d }}, tomorrow{% endblocktrans %}{% else %}{% blocktrans with d=card.date|date:"j M" n=card.days|translate_digits %}Bill date {{ d }}, in {{ n }} days{% endblocktrans %}{% endif %}
+                        {% elif card.kind == 'principal' %}{% trans "So that it is not counted twice" %}
                         {% else %}
                             {% blocktrans with d=card.date|date:"j M Y" %}Matures on {{ d }}{% endblocktrans %}
                         {% endif %}

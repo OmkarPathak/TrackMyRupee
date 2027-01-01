@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from django.db.models import Sum
 from django.utils import timezone
@@ -374,6 +374,14 @@ def get_baseline_deposit(account: Account, ledger_balance: Decimal | None = None
 _TOP_UP_SCHEMES = frozenset({'PPF', 'EPF', 'VPF', 'SSY', 'POST_OFFICE', 'APY', 'NPS'})
 
 
+class PaidIn(NamedTuple):
+    day: date
+    amount: Decimal             # in the deposit's own currency
+    scheduled: bool             # posted by a schedule
+    said: bool | None           # part of the principal typed on the account, new money, or not said
+    pk: int
+
+
 class DepositMovements:
     """Money moved into and out of deposit-type accounts, loaded for many accounts in a few queries.
 
@@ -388,7 +396,7 @@ class DepositMovements:
 
     def __init__(self):
         self._out: dict[int, list[tuple[date, Decimal]]] = {}
-        self._into: dict[int, list[tuple[date, Decimal, bool]]] = {}         # (date, amount, posted by a schedule)
+        self._into: dict[int, list[PaidIn]] = {}
         self._pending: list[Account] = []
 
     @classmethod
@@ -434,7 +442,8 @@ class DepositMovements:
             for transfer in Transfer.objects.filter(to_account_id__in=list(top_up_accounts)).select_related('from_account'):
                 scheduled = bool(transfer.recurring_schedule_id) or (transfer.description or '').endswith('(Recurring)')
                 self._into[transfer.to_account_id].append(
-                    (transfer.date, _in_account_currency(transfer, top_up_accounts[transfer.to_account_id]), scheduled))
+                    PaidIn(transfer.date, _in_account_currency(transfer, top_up_accounts[transfer.to_account_id]), scheduled,
+                           transfer.part_of_principal, transfer.pk))
 
     def withdrawn(self, account: Account, as_of: date) -> Decimal:
         """Everything moved or spent out of the account up to `as_of`, in its own currency."""
@@ -452,15 +461,36 @@ class DepositMovements:
             return []
         self._ensure(account)
         principal = account.deposit_principal
-        return [(paid_on, amount) for paid_on, amount, scheduled in self._into[account.pk]
-                if start < paid_on <= as_of or (paid_on == start <= as_of and scheduled and principal is not None and amount != principal)]
+        added, still_to_come = [], None
+        for p in sorted(self._into[account.pk], key=lambda p: (p.day, p.pk)):
+            if p.said and principal is not None:
+                # The principal, which has been counted since the start. Only what comes to more than it is new
+                if still_to_come is None:
+                    still_to_come = principal - sum((o.amount for o in self._into[account.pk] if o.day == start and not o.scheduled and not o.said), Decimal('0.00'))
+                new = p.amount - max(still_to_come, Decimal('0.00'))
+                still_to_come -= p.amount
+                if start <= p.day <= as_of and new > 0:
+                    added.append((p.day, new))
+            elif start < p.day <= as_of or (p.day == start <= as_of and p.scheduled and principal is not None and p.amount != principal):
+                added.append((p.day, p.amount))
+        return added
 
-    def paid_in(self, account: Account, as_of: date, by_hand: bool = False) -> list[tuple[date, Decimal]]:
-        """Everything that went into the account up to `as_of`, whenever it went in. `by_hand`: not what a schedule posted."""
+    def payments(self, account: Account, as_of: date) -> list[PaidIn]:
+        """Everything that went into the account up to `as_of`, whenever it went in."""
         if not account.pk:
             return []
         self._ensure(account)
-        return [(paid_on, amount) for paid_on, amount, scheduled in self._into[account.pk] if paid_on <= as_of and not (by_hand and scheduled)]
+        return [p for p in self._into[account.pk] if p.day <= as_of]
+
+    def paid_in(self, account: Account, as_of: date) -> list[tuple[date, Decimal]]:
+        return [(p.day, p.amount) for p in self.payments(account, as_of)]
+
+    def supposing(self, said: dict[int, bool]) -> 'DepositMovements':
+        """The same movements, as if this had been said of these payments (by id)."""
+        other = DepositMovements()
+        other._out, other._pending = self._out, self._pending
+        other._into = {key: [p._replace(said=said.get(p.pk, p.said)) for p in paid] for key, paid in self._into.items()}
+        return other
 
 
 def _top_ups_value(account: Account, payments: list[tuple[date, Decimal]], today: date) -> Decimal:
@@ -492,27 +522,30 @@ def _principal_not_in_ledger(account: Account, ledger_balance: Decimal, today: d
     if account.created_at and timezone.localtime(account.created_at).date() > eval_today:
         return Decimal('0.00')                                      # (a day before the account was added)
     movements = movements or DepositMovements()
-    paid_in = sorted(movements.paid_in(account, eval_today))
-    opening = ledger_balance - sum((amount for _day, amount in paid_in), Decimal('0.00')) + movements.withdrawn(account, eval_today)
+    payments = sorted(movements.payments(account, eval_today), key=lambda p: (p.day, p.pk))
+    opening = ledger_balance - sum((p.amount for p in payments), Decimal('0.00')) + movements.withdrawn(account, eval_today)
     missing = principal - opening
     if account.created_at:
         # What was paid in before the day the account was added here is part of the principal typed that day
         added = timezone.localtime(account.created_at).date()
-        missing -= sum((amount for day, amount in paid_in if day < added), Decimal('0.00'))
-        paid_in = [(day, amount) for day, amount in paid_in if day >= added]
+        missing -= sum((p.amount for p in payments if p.day < added), Decimal('0.00'))
+        payments = [p for p in payments if p.day >= added]
+    # What the person said of a payment is so (see principal_question.py). Once one was new money, those after it are not guessed about
+    missing -= sum((p.amount for p in payments if p.said), Decimal('0.00'))
+    paid_in = [] if any(p.said is False for p in payments) else [p for p in payments if p.said is None]
     if missing <= 0 or not paid_in:
         return max(missing, Decimal('0.00'))
     # The principal itself arriving: its very amount, or several payments in the first weeks that come to it exactly. (Only the
     # first weeks: a small sum paid in every month would come to it one day too, and is new money.)
+    last_day = paid_in[0].day + timedelta(days=PRINCIPAL_ARRIVES_WITHIN)
     sums = {Decimal('0.00')}
-    for _day, amount in [p for p in paid_in if p[0] <= paid_in[0][0] + timedelta(days=PRINCIPAL_ARRIVES_WITHIN)][:12]:
-        sums |= {so_far + amount for so_far in sums}
-    if missing in sums or missing in [amount for _day, amount in paid_in]:
+    for payment in [p for p in paid_in if p.day <= last_day][:12]:
+        sums |= {so_far + payment.amount for so_far in sums}
+    if missing in sums or missing in [p.amount for p in paid_in]:
         return Decimal('0.00')
     # Or it came with a little more than was typed: payments that reach it together, none of them larger than it. One payment much
     # larger than the principal is new money, and so is what a schedule pays in.
-    last_day = paid_in[0][0] + timedelta(days=PRINCIPAL_ARRIVES_WITHIN)
-    first_weeks = [amount for day, amount in movements.paid_in(account, eval_today, by_hand=True) if paid_in[0][0] <= day <= last_day]
+    first_weeks = [p.amount for p in paid_in if not p.scheduled and p.day <= last_day]
     reached = (sum((amount for amount in first_weeks if amount <= missing), Decimal('0.00')) >= missing
                or any(missing < amount <= missing * A_LITTLE_MORE for amount in first_weeks))
     return Decimal('0.00') if reached else missing

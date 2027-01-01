@@ -238,6 +238,12 @@ class ThroughTheAppTests(Base):
         self.client.post(reverse('import-undo', args=[self.user.import_batches.get().uuid]))
         self.assertEqual(self.lines(), [('ADD', 'import', 'dec.csv'), ('DELETE', 'import', 'dec.csv')])
 
+    def test_what_was_said_of_money_moved_into_an_nps(self):
+        nps = Account.objects.create(user=self.user, name='My NPS', account_type='NPS', balance=0, deposit_principal=Decimal('100000'))
+        paid = [Transfer.objects.create(user=self.user, from_account=self.account, to_account=nps, amount=Decimal(n), date=timezone.localdate()) for n in (600, 50)]
+        self.client.post(reverse('account-principal', args=[nps.uuid]), {'asked': [t.pk for t in paid], 'part': [paid[0].pk]})
+        self.assertEqual((self.row()['name'], self.row()['details']), ('My NPS', ['Part of the principal: ₹600', 'New money: ₹50']))
+
     def test_an_import_cut_short_is_a_line_for_what_it_wrote(self):
         from django.core.files.uploadedfile import SimpleUploadedFile
         from expenses.importing import service

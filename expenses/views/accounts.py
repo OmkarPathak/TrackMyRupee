@@ -8,6 +8,7 @@ from functools import wraps
 
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
@@ -30,7 +31,7 @@ from expenses.views.utils import get_safe_redirect_url
 from finance_tracker.plans import get_limit
 
 from ..fund_search import display_scheme_name, fund_name_filter, fund_name_matches, fund_search_words
-from .. import transfer_kinds
+from .. import principal_question, transfer_kinds
 from ..account_types import STRATEGY, deposit_codes, holdings_codes, strategy_for
 from ..asset_colors import asset_color
 from ..available_cash import available_cash
@@ -634,6 +635,18 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
                 'url': (reverse('account-detail', args=[same_day[0][1].uuid]) if len(same_day) == 1
                         else self._query_url(type=_group_id_for(same_day[0][1].account_type), pinned='', needs_update='')),
             })
+        # Money moved into an NPS: is it the principal typed on it? It is counted by a guess until they say
+        asking = [a for a in Account.objects.filter(user=user, is_active=True, deposit_principal__gt=0) if principal_question.may_ask(a)]
+        if asking:
+            from ..account_valuation import DepositMovements
+            movements = DepositMovements.load(asking)
+            balances = LedgerReadService.get_account_balances(asking)
+            unsure = [a for a in asking if principal_question.waiting(a, Decimal(str(balances.get(a.id, a.balance))), movements)]
+            if unsure:
+                cards.append({
+                    'kind': 'principal', 'badge': _('One question'), 'tone': 'info', 'title': unsure[0].name, 'more': len(unsure) - 1,
+                    'url': principal_question_url(unsure[0]),
+                })
         return cards
 
     def _stale_balance_count(self):
@@ -1191,6 +1204,27 @@ class TransferAllocationMixin:
         return response
 
 
+def principal_question_url(account, back=''):
+    from urllib.parse import urlencode
+    return f"{reverse('account-detail', args=[account.uuid])}{'?' + urlencode({'next': back}) if back else ''}#principal-question"
+
+
+@login_required
+@require_POST
+def account_principal_view(request, pk):
+    """The answer to "is this part of the principal you entered?" (principal_question.py)."""
+    account = get_object_by_uuid_or_pk(Account, pk, user=request.user, is_active=True)
+    here = reverse('account-detail', args=[account.uuid])
+    if request.user.profile.is_account_locked(account):
+        messages.error(request, _("This account is locked. Please upgrade your plan to view its history."))
+        return redirect('pricing')
+    ids = lambda name: {int(value) for value in request.POST.getlist(name) if value.isascii() and value.isdigit() and len(value) < 18}
+    if principal_question.may_ask(account) and principal_question.answer(account, ids('asked'), ids('part')):
+        messages.success(request, _("Saved."))
+    back = request.POST.get('next')
+    return redirect(get_safe_redirect_url(request, back, here) if back else here)
+
+
 class TransferCreateView(TransferAllocationMixin, LoginRequiredMixin, CreateView):
     model = Transfer
     form_class = TransferForm
@@ -1199,9 +1233,9 @@ class TransferCreateView(TransferAllocationMixin, LoginRequiredMixin, CreateView
 
     def get_success_url(self):
         next_url = self.request.GET.get('next')
-        if next_url:
-            return get_safe_redirect_url(self.request, next_url, reverse_lazy('transfer-list'))
-        return super().get_success_url()
+        back = get_safe_redirect_url(self.request, next_url, reverse_lazy('transfer-list')) if next_url else super().get_success_url()
+        account = principal_question.after_transfer(self.object)     # (is this the principal typed on it? See principal_question.py)
+        return principal_question_url(account, str(back) if next_url else '') if account else back
 
     def dispatch(self, request, *args, **kwargs):
         if request.user.username == 'demo':
@@ -1855,8 +1889,19 @@ class AccountDetailView(LoginRequiredMixin, View):
                 .select_related('account').first()
             )
 
+        question, answered = None, False
+        if principal_question.may_ask(account):
+            from ..account_valuation import DepositMovements
+            movements = DepositMovements()
+            question = principal_question.question(account, changing=request.GET.get('principal') == 'change', movements=movements,
+                                                            ledger_balance=Decimal(str(account.display_balance)))
+            answered = question is None and principal_question.answered(account, movements)
+
         context = {
             'account': account,
+            'principal_question': question,
+            'principal_answered': answered,
+            'principal_next': get_safe_redirect_url(request, request.GET.get('next'), '') if request.GET.get('next') else '',
             'today': timezone.localdate(),
             'yesterday': timezone.localdate() - timedelta(days=1),
             'cash_summary': (

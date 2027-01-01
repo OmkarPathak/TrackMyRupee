@@ -15,12 +15,14 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
+from .. import principal_question
 from .. import money_sheet as sheet
 from ..composer import UNDO_WINDOW, account_info, visible_accounts
 from ..dashboard_warm import schedule_dashboard_warm
 from ..holdings_service import money
 from ..money_parser import parse_income, parse_move
 from ..posthog_utils import ph_capture
+from .accounts import principal_question_url
 from .composer import MAX_PARSE_CHARS, _json_body
 from .income import _create_recurring_from_income
 from .utils import get_object_by_uuid_or_pk, own_entry
@@ -83,9 +85,11 @@ def _saved(kind, entry, created, undo):
         said = _('Added %(what)s') % {'what': ' · '.join(filter(None, [amount, str(entry.get_source_type_display()), entry.account.name if entry.account else '']))}
     else:
         said = _('Moved %(amount)s from %(from)s to %(to)s') % {'amount': amount, 'from': entry.from_account.name, 'to': entry.to_account.name}
+    asking = principal_question.after_transfer(entry) if kind == sheet.MOVE else None
     return JsonResponse({
         'success': True, 'duplicate': not created, 'message': said,
         'undo_url': reverse('money-sheet-undo', args=[kind, entry.uuid]) if undo else None,
+        'ask_url': principal_question_url(asking) if asking else None,      # (is this the principal typed on that account?)
         'edit_url': reverse('income-edit' if kind == sheet.INCOME else 'transfer-edit', args=[entry.uuid]),
     })
 

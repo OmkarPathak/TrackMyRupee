@@ -283,6 +283,7 @@
         {% endif %}
     </div>
 
+    {% if principal_question or principal_answered %}{% include 'expenses/partials/_principal_question.html' %}{% endif %}
     {% if account.rd_plan %}{% include 'expenses/partials/_rd_installments_card.html' %}{% endif %}
     {% if account.is_deposit_type and not account.deposit_closed_date %}{% include 'expenses/partials/_maturity_card.html' %}{% endif %}
 

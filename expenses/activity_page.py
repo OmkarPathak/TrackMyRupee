@@ -67,7 +67,7 @@ SETTINGS = {
 }
 
 MONEY = frozenset({'amount', 'balance', 'credit_limit', 'rd_installment_amount', 'acquisition_cost', 'premium_amount', 'initial_principal',
-                   'target_amount', 'limit', 'statement_balance'})
+                   'target_amount', 'limit', 'statement_balance', 'paid_as_principal', 'paid_as_new'})
 PERCENT = frozenset({'interest_rate', 'deposit_rate'})
 DATES = frozenset({'date', 'start_date', 'end_date', 'target_date', 'effective_date', 'deposit_maturity_date'})
 # A change is named when the values alone would not say what they are
@@ -77,6 +77,7 @@ LABELS = {
     'end_date': gettext_lazy('End date'), 'target_date': gettext_lazy('Target date'), 'effective_date': gettext_lazy('From'),
     'deposit_maturity_date': gettext_lazy('Maturity date'), 'interest_rate': gettext_lazy('Interest rate'),
     'deposit_rate': gettext_lazy('Interest rate'), 'duration_months': gettext_lazy('Months'), 'account__name': gettext_lazy('Account'),
+    'paid_as_principal': gettext_lazy('Part of the principal:'), 'paid_as_new': gettext_lazy('New money:'),
     'from_account__name': gettext_lazy('From'), 'to_account__name': gettext_lazy('To'),
 }
 HOLDING_KINDS = {'BUY': gettext_lazy('Bought'), 'SELL': gettext_lazy('Sold'), 'ADJ': gettext_lazy('Correction')}

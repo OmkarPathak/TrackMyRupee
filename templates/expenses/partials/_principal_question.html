@@ -1,0 +1,34 @@
+{% load i18n currency_filters digit_filters %}
+{# Is the money moved in part of the principal typed on the account, or new money? See expenses/principal_question.py #}
+{% if principal_question %}{% with q=principal_question cur=account.currency %}
+<section class="tmr-edge card border-0 mb-3" id="principal-question" aria-labelledby="principal-question-title" style="scroll-margin-top: 5rem;">
+    <form method="post" action="{% url 'account-principal' account.uuid %}" class="card-body p-4">
+        {% csrf_token %}
+        {% if principal_next %}<input type="hidden" name="next" value="{{ principal_next }}">{% endif %}
+        {% for p in q.payments %}<input type="hidden" name="asked" value="{{ p.pk|stringformat:'d' }}">{% endfor %}
+        {% if q.payments|length == 1 %}{% with p=q.payments.0 %}
+            <h2 class="h6 fw-bold mb-1" id="principal-question-title">{% blocktrans with amount=p.amount|ind_comma:cur|translate_digits principal=q.principal|ind_comma:cur|translate_digits %}Is this {{ cur }}{{ amount }} part of the {{ cur }}{{ principal }} principal you entered?{% endblocktrans %}</h2>
+            <p class="text-body-secondary small mb-3">{% blocktrans with from=p.come_from day=p.day|date:"j M Y" %}You moved it in from {{ from }} on {{ day }}. Your answer makes sure it is counted once.{% endblocktrans %}</p>
+            <div class="row g-2">
+                <div class="col-12 col-sm-6"><button type="submit" name="part" value="{{ p.pk|stringformat:'d' }}" class="btn btn-action-outline w-100 h-100 py-2" data-principal="part"><span class="d-block fw-semibold">{% trans "Yes, part of it" %}</span><small class="d-block fw-normal">{% blocktrans with worth=q.worth_if_part|ind_comma:cur|translate_digits %}Worth {{ cur }}{{ worth }} in all{% endblocktrans %}</small></button></div>
+                <div class="col-12 col-sm-6"><button type="submit" name="new" value="1" class="btn btn-action-outline w-100 h-100 py-2" data-principal="new"><span class="d-block fw-semibold">{% trans "No, it is new money" %}</span><small class="d-block fw-normal">{% blocktrans with worth=q.worth_if_new|ind_comma:cur|translate_digits %}Worth {{ cur }}{{ worth }} in all{% endblocktrans %}</small></button></div>
+            </div>
+        {% endwith %}{% else %}
+            <h2 class="h6 fw-bold mb-1" id="principal-question-title">{% blocktrans with principal=q.principal|ind_comma:cur|translate_digits %}Which of these are part of the {{ cur }}{{ principal }} principal you entered?{% endblocktrans %}</h2>
+            <p class="text-body-secondary small mb-2">{% trans "Tick them, so that they are counted once. The others are counted as new money, on top of the principal." %}</p>
+            <div class="mb-3" style="max-height: 20rem; overflow-y: auto;">
+                {% for p in q.payments %}
+                <label class="d-flex align-items-center gap-3 py-2" style="min-height: 44px;">
+                    <input type="checkbox" class="form-check-input m-0 flex-shrink-0" name="part" value="{{ p.pk|stringformat:'d' }}"{% if p.ticked %} checked{% endif %}>
+                    <span class="flex-grow-1 min-w-0"><span class="d-block text-truncate">{{ p.come_from }}</span><small class="text-body-secondary">{{ p.day|date:"j M Y" }}</small></span>
+                    <span class="fw-semibold text-nowrap">{{ cur }}{{ p.amount|ind_comma:cur|translate_digits }}</span>
+                </label>
+                {% endfor %}
+            </div>
+            <button type="submit" class="btn btn-action-primary" data-principal="save">{% trans "Save" %}</button>
+        {% endif %}
+    </form>
+</section>
+{% endwith %}{% else %}
+<p class="text-body-secondary small mb-3">{% trans "You said which of the money moved in is part of the principal." %} <a href="?principal=change#principal-question">{% trans "Change" %}</a></p>
+{% endif %}

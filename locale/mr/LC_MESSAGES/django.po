@@ -30653,3 +30653,46 @@ msgstr "%(names)s आणि आणखी %(count)s"
 
 msgid "This file is too large or complicated to read. Copy the sheet with your statement into a new file, save it as .xlsx or .csv, and try again."
 msgstr "ही फाइल वाचण्यासाठी खूप मोठी किंवा गुंतागुंतीची आहे. तुमच्या स्टेटमेंटची शीट नवीन फाइलमध्ये कॉपी करा, .xlsx किंवा .csv म्हणून जतन करा आणि पुन्हा प्रयत्न करा."
+
+msgid "Part of the principal:"
+msgstr "मुद्दलाचा भाग:"
+
+msgid "New money:"
+msgstr "नवीन रक्कम:"
+
+msgid "One question"
+msgstr "एक प्रश्न"
+
+msgid "Is the money you moved in part of its principal?"
+msgstr "तुम्ही यात टाकलेले पैसे याच्या मुद्दलाचा भाग आहेत का?"
+
+msgid "So that it is not counted twice"
+msgstr "म्हणजे ते दोनदा मोजले जाणार नाहीत"
+
+#, python-format
+msgid "Is this %(cur)s%(amount)s part of the %(cur)s%(principal)s principal you entered?"
+msgstr "हे %(cur)s%(amount)s तुम्ही नोंदवलेल्या %(cur)s%(principal)s मुद्दलाचा भाग आहेत का?"
+
+#, python-format
+msgid "You moved it in from %(from)s on %(day)s. Your answer makes sure it is counted once."
+msgstr "तुम्ही हे %(day)s रोजी %(from)s मधून टाकले. तुमच्या उत्तरामुळे ते एकदाच मोजले जाईल."
+
+msgid "Yes, part of it"
+msgstr "होय, त्याचाच भाग आहे"
+
+msgid "No, it is new money"
+msgstr "नाही, ही नवीन रक्कम आहे"
+
+#, python-format
+msgid "Worth %(cur)s%(worth)s in all"
+msgstr "एकूण मूल्य %(cur)s%(worth)s"
+
+#, python-format
+msgid "Which of these are part of the %(cur)s%(principal)s principal you entered?"
+msgstr "यांपैकी कोणते तुम्ही नोंदवलेल्या %(cur)s%(principal)s मुद्दलाचा भाग आहेत?"
+
+msgid "Tick them, so that they are counted once. The others are counted as new money, on top of the principal."
+msgstr "त्यांवर टिक करा, म्हणजे ते एकदाच मोजले जातील. बाकीचे मुद्दलाशिवाय नवीन रक्कम म्हणून मोजले जातील."
+
+msgid "You said which of the money moved in is part of the principal."
+msgstr "टाकलेल्या रकमेपैकी कोणती मुद्दलाचा भाग आहे ते तुम्ही सांगितले आहे."
