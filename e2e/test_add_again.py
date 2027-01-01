@@ -25,7 +25,7 @@ class AddAgainTests(E2ETestCase):
 
     def row(self, url):
         page = self.new_page(self.user, phone=True)
-        self.open(page, reverse(url))
+        self.open(page, reverse(url) + '?time_period=all')       # the seeded entry is dated yesterday, which the default "this month" hides on the 1st
         page.locator('[data-tx-open]').first.click()
         page.locator('#txSheet.show a:has-text("Add again")').click()
         return page
@@ -57,7 +57,7 @@ class AddAgainTests(E2ETestCase):
         self.expense()
         page = self.new_page(self.user, phone=True)
         page.route('**' + reverse('day-check-drawer'), lambda route: route.abort())
-        self.open(page, reverse('expense-list'))
+        self.open(page, reverse('expense-list') + '?time_period=all')       # see row(): yesterday's entry is outside the default "this month" on the 1st
         page.locator('[data-tx-open]').first.click()
         page.locator('#txSheet.show a:has-text("Add again")').click()
         page.wait_for_url('**/expenses/add/?again=**')

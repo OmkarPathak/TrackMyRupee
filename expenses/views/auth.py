@@ -32,6 +32,7 @@ from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.db import connection
 from django.http import JsonResponse
+from django.http.request import RawPostDataException
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone, translation
 from django.utils.translation import gettext as _
@@ -612,7 +613,7 @@ def _resend_for_visitor(request):
     try:
         email = str(json.loads(request.body or b'{}').get('email') or '').strip().lower()
         validate_email(email)
-    except (ValueError, AttributeError, ValidationError):
+    except (ValueError, AttributeError, ValidationError, RawPostDataException):
         return JsonResponse({'success': False, 'error': _("Please enter a valid email address.")}, status=400)
 
     ip_key = f'resend_verify_ip_{client_ip(request)}'
