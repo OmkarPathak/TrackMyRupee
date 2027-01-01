@@ -95,6 +95,21 @@ class HomeTests(Base):
         self.assertIsNone(home['delta'])
         self.assertTrue(home['amount'])
 
+    def test_the_arrows_keep_a_payment_method_and_still_name_the_month(self):
+        response = self.client.get(reverse('home') + '?year=2025&month=12&payment_method=UPI')
+        self.assertEqual(response.context['prev_month_url'], reverse('home') + '?payment_method=UPI&year=2025&month=11')
+        self.assertEqual(response.context['next_month_url'], reverse('home') + '?payment_method=UPI&year=2026&month=1')
+
+    def test_a_month_in_the_address_tells_the_toolbar_its_days(self):
+        def days():
+            state = self.client.get(reverse('home') + '?year=2025&month=11').context['applied_state']
+            return state['time_period'], state['start_date'], state['end_date']
+        self.assertEqual(days(), ('custom', '2025-11-01', '2025-11-30'))
+        self.user.profile.salary_date = 25
+        self.user.profile.save()
+        cache.clear()
+        self.assertEqual(days(), ('custom', '2025-11-25', '2025-12-24'))
+
     def test_every_period_opens(self):
         for period in ('today', 'last_3_months', 'last_6_months', 'this_year', 'all', 'calendar_month'):
             with self.subTest(period=period):

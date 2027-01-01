@@ -76,7 +76,7 @@ class TMRFilterSystem {
   restoreStateFromStorageOrURL() {
     const urlParams = new URLSearchParams(window.location.search);
     const hasUrlParams = Array.from(urlParams.keys()).some(k => 
-      k === 'search' || k === 'time_period' || k === 'sort' || this.isKnownFilterKey(k)
+      k === 'search' || k === 'time_period' || k === 'sort' || k === 'year' || k === 'month' || this.isKnownFilterKey(k)
     );
 
     if (hasUrlParams) {
@@ -112,6 +112,7 @@ class TMRFilterSystem {
       time_period: rawState.time_period || this.config.default_time_range || 'this_month',
       start_date: rawState.start_date || '',
       end_date: rawState.end_date || '',
+      whole_month: rawState.whole_month || null,
       sort: rawState.sort || this.config.default_sort || 'date_desc',
       cycle_active: s.cycle_active !== undefined ? s.cycle_active : (rawState.cycle_active || false),
       cycle_range: s.cycle_range !== undefined ? s.cycle_range : (rawState.cycle_range || ''),
@@ -144,6 +145,14 @@ class TMRFilterSystem {
     this.state.time_period = urlParams.get('time_period') || this.config.default_time_range || 'this_month';
     this.state.start_date = urlParams.get('start_date') || '';
     this.state.end_date = urlParams.get('end_date') || '';
+    // A month named in the address (?year=2026&month=11, as the month arrows do): the server says which days that is
+    const [year, month, server] = [urlParams.get('year'), urlParams.get('month'), this.serverState];
+    this.state.whole_month = null;
+    if (year && month && !urlParams.get('time_period') && !this.state.start_date && !this.state.end_date
+        && server.time_period === 'custom' && server.start_date && server.end_date) {
+      Object.assign(this.state, { time_period: 'custom', start_date: server.start_date, end_date: server.end_date });
+      this.state.whole_month = { year, month, start: server.start_date, end: server.end_date };
+    }
     this.state.sort = urlParams.get('sort') || this.config.default_sort || 'date_desc';
 
     this.state.filters = {};
@@ -163,6 +172,7 @@ class TMRFilterSystem {
       time_period: this.state.time_period,
       start_date: this.state.start_date,
       end_date: this.state.end_date,
+      whole_month: this.state.whole_month,
       sort: this.state.sort,
       filters: this.state.filters,
     };
@@ -1882,11 +1892,17 @@ class TMRFilterSystem {
     if (this.state.search) {
       params.set('search', this.state.search);
     }
-    if (this.config.supports_time_period !== false && this.state.time_period && this.state.time_period !== (this.config.default_time_range || 'this_month')) {
-      params.set('time_period', this.state.time_period);
+    const whole = this.state.whole_month;
+    if (whole && this.state.time_period === 'custom' && whole.start === this.state.start_date && whole.end === this.state.end_date) {
+      params.set('year', whole.year);          // (still that month: its arrows stay when a filter is added)
+      params.set('month', whole.month);
+    } else {
+      if (this.config.supports_time_period !== false && this.state.time_period && this.state.time_period !== (this.config.default_time_range || 'this_month')) {
+        params.set('time_period', this.state.time_period);
+      }
+      if (this.state.start_date) params.set('start_date', this.state.start_date);
+      if (this.state.end_date) params.set('end_date', this.state.end_date);
     }
-    if (this.state.start_date) params.set('start_date', this.state.start_date);
-    if (this.state.end_date) params.set('end_date', this.state.end_date);
     if (this.state.sort && this.state.sort !== (this.config.default_sort || 'date_desc')) {
       params.set('sort', this.state.sort);
     }

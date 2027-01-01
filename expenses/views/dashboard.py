@@ -392,11 +392,13 @@ def home_view(request):
         applied_filters['account'] = selected_accounts
 
     cycle_ctx = get_cycle_context(user=request.user, today=today)
+    # (a month named in the address, as the month arrows do: the toolbar is told its dates)
+    one_month = bool(time_period == 'custom' and not (start_date_obj or end_date_obj) and effective_start_date and effective_end_date)
     applied_state = {
         'search': '',
         'time_period': time_period,
-        'start_date': start_date_str if time_period == 'custom' else (effective_start_date.strftime('%Y-%m-%d') if time_period == 'custom' and effective_start_date else ''),
-        'end_date': end_date_str if time_period == 'custom' else (effective_end_date.strftime('%Y-%m-%d') if time_period == 'custom' and effective_end_date else ''),
+        'start_date': start_date_str or (effective_start_date.isoformat() if one_month else ''),
+        'end_date': end_date_str or (effective_end_date.isoformat() if one_month else ''),
         'sort': '',
         'filters': applied_filters,
         'cycle_active': cycle_ctx['cycle_active'],
@@ -1130,8 +1132,8 @@ def home_view(request):
             base_qs = []
             for c in selected_categories:
                 base_qs.append(f'category={c}')
-            for pm in selected_payment_methods:
-                base_qs.append(f'payment_method={pm}')
+            for method in selected_payment_methods:
+                base_qs.append(f'payment_method={method}')
             for a in selected_accounts:
                 base_qs.append(f'account={a}')
             

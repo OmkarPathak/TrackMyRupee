@@ -131,8 +131,29 @@ class HomeTests(Base):
 
     def test_the_arrows_move_a_month(self):
         page = self.phone(reverse('home') + LAST)
-        page.click('.pr-steps a >> nth=0')
-        page.wait_for_function("document.querySelector('#home-phone-spent')?.textContent.includes('30,000')")
+        for arrow, shown in ((0, '30,000'), (1, '29,500')):
+            page.click(f'.pr-steps a >> nth={arrow}')
+            page.wait_for_function("text => document.querySelector('#home-phone-spent')?.textContent.includes(text)", arg=shown)
+            page.wait_for_load_state('load')
+            page.wait_for_timeout(700)                                                    # (the filter kept from before once took the page back to its month)
+            self.assertIn(shown, page.inner_text('#home-phone-spent'))
+
+    def test_the_arrows_move_a_month_on_a_computer_and_a_filter_added_there_stays_in_it(self):
+        page = self.new_page(self.user)
+        self.open(page, reverse('home') + LAST)
+        page.click('.dashboard-nav-btn >> nth=0')
+        page.wait_for_url('**month=**')
+        page.wait_for_load_state('load')
+        page.wait_for_timeout(700)
+        month = page.url.split('?')[1]
+        self.assertIn('month=', month)
+        self.assertNotIn('This month', page.inner_text('.tmr-time-btn'))
+        with page.expect_navigation(url='**category=Rent**', wait_until='load'):        # (the address changes first, then the page is asked for)
+            page.evaluate("() => { const f = Object.values(window.__tmrFilterInstances)[0]; f.state.filters.category = ['Rent']; f.onStateChanged(); }")
+        self.assertIn(month, page.url)
+        page.wait_for_selector('.dashboard-nav-btn >> nth=1')
+        self.open(page, reverse('home'))                                                  # back later: as it was left
+        page.wait_for_url('**' + month + '**category=Rent**')
 
     def test_the_period_and_the_filter_open_from_the_header(self):
         page = self.phone(reverse('home'))

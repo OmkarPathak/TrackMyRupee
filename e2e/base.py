@@ -7,6 +7,7 @@ They are slow compared with the unit tests, so they only run when asked (RUN_E2E
 """
 import atexit
 import os
+import sys
 import time
 import unittest
 from datetime import timedelta
@@ -110,6 +111,7 @@ class E2ETestCase(StaticLiveServerTestCase):
         self._contexts = []
         self.js_errors = []
         self.server_errors = []
+        self.page_loads = []
 
     def _note_timing(self):
         """With E2E_TIMINGS=<file>, add "<module> <seconds>" for this test (scripts/run_e2e.py shares the files out by it)."""
@@ -125,6 +127,7 @@ class E2ETestCase(StaticLiveServerTestCase):
         self._note_timing()
         if self._test_failed():
             self._save_screenshots()
+            print('Its last page loads:', *self.page_loads[-8:], 'Script errors:', self.js_errors, 'Server errors:', self.server_errors, sep='\n  ', file=sys.stderr)
         for context in self._contexts:
             context.close()
         super().tearDown()
@@ -153,6 +156,8 @@ class E2ETestCase(StaticLiveServerTestCase):
         for number, context in enumerate(self._contexts):
             for page_number, page in enumerate(context.pages):
                 try:
+                    # (in the log too: what the page was and how it got there, for a failure that does not come back)
+                    print(f'{self.id()} failed at {page.url}, showing: {" | ".join(page.inner_text("body").split(chr(10)))[:600]}', file=sys.stderr)
                     page.screenshot(path=str(ARTIFACTS / f'{self.id()}-{number}-{page_number}.png'), full_page=True)
                 except Exception:       # a page that has already closed
                     pass
@@ -187,7 +192,14 @@ class E2ETestCase(StaticLiveServerTestCase):
         page = context.new_page()
         page.on('pageerror', lambda error: self.js_errors.append(str(error)))
         page.on('response', self._note_server_error)
+        page.on('request', lambda request: self._note_page_load('asked for', request))
+        page.on('requestfailed', lambda request: self._note_page_load(f'failed ({request.failure})', request))
+        page.on('framenavigated', lambda frame: self.page_loads.append(f'now at {frame.url}'))
         return page
+
+    def _note_page_load(self, what, request):
+        if request.resource_type == 'document':
+            self.page_loads.append(f'{what} {request.url}')
 
     def _note_server_error(self, response):
         if response.status >= 500 and response.url.startswith(self.live_server_url):
