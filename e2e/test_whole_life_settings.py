@@ -17,6 +17,7 @@ from connector.tests.test_mcp import MODERN
 from e2e import test_alerts_journeys
 from e2e.test_whole_life import EMAIL, NEW_PASSWORD, PASSWORD, Person
 from expenses.models import Account, Expense, Income, Notification, Transfer, UserProfile
+from expenses.templatetags.digit_filters import compact_amount
 
 
 class SettingsTests(Person):
@@ -184,10 +185,17 @@ class SettingsTests(Person):
         worth = self.net_worth()
         self.view('DETAILED')
         self.go('home')
-        page.wait_for_selector('#nw-available-cash')
-        for card, amount in (('networth', worth), ('income', 80000), ('spent', 1800)):
-            self.wait_until(lambda card=card, amount=amount: f'{amount:.0f}' in re.sub(r'[,\s]', '', page.inner_text(f'#bento-card-{card}')),
-                            f'{card} does not say {amount}: {page.inner_text(f"#bento-card-{card}")}')
+        if self.phone:                                                # (a phone says the same three in its own layout, a lakh and over in short)
+            page.wait_for_selector('#home-phone-networth a')
+            places = (('#home-phone-networth strong', compact_amount(worth, '₹')), ('#home-phone .pr-stats a:has-text("Income") strong', '80000'),
+                      ('#home-phone-spent', '1800'))
+        else:
+            page.wait_for_selector('#nw-available-cash')
+            places = (('#bento-card-networth', f'{worth:.0f}'), ('#bento-card-income', '80000'), ('#bento-card-spent', '1800'))
+        for place, amount in places:
+            amount = amount.replace(',', '')
+            self.wait_until(lambda place=place, amount=amount: amount in re.sub(r'[,\s]', '', page.inner_text(place)),
+                            f'{place} does not say {amount}: {page.inner_text(place)}')
 
     def the_home_page_in_their_order(self):
         page = self.page
