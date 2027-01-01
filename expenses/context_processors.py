@@ -218,7 +218,7 @@ def _announcement_for_tier(request):
         now = timezone.now()
         announcements = Announcement.objects.filter(
             show_modal=True,
-            status__in=['DRAFT', 'QUEUED', 'SENT']
+            status__in=['DRAFT', 'QUEUED', 'SENDING', 'SENT']
         ).filter(
             models.Q(expires_at__isnull=True) | models.Q(expires_at__gt=now)
         ).order_by('-created_at')
