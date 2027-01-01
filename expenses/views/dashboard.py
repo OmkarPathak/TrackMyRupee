@@ -1815,12 +1815,10 @@ def home_view(request):
     today_date = timezone.localdate()
     seven_days_later = today_date + timedelta(days=7)
 
-    upcoming_payments = list(
-        open_schedules(request.user).filter(
-            next_due_date__gte=today_date,
-            next_due_date__lte=seven_days_later
-        ).order_by('next_due_date')[:3]
-    )
+    # (read once: the recurring summary and the phone's "Coming up" below use the same schedules)
+    active_recurring = list(open_schedules(request.user).select_related('account', 'from_account', 'to_account'))
+    upcoming_payments = sorted((s for s in active_recurring if s.next_due_date and today_date <= s.next_due_date <= seven_days_later),
+                               key=lambda s: s.next_due_date)[:3]
     
     shadow_legacy['recurring.bills_soon'] = [(p.description.strip(), p.next_due_date.isoformat()) for p in upcoming_payments]
     for payment in upcoming_payments:
@@ -2171,7 +2169,6 @@ def home_view(request):
         'CAPITAL': {'items': [], 'total': Decimal('0.00'), 'icon': '💼', 'label': _('Big purchases')},
         'INSURANCE_PREMIUM': {'items': [], 'total': Decimal('0.00'), 'icon': '🛡️', 'label': _('Insurance Premiums')},
     }
-    active_recurring = open_schedules(request.user).select_related('account', 'from_account', 'to_account')
     for rt in active_recurring:
         # Find if it occurs in the viewed month
         due_date = rt.start_date

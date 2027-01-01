@@ -307,10 +307,13 @@ def load_facts(user, first: date, last: date, *, categories: Iterable[str] = (),
     if account_ids:
         incomes = incomes.filter(account_id__in=account_ids)
     # (money paying back a capital event is not income: it is left out here and taken off that event below)
+    event_refunds = 0
     for row in incomes.values('date').annotate(
             total=Sum('base_amount'), cb_rf=Sum('base_amount', filter=Q(source_type__in=CASHBACK_REFUND_TYPES)),
             linked=Sum('base_amount', filter=LINKED_REFUND),
-            linked_cb_rf=Sum('base_amount', filter=LINKED_REFUND & Q(source_type__in=CASHBACK_REFUND_TYPES))):
+            linked_cb_rf=Sum('base_amount', filter=LINKED_REFUND & Q(source_type__in=CASHBACK_REFUND_TYPES)),
+            event_refunds=Count('id', filter=LINKED_TO_EVENT)):
+        event_refunds += row['event_refunds']
         i = facts.index(row['date'])
         facts.income[i] += (row['total'] or ZERO) - (row['linked'] or ZERO)
         facts.cashback_refund[i] += (row['cb_rf'] or ZERO) - (row['linked_cb_rf'] or ZERO)
@@ -360,9 +363,10 @@ def load_facts(user, first: date, last: date, *, categories: Iterable[str] = (),
     refunds = incomes.filter(LINKED_TO_EVENT)       # (expense refunds are already in the expenses' own net cost)
     if categories:
         refunds = refunds.filter(refund_for_capital_event__category__in=categories)
-    for row in refunds.values(
+    # (not asked for when no income above pays back a capital event, which is most of the time)
+    for row in (refunds.values(
             'date', 'refund_for_capital_event__category', 'refund_for_capital_event__subtype',
-            'refund_for_capital_event__exclude_from_averages').annotate(total=Sum('base_amount')):
+            'refund_for_capital_event__exclude_from_averages').annotate(total=Sum('base_amount')) if event_refunds else ()):
         name = capital_report_name(row['refund_for_capital_event__category'], row['refund_for_capital_event__subtype'],
                                    subtype_names)
         key = normalize_category(name)
