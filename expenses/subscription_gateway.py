@@ -59,10 +59,11 @@ def stop_or_keep_trying(sub_id, client=None):
 
 
 def retry_stops():
-    """Once a day (it is called by the daily commands, more often does no harm): try the ones that could not be stopped."""
+    """Once a day (it is called by the daily commands, more often does no harm): try the ones that could not be stopped, those
+    tried longest ago first, so that some that never can be do not keep the others waiting."""
     from .models import SubscriptionToStop
     stopped = 0
-    for row in SubscriptionToStop.objects.order_by('created_at')[:50]:
+    for row in SubscriptionToStop.objects.order_by(F('last_tried_at').asc(nulls_first=True), 'created_at')[:50]:
         if stop_now(row.subscription_id):
             row.delete()
             stopped += 1

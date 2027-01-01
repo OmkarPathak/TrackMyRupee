@@ -19,7 +19,7 @@ from django_recaptcha.widgets import ReCaptchaV3
 
 from finance_tracker.plans import get_limit
 
-from .account_valuation import get_baseline, get_current
+from .account_valuation import get_deposit_interest
 from .chip_select import ChipSelect, DateChipInput
 from .form_defaults import default_account, default_payer_account, last_used_account, most_used_account, only_choice
 from .investing import is_investment_type
@@ -45,6 +45,7 @@ from .models import (
 )
 from .plan_locks import open_accounts, open_loans
 from .services_recurring import RecurringService
+from .transfer_notes import LOAN_ENDS, is_a_loans_account
 from .utils import BOOTSTRAP_ICONS, get_exchange_rate
 
 
@@ -696,6 +697,10 @@ class RecurringTransactionForm(SearchableSelectFormMixin, forms.ModelForm):
                 self.add_error('to_account', _('To account is required for transfers.'))
             if from_account and to_account and from_account == to_account:
                 self.add_error('to_account', _('Source and destination accounts must be different.'))
+            for end, refusal in LOAN_ENDS:
+                account = cleaned_data.get(end)
+                if is_a_loans_account(account) and not (self.instance.pk and getattr(self.instance, f'{end}_id') == account.pk):
+                    self.add_error(end, refusal(account))
 
         self._clean_splits(cleaned_data, transaction_type)
 
@@ -1730,6 +1735,9 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
         for field in strategy_fields:
             if field not in allowed_fields:
                 cleaned_data[field] = None
+        if 'show_accrued_balance' not in allowed_fields:
+            # (asked of deposits only: left off by what was one, it would hide the money of what it is now, with no switch to see)
+            cleaned_data['show_accrued_balance'] = True
 
         # Left at "—" on a new deposit: quarterly, as banks do, as Guided Setup does and as this form's own preview says.
         # (It was saved empty, which counts as simple interest: less than the preview had just shown.)
@@ -1959,9 +1967,7 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
             return
 
         today_val = maturity_or_closed_date or timezone.localdate()
-        current_val = get_current(account, today=today_val)
-        baseline_val = get_baseline(account, today=today_val) or Decimal('0.00')
-        interest_earned = (current_val - baseline_val).quantize(Decimal('0.01'))
+        interest_earned = get_deposit_interest(account, today_val)
 
         if interest_earned > Decimal('0.00'):
             # Only create Income if one does not exist for this account under Investment Returns
@@ -2000,6 +2006,22 @@ class TransferForm(SearchableSelectFormMixin, forms.ModelForm):
             'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),
             'client_dedup_key': forms.HiddenInput(),
         }
+
+    def _refused_loan(self, end):
+        """The loan whose account was chosen for this end, when that was refused: the page links to it."""
+        raw = str(self.data.get(self.add_prefix(end)) or '') if self.is_bound and self.errors.get(end) else ''
+        if not (raw.isascii() and raw.isdigit() and len(raw) < 19):
+            return None
+        account = self.fields[end].queryset.filter(pk=int(raw)).first()        # (a refused field is no longer in cleaned_data)
+        return account.linked_loan if is_a_loans_account(account) else None
+
+    @property
+    def loan_refused_to(self):
+        return self._refused_loan('to_account')
+
+    @property
+    def loan_refused_from(self):
+        return self._refused_loan('from_account')
 
     # JSON built by the page: how much of a transfer into an investment account went to which fund
     allocations = forms.CharField(required=False, widget=forms.HiddenInput())

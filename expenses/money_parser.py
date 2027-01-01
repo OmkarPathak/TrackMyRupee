@@ -81,7 +81,7 @@ def _start(text):
     found, span = p._extract_date(text, today)
     spans = [span] if span else []
     spans.extend(m.span() for m in p._TIME_RE.finditer(p._mask(text, spans)))
-    amount, currency, span, sure = p._extract_amount(p._mask(text, spans))
+    amount, currency, span, sure = p._extract_amount(p._mask(text, spans), litres=False)
     if span:
         only = re.compile(r'\s*/[-=]').match(text, span[1])
         spans.append((span[0], only.end() if only else span[1]))

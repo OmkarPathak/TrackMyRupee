@@ -13,6 +13,7 @@ from django.views.generic import DeleteView, ListView, UpdateView, View
 
 from expenses.views.utils import get_safe_redirect_url
 
+from .. import activity
 from ..forms import ExpenseForm
 from ..models import Account, CapitalEvent, Category, Expense, Income, still_there
 from ..posthog_utils import ph_capture
@@ -322,6 +323,9 @@ class ExpenseBulkUpdateView(LoginRequiredMixin, View):
         if expenses_to_update:
             with transaction.atomic():
                 for expense in expenses_to_update:
+                    # Known already, so not looked up again for every row: whose it is, and what it was
+                    expense.user = request.user
+                    activity.remember(expense)
                     for field, value in update_data.items():
                         setattr(expense, field, value)
                     expense.save()

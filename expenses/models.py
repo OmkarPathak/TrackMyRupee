@@ -920,6 +920,8 @@ class Expense(models.Model):
             # Handle balance reversal for updates
             if self.pk:
                 old_instance = Expense.objects.select_related(None).select_for_update().get(pk=self.pk)
+                if old_instance.user_id == self.user_id:
+                    old_instance.user = self.user           # (not looked up again for the ledger)
                 if old_instance.account_id:
                     old_account = Account.objects.select_for_update().get(pk=old_instance.account_id)
                     # Convert old amount to account currency for reversal
@@ -1584,6 +1586,8 @@ class Transfer(models.Model):
     recurring_schedule = models.ForeignKey('RecurringTransaction', on_delete=models.SET_NULL, null=True, blank=True, related_name='posted_transfers', verbose_name=_('Posted by schedule'))
     # The due date a schedule's transfer stands for, only when it was made later than it was due (it waited for money)
     scheduled_for = models.DateField(null=True, blank=True, editable=False)
+    # Into a deposit with a principal typed on it: is this that money (True) or new money (False)? None: not said (principal_question.py)
+    part_of_principal = models.BooleanField(null=True, blank=True, editable=False)
 
     @property
     def base_amount(self):
@@ -1608,7 +1612,20 @@ class Transfer(models.Model):
         if self.user_id and self.to_account_id and self.to_account.user_id != self.user_id:
             raise ValidationError({'to_account': _('To account must belong to the current user.')})
 
+        self._check_no_loan()
         self._check_available_balance()
+
+    def _check_no_loan(self):
+        """(One made before this was refused stays editable, and a schedule set up then goes on.)"""
+        from .transfer_notes import LOAN_ENDS, is_a_loans_account
+        if self.recurring_schedule_id:
+            return
+        errors = {end: refusal(getattr(self, end)) for end, refusal in LOAN_ENDS if getattr(self, f'{end}_id') and is_a_loans_account(getattr(self, end))}
+        if errors and self.pk:
+            old = Transfer.objects.filter(pk=self.pk).values('to_account_id', 'from_account_id').first() or {}
+            errors = {end: text for end, text in errors.items() if old.get(f'{end}_id') != getattr(self, f'{end}_id')}
+        if errors:
+            raise ValidationError(errors)
 
     def _check_available_balance(self):
         """Money cannot be moved out of a cash or bank account that does not have it: neither now, nor on the day of
@@ -1660,6 +1677,8 @@ class Transfer(models.Model):
                 old_instance = Transfer.objects.select_related('from_account', 'to_account').select_for_update().get(pk=self.pk)
                 old_from_account = Account.objects.select_for_update().get(pk=old_instance.from_account_id)
                 old_to_account = Account.objects.select_for_update().get(pk=old_instance.to_account_id)
+                # (what was said of it was of the account it went to; and it may have been said since this copy was read)
+                self.part_of_principal = old_instance.part_of_principal if old_instance.to_account_id == self.to_account_id else None
                 # Revert old
                 old_from_account.balance += old_instance.amount
                 old_from_account.save(update_fields=['balance', 'updated_at'])
@@ -2165,6 +2184,8 @@ class UserProfile(models.Model):
     razorpay_subscription_id = models.CharField(max_length=100, blank=True, null=True)
     razorpay_customer_id = models.CharField(max_length=100, blank=True, null=True)
     cancel_at_cycle_end = models.BooleanField(default=False)
+    # Its payments kept failing and Razorpay stopped trying. It can start again, so it is still the person's to cancel.
+    subscription_halted = models.BooleanField(default=False)
     has_used_trial = models.BooleanField(default=False)
     timezone = models.CharField(max_length=64, blank=True, default='')      # the browser's, for what runs without one (an assistant's "today")
 
@@ -2431,8 +2452,13 @@ class UserProfile(models.Model):
     @property
     def auto_renews(self):
         """An active plan that Razorpay will charge again by itself."""
-        return bool(self.pays_by_subscription and not self.cancel_at_cycle_end
+        return bool(self.pays_by_subscription and not self.cancel_at_cycle_end and not self.subscription_halted
                     and self.subscription_end_date and self.subscription_end_date > timezone.now())
+
+    @property
+    def can_cancel_subscription(self):
+        """There is a subscription that can still charge. (A halted one can, however long ago its last charge was.)"""
+        return bool(self.razorpay_subscription_id and not self.cancel_at_cycle_end and (self.subscription_halted or self.pays_by_subscription))
 
     @property
     def can_add_time(self):
@@ -4266,7 +4292,7 @@ def invalidate_announcement_cache():
 
 class Announcement(models.Model):
     AUDIENCE_CHOICES = [('ALL', 'All users'), ('PAID', 'Paid tiers'), ('FREE', 'Free tier')]
-    STATUS_CHOICES = [('DRAFT', 'Draft'), ('QUEUED', 'Queued'), ('SENT', 'Sent')]
+    STATUS_CHOICES = [('DRAFT', 'Draft'), ('QUEUED', 'Queued'), ('SENDING', 'Sending'), ('SENT', 'Sent')]
 
     title = models.CharField(max_length=255)
     body = models.TextField(help_text="Markdown")
@@ -4302,6 +4328,20 @@ class Announcement(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class AnnouncementDelivery(models.Model):
+    """What one person has been sent of an announcement, so that sending can stop half-way and be taken up again. A time is written
+    just before the message goes, and taken back if it could not be sent: nobody is sent the same one twice."""
+    announcement = models.ForeignKey(Announcement, on_delete=models.CASCADE, related_name='deliveries')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='+')
+    push_at = models.DateTimeField(null=True, blank=True)
+    push_tries = models.PositiveSmallIntegerField(default=0)        # (that failed)
+    email_at = models.DateTimeField(null=True, blank=True)
+    email_tries = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['announcement', 'user'], name='one_delivery_each')]
 
 
 class OnboardingState(models.Model):

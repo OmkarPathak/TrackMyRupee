@@ -138,12 +138,11 @@ def _holding_rows(user, accounts, balances, rate_for):
 
 
 def _deposit_rows(accounts, balances, rate_for, labels):
-    from .account_valuation import get_baseline_deposit
+    from .account_valuation import DepositMovements, get_baseline_deposit
+    movements = DepositMovements.load(accounts)
     rows, invested, tracked_current = [], ZERO, ZERO
-    # What an RD, or a deposit with no principal, was worth to begin with can come from its ledger balance: read for all of
-    # them together, not by a few queries each
-    needs_ledger = [a for a in accounts if a.account_type == 'RD' or not (a.deposit_principal and a.deposit_principal > 0)]
-    ledger = LedgerReadService.get_account_balances(needs_ledger) if needs_ledger else {}
+    # (the balances and movements are read for all of them together, not by a few queries each)
+    ledger = LedgerReadService.get_account_balances(accounts) if accounts else {}
     for account in accounts:
         value = balances.get(account.pk, ZERO)
         if value <= 0:
@@ -155,10 +154,7 @@ def _deposit_rows(accounts, balances, rate_for, labels):
             subtitle = f'{subtitle} · ' + _('matures %(date)s') % {'date': date_format(account.deposit_maturity_date, 'd M Y')}
         gain_pct, baseline_base = None, None
         try:
-            if account.account_type != 'RD' and account.deposit_principal and account.deposit_principal > 0:
-                baseline = account.deposit_principal.quantize(Decimal('0.01'))       # (what get_baseline_deposit gives, without its ledger query)
-            else:
-                baseline = get_baseline_deposit(account, ledger_balance=ledger.get(account.pk, account.balance))
+            baseline = get_baseline_deposit(account, ledger_balance=ledger.get(account.pk, account.balance), movements=movements)
         except Exception:
             baseline = None
         if baseline is not None and baseline > 0:

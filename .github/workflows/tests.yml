@@ -74,9 +74,9 @@ jobs:
       fail-fast: false
       matrix:
         today: "${{ fromJSON((github.event_name == 'pull_request' || github.event_name == 'push') && '[\"\"]' || '[\"\", \"2026-12-01\", \"2026-12-31\"]') }}"
-        # Three jobs side by side: together they take over an hour. Every test is in exactly one of them (the tags are in
-        # e2e/test_whole_life.py, _phone.py and _twice.py)
-        part: [pages, stories, stories again]
+        # Four jobs side by side: together they take over an hour. Every test is in exactly one of them (the tags are in
+        # e2e/test_whole_life.py, _phone.py and _twice.py, test_every_account_type.py and test_account_type_cases.py)
+        part: [pages, account types, stories, stories again]
     env:
       TMR_TEST_TODAY: ${{ matrix.today }}
     steps:
@@ -110,7 +110,8 @@ jobs:
           PART: ${{ matrix.part }}
         run: |
           case "$PART" in
-            pages) tags="--exclude-tag story" ;;
+            pages) tags="--exclude-tag story --exclude-tag types" ;;
+            "account types") tags="--tag types" ;;
             stories) tags="--tag story --exclude-tag again" ;;
             *) tags="--tag again" ;;
           esac

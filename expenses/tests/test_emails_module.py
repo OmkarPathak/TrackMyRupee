@@ -13,6 +13,7 @@ from django.contrib.auth.models import User
 from django.contrib.messages.storage.fallback import FallbackStorage
 from django.contrib.sessions.middleware import SessionMiddleware
 from django.core import mail
+from django.core.mail import EmailMultiAlternatives
 from django.core.management import call_command
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import Resolver404, resolve
@@ -333,6 +334,61 @@ class AnnouncementEmailTests(TestCase):
         self.ann.refresh_from_db()
         self.assertEqual(self.ann.status, 'SENT')
         self.assertIsNotNone(self.ann.sent_at)
+
+    def run_it(self):
+        call_command('send_announcements', stdout=StringIO())
+        self.ann.refresh_from_db()
+        return self.ann.status
+
+    def mailed(self):
+        return sorted(m.to[0] for m in mail.outbox if m.subject == 'Big news')
+
+    def test_one_that_stops_half_way_is_taken_up_again(self):
+        """The server is restarted while it is being sent: those already mailed are not mailed again, and the others are."""
+        others = [verified_user(f'reader{n}') for n in range(3)]
+        everyone = sorted(user.email for user in [self.user, *others])
+        real, sent = EmailMultiAlternatives.send, []
+
+        def stops(message, *args, **kwargs):
+            if len(sent) == 2:
+                raise KeyboardInterrupt
+            sent.append(message)
+            return real(message, *args, **kwargs)
+        with patch.object(EmailMultiAlternatives, 'send', stops), self.assertRaises(KeyboardInterrupt):
+            self.run_it()
+        self.ann.refresh_from_db()
+        self.assertEqual((self.ann.status, len(mail.outbox)), ('SENDING', 2))
+        late = User.objects.create_user('late', email='late@example.com')       # (joined after it was sent: it is not news to them)
+        EmailAddress.objects.update_or_create(user=late, email=late.email, defaults={'primary': True, 'verified': True})
+        self.assertEqual(self.run_it(), 'SENT')
+        self.assertEqual(len(set(self.mailed())), len(self.mailed()))                 # nobody twice
+        self.assertEqual(len(set(everyone) - set(self.mailed())), 1)                    # the one it stopped at may have had it: not risked
+        self.assertNotIn('late@example.com', self.mailed())
+
+    def test_mail_that_fails_is_tried_again_and_then_given_up(self):
+        with patch.object(EmailMultiAlternatives, 'send', side_effect=OSError('down')):
+            self.assertEqual(self.run_it(), 'SENDING')
+        self.assertEqual(self.run_it(), 'SENT')
+        self.assertEqual(self.mailed(), [self.user.email])
+        Announcement.objects.filter(pk=self.ann.pk).update(status='QUEUED')
+        self.ann.deliveries.update(email_at=None, email_tries=0)
+        with patch.object(EmailMultiAlternatives, 'send', side_effect=OSError('down')) as send:
+            self.assertEqual([self.run_it() for _ in range(4)], ['SENDING', 'SENDING', 'SENT', 'SENT'])
+        self.assertEqual(send.call_count, 3)
+
+    def test_two_runs_at_once_mail_nobody_twice(self):
+        verified_user('reader2')
+        real, again = EmailMultiAlternatives.send, []
+
+        def meanwhile(message, *args, **kwargs):
+            if not again:
+                again.append(1)
+                call_command('send_announcements', stdout=StringIO())
+            return real(message, *args, **kwargs)
+        with patch.object(EmailMultiAlternatives, 'send', meanwhile):
+            self.assertEqual(self.run_it(), 'SENT')
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertEqual(len(set(self.mailed())), 2)
 
     def test_an_announcement_that_is_not_queued_is_not_sent(self):
         Announcement.objects.filter(pk=self.ann.pk).update(status='DRAFT')

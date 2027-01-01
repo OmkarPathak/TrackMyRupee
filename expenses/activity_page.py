@@ -67,7 +67,7 @@ SETTINGS = {
 }
 
 MONEY = frozenset({'amount', 'balance', 'credit_limit', 'rd_installment_amount', 'acquisition_cost', 'premium_amount', 'initial_principal',
-                   'target_amount', 'limit', 'statement_balance'})
+                   'target_amount', 'limit', 'statement_balance', 'paid_as_principal', 'paid_as_new'})
 PERCENT = frozenset({'interest_rate', 'deposit_rate'})
 DATES = frozenset({'date', 'start_date', 'end_date', 'target_date', 'effective_date', 'deposit_maturity_date'})
 # A change is named when the values alone would not say what they are
@@ -77,6 +77,7 @@ LABELS = {
     'end_date': gettext_lazy('End date'), 'target_date': gettext_lazy('Target date'), 'effective_date': gettext_lazy('From'),
     'deposit_maturity_date': gettext_lazy('Maturity date'), 'interest_rate': gettext_lazy('Interest rate'),
     'deposit_rate': gettext_lazy('Interest rate'), 'duration_months': gettext_lazy('Months'), 'account__name': gettext_lazy('Account'),
+    'paid_as_principal': gettext_lazy('Part of the principal:'), 'paid_as_new': gettext_lazy('New money:'),
     'from_account__name': gettext_lazy('From'), 'to_account__name': gettext_lazy('To'),
 }
 HOLDING_KINDS = {'BUY': gettext_lazy('Bought'), 'SELL': gettext_lazy('Sold'), 'ADJ': gettext_lazy('Correction')}
@@ -115,6 +116,17 @@ def _value(name, value, currency):
     return _(str(label)) if label != value else str(value)
 
 
+def _many(facts, currency):
+    """A line for more things than are listed one by one: what all of them were changed to, and the first few names."""
+    said = _changes(None, {k: v for k, v in (facts.get('all') or {}).items() if v not in (None, '')}, {}, currency)
+    names = facts.get('names') or []
+    more = facts['count'] - len(names)
+    if names:
+        listed = ', '.join(names)
+        said.append(_('%(names)s and %(count)s more') % {'names': listed, 'count': more} if more > 0 else listed)
+    return said
+
+
 def _changes(line, facts, was, currency):
     said = []
     for name, now in facts.items():
@@ -141,8 +153,6 @@ def _changes(line, facts, was, currency):
 
 
 def _facts(line, facts, currency):
-    if 'count' in facts:
-        return []
     if line.kind == 'transfer':
         ends = [facts.get('from_account__name') or '', facts.get('to_account__name') or '']
         return [_value('amount', facts['amount'], currency), ' → '.join(ends)] if 'amount' in facts else []
@@ -222,7 +232,10 @@ def dress(lines):
     for line in lines:
         kind = KINDS.get(line.kind) or KINDS['settings']
         facts, was, currency = line.facts.get('set', {}), line.facts.get('was', {}), line.facts.get('currency') or '₹'
-        details = _changes(line, facts, was, currency) if line.action == CHANGED else _facts(line, facts, currency)
+        if 'count' in facts:
+            details = _many(facts, currency)
+        else:
+            details = _changes(line, facts, was, currency) if line.action == CHANGED else _facts(line, facts, currency)
         if line.kind == 'budget' and facts.get('only'):
             details.append(_('%(month)s only') % {'month': date_format(date.fromisoformat(facts['only']), 'F')})
         if line.kind == 'import' and line.title:

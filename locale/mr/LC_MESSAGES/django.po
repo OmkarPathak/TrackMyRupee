@@ -30607,8 +30607,8 @@ msgstr "साइन इन केले"
 msgid "Your account"
 msgstr "तुमचे खाते"
 
-msgid "What was added, changed or deleted in your account, when you signed in, and the kind of device (such as \"iPhone\" or \"Chrome, Windows\") &rarr; Showing you your own account's activity under Settings, Activity &rarr; Consent &rarr; One year, or until account deletion."
-msgstr "तुमच्या खात्यात काय जोडले, बदलले किंवा हटवले, तुम्ही कधी साइन इन केले, आणि कोणत्या प्रकारचे डिव्हाइस होते (जसे \"iPhone\" किंवा \"Chrome, Windows\") &rarr; सेटिंग्ज, घडामोडी मध्ये तुम्हाला तुमच्याच खात्यातील घडामोडी दाखवणे &rarr; संमती &rarr; एक वर्ष, किंवा खाते हटवेपर्यंत."
+msgid "What was added, changed or deleted in your account, with the old and new values of what you change, when you signed in, and the kind of device (such as \"iPhone\" or \"Chrome, Windows\") &rarr; Showing you your own account's activity under Settings, Activity &rarr; Consent &rarr; One year, or until account deletion."
+msgstr "तुमच्या खात्यात काय जोडले, बदलले किंवा हटवले, तुम्ही जे बदलता त्याची जुनी आणि नवी माहिती, तुम्ही कधी साइन इन केले, आणि कोणत्या प्रकारचे डिव्हाइस होते (जसे \"iPhone\" किंवा \"Chrome, Windows\") &rarr; सेटिंग्ज, घडामोडी मध्ये तुम्हाला तुमच्याच खात्यातील घडामोडी दाखवणे &rarr; संमती &rarr; एक वर्ष, किंवा खाते हटवेपर्यंत."
 
 msgid "We also count how many people use each part of the app, without names, amounts or descriptions, to decide what to improve."
 msgstr "अ‍ॅपचा प्रत्येक भाग किती लोक वापरतात हेही आम्ही मोजतो, नावे, रकमा किंवा वर्णनांशिवाय, म्हणजे काय सुधारायचे ते ठरवता येते."
@@ -30629,11 +30629,91 @@ msgctxt "who or which device did it"
 msgid "From"
 msgstr "कुठून"
 
-msgid "If you delete an entry, its name and amount stay in your Activity list until that year is over."
-msgstr "तुम्ही एखादी नोंद हटवली तरी तिचे नाव आणि रक्कम ते वर्ष पूर्ण होईपर्यंत तुमच्या घडामोडींच्या यादीत राहतात."
+msgid "If you change or delete an entry, what it said before, such as its name, amount, date, category or account, stays in your Activity list until that year is over."
+msgstr "तुम्ही एखादी नोंद बदलली किंवा हटवली तर त्यात आधी जे होते, जसे तिचे नाव, रक्कम, तारीख, श्रेणी किंवा खाते, ते वर्ष पूर्ण होईपर्यंत तुमच्या घडामोडींच्या यादीत राहते."
 
-msgid "Your Activity list, including the names and amounts of entries you have deleted, is kept for one year. It goes sooner if you delete your account."
-msgstr "तुमच्या घडामोडींची यादी, तुम्ही हटवलेल्या नोंदींची नावे आणि रकमांसह, एक वर्ष ठेवली जाते. खाते हटवल्यास ती त्याआधीच जाते."
+msgid "Your Activity list, including the old values of entries you have changed and the names and amounts of entries you have deleted, is kept for one year. It goes sooner if you delete your account."
+msgstr "तुमच्या घडामोडींची यादी, तुम्ही बदललेल्या नोंदींची जुनी माहिती आणि हटवलेल्या नोंदींची नावे व रकमांसह, एक वर्ष ठेवली जाते. खाते हटवल्यास ती त्याआधीच जाते."
 
 msgid "We also count how many people use each feature, without names, amounts or descriptions, to improve the Service."
 msgstr "प्रत्येक सुविधा किती लोक वापरतात हेही आम्ही मोजतो, नावे, रकमा किंवा वर्णनांशिवाय, म्हणजे सेवा सुधारता येते."
+
+msgid "Last updated: January 2027"
+msgstr "शेवटचे अद्यतन: जानेवारी 2027"
+
+msgid "Your subscription is paused because its payments failed. It can start charging again unless you cancel it."
+msgstr "तुमचे सबस्क्रिप्शन थांबले आहे कारण त्याची पेमेंट्स अयशस्वी झाली. रद्द न केल्यास ते पुन्हा पैसे कापू शकते."
+
+msgid "Cancel this subscription? It will not be able to charge you again."
+msgstr "हे सबस्क्रिप्शन रद्द करायचे? त्यानंतर ते तुमच्याकडून पुन्हा पैसे कापू शकणार नाही."
+
+#, python-format
+msgid "%(names)s and %(count)s more"
+msgstr "%(names)s आणि आणखी %(count)s"
+
+msgid "This file is too large or complicated to read. Copy the sheet with your statement into a new file, save it as .xlsx or .csv, and try again."
+msgstr "ही फाइल वाचण्यासाठी खूप मोठी किंवा गुंतागुंतीची आहे. तुमच्या स्टेटमेंटची शीट नवीन फाइलमध्ये कॉपी करा, .xlsx किंवा .csv म्हणून जतन करा आणि पुन्हा प्रयत्न करा."
+
+msgid "Part of the principal:"
+msgstr "मुद्दलाचा भाग:"
+
+msgid "New money:"
+msgstr "नवीन रक्कम:"
+
+msgid "One question"
+msgstr "एक प्रश्न"
+
+msgid "Is the money you moved in part of its principal?"
+msgstr "तुम्ही यात टाकलेले पैसे याच्या मुद्दलाचा भाग आहेत का?"
+
+msgid "So that it is not counted twice"
+msgstr "म्हणजे ते दोनदा मोजले जाणार नाहीत"
+
+#, python-format
+msgid "Is this %(cur)s%(amount)s part of the %(cur)s%(principal)s principal you entered?"
+msgstr "हे %(cur)s%(amount)s तुम्ही नोंदवलेल्या %(cur)s%(principal)s मुद्दलाचा भाग आहेत का?"
+
+#, python-format
+msgid "You moved it in from %(from)s on %(day)s. Your answer makes sure it is counted once."
+msgstr "तुम्ही हे %(day)s रोजी %(from)s मधून टाकले. तुमच्या उत्तरामुळे ते एकदाच मोजले जाईल."
+
+msgid "Yes, part of it"
+msgstr "होय, त्याचाच भाग आहे"
+
+msgid "No, new money"
+msgstr "नाही, नवीन रक्कम"
+
+msgid "Value if yes"
+msgstr "होय असल्यास मूल्य"
+
+msgid "Value if no"
+msgstr "नाही असल्यास मूल्य"
+
+#, python-format
+msgid "Which of these are part of the %(cur)s%(principal)s principal you entered?"
+msgstr "यांपैकी कोणते तुम्ही नोंदवलेल्या %(cur)s%(principal)s मुद्दलाचा भाग आहेत?"
+
+msgid "Tick them, so that they are counted once. The others are counted as new money, on top of the principal."
+msgstr "त्यांवर टिक करा, म्हणजे ते एकदाच मोजले जातील. बाकीचे मुद्दलाशिवाय नवीन रक्कम म्हणून मोजले जातील."
+
+msgid "You said which of the money moved in is part of the principal."
+msgstr "टाकलेल्या रकमेपैकी कोणती मुद्दलाचा भाग आहे ते तुम्ही सांगितले आहे."
+
+#, python-format
+msgid "%(account)s is a loan: moving money into it would not lower what you owe. Record a repayment on the loan instead."
+msgstr "%(account)s हे कर्ज आहे: यात पैसे हलवल्याने तुमची थकबाकी कमी होणार नाही. त्याऐवजी कर्जावर परतफेड नोंदवा."
+
+#, python-format
+msgid "%(account)s already has its full %(principal)s, so this does not add to its value."
+msgstr "%(account)s मध्ये पूर्ण %(principal)s आधीच आहेत, त्यामुळे याने त्याचे मूल्य वाढत नाही."
+
+#, python-format
+msgid "%(account)s held %(held)s here. If the rest is interest or profit, add it as income."
+msgstr "%(account)s मध्ये येथे %(held)s होते. उरलेली रक्कम व्याज किंवा नफा असेल, तर ती उत्पन्न म्हणून जोडा."
+
+msgid "Open the loan"
+msgstr "कर्ज उघडा"
+
+#, python-format
+msgid "%(account)s is a loan: moving money out of it would not raise what you owe. If you borrowed more, add a top-up on the loan instead."
+msgstr "%(account)s हे कर्ज आहे: यातून पैसे काढल्याने तुमची थकबाकी वाढणार नाही. तुम्ही आणखी कर्ज घेतले असेल, तर त्याऐवजी कर्जावर टॉप-अप जोडा."

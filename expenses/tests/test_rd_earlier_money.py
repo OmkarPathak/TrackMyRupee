@@ -7,7 +7,15 @@ from django.contrib.auth.models import User
 from django.test import TestCase
 from django.utils import timezone
 
-from expenses.account_valuation import get_baseline, get_current, get_rd_plan, holdings_cash_summary
+from expenses.account_valuation import (
+    DepositMovements,
+    get_baseline,
+    get_baseline_deposit,
+    get_current,
+    get_current_deposit,
+    get_rd_plan,
+    holdings_cash_summary,
+)
 from expenses.models import Account, Holding, Income, Transfer, UserProfile
 
 
@@ -79,9 +87,11 @@ class RdEarlierMoneyTests(TestCase):
 
     def test_an_ordinary_rd_costs_no_more_queries(self):
         rd = self.rd(self.today - relativedelta(months=1, days=5), '4000')
-        for value in (get_current, get_baseline, get_rd_plan):
+        movements = DepositMovements.load([rd])
+        movements.withdrawn(rd, self.today)                     # (looked up once for every deposit that is valued together)
+        for value in (get_current_deposit, get_baseline_deposit, get_rd_plan):
             with self.subTest(value.__name__), self.assertNumQueries(1):
-                value(rd, ledger_balance=D('4000'))
+                value(rd, ledger_balance=D('4000'), movements=movements)
 
 
 class FundRoundingTests(TestCase):

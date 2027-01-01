@@ -44,7 +44,9 @@ class SwitchLabelTests(E2ETestCase):
                           str(account.pk))
             clear = page.locator('#accountGroup .searchable-select-clear')
             clear.wait_for()
-            ends = page.evaluate("""() => { const b = document.querySelector('#accountGroup .searchable-select-btn');
+            # the room for the x slides open over 0.2s, so measure once it has stopped
+            ends = page.evaluate("""async () => { const b = document.querySelector('#accountGroup .searchable-select-btn');
+                await Promise.all(b.getAnimations().map(a => a.finished));
                 return b.getBoundingClientRect().right - parseFloat(getComputedStyle(b).paddingRight); }""")
             self.assertLessEqual(ends, clear.bounding_box()['x'] + 1)
             clear.click()

@@ -118,7 +118,10 @@ def _tell_transfer_skipped(user, rt, entry_date, error):
 
 
 def process_user_recurring_transactions(user, **how):
-    """See _process_user_recurring_transactions. What a schedule posts is not something the person did (Settings, Activity)."""
+    """See _process_user_recurring_transactions. What a schedule posts is not something the person did (Settings, Activity), unless
+    they asked for that one: "Add it now"."""
+    if how.get('only'):
+        return _process_user_recurring_transactions(user, **how)
     with activity.quiet():
         return _process_user_recurring_transactions(user, **how)
 
@@ -132,7 +135,8 @@ def _process_user_recurring_transactions(user, force=False, max_catchup=None, on
 
     # Pre-EMI interest of loans paid out in stages: every bill whose day has come (one cheap query for everyone else)
     from ..pre_emi import PreEmiService
-    PreEmiService.post_due_for_user(user, today)
+    with activity.quiet():
+        PreEmiService.post_due_for_user(user, today)
 
     # Skip if already processed today for this user (prevents redundant writes on every page load)
     # Bypass cooldown when running unit tests ('test' in sys.argv), when force=True, or when user has due items (next_due_date <= today)

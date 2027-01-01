@@ -49,12 +49,22 @@ _MULT_RE = '|'.join(re.escape(w) for w in sorted(_MULTIPLIERS, key=len, reverse=
 # Expense.amount is DecimalField(max_digits=15, decimal_places=2).
 MAX_AMOUNT = Decimal('1e13')
 
-_NUM = r'\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|\d+(?:\.\d+)?'
+# The whole number or none of it: "2.68xyz" is not 2.
+_NUM = r'(?:\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?!\d|\.\d|,\d\d)'
 _AMOUNT_RE = re.compile(
     r'(?<![\w.,])(?P<pre>' + _CUR_RE + r')?\s*(?P<num>' + _NUM + r')\s*(?P<mult>' + _MULT_RE + r')?'
     r'\s*(?P<post>' + _CUR_RE + r')?' + _R,
     re.IGNORECASE | re.UNICODE,
 )
+
+# "2.68L": lakh, though "2l" can be litres as well (see _extract_amount)
+_LAKH_RE = re.compile(
+    r'(?<![\w.,])(?P<pre>' + _CUR_RE + r')?\s*(?P<num>' + _NUM + r')\s?(?P<unit>l)(?:\s*(?P<post>' + _CUR_RE + r'))?' + _R,
+    re.IGNORECASE | re.UNICODE,
+)
+_LIQUID_RE = re.compile(
+    _L + r'(?:milk|doodh|dudh|water|pani|petrol|diesel|fuel|oil|tel|ghee|juice|coke|cola|pepsi|sprite|soda|beer|wine|paint|curd|dahi|lassi|'
+    r'cans?|bottles?|jars?|tank|दूध|पानी|पाणी|तेल|पेट्रोल|डीजल|डीज़ल|डिझेल)' + _R, re.IGNORECASE)
 
 # ── Dates ──────────────────────────────────────────────────────────────────────
 _MONTHS = {
@@ -327,8 +337,11 @@ def _amount_in_words(text):
     return None
 
 
-def _extract_amount(text):
-    """Return (Decimal|None, currency symbol|None, span|None, confidence)."""
+def _extract_amount(text, litres=True):
+    """Return (Decimal|None, currency symbol|None, span|None, confidence).
+
+    ``litres``: whether "2l" can be a quantity. Spending has litres; money that came in or moved does not, so there it is always lakh.
+    """
     m = _TIMES_RE.search(text)
     if m:
         value = _to_decimal(m.group('a'), None) * _to_decimal(m.group('b'), None)
@@ -352,6 +365,18 @@ def _extract_amount(text):
         currency = CURRENCY_WORDS[marker.lower()] if marker else None
         measure = not marked and bool(_QUANTITY_RE.match(text, m.end()))
         candidates.append((marked, value, currency, m.span(), measure, bool(marker)))
+    lakhs = []
+    for m in _LAKH_RE.finditer(text):
+        value, marker = _to_decimal(m.group('num'), 'lakh'), m.group('pre') or m.group('post')
+        if value is None or value <= 0:
+            continue
+        if marker or not litres:
+            candidates.append((True, value, CURRENCY_WORDS[marker.lower()] if marker else None, m.span(), False, bool(marker)))
+        elif m.group('unit') == 'L':
+            lakhs.append((value, m.span()))
+    if lakhs and all(c[4] for c in candidates) and not _LIQUID_RE.search(text):
+        value, span = max(lakhs)
+        return value, None, span, 'low'                     # "car 5L": nothing else is a price, but ask
     if not candidates:
         words = _amount_in_words(text)
         if words:

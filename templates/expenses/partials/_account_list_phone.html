@@ -1,6 +1,17 @@
 {% load i18n digit_filters %}{# The accounts themselves on a phone (expenses/views/accounts_phone.py says what goes where) #}
 <div class="d-md-none tx-panel" id="accounts-phone">
 {% if phone.mode == 'home' %}
+    {% for card in attention_cards %}{% if card.kind == 'principal' %}
+    <h2 class="acx-ph">{{ card.badge }}</h2>
+    <div class="tx-group">
+        <div class="tx-row" data-principal-row>
+            <a class="tx-row__hit" href="{{ card.url }}" aria-label="{{ card.title }}: {% trans 'Is the money you moved in part of its principal?' %}"></a>
+            <span class="tx-row__icon"><i class="bi bi-question-circle" aria-hidden="true"></i></span>
+            <span class="tx-row__info"><span class="tx-row__title">{{ card.title }}</span><span class="tx-row__meta text-wrap">{% trans "Is the money you moved in part of its principal?" %}</span></span>
+            <span class="tx-row__amount"><i class="bi bi-chevron-right small text-muted" aria-hidden="true"></i></span>
+        </div>
+    </div>
+    {% endif %}{% endfor %}
     {% if phone.pinned %}
     <h2 class="acx-ph">{% trans "Pinned" %}</h2>
     <div class="tx-group">{% for account in phone.pinned %}{% include 'expenses/partials/_account_list_row_phone.html' %}{% endfor %}</div>

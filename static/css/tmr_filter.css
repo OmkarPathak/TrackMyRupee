@@ -246,26 +246,37 @@
   border-radius: 8px;
   font-size: 0.78rem;
 }
-.tmr-chip-row .tmr-chip.tmr-chip-unset { border-width: 1px; }
-.tmr-chip-row .tmr-chip .tmr-chip-label { padding: 0 6px 0 8px; font-size: 0.75rem; }
-.tmr-chip-row .tmr-chip .tmr-chip-value-btn { padding: 0 6px; font-size: 0.78rem; }
-.tmr-chip-row .tmr-chip .tmr-chip-remove-btn { padding: 0 6px; font-size: 0.75rem; }
 
-.tmr-chip.tmr-chip-unset {
+/* The chosen filters: one tinted token each, with the radius of the search box and toolbar buttons beside them.
+   Only the toolbar's row has this id; the forms' chip pickers share the class and keep their own look. */
+.tmr-chip-row[id^="tmr-chip-row-"] .tmr-chip {
+  border: none;
+  border-radius: var(--r-input);
+  background-color: var(--tmr-filter-bg-active);
+  box-shadow: none;
+}
+.tmr-chip-row[id^="tmr-chip-row-"] .tmr-chip.tmr-chip-unset {
   background-color: var(--bs-tertiary-bg);
   border: 1.5px dashed var(--tmr-filter-border-unset);
 }
+.tmr-chip-row .tmr-chip .tmr-chip-value-btn { padding: 0 4px 0 11px; font-size: 0.78rem; gap: 5px; }
+.tmr-chip-row .tmr-chip .tmr-chip-prefix { font-weight: 500; }
+.tmr-chip-row .tmr-chip .tmr-chip-remove-btn { padding: 0 9px 0 3px; font-size: 0.75rem; color: var(--tmr-filter-primary); }
+.tmr-chip-row .tmr-chip .tmr-chip-remove-btn:hover { color: var(--bs-danger); }
+.tmr-chip-row .tmr-chip.tmr-chip-unset .tmr-chip-remove-btn:not(:hover) { color: var(--bs-secondary-color); }
 
-.tmr-chip-label {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  align-self: stretch;
-  padding: 0 8px 0 12px;
-  line-height: 1;
-  color: var(--bs-body-color);
-  border-right: 1px solid var(--bs-border-color-translucent);
-  user-select: none;
+/* Three or more on a phone: one pill with their number and values, which opens to the pills (foldChips in tmr_filter.js) */
+.tmr-chip-row .tmr-chip.tmr-chip-summary, .tmr-chip-row .tmr-chips-less { display: none; }
+.tmr-chip-row .tmr-chips-less { color: var(--tmr-filter-primary); }
+@media (max-width: 767.98px) {
+  .tmr-chip-row.tmr-chips-folded { flex-wrap: nowrap; }
+  .tmr-chip-row.tmr-chips-folded .tmr-chip { display: none; }
+  .tmr-chip-row.tmr-chips-folded .tmr-chip.tmr-chip-summary { display: inline-flex; min-width: 0; }
+  .tmr-chip-row:not(.tmr-chips-folded) .tmr-chips-less { display: inline-flex; }
+  .tmr-chip-row.tmr-chips-folded .tmr-clear-all-btn { flex: none; }
+  .tmr-chip-row .tmr-chip-summary .tmr-chip-value-btn { min-width: 0; padding-right: 11px; }
+  .tmr-chip-summary .tmr-chip-count, .tmr-chip-summary i { flex: none; }
+  .tmr-chip-summary .tmr-chip-names { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.5; font-weight: 500; }
 }
 
 .tmr-chip-value-btn {
@@ -905,11 +916,6 @@
     font-size: 0.78rem;
     border-radius: 8px;
     margin-bottom: 2px;
-  }
-
-  .tmr-chip-label {
-    padding: 2px 6px 2px 8px;
-    font-size: 0.75rem;
   }
 
   .tmr-chip-value-btn {

@@ -368,13 +368,18 @@
           var errors = j.field_errors || {}, at = ['amount'].concat(ROWS).filter(function (f) { return errors[f]; })[0];
           messages(errors);
           if (!at) { fail(j.error || t('failedClosed')); el.add.focus(); return; }
+          if (j.help) {                          // (where it can be done instead)
+            var m = fields[at].querySelector('[data-msg]'), a = document.createElement('a');
+            a.href = j.help.url; a.textContent = j.help.text; a.className = 'fw-semibold';
+            m.appendChild(document.createTextNode(' ')); m.appendChild(a);
+          }
           live(errors[at]); openRow(at); (at === 'amount' ? el.amount : rows[at]).focus();
           return;
         }
         var toast = { plain: j.message, undoUrl: j.undo_url, editUrl: j.edit_url };
         changed = toast;
         if (!seen()) { busy(false); if (!open) refresh(); return; }
-        if (!another) { if (S.added.length) S.added = []; refresh(); return; }
+        if (!another) { if (S.added.length) S.added = []; refresh(j.ask_url); return; }
         busy(false);
         S.added.push({ url: j.undo_url, toast: toast });
         var on = v.date;
@@ -459,10 +464,12 @@
   }
 
   // The page behind shows balances and lists: draw it again, and let it say what was added
-  function refresh() {
+  // `to`: a page with a question about what was just saved, instead of this one
+  function refresh(to) {
     if (closing) return;
     closing = true;
     if (changed && changed.plain) { try { sessionStorage.setItem(T.TOAST_KEY, JSON.stringify({ toast: changed, until: Date.now() + T.TOAST_MS })); } catch (e) { /* private mode */ } }
+    if (to) { window.location.assign(to); if (to.split('#')[0] === window.location.pathname + window.location.search) window.location.reload(); return; }
     window.location.replace(window.location.pathname + window.location.search);
   }
 

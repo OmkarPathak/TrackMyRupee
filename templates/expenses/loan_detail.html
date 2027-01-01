@@ -801,12 +801,13 @@
                             {{ pre_emi_setup_form.pre_emi_account }}
                         </div>
                     </div>
-                    <div class="modal-footer border-0 p-4 pt-0 d-flex justify-content-between">
-                        {% if pre_emi %}<button type="submit" name="action" value="off" class="btn btn-link text-danger p-0" data-pre-emi-off>{% trans "Turn off" %}</button>{% else %}<span></span>{% endif %}
+                    {# Save comes first: Enter in a field presses the form's first button, and that must not be "Turn off" #}
+                    <div class="modal-footer border-0 p-4 pt-0 d-flex justify-content-between" style="flex-direction: row-reverse;">
                         <div class="d-flex gap-2">
                             <button type="button" class="btn btn-action-cancel" data-bs-dismiss="modal">{% trans "Cancel" %}</button>
                             <button type="submit" class="btn btn-action-primary" data-loading-text="{% trans 'Saving...' %}">{% trans "Save" %}</button>
                         </div>
+                        {% if pre_emi %}<button type="submit" name="action" value="off" class="btn btn-link text-danger p-0" data-pre-emi-off>{% trans "Turn off" %}</button>{% else %}<span></span>{% endif %}
                     </div>
                 </form>
             </div>

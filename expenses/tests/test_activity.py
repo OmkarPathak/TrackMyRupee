@@ -1,4 +1,5 @@
 """Settings, Activity: what is written down when something is saved, what is not, and how the page shows it."""
+import json
 from datetime import timedelta
 from decimal import Decimal
 from unittest import mock
@@ -6,13 +7,13 @@ from unittest import mock
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.db import connection
-from django.test import TransactionTestCase
+from django.test import TransactionTestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
 from expenses import activity
-from expenses.models import Account, Activity, BudgetLimitVersion, Category, Expense, Income, RecurringTransaction, Transfer
+from expenses.models import Account, Activity, BudgetLimitVersion, Category, Expense, Income, RecurringTransaction, Transfer, UserProfile
 
 IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
 WINDOWS = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36'
@@ -121,8 +122,17 @@ class WrittenTests(Base):
             for n in range(activity.MANY + 1):
                 self.expense(description=f'Tea {n}')
         self.request(add)
-        self.assertEqual(Activity.objects.get().facts['set'], {'count': 11})
         self.assertEqual(self.row()['name'], '11 entries')
+        self.assertEqual(self.row()['details'], ['Tea 0, Tea 1, Tea 2 and 8 more'])
+
+    def test_many_changed_at_once_say_what_to(self):
+        expenses = [self.expense(description=f'Tea {n}', category='Food' if n % 2 else 'Snacks') for n in range(activity.MANY + 2)]
+        self.client.post(reverse('expense-bulk-edit'), {'expense_ids': [e.pk for e in expenses], 'bulk_category': 'Dining Out',
+                                                          'bulk_payment_method': 'UPI'})
+        self.assertEqual(self.lines(), [('CHANGE', 'expense', '')])
+        details = ' | '.join(self.row()['details'])
+        for said in ('Dining Out', 'UPI', 'and 9 more'):
+            self.assertIn(said, details)
 
     def test_added_and_taken_back_in_one_go_is_nothing(self):
         self.request(lambda: self.expense().delete())
@@ -145,6 +155,20 @@ class WrittenTests(Base):
                                             account=self.account, frequency='MONTHLY', start_date=timezone.localdate())
         self.request(lambda: process_user_recurring_transactions(User.objects.get(pk=self.user.pk), force=True))
         self.assertEqual((Expense.objects.count(), self.lines()), (1, []))
+
+    def test_add_it_now_is_something_the_person_did(self):
+        today = timezone.localdate()
+        for kind, mode, start, more in (('EXPENSE', 'early', today - timedelta(days=5), {'category': 'Food'}), ('INCOME', 'early', today - timedelta(days=5), {'source': 'Salary'}),
+                                        ('EXPENSE', '', today, {'category': 'Bills'})):
+            with self.subTest(kind, mode=mode):
+                schedule = RecurringTransaction.objects.create(user=self.user, transaction_type=kind, description=f'Gym {kind} {mode}', amount=Decimal('900'), currency='₹',
+                                                               frequency='MONTHLY', start_date=start, account=self.account, **more)
+                if mode:
+                    RecurringTransaction.objects.filter(pk=schedule.pk).update(last_processed_date=start)
+                    schedule.refresh_from_db(); schedule.save()
+                Activity.objects.all().delete()
+                self.client.post(reverse('recurring-run-now', args=[schedule.uuid]), {'mode': mode})
+                self.assertEqual(self.lines(), [('ADD', kind.lower(), f'Gym {kind} {mode} (Recurring)')])
 
     def test_deleting_the_account_for_good(self):
         from expenses.views.settings import delete_user_account
@@ -214,8 +238,66 @@ class ThroughTheAppTests(Base):
         self.client.post(reverse('import-undo', args=[self.user.import_batches.get().uuid]))
         self.assertEqual(self.lines(), [('ADD', 'import', 'dec.csv'), ('DELETE', 'import', 'dec.csv')])
 
+    def test_what_was_said_of_money_moved_into_an_nps(self):
+        nps = Account.objects.create(user=self.user, name='My NPS', account_type='NPS', balance=0, deposit_principal=Decimal('100000'))
+        paid = [Transfer.objects.create(user=self.user, from_account=self.account, to_account=nps, amount=Decimal(n), date=timezone.localdate()) for n in (600, 50)]
+        self.client.post(reverse('account-principal', args=[nps.uuid]), {'asked': [t.pk for t in paid], 'part': [paid[0].pk]})
+        self.assertEqual((self.row()['name'], self.row()['details']), ('My NPS', ['Part of the principal: ₹600', 'New money: ₹50']))
+
+    def test_an_import_cut_short_is_a_line_for_what_it_wrote(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from expenses.importing import service
+        from expenses.views import misc
+        day = timezone.localdate().strftime('%d/%m/%Y')
+        text = 'Date,Amount,Description,Category\n' + ''.join(f'{day},{n}00,Shop {n},Food\n' for n in range(1, 6))
+        send = lambda: self.client.post(reverse('upload'), {'file': SimpleUploadedFile('dec.csv', text.encode()), 'account': self.account.pk, 'currency': '₹'})
+        with mock.patch.object(service, 'BATCH_SIZE', 2), mock.patch.object(misc, 'IMPORT_BUDGET_SECONDS', 0):
+            send()
+        self.assertEqual(self.lines(), [('ADD', 'import', 'dec.csv')])          # (they may never come back to it)
+        self.assertEqual(self.row()['name'], '2 entries')
+        send()                                                                  # and when they do, what the rest was
+        self.assertEqual(self.lines(), [('ADD', 'import', 'dec.csv')] * 2)
+        self.assertEqual(sorted(line.facts['set']['count'] for line in Activity.objects.all()), [2, 3])
+
+    def test_amounts_in_the_reminder_switched_from_the_question_about_it(self):
+        self.client.post(reverse('prompt-state'), json.dumps({'key': 'reminder_amounts', 'action': 'choice', 'value': 'off'}), content_type='application/json')
+        self.assertFalse(UserProfile.objects.get(user=self.user).reminder_amounts)
+        self.assertEqual((self.row()['name'], self.row()['details']), ('Show amounts in the reminder', ['On → Off']))
+
+    @override_settings(FAMILY_ENABLED=True)
+    def test_what_an_owner_does_to_the_family(self):
+        from expenses.models import Household, HouseholdMember
+        UserProfile.objects.filter(user=self.user).update(tier='PRO', is_lifetime=True)
+        riya = User.objects.create_user('riya', password='pw', first_name='Riya')
+        home = Household.objects.create(name='Home', owner=self.user)
+        HouseholdMember.objects.create(household=home, user=self.user)
+        hers = HouseholdMember.objects.create(household=home, user=riya)
+        self.client.post(reverse('family-member-remove', args=[hers.pk]))
+        self.assertFalse(HouseholdMember.objects.filter(user=riya).exists())
+        self.assertEqual((self.row()['name'], self.row()['details']), ('Home', ['Riya removed']))
+        self.assertEqual(Activity.objects.filter(user=riya).count(), 0)         # (it is not something they did: a notice tells them)
+        self.client.post(reverse('family-delete'), {'confirm_name': 'Home'})
+        self.assertFalse(Household.objects.exists())
+        self.assertEqual(self.lines(), [('CHANGE', 'family', 'Home'), ('DELETE', 'family', 'Home')])
+
 
 class PageTests(Base):
+    def test_an_import_that_finds_only_duplicates_says_nothing(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from expenses.importing import service
+        day = timezone.localdate().strftime('%d/%m/%Y')
+        text = f'Date,Amount,Description,Category\n{day},100,Tea,Food\n{day},200,Lunch,Food\n'.encode()
+        send = lambda: self.client.post(reverse('upload'), {'file': SimpleUploadedFile('dec.csv', text), 'account': self.account.pk, 'currency': '₹'})
+        send()
+        send()
+        self.assertEqual(self.lines(), [('ADD', 'import', 'dec.csv')])
+        # the same file confirmed in two tabs: the second finds its rows taken only as it writes them
+        Expense.objects.all().delete()
+        Activity.objects.all().delete()
+        with mock.patch.object(service, 'save_batch'):
+            send()
+        self.assertEqual(self.lines(), [])
+
     def test_only_ones_own(self):
         other = User.objects.create_user('rohan', password='pw')
         Activity.objects.create(user=other, action='ADD', kind='expense', title='Secret', date=timezone.localdate())
