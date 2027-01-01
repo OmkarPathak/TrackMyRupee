@@ -31,7 +31,7 @@ from expenses.views.utils import get_safe_redirect_url
 from finance_tracker.plans import get_limit
 
 from ..fund_search import display_scheme_name, fund_name_filter, fund_name_matches, fund_search_words
-from .. import principal_question, transfer_kinds
+from .. import principal_question, transfer_kinds, transfer_notes
 from ..account_types import STRATEGY, deposit_codes, holdings_codes, strategy_for
 from ..asset_colors import asset_color
 from ..available_cash import available_cash
@@ -1205,6 +1205,15 @@ class TransferAllocationMixin:
         return response
 
 
+def tell_notes(request, transfer):
+    """On the next page: what this transfer did that the person may not expect (transfer_notes.py)."""
+    try:
+        for text in transfer_notes.notes(transfer):
+            messages.warning(request, text)
+    except Exception:                       # (the transfer is saved: what could not be worked out about it is only not said)
+        logger.warning('No notes for transfer %s', transfer.pk, exc_info=True)
+
+
 def principal_question_url(account, back=''):
     from urllib.parse import urlencode
     return f"{reverse('account-detail', args=[account.uuid])}{'?' + urlencode({'next': back}) if back else ''}#principal-question"
@@ -1286,6 +1295,7 @@ class TransferCreateView(TransferAllocationMixin, LoginRequiredMixin, CreateView
         try:
             response = self.save_with_allocations(form, lambda: super(TransferCreateView, self).form_valid(form))
             messages.success(self.request, _("Transfer completed successfully!"))
+            tell_notes(self.request, self.object)
             ph_capture(self.request.user, 'transfer_created', {'currency': getattr(self.object, 'currency', ''), 'is_cross_currency': bool(getattr(self.object, 'exchange_rate', None) and self.object.exchange_rate != 1)})
             return response
         except IntegrityError:
@@ -1356,6 +1366,7 @@ class TransferUpdateView(TransferAllocationMixin, LoginRequiredMixin, UUIDOrIntL
                     "%(n)d fund purchase moved to %(date)s.", "%(n)d fund purchases moved to %(date)s.", moved
                 ) % {'n': moved, 'date': self.object.date.strftime('%d %b %Y')})
             messages.success(self.request, _("Transfer updated successfully!"))
+            tell_notes(self.request, self.object)
             ph_capture(self.request.user, 'transfer_updated', {})
             return response
         except HoldingError as exc:

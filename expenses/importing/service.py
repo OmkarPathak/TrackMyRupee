@@ -16,6 +16,7 @@ from django.utils.translation import gettext as _
 
 from ..models import Account, Category, Expense, ImportBatch, Income, Transfer, get_exchange_rate
 from ..plan_locks import locked_accounts
+from ..transfer_notes import is_a_loans_account, loan_refusal
 from .categories import CategoryMatcher, create_categories, split_by_plan
 from .commit import clear_caches_after_import, save_batch, save_income_batch
 from .layout import Layout, apply_overrides, data_rows, detect_layout
@@ -333,6 +334,8 @@ def analyse(*, user, uploaded_file, file_name, account, currency, predict_catego
                                    target=target, incoming=True)
             if target_id in locked_ids:
                 return RowDecision(row, ERROR, _("%(account)s is locked on your plan") % {'account': target.name}, income_type=source_type)
+            if is_a_loans_account(account):
+                return RowDecision(row, ERROR, loan_refusal(account), income_type=source_type)
             if row_id in excluded:
                 return RowDecision(row, EXCLUDED, _("Left out by you"), income_type=source_type, target=target, incoming=True)
             return RowDecision(
@@ -391,6 +394,8 @@ def analyse(*, user, uploaded_file, file_name, account, currency, predict_catego
                                              target=target))
             elif target_id in locked_ids:
                 decisions.append(RowDecision(row, ERROR, _("%(account)s is locked on your plan") % {'account': target.name}, category))
+            elif is_a_loans_account(target):
+                decisions.append(RowDecision(row, ERROR, loan_refusal(target), category))
             elif row_id in excluded:
                 decisions.append(RowDecision(row, EXCLUDED, _("Left out by you"), category, target=target))
             else:

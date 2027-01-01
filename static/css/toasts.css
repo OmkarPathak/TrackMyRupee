@@ -126,6 +126,7 @@
   -webkit-line-clamp: 3;
   overflow: hidden;
 }
+.tmr-toast--warning .tmr-toast__msg { -webkit-line-clamp: 6; line-clamp: 6; }        /* a warning is read whole */
 /* The app's outlined button (.btn-action-outline), in the message's own colour. A thumb gets 44px of it */
 .tmr-toast__btn {
   position: relative;

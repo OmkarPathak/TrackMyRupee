@@ -71,7 +71,7 @@
                             </div>
                             {{ form.to_account }}
                             {% if form.to_account.errors %}
-                                <div class="text-danger small mt-1">{{ form.to_account.errors.0 }}</div>
+                                <div class="text-danger small mt-1">{{ form.to_account.errors.0 }}{% if form.loan_to_repay %} <a href="{% url 'loan-detail' form.loan_to_repay.uuid %}" class="fw-semibold" data-open-loan>{% trans "Open the loan" %}</a>{% endif %}</div>
                             {% endif %}
                             {% if transfer_shortcuts.often %}
                             <div class="tmr-chip-select mt-2" id="oftenTo" role="group" aria-label="{% trans 'Often to' %}">
