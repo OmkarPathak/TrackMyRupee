@@ -1,7 +1,7 @@
 """Every account type through its whole life, as a person does it: added, opened, saved again untouched, renamed, money moved in and
 out, deleted and brought back. After each step the account's own page and net worth say the same, and the right, amount.
 
-One test for each type on a phone, and one for each way of valuing an account on a wide screen. What is particular to a type is
+One test for each type on a phone and one on a wide screen. What is particular to a type is
 in test_type_*.py."""
 from datetime import timedelta
 from decimal import Decimal as D
@@ -16,7 +16,6 @@ from e2e.type_helpers import balance_on, deposit_value, net_worth, open_account,
 from expenses.account_types import ACCOUNT_TYPE_META, ACCOUNT_TYPES, STRATEGY, strategy_for
 
 LEGACY = [code for group, kinds in ACCOUNT_TYPES if group == 'Legacy' for code, _label in kinds if code != 'CREDIT_CARD']
-DESKTOP_TOO = ('SAVINGS_ACCOUNT', 'FD', 'RD', 'NPS', 'MUTUAL_FUND', 'CREDIT_CARD', 'HOME_LOAN', 'REAL_ESTATE', 'LIFE_INSURANCE')
 TOPPED_UP = ('PPF', 'EPF', 'VPF', 'NPS', 'SSY', 'POST_OFFICE', 'APY')
 BANK = D('500000')
 
@@ -177,5 +176,4 @@ def _add(kind, phone):
 
 for _kind in ACCOUNT_TYPE_META:
     _add(_kind, True)
-    if _kind in DESKTOP_TOO:
-        _add(_kind, False)
+    _add(_kind, False)

@@ -93,6 +93,12 @@ Account names must be unique among your active accounts (capital letters do not 
 
     For the schemes people keep paying into (**PPF, EPF, VPF, SSY, Post Office, APY and NPS**), money you transfer in after the start date is **added** and earns interest from the day it went in, counted in the scheme's own currency. Money paid in after the maturity date counts at face value and earns nothing more.
 
+    A fixed deposit takes no more money once its principal is in: a transfer into it after that does not change its value, and the app says so when you save it. Add a new deposit as its own account.
+
+    If you move out more than a deposit or investment is worth here, the transfer is saved and the app says what it held. Add the rest as income if it was interest or profit.
+
+    Money cannot be moved **into a loan's account**, because what you owe comes from the loan's repayments. Open the loan and use **Record Repayment**.
+
     **Closing a deposit** (set its closed date) means it holds nothing: once money has been paid out of a closed deposit its value is zero, even if the bank paid less than the accrued amount (tax deducted at source, for instance). A deposit that has matured but is not closed keeps whatever was not paid out, so close it when you have collected the money.
 
     The **Expected** amount at maturity is worked out from the deposit's terms alone. Money already taken out does not change it.

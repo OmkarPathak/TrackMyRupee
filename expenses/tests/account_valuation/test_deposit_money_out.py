@@ -52,7 +52,10 @@ class MoneyOutTests(TestCase):
                 with self.subTest(kind=kind, interest=interest):
                     account = self.deposit(kind, show_accrued_balance=interest)
                     full = self.worth(account)
-                    self.assertEqual(full, {('RD', True): D('62270.64'), ('RD', False): D('60000')}.get((kind, interest), D('107185.90') if interest else D('100000')))
+                    if (kind, interest) == ('RD', True):
+                        self.assertAlmostEqual(full, D('62250'), delta=40)          # (by the lengths of the months)
+                    else:
+                        self.assertEqual(full, D('60000') if kind == 'RD' else D('107185.90') if interest else D('100000'))
                     out = self.move(account, self.bank, '20000')
                     self.assertEqual(self.worth(account), full - 20000)
                     rest = self.move(account, self.bank, '39000')
@@ -85,9 +88,10 @@ class MoneyOutTests(TestCase):
 
     def test_a_past_day_still_has_what_was_taken_out_later(self):
         account = self.deposit('RD')
+        full = self.worth(account)
         self.move(account, self.bank, '20000', self.today - timedelta(days=3))
         then = LedgerReadService.get_net_worth(self.user, as_of=self.today - timedelta(days=5))[1][account.pk]
-        self.assertEqual(then, D('62270.64'))
+        self.assertEqual(then, full)
 
     def test_only_interest_is_recorded_as_interest(self):
         """What was paid into the scheme over the years is not income, and taking money out does not hide the interest."""

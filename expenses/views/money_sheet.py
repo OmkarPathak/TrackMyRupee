@@ -22,7 +22,7 @@ from ..dashboard_warm import schedule_dashboard_warm
 from ..holdings_service import money
 from ..money_parser import parse_income, parse_move
 from ..posthog_utils import ph_capture
-from .accounts import principal_question_url
+from .accounts import principal_question_url, tell_notes
 from .composer import MAX_PARSE_CHARS, _json_body
 from .income import _create_recurring_from_income
 from .utils import get_object_by_uuid_or_pk, own_entry
@@ -109,7 +109,9 @@ def money_sheet_save(request, kind):
     form = sheet.bound_form(user, kind, body)
     if not form.is_valid():
         errors = sheet.field_errors(kind, form)
-        return JsonResponse({'success': False, 'error': errors.get('') or next(iter(errors.values())), 'field_errors': errors}, status=400)
+        loan = form.loan_to_repay if kind == sheet.MOVE else None
+        return JsonResponse({'success': False, 'error': errors.get('') or next(iter(errors.values())), 'field_errors': errors,
+                             'help': {'url': reverse('loan-detail', args=[loan.uuid]), 'text': _('Open the loan')} if loan else None}, status=400)
     try:
         with transaction.atomic():
             entry = form.save()
@@ -126,6 +128,7 @@ def money_sheet_save(request, kind):
         ph_capture(user, 'income_created', {'currency': entry.currency, 'source_type': entry.source_type or '', 'has_account': bool(entry.account_id), 'sheet': True})
     else:
         ph_capture(user, 'transfer_created', {'currency': entry.from_account.currency, 'is_cross_currency': entry.from_account.currency != entry.to_account.currency, 'sheet': True})
+        tell_notes(request, entry)
     schedule_dashboard_warm(user.pk)
     # An income that also set up a schedule is not taken back in one tap: Undo would leave the schedule running
     return _saved(kind, entry, True, not repeats)

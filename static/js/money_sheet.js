@@ -368,6 +368,11 @@
           var errors = j.field_errors || {}, at = ['amount'].concat(ROWS).filter(function (f) { return errors[f]; })[0];
           messages(errors);
           if (!at) { fail(j.error || t('failedClosed')); el.add.focus(); return; }
+          if (j.help) {                          // (where it can be done instead)
+            var m = fields[at].querySelector('[data-msg]'), a = document.createElement('a');
+            a.href = j.help.url; a.textContent = j.help.text; a.className = 'fw-semibold';
+            m.appendChild(document.createTextNode(' ')); m.appendChild(a);
+          }
           live(errors[at]); openRow(at); (at === 'amount' ? el.amount : rows[at]).focus();
           return;
         }

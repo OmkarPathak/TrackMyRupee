@@ -30927,3 +30927,18 @@ msgstr "त्यांवर टिक करा, म्हणजे ते ए
 
 msgid "You said which of the money moved in is part of the principal."
 msgstr "टाकलेल्या रकमेपैकी कोणती मुद्दलाचा भाग आहे ते तुम्ही सांगितले आहे."
+
+#, python-format
+msgid "%(account)s is a loan: moving money into it would not lower what you owe. Record a repayment on the loan instead."
+msgstr "%(account)s हे कर्ज आहे: यात पैसे हलवल्याने तुमची थकबाकी कमी होणार नाही. त्याऐवजी कर्जावर परतफेड नोंदवा."
+
+#, python-format
+msgid "%(account)s already has its full %(principal)s, so this does not add to its value."
+msgstr "%(account)s मध्ये पूर्ण %(principal)s आधीच आहेत, त्यामुळे याने त्याचे मूल्य वाढत नाही."
+
+#, python-format
+msgid "%(account)s held %(held)s here. If the rest is interest or profit, add it as income."
+msgstr "%(account)s मध्ये येथे %(held)s होते. उरलेली रक्कम व्याज किंवा नफा असेल, तर ती उत्पन्न म्हणून जोडा."
+
+msgid "Open the loan"
+msgstr "कर्ज उघडा"

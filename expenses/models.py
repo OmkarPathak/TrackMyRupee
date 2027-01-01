@@ -1612,7 +1612,17 @@ class Transfer(models.Model):
         if self.user_id and self.to_account_id and self.to_account.user_id != self.user_id:
             raise ValidationError({'to_account': _('To account must belong to the current user.')})
 
+        self._check_not_into_a_loan()
         self._check_available_balance()
+
+    def _check_not_into_a_loan(self):
+        """(One made before this was refused stays editable, and a schedule set up then goes on.)"""
+        from .transfer_notes import is_a_loans_account, loan_refusal
+        if not self.to_account_id or self.recurring_schedule_id or not is_a_loans_account(self.to_account):
+            return
+        if self.pk and Transfer.objects.filter(pk=self.pk, to_account_id=self.to_account_id).exists():
+            return
+        raise ValidationError({'to_account': loan_refusal(self.to_account)})
 
     def _check_available_balance(self):
         """Money cannot be moved out of a cash or bank account that does not have it: neither now, nor on the day of
