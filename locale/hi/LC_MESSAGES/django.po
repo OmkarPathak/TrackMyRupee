@@ -30649,3 +30649,7 @@ msgstr "%(account)s में यहाँ %(held)s थे। बाकी र�
 
 msgid "Open the loan"
 msgstr "लोन खोलें"
+
+#, python-format
+msgid "%(account)s is a loan: moving money out of it would not raise what you owe. If you borrowed more, add a top-up on the loan instead."
+msgstr "%(account)s एक लोन है: इससे पैसे निकालने से आपका बकाया नहीं बढ़ेगा। अगर आपने और उधार लिया है, तो इसके बजाय लोन पर टॉप-अप जोड़ें।"

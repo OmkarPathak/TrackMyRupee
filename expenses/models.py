@@ -1612,17 +1612,20 @@ class Transfer(models.Model):
         if self.user_id and self.to_account_id and self.to_account.user_id != self.user_id:
             raise ValidationError({'to_account': _('To account must belong to the current user.')})
 
-        self._check_not_into_a_loan()
+        self._check_no_loan()
         self._check_available_balance()
 
-    def _check_not_into_a_loan(self):
+    def _check_no_loan(self):
         """(One made before this was refused stays editable, and a schedule set up then goes on.)"""
-        from .transfer_notes import is_a_loans_account, loan_refusal
-        if not self.to_account_id or self.recurring_schedule_id or not is_a_loans_account(self.to_account):
+        from .transfer_notes import LOAN_ENDS, is_a_loans_account
+        if self.recurring_schedule_id:
             return
-        if self.pk and Transfer.objects.filter(pk=self.pk, to_account_id=self.to_account_id).exists():
-            return
-        raise ValidationError({'to_account': loan_refusal(self.to_account)})
+        errors = {end: refusal(getattr(self, end)) for end, refusal in LOAN_ENDS if getattr(self, f'{end}_id') and is_a_loans_account(getattr(self, end))}
+        if errors and self.pk:
+            old = Transfer.objects.filter(pk=self.pk).values('to_account_id', 'from_account_id').first() or {}
+            errors = {end: text for end, text in errors.items() if old.get(f'{end}_id') != getattr(self, f'{end}_id')}
+        if errors:
+            raise ValidationError(errors)
 
     def _check_available_balance(self):
         """Money cannot be moved out of a cash or bank account that does not have it: neither now, nor on the day of

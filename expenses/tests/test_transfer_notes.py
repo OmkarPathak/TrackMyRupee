@@ -1,4 +1,4 @@
-"""Money is not moved into a loan's account; an FD that is full and more taken out than there was are said, not refused."""
+"""Money is not moved into or out of a loan's account; an FD that is full and more taken out than there was are said, not refused."""
 import json
 from datetime import timedelta
 from decimal import Decimal as D
@@ -62,13 +62,49 @@ class TransferNotesTests(TestCase):
         self.bank.refresh_from_db()
         self.assertEqual(self.bank.balance, D('500000'))
 
+    def test_nor_out_of_it(self):
+        with self.assertRaises(ValidationError) as refused:
+            self.move(self.loan_account, self.bank, '5000')
+        self.assertEqual(list(refused.exception.message_dict), ['from_account'])
+        data = {'date': self.today.isoformat(), 'amount': '5000', 'from_account': self.loan_account.pk, 'to_account': self.bank.pk}
+        page = self.client.post(reverse('transfer-create'), data)
+        self.assertContains(page, 'would not raise what you owe')
+        self.assertContains(page, 'data-open-loan', count=1)
+        sheet = self.client.post(reverse('money-sheet-data', args=['move']) + 'save/', json.dumps(
+            {'key': 'a', 'amount': '5000', 'date': self.today.isoformat(), 'from': self.loan_account.pk, 'to': self.bank.pk}), content_type='application/json')
+        self.assertIn('would not raise', sheet.json()['field_errors']['from'])
+        self.assertEqual(sheet.json()['help']['url'], reverse('loan-detail', args=[self.loan.uuid]))
+        schedule = {'transaction_type': 'TRANSFER', 'amount': '50', 'currency': '₹', 'frequency': 'MONTHLY', 'description': 'X', 'is_active': 'on',
+                    'start_date': self.today.isoformat(), 'from_account': self.loan_account.pk, 'to_account': self.bank.pk}
+        self.assertIn('from_account', RecurringTransactionForm(schedule, user=self.user).errors)
+        self.assertFalse(Transfer.objects.exists())
+
+    def test_an_old_one_out_of_it_stays_editable_but_not_turned_round(self):
+        entry = self.move(self.account('Wallet', 'CASH_WALLET', balance=D('900')), self.bank, '500')
+        Transfer.objects.filter(pk=entry.pk).update(from_account=self.loan_account)
+        entry = Transfer.objects.get(pk=entry.pk)
+        entry.amount = D('400')
+        entry.save()
+        entry.from_account, entry.to_account = entry.to_account, entry.from_account
+        with self.assertRaises(ValidationError):
+            entry.save()
+
+    def test_a_statement_row_that_would_do_it_is_not_imported(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        Account.objects.filter(pk=self.loan_account.pk).update(name='Kotak Mahindra Car Loan')
+        rows = f'Date,Description,Debit,Credit\n{self.today},Transfer to Kotak Mahindra Car Loan,900,\n{self.today},Transfer from Kotak Mahindra Car Loan,,700\n{self.today},Tea,20,\n'
+        for account in (self.bank, self.loan_account):
+            self.client.post(reverse('upload'), {'account': account.pk, 'currency': '₹', 'file': SimpleUploadedFile('s.csv', rows.encode())})
+            self.assertFalse(Transfer.objects.exists())
+
     def test_a_form_with_another_mistake_does_not_point_at_a_loan(self):
         for to in ('', 'x', self.bank.pk):
             with self.subTest(to):
                 form = TransferForm({'date': self.today.isoformat(), 'amount': '5', 'from_account': self.bank.pk, 'to_account': to}, user=self.user)
                 form.instance.user = self.user
                 self.assertFalse(form.is_valid())
-                self.assertIsNone(form.loan_to_repay)
+                self.assertIsNone(form.loan_refused_to)
+                self.assertIsNone(form.loan_refused_from)
 
     def test_an_old_one_can_still_be_edited_and_deleted(self):
         entry = self.old_one()
