@@ -9,13 +9,15 @@ from django.utils import timezone
 from e2e.base import E2ETestCase, make_account, make_user
 
 
-def build_year(user):
+def build_year(user, first=None, last=None, account='Bank'):
     from expenses.models import Expense
-    bank = make_account(user, 'Bank', 'SAVINGS_ACCOUNT', 500000)
+    bank = make_account(user, account, 'SAVINGS_ACCOUNT', 500000)
     today = timezone.localdate()
-    day = date(today.year, 1, 1)
+    first = first or date(today.year, 1, 1)                     # default: this calendar year, up to today
+    last = last or today
+    day = first
     n = 0
-    while day <= today:
+    while day <= last:
         n += 1
         if n % 3:                                              # leave some quiet days
             for k in range(1 + n % 3):
@@ -39,7 +41,13 @@ class HeatmapTests(E2ETestCase):
         return page
 
     def test_it_fills_in_after_the_page_and_the_squares_are_a_year_of_days(self):
-        page = self.open_heat(phone=False)
+        # View a complete year (last year), so the grid always holds a full year of day-squares. The current year
+        # only runs Jan 1 -> today, so on the 1st of January it would hold a single square.
+        ly = timezone.localdate().year - 1
+        build_year(self.user, date(ly, 1, 1), date(ly, 12, 31), account='Bank last year')
+        page = self.new_page(self.user, phone=False)
+        self.open(page, reverse('analytics') + f'?time_period=custom&start_date={ly}-01-01&end_date={ly}-12-31')
+        page.wait_for_selector('#anx-heat[data-opened] .hm-grid')
         self.assertGreaterEqual(page.locator('#anx-heat .hm-grid .hm-c[data-d]').count(), 28)
         self.assertEqual(page.locator('.hm-mo:not(:empty)').count(), 12)
         self.assertIn('Days with spending', page.inner_text('.hm-stats'))
