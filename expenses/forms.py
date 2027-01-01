@@ -45,7 +45,7 @@ from .models import (
 )
 from .plan_locks import open_accounts, open_loans
 from .services_recurring import RecurringService
-from .transfer_notes import is_a_loans_account, loan_refusal
+from .transfer_notes import LOAN_ENDS, is_a_loans_account
 from .utils import BOOTSTRAP_ICONS, get_exchange_rate
 
 
@@ -697,8 +697,10 @@ class RecurringTransactionForm(SearchableSelectFormMixin, forms.ModelForm):
                 self.add_error('to_account', _('To account is required for transfers.'))
             if from_account and to_account and from_account == to_account:
                 self.add_error('to_account', _('Source and destination accounts must be different.'))
-            elif is_a_loans_account(to_account) and not (self.instance.pk and self.instance.to_account_id == to_account.pk):
-                self.add_error('to_account', loan_refusal(to_account))
+            for end, refusal in LOAN_ENDS:
+                account = cleaned_data.get(end)
+                if is_a_loans_account(account) and not (self.instance.pk and getattr(self.instance, f'{end}_id') == account.pk):
+                    self.add_error(end, refusal(account))
 
         self._clean_splits(cleaned_data, transaction_type)
 
@@ -2005,14 +2007,21 @@ class TransferForm(SearchableSelectFormMixin, forms.ModelForm):
             'client_dedup_key': forms.HiddenInput(),
         }
 
+    def _refused_loan(self, end):
+        """The loan whose account was chosen for this end, when that was refused: the page links to it."""
+        raw = str(self.data.get(self.add_prefix(end)) or '') if self.is_bound and self.errors.get(end) else ''
+        if not (raw.isascii() and raw.isdigit() and len(raw) < 19):
+            return None
+        account = self.fields[end].queryset.filter(pk=int(raw)).first()        # (a refused field is no longer in cleaned_data)
+        return account.linked_loan if is_a_loans_account(account) else None
+
     @property
-    def loan_to_repay(self):
-        """The loan whose account was chosen, when that was refused: the page links to it."""
-        to_account = self.cleaned_data.get('to_account') if self.is_bound and hasattr(self, 'cleaned_data') else None
-        raw = str(self.data.get(self.add_prefix('to_account')) or '')
-        if to_account is None and self.is_bound and self.errors.get('to_account') and raw.isascii() and raw.isdigit() and len(raw) < 19:
-            to_account = self.fields['to_account'].queryset.filter(pk=int(raw)).first()        # (a refused field is no longer in cleaned_data)
-        return to_account.linked_loan if self.errors.get('to_account') and is_a_loans_account(to_account) else None
+    def loan_refused_to(self):
+        return self._refused_loan('to_account')
+
+    @property
+    def loan_refused_from(self):
+        return self._refused_loan('from_account')
 
     # JSON built by the page: how much of a transfer into an investment account went to which fund
     allocations = forms.CharField(required=False, widget=forms.HiddenInput())

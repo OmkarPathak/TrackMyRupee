@@ -97,7 +97,7 @@ Account names must be unique among your active accounts (capital letters do not 
 
     If you move out more than a deposit or investment is worth here, the transfer is saved and the app says what it held. Add the rest as income if it was interest or profit.
 
-    Money cannot be moved **into a loan's account**, because what you owe comes from the loan's repayments. Open the loan and use **Record Repayment**.
+    Money cannot be moved **into a loan's account**, because what you owe comes from the loan's repayments. Open the loan and use **Record Repayment**. Nor can it be moved **out of** one, which would not raise what you owe: if you borrowed more, use **Top up** on the loan.
 
     **Closing a deposit** (set its closed date) means it holds nothing: once money has been paid out of a closed deposit its value is zero, even if the bank paid less than the accrued amount (tax deducted at source, for instance). A deposit that has matured but is not closed keeps whatever was not paid out, so close it when you have collected the money.
 

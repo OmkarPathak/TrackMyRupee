@@ -109,7 +109,7 @@ def money_sheet_save(request, kind):
     form = sheet.bound_form(user, kind, body)
     if not form.is_valid():
         errors = sheet.field_errors(kind, form)
-        loan = form.loan_to_repay if kind == sheet.MOVE else None
+        loan = (form.loan_refused_from or form.loan_refused_to) if kind == sheet.MOVE else None
         return JsonResponse({'success': False, 'error': errors.get('') or next(iter(errors.values())), 'field_errors': errors,
                              'help': {'url': reverse('loan-detail', args=[loan.uuid]), 'text': _('Open the loan')} if loan else None}, status=400)
     try:
