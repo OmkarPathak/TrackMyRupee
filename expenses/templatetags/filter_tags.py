@@ -19,6 +19,21 @@ def _script_safe_json(value):
     return mark_safe(json.dumps(value).translate(_JSON_SCRIPT_ESCAPES))
 
 
+def _name_chosen_values(config, config_dict, request, applied_state):
+    """Add what the chosen values are called ('CASH_WALLET' is Cash) to the filters whose options are only asked for
+    when they are opened, so a chip is drawn with its name from the start. Costs nothing while no such filter is on."""
+    user, applied = getattr(request, 'user', None), (applied_state or {}).get('filters') or {}
+    if user is None or not user.is_authenticated:
+        return
+    for filter_def, written in zip(config.filters, config_dict['filters']):
+        if filter_def.source != 'dynamic':
+            continue
+        values = applied.get(filter_def.key) or []
+        chosen = {str(v) for v in [*(values if isinstance(values, (list, tuple)) else [values]), *request.GET.getlist(filter_def.key)] if v}
+        if chosen:
+            written['chosen'] = [{'value': o['value'], 'label': o['label']} for o in filter_def.get_options_list(user=user) if o['value'] in chosen]
+
+
 @register.inclusion_tag('components/filter_toolbar.html', takes_context=True)
 def render_filter_toolbar(context, config, applied_state=None):
     if applied_state is None:
@@ -26,6 +41,8 @@ def render_filter_toolbar(context, config, applied_state=None):
 
     # Ensure config object serialization
     config_dict = config.to_dict() if hasattr(config, 'to_dict') else config
+    if hasattr(config, 'to_dict'):
+        _name_chosen_values(config, config_dict, context.get('request'), applied_state)
 
     return {
         'request': context.get('request'),
