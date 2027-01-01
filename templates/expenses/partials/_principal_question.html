@@ -9,9 +9,14 @@
         {% if q.payments|length == 1 %}{% with p=q.payments.0 %}
             <h2 class="h6 fw-bold mb-1" id="principal-question-title">{% blocktrans with amount=p.amount|ind_comma:cur|translate_digits principal=q.principal|ind_comma:cur|translate_digits %}Is this {{ cur }}{{ amount }} part of the {{ cur }}{{ principal }} principal you entered?{% endblocktrans %}</h2>
             <p class="text-body-secondary small mb-3">{% blocktrans with from=p.come_from day=p.day|date:"j M Y" %}You moved it in from {{ from }} on {{ day }}. Your answer makes sure it is counted once.{% endblocktrans %}</p>
-            <div class="row g-2">
-                <div class="col-12 col-sm-6"><button type="submit" name="part" value="{{ p.pk|stringformat:'d' }}" class="btn btn-action-outline w-100 h-100 py-2" data-principal="part"><span class="d-block fw-semibold">{% trans "Yes, part of it" %}</span><small class="d-block fw-normal">{% blocktrans with worth=q.worth_if_part|ind_comma:cur|translate_digits %}Worth {{ cur }}{{ worth }} in all{% endblocktrans %}</small></button></div>
-                <div class="col-12 col-sm-6"><button type="submit" name="new" value="1" class="btn btn-action-outline w-100 h-100 py-2" data-principal="new"><span class="d-block fw-semibold">{% trans "No, it is new money" %}</span><small class="d-block fw-normal">{% blocktrans with worth=q.worth_if_new|ind_comma:cur|translate_digits %}Worth {{ cur }}{{ worth }} in all{% endblocktrans %}</small></button></div>
+            <dl class="small mb-3" style="max-width: 20rem;">
+                <div class="d-flex justify-content-between gap-3 py-1"><dt class="fw-normal text-body-secondary">{% trans "Value if yes" %}</dt><dd class="mb-0 fw-semibold" data-worth="part">{{ cur }}{{ q.worth_if_part|ind_comma:cur|translate_digits }}</dd></div>
+                <div class="d-flex justify-content-between gap-3 py-1"><dt class="fw-normal text-body-secondary">{% trans "Value if no" %}</dt><dd class="mb-0 fw-semibold" data-worth="new">{{ cur }}{{ q.worth_if_new|ind_comma:cur|translate_digits }}</dd></div>
+            </dl>
+            {# (neither is the main button: the app has no opinion on the answer) #}
+            <div class="d-flex flex-wrap gap-2">
+                <button type="submit" name="part" value="{{ p.pk|stringformat:'d' }}" class="btn btn-action-outline tmr-tap-around" data-principal="part">{% trans "Yes, part of it" %}</button>
+                <button type="submit" name="new" value="1" class="btn btn-action-outline tmr-tap-around" data-principal="new">{% trans "No, new money" %}</button>
             </div>
         {% endwith %}{% else %}
             <h2 class="h6 fw-bold mb-1" id="principal-question-title">{% blocktrans with principal=q.principal|ind_comma:cur|translate_digits %}Which of these are part of the {{ cur }}{{ principal }} principal you entered?{% endblocktrans %}</h2>

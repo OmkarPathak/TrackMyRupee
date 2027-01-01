@@ -30616,12 +30616,14 @@ msgstr "आपने इसे %(day)s को %(from)s से डाला थ�
 msgid "Yes, part of it"
 msgstr "हाँ, इसका हिस्सा है"
 
-msgid "No, it is new money"
-msgstr "नहीं, यह नई रकम है"
+msgid "No, new money"
+msgstr "नहीं, नई रकम है"
 
-#, python-format
-msgid "Worth %(cur)s%(worth)s in all"
-msgstr "कुल मूल्य %(cur)s%(worth)s"
+msgid "Value if yes"
+msgstr "हाँ पर मूल्य"
+
+msgid "Value if no"
+msgstr "नहीं पर मूल्य"
 
 #, python-format
 msgid "Which of these are part of the %(cur)s%(principal)s principal you entered?"

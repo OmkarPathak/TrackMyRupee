@@ -126,24 +126,27 @@
   -webkit-line-clamp: 3;
   overflow: hidden;
 }
+/* The app's outlined button (.btn-action-outline), in the message's own colour. A thumb gets 44px of it */
 .tmr-toast__btn {
+  position: relative;
   flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 36px;
+  min-height: 30px;
   min-width: 44px;
-  padding: 0 14px;
-  border: 1.5px solid var(--tmr-tone);
+  padding: 0 12px;
+  border: 1px solid var(--tmr-tone);
   border-radius: 50rem;
   background: transparent;
   color: var(--tmr-tone);
-  font-size: 0.78rem;
-  font-weight: 700;
+  font-size: 0.85rem;
+  font-weight: 600;
   text-decoration: none;
   cursor: pointer;
 }
-.tmr-toast__btn:hover { background: color-mix(in srgb, var(--tmr-tone) 14%, transparent); color: var(--tmr-tone); }
+.tmr-toast__btn:hover { background: color-mix(in srgb, var(--tmr-tone) 10%, transparent); color: var(--tmr-tone); }
+.tmr-toast__btn::after { content: ''; position: absolute; inset: -7px 0; }
 .tmr-toast__btn:disabled { opacity: 0.5; cursor: default; }
 .tmr-toast__x {
   flex: none;
