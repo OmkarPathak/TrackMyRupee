@@ -110,4 +110,6 @@ class PhoneTests(Base):
     def test_the_switch_is_usable_on_a_phone(self):
         page = self.new_page(self.user, phone=True)
         self.set_switch(page, True)
-        self.assertEqual(self.home(page)['note'], 1)
+        self.open(page, reverse('home'))
+        self.assertRegex(page.inner_text('#home-phone-spent'), r'₹30')
+        self.assertIn('Includes ₹20,000 of loan payments', page.inner_text('#home-phone'))

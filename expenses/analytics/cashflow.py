@@ -347,10 +347,13 @@ def income_sources(page: Page) -> dict | None:
 
 
 def build(page: Page) -> dict:
+    from . import phone
     flow = sankey(page)
     rows = health(page)
-    return {'tiles': page.tiles(), 'counting_loan_payments': page.summary.savings.count_loan_payments,
-            'insight': page.insight(), 'headline': headline(page), 'sankey': flow, 'health': rows,
-            'attention': sum(1 for r in rows if r['tone'] in ('warn', 'bad')),
-            'comparison': comparison_chart(page), 'has_flow': bool(flow['nodes']),
-            'income_split': income_split(page), 'rate_months': rate_by_month(page), 'sources': income_sources(page)}
+    built = {'tiles': page.tiles(), 'counting_loan_payments': page.summary.savings.count_loan_payments,
+             'insight': page.insight(), 'headline': headline(page), 'sankey': flow, 'health': rows,
+             'attention': sum(1 for r in rows if r['tone'] in ('warn', 'bad')),
+             'comparison': comparison_chart(page), 'has_flow': bool(flow['nodes']),
+             'income_split': income_split(page), 'rate_months': rate_by_month(page), 'sources': income_sources(page)}
+    built['phone'] = phone.cashflow(page, built)
+    return built

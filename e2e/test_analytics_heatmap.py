@@ -35,7 +35,7 @@ class HeatmapTests(E2ETestCase):
 
     def open_heat(self, phone):
         page = self.new_page(self.user, phone=phone)
-        self.open(page, reverse('analytics'))
+        self.open(page, reverse('analytics') + ('#year' if phone else ''))           # (on a phone it is a screen of its own)
         # opened: the strip has moved to today, so nothing will slide under the pointer afterwards
         page.wait_for_selector('#anx-heat[data-opened] .hm-grid')
         return page

@@ -18,11 +18,11 @@ from django.urls import reverse
 from expenses.models import Account, Expense, Income, NetWorthSnapshot
 from expenses.tests.detailed import setUpModule, tearDownModule  # noqa: F401  (about the Detailed dashboard)
 
-# Measured on a small dataset: cold 62 queries (was 80 before the per-table aggregates were combined
+# Measured on a small dataset: cold 70 queries, about 7 of them for what a phone shows (was 80 before the per-table aggregates were combined
 # into UNION ALL queries), warm 3. Ceilings leave modest headroom.
-COLD_QUERY_CEILING = 70
+COLD_QUERY_CEILING = 75
 # A month end with no snapshot (a new user) is worked out from the entries: 13 more, however many months are missing
-COLD_QUERY_CEILING_WITHOUT_SNAPSHOTS = 80
+COLD_QUERY_CEILING_WITHOUT_SNAPSHOTS = 87
 WARM_QUERY_CEILING = 4  # session, user, profile (+1 headroom); was 5 before the has_any_data/category caching
 
 

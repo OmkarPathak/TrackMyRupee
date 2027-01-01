@@ -7,7 +7,7 @@ the net worth depends on changes (the same signals that clear the other dashboar
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
@@ -40,6 +40,7 @@ for _key, _title, _names in GROUPS:
             for _code, _display in _choices:
                 _GROUP_OF.setdefault(_code, _key)
 _GROUP_OF.update(_LEGACY)
+CARD_CODES = {code for _group, _choices in ACCOUNT_TYPES if _group == 'Short-Term Credit' for code, _display in _choices}
 
 
 def group_of(account_type: str) -> str:
@@ -58,6 +59,7 @@ class NetWorthPoint:
     total: Decimal
     groups: dict[str, Decimal]
     held: dict[str, Decimal]                  # the same, counting only accounts with a positive balance
+    owed: dict[str, Decimal] = field(default_factory=dict)      # what is owed (positive), as 'cards' and 'loans'
 
     @property
     def idle(self) -> Decimal:
@@ -70,12 +72,13 @@ class NetWorthPoint:
 
 
 def _cache_key(user_id: int) -> str:
-    return f'analytics_nw_points_v2_{user_id}'
+    return f'analytics_nw_points_v3_{user_id}'
 
 
 def _point(accounts, as_of: date, total: Decimal, balances: dict, unlinked_loans: Decimal = ZERO) -> NetWorthPoint:
     groups: dict[str, Decimal] = {}
     held: dict[str, Decimal] = {}
+    owed: dict[str, Decimal] = {}
     for account in accounts:
         value = Decimal(str(balances.get(account.pk, ZERO)))
         liability = is_liability(account.account_type)
@@ -83,14 +86,18 @@ def _point(accounts, as_of: date, total: Decimal, balances: dict, unlinked_loans
             value = -abs(value)                                # what is owed always reduces net worth
         key = group_of(account.account_type)
         groups[key] = groups.get(key, ZERO) + value
+        if liability:
+            side = 'cards' if account.account_type in CARD_CODES else 'loans'
+            owed[side] = owed.get(side, ZERO) - value
         if not liability and value > 0:
             held[key] = held.get(key, ZERO) + value
     if unlinked_loans:                                         # a loan no account stands for is owed like any other
         groups['debt'] = groups.get('debt', ZERO) - unlinked_loans
+        owed['loans'] = owed.get('loans', ZERO) + unlinked_loans
     groups[OTHER_KEY] = Decimal(str(total)) - sum(groups.values(), ZERO)
     if groups[OTHER_KEY] > 0:
         held[OTHER_KEY] = groups[OTHER_KEY]
-    return NetWorthPoint(day=as_of, total=Decimal(str(total)), groups=groups, held=held)
+    return NetWorthPoint(day=as_of, total=Decimal(str(total)), groups=groups, held=held, owed=owed)
 
 
 def net_worth_points(user, days: Iterable[date], today: date) -> list[NetWorthPoint]:
@@ -111,10 +118,11 @@ def net_worth_points(user, days: Iterable[date], today: date) -> list[NetWorthPo
             point = _point(accounts, min(day, today), *values[min(day, today)],
                            Decimal(str(details.get(min(day, today), {}).get('unlinked_loans') or 0)))
             hit = {'total': str(point.total), 'groups': {k: str(v) for k, v in point.groups.items()},
-                   'held': {k: str(v) for k, v in point.held.items()}}
+                   'held': {k: str(v) for k, v in point.held.items()}, 'owed': {k: str(v) for k, v in point.owed.items()}}
             stored[key] = hit
         out.append(NetWorthPoint(day=min(day, today), total=Decimal(hit['total']),
                                  groups={k: Decimal(v) for k, v in hit['groups'].items()},
-                                 held={k: Decimal(v) for k, v in hit.get('held', {}).items()}))
+                                 held={k: Decimal(v) for k, v in hit.get('held', {}).items()},
+                                 owed={k: Decimal(v) for k, v in hit.get('owed', {}).items()}))
     cache.set(_cache_key(user.id), stored, CACHE_SECONDS)
     return out

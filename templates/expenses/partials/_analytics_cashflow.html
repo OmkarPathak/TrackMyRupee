@@ -21,7 +21,7 @@
 </div>
 
 <!-- Where income went: a Sankey you can click -->
-<div class="card shadow-lg border-0 rounded-4 mb-3 anx-card">
+<div data-card="map" class="card shadow-lg border-0 rounded-4 mb-3 anx-card">
     <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
                 <div class="d-inline-flex align-items-center">
                     <i class="bi bi-diagram-3 me-2 text-muted anx-head-icon" aria-hidden="true"></i>
@@ -76,7 +76,7 @@
 <div class="row g-3 mb-3">
     {% if rate_months %}
     <div class="{% if sources %}col-lg-7{% else %}col-12{% endif %}">
-        <div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
+        <div data-card="rate" class="card shadow-lg border-0 rounded-4 h-100 anx-card">
             <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
                 <div class="d-inline-flex align-items-center">
                     <i class="bi bi-graph-up me-2 text-muted anx-head-icon" aria-hidden="true"></i>
@@ -93,7 +93,7 @@
     {% endif %}
     {% if sources %}
     <div class="{% if rate_months %}col-lg-5{% else %}col-12{% endif %}">
-        <div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
+        <div data-card="income" class="card shadow-lg border-0 rounded-4 h-100 anx-card">
             <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
                 <div class="d-inline-flex align-items-center">
                     <i class="bi bi-wallet2 me-2 text-muted anx-head-icon" aria-hidden="true"></i>
@@ -142,7 +142,7 @@
         </div>
     </div>
     <div class="col-lg-7">
-        <div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
+        <div data-card="compare" class="card shadow-lg border-0 rounded-4 h-100 anx-card">
             <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
                 <div class="d-inline-flex align-items-center">
                     <i class="bi bi-arrow-left-right me-2 text-muted anx-head-icon" aria-hidden="true"></i>

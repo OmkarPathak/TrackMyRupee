@@ -1,5 +1,12 @@
 {% load i18n digit_filters filter_tags family_tags %}
-<div id="analytics-shell" class="anx fade-in pb-4" data-tab="{{ tab }}" data-currency="{{ currency_symbol|default:'₹' }}" data-hint="{% trans 'Click to view transactions' %}" aria-busy="false">
+<div id="analytics-shell" class="anx fade-in pb-4" data-tab="{{ tab }}" data-currency="{{ currency_symbol|default:'₹' }}" data-hint="{% trans 'Click to view transactions' %}" aria-busy="false"{% if phone %} data-report{% endif %}>
+    {% if phone %}
+    <!-- A phone: the way back from a card opened as its own screen (static/js/phone_report.js) -->
+    <div class="pr-back d-md-none">
+        <div class="pr-back__bar"><button type="button" class="phone-bar__back" data-screen-close><i class="bi bi-chevron-left" aria-hidden="true"></i><span>{% trans "Analytics" %}</span></button></div>
+        <h2 data-screen-name tabindex="-1"></h2>
+    </div>
+    {% endif %}
     <!-- Header: title and the year-in-review shortcut -->
     <header class="anx-header">
         <div>
@@ -35,7 +42,6 @@
         {% endfor %}
     </ul>
 
-    <button type="button" class="tx-period d-md-none" data-tx-period><span>{% include "components/_time_period_label.html" with readable_dates=True %}{% if tab != 'networth' and compare_name %} &middot; {% trans "compared with" %} {{ compare_name }}{% endif %}</span> <i class="bi bi-chevron-down" aria-hidden="true"></i></button>
     {% render_filter_toolbar filter_config applied_state %}
 
     <p class="anx-range text-muted small mb-3">
@@ -43,12 +49,16 @@
         {% if filters_active and tab != 'networth' %}<span class="d-block">{% trans "Category filters narrow spending only; income and savings stay as they are." %}</span>{% endif %}
         {% if filters_active and tab == 'networth' %}<span class="d-block">{% trans "Filters apply to the Spending and Cashflow tabs." %}</span>{% endif %}
     </p>
+    <button type="button" class="tx-period d-md-none" data-tx-period><span>{% if phone %}{% if tab == 'spend' %}{% trans "Spent" %}{% elif tab == 'cashflow' %}{% trans "Kept" %}{% else %}{% trans "Net worth" %}{% endif %} &middot; {% endif %}{% include "components/_time_period_label.html" with readable_dates=True %}</span> <i class="bi bi-chevron-down" aria-hidden="true"></i></button>
 
     {% if tab == 'spend' %}
+        {% if phone %}{% include 'expenses/partials/_analytics_spend_phone.html' %}{% endif %}
         {% include 'expenses/partials/_analytics_spend.html' %}
     {% elif tab == 'cashflow' %}
+        {% if phone %}{% include 'expenses/partials/_analytics_cashflow_phone.html' %}{% endif %}
         {% include 'expenses/partials/_analytics_cashflow.html' %}
     {% else %}
+        {% if phone %}{% include 'expenses/partials/_analytics_networth_phone.html' %}{% endif %}
         {% include 'expenses/partials/_analytics_networth.html' %}
     {% endif %}
 </div>

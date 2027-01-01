@@ -65,7 +65,7 @@ def series(page: Page, start: date) -> dict:
         'total': [float(p.total) for p in points],
         'groups': [{'key': f'g_{k}', 'label': labels[k], 'data': [float(p.groups.get(k, ZERO)) for p in points]} for k in present],
         'tips': tips,
-        'first': points[0] if points else None, 'last': points[-1] if points else None,
+        'points': points, 'first': points[0] if points else None, 'last': points[-1] if points else None,
     }
 
 
@@ -207,6 +207,7 @@ def bridge(page: Page, start, first, last, change_amount) -> dict | None:
 
 
 def build(page: Page) -> dict:
+    from . import phone
     limit_start = history_start(page)
     start = page.period.start
     limited = limit_start is not None and start < limit_start
@@ -227,13 +228,13 @@ def build(page: Page) -> dict:
              'share_text': percent(alloc['growing_share']), 'tone': 'income',
              'href': page.links.accounts(_codes('Fixed-Income', 'Investments') + ['INVESTMENT', 'FIXED_DEPOSIT'])},
         ]
-    return {
+    built = {
         'headline': ({'status': 'excellent', 'label': _('Growing')} if change_amount > 0
                      else {'status': 'needs_attention', 'label': _('Shrinking')} if change_amount < 0 else {}),
         'tiles': tiles(page, first, last, change_amount),
         'bridge': bridge(page, start, first, last, change_amount),
         'debt': debt_chart(page, s),
-        'series': {k: v for k, v in s.items() if k not in ('first', 'last')},
+        'series': {k: v for k, v in s.items() if k not in ('points', 'first', 'last')},
         'net_worth': money.full(last.total) if last else money.full(0),
         'change': {'text': ('▲ ' if change_amount >= 0 else '▼ ') + money.full(abs(change_amount)),
                    'tone': 'good' if change_amount >= 0 else 'bad'},
@@ -245,3 +246,5 @@ def build(page: Page) -> dict:
         'has_data': bool(last and any(v for v in s['total'])),
         'filters_note': page.filters_active,
     }
+    built['phone'] = phone.net_worth(page, built, s['points'], change_amount, limit_start)
+    return built

@@ -1,0 +1,10 @@
+{% load i18n %}{# Bars with their amounts, drawn without a script. `swap`: a bar is another month of this same page #}
+<div class="pr-bars{% if both %} pr-bars--both{% endif %}{% if bars|length > 7 %} pr-bars--many{% endif %}" role="group" aria-label="{{ label }}">
+    {% for b in bars %}
+    <{% if b.href %}a href="{{ b.href }}"{% if swap %} hx-get="{{ b.href }}" hx-target="#analytics-shell" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#global-progress-bar" class="pr-bar no-loader{% else %} class="pr-bar{% endif %}{% else %}div class="pr-bar{% endif %}{% if b.on %} is-on{% endif %}{% if b.below %} is-below{% endif %}" aria-label="{{ b.label }}: {{ b.full }}"{% if b.on and swap %} aria-current="true"{% endif %}>
+        <span class="pr-bar__up" aria-hidden="true">{% if not b.below %}<span class="pr-bar__text">{{ b.text }}</span><i style="height: {{ b.size|stringformat:'s' }}%"></i>{% endif %}</span>
+        {% if both %}<span class="pr-bar__down" aria-hidden="true">{% if b.below %}<i style="height: {{ b.size|stringformat:'s' }}%"></i><span class="pr-bar__text">{{ b.text }}</span>{% endif %}</span>{% endif %}
+        <span class="pr-bar__name" aria-hidden="true">{% if b.name is None %}{{ b.label }}{% else %}{{ b.name }}{% endif %}</span>
+    </{% if b.href %}a{% else %}div{% endif %}>
+    {% endfor %}
+</div>

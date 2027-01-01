@@ -19,7 +19,7 @@ from django.utils.html import escape, format_html, format_html_join, mark_safe
 from django.utils.translation import gettext as _
 from django.views.generic import TemplateView
 
-from .. import prompts
+from .. import home_phone, prompts
 from ..account_types import investment_codes
 from ..filters import DASHBOARD_FILTERS
 from ..investing import into_investments, invested_totals, investing_transfers, is_investment_type, out_of_investments
@@ -168,6 +168,7 @@ def home_view(request):
                 'filters': {},
             }
         _apply_prompts(request, context, has_any_data)
+        _phone_screen(request, context)
         return render(request, 'home.html', context)
 
     # Process recurring transactions on cache miss / custom filter
@@ -2484,6 +2485,11 @@ def home_view(request):
         'proj_forecast': proj_forecast,
         # Capital Events
         'capital_event_annotations': capital_event_annotations,
+        # A phone's own view of the same figures (numbers and dates; put into words by _phone_screen)
+        'phone_facts': home_phone.facts(
+            request.user, start=effective_start_date, end=effective_end_date, before=home_phone.previous_dates(prev_window), today=today,
+            spent=total_expenses, categories=selected_categories, account_ids=selected_accounts,
+            narrowed=bool(selected_payment_methods), schedules=active_recurring),
     }
 
     if home_cache_key and dashboard_version(request.user.id) == dashboard_ver:   # nothing was saved while this built
@@ -2602,7 +2608,14 @@ def home_view(request):
         cache.set(nudge_repeat_cache_key, True, 60 * 60 * 24)
 
     _apply_prompts(request, context, has_any_data)
+    _phone_screen(request, context)
     return render(request, 'home.html', context)
+
+
+def _phone_screen(request, context):
+    context['phone_home'] = home_phone.screen(context, request.user.profile.currency)
+    context['phone_filter_count'] = phone_filter_count(context['applied_state'], '')
+    context['today_year'] = timezone.localdate().year
 
 
 def _apply_prompts(request, context, has_any_data) -> None:

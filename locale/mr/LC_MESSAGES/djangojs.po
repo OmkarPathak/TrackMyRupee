@@ -567,3 +567,9 @@ msgstr "%s बाकी"
 #: static/js/day_log.js
 msgid "A full week"
 msgstr "पूर्ण आठवडा"
+
+msgid "Show fewer"
+msgstr "कमी दाखवा"
+
+msgid "All insights"
+msgstr "सर्व निरीक्षणे"
