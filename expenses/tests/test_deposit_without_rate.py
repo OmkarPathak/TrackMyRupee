@@ -113,6 +113,31 @@ class PrincipalInSeveralPaymentsTests(TestCase):
                 self.pay_on(account, '2000', 20)                # and what is paid in later adds to it
                 self.assertEqual(self.worth_after(account, 30), D('102000'))
 
+    def test_payments_that_come_to_a_little_more_than_the_principal_hold_it_too(self):
+        for number, amounts in enumerate((('60000', '50000'), ('40000', '40000', '40000'), ('110000',))):
+            for kind in ('NPS', 'PPF'):
+                with self.subTest(kind, amounts=amounts):
+                    account = self.nps('100000')
+                    Account.objects.filter(pk=account.pk).update(name=f'{kind} {number}', account_type=kind)
+                    for day, amount in enumerate(amounts):
+                        self.pay_on(account, amount, day * 3)
+                    total = sum(D(amount) for amount in amounts)
+                    self.assertEqual(self.worth_after(account, 10), total)
+                    self.pay_on(account, '5000', 60)
+                    self.assertEqual(self.worth_after(account, 70), total + 5000)
+
+    def test_a_payment_much_larger_than_the_principal_is_new_money(self):
+        account = self.nps('20000')
+        self.pay_on(account, '150000', 3)
+        self.assertEqual(self.worth_after(account, 10), D('170000'))
+
+    def test_what_a_schedule_pays_in_is_new_money(self):
+        account = self.nps('8000')
+        for day in (1, 15):
+            self.pay_on(account, '5000', day)
+        Transfer.objects.filter(to_account=account).update(description='NPS (Recurring)')
+        self.assertEqual(self.worth_after(account, 20), D('18000'))
+
     def test_a_small_sum_every_month_never_swallows_the_principal(self):
         account = self.nps('30000')
         for month in range(8):

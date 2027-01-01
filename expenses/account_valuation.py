@@ -455,12 +455,12 @@ class DepositMovements:
         return [(paid_on, amount) for paid_on, amount, scheduled in self._into[account.pk]
                 if start < paid_on <= as_of or (paid_on == start <= as_of and scheduled and principal is not None and amount != principal)]
 
-    def paid_in(self, account: Account, as_of: date) -> list[tuple[date, Decimal]]:
-        """Everything that went into the account up to `as_of`, whenever it went in."""
+    def paid_in(self, account: Account, as_of: date, by_hand: bool = False) -> list[tuple[date, Decimal]]:
+        """Everything that went into the account up to `as_of`, whenever it went in. `by_hand`: not what a schedule posted."""
         if not account.pk:
             return []
         self._ensure(account)
-        return [(paid_on, amount) for paid_on, amount, _scheduled in self._into[account.pk] if paid_on <= as_of]
+        return [(paid_on, amount) for paid_on, amount, scheduled in self._into[account.pk] if paid_on <= as_of and not (by_hand and scheduled)]
 
 
 def _top_ups_value(account: Account, payments: list[tuple[date, Decimal]], today: date) -> Decimal:
@@ -477,6 +477,7 @@ def _top_ups_value(account: Account, payments: list[tuple[date, Decimal]], today
 
 
 PRINCIPAL_ARRIVES_WITHIN = 31       # days
+A_LITTLE_MORE = Decimal('1.25')     # one payment of up to this many times the principal is the principal, with something on top
 
 
 def _principal_not_in_ledger(account: Account, ledger_balance: Decimal, today: date | None, movements: DepositMovements | None) -> Decimal:
@@ -506,7 +507,15 @@ def _principal_not_in_ledger(account: Account, ledger_balance: Decimal, today: d
     sums = {Decimal('0.00')}
     for _day, amount in [p for p in paid_in if p[0] <= paid_in[0][0] + timedelta(days=PRINCIPAL_ARRIVES_WITHIN)][:12]:
         sums |= {so_far + amount for so_far in sums}
-    return Decimal('0.00') if missing in sums or missing in [amount for _day, amount in paid_in] else missing
+    if missing in sums or missing in [amount for _day, amount in paid_in]:
+        return Decimal('0.00')
+    # Or it came with a little more than was typed: payments that reach it together, none of them larger than it. One payment much
+    # larger than the principal is new money, and so is what a schedule pays in.
+    last_day = paid_in[0][0] + timedelta(days=PRINCIPAL_ARRIVES_WITHIN)
+    first_weeks = [amount for day, amount in movements.paid_in(account, eval_today, by_hand=True) if paid_in[0][0] <= day <= last_day]
+    reached = (sum((amount for amount in first_weeks if amount <= missing), Decimal('0.00')) >= missing
+               or any(missing < amount <= missing * A_LITTLE_MORE for amount in first_weeks))
+    return Decimal('0.00') if reached else missing
 
 
 def get_current_deposit(account: Account, ledger_balance: Decimal | None = None, today: date | None = None,
