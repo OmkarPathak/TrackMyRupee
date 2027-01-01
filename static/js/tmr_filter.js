@@ -12,6 +12,10 @@ function escapeHtml(value) {
 
 const SHOWN_AT_FIRST = 7;      // values of a filter before "Show more"; a longer list also gets a search box
 
+// A chip shows its value alone ("Account transfers", "UPI"). These filters keep their name in front, because the value
+// does not say what it filters: "500 to 2,000", which side of a transfer an account is on, "Include in spending".
+const CHIP_LABEL_PREFIX = new Set(['amount_range', 'from_account', 'to_account', 'capital_events']);
+
 class TMRFilterSystem {
   constructor(pageKey) {
     this.pageKey = pageKey;
@@ -435,19 +439,24 @@ class TMRFilterSystem {
       chip.className = `tmr-chip ${isUnset ? 'tmr-chip-unset' : ''}`;
       chip.dataset.filterKey = filterKey;
 
-      // Label
-      const labelSpan = document.createElement('span');
-      labelSpan.className = 'tmr-chip-label';
-      labelSpan.textContent = filterDef.label;
-      chip.appendChild(labelSpan);
+      // A filter with no value yet is named too: "Any" alone says nothing
+      const showPrefix = isUnset || CHIP_LABEL_PREFIX.has(filterKey);
 
       // Value Button
       const valBtn = document.createElement('button');
       valBtn.type = 'button';
       valBtn.className = 'tmr-chip-value-btn';
-      
+
       const valText = this.formatChipValueText(filterDef, selectedVals);
-      valBtn.innerHTML = `<span>${escapeHtml(valText)}</span><i class="bi bi-caret-down-fill"></i>`;
+      const prefixHtml = showPrefix
+        ? `<span class="tmr-chip-prefix">${escapeHtml(filterDef.label)}</span>`
+        : '';
+      valBtn.innerHTML = `${prefixHtml}<span class="tmr-chip-text">${escapeHtml(valText)}</span><i class="bi bi-caret-down-fill" aria-hidden="true"></i>`;
+      const nameChip = (text) => {                                 // the field is still named for a screen reader and on hover
+        valBtn.title = `${filterDef.label}: ${text}`;
+        valBtn.setAttribute('aria-label', valBtn.title);
+      };
+      nameChip(valText);
       valBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         this.toggleChipValuePopover(valBtn, filterDef);
@@ -460,9 +469,10 @@ class TMRFilterSystem {
         if (!this.optionLabelCache[filterKey] || !this.optionLabelCache[filterKey][firstVal]) {
           this.fetchFilterOptions(filterDef).then(() => {
             const updatedText = this.formatChipValueText(filterDef, selectedVals);
-            const textSpan = valBtn.querySelector('span');
+            const textSpan = valBtn.querySelector('.tmr-chip-text');
             if (textSpan) {
               textSpan.textContent = updatedText;
+              nameChip(updatedText);
             }
           });
         }
@@ -472,7 +482,8 @@ class TMRFilterSystem {
       const removeBtn = document.createElement('button');
       removeBtn.type = 'button';
       removeBtn.className = 'tmr-chip-remove-btn';
-      removeBtn.innerHTML = '<i class="bi bi-x-lg"></i>';
+      removeBtn.innerHTML = '<i class="bi bi-x-lg" aria-hidden="true"></i>';
+      removeBtn.setAttribute('aria-label', `${gettext('Remove')}: ${filterDef.label}`);
       removeBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         this.removeFilterChip(filterKey);

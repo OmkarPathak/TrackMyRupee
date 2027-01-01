@@ -40,6 +40,10 @@ msgstr "कोई मेल नहीं मिला"
 msgid "Select all"
 msgstr "सभी चुनें"
 
+#: static/js/tmr_filter.js:486
+msgid "Remove"
+msgstr "हटाएँ"
+
 #: static/js/app_base.js:557 static/js/tmr_filter.js:478
 msgid "Clear all"
 msgstr "सभी हटाएं"
