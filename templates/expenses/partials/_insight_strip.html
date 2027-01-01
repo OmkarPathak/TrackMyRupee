@@ -16,6 +16,10 @@
     .cal-side .insight-strip { margin: 0; }                                      /* Calendar: the column's gap spaces it */
     .sdx-insight .insight-strip { margin: 0 0 0.9rem; }                          /* Simple dashboard: its cards' gap */
     .sdx-insight:has([data-insight]) + .sdx-links-wrap { margin-top: 0; }
+    @media (max-width: 767.98px) {                                               /* a phone: 16px above and below, on every page */
+        main .insight-strip:has(+ .tmr-tabs), main .insight-strip:has(+ .row.g-4), .acx .insight-strip { margin-bottom: 1rem; }
+        .mb-4:has(+ style + .insight-strip), #uninvestedCash:has(+ style + .insight-strip) > .mb-4:last-child { margin-bottom: 1rem !important; }
+    }
 </style>
 <section class="insight-strip card shadow-sm border-0 rounded-4 overflow-hidden" aria-label="{% trans 'Insights' %}">
     {% for p in items %}{% with i=p.insight %}
