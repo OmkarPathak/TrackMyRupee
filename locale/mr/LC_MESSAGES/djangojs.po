@@ -40,6 +40,15 @@ msgstr "काहीही जुळले नाही"
 msgid "Select all"
 msgstr "सर्व निवडा"
 
+#: static/js/tmr_filter.js
+#, python-format
+msgid "%s filters"
+msgstr "%s फिल्टर"
+
+#: static/js/tmr_filter.js:486
+msgid "Remove"
+msgstr "काढा"
+
 #: static/js/app_base.js:557 static/js/tmr_filter.js:478
 msgid "Clear all"
 msgstr "सर्व काढा"
