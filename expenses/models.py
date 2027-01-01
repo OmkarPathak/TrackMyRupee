@@ -4275,7 +4275,7 @@ def invalidate_announcement_cache():
 
 class Announcement(models.Model):
     AUDIENCE_CHOICES = [('ALL', 'All users'), ('PAID', 'Paid tiers'), ('FREE', 'Free tier')]
-    STATUS_CHOICES = [('DRAFT', 'Draft'), ('QUEUED', 'Queued'), ('SENT', 'Sent')]
+    STATUS_CHOICES = [('DRAFT', 'Draft'), ('QUEUED', 'Queued'), ('SENDING', 'Sending'), ('SENT', 'Sent')]
 
     title = models.CharField(max_length=255)
     body = models.TextField(help_text="Markdown")
@@ -4311,6 +4311,20 @@ class Announcement(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class AnnouncementDelivery(models.Model):
+    """What one person has been sent of an announcement, so that sending can stop half-way and be taken up again. A time is written
+    just before the message goes, and taken back if it could not be sent: nobody is sent the same one twice."""
+    announcement = models.ForeignKey(Announcement, on_delete=models.CASCADE, related_name='deliveries')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='+')
+    push_at = models.DateTimeField(null=True, blank=True)
+    push_tries = models.PositiveSmallIntegerField(default=0)        # (that failed)
+    email_at = models.DateTimeField(null=True, blank=True)
+    email_tries = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['announcement', 'user'], name='one_delivery_each')]
 
 
 class OnboardingState(models.Model):

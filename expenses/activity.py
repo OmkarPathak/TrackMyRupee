@@ -312,10 +312,11 @@ def _tell(instance, spec, action, facts, was=None):
 
 
 def _imported(batch):
-    # (a file is saved as done once, when its last row is in, and as undone once: importing/service.py and undo.py)
-    if batch.status == batch.ACTIVE:
-        note(batch.user_id, ADDED, 'import', batch.file_name, batch.uuid,
-             {'count': batch.created_count + batch.income_count + batch.transfer_count})
+    # (A file is saved once for each time it is uploaded, with what was written that time: one cut short is a line too, as the
+    # person may never come back to it. It is saved as undone once. See importing/service.py and undo.py.)
+    wrote = getattr(batch, 'wrote_now', 0)
+    if batch.status in (batch.ACTIVE, batch.IMPORTING) and wrote:
+        note(batch.user_id, ADDED, 'import', batch.file_name, batch.uuid, {'count': wrote})
     elif batch.status == batch.UNDONE:
         note(batch.user_id, DELETED, 'import', batch.file_name, batch.uuid)
 

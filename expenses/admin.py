@@ -7,6 +7,7 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.models import User
 from django.core.mail import EmailMultiAlternatives
+from django.db.models import Count, Q
 from django.template.loader import render_to_string
 from django.templatetags.static import static
 from django.utils import timezone
@@ -204,6 +205,37 @@ class UserProfileAdmin(DemoExcludeMixin, admin.ModelAdmin):
     list_select_related = ('user',)
     list_filter = ('tier', 'cancel_at_cycle_end', 'subscription_halted', 'is_lifetime')
     search_fields = ('user__username', 'user__email')
+    actions = ['check_with_razorpay']
+    AT_ONCE = 25            # (each one is a question to Razorpay)
+
+    @admin.action(description="Check cancelled subscriptions with Razorpay")
+    def check_with_razorpay(self, request, queryset):
+        """Until January 2027 a halted subscription was kept as cancelled, with no way for the person to cancel it. Those that
+        Razorpay says are halted are kept as paused, as they are now. Nothing is changed at Razorpay."""
+        from .subscription_gateway import OVER, subscription_status
+        chosen = list(queryset.filter(cancel_at_cycle_end=True).exclude(razorpay_subscription_id=None).exclude(razorpay_subscription_id='')
+                      .select_related('user').order_by('pk')[:self.AT_ONCE + 1])
+        if len(chosen) > self.AT_ONCE:
+            self.message_user(request, f"Only the first {self.AT_ONCE} were checked. Choose fewer at a time.", level='warning')
+        found = {'halted': [], 'over': [], 'unknown': [], 'other': []}
+        for profile in chosen[:self.AT_ONCE]:
+            sub_id = profile.razorpay_subscription_id
+            status = subscription_status(sub_id)
+            if status == 'halted':
+                # (only if it is still so: a charge or a cancellation may have come while Razorpay answered)
+                UserProfile.objects.filter(pk=profile.pk, razorpay_subscription_id=sub_id, cancel_at_cycle_end=True).update(
+                    cancel_at_cycle_end=False, subscription_halted=True)
+            kind = 'halted' if status == 'halted' else 'over' if status in OVER else 'other' if status else 'unknown'
+            found[kind].append(f"{profile.user.username} ({sub_id}{', ' + status if kind == 'other' else ''})")
+        for kind, words, level in (
+                ('halted', "Halted at Razorpay. Now shown as paused, and they can cancel it", 'warning'),
+                ('other', "Not over at Razorpay yet. Left as cancelled; check that each is set to end with its cycle there", 'warning'),
+                ('unknown', "Razorpay did not answer. Not changed", 'error'),
+                ('over', "Over at Razorpay. Nothing to do", 'success')):
+            if found[kind]:
+                self.message_user(request, f"{words}: {', '.join(found[kind])}.", level=level)
+        if not chosen:
+            self.message_user(request, "None of these is a cancelled subscription.")
 
     def email_verified(self, obj):
         try:
@@ -466,11 +498,20 @@ class GoalContributionAdmin(PerObjectDeleteMixin, admin.ModelAdmin):
 
 @admin.register(Announcement)
 class AnnouncementAdmin(DemoExcludeMixin, admin.ModelAdmin):
-    list_display = ('title', 'audience', 'status', 'send_push', 'send_email', 'show_modal', 'show_in_notifications', 'is_active_display', 'created_at', 'sent_at')
+    list_display = ('title', 'audience', 'status', 'not_delivered', 'send_push', 'send_email', 'show_modal', 'show_in_notifications', 'is_active_display', 'created_at', 'sent_at')
     list_filter = ('status', 'audience', 'send_push', 'send_email', 'show_modal')
     search_fields = ('title', 'body')
     readonly_fields = ('created_at', 'sent_at', 'image_preview')
     actions = ['send_test_to_self', 'queue_for_sending']
+
+    @admin.display(description='Not delivered')
+    def not_delivered(self, obj):
+        """Messages that failed: still being tried while it says Sending, given up once it says Sent."""
+        return obj.failed or ''
+
+    def get_queryset(self, request):
+        failed = Q(deliveries__push_tries__gt=0, deliveries__push_at=None) | Q(deliveries__email_tries__gt=0, deliveries__email_at=None)
+        return super().get_queryset(request).annotate(failed=Count('deliveries', filter=failed))
 
     def is_active_display(self, obj):
         if obj.expires_at and obj.expires_at <= timezone.now():

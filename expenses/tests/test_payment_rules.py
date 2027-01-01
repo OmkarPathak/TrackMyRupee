@@ -4,6 +4,7 @@ from datetime import timedelta
 from unittest.mock import patch
 
 import razorpay
+from django.contrib.auth.models import User
 from django.core.management import call_command
 from django.urls import reverse
 from django.utils import timezone
@@ -130,6 +131,30 @@ class HaltedTests(GatewayBase):
         self.halted()
         self.cancel.side_effect = ConnectionError('down')
         self.assertFalse(self.client.post(reverse('cancel-subscription')).json().get('success', False))
+        self.assertContains(self.pages()[0], 'id="cancelSubscriptionBtn"')
+
+    def test_the_admin_finds_those_that_were_kept_as_cancelled(self):
+        """A halted one was kept as cancelled for a while. Razorpay is asked about each, and only asked."""
+        from expenses import subscription_gateway
+        boss = User.objects.create_superuser('boss', 'boss@example.com', 'x')
+        says = {'sub_1': 'halted', 'sub_2': 'cancelled', 'sub_3': 'active', 'sub_4': '', 'sub_5': 'halted'}
+        self.running()
+        for n, (sub, _said) in enumerate(says.items()):
+            user = self.user if n == 0 else User.objects.create_user(f'payer{n}', password='x')
+            UserProfile.objects.filter(user=user).update(razorpay_subscription_id=sub, cancel_at_cycle_end=sub != 'sub_5')
+        self.client.force_login(boss)
+        self.cancel.reset_mock()
+        with patch.object(subscription_gateway, 'subscription_status', side_effect=lambda sub: says[sub]) as asked:
+            page = self.client.post(reverse('admin:expenses_userprofile_changelist'), {
+                'action': 'check_with_razorpay', '_selected_action': list(UserProfile.objects.values_list('pk', flat=True))}, follow=True)
+        self.assertEqual(asked.call_count, 4)                                   # (not one that is not cancelled)
+        self.assertEqual(list(UserProfile.objects.filter(subscription_halted=True).values_list('razorpay_subscription_id', 'cancel_at_cycle_end')),
+                         [('sub_1', False)])
+        self.assertEqual(UserProfile.objects.filter(cancel_at_cycle_end=True).count(), 3)
+        self.cancel.assert_not_called()
+        for words in ('Halted at Razorpay', 'Over at Razorpay', 'Not over at Razorpay yet', 'Razorpay did not answer'):
+            self.assertContains(page, words)
+        self.client.force_login(self.user)
         self.assertContains(self.pages()[0], 'id="cancelSubscriptionBtn"')
 
     def test_one_they_had_cancelled_already_is_stopped_for_good(self):

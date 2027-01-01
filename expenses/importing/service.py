@@ -576,6 +576,7 @@ def commit(analysis: Analysis, *, user, account, currency, file_name, resume=Non
         if attempted:
             clear_caches_after_import(user.id)
     remaining = pending - attempted
+    wrote = summary['created_count'] + summary['income_count'] + summary['transfer_count']       # (this time; below, all told)
 
     if batch is not None:
         # What the import has written so far, across every attempt, is what the database holds for it
@@ -605,6 +606,7 @@ def commit(analysis: Analysis, *, user, account, currency, file_name, resume=Non
         batch.total_amount = Decimal(str(round(summary['total_amount'], 2)))
         batch.report = skipped
         batch.status = ImportBatch.IMPORTING if remaining else ImportBatch.ACTIVE
+        batch.wrote_now = wrote
         batch.save()
         summary['batch_uuid'] = str(batch.uuid)
     summary['remaining'] = remaining
