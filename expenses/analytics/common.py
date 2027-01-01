@@ -87,6 +87,12 @@ class Page:
         return {'last_year': _('the same dates last year'), 'last_month': _('the same days last month'),
                 'before': _('the period before')}.get(self.period.compare_kind or '', '')
 
+    def compare_dates(self) -> str:
+        """The comparison by its dates when its name would not say which they are (the 31 days before December start in October)."""
+        if self.period.compare_kind == 'before' and self.period.compare:
+            return self.range_text(*self.period.compare)
+        return self.compare_name()
+
     def range_text(self, start: date, end: date) -> str:
         if start == end:
             return translate_digits(date_format(start, 'j M Y'))

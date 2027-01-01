@@ -8,9 +8,9 @@
     <link rel="stylesheet" href="{% static 'css/metric_card.css' %}?v=2.1">
     <script src="{% static 'js/tmr_filter.js' %}?v=4.7" defer></script>
     <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=4.2">
-    <link rel="stylesheet" href="{% static 'css/phone_report.css' %}?v=1">
+    <link rel="stylesheet" href="{% static 'css/phone_report.css' %}?v=2">
     <script src="{% static 'js/tx_phone.js' %}?v=2.2" defer></script>
-    <script src="{% static 'js/phone_report.js' %}?v=1" defer></script>
+    <script src="{% static 'js/phone_report.js' %}?v=2" defer></script>
     {% if show_tutorial %}
     {# Product tour assets only ship when the tour will actually start (new users / ?tour=true). #}
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.css" />
@@ -1183,7 +1183,7 @@
 
     <!-- Spending Pace Card -->
     <div class="col-12 col-lg-4">
-        <div data-card="pace" class="card shadow-lg border-0 h-100 rounded-4 hero-metric-card spending-pace-card metric-redesign">
+        <div class="card shadow-lg border-0 h-100 rounded-4 hero-metric-card spending-pace-card metric-redesign">
             <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center fw-bold">
                 <div class="d-inline-flex align-items-center">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="me-1 text-muted flex-shrink-0">
@@ -1512,7 +1512,8 @@
     </div>
 </div>
 
-{% if phone_home %}{% include 'expenses/partials/_home_phone_lists.html' %}{% endif %}
+{% if phone_home %}{% include 'expenses/partials/_home_phone_lists.html' %}
+<div class="pr-screen d-md-none tx-panel" data-card="pace" aria-busy="false">{% include 'expenses/partials/_phone_screen.html' with s=phone_home.pace %}</div>{% endif %}
 
 <!-- SECTION: SPENDING -->
 <h2 class="h6 text-muted small fw-bold mb-4 mt-4 px-1 d-flex align-items-center fade-in" style="">

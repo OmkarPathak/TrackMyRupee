@@ -1,0 +1,76 @@
+{% load i18n expense_extras %}{# One piece of a phone page (expenses/analytics/blocks.py). Sizes are numbers with a point, whatever the language. #}
+{% if block.kind == 'head' %}<h3 class="pr-head"><span>{{ block.title }}</span>{% if block.link %}<a href="{{ block.href }}">{{ block.link }}</a>{% elif block.note %}<small>{{ block.note }}</small>{% endif %}</h3>
+{% elif block.kind == 'foot' %}<p class="pr-foot">{{ block.text }}</p>
+{% elif block.kind == 'note' %}<div class="tx-group ps-note">{{ block.text }}</div>
+{% elif block.kind == 'button' %}<a class="btn btn-action-outline ps-button" href="{{ block.href }}">{{ block.text }}</a>
+{% elif block.kind == 'split' %}{% include "expenses/partials/_phone_split.html" %}
+{% elif block.kind == 'legend' %}<ul class="ps-legend">{% for i in block.items %}<li><i data-tone="{{ i.tone }}"></i>{{ i.text }}</li>{% endfor %}</ul>
+{% elif block.kind == 'stats' %}<div class="tx-group ps-stats">{% for i in block.items %}<div><span>{{ i.name }}</span><strong{% if i.tone %} class="ps-{{ i.tone }}"{% endif %}>{{ i.value }}</strong></div>{% endfor %}</div>
+{% elif block.kind == 'switch' %}
+<div class="ps-switch-box" data-switch>
+    <div class="ps-switch{% if block.wide %} ps-switch--wide{% endif %}" role="group" aria-label="{% trans 'Show' %}">{% for p in block.panels %}<button type="button" data-switch-to="{{ forloop.counter0 }}"{% if p.id %} data-switch-id="{{ p.id }}"{% endif %} aria-pressed="{% if p.on %}true{% else %}false{% endif %}">{{ p.name }}</button>{% endfor %}</div>
+    {% for p in block.panels %}<div data-switch-panel="{{ forloop.counter0 }}"{% if not p.on %} hidden{% endif %}>{% for block in p.blocks %}{% include "expenses/partials/_phone_block.html" %}{% endfor %}</div>{% endfor %}
+</div>
+{% elif block.kind == 'bars' %}
+<div class="ps-bars{% if block.many %} ps-bars--many{% endif %}{% if block.pairs %} ps-bars--pairs{% endif %}" style="--up: {{ block.up }}px; --down: {{ block.down }}px" role="group" aria-label="{{ block.label }}" data-pick-group="{{ block.name }}">
+    {% if block.rule %}<div class="ps-rule" aria-hidden="true"><i style="bottom: {{ block.rule.at|stringformat:'s' }}%"><span>{{ block.rule.text }}</span></i></div>{% endif %}
+    {% for c in block.columns %}<button type="button" class="ps-bar{% if c.on %} is-on{% endif %}{% if c.next %} is-next{% endif %}{% if c.tones %} has-tones{% endif %}" data-pick="{{ forloop.counter0 }}" aria-pressed="{% if c.on %}true{% else %}false{% endif %}" aria-label="{{ c.label }}: {{ c.full }}">
+        <span class="ps-bar__up" aria-hidden="true">{% if not c.down_size %}<span class="ps-bar__text{% if c.text_tone %} ps-{{ c.text_tone }}{% endif %}">{{ c.text }}</span>{% endif %}{% if c.none %}<i class="ps-none"></i>{% elif block.pairs %}<span class="ps-pair">{% for p in c.parts %}<i data-tone="{{ p.tone }}" style="height: {{ p.size|stringformat:'s' }}%"></i>{% endfor %}</span>{% else %}{% for p in c.parts reversed %}<i{% if p.tone %} data-tone="{{ p.tone }}"{% endif %} class="{% if p.outline %}is-outline{% endif %}{% if c.cut and forloop.first %} is-cut{% endif %}" style="height: {{ p.size|stringformat:'s' }}%">{% if p.text and p.size > 16 %}<span>{{ p.text }}</span>{% endif %}</i>{% endfor %}{% endif %}</span>
+        {% if block.below %}<span class="ps-bar__down" aria-hidden="true">{% if c.down_size %}<i{% if c.cut %} class="is-cut"{% endif %} style="height: {{ c.down_size|stringformat:'s' }}%"></i><span class="ps-bar__text">{{ c.text }}</span>{% endif %}</span>{% endif %}
+        <span class="ps-bar__name" aria-hidden="true">{{ c.label }}</span>
+    </button>{% endfor %}
+</div>
+{% elif block.kind == 'plot' %}
+<div class="ps-plot" style="height: {{ block.height }}px"{% if block.picks %} data-pick-line="{{ block.name }}" data-points="{{ block.picks }}" role="slider" tabindex="0" aria-label="{{ block.label }}" aria-valuemin="0" aria-valuemax="{{ block.last }}" aria-valuenow="{{ block.on }}"{% else %} role="img" aria-label="{{ block.label }}"{% endif %}>
+    {% if block.band %}<i class="ps-band" style="left: {{ block.band.x|stringformat:'s' }}%; width: {{ block.band.width|stringformat:'s' }}%"></i>{% endif %}
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{% for l in block.lines %}<path class="is-{{ l.kind }}" d="{{ l.d }}"/>{% endfor %}</svg>
+    {% for m in block.marks %}{% if m.dot %}<span class="ps-dot{% if m.tone %} ps-dot--{{ m.tone }}{% endif %}" style="left: {{ m.x|stringformat:'s' }}%; top: {{ m.y|stringformat:'s' }}%"></span>{% endif %}{% if m.text %}<span class="pr-plot__text{% if m.bold %} is-last{% endif %}{% if m.under %} is-under{% endif %}{% if m.edge %} is-{{ m.edge }}{% endif %}{% if m.tone %} ps-{{ m.tone }}{% endif %}" style="left: {{ m.x|stringformat:'s' }}%; top: {{ m.y|stringformat:'s' }}%">{{ m.text }}</span>{% endif %}{% endfor %}
+    {% if block.pick %}<span class="ps-dot ps-dot--pick" style="left: {{ block.pick.x|stringformat:'s' }}%; top: {{ block.pick.y|stringformat:'s' }}%"></span>{% endif %}
+</div>
+<div class="ps-axis" aria-hidden="true">{% for a in block.axis %}<span{% if a.edge %} class="is-{{ a.edge }}"{% endif %} style="left: {{ a.x|stringformat:'s' }}%">{{ a.text }}</span>{% endfor %}</div>
+{% elif block.kind == 'readout' %}
+<div class="tx-group ps-read" data-read="{{ block.name }}" aria-live="polite">
+    {% for i in block.items %}<div data-read-item="{{ forloop.counter0 }}"{% if not i.on %} hidden{% endif %}>
+        <p class="ps-read__head"><span>{{ i.title }}</span><strong>{{ i.amount }}</strong></p>
+        {% for l in i.lines %}<p class="ps-read__line"><span>{{ l.name }}</span><span{% if l.tone %} class="ps-{{ l.tone }}"{% endif %}>{{ l.value }}</span></p>{% endfor %}
+        {% if i.href %}<a href="{{ i.href }}">{{ i.link }}<i class="bi bi-chevron-right" aria-hidden="true"></i></a>{% endif %}
+    </div>{% endfor %}
+</div>
+{% elif block.kind == 'categories' %}<div class="tx-group">{% for row in block.items %}{% include 'expenses/partials/_phone_category_row.html' with full=True %}{% endfor %}</div>
+{% elif block.kind == 'rows' %}
+<div class="tx-group">{% for r in block.items %}
+    <div class="tx-row ps-row">
+        {% if r.href %}<a class="tx-row__hit" href="{{ r.href }}" aria-label="{{ r.title }}: {{ r.amount }}"></a>{% endif %}
+        {% if r.tone %}<i class="ps-key" data-tone="{{ r.tone }}" aria-hidden="true"></i>{% elif r.raw %}<span class="tx-row__icon"><i class="bi {% category_icon r.raw user %}" aria-hidden="true"></i></span>{% elif r.icon %}<span class="tx-row__icon"><i class="bi {{ r.icon }}" aria-hidden="true"></i></span>{% endif %}
+        <span class="tx-row__info"><span class="tx-row__title{% if r.wrap %} tx-row__title--wrap{% endif %}{% if r.bold %} fw-bold{% endif %}">{{ r.title }}</span>{% if r.text %}<span class="tx-row__meta tx-row__meta--wrap">{{ r.text }}</span>{% endif %}{% if r.bar %}<span class="pr-share__bar" aria-hidden="true"><i data-tone="{{ r.bar_tone }}" style="width: {{ r.bar|stringformat:'s' }}%"></i></span>{% endif %}</span>
+        {% if r.spark %}<span class="ps-spark" data-tone="{{ r.spark_tone }}" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="{{ r.spark.d }}"/></svg><i style="left: {{ r.spark.x|stringformat:'s' }}%; top: {{ r.spark.y|stringformat:'s' }}%"></i></span>{% endif %}
+        {% if r.add %}<a class="btn btn-action-outline ps-add" href="{{ r.add }}" aria-label="{{ r.add_label }}">{% trans "Add" %}</a>{% else %}<span class="tx-row__amount">{{ r.amount }}{% if r.side %}<span class="tx-row__other{% if r.side_tone %} ps-{{ r.side_tone }}{% endif %}">{{ r.side }}</span>{% endif %}</span>{% endif %}
+    </div>{% endfor %}
+</div>
+{% elif block.kind == 'moves' %}
+<div class="ps-moves" style="--fell: {{ block.fell|stringformat:'s' }}; --rose: {{ block.rose|stringformat:'s' }}">{% for m in block.items %}<{% if m.href %}a href="{{ m.href }}"{% else %}div{% endif %} class="ps-move{% if m.up %} is-up{% endif %}" aria-label="{{ m.name }}: {{ m.amount }}, {{ m.text }}"><span class="ps-move__name">{{ m.name }}</span><span class="ps-move__side">{% if not m.up %}<i style="--w: {{ m.width|stringformat:'s' }}"></i>{% endif %}</span><span class="ps-move__side">{% if m.up %}<i style="--w: {{ m.width|stringformat:'s' }}"></i>{% endif %}<b>{{ m.amount }}</b></span></{% if m.href %}a{% else %}div{% endif %}>{% endfor %}</div>
+{% elif block.kind == 'dots' %}
+<div class="tx-group ps-often">{% for d in block.items %}<div><span>{{ d.name }}</span><span class="ps-often__dots" data-tone="{{ d.tone }}" role="img" aria-label="{{ d.count }}">{% for x in d.dots %}<i></i>{% endfor %}{% if d.more %}<small>{{ d.more }}</small>{% endif %}</span><span><strong>{{ d.amount }}</strong> {% trans "each" %}</span></div>{% endfor %}</div>
+{% elif block.kind == 'progress' %}
+<div class="tx-group ps-progress">{% for p in block.items %}<a href="{{ p.href }}"><span class="ps-progress__line"><span>{{ p.title }}</span><strong{% if p.tone != 'good' %} class="ps-{{ p.tone }}"{% endif %}>{% if p.icon %}<i class="bi {{ p.icon }}" aria-hidden="true"></i> {% endif %}{{ p.side }}</strong></span><span class="ps-progress__bar{% if p.over %} is-over{% endif %} is-{{ p.tone }}" aria-hidden="true"><i style="width: {{ p.width|stringformat:'s' }}%"></i></span><span class="ps-progress__under"><span>{{ p.left }}</span><span>{{ p.right }}</span></span></a>{% endfor %}</div>
+{% elif block.kind == 'map' %}
+<div class="ps-map" role="group" aria-label="{{ block.label }}">
+    <div class="ps-map__row">{% for n in block.top %}<span class="ps-map__block{% if n.edge %} is-{{ n.edge }}{% endif %}" style="left: {{ n.x|stringformat:'s' }}%; width: {{ n.width|stringformat:'s' }}%"><i data-tone="{{ n.tone }}"></i></span>{% endfor %}</div>
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{% for r in block.ribbons %}<path d="{{ r.d }}" data-tone="{{ r.tone }}"/>{% endfor %}</svg>
+    <div class="ps-map__row">{% for n in block.bottom %}<span class="ps-map__block" style="left: {{ n.x|stringformat:'s' }}%; width: {{ n.width|stringformat:'s' }}%"><i data-tone="{{ n.tone }}"></i></span>{% endfor %}</div>
+    <ul class="ps-map__names ps-map__names--top">{% for n in block.top %}<li><span><i data-tone="{{ n.tone }}"></i>{{ n.name }}</span><strong>{{ n.amount }}</strong></li>{% endfor %}</ul>
+    <ul class="ps-map__names">{% for n in block.bottom %}<li><span><i data-tone="{{ n.tone }}"></i>{{ n.name }}</span><strong>{{ n.amount }}</strong></li>{% endfor %}</ul>
+</div>
+{% elif block.kind == 'inside' %}
+<div class="tx-group ps-inside">{% for i in block.items %}<{% if i.href %}a href="{{ i.href }}"{% else %}div{% endif %} class="pr-flow"><span class="pr-flow__line"><span>{{ i.name }}</span><span><small>{{ i.share }}</small><strong>{{ i.amount }}</strong></span></span><span class="pr-track" aria-hidden="true"><i data-tone="{{ i.tone }}" style="width: {{ i.width|stringformat:'s' }}%"></i></span></{% if i.href %}a{% else %}div{% endif %}>{% endfor %}</div>
+{% elif block.kind == 'pairs' %}
+<div class="tx-group ps-pairs">{% for p in block.items %}<div><p><strong>{{ p.name }}</strong><span{% if p.note_tone %} class="ps-{{ p.note_tone }}"{% endif %}>{{ p.note }}</span></p>{% for x in p.bars %}<p class="ps-pairs__bar{% if x.on %} is-on{% endif %}"><span>{{ x.name }}</span><span aria-hidden="true"><i data-tone="{{ x.tone }}" style="width: {{ x.width|stringformat:'s' }}%"></i></span><span>{{ x.amount }}</span></p>{% endfor %}</div>{% endfor %}</div>
+{% elif block.kind == 'steps' %}
+<div class="ps-steps" role="img" aria-label="{{ block.label }}">{% for c in block.columns %}<div><span class="ps-steps__plot">{% if c.end %}<b style="top: {{ c.y|stringformat:'s' }}%">{{ c.text }}</b><i class="is-end" style="top: {{ c.y|stringformat:'s' }}%"></i>{% else %}<i data-tone="{{ c.tone }}" style="top: {{ c.y|stringformat:'s' }}%; height: {{ c.height|stringformat:'s' }}%"></i><b class="is-under" style="top: calc({{ c.y|stringformat:'s' }}% + {{ c.height|stringformat:'s' }}%)">{{ c.text }}</b>{% endif %}{% if not forloop.last %}<u style="top: {{ c.level|stringformat:'s' }}%"></u>{% endif %}</span><span class="ps-steps__name">{{ c.label }}</span></div>{% endfor %}</div>
+{% elif block.kind == 'blocks' %}
+<div class="ps-blocks">{% for i in block.items %}<a href="{{ i.href }}" class="is-{{ i.tone }}" style="flex-grow: {{ i.grow|stringformat:'s' }}"><span>{{ i.name }}</span><strong>{{ i.share }}</strong><span>{{ i.amount }}</span></a>{% endfor %}</div>
+{% elif block.kind == 'cover' %}
+<div class="tx-group ps-cover"><div class="ps-cover__cells" aria-hidden="true">{% for c in block.cells %}<i data-tone="{{ c }}"></i>{% endfor %}</div><div class="ps-cover__names" aria-hidden="true"><span>{{ block.left }}</span><span>{{ block.right }}</span></div><p>{{ block.text }}</p></div>
+{% elif block.kind == 'then_now' %}
+<div class="ps-then">{% for x in block.bars %}<div><span>{{ x.name }}</span>{% with block=x.split %}{% include "expenses/partials/_phone_split.html" %}{% endwith %}</div>{% endfor %}</div>
+{% endif %}

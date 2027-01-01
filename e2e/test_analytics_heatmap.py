@@ -33,9 +33,9 @@ class HeatmapTests(E2ETestCase):
         self.user = make_user('heat-user')
         build_year(self.user)
 
-    def open_heat(self, phone):
+    def open_heat(self, phone=False):                                                    # (a phone has a year of its own: test_phone_report)
         page = self.new_page(self.user, phone=phone)
-        self.open(page, reverse('analytics') + ('#year' if phone else ''))           # (on a phone it is a screen of its own)
+        self.open(page, reverse('analytics'))
         # opened: the strip has moved to today, so nothing will slide under the pointer afterwards
         page.wait_for_selector('#anx-heat[data-opened] .hm-grid')
         return page
@@ -100,8 +100,9 @@ class HeatmapTests(E2ETestCase):
         self.assertEqual(page.evaluate(where), before)
         self.assertEqual(page.locator('.hm-tip').count(), 1)
 
-    def test_a_phone_scrolls_the_strip_sideways_and_the_page_does_not_overflow(self):
-        page = self.open_heat(phone=True)
+    def test_a_narrow_screen_scrolls_the_strip_sideways_and_the_page_does_not_overflow(self):
+        page = self.open_heat(phone=False)
+        page.set_viewport_size({'width': 820, 'height': 1000})                            # (a tablet; a phone has months of its own)
         info = page.evaluate("""(() => { const s = document.querySelector('.hm-scroll');
             return {scrolls: s.scrollWidth > s.clientWidth, doc: document.documentElement.scrollWidth, view: window.innerWidth,
                     cell: document.querySelector('.hm-c[data-d]').getBoundingClientRect().width}; })()""")

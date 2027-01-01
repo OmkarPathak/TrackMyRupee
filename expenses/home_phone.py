@@ -11,18 +11,23 @@ from decimal import Decimal
 from itertools import accumulate
 
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 
+from .analytics import blocks as b
 from .analytics.facts import load_facts
 from .analytics.links import CAPITAL_EVENT, EXPENSE, INCOME, TRANSFER, LinkBuilder
 from .analytics.money import Money, percent
 from .analytics.phone import line_path
+from .templatetags.expense_extras import without_recurring_suffix
 from .utils import translate_digits
 
 ZERO = Decimal('0')
 TOP_ROWS = 4
 NEXT_ROWS = 3
+BIGGEST_ROWS = 3
 NEXT_DAYS = 31               # "Coming up" looks this far ahead
 LONGEST_LINE = 400           # days: past this a line of days says little
 
@@ -45,9 +50,20 @@ def coming_up(schedules, today: date) -> list[dict]:
              'category': s.category or '', 'uuid': s.uuid} for s in due[:NEXT_ROWS]]
 
 
-def facts(user, *, start, end, before, today, spent, categories=(), account_ids=(), narrowed=False, schedules=()) -> dict:
-    """``narrowed``: a filter the daily facts do not know (payment method) is on, so there is no line and no comparison."""
-    out = {'start': start, 'end': end, 'before': before, 'coming': coming_up(schedules, today)}
+def biggest(expenses) -> list[dict]:
+    """The few largest expenses, as they were after any refund."""
+    if expenses is None:
+        return []
+    from .refunds import NET_EXPENSE
+    return [{'name': t, 'category': c or '', 'date': d, 'amount': a} for t, c, d, a in expenses.order_by().annotate(cost=NET_EXPENSE).filter(
+        cost__gt=0).order_by('-cost', '-date', '-id').values_list('description', 'category', 'date', 'cost')[:BIGGEST_ROWS]]
+
+
+def facts(user, *, start, end, before, today, spent, categories=(), account_ids=(), narrowed=False, schedules=(),
+          budgeted=(), expenses=None) -> dict:
+    """``narrowed``: a filter the daily facts do not know (payment method) is on, so there is no line and no comparison.
+    ``budgeted``: the categories with a limit, the only ones a budget counts. ``expenses``: the period's, filtered."""
+    out = {'start': start, 'end': end, 'before': before, 'coming': coming_up(schedules, today), 'biggest': biggest(expenses)}
     if narrowed or not start or not end or end < start or (end - start).days > LONGEST_LINE:
         return out
     daily = load_facts(user, before[0] if before else start, end, categories=categories, account_ids=account_ids)
@@ -59,6 +75,10 @@ def facts(user, *, start, end, before, today, spent, categories=(), account_ids=
         return out                                             # never a line that ends somewhere else than the figure over it
     last = max([(today - start).days] + [i for i, amount in enumerate(days) if amount])
     out['line'] = list(accumulate(days[:last + 1])) if last >= 0 else []
+    if budgeted:
+        first = daily.index(start)
+        counted = [sum((v for k, v in (slot or {}).items() if k in budgeted), ZERO) for slot in daily.expense_cats[first:first + last + 1]]
+        out['line_budgeted'] = list(accumulate(counted))
     if before:
         out['line_before'] = list(accumulate(daily.daily_spending(*before)))
         # a month still running is held against as many days of the one before (entries dated ahead are in the figure too)
@@ -143,6 +163,94 @@ def _loan_note(raw: dict, money: Money) -> str:
     return text % {'amount': money.full(loan)}
 
 
+def _pace_chart(raw: dict, money: Money, budget: Decimal, spent: Decimal, ahead: Decimal, gone: int, days: int) -> dict | None:
+    """What was spent, day by day, and where it is heading, against the budget (a dashed line across)."""
+    line = (raw.get('line_budgeted') if budget > 0 else raw.get('line')) or []
+    if not line or days < 7 or abs(line[-1] - spent) > 1 or spent <= 0:         # (never a line that ends at another amount)
+        return None
+    line = line[:max(gone, 1)] if gone < len(line) and abs(line[gone - 1] - spent) <= 1 else line
+    running = len(line) < days
+    top = max(budget, ahead if running else ZERO, spent) * Decimal('1.04')
+    path = line_path(line, 0, top, days)
+    lines = [{'d': path['area'], 'kind': 'area'}] if len(line) > 1 else []
+    marks, end_y = [], path['end_y']
+    if budget > 0:
+        y = round(100 - float(budget / top) * 100, 2)
+        lines.append({'d': f'M0,{y} L100,{y}', 'kind': 'plan', 'y': y})
+        marks.append(b.mark(0, y, _('Budget %(amount)s') % {'amount': money.full(budget)}, dot=False, edge='start'))
+    lines.append({'d': path['line'], 'kind': 'main'})
+    label = (_('Today %(amount)s') if running else '%(amount)s') % {'amount': money.full(spent)}
+    marks.append(b.mark(path['end_x'], end_y, label, bold=True, edge='start' if path['end_x'] < 30 else 'end',
+                        under=budget > 0 and end_y < 70 and abs(end_y - lines[1 if len(line) > 1 else 0]['y']) < 16))
+    if running and ahead > 0:
+        over = budget > 0 and ahead > budget
+        y = round(100 - float(ahead / top) * 100, 2)
+        lines.append({'d': f"M{path['end_x']},{end_y} L100,{y}", 'kind': 'ahead' if over else 'ahead-ok'})
+        marks.append(b.mark(100, y, money.full(ahead), tone='bad' if over else '', bold=True, edge='end', under=budget > 0 and not over and float((budget - ahead) / top) < .14))
+    axis = [(a['x'], a['text']) for a in _axis(raw['start'], days)]
+    return b.plot(_('Spending so far and where it is heading'), lines, marks, axis, height=180)
+
+
+def pace(context: dict, raw: dict, money: Money, links: LinkBuilder, closer: str) -> dict:
+    """The page behind "Spending pace": what can be spent a day from here, and where the period ends at this rate."""
+    breakdown = context.get('salary_breakdown') or {}
+    found = breakdown.get('spending_pace') or {}
+    start, end = raw['start'], raw['end']
+    budget, spent, aside, ahead = (Decimal(str(v or 0)) for v in (
+        breakdown.get('total_monthly_budget'), found.get('spent'), found.get('unbudgeted'), found.get('projected_month_spend')))
+    gone, days, left_days = (int(found.get(k) or 0) for k in ('days_elapsed', 'num_days', 'remaining_days'))
+    average = spent / gone if gone else ZERO
+    left = budget - spent
+    open_ended = not start or not end                                            # all time: there is no end to head for
+    figure, unit, stats = money.full(average), _('a day'), []
+    if budget > 0 and not open_ended:
+        if left_days and left > 0:
+            figure = money.full(left / left_days)
+            diff = ahead - budget
+            lead = b.say(_('keeps you inside your budget. You are averaging %(average)s, so at this pace you go over by %(amount)s.') if diff >= 1 else
+                         _('keeps you inside your budget. You are averaging %(average)s, so at this pace you finish with %(amount)s to spare.'),
+                         average=b.strong(money.full(average)), amount=b.strong(money.full(abs(diff)), 'bad' if diff >= 1 else 'good'))
+        else:
+            figure, unit = money.full(abs(left)), _('over budget') if left < 0 else _('under budget')
+            lead = b.say(_('You have spent %(spent)s of %(budget)s.'), spent=b.strong(money.full(spent)), budget=money.full(budget))
+            if left_days:
+                lead = b.joined(lead, b.say(ngettext('There is %(n)s day to go.', 'There are %(n)s days to go.', left_days), n=b.number(left_days)))
+        stats = [(_('Left') if left >= 0 else _('Over'), money.full(abs(left)), '' if left >= 0 else 'bad')]
+    elif spent <= 0:
+        figure, unit, lead = money.full(0), _('spent'), _('Nothing was spent in this period.')
+    elif left_days and not open_ended:
+        lead = b.say(_('At this pace you will have spent about %(amount)s by %(day)s.'), amount=b.strong(money.full(ahead)), day=b.day_name(end, 'j F'))
+    else:
+        lead = b.say(_('That is %(amount)s in all.'), amount=b.strong(money.full(spent)))
+    if left_days and not open_ended:
+        stats.append((_('Days to go'), b.number(left_days), ''))
+    change = found.get('burn_diff_pct')
+    if change is not None and raw['before']:
+        before = date_format(raw['before'][0], 'F') if start and start.day == 1 and raw['before'][0].day == 1 else _('the time before')
+        stats.append((_('A day, against %(before)s') % {'before': before}, _('The same') if abs(change) < 1 else (_('%(pct)s more') if change > 0 else _('%(pct)s less')) % {
+            'pct': percent(abs(change))}, '' if abs(change) < 1 else 'bad' if change > 0 else 'good'))
+    ratio = breakdown.get('impulse_ratio')
+    shares = [(ratio['planned_pct'], 'brand', _('Planned')), (ratio['impulse_pct'], 'soft', _('Unplanned'))] if ratio else []
+    if start and end and start.day == 1 and start.month == end.month and start.year == end.year:
+        when = b.day_name(start, 'F' if start.year == timezone.localdate().year else 'F Y')
+    else:
+        when = f"{b.day_name(start, 'j M')} – {b.day_name(end, 'j M Y')}" if not open_ended else _('All time')
+    if left_days and not open_ended:
+        when = _('%(period)s, day %(n)s of %(total)s') % {'period': when, 'n': b.number(gone), 'total': b.number(days)}
+    return b.screen('pace', figure, unit, lead, [
+        _pace_chart(raw, money, budget, spent, ahead, gone, days) if not open_ended else None,
+        b.stats(stats) if stats else None,
+        b.foot(_('%(amount)s went to categories without a limit, so it is not counted here.') % {'amount': money.full(aside)}) if budget > 0 and aside >= 1 else None,
+        b.button(_('Set a budget'), reverse('budget')) if budget <= 0 else None,
+        b.head(_('Planned and unplanned'), href=closer, link=_('Look closer')) if shares else None,
+        b.split([(pct, tone) for pct, tone, _name in shares]) if shares else None,
+        b.legend([(f'{name} {percent(pct)}', tone) for pct, tone, name in shares]) if shares else None,
+        b.head(_('Biggest so far') if left_days else _('Biggest expenses')) if raw.get('biggest') else None,
+        b.rows([{'raw': e['category'], 'title': without_recurring_suffix(e['name']) or _(e['category']), 'text': b.day_name(e['date'], 'j M'), 'amount': money.full(e['amount']),
+                 'href': links.transactions(e['date'], e['date'], (EXPENSE,), category=e['category'] or None)} for e in raw.get('biggest') or []]),
+    ], when=when)
+
+
 def screen(context: dict, symbol: str) -> dict:
     """The words and amounts of the phone's Home, from the dashboard's context."""
     raw = context.get('phone_facts')
@@ -162,6 +270,7 @@ def screen(context: dict, symbol: str) -> dict:
     top = [c for c in context['category_limits'] if c['total'] > 0][:TOP_ROWS]
     largest = max([float(c['total']) for c in top] + [1.0])
     return {
+        'pace': pace(context, raw, money, links, reverse('analytics') + dates + '#planned'),
         'amount': money.full(spent),
         'month': start if start and end and start.day == 1 and (end - start).days < 31 and end.month == start.month else None,
         'delta': _delta(raw, spent, money), 'chart': _chart(raw, money), 'loan_note': _loan_note(raw, money),

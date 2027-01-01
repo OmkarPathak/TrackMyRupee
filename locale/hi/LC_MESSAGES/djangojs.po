@@ -582,3 +582,6 @@ msgstr "कम दिखाएँ"
 
 msgid "All insights"
 msgstr "सभी जानकारियाँ"
+
+msgid "Nothing spent"
+msgstr "कोई खर्च नहीं"

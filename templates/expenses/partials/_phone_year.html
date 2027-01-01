@@ -1,0 +1,19 @@
+{% load i18n %}{# The year, day by day (expenses/analytics/year_phone.py). The chosen day is filled in by static/js/phone_report.js from the list below #}
+<p class="ps-when">{{ year.year }}</p>
+{% if year.months %}
+<div class="ps-figure">{{ year.figure }} <small>{{ year.unit }}</small></div>
+<p class="ps-lead">{{ year.lead }}</p>
+<div data-year data-measure="spend" data-link="{{ year.link }}" data-sentinel="{{ year.sentinel }}">
+    {{ year.details|json_script }}
+    <div class="ps-switch mt-3" role="group" aria-label="{% trans 'Show the squares by' %}"><button type="button" data-year-measure="spend" aria-pressed="true">{% trans "Spending" %}</button><button type="button" data-year-measure="count" aria-pressed="false">{% trans "Entries" %}</button></div>
+    <div class="ps-scale" aria-hidden="true">{% trans "Less" %}<i data-l="0" data-e="0"></i><i data-l="1" data-e="1"></i><i data-l="2" data-e="2"></i><i data-l="3" data-e="3"></i><i data-l="4" data-e="4"></i>{% trans "More" %}</div>
+    <div class="ps-months">{% for m in year.months %}<button type="button" data-year-month="{{ forloop.counter0 }}" aria-pressed="{% if m.on %}true{% else %}false{% endif %}" aria-label="{{ m.name }}: {{ m.note }}"{% if m.later %} disabled{% endif %}>{{ m.short }}<svg viewBox="0 0 96 82" aria-hidden="true">{% for c in m.cells %}<rect x="{{ c.x }}" y="{{ c.y }}" width="12" height="12" rx="3"{% if c.later %} class="is-later"{% else %} data-l="{{ c.l }}" data-e="{{ c.e }}"{% endif %}/>{% endfor %}</svg></button>{% endfor %}</div>
+    {% for m in year.months %}{% if not m.later %}
+    <div data-year-panel="{{ forloop.counter0 }}"{% if not m.on %} hidden{% endif %}>
+        <h3 class="pr-head">{{ m.name }}<small>{{ m.note }}</small></h3>
+        <div class="tx-group ps-month"><div>{% for w in year.weekdays %}<span class="ps-month__name" aria-hidden="true">{{ w }}</span>{% endfor %}{% for x in m.blank %}<span></span>{% endfor %}{% for c in m.cells %}<button type="button"{% if c.later %} disabled{% else %} data-day="{{ c.iso }}" data-l="{{ c.l }}" data-e="{{ c.e }}" aria-pressed="{% if c.iso == year.chosen %}true{% else %}false{% endif %}" aria-label="{{ c.label }}"{% endif %}>{{ c.n }}{% if c.amount %}<small data-for="spend">{{ c.amount }}</small><small data-for="count">{{ c.count }}</small>{% endif %}</button>{% endfor %}</div></div>
+    </div>{% endif %}{% endfor %}
+    <div class="tx-group ps-read" data-year-read aria-live="polite"></div>
+    {% for block in year.runs %}{% include 'expenses/partials/_phone_block.html' %}{% endfor %}
+</div>
+{% else %}<p class="ps-lead">{% trans "Nothing was spent this year." %}</p>{% endif %}

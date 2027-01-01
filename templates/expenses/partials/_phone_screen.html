@@ -1,0 +1,5 @@
+{% load i18n %}{# A page behind "Look closer" on a phone: expenses/analytics/blocks.py makes it, static/js/phone_report.js opens it #}
+{% if s.when %}<p class="ps-when">{{ s.when }}</p>{% else %}<button type="button" class="tx-period" data-tx-period><span>{% include "components/_time_period_label.html" with readable_dates=True %}{% if s.against %} &middot; {% trans "against" %} {{ s.against }}{% endif %}</span> <i class="bi bi-chevron-down" aria-hidden="true"></i></button>{% endif %}
+{% if s.figure %}<div class="ps-figure"{% if s.exact %} aria-label="{{ s.exact }}"{% endif %}>{{ s.figure }}{% if s.unit %} <small>{{ s.unit }}</small>{% endif %}</div>{% endif %}
+{% if s.lead %}<p class="ps-lead">{{ s.lead }}</p>{% endif %}
+{% for block in s.blocks %}{% include "expenses/partials/_phone_block.html" %}{% endfor %}

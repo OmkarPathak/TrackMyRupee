@@ -30,6 +30,9 @@ class Base(E2ETestCase):
         self.open(page, path)
         return page
 
+    def ready(self, page, key):
+        page.wait_for_selector(f'[data-card="{key}"][aria-busy="false"] .ps-figure')
+
     def fits(self, page):
         self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth - window.innerWidth'), 1)
 
@@ -56,8 +59,9 @@ class AnalyticsTests(Base):
         row.scroll_into_view_if_needed()
         was = page.evaluate('scrollY')
         self.assertGreater(was, 100)
+        self.assertEqual(page.locator('[data-card="weekdays"]').count(), 0)               # nothing of it is there until it is asked for
         row.click()
-        self.assertTrue(page.is_visible('[data-card="weekdays"]'))
+        self.ready(page, 'weekdays')
         self.assertGreater(page.locator('[data-card="weekdays"]').bounding_box()['width'], 300)
         self.assertEqual(page.inner_text('[data-screen-name]'), 'Days of the week')
         self.assertFalse(page.is_visible('.pr-overview'))
@@ -76,6 +80,7 @@ class AnalyticsTests(Base):
 
     def test_a_link_to_a_screen_opens_it_and_its_back_button_shows_the_page(self):
         page = self.phone(reverse('analytics') + LAST + '#categories')
+        self.ready(page, 'categories')
         self.assertEqual(page.locator('[data-card="categories"] .pr-share').count(), 6)
         page.click('[data-screen-close]')
         self.assertTrue(page.is_visible('.pr-overview .pr-figure'))
@@ -87,12 +92,9 @@ class AnalyticsTests(Base):
             self.assertTrue(keys, name)
             for key in keys:
                 page.locator(f'[data-screen-open="{key}"]').click()
-                page.wait_for_timeout(250)
-                shown = page.evaluate("""key => [...document.querySelectorAll(key === 'year' ? '#anx-heat' : `[data-card="${key}"]`)]
-                    .map(c => c.getBoundingClientRect()).map(r => r.width > 250 && r.height > 50)""", key)
-                self.assertTrue(shown and all(shown), (name, key, shown))
-                drawn = page.evaluate("key => [...document.querySelectorAll(`[data-card='${key}'] canvas`)].map(c => c.clientWidth)", key)
-                self.assertTrue(all(width > 150 for width in drawn), (name, key, drawn))
+                self.ready(page, key)
+                box = page.locator(f'[data-card="{key}"]').bounding_box()
+                self.assertTrue(box['width'] > 250 and box['height'] > 150, (name, key, box))
                 self.fits(page)
                 page.go_back()
                 page.wait_for_selector('.pr-overview')
@@ -117,6 +119,124 @@ class AnalyticsTests(Base):
         page.click('.tmr-tab[href*="net-worth"]')
         page.wait_for_selector(SHELL + '[data-tab="networth"] .pr-own')
         self.fits(page)
+
+
+class PagesTests(Base):
+    """The pages behind "Look closer": each fetched when it is opened, and then used with a finger or a keyboard."""
+
+    def asked(self, page):
+        found = []
+        page.on('request', lambda r: '/analytics/page/' in r.url and found.append(r.url))
+        return found
+
+    def test_a_page_is_asked_for_once_and_only_when_it_is_opened(self):
+        page = self.new_page(self.user, phone=True)
+        asked = self.asked(page)
+        self.open(page, reverse('analytics') + LAST)
+        page.wait_for_timeout(600)
+        self.assertEqual(asked, [])
+        for _again in range(2):
+            page.locator('[data-screen-open="payment"]').click()
+            self.ready(page, 'payment')
+            page.click('[data-screen-close]')
+        self.assertEqual(len(asked), 1)
+        self.assertIn('/spend/payment/?time_period=last_month', asked[0])
+
+    def test_a_page_that_does_not_arrive_can_be_asked_for_again(self):
+        page = self.phone(reverse('analytics') + LAST)
+        page.route('**/analytics/page/**', lambda route: route.fulfill(status=500, body='no'))
+        page.locator('[data-screen-open="payment"]').click()
+        page.wait_for_selector('[data-screen-retry]:visible')
+        page.unroute('**/analytics/page/**')
+        page.click('[data-screen-retry]')
+        self.ready(page, 'payment')
+        self.assertTrue(all('500' in e and '/analytics/page/spend/payment/' in e for e in self.server_errors), self.server_errors)
+        self.server_errors.clear()                                                        # (the failure was this test's own)
+
+    def test_a_bar_says_what_is_in_it(self):
+        page = self.phone(reverse('analytics') + LAST + '#weekdays')
+        self.ready(page, 'weekdays')
+        bars, head = page.locator('[data-card="weekdays"] [data-pick]'), page.locator('[data-card="weekdays"] .ps-read__head:visible')
+        said = set()
+        for i in range(bars.count()):
+            bars.nth(i).click()
+            self.assertEqual(bars.nth(i).get_attribute('aria-pressed'), 'true')
+            self.assertEqual(head.count(), 1)
+            said.add(head.inner_text())
+        self.assertEqual(len(said), 7)
+
+    def test_a_finger_and_the_arrow_keys_move_along_the_line(self):
+        page = self.phone(reverse('analytics-networth') + '?time_period=last_3_months#worth')
+        self.ready(page, 'worth')
+        line = page.locator('[data-card="worth"] [data-pick-line]')
+        head = page.locator('[data-card="worth"] .ps-read__head:visible')
+        line.focus()
+        page.keyboard.press('Home')
+        first = head.inner_text()
+        page.keyboard.press('End')
+        last = head.inner_text()
+        self.assertNotEqual(first, last)
+        box = line.bounding_box()
+        page.mouse.move(box['x'] + box['width'] - 2, box['y'] + 40)
+        page.mouse.down()
+        page.mouse.move(box['x'] + 1, box['y'] + 40, steps=6)
+        page.mouse.up()
+        self.assertEqual(head.inner_text(), first)
+
+    def test_the_year_opens_a_month_and_a_day_and_leads_to_its_entries(self):
+        page = self.new_page(self.user, phone=True)
+        heat = []
+        page.on('request', lambda r: 'heatmap' in r.url and '/static/' not in r.url and heat.append(r.url))
+        day = timezone.localdate().replace(day=1) - timedelta(days=1)
+        day = day.replace(day=5)
+        self.open(page, reverse('analytics') + LAST + '#year')
+        self.ready(page, 'year')
+        self.assertEqual(heat, [])                                                        # the computer's year is not fetched as well
+        page.locator(f'[data-year-month="{day.month - 1}"]').click()
+        page.locator(f'[data-day="{day.isoformat()}"]').click()
+        self.assertIn('₹18,000', page.inner_text('[data-year-read]'))
+        page.locator('[data-year-read] a').click()
+        page.wait_for_url('**/transactions/**')
+        self.assertIn('Rent', page.inner_text('main'))
+
+    def test_other_dates_keep_the_page_open(self):
+        page = self.phone(reverse('analytics') + LAST + '#categories')
+        self.ready(page, 'categories')
+        page.locator('[data-card="categories"] [data-tx-period]').click()
+        page.locator('.tmr-time-popover >> text=Last 3 months').first.click()
+        page.wait_for_url('**last_3_months**')
+        page.wait_for_function("document.querySelector('[data-card=\"categories\"] .ps-figure')?.textContent.includes('59,500')")
+        self.assertTrue(page.is_visible('[data-card="categories"]'))
+
+    def test_what_looks_like_a_bill_can_be_added(self):
+        from expenses.models import Expense
+        end = timezone.localdate().replace(day=1)
+        for _month in range(4):
+            end = (end - timedelta(days=1)).replace(day=1)
+            Expense.objects.create(user=self.user, account=self.bank, amount=Decimal(649), description='Gym', category='Health', date=end.replace(day=3), currency='₹')
+        page = self.phone(reverse('analytics') + LAST + '#planned')
+        self.ready(page, 'planned')
+        page.locator('[data-card="planned"] .ps-add').first.click()
+        page.wait_for_url('**recurring**')
+        self.assertEqual(page.input_value('form [name="description"]'), 'Gym')
+        self.assertIn('649', page.input_value('form [name="amount"]'))
+
+    def test_every_page_fits_a_small_phone_in_every_language(self):
+        keys = {'analytics': 'categories changes weekdays over-time payment planned budget year next', 'analytics-cashflow': 'income map compare',
+                'analytics-networth': 'worth idle', 'home': 'pace'}
+        for language in ('en', 'hi', 'mr'):
+            self.user.profile.language = language
+            self.user.profile.save()
+            page = self.new_page(self.user, phone=True)
+            page.set_viewport_size({'width': 320, 'height': 640})
+            for name, all_keys in keys.items():
+                self.open(page, reverse(name) + LAST)
+                there = page.evaluate("[...document.querySelectorAll('[data-screen-open]')].map(a => a.dataset.screenOpen)")
+                for key in (k for k in all_keys.split() if k in there):
+                    page.evaluate('k => { location.hash = k; }', key)
+                    self.ready(page, key)
+                    self.fits(page)
+            page.close()
 
 
 class HomeTests(Base):
@@ -173,13 +293,14 @@ class HomeTests(Base):
         page = self.phone(reverse('home') + LAST)
         page.click('.pr-head a:has-text("See all")')
         page.wait_for_url('**/analytics/**')
-        self.assertTrue(page.is_visible('[data-card="categories"]'))
+        self.ready(page, 'categories')
 
     def test_net_worth_arrives_and_pace_has_its_own_screen(self):
         page = self.phone(reverse('home') + LAST)
         page.wait_for_selector('#home-phone-networth a strong')
         page.click('[data-screen-open="pace"]')
-        self.assertTrue(page.is_visible('#pace-panel'))
+        self.ready(page, 'pace')
+        self.assertFalse(page.is_visible('#pace-panel'))                                  # a computer's card
         self.assertFalse(page.is_visible('#home-phone'))
         page.go_back()
         page.wait_for_selector('#home-phone')
@@ -294,7 +415,8 @@ class FilterTests(Base):
     def test_a_filter_goes_along_to_the_screens_and_the_bars(self):
         page = self.phone(reverse('analytics') + LAST + '&category=Rent')
         page.locator('[data-screen-open="weekdays"]').click()
-        self.assertTrue(page.is_visible('[data-card="weekdays"]'))
+        self.ready(page, 'weekdays')
+        self.assertNotIn('Food', page.inner_text('[data-card="weekdays"]'))
         page.click('[data-screen-close]')
         page.locator('.pr-overview .pr-bar').nth(3).click()
         self.figure(page, '30,000')
