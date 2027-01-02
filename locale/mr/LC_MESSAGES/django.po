@@ -16812,9 +16812,33 @@ msgstr "तुमचा महिना चालतो"
 msgid "to"
 msgstr "ते"
 
-#: templates/onboarding.html:1117
-msgid "days to payday"
-msgstr "पगाराला दिवस बाकी"
+#: templates/onboarding.html
+msgid "1 day to payday"
+msgstr "पगार यायला 1 दिवस"
+
+#: templates/onboarding.html
+msgid "[days] days to payday"
+msgstr "पगार यायला [days] दिवस"
+
+#: templates/onboarding.html
+msgid "Step [n] of [total]"
+msgstr "पायरी [n] / [total]"
+
+#: templates/onboarding.html
+msgid "When does money come in?"
+msgstr "पैसे कधी येतात?"
+
+#: templates/onboarding.html
+msgid "Where does it land?"
+msgstr "पैसे कोणत्या खात्यात येतात?"
+
+#: templates/onboarding.html
+msgid "The account your money arrives in. You can add more later."
+msgstr "तुमचे पैसे ज्या खात्यात येतात ते खाते. बाकीची नंतर जोडता येतील."
+
+#: templates/onboarding.html
+msgid "Which day of the month?"
+msgstr "महिन्याची कोणती तारीख?"
 
 #: templates/onboarding.html:1144
 msgid "Income usually arrives on"
@@ -16831,14 +16855,6 @@ msgstr "भत्ता किंवा उत्पन्न येते"
 #: templates/onboarding.html:1148
 msgid "Monthly allowance / income"
 msgstr "मासिक भत्ता / उत्पन्न"
-
-#: templates/onboarding.html:1592
-msgid "Step 2 of 3"
-msgstr "पायरी 2 पैकी 3"
-
-#: templates/onboarding.html:1603
-msgid "Step 3 of 3"
-msgstr "पायरी 3 पैकी 3"
 
 #: templates/onboarding.html:1608
 msgid "Looks right, finish"

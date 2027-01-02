@@ -92,7 +92,7 @@ class LastScreenTests(Base):
         html = self.html()
         block = html.split('The last screen: the Simple or the Detailed dashboard')[1].split('.privacy-banner')[0]
         self.assertEqual(re.findall(r'#[0-9a-fA-F]{3,8}', block), [])
-        self.assertIn('var(--tmr-primary)', block)
+        self.assertIn('var(--tmr-primary-text)', block)
         self.assertIn('var(--tmr-border)', block)
 
 
