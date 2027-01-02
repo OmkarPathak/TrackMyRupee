@@ -63,6 +63,7 @@ class PageTests(TestCase):
     def test_the_dashboard_and_analytics_of_someone_new(self):
         user = User.objects.create_user('asha', 'asha@example.com', 'pass12345!')
         user.profile.dashboard_view = 'DETAILED'
+        user.profile.has_seen_tutorial = True
         user.profile.save()
         Account.objects.create(user=user, name='Bank', account_type='SAVINGS_ACCOUNT', balance=100)
         self.client.force_login(user)
