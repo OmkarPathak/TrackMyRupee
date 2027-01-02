@@ -225,7 +225,9 @@ class SettingsTests(Person):
         return set(self.mine(Notification).values_list('kind', flat=True))
 
     def switch(self, group, on):
-        self.go('profile-settings', '#alerts')
+        self.go('profile-settings')
+        if not self.phone:                                            # (a phone has them all on one page)
+            self.page.click('#set-tab-alerts')
         box = self.page.locator(f'#id_alert_{group}')
         self.assertEqual(box.is_checked(), not on)
         box.click()

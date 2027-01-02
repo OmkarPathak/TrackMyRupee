@@ -1077,6 +1077,8 @@
         }
         @media (min-width: 992px) {
             .insights-col { position: relative; min-height: 22rem; }
+            .insights-col .tmr-blank { padding-block: 0 !important; }                       /* the drawing and its two lines fit the card: nothing is cut off */
+            .insights-col .tmr-blank .tmr-ill { width: auto; height: 9rem; }
             .insights-col .insights-card { position: absolute; inset: 0 calc(var(--bs-gutter-x) * .5); max-height: none; }   /* inside the column gutters, so the edges line up with the cards around it */
         }
     </style>

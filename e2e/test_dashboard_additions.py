@@ -2,6 +2,7 @@
 from datetime import timedelta
 from decimal import Decimal as D
 
+from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -65,6 +66,15 @@ class AdditionsTests(E2ETestCase):
         self.assertEqual(page.locator('#starting-card svg[data-scene="slices"]').count(), 1)
         page.click('#starting-card a')
         page.wait_for_selector('#tmr-day-drawer.show')
+
+    @override_settings(INSIGHTS_ENGINE_MODE='on')
+    def test_someone_new_reads_the_whole_insights_card_without_scrolling_it(self):
+        page = self.home(make_user('brand-new'))
+        page.wait_for_selector('#insights-panel .tmr-blank', state='visible')
+        for width in (992, 1200, 1360, 1920):
+            page.set_viewport_size({'width': width, 'height': 900})
+            room, needed = page.evaluate("() => {const b = document.querySelector('.insights-card .card-body'); return [b.clientHeight, b.scrollHeight]}")
+            self.assertLessEqual(needed, room, f'cut off at {width}')
 
     def test_a_phone_is_as_it_was(self):
         page = self.new_page(self.user, phone=True)
