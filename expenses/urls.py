@@ -34,6 +34,7 @@ urlpatterns = [
     path('analytics/', views.AnalyticsView.as_view(tab='spend'), name='analytics'),
     path('analytics/heatmap/', views.AnalyticsHeatmapView.as_view(), name='analytics-heatmap'),
     path('analytics/cashflow/', views.AnalyticsView.as_view(tab='cashflow'), name='analytics-cashflow'),
+    path('analytics/page/<slug:tab>/<slug:key>/', views.AnalyticsPhonePageView.as_view(), name='analytics-page'),
     path('analytics/net-worth/', views.AnalyticsView.as_view(tab='networth'), name='analytics-networth'),
     path('year-in-review/', views.YearInReviewView.as_view(), name='year_in_review_default'),
     path('year-in-review/<int:year>/', views.YearInReviewView.as_view(), name='year_in_review'),

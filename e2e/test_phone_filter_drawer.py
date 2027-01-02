@@ -65,13 +65,12 @@ class PhoneFilterDrawerTests(E2ETestCase):
         self.wait_until(lambda: page.locator('.tx-row:visible').count() == 1, 'the list was not narrowed to one entry')
         self.assertIn('Travel', page.locator('.tx-row:visible').inner_text())
 
-        # opened again with a choice made: it is named, and its section is the open one, once its values are here
+        # opened again with a choice made: its values are still here, so nothing is asked and its section is open at once
         self._arm(page)
         page.locator('[data-tx-filter]:visible').first.click()
-        page.wait_for_function('window.__gate.held.length > 0')
-        self._release(page)
         page.locator('.tmr-sheet-group', has_text='Category').locator('.tmr-sheet-head[aria-expanded="true"]').wait_for()
         self.assertEqual(page.locator('.tmr-sheet-chip[data-value="Travel"][aria-pressed="true"]').count(), 1)
+        self.assertEqual(page.evaluate('window.__gate.held.length'), 0)
 
     def test_closing_it_while_it_waits_leaves_nothing_behind(self):
         page = self.page

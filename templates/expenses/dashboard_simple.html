@@ -34,7 +34,8 @@
         <div class="sdx-hello-text">
             <p class="sdx-date">{{ today|date:"l j F" }} <span class="d-none d-sm-inline"><span aria-hidden="true">·</span> {% blocktrans with start=cycle_start|date:"j M" end=cycle_end|date:"j M" %}salary cycle {{ start }} to {{ end }}{% endblocktrans %}</span></p>
             {# The top bar says this, and holds the bell, on a wide screen; a phone has no top bar. #}
-            <p class="sdx-greeting d-lg-none">{{ personalized_greeting }}, {{ greeting_user_name }}</p>
+            <p class="sdx-greeting d-lg-none">{{ greeting_before }}{{ greeting_user_name }}{{ greeting_after }}</p>
+            <p class="sdx-date d-lg-none" data-greeting-line>{{ greeting_line }}</p>
         </div>
         <a class="sdx-bell d-lg-none no-loader" id="simple-bell" href="{% url 'notification-list' %}" data-bs-toggle="offcanvas" data-bs-target="#notificationsSheet" aria-controls="notificationsSheet" aria-label="{% trans 'Notifications' %}{% if has_unread_notifications %}: {{ unread_notifications_count }} {% trans 'New alerts' %}{% endif %}">
             <i class="bi bi-bell" aria-hidden="true"></i>

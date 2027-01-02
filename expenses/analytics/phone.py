@@ -1,6 +1,6 @@
 """What the Analytics page shows on a phone: one figure with one line about it, one chart, and short lists.
 
-The cards of a larger screen stay in the page and become the screens behind "Look closer", so a phone loses nothing.
+The pages behind "Look closer" are not here: each is worked out when it is opened (screens.py).
 Everything here is built from the same facts as those cards, so a phone and a computer never disagree. The charts are
 plain HTML and SVG worked out here: nothing has to be drawn before the page can be read.
 """
@@ -16,6 +16,8 @@ from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
 from ..utils import translate_digits
+from . import screens_spend
+from .blocks import line_path
 from .common import Page
 from .facts import load_facts
 from .links import CAPITAL_EVENT, EXPENSE, LOAN
@@ -105,16 +107,6 @@ def _bars(page: Page, items: list[dict]) -> list[dict]:
     return items
 
 
-def line_path(values: list, low, high, count: int) -> dict:
-    """An SVG line through ``values`` in a 100 by 100 box (stretched to its place by the page), and the area under it."""
-    span = float(high - low) or 1.0
-    step = 100 / max(count - 1, 1)
-    points = [(round(i * step, 2), round(100 - (float(v) - float(low)) / span * 100, 2)) for i, v in enumerate(values)]
-    path = 'M' + ' L'.join(f'{x},{y}' for x, y in points)
-    return {'line': path, 'area': f'{path} L{points[-1][0]},100 L{points[0][0]},100 Z', 'end_x': points[-1][0],
-            'end_y': points[-1][1], 'points': points}
-
-
 def _delta_line(page: Page) -> dict | None:
     now, before = page.summary, page.compare
     pct, direction = change(now.spending, before.spending) if before is not None else (None, 'flat')
@@ -161,25 +153,17 @@ def _spending_bars(page: Page) -> dict:
 
 
 def _latest_entries(page: Page, names: list[str]) -> dict[str, dict]:
-    """The last few expenses of each of some categories in the period, and how many there are, in one query."""
-    from django.db.models import Count, F, Window
-    from django.db.models.functions import RowNumber
-
-    from ..models import Expense
-    from ..refunds import NET_EXPENSE
-    if not names:
-        return {}
-    rows = Expense.objects.filter(user=page.user, date__range=page.period.range, category__in=names)
-    if page.account_ids:
-        rows = rows.filter(account_id__in=page.account_ids)
-    rows = rows.annotate(
-        place=Window(RowNumber(), partition_by=F('category'), order_by=[F('date').desc(), F('id').desc()]),
-        n=Window(Count('id'), partition_by=F('category')), cost=NET_EXPENSE).filter(place__lte=SHEET_ROWS).order_by('-date', '-id')
-    out: dict[str, dict] = {}
-    for row in rows.values('category', 'description', 'date', 'cost', 'n'):
-        entry = out.setdefault(row['category'], {'rows': [], 'count': row['n']})
-        entry['rows'].append({'title': row['description'] or row['category'], 'amount': page.money.full(row['cost']),
-                              'date': translate_digits(date_format(row['date'], 'j M'))})
+    """The last few expenses of each of some categories in the period, and how many there are."""
+    from .spendlog import spend_log
+    wanted, out = set(names), {}
+    for entry in reversed(spend_log(page).period):
+        if entry.category not in wanted:
+            continue
+        found = out.setdefault(entry.category, {'rows': [], 'count': 0})
+        found['count'] += 1
+        if len(found['rows']) < SHEET_ROWS:
+            found['rows'].append({'title': entry.text or entry.category, 'amount': page.money.full(entry.amount),
+                                  'date': translate_digits(date_format(entry.day, 'j M'))})
     return out
 
 
@@ -191,8 +175,8 @@ def _limits(page: Page) -> dict[str, Decimal]:
             if has_limit(limit)}
 
 
-def _categories(page: Page) -> list[dict]:
-    """Every category with spending, biggest first. The first few also hold what their sheet shows."""
+def category_rows(page: Page, sheets: int | None = None) -> list[dict]:
+    """Every category with spending, biggest first. The first ``sheets`` of them (all, without it) also hold what their sheet shows."""
     from urllib.parse import urlencode
     now, before = page.summary, page.compare
     start, end = page.period.range
@@ -200,14 +184,14 @@ def _categories(page: Page) -> list[dict]:
     total = now.spending if now.spending > 0 else Decimal(1)
     biggest = ranked[0][1] if ranked else Decimal(1)
     raw = {key: page.facts.names.get(key, key) for key, _amount in ranked}
-    entries = _latest_entries(page, [raw[key] for key, _amount in ranked])
+    entries = _latest_entries(page, [raw[key] for key, _amount in ranked[:sheets]])
     limits = _limits(page) if ranked else {}
     rows = []
     for key, amount in ranked:
         pct, direction = change(amount, before.categories.get(key, ZERO)) if before is not None else (None, 'flat')
         found = entries.get(raw[key], {'rows': [], 'count': 0})
         rows.append({
-            'name': page.category_name(key), 'raw': raw[key], 'amount': page.money.full(amount),
+            'name': page.category_name(key), 'raw': raw[key], 'value': amount, 'was': before.categories.get(key, ZERO) if before is not None else ZERO, 'amount': page.money.full(amount),
             'share': percent(amount / total * 100), 'width': round(float(amount / biggest * 100), 1),
             'delta': ((_('%(pct)s less than %(compare)s') if direction == 'down' else _('%(pct)s more than %(compare)s'))
                       % {'pct': percent(abs(pct)), 'compare': page.compare_name()}) if pct is not None and abs(pct) >= 1 and pct < 1000 else '',
@@ -216,7 +200,8 @@ def _categories(page: Page) -> list[dict]:
             'href': page.links.transactions(start, end, (EXPENSE, CAPITAL_EVENT), category=raw[key])})
     rest = now.spending - sum((amount for _key, amount in ranked), ZERO)
     if rest >= Decimal('0.5'):
-        rows.append({'name': _('Loan interest'), 'icon': 'bi-bank', 'amount': page.money.full(rest), 'share': percent(rest / total * 100),
+        was = before.spending - sum(before.categories.values(), ZERO) if before is not None else ZERO
+        rows.append({'name': _('Loan interest'), 'icon': 'bi-bank', 'value': rest, 'was': was, 'amount': page.money.full(rest), 'share': percent(rest / total * 100),
                      'width': round(min(float(rest / biggest * 100), 100.0), 1), 'href': page.links.transactions(start, end, (LOAN,)), 'loan': True})
     return rows
 
@@ -239,76 +224,6 @@ def _changes(page: Page) -> dict | None:
     return {'rows': rows, 'since': page.compare_name()} if rows else None
 
 
-def _expense_rows(page: Page):
-    """The period's expenses, with the toolbar's filters."""
-    from ..models import Expense
-    rows = Expense.objects.filter(user=page.user, date__range=page.period.range)
-    if page.categories:
-        rows = rows.filter(category__in=page.categories)
-    if page.account_ids:
-        rows = rows.filter(account_id__in=page.account_ids)
-    return rows
-
-
-def _share_rows(page: Page, pairs) -> list[dict]:
-    """[(name, amount, icon)] as rows with their share, biggest first."""
-    pairs = sorted((p for p in pairs if p[1] > 0), key=lambda p: p[1], reverse=True)
-    total = sum((p[1] for p in pairs), ZERO)
-    return [{'name': name, 'icon': icon, 'amount': page.money.full(amount), 'share': percent(amount / total * 100),
-             'width': round(float(amount / pairs[0][1] * 100), 1)} for name, amount, icon in pairs]
-
-
-PAYMENT_ICONS = {'Cash': 'bi-cash', 'UPI': 'bi-phone', 'NetBanking': 'bi-bank'}
-
-
-def _payment_methods(page: Page) -> list[dict]:
-    """How the period's expenses were paid (the Dashboard's Payment Method card)."""
-    from ..refunds import net_sum
-    found = _expense_rows(page).order_by().values('payment_method').annotate(total=net_sum())
-    return _share_rows(page, [(_(r['payment_method']) if r['payment_method'] else _('Not set'), r['total'] or ZERO,
-                               PAYMENT_ICONS.get(r['payment_method'], 'bi-credit-card')) for r in found])
-
-
-def _planned(page: Page) -> dict | None:
-    """Spending that matches a subscription or bill against everything else (the Dashboard's Spend Ratio)."""
-    from django.db.models import Q
-
-    from ..models import RecurringTransaction
-    from ..refunds import net_sum
-    match = Q(description__icontains='(recurring)')
-    for text in RecurringTransaction.objects.filter(user=page.user, is_active=True, transaction_type='EXPENSE').values_list('description', flat=True):
-        if text and text.strip():
-            match |= Q(description__iexact=text.strip())
-    sums = _expense_rows(page).aggregate(planned=net_sum(filter=match), other=net_sum(filter=~match))
-    planned, other = sums['planned'] or ZERO, sums['other'] or ZERO
-    if planned + other <= 0:
-        return None
-    return {'rows': _share_rows(page, [(_('Planned'), planned, 'bi-calendar-check'), (_('Unplanned'), other, 'bi-lightning-charge')]),
-            'unplanned': percent(max(other, ZERO) / (planned + other) * 100)}
-
-
-def _next_months(page: Page) -> dict | None:
-    """The Dashboard's Expense Projection: the average of the full months before this one (over the last six), for three months."""
-    from django.db.models.functions import TruncMonth
-
-    from ..models import Expense
-    from ..refunds import net_sum
-    this_month = page.today.replace(day=1)
-    first = shift_months(this_month, 1 - MONTHS)
-    rows = {r['m']: r['total'] or ZERO for r in Expense.objects.filter(user=page.user, date__gte=first, date__lt=this_month)
-            .order_by().annotate(m=TruncMonth('date')).values('m').annotate(total=net_sum())}
-    past = [(shift_months(first, i), rows.get(shift_months(first, i), ZERO)) for i in range(MONTHS - 1)]
-    basis = [amount for _month, amount in past if amount > 100]
-    if not basis:
-        return None
-    average = sum(basis, ZERO) / len(basis)
-    ahead = [(shift_months(this_month, i), average) for i in (1, 2, 3)]
-    items = [{'label': _month_name(m), 'value': v, 'on': False, 'href': ''} for m, v in past]
-    items += [{'label': _month_name(m), 'value': v, 'on': True, 'href': ''} for m, v in ahead]
-    bars = _bars(page, items)
-    return {'average': page.money.full(average), 'bars': bars, 'months': len(basis)}
-
-
 def _look(key: str, icon: str, title: str, text: str) -> dict:
     return {'key': key, 'icon': icon, 'title': title, 'text': text}
 
@@ -317,25 +232,25 @@ def spending(page: Page, built: dict) -> dict:
     """``built`` is the finished Spending tab of a larger screen."""
     if not built['has_spending']:
         return {}
-    categories = _categories(page)
-    payment, planned, ahead = _payment_methods(page), _planned(page), _next_months(page)
+    categories = category_rows(page, TOP_ROWS)
+    weekday, method, unplanned, ahead = (f(page) for f in (
+        screens_spend.costliest_weekday, screens_spend.most_used_method, screens_spend.unplanned_share, screens_spend.coming_average))
+    moved = bool((page.compare is not None and page.compare.spending > 0) or built['rising'] or built['trend']['series'])
     by = {'day': _('Day by day'), 'week': _('Week by week'), 'month': _('Month by month')}.get(page.period.granularity, _('Quarter by quarter'))
     look = []
-    weekdays = built['weekdays']
-    if weekdays:
+    if weekday:
         look.append(_look('weekdays', 'bi-calendar-week', _('Days of the week'), _('%(day)s costs the most') % {
-            'day': next(d['full'] for d in weekdays['days'] if d['peak'])}))
+            'day': weekday}))
     peak = next((t for t in built['tiles'] if t['key'] == 'peak'), None)
     if page.period.days > 1:
         look.append(_look('over-time', 'bi-graph-up', by, _('%(amount)s on %(day)s was the peak') % {'amount': peak['value'], 'day': peak['delta']} if peak else ''))
     changes = _changes(page)
-    more_changes = bool(built['changes'] or built['rising'] or built['trend']['series'])
-    if more_changes and not changes:                                     # (with something to say it has its own section)
+    if moved and not changes:                                     # (with something to say it has its own section)
         look.append(_look('changes', 'bi-bar-chart-steps', _('Biggest categories over time'), ''))
-    if payment:
-        look.append(_look('payment', 'bi-credit-card', _('Payment methods'), f"{payment[0]['name']}, {payment[0]['share']}"))
-    if planned:
-        look.append(_look('planned', 'bi-calendar-check', _('Planned and unplanned'), _('%(pct)s was not a bill or subscription') % {'pct': planned['unplanned']}))
+    if method:
+        look.append(_look('payment', 'bi-credit-card', _('Payment methods'), method))
+    if unplanned:
+        look.append(_look('planned', 'bi-calendar-check', _('Planned and unplanned'), _('%(pct)s was not a bill or subscription') % {'pct': unplanned}))
     budget = built['budget']
     if budget:
         over = budget.get('over', 0)
@@ -344,13 +259,12 @@ def spending(page: Page, built: dict) -> dict:
         look.append(_look('budget', 'bi-speedometer2', _('Budget against actual'), text))
     look.append(_look('year', 'bi-calendar3', _('Your year, day by day'), _('A square for every day')))
     if ahead:
-        look.append(_look('next', 'bi-binoculars', _('Next three months'), _('About %(amount)s a month') % {'amount': ahead['average']}))
+        look.append(_look('next', 'bi-binoculars', _('Next three months'), _('About %(amount)s a month') % {'amount': ahead}))
     return {
         'amount': page.money.full(page.summary.spending), 'delta': _delta_line(page),
         'per_day': _('%(amount)s a day') % {'amount': page.money.full(page.summary.spending / max(page.period.days, 1))} if page.period.days > 1 else '',
-        'loan_note': loan_note(page), 'chart': _spending_bars(page), 'categories': categories, 'top': categories[:TOP_ROWS],
-        'changes': changes, 'more_changes': more_changes,
-        'payment': payment, 'planned': planned, 'next': ahead, 'look': look,
+        'loan_note': loan_note(page), 'chart': _spending_bars(page), 'count': len(categories), 'top': categories[:TOP_ROWS],
+        'changes': changes, 'more_changes': moved, 'look': look,
     }
 
 
@@ -422,8 +336,8 @@ def cashflow(page: Page, built: dict) -> dict:
 
 # ── Net worth ──────────────────────────────────────────────────────
 
-def _worth_line(page: Page, points, history_from: date | None) -> dict | None:
-    """Net worth as a line, its highest, lowest and last point named. A period too short to draw shows the last six months."""
+def line_points(page: Page, points, history_from: date | None) -> list:
+    """The points of a line of net worth. A period too short to draw shows the last six months."""
     from .networth import net_worth_points
     if len(points) < 3:
         ends = [shift_months(page.period.end.replace(day=1), -i) - timedelta(days=1) for i in range(MONTHS - 2, -1, -1)] + [page.period.end]
@@ -432,6 +346,11 @@ def _worth_line(page: Page, points, history_from: date | None) -> dict | None:
         points = net_worth_points(page.user, ends, page.today)
     while len(points) > 1 and points[0].total == 0:                      # before the first account there was nothing to draw
         points = points[1:]
+    return points
+
+
+def _worth_line(page: Page, points) -> dict | None:
+    """Net worth as a line, its highest, lowest and last point named."""
     if len(points) < 2:
         return None
     totals = [p.total for p in points]
@@ -473,8 +392,11 @@ def net_worth(page: Page, built: dict, points, change_amount, history_from: date
            for key, name, text, icon, href in (
                ('loans', _('Loans'), _('Still to repay'), 'bi-bank', reverse('loan-list')),
                ('cards', _('Credit cards'), _('Balance to pay'), 'bi-credit-card', accounts('cards'))) if last.owed.get(key, ZERO) >= 1]
-    look = [_look('worth', 'bi-graph-up-arrow', _('Net worth over the period'), _('Tap a point to see what changed'))]
-    if built['bridge']:
+    drawn = line_points(page, points, history_from)
+    look = []
+    if len(drawn) > 1:
+        look.append(_look('worth', 'bi-graph-up-arrow', _('Net worth over the period'), _('Tap a point to see what changed')))
+    if built['bridge'] and len(points) > 1:
         look.append(_look('bridge', 'bi-signpost-split', _('How it got here'), _('Saved, and changes in value')))
     if built['allocation']:
         look.append(_look('idle', 'bi-hourglass-split', _('Idle and growing money'), _('%(pct)s sits in bank accounts') % {'pct': built['allocation'][0]['share_text']}))
@@ -485,5 +407,5 @@ def net_worth(page: Page, built: dict, points, change_amount, history_from: date
         'delta': {'tone': 'good' if change_amount > 0 else 'bad', 'arrow': 'up' if change_amount > 0 else 'down', 'strong': money.compact(moved),
                   'text': (_('up since %(day)s') if change_amount > 0 else _('down since %(day)s')) % {
                       'day': translate_digits(date_format(points[0].day, 'j M Y'))}} if moved >= 1 else None,
-        'line': _worth_line(page, points, history_from), 'own': own, 'owe': owe, 'debt_screen': bool(built['debt']), 'look': look,
+        'line': _worth_line(page, drawn), 'own': own, 'owe': owe, 'debt_screen': bool(built['debt']), 'look': look,
     }

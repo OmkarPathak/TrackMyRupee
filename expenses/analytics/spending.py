@@ -332,7 +332,7 @@ def budget_vs_actual(page: Page) -> dict | None:
             continue
         amount = spent.get(name, ZERO)
         status = budget_status(amount, limit)
-        rows.append({'name': page.category_name(name), 'status': status, 'used': amount, 'limit': limit,
+        rows.append({'name': page.category_name(name), 'key': name, 'status': status, 'used': amount, 'limit': limit,
                      'pct': float(amount / limit * 100),
                      'href': page.links.transactions(start, end, (EXPENSE, CAPITAL_EVENT),
                                                      category=page.facts.names.get(name, name))})
@@ -341,6 +341,7 @@ def budget_vs_actual(page: Page) -> dict | None:
     rows.sort(key=lambda r: r['pct'], reverse=True)
     over = sum(1 for r in rows if r['status'] == OVER)
     near = sum(1 for r in rows if r['status'] == AT_LIMIT)
+    every = [dict(r) for r in rows]                              # (the phone's own page lists them all)
     shown = rows[:BUDGET_ROWS]
     money = page.money
     for r in shown:
@@ -348,7 +349,7 @@ def budget_vs_actual(page: Page) -> dict | None:
         r['pct_text'] = percent(r['pct'])
         r['width'] = min(r['pct'], 100.0)
         r['tone'] = 'bad' if r['status'] == OVER else 'warn' if r['status'] == AT_LIMIT else 'good'
-    return {'rows': shown, 'more': max(0, len(rows) - len(shown)), 'over': over, 'near': near, 'total': len(rows),
+    return {'rows': shown, 'all': every, 'more': max(0, len(rows) - len(shown)), 'over': over, 'near': near, 'total': len(rows),
             'href': link, 'partial': partial or len(weights) > 1}
 
 

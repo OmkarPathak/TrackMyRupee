@@ -24,7 +24,7 @@
 <!-- The cards: the chart and the ranking beside it, then the two trend charts, then budget and weekdays, then what is moving -->
 <div class="row g-3 mb-3">
     <div class="{% if categories %}col-xl-8{% else %}col-12{% endif %}">
-<div data-card="over-time" class="card shadow-lg border-0 rounded-4 h-100 anx-card">
+<div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
             <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
                 <div class="d-inline-flex align-items-center">
                     <i class="bi bi-bar-chart-line me-2 text-muted anx-head-icon" aria-hidden="true"></i>
@@ -70,7 +70,7 @@
 <div class="row g-3 mb-3">
     {% if trend.series %}
     <div class="col-xl-7">
-<div data-card="changes" class="card shadow-lg border-0 rounded-4 h-100 anx-card">
+<div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
             <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
                 <div class="d-inline-flex align-items-center">
                     <i class="bi bi-bar-chart-steps me-2 text-muted anx-head-icon" aria-hidden="true"></i>
@@ -87,7 +87,7 @@
     </div>
     {% endif %}
     <div class="{% if trend.series %}col-xl-5{% else %}col-12{% endif %}">
-<div data-card="over-time" class="card shadow-lg border-0 rounded-4 h-100 anx-card">
+<div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
             <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
                 <div class="d-inline-flex align-items-center">
                     <i class="bi bi-graph-up me-2 text-muted anx-head-icon" aria-hidden="true"></i>
@@ -119,7 +119,7 @@
 <div class="row g-3 mb-3">
     {% if budget %}
     <div class="{% if weekdays %}col-xl-7{% else %}col-12{% endif %}">
-<div data-card="budget" class="card shadow-lg border-0 rounded-4 h-100 anx-card">
+<div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
     <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
         <div class="d-inline-flex align-items-center">
             <i class="bi bi-speedometer2 me-2 text-muted anx-head-icon" aria-hidden="true"></i>
@@ -157,7 +157,7 @@
     {% endif %}
     {% if weekdays %}
     <div class="{% if budget %}col-xl-5{% else %}col-12{% endif %}">
-<div data-card="weekdays" class="card shadow-lg border-0 rounded-4 h-100 anx-card">
+<div class="card shadow-lg border-0 rounded-4 h-100 anx-card">
             <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
                 <div class="d-inline-flex align-items-center">
                     <i class="bi bi-calendar-week me-2 text-muted anx-head-icon" aria-hidden="true"></i>
@@ -185,7 +185,7 @@
 
 {% if changes or rising %}
 <!-- What is moving: what grew and shrank against the comparison, and what has been rising for three months -->
-<div data-card="changes" class="card shadow-lg border-0 rounded-4 mb-3 anx-card">
+<div class="card shadow-lg border-0 rounded-4 mb-3 anx-card">
     <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center px-4 fw-bold anx-head">
         <div class="d-inline-flex align-items-center">
             <i class="bi bi-arrow-left-right me-2 text-muted anx-head-icon" aria-hidden="true"></i>

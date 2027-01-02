@@ -6,11 +6,12 @@ language and filter combination, and any write by the user makes the next visit 
 """
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.cache import cache
+from django.http import Http404
 from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.generic import TemplateView
 
-from ..analytics import cashflow, heatmap, spending, wealth
+from ..analytics import cashflow, heatmap, screens, spending, wealth, year_phone
 from ..analytics.common import Page, cache_key, cache_seconds
 from ..filters.definitions import ANALYTICS_FILTERS
 from ..models import Expense, Income
@@ -58,6 +59,7 @@ class AnalyticsView(HtmxPartialTemplateMixin, LoginRequiredMixin, TemplateView):
             'wrapped_year': page.period.end.year,
             # the Wrapped shortcut is only worth showing for a year that has something to tell
             'heat_url': self._heat_url(page),
+            'screen_url': reverse('analytics-page', args=[self.tab, 'KEY']) + (f'?{query}' if query else ''),
             'nothing_yet': not (Expense.objects.filter(user=self.request.user).exists()
                                 or Income.objects.filter(user=self.request.user).exists()),
             'wrapped_available': Expense.objects.filter(user=self.request.user, date__year=page.period.end.year).exists(),
@@ -92,4 +94,28 @@ class AnalyticsHeatmapView(LoginRequiredMixin, TemplateView):
             import logging
             logging.getLogger(__name__).exception('analytics heatmap failed')
             context['failed'] = True
+        return context
+
+
+class AnalyticsPhonePageView(LoginRequiredMixin, TemplateView):
+    """One page behind "Look closer" on a phone, fetched when it is opened (expenses/analytics/screens.py)."""
+    template_name = 'expenses/partials/_phone_page.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        tab, key = self.kwargs['tab'], self.kwargs['key']
+        if key not in screens.SCREENS.get(tab, {}) and (tab, key) != ('spend', 'year'):
+            raise Http404
+        page = Page(self.request, tab)
+        context['applied_state'] = page.state
+        if key == 'year':
+            context['year'] = year_phone.build(page, min(page.period.end.year, page.today.year))
+            return context
+        kept = f'{cache_key(page)}:{key}' if cache_seconds() else None
+        found = cache.get(kept) if kept else None
+        if found is None:
+            found = screens.build(page, key) or {}
+            if kept:
+                cache.set(kept, found, cache_seconds())
+        context['s'] = found
         return context

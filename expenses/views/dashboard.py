@@ -2488,7 +2488,8 @@ def home_view(request):
         'phone_facts': home_phone.facts(
             request.user, start=effective_start_date, end=effective_end_date, before=home_phone.previous_dates(prev_window), today=today,
             spent=total_expenses, categories=selected_categories, account_ids=selected_accounts,
-            narrowed=bool(selected_payment_methods), schedules=active_recurring),
+            narrowed=bool(selected_payment_methods), schedules=active_recurring, expenses=expenses,
+            budgeted={normalize_category(c['name']) for c in category_limits if c['limit'] is not None}),
     }
 
     if home_cache_key and dashboard_version(request.user.id) == dashboard_ver:   # nothing was saved while this built

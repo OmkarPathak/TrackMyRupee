@@ -1,0 +1,1 @@
+<div class="ps-split{% if block.big %} ps-split--big{% endif %}{% if block.tall %} ps-split--tall{% endif %}" aria-hidden="true">{% for p in block.parts %}<i data-tone="{{ p.tone }}" style="flex-grow: {{ p.grow|stringformat:'s' }}"></i>{% endfor %}</div>

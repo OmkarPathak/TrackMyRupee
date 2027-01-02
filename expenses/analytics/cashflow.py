@@ -147,6 +147,17 @@ def takeaways(page: Page) -> list[str]:
     return [i.message for i in engine.inline(PageContext(page), TAKEAWAY_RULES, limit=3)]
 
 
+def monthly_spending(page: Page) -> Decimal:
+    """What a month costs, over the page's period."""
+    now = page.summary
+    start, end = page.period.range
+    # (the days before the first entry were not days of spending nothing: they are not counted)
+    first_entry = earliest_date(page.user) if now.spending and page.period.days > 31 else None
+    counted_from = max(start, first_entry) if first_entry and first_entry <= end else start
+    months = max(((end - counted_from).days + 1) / 30.4, 1)
+    return now.spending / Decimal(str(months)) if now.spending else ZERO
+
+
 def health(page: Page) -> list[dict]:
     """Four plain numbers instead of one invented score; each says what it measures."""
     now, before = page.summary, page.compare
@@ -170,11 +181,7 @@ def health(page: Page) -> list[dict]:
                      'tone': 'good' if value <= 0 else 'warn' if value <= 15 else 'bad',
                      'href': page.links.transactions(start, end, (EXPENSE,))})
 
-    # (the days before the first entry were not days of spending nothing: they are not counted)
-    first_entry = earliest_date(page.user) if now.spending and page.period.days > 31 else None
-    counted_from = max(start, first_entry) if first_entry and first_entry <= end else start
-    months = max(((end - counted_from).days + 1) / 30.4, 1)
-    monthly = now.spending / Decimal(str(months)) if now.spending else ZERO
+    monthly = monthly_spending(page)
     cash = net_worth_points(page.user, [page.today], page.today)[0].groups.get('cash', ZERO)
     if monthly > 0:
         runway = float(cash / monthly)

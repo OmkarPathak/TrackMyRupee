@@ -3,7 +3,7 @@
     {% if row.loan or not row.entries %}<a class="tx-row__hit" href="{{ row.href }}" aria-label="{{ row.name }}: {{ row.amount }}"></a>
     {% else %}<button type="button" class="tx-row__hit" data-tx-open aria-haspopup="dialog" aria-label="{{ row.name }}: {{ row.amount }}"></button>{% endif %}
     <span class="tx-row__icon"><i class="bi {% if row.icon %}{{ row.icon }}{% else %}{% category_icon row.raw user %}{% endif %}" aria-hidden="true"></i></span>
-    <span class="tx-row__info"><span class="tx-row__title">{{ row.name }}</span><span class="pr-share__bar" aria-hidden="true"><i style="width: {{ row.width|stringformat:'s' }}%"></i></span></span>
+    <span class="tx-row__info"><span class="tx-row__title">{{ row.name }}</span><span class="pr-share__bar" aria-hidden="true"><i{% if full %} data-tone="{{ row.tone }}"{% endif %} style="width: {{ row.width|stringformat:'s' }}%"></i></span>{% if full and row.change %}<span class="tx-row__meta ps-change{% if row.change_tone %} ps-{{ row.change_tone }}{% endif %}">{{ row.change }}</span>{% endif %}</span>
     <span class="tx-row__amount">{{ row.amount }}<span class="tx-row__other">{{ row.share }}</span></span>
     {% if row.entries %}
     <template>

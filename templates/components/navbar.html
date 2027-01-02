@@ -65,8 +65,8 @@
         <div class="collapse navbar-collapse" id="navbarContent">
             <!-- Desktop Greeting -->
             <div class="d-none d-lg-flex align-items-center gap-2 py-2 px-3 rounded-pill me-auto">
-                <span class="text-body-secondary small">{{ personalized_greeting }},</span>
-                <span class="fw-bold text-body" style="font-size: 0.95rem;">{{ greeting_user_name }}</span>
+                <span class="text-body-secondary"><span class="small">{{ greeting_before }}</span>{% if greeting_user_name %}<span class="fw-bold text-body" style="font-size: 0.95rem;">{{ greeting_user_name }}</span><span class="small">{{ greeting_after }}</span>{% endif %}</span>
+                <span class="text-body-secondary small navbar-greeting-line" data-greeting-line>{{ greeting_line }}</span>
             </div>
             <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-3">
                 <li class="nav-item d-lg-none">
@@ -232,6 +232,9 @@
         padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px)) !important;
     }
 
+    /* The line after the name: only where the bar has room for it */
+    .navbar-greeting-line { display: none; white-space: nowrap; }
+    @media (min-width: 1200px) { .navbar-greeting-line { display: inline; } }
     /* Navbar Greeting Pill */
     .navbar-greeting-pill {
         background: rgba(var(--brand-rgb, 15, 118, 87), 0.05);

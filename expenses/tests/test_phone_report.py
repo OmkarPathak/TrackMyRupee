@@ -165,7 +165,8 @@ class AnalyticsTests(Base):
         self.assertEqual(bars[-2]['full'], '₹13,000')
 
     def test_categories_add_up_to_what_was_spent(self):
-        rows = self.tab('analytics')['categories']
+        self.assertEqual(self.tab('analytics')['count'], 3)
+        rows = [b for b in self.screen('spend', 'categories')['blocks'] if b['kind'] == 'categories'][0]['items']
         self.assertEqual([(r['name'], r['amount']) for r in rows], [('Rent', '₹6,000'), ('Food', '₹4,000'), ('Loan interest', '₹3,000')])
 
     def test_kept_is_income_less_spending(self):
@@ -173,15 +174,20 @@ class AnalyticsTests(Base):
         self.assertEqual((phone['amount'], phone['share']), ('₹37,000', '74%'))
         self.assertEqual([f['amount'] for f in phone['flows']], ['₹50,000', '₹13,000', '₹0'])
 
-    def test_every_look_closer_row_has_a_card_to_open(self):
-        for name in ('analytics', 'analytics-cashflow', 'analytics-networth'):
-            for period in ('last_month', 'last_6_months', 'this_year', 'today'):
+    def screen(self, tab, key, **params):
+        response = self.client.get(reverse('analytics-page', args=[tab, key]), {'time_period': 'last_month', **params})
+        self.assertEqual(response.status_code, 200)
+        return response.context['s']
+
+    def test_every_look_closer_row_has_a_page_with_something_in_it(self):
+        for name, tab in (('analytics', 'spend'), ('analytics-cashflow', 'cashflow'), ('analytics-networth', 'networth')):
+            for period in ('last_month', 'last_6_months', 'this_year', 'today', 'all'):
                 with self.subTest(tab=name, period=period):
                     response = self.client.get(reverse(name), {'time_period': period})
-                    html, phone = response.content.decode(), response.context['phone']
-                    for row in phone.get('look', ()):
-                        if row['key'] != 'year':
-                            self.assertIn(f'data-card="{row["key"]}"', html)
+                    for row in response.context['phone'].get('look', ()):
+                        page = self.client.get(reverse('analytics-page', args=[tab, row['key']]), {'time_period': period})
+                        self.assertEqual(page.status_code, 200, row['key'])
+                        self.assertNotContains(page, 'Nothing to show for these dates.', msg_prefix=row['key'])
 
     def test_it_reads_in_hindi(self):
         from expenses.tests.test_translations import compile_catalogues

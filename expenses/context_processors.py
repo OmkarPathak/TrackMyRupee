@@ -6,6 +6,7 @@ from django.conf import settings
 from django.core.cache import cache
 from django.db import models
 from django.utils import timezone
+from django.utils.functional import SimpleLazyObject
 from django.utils.translation import gettext as _
 
 from . import alerts
@@ -124,22 +125,11 @@ def personalization(request):
 
     # Get current time in user's timezone (Middleware handles activation)
     now = timezone.localtime(timezone.now())
-    hour = now.hour
-    
-    # 1. Time-based greeting logic
-    if 5 <= hour < 12:
-        greeting = _("Good morning")
-    elif 12 <= hour < 17:
-        greeting = _("Good afternoon")
-    elif 17 <= hour < 21:
-        greeting = _("Good evening")
-    else:
-        greeting = _("Good night")
+    # 1. The opening for this part of the day, around the person's name
+    from .greetings import line, opening
+    before, user_name, after = opening(request.user, now)
 
-    # 2. User name logic (Prefer first name, fallback to username)
-    user_name = request.user.first_name or request.user.username
-
-    # 3. Month progress & Encouragement
+    # 2. Month progress & Encouragement
     day = now.day
     
     unused_weekday, last_day = calendar.monthrange(now.year, now.month)
@@ -172,7 +162,10 @@ def personalization(request):
         encouragement = _("keep the momentum going")
 
     return {
-        'personalized_greeting': greeting,
+        'greeting_before': before,
+        'greeting_after': after,
+        # worked out only where a page shows it
+        'greeting_line': SimpleLazyObject(lambda: line(request.user, now)),
         'greeting_user_name': user_name,
         'month_progress_encouragement': f"{week_str} - {encouragement}"
     }

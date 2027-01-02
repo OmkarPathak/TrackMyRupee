@@ -60,6 +60,8 @@ class NetWorthPoint:
     groups: dict[str, Decimal]
     held: dict[str, Decimal]                  # the same, counting only accounts with a positive balance
     owed: dict[str, Decimal] = field(default_factory=dict)      # what is owed (positive), as 'cards' and 'loans'
+    accounts: dict[int, Decimal] = field(default_factory=dict)  # account id -> what it adds to net worth (below zero when owed)
+    gains: dict[int, Decimal] = field(default_factory=dict)     # account id -> its value over the money put in (interest, market value)
 
     @property
     def idle(self) -> Decimal:
@@ -72,18 +74,24 @@ class NetWorthPoint:
 
 
 def _cache_key(user_id: int) -> str:
-    return f'analytics_nw_points_v3_{user_id}'
+    return f'analytics_nw_points_v4_{user_id}'
 
 
-def _point(accounts, as_of: date, total: Decimal, balances: dict, unlinked_loans: Decimal = ZERO) -> NetWorthPoint:
+def _point(accounts, as_of: date, total: Decimal, balances: dict, unlinked_loans: Decimal = ZERO,
+           ledger: dict | None = None, currency: str = '') -> NetWorthPoint:
     groups: dict[str, Decimal] = {}
     held: dict[str, Decimal] = {}
     owed: dict[str, Decimal] = {}
+    values: dict[int, Decimal] = {}
+    gains: dict[int, Decimal] = {}
     for account in accounts:
         value = Decimal(str(balances.get(account.pk, ZERO)))
         liability = is_liability(account.account_type)
         if liability:
             value = -abs(value)                                # what is owed always reduces net worth
+        values[account.pk] = value
+        if not liability and ledger and account.pk in ledger and account.currency == currency:
+            gains[account.pk] = value - Decimal(str(ledger[account.pk]))
         key = group_of(account.account_type)
         groups[key] = groups.get(key, ZERO) + value
         if liability:
@@ -97,7 +105,7 @@ def _point(accounts, as_of: date, total: Decimal, balances: dict, unlinked_loans
     groups[OTHER_KEY] = Decimal(str(total)) - sum(groups.values(), ZERO)
     if groups[OTHER_KEY] > 0:
         held[OTHER_KEY] = groups[OTHER_KEY]
-    return NetWorthPoint(day=as_of, total=Decimal(str(total)), groups=groups, held=held, owed=owed)
+    return NetWorthPoint(day=as_of, total=Decimal(str(total)), groups=groups, held=held, owed=owed, accounts=values, gains=gains)
 
 
 def net_worth_points(user, days: Iterable[date], today: date) -> list[NetWorthPoint]:
@@ -105,24 +113,28 @@ def net_worth_points(user, days: Iterable[date], today: date) -> list[NetWorthPo
     days = list(days)
     stored: dict[str, dict] = cache.get(_cache_key(user.id)) or {}
     wanted = {min(day, today) for day in days if min(day, today).isoformat() not in stored}
-    details: dict[date, dict] = {}
+    details: dict[date, dict] = {day: {'ledger': {}} for day in wanted}
     values: dict[date, tuple] = LedgerReadService.get_net_worth_on_days(user, [day for day in wanted if day < today], details)
     if today in wanted:
-        values[today] = LedgerReadService.get_net_worth(user, detail=details.setdefault(today, {}))
+        values[today] = LedgerReadService.get_net_worth(user, detail=details[today])
     accounts = list(user.accounts.filter(is_active=True)) if wanted else []
+    currency = user.profile.currency if wanted else ''
     out: list[NetWorthPoint] = []
     for day in days:
         key = min(day, today).isoformat()
         hit = stored.get(key)
         if hit is None:
-            point = _point(accounts, min(day, today), *values[min(day, today)],
-                           Decimal(str(details.get(min(day, today), {}).get('unlinked_loans') or 0)))
+            detail = details[min(day, today)]
+            point = _point(accounts, min(day, today), *values[min(day, today)], Decimal(str(detail.get('unlinked_loans') or 0)),
+                           detail.get('ledger'), currency)
             hit = {'total': str(point.total), 'groups': {k: str(v) for k, v in point.groups.items()},
-                   'held': {k: str(v) for k, v in point.held.items()}, 'owed': {k: str(v) for k, v in point.owed.items()}}
+                   'held': {k: str(v) for k, v in point.held.items()}, 'owed': {k: str(v) for k, v in point.owed.items()},
+                   'accounts': {k: str(v) for k, v in point.accounts.items()}, 'gains': {k: str(v) for k, v in point.gains.items()}}
             stored[key] = hit
         out.append(NetWorthPoint(day=min(day, today), total=Decimal(hit['total']),
                                  groups={k: Decimal(v) for k, v in hit['groups'].items()},
                                  held={k: Decimal(v) for k, v in hit.get('held', {}).items()},
-                                 owed={k: Decimal(v) for k, v in hit.get('owed', {}).items()}))
+                                 owed={k: Decimal(v) for k, v in hit.get('owed', {}).items()},
+                                 accounts={k: Decimal(v) for k, v in hit['accounts'].items()}, gains={k: Decimal(v) for k, v in hit['gains'].items()}))
     cache.set(_cache_key(user.id), stored, CACHE_SECONDS)
     return out
