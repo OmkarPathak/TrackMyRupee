@@ -166,4 +166,50 @@
 }
 .tmr-toast__x:hover { background: color-mix(in srgb, var(--tmr-toast-ink) 8%, transparent); color: var(--tmr-toast-ink); }
 .tmr-toast__btn:focus-visible, .tmr-toast__x:focus-visible { outline: 2px solid var(--tmr-tone); outline-offset: 1px; }
-@media (prefers-reduced-motion: reduce) { .tmr-toast { animation: none !important; transition: none !important; } }
+/* ── The wallet on the toast (phones only) ──────────────────────────────────────────────────
+   It stands on the top edge and acts out what was saved, once, in a second and a half. It takes no taps and no room: where toasts sit at
+   the top of the screen the toast moves down to leave space for it. */
+.tmr-toast--art { position: relative; }
+.tmr-toast__art { position: absolute; left: 50%; bottom: calc(100% - 12px); width: 124px; margin-left: -62px; pointer-events: none; animation: tmr-art-in 0.3s ease-out both; }
+.tmr-toast__art .tmr-ill { position: relative; width: 100%; overflow: visible; }
+@media (max-width: 767.98px) { body:has(.offcanvas-backdrop) .tmr-toast--art { margin-top: 92px; } }
+@keyframes tmr-art-in { from { transform: translateY(40px) scale(0.7); opacity: 0; } }
+
+:where(.tmr-toast__art [class^="a-"]) { transform-box: view-box; animation: 1.5s ease-in-out both; }
+/* an expense: the bill slides out of the wallet and gets its tick */
+[data-scene="expense_added"] .a-bill { animation-name: tmr-bill; }
+[data-scene="expense_added"] :is(.a-body, .a-armL, .a-armR) { animation-name: tmr-hop; transform-origin: 120px 176px; }
+[data-scene="expense_added"] .a-stamp { animation-name: tmr-stamp; transform-origin: 150px 26px; }
+[data-scene="expense_added"] .a-tick { stroke-dasharray: 1; animation-name: tmr-tick; }
+@keyframes tmr-bill { 0%, 8% { transform: translateY(74px); opacity: 0; } 9% { opacity: 1; } 34% { transform: translateY(-6px); } 44%, 100% { transform: none; opacity: 1; } }
+@keyframes tmr-hop { 0%, 8% { transform: none; } 16% { transform: scale(1.05, 0.93); } 30% { transform: scale(0.97, 1.05) translateY(-5px); } 42% { transform: scale(1.02, 0.98); } 52%, 100% { transform: none; } }
+@keyframes tmr-stamp { 0%, 44% { transform: scale(0); } 58% { transform: scale(1.22); } 68%, 100% { transform: none; } }
+@keyframes tmr-tick { 0%, 54% { stroke-dashoffset: 1; opacity: 0; } 55% { opacity: 1; } 72%, 100% { stroke-dashoffset: 0; opacity: 1; } }
+
+/* income: three coins drop in, one after the other */
+[data-scene="income_added"] :is(.a-c1, .a-c2, .a-c3) { opacity: 0; animation-name: tmr-coin; animation-duration: 0.55s; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+[data-scene="income_added"] .a-c2 { animation-delay: 0.2s; }
+[data-scene="income_added"] .a-c3 { animation-delay: 0.4s; }
+[data-scene="income_added"] .a-body { animation-name: tmr-gulp; transform-origin: 120px 176px; }
+[data-scene="income_added"] .a-armL { --from: -62deg; --past: 8deg; animation-name: tmr-cheer; transform-origin: 58px 106px; }
+[data-scene="income_added"] .a-armR { --from: 62deg; --past: -8deg; animation-name: tmr-cheer; transform-origin: 182px 106px; }
+[data-scene="income_added"] .a-spark { animation-name: tmr-spark; transform-origin: 120px 50px; }
+@keyframes tmr-coin { 0% { transform: translateY(-70px); opacity: 0; } 15% { opacity: 1; } 99% { transform: translateY(64px); opacity: 1; } 100% { transform: translateY(64px); opacity: 0; } }
+@keyframes tmr-gulp { 0%, 30% { transform: none; } 36% { transform: scale(1.05, 0.94); } 42% { transform: none; } 50% { transform: scale(1.05, 0.94); } 56% { transform: none; } 63% { transform: scale(1.07, 0.91); } 76% { transform: scale(0.96, 1.06) translateY(-9px); } 88% { transform: scale(1.02, 0.98); } 100% { transform: none; } }
+@keyframes tmr-cheer { 0%, 62% { transform: rotate(var(--from)); } 78% { transform: rotate(var(--past)); } 88%, 100% { transform: none; } }
+@keyframes tmr-spark { 0%, 64% { transform: scale(0.5); opacity: 0; } 80%, 100% { transform: none; opacity: 1; } }
+/* money moved: one wallet throws, the other catches */
+[data-scene="money_moved"] .a-coin { opacity: 0; animation-name: tmr-toss; animation-timing-function: linear; }
+[data-scene="money_moved"] .a-left { animation-name: tmr-throw; transform-origin: 60px 176px; }
+[data-scene="money_moved"] .a-right { animation-name: tmr-catch; transform-origin: 182px 176px; }
+[data-scene="money_moved"] .a-look { opacity: 0; animation-name: tmr-look; }
+[data-scene="money_moved"] .a-glad { animation-name: tmr-glad; }
+[data-scene="money_moved"] .a-spark { animation-name: tmr-spark; transform-origin: 182px 90px; }
+@keyframes tmr-toss { 0%, 10% { transform: translate(0, 40px); opacity: 0; } 11% { opacity: 1; } 20% { transform: translate(0, -6px); } 32% { transform: translate(30px, -42px); } 42% { transform: translate(61px, -54px); } 52% { transform: translate(92px, -40px); } 61% { transform: translate(122px, 0); } 67% { transform: translate(122px, 40px); opacity: 1; } 68%, 100% { transform: translate(122px, 40px); opacity: 0; } }
+@keyframes tmr-throw { 0% { transform: none; } 10% { transform: scale(1.06, 0.92); } 20% { transform: scale(0.95, 1.07) translateY(-6px); } 32%, 100% { transform: none; } }
+@keyframes tmr-catch { 0%, 62% { transform: none; } 70% { transform: scale(1.08, 0.9); } 82% { transform: scale(0.95, 1.07) translateY(-8px); } 94%, 100% { transform: none; } }
+@keyframes tmr-look { 0%, 66% { opacity: 1; } 67%, 100% { opacity: 0; } }
+@keyframes tmr-glad { 0%, 66% { opacity: 0; } 67%, 100% { opacity: 1; } }
+@media (min-width: 768px) { .tmr-toast__art { display: none; } }       /* (a phone turned on its side) */
+
+@media (prefers-reduced-motion: reduce) { .tmr-toast, .tmr-toast__art, .tmr-toast__art [class^="a-"] { animation: none !important; transition: none !important; } }

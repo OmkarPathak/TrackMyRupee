@@ -402,3 +402,18 @@ class ScreenTests(AlertBase):
         self.assertEqual(saved, {'bills': True, 'cards': False, 'budgets': False, 'checks': False, 'savings': False, 'tips': False, 'push': True, 'amounts': False})
         self.client.post(url, base)
         self.assertEqual(alerts.prefs(UserProfile.objects.get(user=self.user)), saved)
+
+    def test_the_wallet_is_on_until_it_is_turned_off_and_an_older_page_leaves_it_alone(self):
+        url = reverse('profile-settings')
+        base = {'auth_email': 'alerts@example.com', 'salary_date': '1', 'first_name': 'A', 'last_name': 'B'}
+        on = lambda: UserProfile.objects.get(user=self.user).wallet_animations
+        self.assertContains(self.client.get(url), 'id="tmr-art-expense"')
+        self.client.post(url, base)
+        self.assertTrue(on())
+        self.client.post(url, {**base, 'animations_shown': '1'})
+        self.assertFalse(on())
+        self.assertNotContains(self.client.get(url), 'id="tmr-art-')
+        self.client.post(url, base)
+        self.assertFalse(on())
+        self.client.post(url, {**base, 'animations_shown': '1', 'wallet_animations': 'on'})
+        self.assertTrue(on())

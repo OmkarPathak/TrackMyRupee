@@ -239,10 +239,10 @@
                     </tr>
                     {% empty %}
                     <tr class="empty-state-container">
-                        <td colspan="5" class="text-center py-5">
+                        <td colspan="5" class="tmr-blank text-center py-5">
                             <div class="py-4">
                                 <div class="mb-4 text-muted">
-                                    {% include 'illustrations/empty_accounts.svg' %}
+                                    {% if search_query or applied_state.filters or applied_state.time_period != 'all' %}{% include 'illustrations/wallet_lens.svg' %}{% else %}{% include 'illustrations/wallet_pig.svg' %}{% endif %}
                                 </div>
                                 <div class="h5 fw-bold text-muted">
                                     {% if search_query or applied_state.filters or applied_state.time_period != 'all' %}
@@ -280,10 +280,10 @@
                 </div>
             </div>
             {% empty %}
-            <div class="text-center py-5">
+            <div class="tmr-blank text-center py-5">
                 <div class="py-4">
                     <div class="mb-4 text-muted">
-                        {% include 'illustrations/empty_accounts.svg' %}
+                        {% if search_query or applied_state.filters or applied_state.time_period != 'all' %}{% include 'illustrations/wallet_lens.svg' %}{% else %}{% include 'illustrations/wallet_pig.svg' %}{% endif %}
                     </div>
                     <div class="h5 fw-bold text-muted">
                         {% if search_query or applied_state.filters or applied_state.time_period != 'all' %}

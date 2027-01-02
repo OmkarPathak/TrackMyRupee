@@ -279,12 +279,12 @@
                     {% include 'expenses/partials/_recurring_rows.html' with subs=active_subs %}
                 </div>
             {% else %}
-                <div class="text-center py-5">
+                <div class="tmr-blank text-center py-5">
                     <div>
-                        {% include 'illustrations/empty_recurring.svg' %}
+                        {% include 'illustrations/wallet_calendar.svg' %}
                     </div>
-                    <div class="h4 fw-bold">{% trans "No active subscriptions" %}</div>
-                    <p class="text-muted mb-4 col-md-6 mx-auto">{% trans "Most people forget at least one renewal every year. Add yours now so we can remind you before you pay." %}</p>
+                    <div class="h4 fw-bold">{% trans "Rent day comes every month" %}</div>
+                    <p class="text-muted mb-4 col-md-6 mx-auto">{% trans "Add the payments that repeat, and we will remember them for you." %}</p>
                     {% if is_limit_reached %}
                         <button type="button" class="btn btn-primary px-4 py-2 rounded-pill fw-medium" data-bs-toggle="modal" data-bs-target="#limitReachedModal">
                             <i class="bi bi-plus-lg me-2"></i>{% trans "Add your first subscription" %}
@@ -428,8 +428,8 @@
                     {% include 'expenses/partials/_recurring_rows.html' with subs=renewing_soon %}
                 </div>
             {% else %}
-                <div class="text-center py-5">
-                    <i class="bi bi-check-circle display-4 text-success mb-3 d-block"></i>
+                <div class="tmr-blank text-center py-5">
+                    <div class="mb-3">{% include 'illustrations/wallet_chai.svg' %}</div>
                     <p class="text-muted">{% trans "No renewals coming up this month!" %}</p>
                 </div>
             {% endif %}

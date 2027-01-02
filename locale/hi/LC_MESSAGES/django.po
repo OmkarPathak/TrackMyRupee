@@ -13130,6 +13130,57 @@ msgstr "बड़ी एकमुश्त खरीद में बदले�
 msgid "Are you sure you want to delete"
 msgstr "क्या आप वाकई हटाना चाहते हैं"
 
+msgid "We looked everywhere"
+msgstr "हमने हर जगह ढूँढा"
+
+msgid "Nothing spent yet. Suspicious."
+msgstr "अभी तक कोई खर्च नहीं। शक हो रहा है।"
+
+msgid "Add an expense and watch where your money goes."
+msgstr "एक खर्च जोड़ें और देखें कि आपका पैसा कहाँ जाता है।"
+
+msgid "Rent day comes every month"
+msgstr "किराये का दिन हर महीने आता है"
+
+msgid "Add the payments that repeat, and we will remember them for you."
+msgstr "बार-बार होने वाले भुगतान जोड़ें, उन्हें याद रखना हमारा काम है।"
+
+msgid "All quiet. Even your wallet is asleep."
+msgstr "सब शांत है। आपका बटुआ भी सो रहा है।"
+
+msgid "Bills, budgets and reminders will show up here."
+msgstr "बिल, बजट और रिमाइंडर यहाँ दिखेंगे।"
+
+msgid "Gather your cards"
+msgstr "अपने कार्ड इकट्ठा करें"
+
+msgid "Add your bank accounts, cards and cash to see what you really have."
+msgstr "अपने बैंक खाते, कार्ड और नकद जोड़ें और देखें कि आपके पास असल में कितना है।"
+
+msgid "This pig is hungry"
+msgstr "यह गुल्लक भूखी है"
+
+msgid "Set a goal for a holiday, an emergency fund or that new phone."
+msgstr "छुट्टी, आपातकालीन फंड या उस नए फ़ोन के लिए एक लक्ष्य बनाएँ।"
+
+msgid "Plant the first one"
+msgstr "पहला पौधा लगाएँ"
+
+msgid "One umbrella for everyone"
+msgstr "सबके लिए एक ही छाता"
+
+msgid "We took a wrong turn"
+msgstr "हम गलत मोड़ ले बैठे"
+
+msgid "This page has moved, or it was never here. Your money is fine."
+msgstr "यह पेज कहीं और चला गया है, या यहाँ कभी था ही नहीं। आपका पैसा सुरक्षित है।"
+
+msgid "Somebody pulled the plug"
+msgstr "किसी ने प्लग निकाल दिया"
+
+msgid "You are offline. Check your connection and try again."
+msgstr "आप ऑफ़लाइन हैं। अपना कनेक्शन जाँचें और फिर से कोशिश करें।"
+
 #: templates/expenses/partials/_expense_list.html:573
 msgid "No Expenses Found"
 msgstr "कोई खर्च नहीं मिला"
@@ -16707,9 +16758,33 @@ msgstr "आपका महीना चलता है"
 msgid "to"
 msgstr "से"
 
-#: templates/onboarding.html:1117
-msgid "days to payday"
-msgstr "वेतन-दिन में दिन बाकी"
+#: templates/onboarding.html
+msgid "1 day to payday"
+msgstr "वेतन आने में 1 दिन"
+
+#: templates/onboarding.html
+msgid "[days] days to payday"
+msgstr "वेतन आने में [days] दिन"
+
+#: templates/onboarding.html
+msgid "Step [n] of [total]"
+msgstr "चरण [n] / [total]"
+
+#: templates/onboarding.html
+msgid "When does money come in?"
+msgstr "पैसा कब आता है?"
+
+#: templates/onboarding.html
+msgid "Where does it land?"
+msgstr "पैसा किस खाते में आता है?"
+
+#: templates/onboarding.html
+msgid "The account your money arrives in. You can add more later."
+msgstr "वह खाता जिसमें आपका पैसा आता है। बाकी खाते बाद में जोड़ सकते हैं।"
+
+#: templates/onboarding.html
+msgid "Which day of the month?"
+msgstr "महीने की कौन-सी तारीख?"
 
 #: templates/onboarding.html:1144
 msgid "Income usually arrives on"
@@ -16726,14 +16801,6 @@ msgstr "भत्ता या आय आती है"
 #: templates/onboarding.html:1148
 msgid "Monthly allowance / income"
 msgstr "मासिक भत्ता / आय"
-
-#: templates/onboarding.html:1592
-msgid "Step 2 of 3"
-msgstr "चरण 2 / 3"
-
-#: templates/onboarding.html:1603
-msgid "Step 3 of 3"
-msgstr "चरण 3 / 3"
 
 #: templates/onboarding.html:1608
 msgid "Looks right, finish"
@@ -31745,3 +31812,12 @@ msgstr "कैशबैक और रिफंड कमाई नहीं ह�
 #, python-format
 msgid "Income less spending, from %(day)s"
 msgstr "%(day)s से, आय में से खर्च घटाकर"
+
+msgid "Animations"
+msgstr "एनिमेशन"
+
+msgid "Wallet animations"
+msgstr "वॉलेट एनिमेशन"
+
+msgid "On your phone, a small wallet celebrates when you add or move money."
+msgstr "आपके फ़ोन पर, पैसे जोड़ने या ट्रांसफ़र करने पर एक छोटा वॉलेट खुशी मनाता है।"

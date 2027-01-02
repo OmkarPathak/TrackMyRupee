@@ -72,11 +72,12 @@
                         </tr>
                         {% empty %}
                         <tr class="empty-state-container">
-                            <td colspan="4" class="text-center py-5">
+                            <td colspan="4" class="tmr-blank text-center py-5">
                                 <div class="d-inline-flex align-items-center justify-content-center mb-3">
-                                    {% include 'illustrations/empty_notifications.svg' %}
+                                    {% include 'illustrations/wallet_sleep.svg' %}
                                 </div>
-                                <p class="lead text-muted mb-0">{% trans "You're all caught up! No notifications." %}</p>
+                                <div class="h4 fw-bold text-body-emphasis">{% trans "All quiet. Even your wallet is asleep." %}</div>
+<p class="text-muted mb-0">{% trans "Bills, budgets and reminders will show up here." %}</p>
                             </td>
                         </tr>
                         {% endfor %}
@@ -106,11 +107,12 @@
                     </div>
                 </div>
                 {% empty %}
-                {% if not up_now %}<div class="text-center py-5">
+                {% if not up_now %}<div class="tmr-blank text-center py-5">
                     <div class="mb-4 d-inline-flex">
-                        {% include 'illustrations/empty_notifications.svg' %}
+                        {% include 'illustrations/wallet_sleep.svg' %}
                     </div>
-                    <p class="lead text-muted mb-0">{% trans "You're all caught up! No notifications." %}</p>
+                    <div class="h4 fw-bold text-body-emphasis">{% trans "All quiet. Even your wallet is asleep." %}</div>
+<p class="text-muted mb-0">{% trans "Bills, budgets and reminders will show up here." %}</p>
                 </div>{% endif %}
                 {% endfor %}
             </div>

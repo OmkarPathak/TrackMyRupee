@@ -1294,7 +1294,7 @@ class TransferCreateView(TransferAllocationMixin, LoginRequiredMixin, CreateView
         from ..holdings_service import HoldingError
         try:
             response = self.save_with_allocations(form, lambda: super(TransferCreateView, self).form_valid(form))
-            messages.success(self.request, _("Transfer completed successfully!"))
+            messages.success(self.request, _("Transfer completed successfully!"), extra_tags='art-move')
             tell_notes(self.request, self.object)
             ph_capture(self.request.user, 'transfer_created', {'currency': getattr(self.object, 'currency', ''), 'is_cross_currency': bool(getattr(self.object, 'exchange_rate', None) and self.object.exchange_rate != 1)})
             return response

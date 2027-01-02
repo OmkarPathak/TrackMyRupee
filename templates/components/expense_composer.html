@@ -17,4 +17,9 @@
   <span data-k="undone">{% trans "Expense removed." %}</span>
   <span data-k="undoFailed">{% trans "Couldn't undo that. Delete it from the expense list instead." %}</span>
 </div>
-
+{# The wallet that stands on a toast and acts out what happened, copied in by static/js/expense_toast.js. Left out when it is turned off in Settings #}
+{% if user.profile.wallet_animations %}
+<template id="tmr-art-expense">{% include 'illustrations/wallet_expense_added.svg' %}</template>
+<template id="tmr-art-income">{% include 'illustrations/wallet_income_added.svg' %}</template>
+<template id="tmr-art-move">{% include 'illustrations/wallet_money_moved.svg' %}</template>
+{% endif %}

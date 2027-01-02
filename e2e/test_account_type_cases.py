@@ -10,7 +10,7 @@ from django.urls import reverse
 from e2e.base import make_account
 from e2e.loan_helpers import make_loan
 from e2e.test_every_account_type import AccountSteps
-from e2e.type_helpers import balance_on, net_worth, open_account, save_account_form
+from e2e.type_helpers import balance_on, monthly_dates, net_worth, open_account, rd_value, save_account_form
 from expenses.account_types import ACCOUNT_TYPE_META, STRATEGY, strategy_for
 
 
@@ -24,12 +24,16 @@ class AccountCaseTests(AccountSteps):
 
     def test_a_matured_deposit_is_paid_out_and_closed_and_counts_once(self):
         page = self.new_page(self.user, phone=True)
-        for kind, worth, paid in (('RD', '62270.64', '62000'), ('FD', '107185.90', '107000'), ('PPF', '107185.90', '107000')):
+        # how long each RD installment grows depends on the day of the month the deposit was opened, so its worth is worked out, not typed in
+        start, end = self.today - relativedelta(months=14), self.today - relativedelta(months=14) + relativedelta(months=12)
+        installments = [(day, D('5000')) for day in monthly_dates(start, 5, 14) if start <= day < end]
+        for kind, worth in (('RD', rd_value(installments, 7, end, 'QUARTERLY')), ('FD', D('107185.90')), ('PPF', D('107185.90'))):
+            paid = str(worth // 1000 * 1000)
             with self.subTest(kind):
                 account = self.deposit(kind)
-                self.says(page, account, D(worth), 'matured')
+                self.says(page, account, worth, 'matured')
                 self.move(page, account, self.bank, paid)
-                self.says(page, account, D(worth) - D(paid), 'paid out')
+                self.says(page, account, worth - D(paid), 'paid out')
                 open_account(self, page, account)
                 if kind == 'PPF':                                       # (a scheme has no "When it matures": its form has the date)
                     self.open(page, reverse('account-edit', args=[account.uuid]) + '#id_deposit_closed_date')

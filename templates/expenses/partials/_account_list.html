@@ -706,7 +706,8 @@
             {% blocktrans with n=display_count|translate_digits %}Show all {{ n }}{% endblocktrans %}
         </button>
     </div>
-    <div class="acx-empty" id="acx-empty" {% if display_count %}hidden{% endif %}>
+    <div class="tmr-blank acx-empty" id="acx-empty" {% if display_count %}hidden{% endif %}>
+        {% if not display_count %}<div class="mb-3">{% if active_tab == 'needs_update' and not search_query %}{% include 'illustrations/wallet_chai.svg' %}{% else %}{% include 'illustrations/wallet_lens.svg' %}{% endif %}</div>{% endif %}
         <div class="h6 fw-bold text-muted">
             {% if search_query %}{% trans "No accounts match your search" %}
             {% elif active_tab == 'needs_update' %}{% trans "Every balance is up to date" %}
@@ -717,8 +718,8 @@
     </div>
 </section>
 {% else %}
-<div class="acx-empty">
-    <div class="mb-4">{% include 'illustrations/empty_accounts.svg' %}</div>
+<div class="tmr-blank acx-empty">
+    <div class="mb-4">{% if current_status == 'active' and not search_query and active_tab == 'all' and not selected_type %}{% include 'illustrations/wallet_cards.svg' %}{% else %}{% include 'illustrations/wallet_lens.svg' %}{% endif %}</div>
     <div class="h5 fw-bold text-muted">
         {% if search_query %}
             {% trans "No accounts match your search" %}
@@ -728,8 +729,10 @@
             {% trans "No pinned accounts" %}
         {% elif current_status == 'inactive' %}
             {% trans "No Inactive Accounts" %}
-        {% else %}
+        {% elif selected_type %}
             {% trans "No Accounts Found" %}
+        {% else %}
+            {% trans "Gather your cards" %}
         {% endif %}
     </div>
     <p class="text-muted small mb-4">
@@ -739,12 +742,14 @@
             {% trans "Choose All to see every account." %}
         {% elif current_status == 'inactive' %}
             {% trans "Accounts you deactivate will appear here." %}
+        {% elif selected_type %}
+            {% trans "Try a different search term or clear your filters." %}
         {% else %}
-            {% trans "Start by adding your first account." %}
+            {% trans "Add your bank accounts, cards and cash to see what you really have." %}
         {% endif %}
     </p>
     {% if current_status == 'active' and not search_query and active_tab == 'all' and not selected_type %}
-        <a href="{% url 'account-create' %}" class="acx-btn acx-btn-primary"><i class="bi bi-plus-lg"></i><span>{% trans "Add Account" %}</span></a>
+        <a href="{% url 'account-create' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>{% trans "Add Account" %}</a>
     {% else %}
         <button type="button" class="btn btn-sm btn-outline-secondary rounded-3 px-4"
                 hx-get="{% url 'account-list' %}" hx-params="none" hx-target="#account-list-shell" hx-swap="outerHTML show:none"

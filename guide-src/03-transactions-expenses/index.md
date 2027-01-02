@@ -98,7 +98,7 @@ For a one-off big payment, a hint above the form suggests **Log as big purchase*
 
 ### Undo for ten minutes
 
-After you add an expense, a message appears that says **Added** followed by a short summary, with an **Undo** button. Tap it within **ten minutes** and the expense is removed. After that, delete it from the Expenses list instead.
+After you add an expense, a message appears that says **Added** followed by a short summary, with an **Undo** button. Tap it within **ten minutes** and the expense is removed. After that, delete it from the Expenses list instead. On a phone, a small wallet stands on that message and celebrates. If you would rather not see it, turn off **Settings → Profile → Wallet animations**.
 
 ### Double taps are harmless
 

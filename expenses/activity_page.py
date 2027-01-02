@@ -59,6 +59,7 @@ SETTINGS = {
     'reminder_amounts': (gettext_lazy('Show amounts in the reminder'), 'profile-settings'),
     'dashboard_view': (gettext_lazy('Dashboard'), 'profile-settings'), 'colour_theme': (gettext_lazy('Colours'), 'profile-settings'),
     'simple_layout': (gettext_lazy('Home page'), 'profile-settings'),
+    'wallet_animations': (gettext_lazy('Wallet animations'), 'profile-settings'),
     'count_loan_payments_as_spending': (gettext_lazy('Count all loan payments as spending'), 'profile-settings'),
     'salary_date': (gettext_lazy('Salary day'), 'profile-settings'), 'alert_prefs': (gettext_lazy('Alerts'), 'profile-settings'),
     'tier': (gettext_lazy('Plan'), 'payment-history'), 'password': (gettext_lazy('Password'), 'profile-settings'),

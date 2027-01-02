@@ -398,9 +398,9 @@
 {% endif %}
         </div>
     {% else %}
-        <div class="empty-state-container d-flex flex-column align-items-center justify-content-center text-center py-5" style="min-height: 340px;">
+        <div class="tmr-blank empty-state-container d-flex flex-column align-items-center justify-content-center text-center py-5" style="min-height: 340px;">
             <div class="mb-4 d-flex justify-content-center" style="max-width: 260px; width: 100%;">
-                {% include 'illustrations/empty_generic.svg' %}
+                {% if search_query or applied_state.filters or applied_state.time_period != 'all' %}{% include 'illustrations/wallet_lens.svg' %}{% else %}{% include 'illustrations/wallet_sleep.svg' %}{% endif %}
             </div>
             <div class="h4 fw-bold text-body-emphasis">
                 {% if search_query %}{% trans "No results found for" %} "{{ search_query }}"{% elif applied_state.filters or applied_state.time_period != 'all' %}{% trans "No transactions found" %}{% else %}{% trans "No Transactions Found" %}{% endif %}

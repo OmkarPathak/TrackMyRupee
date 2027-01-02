@@ -517,17 +517,17 @@
             </div>
         </form>
         {% else %}
-            <div class="text-center py-5">
-                <div class="py-5 px-3">
+            <div class="tmr-blank text-center py-4">
+                <div class="py-3 px-3">
                     <div class="mb-4">
-                        {% include 'illustrations/empty_expenses.svg' %}
+                        {% if request.GET.search or request.GET.start_date or request.GET.end_date or request.GET.category or request.GET.year or request.GET.month or request.GET.payment_method or request.GET.account %}{% include 'illustrations/wallet_lens.svg' %}{% else %}{% include 'illustrations/wallet_receipt.svg' %}{% endif %}
                     </div>
-                    <div class="h3 fw-bold text-body-emphasis mb-2">{% trans "No Expenses Found" %}</div>
+                    <div class="h3 fw-bold text-body-emphasis mb-2">{% if request.GET.search or request.GET.start_date or request.GET.end_date or request.GET.category or request.GET.year or request.GET.month or request.GET.payment_method or request.GET.account %}{% trans "We looked everywhere" %}{% else %}{% trans "Nothing spent yet. Suspicious." %}{% endif %}</div>
                     <p class="text-muted mb-4 mx-auto" style="max-width: 400px;">
                         {% if request.GET.search or request.GET.start_date or request.GET.end_date or request.GET.category or request.GET.year or request.GET.month or request.GET.payment_method or request.GET.account %}
                             {% trans "We couldn't find any expenses matching your filters. Try adjusting your search criteria." %}
                         {% else %}
-                            {% trans "You haven't added any expenses yet. Start tracking your spending to get insights into your finances!" %}
+                            {% trans "Add an expense and watch where your money goes." %}
                         {% endif %}
                     </p>
                     <div class="d-flex flex-column flex-sm-row justify-content-center align-items-center gap-2">

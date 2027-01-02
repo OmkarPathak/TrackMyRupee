@@ -135,7 +135,7 @@ def _fresh_account_label(account_id):
 @login_required
 def expense_composer_save(request):
     """Create exactly one expense.  Idempotent on ``key`` so a double tap cannot double-post."""
-    from ..composer import save_expense
+    from ..composer import over_budget, save_expense
 
     body = _json_body(request)
     if body is None:
@@ -185,6 +185,7 @@ def expense_composer_save(request):
     return JsonResponse({
         'success': True,
         'duplicate': not created,
+        'over_budget': over_budget(request.user, expense.category),
         'expense': {
             'id': str(expense.uuid),
             'date': expense.date.isoformat(),

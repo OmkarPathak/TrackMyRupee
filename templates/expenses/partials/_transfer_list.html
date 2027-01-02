@@ -132,8 +132,8 @@
         {% include "components/tx_phone_days.html" with sort_by=applied_state.sort %}
     </div>
     {% else %}
-    <div class="empty-state-container text-center d-flex flex-column align-items-center justify-content-center py-5">
-        <div class="mb-4">{% include 'illustrations/empty_transfers.svg' %}</div>
+    <div class="tmr-blank empty-state-container text-center d-flex flex-column align-items-center justify-content-center py-5">
+        <div class="mb-4">{% if search_query or applied_state.filters or applied_state.time_period != 'all' %}{% include 'illustrations/wallet_lens.svg' %}{% else %}{% include 'illustrations/wallet_transfer.svg' %}{% endif %}</div>
         {% if search_query or applied_state.filters or applied_state.time_period != 'all' %}
             <div class="h4 fw-bold text-body-emphasis">{% trans "No transfers found" %}</div>
             <p class="text-muted small mx-auto mb-4" style="max-width: 300px;">{% trans "We couldn't find any transfers matching your current filters. Try adjusting your search or date range." %}</p>

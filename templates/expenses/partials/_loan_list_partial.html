@@ -289,9 +289,9 @@
             </div>
         </div>
         {% empty %}
-        <div class="col-12 text-center py-5 empty-state-container">
+        <div class="tmr-blank col-12 text-center py-5 empty-state-container">
             <div class="mb-4">
-                <i class="bi bi-bank" style="font-size: 5rem; color: #dee2e6;"></i>
+                {% if status_filter == 'inactive' %}{% include 'illustrations/wallet_loan_free.svg' %}{% else %}{% include 'illustrations/wallet_chai.svg' %}{% endif %}
             </div>
             {% if status_filter == 'inactive' %}
             <h2 class="h4 fw-bold">{% trans "No Paid Off Loans" %}</h2>

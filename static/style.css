@@ -5481,3 +5481,33 @@ html:not([data-bs-theme="dark"]) body:not(.is-authenticated) { --bs-tertiary-bg:
 @keyframes tmr-done-draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
 @keyframes tmr-done-ring { from { opacity: .8; transform: none; } to { opacity: 0; transform: scale(2.1); } }
 @keyframes tmr-row-new { from, 40% { background-color: rgba(var(--brand-text-rgb, var(--bs-primary-rgb)), .13); box-shadow: -.5rem 0 0 rgba(var(--brand-text-rgb, var(--bs-primary-rgb)), .13), .5rem 0 0 rgba(var(--brand-text-rgb, var(--bs-primary-rgb)), .13); } }
+
+/* ---- The wallet drawings (templates/illustrations/wallet_*.svg): one file for both themes. p = paper, t = mint, k = a dark fill,
+   o = a line on the page itself (an arm, the ground), f = a dark shape on the page itself: both go quiet grey on a dark page ---- */
+.tmr-ill { --ill-ink: #171715; --ill-out: #171715; --ill-paper: #fff; --ill-pop: #8fddbb; display: block; width: 240px; max-width: 100%; height: auto; margin-inline: auto; }
+[data-bs-theme="dark"] .tmr-ill { --ill-out: #7a8078; --ill-paper: #e4e0d6; --ill-pop: #6cc4a1; }
+.tmr-ill > g { fill: none; stroke: var(--ill-ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.tmr-ill .p { fill: var(--ill-paper); }
+.tmr-ill .t { fill: var(--ill-pop); }
+.tmr-ill .k { fill: var(--ill-ink); }
+.tmr-ill .f { fill: var(--ill-out); }
+.tmr-ill .o { stroke: var(--ill-out); }
+.tmr-ill .w { stroke: var(--ill-paper); }
+.empty-state-container .tmr-ill { max-width: min(240px, 100%); max-height: none; }   /* pages that hold other drawings to 160px */
+.tmr-ill ~ :is(h1, h2, p), :has(> .tmr-ill) ~ :is(h1, h2, h4, p, .h3, .h4, .h5) { text-wrap: balance; }   /* no last word left on a line of its own */
+/* A page, or a list, with nothing in it: the drawing, a heading, a line and a button, set straight on the page (no card, no border) and the same everywhere */
+.tmr-blank > :first-child .tmr-ill, .tmr-blank > .tmr-ill { margin-bottom: .25rem; }
+.tmr-blank :is(h1, h2, h3, h4, .h3, .h4, .h5, .h6) { margin: 0 0 .5rem !important; color: var(--bs-emphasis-color) !important; font-size: 1.375rem !important; font-weight: 700 !important; letter-spacing: -.01em; line-height: 1.25; }
+.tmr-blank p:not(.small:last-child) { max-width: 27rem; margin-inline: auto !important; color: var(--bs-secondary-color) !important; font-size: .9375rem !important; line-height: 1.5; }
+.tmr-blank .btn { border-radius: 999px !important; padding: .5rem 1.25rem !important; font-size: .9375rem !important; font-weight: 600 !important; line-height: 1.5; min-height: 2.5rem !important; display: inline-flex !important; align-items: center; justify-content: center; width: auto !important; box-shadow: none !important; }
+.tmr-blank.card, .tmr-blank.bdx-card, .card:has(.tmr-blank):not(:has(.tab-pane)), .card:has(.tab-pane.active .tmr-blank) { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+.tmr-blank .btn[hidden], .tmr-blank .btn.d-none { display: none !important; }
+[data-bs-theme="dark"] .tmr-blank :is(.btn-outline-primary, .btn-outline-success, .btn-outline-secondary):not(:hover) { color: var(--bs-emphasis-color) !important; border-color: var(--bs-secondary-color) !important; }
+.hld-outer:has(.tab-pane.active .tmr-blank) { --hld-outer-border: transparent !important; }
+.table-responsive.table-responsive:has(td.tmr-blank), html[data-bs-theme] .table-responsive.table-responsive:has(td.tmr-blank) { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+.table.table:has(td.tmr-blank), .table.tmr-table.tmr-table:has(td.tmr-blank) { --bs-table-bg: transparent; --bs-table-hover-bg: transparent; border-color: transparent !important; background: transparent !important; }
+.table:has(td.tmr-blank) thead { display: none; }
+.table td.tmr-blank { border: 0 !important; background: transparent !important; box-shadow: none !important; }
+.card:has(.tmr-blank) > .card-header { border-color: transparent !important; padding-inline: 0 !important; }
+.acx-card:has(> #acx-empty:not([hidden])) { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+.acx-card:has(> #acx-empty:not([hidden])) .acx-list-head { display: none; }

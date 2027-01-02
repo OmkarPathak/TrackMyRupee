@@ -340,7 +340,7 @@ class IncomeCreateView(LoginRequiredMixin, CreateView):
             'source_type': self.object.source_type or '',
             'has_account': bool(self.object.account_id),
         })
-        messages.success(self.request, _("Income record added successfully!"))
+        messages.success(self.request, _("Income record added successfully!"), extra_tags='art-income')
         
         _create_recurring_from_income(self.request, form)
             

@@ -5,13 +5,11 @@
 {% load i18n %}
 
 {% block content %}
-<div class="container d-flex flex-column justify-content-center align-items-center text-center" style="min-height: 60vh;">
-    <span class="auth-mark" aria-hidden="true"><i class="bi bi-compass"></i></span>
-    <h1 class="public-title mb-3">{% trans "Page Not Found" %}</h1>
+<div class="tmr-blank container d-flex flex-column justify-content-center align-items-center text-center" style="min-height: 60vh;">
+    {% include 'illustrations/wallet_map.svg' %}
+    <h1 class="public-title mb-3">{% trans "We took a wrong turn" %}</h1>
     <p class="text-muted mb-4 mx-auto" style="max-width: 500px;">
-        {% blocktrans %}
-        We couldn't find the page you're looking for. It might have been moved, deleted, or never existed in the first place.
-        {% endblocktrans %}
+        {% trans "This page has moved, or it was never here. Your money is fine." %}
     </p>
     <a href="{% url 'home' %}" class="btn btn-action-primary">
         <i class="bi bi-house-door-fill me-2"></i> {% trans "Take Me Home" %}

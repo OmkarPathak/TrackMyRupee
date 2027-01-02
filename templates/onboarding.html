@@ -10,6 +10,7 @@
         :root {
             --tmr-primary: var(--color-secondary, #0F7657);
             --tmr-primary-dark: var(--color-secondary-dark, #0A5C42);
+            --tmr-primary-text: var(--tmr-primary);   /* green words and outlines: brighter on a dark page */
             --tmr-primary-light: rgba(var(--brand-rgb, 15, 118, 87), 0.08);
             --tmr-bg-card: var(--color-surface, #ffffff);
             --tmr-border: var(--border-color, rgba(26, 26, 24, 0.12));
@@ -18,10 +19,11 @@
         }
 
         [data-bs-theme="dark"] {
-            --tmr-bg-card: #181d24;
-            --tmr-border: rgba(255, 255, 255, 0.12);
-            --tmr-text-main: #f1f3f5;
-            --tmr-text-muted: #9ba3af;
+            --tmr-bg-card: var(--color-surface, #1E1E1B);
+            --tmr-border: var(--color-border, #34342F);
+            --tmr-text-main: var(--bs-body-color, #ECEAE3);
+            --tmr-text-muted: var(--color-secondary-text, #A8A59B);
+            --tmr-primary-text: var(--brand-text, #5DCAA5);
             --tmr-primary-light: rgba(var(--brand-rgb, 15, 118, 87), 0.2);
         }
 
@@ -72,7 +74,7 @@
         .step-indicator {
             font-size: 0.9rem;
             font-weight: 600;
-            color: var(--tmr-primary);
+            color: var(--tmr-primary-text);
         }
 
         .why-we-ask-btn {
@@ -87,7 +89,7 @@
             font-weight: 500;
         }
         .why-we-ask-btn:hover, .why-we-ask-btn:focus {
-            color: var(--tmr-primary);
+            color: var(--tmr-primary-text);
         }
 
         /* Progress Bar */
@@ -173,14 +175,14 @@
         }
 
         .persona-card:hover {
-            border-color: var(--tmr-primary);
+            border-color: var(--tmr-primary-text);
             background: var(--tmr-primary-light);
         }
 
         .persona-card.selected {
-            border-color: var(--tmr-primary);
+            border-color: var(--tmr-primary-text);
             background: var(--tmr-primary-light);
-            box-shadow: 0 0 0 2px var(--tmr-primary);
+            box-shadow: 0 0 0 2px var(--tmr-primary-text);
         }
 
         .persona-card-title {
@@ -196,7 +198,7 @@
         }
 
         /* The last screen: the Simple or the Detailed dashboard (shared cards from static/css/dashboard_view.css, in this page's colours) */
-        .onboarding-card-container .dv-options { --dv-accent: var(--tmr-primary); display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
+        .onboarding-card-container .dv-options { --dv-accent: var(--tmr-primary-text); display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
                 .onboarding-card-container .dv-option { background: transparent; border-color: var(--tmr-border); color: var(--tmr-text-main); }
         .onboarding-card-container .dv-option:hover { background: var(--tmr-primary-light); }
         .onboarding-card-container .btn-check:checked + .dv-option { background: var(--tmr-primary-light); }
@@ -214,7 +216,7 @@
         }
         .privacy-banner i {
             font-size: 0.95rem;
-            color: var(--tmr-primary);
+            color: var(--tmr-primary-text);
         }
 
         /* Form elements for Step 2 & 3 */
@@ -322,7 +324,7 @@
         .understood-badge {
             font-size: 0.85rem;
             font-weight: 700;
-            color: var(--tmr-primary);
+            color: var(--tmr-primary-text);
             margin-bottom: 6px;
         }
         .understood-main-row {
@@ -360,7 +362,7 @@
         }
         .understood-edit-link {
             font-size: 0.85rem;
-            color: var(--tmr-primary);
+            color: var(--tmr-primary-text);
             text-decoration: underline;
             cursor: pointer;
             font-weight: 600;
@@ -653,6 +655,81 @@
             background: var(--tmr-primary-dark);
             box-shadow: none !important;
         }
+
+        /* A drawing and the words that go with it */
+        .ob-head { text-align: center; }
+        .ob-head .tmr-ill { width: 190px; margin-bottom: 10px; }
+        .ob-head .step-title { text-wrap: balance; }
+        .ob-head .step-subtitle { text-wrap: balance; }
+        .ob-head--side { display: flex; flex-direction: row-reverse; align-items: center; gap: 12px; margin-bottom: 22px; text-align: start; }
+        .ob-head--side .ob-words { flex: 1; min-width: 0; }
+        .ob-head--side .step-subtitle { margin-bottom: 0; }
+        .ob-head--side .tmr-ill { width: 118px; margin: 0; }
+        .persona-card .tmr-ill { width: 72px; margin-bottom: 2px; }
+        #finalPanel .ob-head { padding-top: 12px; }
+        .ob-phone { display: none; }
+        .payday-grid-title { display: none; }
+
+        /* On a phone every step is one screen: the steps and the buttons stay put, and the drawing is what gives way when there is less room
+           (a small phone, a keyboard, longer words), so there is nothing to scroll. */
+        @media (max-width: 767.98px) {
+            .ob-phone { display: revert; }
+            .ob-wide { display: none; }
+            .onboarding-page-wrapper { position: fixed; inset: 0 0 auto; z-index: 1000; height: var(--ob-height, 100dvh); min-height: 0; padding: 0; display: block; background: var(--bg-color, #f9f8f4); }
+            .onboarding-card-container { max-width: 520px; height: 100%; margin-inline: auto; border: 0; border-radius: 0; }
+            .onboarding-card-container, [data-bs-theme="dark"] .onboarding-card-container, .onboarding-footer { background: transparent; box-shadow: none; }
+            .onboarding-header { flex: none; gap: 4px; padding: calc(10px + env(safe-area-inset-top, 0px)) 20px 2px; }
+            .onboarding-body { position: relative; z-index: 2; display: flex; flex-direction: column; min-height: 0; padding: 0; }   /* (its sheet goes over the buttons) */
+            .onboarding-footer { position: static; z-index: auto; flex: none; padding: 8px 20px calc(14px + env(safe-area-inset-bottom, 0px)); border: 0; }
+            .onboarding-footer .btn { height: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 20px; font-size: .92rem; }
+            .step-panel.active { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: safe center; padding: 10px 20px 6px; overflow-y: auto; }
+            .step-panel > *, .money-part > * { flex-shrink: 0; }
+            .ob-head, .money-part { display: contents; }
+            .ob-art { flex: 0 1 clamp(104px, 20dvh, 172px); min-height: 0; margin-bottom: 8px; text-align: center; }
+            .step-panel .ob-art { flex-shrink: 1; }
+            .ob-art .tmr-ill { width: 100%; height: 100%; margin: 0; }
+            .ob-words, .ob-head--side .ob-words { flex: none; margin-bottom: clamp(10px, 2.4dvh, 24px); text-align: center; }
+            .step-title { font-size: 1.45rem; margin-bottom: 4px; }
+            .step-subtitle, .ob-head--side .step-subtitle { font-size: .9rem; line-height: 1.4; margin-bottom: 0; }
+            .form-group { margin-bottom: clamp(10px, 2.2dvh, 20px); }
+            .form-label-caps { font-size: .95rem; margin-bottom: 6px; }
+            .chip-helper-text { font-size: .8rem; }
+            .checkbox-label-row { margin-top: 0; }
+
+            .persona-grid { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+            .persona-card { min-height: 0; padding: 10px 10px 12px; align-items: center; justify-content: flex-start; text-align: center; }
+            .persona-card .tmr-ill { width: auto; height: clamp(62px, 12.5dvh, 112px); margin: 0; }
+            .persona-card-title { font-size: .9rem; line-height: 1.25; }
+            .persona-card-desc { display: none; }
+            .privacy-banner { justify-content: center; margin: 4px 0; }
+
+            /* Money basics: first when it comes in, then where it goes */
+            #step2Panel[data-part="1"] .money-where, #step2Panel[data-part="2"] .money-when { display: none; }
+            .payday-grid-popover, [data-bs-theme="dark"] .payday-grid-popover { position: fixed; inset: auto 0 0; z-index: 2; margin: 0; padding: 18px 20px calc(20px + env(safe-area-inset-bottom, 0px)); border: 0; border-radius: 20px 20px 0 0;
+                background: var(--tmr-bg-card); box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .45); }
+            .payday-grid-title { display: block; grid-column: 1 / -1; margin-bottom: 4px; font-weight: 700; color: var(--tmr-text-main); }
+
+            .understood-card { margin: 10px 0; padding: 12px 14px; }
+            .understood-main-row { margin-bottom: 8px; }
+            .left-month-box { margin: 4px 0 6px; }
+            #step3Panel.has-expense .example-chips { display: none; }   /* they did their job */
+
+            .final-dark-card { padding: 12px 16px; margin-bottom: 14px; }
+            .final-dark-amount { font-size: 1.7rem; line-height: 1.2; margin: 0; }
+            #dashboardChoice .step-subtitle { display: none; }
+            .onboarding-card-container .dv-options { margin-bottom: 12px; }
+            .onboarding-card-container .dv-option { padding: 10px 12px; }
+            /* The reminder is one row here; "Go to Dashboard" is the "Not now" */
+            .onboarding-card-container .tmr-reminder { margin-bottom: 0 !important; padding: 10px 12px !important; border: 1px solid var(--tmr-border) !important; border-radius: 14px !important; background: transparent; box-shadow: none !important; }
+            .tmr-reminder [data-reminder-when="ask"] { flex-wrap: nowrap !important; gap: 10px !important; }
+            .tmr-reminder [data-reminder-when="ask"] > .flex-grow-1 { min-width: 0 !important; }
+            .tmr-reminder [data-reminder-when="ask"] .fw-bold { margin: 0 !important; font-size: .9rem !important; line-height: 1.25; }
+            .tmr-reminder [data-reminder-when="ask"] .text-muted.small, .tmr-reminder [data-reminder-dismiss] { display: none; }
+            .tmr-reminder [data-reminder-enable] { padding: 5px 14px !important; border: 1px solid var(--tmr-primary-text) !important; background: transparent !important; color: var(--tmr-primary-text) !important; white-space: nowrap; }   /* (one filled button to a screen) */
+            .tmr-reminder .tmr-reminder-icon { width: 32px !important; height: 32px !important; }
+            .tmr-reminder .tmr-reminder-icon i { font-size: 1rem !important; }
+        }
+        @media (max-width: 375px) { .onboarding-card-container .tmr-reminder [data-reminder-when="ask"] .tmr-reminder-icon { display: none !important; } }
     </style>
 
     <div class="onboarding-card-container" id="onboardingContainer">
@@ -670,8 +747,13 @@
         <div class="onboarding-body">
             <!-- STEP 0: Language and currency (before "Step 1 of 3") -->
             <div class="step-panel" id="step0Panel">
-                <h1 class="step-title">{% trans "Welcome to TrackMyRupee" %}</h1>
-                <p class="step-subtitle">{% trans "Pick your language and currency. You can change both later in Settings." %}</p>
+                <div class="ob-head">
+                    <div class="ob-art">{% include 'illustrations/wallet_hello.svg' %}</div>
+                    <div class="ob-words">
+                        <h1 class="step-title">{% trans "Welcome to TrackMyRupee" %}</h1>
+                        <p class="step-subtitle">{% trans "Pick your language and currency. You can change both later in Settings." %}</p>
+                    </div>
+                </div>
 
                 <div class="form-group">
                     <label class="form-label-caps" id="languageLabel">{% trans "Language" %}</label>
@@ -703,23 +785,29 @@
 
             <!-- STEP 1: How do you earn? -->
             <div class="step-panel" id="step1Panel">
+                <div class="ob-words ob-words--plain">
                 <h1 class="step-title">{% trans "How do you earn?" %}</h1>
                 <p class="step-subtitle">{% trans "One choice tailors your setup checklist and suggested splits. Change it anytime in Settings." %}</p>
+                </div>
 
                 <div class="persona-grid" role="radiogroup" aria-label="{% trans 'How do you earn?' %}">
                     <button type="button" class="persona-card selected" data-persona="SALARIED" role="radio" aria-checked="true" tabindex="0">
+                        {% include 'illustrations/wallet_work.svg' %}
                         <span class="persona-card-title">{% trans "Salaried professional" %}</span>
                         <span class="persona-card-desc">{% trans "Fixed salary, SIPs, credit cards" %}</span>
                     </button>
                     <button type="button" class="persona-card" data-persona="FREELANCER" role="radio" aria-checked="false" tabindex="-1">
+                        {% include 'illustrations/wallet_laptop.svg' %}
                         <span class="persona-card-title">{% trans "Freelancer / Consultant" %}</span>
                         <span class="persona-card-desc">{% trans "Variable income, client payments, GST" %}</span>
                     </button>
                     <button type="button" class="persona-card" data-persona="FAMILY" role="radio" aria-checked="false" tabindex="-1">
+                        {% include 'illustrations/wallet_household.svg' %}
                         <span class="persona-card-title">{% trans "Managing family finances" %}</span>
                         <span class="persona-card-desc">{% trans "Multiple incomes, shared goals" %}</span>
                     </button>
                     <button type="button" class="persona-card" data-persona="STUDENT" role="radio" aria-checked="false" tabindex="-1">
+                        {% include 'illustrations/wallet_student.svg' %}
                         <span class="persona-card-title">{% trans "Student / Just starting" %}</span>
                         <span class="persona-card-desc">{% trans "Pocket money, part-time income" %}</span>
                     </button>
@@ -732,9 +820,16 @@
             </div>
 
             <!-- STEP 2: Your money basics -->
-            <div class="step-panel" id="step2Panel">
-                <h1 class="step-title">{% trans "Your money basics" %}</h1>
-                <p class="step-subtitle">{% trans "Takes about 20 seconds. Everything is editable later." %}</p>
+            <div class="step-panel" id="step2Panel" data-part="1">
+                <div class="money-part money-when">
+                <div class="ob-head ob-head--side">
+                    <div class="ob-art">{% include 'illustrations/wallet_calendar.svg' %}</div>
+                    <div class="ob-words">
+                        <h1 class="step-title ob-wide">{% trans "Your money basics" %}</h1>
+                        <h1 class="step-title ob-phone">{% trans "When does money come in?" %}</h1>
+                        <p class="step-subtitle">{% trans "Takes about 20 seconds. Everything is editable later." %}</p>
+                    </div>
+                </div>
 
                 <!-- Field 1: Payday -->
                 <div class="form-group">
@@ -745,11 +840,12 @@
                         <button type="button" class="tmr-chip choice-chip" data-payday="25">{% trans "25th" %}</button>
                         <button type="button" class="tmr-chip choice-chip" data-payday="28">{% trans "28th" %}</button>
                         <button type="button" class="tmr-chip choice-chip" data-payday="32">{% trans "Last day" %}</button>
-                        <button type="button" class="tmr-chip choice-chip" data-payday="other">{% trans "Other" %}</button>
+                        <button type="button" class="tmr-chip choice-chip" data-payday="other" id="otherPaydayChip">{% trans "Other" %}</button>
                     </div>
 
                     <!-- Mini 1-31 picker (hidden unless Other selected) -->
                     <div class="payday-grid-popover" id="otherPaydayGrid" style="display: none;">
+                        <div class="payday-grid-title">{% trans "Which day of the month?" %}</div>
                         {% for d in "123456789"|make_list %}
                         <button type="button" class="day-cell-btn" data-day="{{ forloop.counter }}">{{ forloop.counter }}</button>
                         {% endfor %}
@@ -766,6 +862,23 @@
                     <label class="form-label-caps" id="salaryAmountLabel" for="salaryInput">{% trans "Monthly salary" %} <span class="opt-tag">{% trans "(optional)" %}</span></label>
                     <div class="input-group tmr-money-group"><div class="tmr-money-cur is-static"><span class="tmr-money-sym" aria-hidden="true">{{ currency_symbol }}</span></div><input type="text" inputmode="decimal" class="form-control" id="salaryInput" placeholder="e.g. 50,000" autocomplete="off"></div>
                     <div class="field-error" id="salaryError" role="alert"></div>
+                </div>
+
+                <!-- Checkbox: Auto-log salary -->
+                <label class="checkbox-label-row" id="autoLogRow" style="display: none;">
+                    <input type="checkbox" id="autoLogSalaryCheck" checked>
+                    <span>{% trans "Log this salary automatically every month" %}</span>
+                </label>
+                </div>
+
+                <!-- On a phone this is a screen of its own -->
+                <div class="money-part money-where">
+                <div class="ob-head ob-phone">
+                    <div class="ob-art">{% include 'illustrations/wallet_bank.svg' %}</div>
+                    <div class="ob-words">
+                        <h1 class="step-title">{% trans "Where does it land?" %}</h1>
+                        <p class="step-subtitle">{% trans "The account your money arrives in. You can add more later." %}</p>
+                    </div>
                 </div>
 
                 <!-- Field 3: Credited to -->
@@ -795,18 +908,18 @@
                     <div class="field-error" id="balanceError" role="alert"></div>
                     <div class="chip-helper-text">{% trans "What the account holds today, before the expense you log next. Approximate is fine." %}</div>
                 </div>
-
-                <!-- Checkbox: Auto-log salary -->
-                <label class="checkbox-label-row" id="autoLogRow" style="display: none;">
-                    <input type="checkbox" id="autoLogSalaryCheck" checked>
-                    <span>{% trans "Log this salary automatically every month" %}</span>
-                </label>
+                </div>
             </div>
 
             <!-- STEP 3: Log your first expense -->
             <div class="step-panel" id="step3Panel">
-                <h1 class="step-title">{% trans "Log your first expense" %}</h1>
-                <p class="step-subtitle">{% trans "Type it the way you would say it. English, Hindi or Marathi." %}</p>
+                <div class="ob-head ob-head--side">
+                    <div class="ob-art">{% include 'illustrations/wallet_speak.svg' %}</div>
+                    <div class="ob-words">
+                        <h1 class="step-title">{% trans "Log your first expense" %}</h1>
+                        <p class="step-subtitle">{% trans "Type it the way you would say it. English, Hindi or Marathi." %}</p>
+                    </div>
+                </div>
 
                 <div class="quick-add-input-row">
                     <input type="text" class="form-control" id="quickAddInput" placeholder="{% if currency_symbol == '₹' %}{% trans 'e.g. swiggy dinner 450' %}{% else %}{% trans 'e.g. lunch 12' %}{% endif %}" autocomplete="off">
@@ -816,7 +929,7 @@
                     </button>
                 </div>
 
-                <div class="chips-row tmr-chip-select">
+                <div class="chips-row tmr-chip-select example-chips">
                     {% get_current_language as ob_lang %}
                     {% if currency_symbol == '₹' %}
                     <button type="button" class="tmr-chip choice-chip example-chip" data-example="chai 20">chai 20</button>
@@ -877,13 +990,18 @@
 
             <!-- FINAL SCREEN: You are set up. -->
             <div class="step-panel" id="finalPanel">
-                <h1 class="step-title">{% trans "You are set up." %}</h1>
-                <p class="step-subtitle">{% trans "Your dashboard is live." %}</p>
+                <div class="ob-head">
+                    <div class="ob-art">{% include 'illustrations/wallet_party.svg' %}</div>
+                    <div class="ob-words">
+                        <h1 class="step-title">{% trans "You are set up." %}</h1>
+                        <p class="step-subtitle">{% trans "Your dashboard is live." %}</p>
+                    </div>
+                </div>
 
                 <div class="final-dark-card" id="finalLeftCard" style="display: none;">
                     <div class="final-dark-label">{% trans "Left this month" %}</div>
                     <div class="final-dark-amount" id="finalLeftAmount">₹49,550</div>
-                    <div class="final-dark-sub" id="finalPaydayDays">18 days to payday</div>
+                    <div class="final-dark-sub" id="finalPaydayDays"></div>
                 </div>
 
                 <div id="dashboardChoice">
@@ -941,6 +1059,9 @@ document.addEventListener('DOMContentLoaded', function() {
     const initialState = JSON.parse(document.getElementById('initial-state-data').textContent || '{}');
 
     // State machine
+    // On a phone the money step is two short screens instead of one long one. The server still sees one step.
+    const phone = window.matchMedia('(max-width: 767.98px)');
+    let moneyPart = 1;
     let currentStep = Number.isInteger(initialState.current_step) ? initialState.current_step : 1;
     if (currentStep > 4) currentStep = 4;
     let selectedPersona = initialState.persona || 'SALARIED';
@@ -1038,6 +1159,7 @@ document.addEventListener('DOMContentLoaded', function() {
         el.classList.toggle('show', !!message);
     }
     const OVER_LIMIT_MSG = initialState.over_limit_msg;
+    function firstMoneyPart() { return phone.matches && currentStep === 2 && moneyPart === 1; }
     function refreshStep2Ui() {
         if (currentStep !== 2) return;
         const salary = step2Number('salaryInput');
@@ -1050,8 +1172,8 @@ document.addEventListener('DOMContentLoaded', function() {
         setFieldError('bankError', (step2Attempted && needsAccount)
             ? "{% trans 'Pick the account this money is in.' %}" : '');
         document.getElementById('autoLogRow').style.display = salary > 0 ? '' : 'none';
-        document.getElementById('primaryBtnText').textContent = step2Entered()
-            ? "{% trans 'Next' %}" : "{% trans 'Skip this step' %}";
+        document.getElementById('primaryBtnText').textContent = firstMoneyPart() || step2Entered()
+            ? "{% trans 'Continue' %}" : "{% trans 'Skip this step' %}";
         document.getElementById('primaryBtn').disabled = salaryTooBig || balanceTooBig;
     }
 
@@ -1070,7 +1192,7 @@ document.addEventListener('DOMContentLoaded', function() {
             if (data.success) {
                 document.getElementById('cycleRangeHelper').textContent = data.text;
                 if (data.days_left !== undefined) {
-                    document.getElementById('finalPaydayDays').textContent = data.days_left + " {% trans 'days to payday' %}";
+                    document.getElementById('finalPaydayDays').textContent = (data.days_left === 1 ? "{% trans '1 day to payday' %}" : "{% trans '[days] days to payday' %}").replace('[days]', data.days_left);
                 }
             }
         } catch (e) {
@@ -1185,15 +1307,33 @@ document.addEventListener('DOMContentLoaded', function() {
         });
         if (!found) {
             document.querySelector('#step2Panel [data-payday="other"]').classList.add('active');
-            document.getElementById('otherPaydayGrid').style.display = 'grid';
+            if (!phone.matches) otherGrid.style.display = 'grid';
+            nameOtherPayday(selectedPayday);
             document.querySelectorAll('.day-cell-btn').forEach(b => b.classList.toggle('selected', b.getAttribute('data-day') === String(selectedPayday)));
         }
     }
+    const otherGrid = document.getElementById('otherPaydayGrid');
+
     paintPayday();
+    function closePaydaySheet() {
+        if (!phone.matches) return;
+        otherGrid.style.display = 'none';
+        paintPayday();                  // (closed without picking: the day it was stays lit)
+    }
+    function nameOtherPayday(day) {
+        document.getElementById('otherPaydayChip').textContent = "{% trans 'Other' %}" + (day ? ' · ' + day : '');
+    }
+    document.addEventListener('click', function(e) {
+        if (phone.matches && otherGrid.style.display !== 'none' && !otherGrid.contains(e.target) && !e.target.closest('#otherPaydayChip')) {
+            e.preventDefault();
+            e.stopPropagation();
+            closePaydaySheet();
+        }
+    }, true);
+    document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closePaydaySheet(); });
 
     // Payday Chips Selection
     const paydayChips = document.querySelectorAll('#step2Panel .chips-row .choice-chip[data-payday]');
-    const otherGrid = document.getElementById('otherPaydayGrid');
     paydayChips.forEach(chip => {
         chip.addEventListener('click', function() {
             paydayChips.forEach(c => c.classList.remove('active'));
@@ -1204,6 +1344,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 otherGrid.style.display = 'grid';
             } else {
                 otherGrid.style.display = 'none';
+                nameOtherPayday(0);
                 selectedPayday = parseInt(val, 10);
                 updateCycleHelper(selectedPayday);
             }
@@ -1217,6 +1358,9 @@ document.addEventListener('DOMContentLoaded', function() {
             this.classList.add('selected');
             selectedPayday = parseInt(this.getAttribute('data-day'), 10);
             paydayTouched = true;
+            nameOtherPayday(selectedPayday);
+            closePaydaySheet();
+            refreshStep2Ui();
             updateCycleHelper(selectedPayday);
         });
     });
@@ -1439,8 +1583,12 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Back Button Click
     document.getElementById('backBtn').addEventListener('click', function() {
-        if (currentStep > 1) {
+        if (phone.matches && currentStep === 2 && moneyPart === 2) {
+            moneyPart = 1;
+            renderStepUI();
+        } else if (currentStep > 1) {
             currentStep--;
+            moneyPart = 2;      // (back from the first expense: the second money screen)
             renderStepUI();
         }
     });
@@ -1453,6 +1601,7 @@ document.addEventListener('DOMContentLoaded', function() {
         } else if (currentStep === 1) {
             await submitStep1(false);
         } else if (currentStep === 2) {
+            if (firstMoneyPart()) { moneyPart = 2; renderStepUI(); return; }
             await submitStep2(!step2Entered());
         } else if (currentStep === 3) {
             await submitStep3(!parsedExpense);
@@ -1499,6 +1648,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const data = await res.json();
             if (data.success) {
                 currentStep = 2;
+                moneyPart = 1;
                 renderStepUI();
             }
         } catch (e) {
@@ -1605,6 +1755,16 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
+    let viewedStep = null;
+    function setProgress(number, wide) {
+        const total = phone.matches ? 4 : 3;
+        const n = phone.matches ? number : wide;
+        document.getElementById('stepIndicator').textContent = "{% trans 'Step [n] of [total]' %}".replace('[n]', n).replace('[total]', total);
+        const percent = Math.round(n / total * 100);
+        document.getElementById('progressFill').style.width = percent + '%';
+        document.getElementById('progressBar').setAttribute('aria-valuenow', percent);
+    }
+
     function renderStepUI() {
         // Hide all panels
         document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
@@ -1615,11 +1775,11 @@ document.addEventListener('DOMContentLoaded', function() {
         const primaryBtn = document.getElementById('primaryBtn');
         const primaryText = document.getElementById('primaryBtnText');
         const primaryIcon = document.getElementById('primaryBtnIcon');
-        const progressBar = document.getElementById('progressBar');
-        const progressFill = document.getElementById('progressFill');
-        const stepIndicator = document.getElementById('stepIndicator');
 
-        postEvent('onboarding_step_viewed', { step: currentStep });
+        if (viewedStep !== currentStep) postEvent('onboarding_step_viewed', { step: currentStep });
+        viewedStep = currentStep;
+        document.getElementById('step2Panel').dataset.part = moneyPart;
+        document.getElementById('step3Panel').classList.toggle('has-expense', !!parsedExpense);
         document.getElementById('onboardingFooter').classList.toggle('skip-centered', currentStep === 3);
 
         if (currentStep === 0) {
@@ -1634,9 +1794,7 @@ document.addEventListener('DOMContentLoaded', function() {
         } else if (currentStep === 1) {
             header.style.display = 'flex';
             document.getElementById('step1Panel').classList.add('active');
-            stepIndicator.textContent = "{% trans 'Step 1 of 3' %}";
-            progressFill.style.width = '33%';
-            progressBar.setAttribute('aria-valuenow', '33');
+            setProgress(1, 1);
             backBtn.style.display = 'none';
             skipLink.style.display = 'inline-block';
             primaryText.textContent = "{% trans 'Continue' %}";
@@ -1645,21 +1803,17 @@ document.addEventListener('DOMContentLoaded', function() {
         } else if (currentStep === 2) {
             header.style.display = 'flex';
             document.getElementById('step2Panel').classList.add('active');
-            stepIndicator.textContent = "{% trans 'Step 2 of 3' %}";
-            progressFill.style.width = '66%';
-            progressBar.setAttribute('aria-valuenow', '66');
+            setProgress(1 + moneyPart, 2);
             backBtn.style.display = 'inline-block';
             skipLink.style.display = 'none'; // Step 2 uses Back & Next
-            primaryText.textContent = "{% trans 'Next' %}";
+            primaryText.textContent = "{% trans 'Continue' %}";
             primaryIcon.style.display = 'none';
             primaryBtn.disabled = false;
             refreshStep2Ui();
         } else if (currentStep === 3) {
             header.style.display = 'flex';
             document.getElementById('step3Panel').classList.add('active');
-            stepIndicator.textContent = "{% trans 'Step 3 of 3' %}";
-            progressFill.style.width = '100%';
-            progressBar.setAttribute('aria-valuenow', '100');
+            setProgress(4, 3);
             backBtn.style.display = 'inline-block';
             skipLink.style.display = 'none';
             document.getElementById('finishLaterNote').style.display = parsedExpense ? 'none' : '';
@@ -1698,6 +1852,19 @@ document.addEventListener('DOMContentLoaded', function() {
     function getCsrfToken() {
         const match = document.cookie.match(/csrftoken=([^;]+)/);
         return match ? match[1] : '';
+    }
+
+    phone.addEventListener('change', renderStepUI);      // (a turned phone or a resized window)
+    // A keyboard covers part of the screen: the step takes the part that is left, so its button stays in sight
+    if (window.visualViewport) {
+        const wrapper = document.querySelector('.onboarding-page-wrapper');
+        const fit = () => {
+            wrapper.style.setProperty('--ob-height', window.visualViewport.height + 'px');
+            wrapper.style.transform = phone.matches && window.visualViewport.offsetTop ? 'translateY(' + window.visualViewport.offsetTop + 'px)' : '';
+        };
+        window.visualViewport.addEventListener('resize', fit);
+        window.visualViewport.addEventListener('scroll', fit);
+        fit();
     }
 
     // Initial load

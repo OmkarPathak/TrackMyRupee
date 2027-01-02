@@ -274,9 +274,9 @@
             {% elif applied_state.filters %}
                 {% include 'components/investments_filtered_empty.html' with icon='bi-pie-chart' %}
             {% else %}
-                <div class="p-5 text-center text-muted">
-                    <i class="bi bi-pie-chart fs-1 opacity-50 mb-3 d-block"></i>
-                    <div class="h5">{% trans "No Holdings Found" %}</div>
+                <div class="tmr-blank p-5 text-center text-muted">
+                    <div class="mb-3">{% include 'illustrations/wallet_plant.svg' %}</div>
+                    <div class="h5">{% if sold_holdings %}{% trans "No Holdings Found" %}{% else %}{% trans "Plant the first one" %}{% endif %}</div>
                     <p class="mb-3 text-muted small">{% if sold_holdings %}{% trans "You have sold everything you held. See the Sold tab for what you sold." %}{% else %}{% trans "You haven't added any mutual funds or stock holdings yet." %}{% endif %}</p>
                     {% if user_accounts %}
                     <button type="button" class="btn btn-sm btn-primary rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#addHoldingModal">
@@ -323,8 +323,8 @@
             {% elif applied_state.filters %}
             {% include 'components/investments_filtered_empty.html' with icon='bi-bank' id='iv-deposits-empty' %}
             {% else %}
-            <div class="p-5 text-center text-muted" id="iv-deposits-empty">
-                <i class="bi bi-bank fs-1 opacity-50 mb-3 d-block" aria-hidden="true"></i>
+            <div class="tmr-blank p-5 text-center text-muted" id="iv-deposits-empty">
+                <div class="mb-3">{% include 'illustrations/wallet_plant.svg' %}</div>
                 <div class="h5">{% trans "No deposits yet" %}</div>
                 <p class="mb-3 small">{% trans "Fixed and recurring deposits you add as accounts show up here with their rate, maturity and value." %}</p>
                 <a href="{% url 'flow-detail' 'fd' %}" class="btn btn-sm btn-primary rounded-pill px-4">{% trans "Add a deposit" %}</a>
@@ -366,8 +366,8 @@
             {% elif applied_state.filters %}
             {% include 'components/investments_filtered_empty.html' with icon='bi-piggy-bank' id='iv-schemes-empty' %}
             {% else %}
-            <div class="p-5 text-center text-muted" id="iv-schemes-empty">
-                <i class="bi bi-piggy-bank fs-1 opacity-50 mb-3 d-block" aria-hidden="true"></i>
+            <div class="tmr-blank p-5 text-center text-muted" id="iv-schemes-empty">
+                <div class="mb-3">{% include 'illustrations/wallet_pig.svg' %}</div>
                 <div class="h5">{% trans "No schemes yet" %}</div>
                 <p class="mb-3 small">{% trans "PPF, EPF, NPS, Sukanya Samriddhi and similar schemes you add as accounts show up here with their balance." %}</p>
                 <a href="{% url 'flow-detail' 'ppfepfnps' %}" class="btn btn-sm btn-primary rounded-pill px-4">{% trans "Add a scheme" %}</a>
@@ -423,8 +423,8 @@
             {% elif applied_state.filters %}
             {% include 'components/investments_filtered_empty.html' with icon='bi-arrow-repeat' id='iv-sips-empty' %}
             {% else %}
-            <div class="p-5 text-center text-muted" id="iv-sips-empty">
-                <i class="bi bi-arrow-repeat fs-1 opacity-50 mb-3 d-block" aria-hidden="true"></i>
+            <div class="tmr-blank p-5 text-center text-muted" id="iv-sips-empty">
+                <div class="mb-3">{% include 'illustrations/wallet_calendar.svg' %}</div>
                 <div class="h5">{% trans "No SIPs yet" %}</div>
                 <p class="mb-3 small">{% trans "A recurring transfer into an investment account shows up here with its amount and next date." %}</p>
                 <a href="{% url 'flow-detail' 'sip' %}" class="btn btn-sm btn-primary rounded-pill px-4">{% trans "Set up a SIP" %}</a>
@@ -476,8 +476,8 @@
                 <div class="tx-group">{% for r in sold_holdings %}{% include 'expenses/partials/_invested_link_row_phone.html' with kind='sold' icon='bi-graph-down-arrow' %}{% endfor %}</div>
             </div>
             {% else %}
-            <div class="p-5 text-center text-muted" id="iv-sold-empty">
-                <i class="bi bi-graph-down-arrow fs-1 opacity-50 mb-3 d-block" aria-hidden="true"></i>
+            <div class="tmr-blank p-5 text-center text-muted" id="iv-sold-empty">
+                <div class="mb-3">{% include 'illustrations/wallet_sleep.svg' %}</div>
                 <div class="h5">{% trans "Nothing sold out completely" %}</div>
                 <p class="mb-0 small">{% trans "You have sold part of some holdings. A holding appears here once every unit is sold. Use View all sales to see every sale." %}</p>
             </div>

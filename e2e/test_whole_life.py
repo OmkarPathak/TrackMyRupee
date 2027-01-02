@@ -549,6 +549,8 @@ class WholeLifeTests(Person):
             page.click('#primaryBtn')
         page.wait_for_selector('#step2Panel', state='visible')
         page.fill('#salaryInput', '60000')
+        if not page.locator('#balanceInput').is_visible():           # (on a phone, where the money lands is a screen of its own)
+            page.click('#primaryBtn')
         page.click('[data-bank="HDFC"]')
         page.fill('#balanceInput', '35000')
         page.click('#primaryBtn')

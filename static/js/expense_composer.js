@@ -1023,7 +1023,7 @@
     }
     var parts = [j.expense.amount_display, j.expense.category];
     if (j.expense.account) parts.push(j.expense.account);
-    var toast = { summary: parts.join(' · '), undoUrl: j.undo_url, editUrl: j.edit_url };
+    var toast = { summary: parts.join(' · '), undoUrl: j.undo_url, editUrl: j.edit_url, art: j.over_budget ? '' : 'expense' };
     if (another) {
       S.stickyDate = S.v.date !== todayISO() ? S.v.date : null;
       resetCard(true);
