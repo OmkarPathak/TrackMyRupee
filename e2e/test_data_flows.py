@@ -80,7 +80,8 @@ class ImportTests(Base):
         page.click('#import-submit')
         self.wait_until(lambda: Expense.objects.filter(user=self.user).count() == 3, 'the rows were not imported')
         self.open(page, reverse('import-history'))
-        page.click('button:has-text("Undo") >> visible=true')
+        page.click('.imp-table [data-bs-toggle=dropdown]')
+        page.click('.dropdown-menu.show button:has-text("Undo")')
         page.click('.modal.show button:has-text("Undo import")')      # the confirmation
         self.wait_until(lambda: Expense.objects.filter(user=self.user).count() == 0, 'the import was not undone', seconds=20)
         self.assertEqual(self.balance(), Decimal('100000.00'))

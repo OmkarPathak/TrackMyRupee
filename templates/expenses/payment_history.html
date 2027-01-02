@@ -4,6 +4,15 @@
 {% load i18n digit_filters humanize %}
 
 {% block settings_content %}
+<style>
+    /* (beside the list of settings on a small laptop, the long numbers and the day take a second line) */
+    @media (min-width: 992px) and (max-width: 1199.98px) {
+        .pay-table td:not(.tmr-amount) { white-space: normal !important; }
+        .pay-table td:nth-child(2), .pay-table td:last-child, .pay-table td:last-child code { overflow-wrap: anywhere !important; }
+        .pay-table td:nth-child(2), .pay-table td:last-child { min-width: 90px; }
+        .pay-plan .btn { padding-left: .75rem !important; padding-right: .75rem !important; height: auto !important; }
+    }
+</style>
 <div class="fade-in">
     <!-- Header -->
     <div class="pt-1 pb-3 mb-4">
@@ -14,7 +23,7 @@
     <!-- Current Subscription Card -->
     <div class="card border-0 shadow-sm rounded-4 mb-4" style="background: linear-gradient(135deg, var(--bs-body-bg) 0%, var(--bs-tertiary-bg) 100%);">
         <div class="card-body p-4">
-            <div class="row align-items-center">
+            <div class="row align-items-center pay-plan">
                 <div class="col-md-7">
                     <div class="d-flex align-items-center mb-3">
                         <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 56px; height: 56px;">
@@ -113,7 +122,7 @@
         <div class="card-body p-0">
             {% if payments %}
             <div class="table-responsive">
-                <table class="table table-hover table-striped mb-0 align-middle tmr-table" style="min-width: 760px;">
+                <table class="table table-hover table-striped mb-0 align-middle tmr-table pay-table" style="min-width: 760px;">
                     <colgroup><col style="width: 180px"><col><col style="width: 140px"><col style="width: 130px"><col style="width: 230px"></colgroup>
                     <thead>
                         <tr>

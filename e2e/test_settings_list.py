@@ -96,12 +96,13 @@ class SettingsListTests(E2ETestCase):
 
 class RoomTests(E2ETestCase):
     def test_no_column_of_a_table_is_squeezed_by_the_list(self):
-        from expenses.models import Activity, Category, PaymentHistory
+        from expenses.models import Activity, Category, ImportBatch, PaymentHistory
         user = make_user('asha')
         today = timezone.localdate()
         Activity.objects.create(user=user, action='CLOSE', kind='account', title='SBI Savings', date=today, device='Chrome, Windows')
         Category.objects.create(user=user, name='Groceries and household things')
-        PaymentHistory.objects.create(user=user, order_id='order_1', amount=499, tier='PRO', status='SUCCESS')
+        ImportBatch.objects.create(user=user, status='IMPORTING', income_count=3, account=make_account(user, 'HDFC Savings', 'SAVINGS_ACCOUNT', 5000), file_name='hdfc_statement_december_2026.csv', created_count=42, total_amount=18250, currency='₹')
+        PaymentHistory.objects.create(user=user, order_id='order_RxK3mPq8LsT2vW', payment_id='pay_RxK4nQr9MtU3wX', duration='YEARLY', amount=499, tier='PRO', status='SUCCESS')
         page = self.new_page(user)
         for width in (1024, 1280, 1600):
             page.set_viewport_size({'width': width, 'height': 800})
@@ -110,11 +111,13 @@ class RoomTests(E2ETestCase):
                 squeezed = page.evaluate("""() => [...document.querySelectorAll('.set-main th')].filter(th => th.offsetWidth && th.innerText.trim() && !th.querySelector('input')
                     && (th.offsetHeight > 70 || th.offsetWidth < 45)).map(th => th.innerText)""")
                 self.assertEqual(squeezed, [], f'{name} at {width}')
+                over = page.evaluate("[...document.querySelectorAll('.set-main .table-responsive')].filter(t => t.scrollWidth > t.clientWidth + 1).length")
+                self.assertEqual(over, 0, f'{name} at {width} is wider than its frame')
             self.open(page, reverse('activity'))
             self.assertEqual(page.locator('tbody tr:visible').first.inner_text().count('Chrome, Windows'), 1, width)
 
     def test_the_tables_of_settings_are_framed_like_the_other_lists(self):
-        from expenses.models import Activity, Category, Income
+        from expenses.models import Activity, Category, ImportBatch, Income
         user = make_user('asha')
         today = timezone.localdate()
         bank = make_account(user, 'HDFC Savings', 'SAVINGS_ACCOUNT', 5000)
@@ -135,3 +138,5 @@ class RoomTests(E2ETestCase):
         self.assertEqual(frame('category-list'), others)
         self.assertEqual(page.evaluate("getComputedStyle(document.querySelector('.card-footer:has(.pagination)')).borderTopWidth"), '0px')
         self.assertEqual(frame('activity'), others)
+        ImportBatch.objects.create(user=user, account=bank, file_name='hdfc_statement_december_2026.csv', created_count=42, total_amount=18250, currency='₹')
+        self.assertEqual(frame('import-history'), others)

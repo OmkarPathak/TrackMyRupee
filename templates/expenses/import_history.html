@@ -4,6 +4,24 @@
 {% load i18n digit_filters %}
 
 {% block settings_content %}
+<style>
+    .btn.imp-undo { min-height: 0 !important; height: 27px !important; padding: 0 .8rem !important; font-size: .78rem !important; line-height: 1 !important; }
+    .imp-table .imp-file { min-width: 112px; overflow-wrap: anywhere; }
+    .imp-table .imp-file .text-truncate { overflow-wrap: anywhere !important; }
+    .imp-table .imp-under { display: none; }
+    .imp-table th:first-child, .imp-table td:first-child { padding-left: 1.5rem; }
+    .imp-table td.text-nowrap { white-space: nowrap; }
+    /* (beside the list of settings: the account goes under the file, and on a small laptop so does the day) */
+    @media (max-width: 1439.98px) {
+        .imp-table .imp-account, .imp-table .imp-day { display: none; }
+        .imp-table .imp-under { display: block; }
+    }
+    @media (min-width: 992px) and (max-width: 1199.98px) {
+        .imp-table .imp-when, .imp-table .imp-skipped { display: none; }
+        .imp-table .imp-day { display: inline; }
+        .imp-table th:nth-child(2), .imp-table td:nth-child(2) { padding-left: .75rem !important; }
+    }
+</style>
 <div class="fade-in">
     <div class="pb-1 mb-0">
         <h1 class="h4 mb-0 fw-bold">{% trans "Import expenses" %}</h1>
@@ -34,7 +52,7 @@
                 </div>
                 {% if batch.status != 'UNDONE' and r.live %}
                 <div class="text-end mt-2">
-                            <button type="button" class="btn btn-action-danger btn-sm"
+                            <button type="button" class="btn btn-action-danger btn-sm imp-undo"
                                     data-bs-toggle="modal" data-bs-target="#deleteModal"
                                     data-url="{% url 'import-undo' batch.uuid %}" data-reload-page="true"
                                     data-title="{% trans 'Undo this import?' %}"
@@ -49,50 +67,59 @@
         {% endwith %}
         {% endfor %}
     </div>
-    <div class="card border-0 shadow-sm d-none d-md-block">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle small mb-0">
+    <div class="card border-0 shadow-sm rounded-4 d-none d-md-block">
+        <div class="card-body p-0"><div class="table-responsive">
+            <table class="table table-hover table-striped mb-0 text-start align-middle tmr-table imp-table">
                 <thead>
                     <tr>
-                        <th>{% trans "When" %}</th>
+                        <th class="imp-when">{% trans "When" %}</th>
                         <th>{% trans "File" %}</th>
-                        <th>{% trans "Account" %}</th>
+                        <th class="imp-account">{% trans "Account" %}</th>
                         <th class="text-end">{% trans "Added" %}</th>
-                        <th class="text-end">{% trans "Skipped" %}</th>
+                        <th class="text-end imp-skipped">{% trans "Skipped" %}</th>
                         <th class="text-end">{% trans "Amount" %}</th>
                         <th>{% trans "Status" %}</th>
-                        <th></th>
+                        <th class="text-end pe-4">{% trans "Actions" %}</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for r in rows %}
                     {% with batch=r.batch %}
                     <tr>
-                        <td class="text-nowrap">{{ batch.created_at|date:"d M Y, H:i" }}</td>
-                        <td class="text-break">{{ batch.file_name }}</td>
-                        <td>{{ batch.account.name|default:"-" }}</td>
+                        <td class="text-nowrap imp-when">{{ batch.created_at|date:"d M Y"|translate_digits }}<div class="small text-muted">{{ batch.created_at|date:"g:i A"|translate_digits }}</div></td>
+                        <td class="imp-file">
+                            <div class="text-truncate" title="{{ batch.file_name }}">{{ batch.file_name }}</div>
+                            <div class="small text-muted imp-under"><span class="imp-day">{{ batch.created_at|date:"d M Y"|translate_digits }}{% if batch.account %} &middot; {% endif %}</span>{{ batch.account.name|default:"" }}</div>
+                        </td>
+                        <td class="imp-account">{{ batch.account.name|default:"-" }}</td>
                         <td class="text-end fw-semibold">{{ batch.created_count }}{% if batch.income_count %}<div class="small fw-normal text-muted">+{{ batch.income_count }} {% trans "income" %}</div>{% endif %}{% if batch.transfer_count %}<div class="small fw-normal text-muted">+{{ batch.transfer_count }} {% trans "transfers" %}</div>{% endif %}</td>
-                        <td class="text-end">
+                        <td class="text-end imp-skipped">
                             {{ batch.duplicate_count|add:batch.credit_count|add:batch.error_count|add:batch.limit_count|add:batch.possible_count }}
                             {% if batch.report %}<a href="{% url 'import-report' batch.uuid %}" class="ms-1" title="{% trans 'Download the skipped rows' %}"><i class="bi bi-download"></i></a>{% endif %}
                         </td>
-                        <td class="text-end text-nowrap">{{ batch.total_amount|money_exact:batch.currency }}</td>
+                        <td class="text-end tmr-amount">{{ batch.total_amount|money_exact:batch.currency }}</td>
                         <td>
                             {% if batch.status == 'ACTIVE' %}<span class="badge badge-soft badge-soft-success">{% trans "Imported" %}</span>
                             {% elif batch.status == 'IMPORTING' %}<span class="badge badge-soft badge-soft-warning" title="{% trans 'Import the same file again to carry on from where it stopped.' %}">{% trans "Not finished" %}</span>
                             {% elif batch.status == 'UNDOING' %}<span class="badge badge-soft badge-soft-warning">{% trans "Being undone" %}: {{ r.live }}</span>
                             {% else %}<span class="badge badge-soft badge-soft-secondary">{% trans "Undone" %}</span>{% endif %}
                         </td>
-                        <td class="text-end">
+                        <td class="text-end pe-4">
                             {% if batch.status != 'UNDONE' and r.live %}
-                            <button type="button" class="btn btn-action-danger btn-sm"
+                            <div class="dropdown hstack gap-3 justify-content-end">
+                                <button class="btn btn-sm btn-link text-decoration-none p-0 d-inline-flex align-items-center dropdown-toggle no-caret" type="button" data-bs-toggle="dropdown" aria-expanded="false" data-bs-popper-config='{"strategy":"fixed"}' aria-label="{% blocktrans with name=batch.file_name %}Actions for {{ name }}{% endblocktrans %}">
+                                    <i class="bi bi-three-dots-vertical text-muted" aria-hidden="true"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+                                    <li><button type="button" class="dropdown-item d-flex align-items-center gap-2 py-2 text-danger"
                                     data-bs-toggle="modal" data-bs-target="#deleteModal"
                                     data-url="{% url 'import-undo' batch.uuid %}" data-reload-page="true"
                                     data-title="{% trans 'Undo this import?' %}"
                                     data-confirm-label="{% trans 'Undo import' %}"
-                                    data-message="{% blocktrans count count=r.live with name=batch.file_name %}This removes the {{ count }} expense imported from {{ name }}, even if you have edited since, and puts your account balance back.{% plural %}This removes the {{ count }} expenses imported from {{ name }}, including any you have edited since, and puts your account balance back.{% endblocktrans %}">
-                                {% trans "Undo" %}
-                            </button>
+                                    data-message="{% blocktrans count count=r.live with name=batch.file_name %}This removes the {{ count }} expense imported from {{ name }}, even if you have edited since, and puts your account balance back.{% plural %}This removes the {{ count }} expenses imported from {{ name }}, including any you have edited since, and puts your account balance back.{% endblocktrans %}"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i><span>{% trans "Undo" %}</span>
+                            </button></li>
+                                </ul>
+                            </div>
                             {% endif %}
                         </td>
                     </tr>
@@ -100,7 +127,7 @@
                     {% endfor %}
                 </tbody>
             </table>
-        </div>
+        </div></div>
     </div>
     {% else %}
     <div class="tmr-blank text-center text-muted py-5">
