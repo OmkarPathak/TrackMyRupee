@@ -868,6 +868,12 @@ class ProfileUpdateForm(SearchableSelectFormMixin, forms.ModelForm):
         help_text=_('Off: only the interest part of an EMI counts as spending, because the rest repays borrowed money and raises your net worth. '
                     'On: the whole EMI, and loan prepayments and down payments, count as spending, so your savings are what is left after every loan payment.'))
 
+    # `animations_shown` comes with the switch: a post without it leaves the choice as it is.
+    animations_shown = forms.CharField(required=False)
+    wallet_animations = forms.BooleanField(
+        required=False, label=_('Wallet animations'), help_text=_('On your phone, a small wallet celebrates when you add or move money.'),
+        widget=forms.CheckboxInput(attrs={'class': 'form-check-input', 'role': 'switch'}))
+
     # The alerts card (expenses/alerts.py). `alerts_shown` comes with it: a post without it leaves these choices as they are.
     alerts_shown = forms.CharField(required=False)
     alert_bills = forms.BooleanField(required=False, label=_('Bills and EMIs'), help_text=_('Payments coming up, and an account that is short for them.'))
@@ -893,6 +899,7 @@ class ProfileUpdateForm(SearchableSelectFormMixin, forms.ModelForm):
         self.fields['daily_reminder'].initial = self.instance.profile.daily_reminder
         self.fields['reminder_amounts'].initial = self.instance.profile.reminder_amounts
         self.fields['count_loan_payments_as_spending'].initial = self.instance.profile.count_loan_payments_as_spending
+        self.fields['wallet_animations'].initial = self.instance.profile.wallet_animations
         self.fields['dashboard_view'].initial = self.instance.profile.dashboard_view
         self.fields['salary_date'].initial = self.instance.profile.salary_date
         self.fields['auth_email'].widget.attrs.update({'class': 'form-control'})
@@ -956,6 +963,8 @@ class ProfileUpdateForm(SearchableSelectFormMixin, forms.ModelForm):
             profile = user.profile
             profile.daily_reminder = self.cleaned_data['daily_reminder']
             profile.reminder_amounts = self.cleaned_data['reminder_amounts']
+            if self.cleaned_data.get('animations_shown'):
+                profile.wallet_animations = self.cleaned_data['wallet_animations']
             if self.cleaned_data.get('alerts_shown'):
                 from . import alerts
                 profile.alert_prefs = {key: self.cleaned_data[f'alert_{key}'] for key in alerts.DEFAULT_PREFS}

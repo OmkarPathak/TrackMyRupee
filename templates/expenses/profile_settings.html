@@ -99,6 +99,18 @@
             <h2 class="pf-title">{% trans "Colours" %}</h2>
             {% include 'components/colour_picker.html' %}
 
+            <h2 class="pf-title">{% trans "Animations" %}</h2>
+            <div class="pf-card">
+                <input type="hidden" name="animations_shown" value="1" form="profile-form">
+                <div class="pf-row">
+                    <div class="pf-text">
+                        <label class="pf-row-title d-block" for="{{ form.wallet_animations.id_for_label }}">{{ form.wallet_animations.label }}</label>
+                        <p class="pf-help">{{ form.wallet_animations.help_text }}</p>
+                    </div>
+                    <div class="form-check form-switch p-0 m-0 flex-shrink-0">{{ form.wallet_animations }}</div>
+                </div>
+            </div>
+
             <h2 class="pf-title">{% trans "Your dashboard" %}</h2>
             <div class="pf-card" id="dashboard-view-setting">
                 <div class="dv-options" role="radiogroup" aria-label="{% trans 'Home' %}">

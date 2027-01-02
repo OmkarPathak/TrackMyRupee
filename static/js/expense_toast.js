@@ -22,6 +22,7 @@
   var CSRF = meta.dataset.csrf;
   var TOAST_KEY = 'tmr_composer_toast';
   var TOAST_MS = 6000;
+  var ART_KEY = 'tmr_toast_art_', ART_REST_MS = 120000;      // several entries of a kind in a row: only the first one brings the wallet
 
   var toastsEl = $('django-messages-toast-container');   // the one toast region (base.html)
   // Pages other than the form just reload after an undo; the form page swaps these out below.
@@ -29,6 +30,27 @@
     nextUrl: function () { return window.location.pathname + window.location.search; },
     afterUndo: function () { setTimeout(function () { window.location.reload(); }, 600); }
   };
+
+  // The wallet that stands on a toast and acts out what happened. `name` is one of the <template>s in
+  // expense_composer.html: expense, income or move. On phones only: a wide screen keeps the plain message.
+  function stand(box, name) {
+    var art = name && $('tmr-art-' + name);
+    sitDown(box);
+    if (!art || !window.matchMedia('(max-width: 767.98px)').matches) return;
+    try {
+      if (Date.now() - Number(sessionStorage.getItem(ART_KEY + name) || 0) < ART_REST_MS) return;
+      sessionStorage.setItem(ART_KEY + name, Date.now());
+    } catch (e) { /* private mode */ }
+    var spot = document.createElement('span');
+    spot.className = 'tmr-toast__art';
+    spot.appendChild(art.content.cloneNode(true));
+    box.appendChild(spot);
+    box.classList.add('tmr-toast--art');
+  }
+  function sitDown(box) {
+    box.querySelectorAll('.tmr-toast__art').forEach(function (old) { old.remove(); });
+    box.classList.remove('tmr-toast--art');
+  }
 
   // ── Toasts ────────────────────────────────────────────────────────────────
   function showToast(opts, ms) {
@@ -44,6 +66,7 @@
     msg.textContent = opts.plain || t('addedToast', { summary: opts.summary });
     msg.title = msg.textContent;      // full text on hover when it is cut short
     box.appendChild(msg);
+    stand(box, opts.art);
     var timer;
     function dismiss() { clearTimeout(timer); if (box.parentNode) box.parentNode.removeChild(box); }
     function arm(left) { clearTimeout(timer); timer = setTimeout(dismiss, left); }
@@ -64,6 +87,7 @@
     box.addEventListener('mouseleave', function () { arm(2500); });
     box.addEventListener('focusin', function () { clearTimeout(timer); });
     box.addEventListener('focusout', function () { arm(2500); });
+    toastsEl.querySelectorAll('.tmr-toast--art').forEach(sitDown);      // (the next message takes its place)
     toastsEl.appendChild(box);
     arm(ms || TOAST_MS);
   }
@@ -81,6 +105,9 @@
       })
       .catch(function () { if (btn) btn.disabled = false; showToast({ plain: t('undoFailed'), tone: 'danger' }, 5000); });
   }
+
+  // What the full forms say after the page has loaded (components/message_toast.html)
+  toastsEl.querySelectorAll('[data-art]').forEach(function (el) { stand(el, el.dataset.art); });
 
   // Toast that survives the post-add page refresh.
   try {

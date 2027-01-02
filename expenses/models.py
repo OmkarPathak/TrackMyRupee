@@ -2204,6 +2204,8 @@ class UserProfile(models.Model):
         help_text=_('Simple shows what you need each day. Detailed shows every chart and breakdown.'))
     # The app's colours for this person, on every device (see expenses/colours.py)
     colour_theme = models.CharField(max_length=10, choices=COLOUR_CHOICES, default=FOREST, verbose_name=_('Colours'))
+    # The wallet that acts out what was just added, on a phone (components/expense_composer.html)
+    wallet_animations = models.BooleanField(default=True, verbose_name=_('Wallet animations'))
     # Which cards the Simple dashboard shows, their order and options (see expenses/simple_layout.py). Empty means the standard layout.
     simple_layout = models.JSONField(default=dict, blank=True)
 

@@ -96,7 +96,7 @@ def _watched():
     }
 
 
-SETTINGS = ('currency', 'language', 'daily_reminder', 'reminder_amounts', 'dashboard_view', 'colour_theme', 'simple_layout',
+SETTINGS = ('currency', 'language', 'daily_reminder', 'reminder_amounts', 'dashboard_view', 'colour_theme', 'wallet_animations', 'simple_layout',
             'count_loan_payments_as_spending', 'salary_date', 'alert_prefs', 'tier')
 # That it changed is said, not what to: an address is not copied here, and a layout has no short name
 UNSAID = frozenset({'simple_layout', 'alert_prefs', 'email', 'icon'})

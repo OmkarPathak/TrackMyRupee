@@ -353,6 +353,22 @@ def save_expense(user, payload):
     return expense, True
 
 
+def over_budget(user, category) -> bool:
+    """Whether this month's spending is past the budget, in all or for this category: nobody gets a cheerful wallet then."""
+    from .budget_cycle import current_budget_month
+    from .budget_resolver import effective_limits_by_name
+    from .budgets import has_limit, monthly_spend_by_category, normalize_category
+
+    month = current_budget_month(user, timezone.localdate())
+    limits = {name: limit for name, limit in effective_limits_by_name(user, month).items() if has_limit(limit)}
+    if not limits:
+        return False
+    spent = monthly_spend_by_category(user, month.year, month.month)[0]
+    used = {name: spent.get(name, Decimal(0)) for name in limits}
+    name = normalize_category(category)
+    return sum(used.values()) > sum(limits.values()) or (name in limits and used[name] > limits[name])
+
+
 def display_amount(expense):
     """"₹450" / "₹450.50" / "$10.50" for toasts (Indian digit grouping for rupees)."""
     amount = expense.amount

@@ -31876,3 +31876,12 @@ msgstr "कॅशबॅक आणि परतावे ही कमाई न�
 #, python-format
 msgid "Income less spending, from %(day)s"
 msgstr "%(day)s पासून, उत्पन्नातून खर्च वजा करून"
+
+msgid "Animations"
+msgstr "अ‍ॅनिमेशन"
+
+msgid "Wallet animations"
+msgstr "वॉलेट अ‍ॅनिमेशन"
+
+msgid "On your phone, a small wallet celebrates when you add or move money."
+msgstr "तुमच्या फोनवर, पैसे जोडल्यावर किंवा हस्तांतरित केल्यावर एक छोटे वॉलेट आनंद साजरा करते."

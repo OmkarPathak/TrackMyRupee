@@ -31812,3 +31812,12 @@ msgstr "कैशबैक और रिफंड कमाई नहीं ह�
 #, python-format
 msgid "Income less spending, from %(day)s"
 msgstr "%(day)s से, आय में से खर्च घटाकर"
+
+msgid "Animations"
+msgstr "एनिमेशन"
+
+msgid "Wallet animations"
+msgstr "वॉलेट एनिमेशन"
+
+msgid "On your phone, a small wallet celebrates when you add or move money."
+msgstr "आपके फ़ोन पर, पैसे जोड़ने या ट्रांसफ़र करने पर एक छोटा वॉलेट खुशी मनाता है।"

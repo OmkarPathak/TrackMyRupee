@@ -345,6 +345,20 @@ class SaveEndpointTests(ComposerBase):
         self.assertEqual(Expense.objects.count(), 1)
         self.assertEqual(self.balance(self.sbi), Decimal('34550.00'))
 
+    def test_it_says_when_the_entry_is_over_budget(self):
+        add = lambda key, **more: self.post_json('expense-composer-save', self.payload(key=key, **more)).json()['over_budget']
+        self.assertFalse(add('no-limits'))
+        category, _made = Category.objects.get_or_create(user=self.user, name='Food & Dining')
+        category.limit = Decimal('900')
+        category.save()
+        self.assertFalse(add('at-the-limit'))                # 450 + 450: all of it, and not past it
+        self.assertTrue(add('past-it'))
+        other, _made = Category.objects.get_or_create(user=self.user, name='Groceries')
+        other.limit = Decimal('90000')
+        other.save()
+        self.assertTrue(add('this-one-is-over'))             # the category is, the whole budget is not
+        self.assertFalse(add('another-is', category='Groceries'))
+
     def test_different_keys_make_different_expenses(self):
         self.post_json('expense-composer-save', self.payload(key='a'))
         self.post_json('expense-composer-save', self.payload(key='b'))

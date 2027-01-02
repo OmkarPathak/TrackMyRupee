@@ -376,7 +376,7 @@
           live(errors[at]); openRow(at); (at === 'amount' ? el.amount : rows[at]).focus();
           return;
         }
-        var toast = { plain: j.message, undoUrl: j.undo_url, editUrl: j.edit_url };
+        var toast = { plain: j.message, undoUrl: j.undo_url, editUrl: j.edit_url, art: income ? 'income' : 'move' };
         changed = toast;
         if (!seen()) { busy(false); if (!open) refresh(); return; }
         if (!another) { if (S.added.length) S.added = []; refresh(j.ask_url); return; }
