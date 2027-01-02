@@ -52,6 +52,7 @@
                     <form method="post">
                         {% if back.carried %}<input type="hidden" name="cancel_to" value="{{ back.carried }}">{% endif %}
                         {% csrf_token %}
+                        {% include 'components/closed_lock.html' %}
                         {% if next_url %}
                         <input type="hidden" name="next" value="{{ next_url }}">
                         {% endif %}

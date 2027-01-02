@@ -265,10 +265,16 @@ class RecordsTests(Person):
     def an_account_with_entries(self):
         self.add_expense('parking 300 old bank', 300, account='Old Bank', category='Travel')
         self.transfer('Old Bank', self.bank, 700)
-        with self.worth(-7000):                                      # what is in it goes with it, and nothing else does
-            self.edit('account-delete', self.account('Old Bank'))
-            self.confirm_delete()
-            self.books.pop('Old Bank')
+        moved = self.mine(Transfer, amount=700).get()
+        with self.worth(0):                                          # the last of it is moved to the bank that stays
+            self.close_account('Old Bank', move_to=self.bank)
+        self.books[self.bank] += 7000
+        self.books['Old Bank'] = D(0)
+        self.edit('transfer-delete', moved)                          # its old entries stay as they are
+        self.page.locator('main form button[type="submit"]:visible').last.click()
+        self.assert_shows(self.page, 'Old Bank is closed, so its entries are locked.')
+        self.assertTrue(self.mine(Transfer, amount=700).exists())
+        self.check_books()
         self.assertTrue(self.mine(Expense, amount=300).exists())
         self.assertTrue(self.mine(Transfer, amount=700).exists())
         self.go('expense-list', '?time_period=all')                  # (the list remembers the filter of the last visit)

@@ -12,7 +12,8 @@ from connector.audit import purge
 from connector.models import AddedEntry
 from connector.tools import ArgumentError
 from connector.writes import _amount, _one
-from expenses.models import Category, Expense, Income, Transfer, UserProfile
+from expenses import account_closing
+from expenses.models import Account, Category, Expense, Income, Transfer, UserProfile
 
 from .test_writes import WriteBase
 
@@ -69,6 +70,19 @@ class RequestIdTests(WriteBase):
                 again = self.call(name, request_id='a1', **first)
                 self.assertNotEqual(again['entry_id'], entry)
                 self.assertNotIn('nothing was added', again['note'])
+
+    def test_an_entry_of_an_account_closed_since_is_not_taken_back(self):
+        for name, first, model in self.CALLS:
+            entry = self.call(name, request_id='a1', **first)['entry_id']
+            held = Account.objects.get(user=self.user, name='HDFC Bank')
+            account_closing.close(held, self.today, correct=True)
+            with self.subTest(name):
+                self.assertIn('HDFC Bank is closed', self.call('undo_entry', entry_id=entry)['error'])
+                self.assertEqual(model.objects.count(), 1)
+                self.assertIsNone(AddedEntry.objects.latest('pk').undone_at)
+                account_closing.reopen(Account.objects.get(pk=held.pk))
+                self.assertNotIn('error', self.call('undo_entry', entry_id=entry))
+                self.assertEqual(model.objects.count(), 0)
 
 
 class TheirDayTests(WriteBase):

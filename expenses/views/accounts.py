@@ -32,6 +32,7 @@ from finance_tracker.plans import get_limit
 
 from ..fund_search import display_scheme_name, fund_name_filter, fund_name_matches, fund_search_words
 from .. import principal_question, transfer_kinds, transfer_notes
+from ..account_closing import never_used, refuse_if_closed
 from ..account_types import STRATEGY, deposit_codes, holdings_codes, strategy_for
 from ..asset_colors import asset_color
 from ..available_cash import available_cash
@@ -489,6 +490,14 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
                 'income': Income.objects.filter(user=self.request.user, account__isnull=True).count(),
                 'capital_events': CapitalEvent.objects.filter(user=self.request.user, account__isnull=True).count(),
             }
+        if current_status == 'active':
+            # Only an account with nothing in it can be deleted; the others can be closed
+            unused = set(never_used(Account.objects.filter(user=self.request.user, is_active=True)).values_list('pk', flat=True))
+            for account in accounts:
+                account.can_delete = account.pk in unused
+            if not self.request.GET.get('search') and not self.request.GET.get('type') and not self.request.GET.get('kind') \
+                    and not self.request.GET.get('pinned') and self.request.GET.get('needs_update') != '1':
+                context['closed_accounts'] = list(Account.objects.filter(user=self.request.user, is_active=False).order_by('-closed_on', 'name'))
         context['total_balance_currency'] = user_currency
 
         selected_types = [t for t in self.request.GET.getlist('type') if t]
@@ -956,6 +965,9 @@ class AccountUpdateView(LoginRequiredMixin, UUIDOrIntLookupMixin, UpdateView):
         if request.user.profile.is_account_locked(account):
             messages.error(request, _("This account is locked. Please upgrade your plan to modify it."))
             return redirect('pricing')
+        if not account.is_active:
+            messages.error(request, _('%(account)s is closed. Reopen it to change it.') % {'account': account.name})
+            return redirect('account-detail', pk=account.uuid)
         return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
@@ -1046,55 +1058,6 @@ class AccountUpdateView(LoginRequiredMixin, UUIDOrIntLookupMixin, UpdateView):
                 )
 
         return response
-
-class AccountDeleteView(LoginRequiredMixin, UUIDOrIntLookupMixin, DeleteView):
-    model = Account
-    template_name = 'expenses/account_delete_confirm.html'
-    success_url = reverse_lazy('account-list')
-
-    def get_queryset(self):
-        return Account.objects.filter(user=self.request.user, is_active=True)
-
-    def dispatch(self, request, *args, **kwargs):
-        if not request.user.is_authenticated:
-            return super().dispatch(request, *args, **kwargs)
-            
-        account = self.get_object()
-        if request.user.profile.is_account_locked(account):
-            messages.error(request, _("This account is locked. Please upgrade your plan to delete it."))
-            return redirect('pricing')
-        return super().dispatch(request, *args, **kwargs)
-
-    def form_valid(self, form):
-        success_url = self.get_success_url()
-        self.object.is_active = False
-        self.object.save()
-        messages.success(self.request, _("Account deleted successfully."))
-        ph_capture(self.request.user, 'account_deleted', {})
-        return redirect(success_url)
-
-
-class AccountRestoreView(LoginRequiredMixin, View):
-    def post(self, request, pk):
-        account = get_object_by_uuid_or_pk(Account, pk, user=request.user, is_active=False)
-        redirect_response = redirect_to_uuid_url_if_needed(request, account)
-        if redirect_response:
-            return redirect_response
-        if not request.user.profile.can_add_account():
-            limit = get_limit(request.user.profile.active_tier, 'accounts')
-            messages.error(request, _("You have reached the limit of %(limit)s accounts for your current plan. Please upgrade to restore this account.") % {'limit': limit})
-            return redirect('pricing')
-            
-        if Account.objects.filter(user=request.user, name__iexact=account.name, is_active=True).exists():
-            messages.error(request, _("An account named '%(name)s' already exists. Rename it before restoring this one.") % {'name': account.name})
-            return redirect(f"{reverse_lazy('account-list')}?status=inactive")
-
-        account.is_active = True
-        account.save()
-        messages.success(request, _("Account restored successfully!"))
-        ph_capture(request.user, 'account_restored', {})
-        return redirect('account-list')
-
 
 class AccountPinToggleView(LoginRequiredMixin, View):
     """Toggle the pinned status of an account."""
@@ -1933,6 +1896,7 @@ class AccountDetailView(LoginRequiredMixin, View):
                 strategy_for(account.account_type) == STRATEGY.HOLDINGS and account.is_active
                 and account.holdings.filter(is_active=True).exclude(scheme_code__isnull=True).exclude(scheme_code='').exists()
             ),
+            'can_delete': account.is_active and never_used(Account.objects.filter(pk=account.pk)).exists(),
             'policy': policy,
             'premium_schedule': premium_schedule,
             'can_reconcile': account.is_active and is_reconcilable(account) and request.user.username != 'demo',
@@ -2497,6 +2461,7 @@ def holding_create_view(request, pk=None):
         return redirect(next_url)
 
     account = get_object_by_uuid_or_pk(Account, account_id, user=request.user)
+    refuse_if_closed(account)
     if request.method == 'POST':
         name = request.POST.get('instrument_name', '').strip()
         if not name:
@@ -2534,6 +2499,7 @@ def holding_delete_view(request, pk):
     from ..models import Holding
 
     holding = get_object_or_404(Holding, pk=pk, account__user=request.user)
+    refuse_if_closed(holding.account)
     holding.is_active = False
     holding.save()
     messages.success(request, _("Holding '%(name)s' removed.") % {'name': holding.instrument_name})

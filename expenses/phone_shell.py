@@ -25,6 +25,7 @@ _SHARING = ('family-share', _('What I share'))
 PARENTS = {
     'account-detail': _ACCOUNTS, 'portfolio-summary': _ACCOUNTS,
     'account-reconcile-confirm': _ACCOUNTS, 'account-reconciliation-history': _ACCOUNTS, 'account-delete': _ACCOUNTS,
+    'account-close': _ACCOUNTS,
     'expense-create': ('expense-list', _('Expenses')),
     'goal-detail': ('goal-list', _('Savings goals')),
     'loan-detail': ('loan-list', _('Loans')),

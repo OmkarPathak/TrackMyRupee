@@ -1,0 +1,28 @@
+{% load i18n %}
+{# Settings on a computer: one list beside the page, in the look of the app's own sidebar. The parts of the Profile page are lines here too (data-set-link: profile_settings.html opens them without a reload). #}
+{% with at=request.resolver_match.url_name %}
+<nav class="set-nav" aria-label="{% trans 'Settings' %}">
+    <a href="{% url 'settings-home' %}" class="set-link{% if at == 'settings-home' %} active{% endif %}"{% if at == 'settings-home' %} aria-current="page"{% endif %}><i class="bi bi-grid" aria-hidden="true"></i>{% trans "Overview" %}</a>
+
+    <p class="set-group">{% trans "You" %}</p>
+    <a href="{% url 'profile-settings' %}" class="set-link{% if at == 'profile-settings' %} active{% endif %}" data-set-link="profile"{% if at == 'profile-settings' %} aria-current="page"{% endif %}><i class="bi bi-person" aria-hidden="true"></i>{% trans "Profile" %}</a>
+    <a href="{% url 'profile-settings' %}#appearance" class="set-link" data-set-link="appearance"><i class="bi bi-palette" aria-hidden="true"></i>{% trans "Appearance" %}</a>
+    <a href="{% url 'profile-settings' %}#alerts" class="set-link" data-set-link="alerts"><i class="bi bi-bell" aria-hidden="true"></i>{% trans "Reminders and alerts" %}</a>
+    {% if user.profile.dashboard_view == user.profile.SIMPLE_DASHBOARD %}<a href="{% url 'profile-settings' %}#home" class="set-link" data-set-link="home"><i class="bi bi-layout-text-window" aria-hidden="true"></i>{% trans "Dashboard (Simple)" %}</a>{% endif %}
+    {% if INSIGHTS_ON %}<a href="{% url 'profile-settings' %}#insights" class="set-link" data-set-link="insights"><i class="bi bi-lightbulb" aria-hidden="true"></i>{% trans "Insights" %}</a>{% endif %}
+
+    <p class="set-group">{% trans "Region" %}</p>
+    <a href="{% url 'currency-settings' %}" class="set-link{% if at == 'currency-settings' %} active{% endif %}"{% if at == 'currency-settings' %} aria-current="page"{% endif %}><i class="bi bi-coin" aria-hidden="true"></i>{% trans "Currency" %}</a>
+    <a href="{% url 'language-settings' %}" class="set-link{% if at == 'language-settings' %} active{% endif %}"{% if at == 'language-settings' %} aria-current="page"{% endif %}><i class="bi bi-translate" aria-hidden="true"></i>{% trans "Language" %}</a>
+
+    <p class="set-group">{% trans "Your data" %}</p>
+    <a href="{% url 'category-list' %}" class="set-link{% if 'category' in at %} active{% endif %}"{% if 'category' in at %} aria-current="page"{% endif %}><i class="bi bi-tags" aria-hidden="true"></i>{% trans "Categories" %}</a>
+    <a href="{% url 'upload' %}" class="set-link{% if at == 'upload' or at == 'import-history' %} active{% endif %}"{% if at == 'upload' or at == 'import-history' %} aria-current="page"{% endif %}><i class="bi bi-cloud-arrow-up" aria-hidden="true"></i>{% trans "Import" %}</a>
+    <a href="{% url 'export-data' %}" class="set-link{% if at == 'export-data' %} active{% endif %}"{% if at == 'export-data' %} aria-current="page"{% endif %}><i class="bi bi-download" aria-hidden="true"></i>{% trans "Export" %}</a>
+    <a href="{% url 'activity' %}" class="set-link{% if at == 'activity' %} active{% endif %}"{% if at == 'activity' %} aria-current="page"{% endif %}><i class="bi bi-clock-history" aria-hidden="true"></i>{% trans "Activity" %}</a>
+
+    <p class="set-group">{% trans "Plan and connections" %}</p>
+    <a href="{% url 'payment-history' %}" class="set-link{% if at == 'payment-history' %} active{% endif %}"{% if at == 'payment-history' %} aria-current="page"{% endif %}><i class="bi bi-receipt" aria-hidden="true"></i>{% trans "Payments" %}</a>
+    {% if connected_apps_available %}<a href="{% url 'connected-apps' %}" class="set-link{% if at == 'connected-apps' %} active{% endif %}"{% if at == 'connected-apps' %} aria-current="page"{% endif %}><i class="bi bi-stars" aria-hidden="true"></i>{% trans "Connect your AI" %}</a>{% endif %}
+</nav>
+{% endwith %}

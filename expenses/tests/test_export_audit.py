@@ -113,6 +113,13 @@ class ContentTests(ExportBase):
         self.assertEqual(rows['Bank'][3], '5590.00')  # 5000 - 120 + 900 - 50 - 10 - 100 - 30
         self.assertEqual(rows['Other'][3], '50.00')
 
+    def test_a_closed_account_says_when(self):
+        from expenses.models import Account
+        Account.objects.filter(name='Other').update(is_active=False, closed_on=date(2026, 8, 4))
+        head, *rows = self.rows('accounts')
+        self.assertEqual(head, ['Name', 'Type', 'Currency', 'Balance', 'Active', 'Created', 'Closed On'])
+        self.assertEqual({r[0]: r[6] for r in rows}, {'Bank': '', 'Loan pot': '', 'Other': '2026-08-04'})
+
     def test_the_new_columns_are_at_the_end_so_older_files_still_line_up(self):
         self.assertEqual(self.rows('recurring')[0][:7],
                          ['Description', 'Amount', 'Type', 'Frequency', 'Next Due Date', 'End Date', 'Active'])

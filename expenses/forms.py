@@ -19,6 +19,7 @@ from django_recaptcha.widgets import ReCaptchaV3
 
 from finance_tracker.plans import get_limit
 
+from .account_closing import lock_form
 from .account_valuation import get_deposit_interest
 from .chip_select import ChipSelect, DateChipInput
 from .form_defaults import default_account, default_payer_account, last_used_account, most_used_account, only_choice
@@ -287,6 +288,7 @@ class ExpenseForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.ModelFo
         else:
             self.fields['category'].widget = forms.TextInput(attrs={'class': 'form-control'})
             self.fields['account'].queryset = Account.objects.none()
+        lock_form(self, ('account',), ('amount', 'currency', 'date'))
 
     def clean_category(self):
         category = self.cleaned_data.get('category')
@@ -415,6 +417,7 @@ class IncomeForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.ModelFor
                     self.fields['account'].initial = found
         else:
             self.fields['account'].queryset = Account.objects.none()
+        lock_form(self, ('account',), ('amount', 'currency', 'date'))
         
     def clean_refund_for_capital_event(self):
         event = self.cleaned_data.get('refund_for_capital_event')
@@ -1166,6 +1169,7 @@ class GoalContributionForm(AccountRequiredMixin, SearchableSelectFormMixin, form
                                        cash=False)
                 if last:
                     self.fields['account'].initial = last
+        lock_form(self, ('account',), ('amount', 'date'))
         
     def clean_amount(self):
         amount = self.cleaned_data.get('amount')
@@ -2071,6 +2075,7 @@ class TransferForm(SearchableSelectFormMixin, forms.ModelForm):
             # [ids of the investment and deposit accounts], so the page can say what a move does to "Invested"
             self.fields['from_account'].widget.attrs['data-investment-ids'] = json.dumps(
                 [pk for pk, _cur, kind in about if is_investment_type(kind)])
+        lock_form(self, ('from_account', 'to_account'), ('amount', 'date', 'allocations'))
 
     def clean(self):
         cleaned_data = super().clean()
@@ -2710,6 +2715,7 @@ class CapitalEventForm(AccountRequiredMixin, SearchableSelectFormMixin, forms.Mo
         self.fields['prepay_effect'].choices = CapitalEvent.PREPAY_EFFECT_CHOICES        # (no blank choice: a new prepayment starts on the usual one)
         if not self.is_bound and not (self.instance and self.instance.pk):
             self.fields['prepay_effect'].initial = 'term'
+        lock_form(self, ('account',), ('amount', 'currency', 'date', 'subtype', 'linked_loan', 'prepay_effect', 'include_in_net_worth'))
 
     def clean(self):
         cleaned = super().clean()

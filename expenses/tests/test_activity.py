@@ -298,6 +298,63 @@ class PageTests(Base):
             send()
         self.assertEqual(self.lines(), [])
 
+    def test_closing_and_reopening_an_account_is_called_that(self):
+        sbi = Account.objects.create(user=self.user, name='SBI', account_type='SAVINGS_ACCOUNT', balance=Decimal('0'), currency='₹')
+        today, before = timezone.localdate(), timezone.localdate() - timedelta(days=3)
+        page = reverse('account-detail', args=[sbi.uuid])
+        close = lambda day: self.client.post(reverse('account-close', args=[sbi.uuid]), {'closed_on': day.isoformat()})
+        close(today)
+        self.assertEqual(self.lines(), [('CLOSE', 'account', 'SBI')])
+        row = self.row()
+        self.assertEqual((row['action'], row['said'], row['details'], row['url']), ('Closed', 'SBI closed', [], page))
+        self.client.post(reverse('account-restore', args=[sbi.uuid]))
+        row = self.row()
+        self.assertEqual((row['action'], row['said'], row['details'], row['url']), ('Reopened', 'SBI reopened', [], page))
+        close(before)
+        self.assertEqual(self.lines(), [(action, 'account', 'SBI') for action in ('CLOSE', 'REOPEN', 'CLOSE')])
+        self.assertEqual(self.row()['details'], ['Closed on ' + before.strftime('%-d %b %Y')])
+        count = lambda action: len(self.page(action=action).context['rows'])
+        self.assertEqual((count('CLOSE'), count('REOPEN'), count('CHANGE'), count('DELETE')), (2, 1, 0, 0))
+        self.assertNotContains(self.page(), 'active<')
+
+    def test_a_policy_goes_with_its_account_without_a_line(self):
+        from expenses.models import PhysicalAsset
+        policy = PhysicalAsset.objects.create(user=self.user, name='LIC', asset_class='INSURANCE', acquisition_cost=Decimal('1000'), currency='₹')
+        lic = Account.objects.create(user=self.user, name='LIC', account_type='LIFE_INSURANCE', currency='₹', linked_physical_asset=policy)
+        self.client.post(reverse('account-close', args=[lic.uuid]), {'closed_on': timezone.localdate().isoformat()})
+        policy.refresh_from_db()
+        self.assertFalse(policy.is_active)
+        self.client.post(reverse('account-restore', args=[lic.uuid]))
+        policy.refresh_from_db()
+        self.assertTrue(policy.is_active)
+        self.assertEqual(self.lines(), [('CLOSE', 'account', 'LIC'), ('REOPEN', 'account', 'LIC')])
+
+    def test_switching_other_things_off_says_what_it_did(self):
+        from expenses.models import Holding
+        plan = RecurringTransaction.objects.create(user=self.user, transaction_type='EXPENSE', amount=Decimal('649'), description='Netflix', currency='₹',
+                                                   category='Dining Out', frequency='MONTHLY', start_date=timezone.localdate() + timedelta(days=5), account=self.account)
+        for on, said in ((False, 'Cancelled'), (True, 'Reactivated')):
+            def switch():
+                plan.is_active = on
+                plan.save()
+            self.request(switch)
+            self.assertEqual((self.row()['said'], self.row()['details']), ('Netflix changed', [said]))
+        funds = Account.objects.create(user=self.user, name='Zerodha', account_type='DEMAT', currency='₹')
+        fund = Holding.objects.create(account=funds, instrument_name='Nifty 50', units=Decimal('1'), avg_cost=Decimal('100'))
+        self.client.post(reverse('holding-delete', args=[fund.pk]))
+        self.assertEqual((self.row()['said'], self.row()['details'], self.row()['url']), ('Nifty 50 deleted', [], ''))
+
+    def test_lines_from_before_closing_had_a_name(self):
+        from importlib import import_module
+
+        from django.apps import apps
+        for kind, now in (('account', {'is_active': False}), ('account', {'is_active': True}), ('account', {'name': 'SBI'}), ('holding', {'is_active': False}),
+                          ('schedule', {'is_active': False}), ('account', {'count': 12, 'all': {'is_active': False}})):
+            Activity.objects.create(user=self.user, action='CHANGE', kind=kind, title='X', date=timezone.localdate(), facts={'set': now})
+        import_module('expenses.migrations.0176_activity_closed_accounts').name_them(apps, None)
+        self.assertEqual([action for action, _kind, _title in self.lines()], ['CLOSE', 'REOPEN', 'CHANGE', 'DELETE', 'CHANGE', 'CLOSE'])
+        self.assertEqual(self.page().status_code, 200)
+
     def test_only_ones_own(self):
         other = User.objects.create_user('rohan', password='pw')
         Activity.objects.create(user=other, action='ADD', kind='expense', title='Secret', date=timezone.localdate())
@@ -348,14 +405,14 @@ class PageTests(Base):
     def test_every_kind_can_be_shown(self):
         from expenses.activity_page import KINDS, SETTINGS
         for name in KINDS:
-            for action in ('ADD', 'CHANGE', 'DELETE'):
+            for action in ('ADD', 'CHANGE', 'DELETE', 'CLOSE', 'REOPEN'):
                 Activity.objects.create(user=self.user, action=action, kind=name, title='X', target='', date=timezone.localdate())
         for name in SETTINGS:
             Activity.objects.create(user=self.user, action='CHANGE', kind='settings', target=name, date=timezone.localdate(),
                                     facts={'set': {name: True}, 'was': {name: False}})
         for language in ('en', 'hi', 'mr'):
             type(self.user.profile).objects.filter(user=self.user).update(language=language)
-            for page in (1, 2, 3, 4):
+            for page in (1, 2, 3, 4, 5):
                 self.assertEqual(self.page(page=page).status_code, 200)
 
     def test_every_watched_kind_has_words(self):

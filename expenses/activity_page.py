@@ -8,7 +8,7 @@ from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy, ngettext
 
-from .activity import ADDED, CHANGED, DELETED, SIGNED_IN, UNSAID
+from .activity import ADDED, CHANGED, CLOSED, DELETED, REOPENED, SIGNED_IN, UNSAID
 from .templatetags.digit_filters import _exact_money
 
 
@@ -73,17 +73,19 @@ SETTING_TAB = {'daily_reminder': '#alerts', 'reminder_amounts': '#alerts', 'aler
 MONEY = frozenset({'amount', 'balance', 'credit_limit', 'rd_installment_amount', 'acquisition_cost', 'premium_amount', 'initial_principal',
                    'target_amount', 'limit', 'statement_balance', 'paid_as_principal', 'paid_as_new'})
 PERCENT = frozenset({'interest_rate', 'deposit_rate'})
-DATES = frozenset({'date', 'start_date', 'end_date', 'target_date', 'effective_date', 'deposit_maturity_date'})
+DATES = frozenset({'date', 'start_date', 'end_date', 'target_date', 'effective_date', 'deposit_maturity_date', 'closed_on'})
 # A change is named when the values alone would not say what they are
 LABELS = {
     'balance': gettext_lazy('Balance'), 'credit_limit': gettext_lazy('Credit limit'), 'rd_installment_amount': gettext_lazy('Monthly installment'),
     'premium_amount': gettext_lazy('Premium'), 'date': gettext_lazy('Date'), 'start_date': gettext_lazy('Start date'),
     'end_date': gettext_lazy('End date'), 'target_date': gettext_lazy('Target date'), 'effective_date': gettext_lazy('From'),
-    'deposit_maturity_date': gettext_lazy('Maturity date'), 'interest_rate': gettext_lazy('Interest rate'),
+    'deposit_maturity_date': gettext_lazy('Maturity date'), 'closed_on': gettext_lazy('Closed on'), 'interest_rate': gettext_lazy('Interest rate'),
     'deposit_rate': gettext_lazy('Interest rate'), 'duration_months': gettext_lazy('Months'), 'account__name': gettext_lazy('Account'),
     'paid_as_principal': gettext_lazy('Part of the principal:'), 'paid_as_new': gettext_lazy('New money:'),
     'from_account__name': gettext_lazy('From'), 'to_account__name': gettext_lazy('To'),
 }
+# What switching it off and on is called, where the line does not say it already
+SWITCHED_TO = {'schedule': (gettext_lazy('Cancelled'), gettext_lazy('Reactivated'))}
 HOLDING_KINDS = {'BUY': gettext_lazy('Bought'), 'SELL': gettext_lazy('Sold'), 'ADJ': gettext_lazy('Correction')}
 
 
@@ -120,9 +122,9 @@ def _value(name, value, currency):
     return _(str(label)) if label != value else str(value)
 
 
-def _many(facts, currency):
+def _many(line, facts, currency):
     """A line for more things than are listed one by one: what all of them were changed to, and the first few names."""
-    said = _changes(None, {k: v for k, v in (facts.get('all') or {}).items() if v not in (None, '')}, {}, currency)
+    said = _changes(line, {k: v for k, v in (facts.get('all') or {}).items() if v not in (None, '')}, {}, currency)
     names = facts.get('names') or []
     more = facts['count'] - len(names)
     if names:
@@ -138,7 +140,12 @@ def _changes(line, facts, was, currency):
         if name == 'only':
             continue
         if name == 'is_active':
-            said.append(_('Made active') if now else _('Made inactive'))
+            if line.kind in SWITCHED_TO:
+                said.append(str(SWITCHED_TO[line.kind][bool(now)]))
+            elif line.kind == 'asset':              # (a policy, which goes with its account)
+                said.append(_('Reopened') if now else _('Closed'))
+        elif name == 'closed_on' and (not now or now == line.date.isoformat()):
+            continue                                # (reopened, or closed on the day of the line)
         elif name == 'icon':
             said.append(_('Icon'))
         elif name in UNSAID or name == 'password':
@@ -164,7 +171,7 @@ def _facts(line, facts, currency):
         return [_('Checked against the statement: %(amount)s') % {'amount': _value('balance', facts['statement_balance'], currency)}]
     said = []
     for name, value in facts.items():
-        if value in (None, '') or name == 'only' or name == 'balance' and value == '0':
+        if value in (None, '') or name in ('only', 'is_active') or name == 'balance' and value == '0':
             continue
         text = _value(name, value, currency)
         said.append(f'{LABELS[name]} {text}' if name in PERCENT else text)
@@ -207,7 +214,7 @@ def _still_there(lines):
         rows = rows.filter(user_id=owner) if 'user' in names else rows.filter(account__user_id=owner)
         if 'is_deleted' in names:
             rows = rows.filter(is_deleted=False)
-        elif model_name in ('Account', 'Holding'):
+        elif model_name == 'Holding':               # (a closed account still opens)
             rows = rows.filter(is_active=True)
         there.update((model_name, str(value)) for value in rows.values_list(by, flat=True))
     return there
@@ -223,8 +230,10 @@ def _url(line, kind, there):
     return reverse(kind.url, args=[line.target]) if kind.model and (kind.model, line.target) in there else ''
 
 
-SAID_ON_A_PHONE = {ADDED: gettext_lazy('%(name)s added'), CHANGED: gettext_lazy('%(name)s changed'), DELETED: gettext_lazy('%(name)s deleted')}
-BADGES = {ADDED: 'type-income', CHANGED: 'type-loan', DELETED: 'type-expense', SIGNED_IN: 'type-transfer'}
+SAID_ON_A_PHONE = {ADDED: gettext_lazy('%(name)s added'), CHANGED: gettext_lazy('%(name)s changed'), DELETED: gettext_lazy('%(name)s deleted'),
+                   CLOSED: gettext_lazy('%(name)s closed'), REOPENED: gettext_lazy('%(name)s reopened')}
+BADGES = {ADDED: 'type-income', CHANGED: 'type-loan', DELETED: 'type-expense', SIGNED_IN: 'type-transfer',
+          CLOSED: 'type-expense', REOPENED: 'type-income'}
 PHONE_ICONS = {ADDED: 'bi-plus-circle', CHANGED: 'bi-pencil'}
 
 
@@ -237,9 +246,9 @@ def dress(lines):
         kind = KINDS.get(line.kind) or KINDS['settings']
         facts, was, currency = line.facts.get('set', {}), line.facts.get('was', {}), line.facts.get('currency') or '₹'
         if 'count' in facts:
-            details = _many(facts, currency)
+            details = _many(line, facts, currency)
         else:
-            details = _changes(line, facts, was, currency) if line.action == CHANGED else _facts(line, facts, currency)
+            details = _changes(line, facts, was, currency) if line.action in (CHANGED, CLOSED, REOPENED) else _facts(line, facts, currency)
         if line.kind == 'budget' and facts.get('only'):
             details.append(_('%(month)s only') % {'month': date_format(date.fromisoformat(facts['only']), 'F')})
         if line.kind == 'import' and line.title:

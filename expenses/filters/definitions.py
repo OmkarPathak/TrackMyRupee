@@ -22,7 +22,7 @@ def get_user_accounts(user=None, q: Optional[str] = None) -> List[Dict[str, Any]
     if q and q.strip():
         search_term = q.strip()
         active_qs = active_qs.filter(name__icontains=search_term)
-        if search_term.lower() in 'inactive':
+        if search_term.lower() in 'closed' or search_term.lower() in 'inactive':
             pass
         else:
             inactive_qs = inactive_qs.filter(name__icontains=search_term)
@@ -32,7 +32,7 @@ def get_user_accounts(user=None, q: Optional[str] = None) -> List[Dict[str, Any]
         for acc in active_qs
     ]
     inactive_opts = [
-        {'value': str(acc.id), 'label': f"{acc.name} (Inactive)", 'is_active': False}
+        {'value': str(acc.id), 'label': gettext('%(account)s (closed)') % {'account': acc.name}, 'is_active': False}
         for acc in inactive_qs
     ]
     return active_opts + inactive_opts
@@ -549,7 +549,7 @@ ACCOUNT_LIST_FILTERS = FilterSetConfig(
             source="static",
             options=[
                 {"value": "active", "label": "Active"},
-                {"value": "inactive", "label": "Inactive"},
+                {"value": "inactive", "label": "Closed"},
             ],
         ),
         FilterDef(
@@ -1053,6 +1053,8 @@ ACTIVITY_FILTERS = FilterSetConfig(
                 {"value": "ADD", "label": "Added"},
                 {"value": "CHANGE", "label": "Changed"},
                 {"value": "DELETE", "label": "Deleted"},
+                {"value": "CLOSE", "label": "Closed"},
+                {"value": "REOPEN", "label": "Reopened"},
                 {"value": "SIGNIN", "label": "Signed in"},
             ],
         ),

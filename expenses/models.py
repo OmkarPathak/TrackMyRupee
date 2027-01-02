@@ -212,6 +212,10 @@ class Account(models.Model):
     currency = models.CharField(max_length=5, choices=CURRENCY_CHOICES, default='₹', verbose_name=_('Currency'))
 
     is_active = models.BooleanField(default=True)
+    # The day it was closed (see account_closing.py). Empty for an open account, and for one removed before this existed that never
+    # had an entry. What the balance was corrected by on closing is kept, so its past balances and a reopening can leave it out.
+    closed_on = models.DateField(null=True, blank=True, verbose_name=_('Closed on'))
+    closing_correction = models.DecimalField(max_digits=15, decimal_places=2, null=True, blank=True)
     is_pinned = models.BooleanField(default=False, verbose_name=_('Is Pinned'))
     include_in_available_cash = models.BooleanField(
         default=True, verbose_name=_('Count in available cash'),
@@ -420,7 +424,7 @@ class Account(models.Model):
                 fields=['user', 'name'],
                 condition=models.Q(is_active=True),
                 name='unique_account_per_user'
-            )
+            ),
         ]
         indexes = [
             models.Index(fields=['user', 'account_type', 'is_active'], name='acc_user_type_active_idx'),
@@ -430,11 +434,14 @@ class Account(models.Model):
         super().save(*args, **kwargs)
         if not self.is_active and self.linked_physical_asset_id:
             if self.linked_physical_asset.is_active:
+                from .activity import quiet
                 self.linked_physical_asset.is_active = False
-                self.linked_physical_asset.save(update_fields=['is_active'])
+                with quiet():           # (the account's own line says it)
+                    self.linked_physical_asset.save(update_fields=['is_active'])
 
     def delete(self, *args, **kwargs):
-        with transaction.atomic():
+        from .account_closing import closed_accounts_may_change
+        with transaction.atomic(), closed_accounts_may_change():        # (its entries go with it)
             for expense in self.expenses.all():
                 expense.delete()
             for income in self.incomes.all():
@@ -934,6 +941,8 @@ class Expense(models.Model):
 
                     old_account.balance += reversal_amount
                     old_account.save(update_fields=['balance', 'updated_at'])
+                    old_instance.account = old_account
+                self._row_before = old_instance                     # (for account_closing.guard_save, which would look it up again)
 
             if old_instance is not None:
                 self.refunded_base = old_instance.refunded_base    # owned by Income; never overwritten from a stale copy
@@ -4255,7 +4264,8 @@ class FinancialAuditLog(models.Model):
 class Activity(models.Model):
     """One line of Settings, Activity: something the person did, or an assistant did for them. Kept for a year. Written and
     explained in expenses/activity.py; the words are made in expenses/activity_page.py."""
-    ACTION_CHOICES = [('ADD', _('Added')), ('CHANGE', _('Changed')), ('DELETE', _('Deleted')), ('SIGNIN', _('Signed in'))]
+    ACTION_CHOICES = [('ADD', _('Added')), ('CHANGE', _('Changed')), ('DELETE', _('Deleted')), ('SIGNIN', _('Signed in')),
+                      ('CLOSE', _('Closed')), ('REOPEN', _('Reopened'))]
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='activity')
     created_at = models.DateTimeField(default=timezone.now)

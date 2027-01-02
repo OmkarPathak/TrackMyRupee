@@ -27,7 +27,7 @@ class SettingsTabTests(E2ETestCase):
             page = self.new_page(self.user, phone=phone)
             self.open(page, reverse('settings-home'))
             links = page.locator('main a[href^="/"]:visible, .container a[href^="/"]:visible, .container-fluid a[href^="/"]:visible')
-            paths = sorted(set(links.evaluate_all('all => all.map(a => a.getAttribute("href"))')) - {'/accounts/logout/'})
+            paths = sorted(set(links.evaluate_all('all => all.map(a => a.getAttribute("href").split("#")[0])')) - {'/accounts/logout/'})
             self.assertGreater(len(paths), 8)
             for path in paths:
                 with self.subTest(path=path, phone=phone):

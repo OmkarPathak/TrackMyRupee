@@ -161,7 +161,7 @@ class Command(BaseCommand):
         nw_at_end = net_worth
 
         investment_codes = resolve_category_selector(['Investments'])
-        acc_type_map = dict(user.accounts.filter(is_active=True).values_list('id', 'account_type'))
+        acc_type_map = dict(user.accounts.values_list('id', 'account_type'))      # (one closed since was open at the month's end)
         total_investments = Decimal('0.00')
         credit_card_pending = Decimal('0.00')
         for pk, val in account_base_balances.items():

@@ -373,8 +373,7 @@ class AccountDeleteViewTest(BaseComprehensiveTest):
         response = self.client.post(reverse('account-delete', kwargs={'pk': account_id}))
         
         self.assertEqual(response.status_code, 302)
-        self.account.refresh_from_db()
-        self.assertFalse(self.account.is_active)
+        self.assertFalse(Account.objects.filter(pk=account_id).exists())         # (it never had an entry)
 
 
 class AccountDetailViewTest(BaseComprehensiveTest):

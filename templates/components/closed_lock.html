@@ -1,0 +1,17 @@
+{% load i18n %}{# On the form of an entry in a closed account (form.closed_lock, see account_closing.lock_form): why some of it cannot be changed. #}
+{% if form.closed_lock %}
+<style>
+    /* (what is locked looks it, over every page's own colours for its inputs) */
+    form:has([data-closed-lock]) :is(.form-control, .form-select:not(.tmr-money-cur *)):disabled { background-color: var(--bs-secondary-bg) !important; color: var(--bs-secondary-color) !important; opacity: 1; cursor: not-allowed; }
+    form:has([data-closed-lock]) .form-select:disabled { background-image: none !important; }
+    form:has([data-closed-lock]) #swapAccounts { display: none; }
+    form:has([data-closed-lock]) :is(.tmr-chip:disabled, .tmr-date-pick:has(input:disabled)) { pointer-events: none; opacity: .6; }
+    [data-closed-lock] a { color: var(--color-secondary, #0F7657); text-decoration: underline; }
+    [data-bs-theme="dark"] [data-closed-lock] a { color: #3fb68b; }
+</style>
+<div class="d-flex gap-2 align-items-start rounded-3 bg-body-tertiary text-body-secondary small p-3 mb-3" data-closed-lock>
+    <i class="bi bi-lock" aria-hidden="true"></i>
+    <span>{% blocktrans with name=form.closed_lock.account.name %}{{ name }} is closed, so the amount, account and date are locked.{% endblocktrans %}
+        <a href="{% url 'account-detail' form.closed_lock.account.uuid %}" class="fw-semibold text-nowrap">{% trans "Reopen account" %}</a></span>
+</div>
+{% endif %}

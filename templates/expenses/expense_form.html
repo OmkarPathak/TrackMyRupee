@@ -23,6 +23,7 @@
                     {% if back.carried %}<input type="hidden" name="cancel_to" value="{{ back.carried }}">{% endif %}
                     {% csrf_token %}
 
+                    {% include 'components/closed_lock.html' %}
                     {% if form.non_field_errors %}
                     <div class="alert alert-danger">
                         {% for error in form.non_field_errors %}
@@ -38,7 +39,7 @@
                             <div class="col-12">
                                 <label class="form-label fw-semibold" for="{{ form.amount.id_for_label }}">{% trans "Amount" %}</label>
                                 <input type="number" data-money data-money-primary name="{{ form.amount.name }}" class="form-control expense-amount-input"
-                                    value="{{ form.amount.value|default:'' }}" required id="{{ form.amount.id_for_label }}" step="0.01" placeholder="0.00" inputmode="decimal">
+                                    value="{{ form.amount.value|default:'' }}" required id="{{ form.amount.id_for_label }}" step="0.01" placeholder="0.00" inputmode="decimal"{% if form.amount.field.disabled %} disabled{% endif %}>
                                 {% if form.amount.errors %}<div class="text-danger small mt-1">{{ form.amount.errors.0 }}</div>{% endif %}
                             </div>
                             <div class="col-12">
@@ -63,7 +64,7 @@
                             <div class="col-7 col-sm-6">
                                 <label class="form-label" for="{{ form.date.id_for_label }}">{% trans "Date" %}</label>
                                 <input type="date" name="{{ form.date.name }}" class="form-control"
-                                    value="{{ form.date.value|date:'Y-m-d'|default:form.date.value }}" required id="{{ form.date.id_for_label }}">
+                                    value="{{ form.date.value|date:'Y-m-d'|default:form.date.value }}" required id="{{ form.date.id_for_label }}"{% if form.date.field.disabled %} disabled{% endif %}>
                                 <div class="form-text" id="expenseDateEcho" aria-live="polite"></div>
                                 {% if form.date.errors %}<div class="text-danger small mt-1">{{ form.date.errors.0 }}</div>{% endif %}
                             </div>

@@ -34,7 +34,8 @@ class Worth:
 
     @cached_property
     def accounts(self) -> dict:
-        return {a.pk: a for a in self.page.user.accounts.filter(is_active=True)}
+        # (closed ones too: a past day has them, and they are only looked up by what a day holds)
+        return {a.pk: a for a in self.page.user.accounts.all()}
 
     def day(self, i: int) -> str:
         far = (self.last.day - self.first.day).days > 400
@@ -201,7 +202,7 @@ def idle(page: Page, w: Worth) -> dict | None:
     growing_rows = [{'icon': 'bi-safe' if group_of(code) == 'fixed' else 'bi-graph-up', 'title': _(types.get(code, code)), 'wrap': True, 'amount': money.full(v), 'side': percent(v / growing * 100) if growing else '',
                      'bar': round(float(v / ranked[0][1] * 100), 1), 'bar_tone': 'brand', 'href': page.links.accounts([code])} for code, v in ranked]
     return b.screen('idle', percent(share), _('sits idle'), say(_('%(amount)s is in bank accounts and cash, earning little or nothing.'), amount=strong(money.full(resting))), [
-        {'kind': 'blocks', 'items': [{'name': n, 'share': percent(v / total * 100), 'amount': money.compact(v), 'grow': round(float(max(v / total * 100, Decimal(22))), 1), 'tone': t, 'href': page.links.accounts([a.account_type for a in w.accounts.values() if group_of(a.account_type) in g])}
+        {'kind': 'blocks', 'items': [{'name': n, 'share': percent(v / total * 100), 'amount': money.compact(v), 'grow': round(float(max(v / total * 100, Decimal(22))), 1), 'tone': t, 'href': page.links.accounts([a.account_type for a in w.accounts.values() if a.is_active and group_of(a.account_type) in g])}
                                      for n, v, t, g in ((_('Idle'), resting, 'idle', ('cash',)), (_('Growing'), growing, 'growing', ('fixed', 'invest'))) if v > 0]}, *cover,
         b.head(_('Idle'), money.full(resting)) if resting_rows else None, b.rows(resting_rows), b.head(_('Growing'), money.full(growing)) if growing_rows else None, b.rows(growing_rows)])
 

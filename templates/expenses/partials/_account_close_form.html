@@ -1,0 +1,61 @@
+{% load i18n digit_filters nav_tags %}{# The questions when an account is closed: in the dialog (htmx) and on the page. `page` is set on the page. #}
+{% cancel_url 'account-detail' account.uuid as back %}
+{% if owes %}
+<div class="acct-form">
+    {% if page %}<h1>{% trans "Pay this card off first" %}</h1>{% else %}<h2 id="accountSheetTitle">{% trans "Pay this card off first" %}</h2>{% endif %}
+    <p class="acct-form__lead mb-0">{% blocktrans with name=account.name amount=form.amount|ind_comma:account.currency|translate_digits cur=account.currency %}{{ name }} still has {{ cur }}{{ amount }} owed. Once it's paid, you can close it.{% endblocktrans %}</p>
+    <div class="acct-form__acts">
+        {% if page %}<a href="{{ back.url }}" class="btn btn-action-cancel">{% trans "Not now" %}</a>{% else %}<button type="button" class="btn btn-action-cancel" data-bs-dismiss="modal">{% trans "Not now" %}</button>{% endif %}
+        <a href="{% url 'transfer-create' %}?to_account={{ account.pk }}&amount={{ form.amount|stringformat:'s' }}" class="btn btn-action-primary">{% trans "Pay card" %}</a>
+    </div>
+</div>
+{% else %}
+<form method="post" action="{% url 'account-close' account.uuid %}" class="acct-form"{% if not page %} hx-post="{% url 'account-close' account.uuid %}" hx-target="#accountSheetBody" hx-swap="innerHTML" hx-disabled-elt="find button[type=submit]"{% endif %}>
+    {% csrf_token %}
+    {% if page and back.carried %}<input type="hidden" name="cancel_to" value="{{ back.carried }}">{% endif %}
+    {% blocktrans asvar title with name=account.name %}Close {{ name }}?{% endblocktrans %}
+    {% if page %}<h1>{{ title }}</h1>{% else %}<h2 id="accountSheetTitle">{{ title }}</h2>{% endif %}
+    <p class="acct-form__lead">{% trans "Its history stays. To add to it again, reopen it." %}</p>
+    {% if form.non_field_errors %}<div class="alert alert-danger small py-2" role="alert">{% for error in form.non_field_errors %}{{ error }} {% endfor %}</div>{% endif %}
+    <div class="mb-3">
+        <label class="acct-label" for="{{ form.closed_on.id_for_label }}">{{ form.closed_on.label }}</label>
+        {{ form.closed_on }}
+        {% if form.closed_on.errors %}<div class="text-danger small mt-1" role="alert">{{ form.closed_on.errors.0 }}</div>
+        {% elif form.last_entry %}<div class="acct-form__hint">{% blocktrans with date=form.last_entry|date:"j M Y"|translate_digits %}The last entry is on {{ date }}{% endblocktrans %}</div>{% endif %}
+    </div>
+    {% if form.has_money %}
+    <fieldset>
+        <legend class="acct-label">{% blocktrans asvar amount with n=form.amount|ind_comma:account.currency|translate_digits cur=account.currency %}{{ cur }}{{ n }}{% endblocktrans %}{% if form.below_zero %}{% blocktrans %}It is {{ amount }} below zero. Who paid that?{% endblocktrans %}{% else %}{% blocktrans %}It still has {{ amount }}. Where did it go?{% endblocktrans %}{% endif %}</legend>
+        {% if form.can_move %}
+        <div class="acct-opt">
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="money" value="moved" id="money_moved"{% if form.money.value != 'gone' %} checked{% endif %}>
+                <label class="form-check-label" for="money_moved">{% if form.below_zero %}{% trans "Paid from another account" %}{% else %}{% trans "Moved to another account" %}{% endif %}</label>
+            </div>
+            <div class="acct-opt__more">
+                <label class="visually-hidden" for="{{ form.move_to.id_for_label }}">{{ form.move_to.label }}</label>
+                {{ form.move_to }}
+                {% if form.move_to.errors %}<div class="text-danger small mt-1" role="alert">{{ form.move_to.errors.0 }}</div>{% endif %}
+            </div>
+        </div>
+        {% endif %}
+        <div class="acct-opt">
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="money" value="gone" id="money_gone"{% if form.money.value == 'gone' %} checked{% endif %}>
+                <label class="form-check-label" for="money_gone">{% if form.below_zero %}{% trans "It's not owed any more" %}{% else %}{% trans "It's not there any more" %}{% endif %}
+                    <small>{% if form.below_zero %}{% trans "Sets the balance to zero with a correction. It won't count as income." %}{% else %}{% trans "Sets the balance to zero with a correction. It won't count as spending." %}{% endif %}</small></label>
+            </div>
+        </div>
+        {% if form.money.errors %}<div class="text-danger small mt-1" role="alert">{{ form.money.errors.0 }}</div>{% endif %}
+    </fieldset>
+    {% elif form.is_loan and account.linked_loan_id and form.still_worth %}
+    <div class="acct-form__hint">{% trans "The loan itself stays, so what you still owe keeps counting until it's paid." %}</div>
+    {% elif form.still_worth %}
+    <div class="acct-form__hint">{% blocktrans with n=form.still_worth|ind_comma:account.currency|translate_digits cur=account.currency %}It is worth {{ cur }}{{ n }}, which stops counting from this day. If you were paid, add that first.{% endblocktrans %}</div>
+    {% endif %}
+    <div class="acct-form__acts">
+        {% if page %}<a href="{{ back.url }}" class="btn btn-action-cancel">{% trans "Cancel" %}</a>{% else %}<button type="button" class="btn btn-action-cancel" data-bs-dismiss="modal">{% trans "Cancel" %}</button>{% endif %}
+        <button type="submit" class="btn btn-action-primary">{% trans "Close account" %}</button>
+    </div>
+</form>
+{% endif %}

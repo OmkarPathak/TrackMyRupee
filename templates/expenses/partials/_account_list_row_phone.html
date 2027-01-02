@@ -12,7 +12,7 @@
                     {% elif account.deposit_maturity_date %}{% trans "Matures" %} {{ account.deposit_maturity_date|date:"j M Y" }}{% if account.deposit_rate %} &middot; {{ account.deposit_rate|floatformat:"-1"|translate_digits }}% {% trans "p.a." %}{% endif %}
                     {% else %}{{ account.get_account_type_display }}{% if account.next_billing_date %} &middot; {% blocktrans with date=account.next_billing_date|date:"j M" %}bill on {{ date }}{% endblocktrans %}{% endif %}{% endif %}
                     {% if account.is_set_aside %}&middot; {% trans "Not in available cash" %}{% endif %}
-                    {% if not account.is_active %}&middot; {% trans "Inactive" %}{% endif %}
+                    {% if not account.is_active %}&middot; {% trans "Closed" %}{% endif %}
                 </span>
                 {% if account.needs_update %}<span class="tx-row__meta acx-stale">{% blocktrans with days=account.days_since_update|translate_digits %}updated {{ days }}d ago{% endblocktrans %}</span>{% endif %}
                 {% if account.last_reconciliation.status == 'OPEN' %}<span class="tx-row__meta acx-stale">{% trans "Difference open since" %} {{ account.last_reconciliation.statement_date|date:"j M" }}</span>{% endif %}

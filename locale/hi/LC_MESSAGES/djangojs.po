@@ -122,8 +122,8 @@ msgid "Done"
 msgstr "हो गया"
 
 #: static/js/tmr_filter.js:820
-msgid "Inactive"
-msgstr "निष्क्रिय"
+msgid "Closed"
+msgstr "बंद"
 
 #: static/js/tmr_filter.js:916 static/js/tmr_filter.js:1094
 #: static/js/tmr_filter.js:1186

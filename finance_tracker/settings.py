@@ -156,6 +156,7 @@ MIDDLEWARE = [
     'expenses.activity.ActivityMiddleware',  # Settings, Activity: after the time zone and language, so its day is the person's
     'expenses.middleware.DemoReadOnlyMiddleware',
     'expenses.once.OnceMiddleware',  # a form sent twice (a double tap, a lost answer) is saved once
+    'expenses.closed_account_middleware.ClosedAccountMiddleware',  # a change to a closed account's entries is refused in words
     'expenses.middleware.AgentMarkdownMiddleware',
 ]
 

@@ -12,6 +12,7 @@ from datetime import date
 from decimal import Decimal
 
 from django.core.cache import cache
+from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 
 from ..account_types import ACCOUNT_TYPES, is_liability
@@ -85,6 +86,8 @@ def _point(accounts, as_of: date, total: Decimal, balances: dict, unlinked_loans
     values: dict[int, Decimal] = {}
     gains: dict[int, Decimal] = {}
     for account in accounts:
+        if account.closed_on and account.pk not in balances:
+            continue                                           # (closed by then)
         value = Decimal(str(balances.get(account.pk, ZERO)))
         liability = is_liability(account.account_type)
         if liability:
@@ -117,7 +120,8 @@ def net_worth_points(user, days: Iterable[date], today: date) -> list[NetWorthPo
     values: dict[date, tuple] = LedgerReadService.get_net_worth_on_days(user, [day for day in wanted if day < today], details)
     if today in wanted:
         values[today] = LedgerReadService.get_net_worth(user, detail=details[today])
-    accounts = list(user.accounts.filter(is_active=True)) if wanted else []
+    # (an account closed since still has its place in the days before; _point leaves out the ones a day has no balance for)
+    accounts = list(user.accounts.filter(Q(is_active=True) | Q(closed_on__gt=min(wanted)))) if wanted else []
     currency = user.profile.currency if wanted else ''
     out: list[NetWorthPoint] = []
     for day in days:

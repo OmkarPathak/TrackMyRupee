@@ -113,7 +113,7 @@ def _account_rows(user):
     balances = LedgerReadService.get_account_balances(accounts) if accounts else {}
     for a in accounts:
         yield [a.name, a.get_account_type_display(), a.currency, balances.get(a.id, a.balance), a.is_active,
-               timezone.localdate(a.created_at) if a.created_at else '']
+               timezone.localdate(a.created_at) if a.created_at else '', a.closed_on]
 
 
 def _capital_event_rows(user):
@@ -193,7 +193,7 @@ EXPORTS = {
                                     'Currency'], _goal_rows),
     'goal_contributions': ('goal_contributions.csv', ['Date', 'Goal', 'Amount', 'Goal Currency', 'Account',
                                                       'Account Currency'], _goal_contribution_rows),
-    'accounts': ('accounts.csv', ['Name', 'Type', 'Currency', 'Balance', 'Active', 'Created'], _account_rows),
+    'accounts': ('accounts.csv', ['Name', 'Type', 'Currency', 'Balance', 'Active', 'Created', 'Closed On'], _account_rows),
     'capital_events': ('capital_events.csv', ['Date', 'Type', 'Note', 'Amount', 'Currency', 'Exchange Rate',
                                               'Base Amount', 'Category', 'Account', 'In Net Worth'],
                        _capital_event_rows),

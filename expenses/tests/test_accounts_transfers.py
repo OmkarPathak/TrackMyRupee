@@ -160,11 +160,10 @@ class AccountTransferTest(TestCase):
         account.refresh_from_db()
         self.assertEqual(account.name, 'Updated Wallet')
         
-        # Delete (soft delete)
+        # Delete (it never had an entry)
         response = self.client.post(reverse('account-delete', kwargs={'pk': account.pk}))
         self.assertEqual(response.status_code, 302)
-        self.assertFalse(Account.objects.filter(name='Updated Wallet', is_active=True).exists())
-        self.assertTrue(Account.objects.filter(name='Updated Wallet', is_active=False).exists())
+        self.assertFalse(Account.objects.filter(name='Updated Wallet').exists())
 
     def test_account_list_does_not_n_plus_one_auth_user_queries(self):
         for index in range(5):

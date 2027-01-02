@@ -583,7 +583,9 @@ class LedgerReadService:
         for row in after(out_rows):
             net_after[row['from_account_id']] -= row['total'] or Decimal("0.00")
 
-        return {aid: balances[aid] - net_after[aid] for aid in ids}
+        # What a closed account was corrected by on closing is not one of its entries, and was not so before that day
+        corrected = {a.id: a.closing_correction for a in accounts if a.closing_correction and a.closed_on and a.closed_on > as_of}
+        return {aid: balances[aid] - net_after[aid] - corrected.get(aid, Decimal("0.00")) for aid in ids}
 
     @classmethod
     def _recorded_effects(cls, source_type, source_ids, account_ids, by_id):
@@ -632,14 +634,17 @@ class LedgerReadService:
     @classmethod
     def _loans_outstanding_base(cls, user, base_currency, exclude_ids=(), as_of=None, history=None):
         """Outstanding principal of loans (in the user's currency) that no loan account stands for."""
-        loans = Loan.objects.filter(user=user).exclude(id__in=list(exclude_ids))
+        loans = Loan.objects.filter(user=user)
+        if history is None:
+            loans = loans.exclude(id__in=list(exclude_ids))
         if as_of is None:
             loans = loans.filter(is_active=True)
         else:
             loans = loans.filter(start_date__lte=history['last'] if history else as_of)
         total = Decimal("0.00")
         for loan in cls._loans_at(loans, as_of, history, 'unlinked'):
-            if as_of is not None and loan.start_date > as_of:
+            # (with a history the loans are loaded once for all the days, and which ones an account stands for changes as accounts close)
+            if loan.id in exclude_ids or (as_of is not None and loan.start_date > as_of):
                 continue
             remaining = loan.remaining_principal.quantize(Decimal("0.01"))
             if remaining <= Decimal("0.00"):
@@ -748,10 +753,6 @@ class LedgerReadService:
 
         # Q1: accounts
         from .account_valuation import DepositMovements
-        account_qs = user.accounts.filter(is_active=True).select_related('linked_loan', 'linked_physical_asset')
-        if only_account_ids is not None:
-            account_qs = account_qs.filter(id__in=list(only_account_ids))
-        accounts = cls._once(history, 'accounts', lambda: list(account_qs))
         extended = getattr(settings, "NET_WORTH_EXTENDED_MODELS_ENABLED", False)
 
         today = timezone.localdate()
@@ -760,6 +761,17 @@ class LedgerReadService:
             as_of_cut = None
         else:
             as_of_cut = as_of
+
+        # A past day also has the accounts that were closed after it
+        open_then = Q(is_active=True)
+        if as_of_cut is not None:
+            open_then |= Q(closed_on__gt=history['first'] if history else as_of_cut)
+        account_qs = user.accounts.filter(open_then).select_related('linked_loan', 'linked_physical_asset')
+        if only_account_ids is not None:
+            account_qs = account_qs.filter(id__in=list(only_account_ids))
+        # (with a history: every account open on any of the days, loaded once, and the ones open on this day)
+        loaded = cls._once(history, 'accounts', lambda: list(account_qs))
+        accounts = [a for a in loaded if a.is_active or (as_of_cut is not None and a.closed_on and a.closed_on > as_of_cut)]
 
         if not accounts and only_account_ids is not None:
             # An empty selection is worth nothing: no goals or loans are added to it
@@ -771,11 +783,11 @@ class LedgerReadService:
 
         base_currency = user.profile.currency
         account_ids = [a.id for a in accounts]
-        account_map = {a.id: a for a in accounts}
+        account_map = {a.id: a for a in loaded}
 
-        ledger_balances = cls._once(history, 'ledger_balances', lambda: cls._ledger_balances(user, accounts))
+        ledger_balances = cls._once(history, 'ledger_balances', lambda: cls._ledger_balances(user, loaded))
         if as_of_cut is not None:
-            ledger_balances = cls._roll_back_balances(accounts, ledger_balances, as_of_cut, history=history)
+            ledger_balances = cls._roll_back_balances(loaded, ledger_balances, as_of_cut, history=history)
 
         # ── Extended valuation data (fetched only when flag is on) ──────────
         holding_vals_by_account: dict = {}   # {account_id: list of {value, currency}}
@@ -786,7 +798,7 @@ class LedgerReadService:
         if extended:
             # Q4: latest holding valuations (all accounts, one query)
             holdings_account_ids = [
-                a.id for a in accounts
+                a.id for a in loaded
                 if strategy_for(a.account_type) == STRATEGY.HOLDINGS
             ]
             if holdings_account_ids:
@@ -796,7 +808,7 @@ class LedgerReadService:
 
             # Q5: latest asset valuations (one query)
             asset_account_ids = [
-                a.id for a in accounts
+                a.id for a in loaded
                 if strategy_for(a.account_type) in (
                     STRATEGY.PHYSICAL_VALUATION, STRATEGY.INSURANCE_SURRENDER
                 )
@@ -812,7 +824,7 @@ class LedgerReadService:
             # Q5b: premiums paid per savings policy (one query for all policies)
             from .account_valuation import is_protection_policy, premiums_by_day, premiums_paid_by_asset, premiums_until
             premium_asset_ids = [
-                a.linked_physical_asset_id for a in accounts
+                a.linked_physical_asset_id for a in loaded
                 if strategy_for(a.account_type) == STRATEGY.INSURANCE_SURRENDER
                 and a.linked_physical_asset_id is not None and not is_protection_policy(a)
             ]
@@ -825,7 +837,7 @@ class LedgerReadService:
 
             # Q6: loan outstanding (one query per strategy)
             loan_account_ids = [
-                a.id for a in accounts
+                a.id for a in loaded
                 if strategy_for(a.account_type) == STRATEGY.LOAN_OUTSTANDING
                 and a.linked_loan_id is not None
             ]
@@ -834,7 +846,7 @@ class LedgerReadService:
                 loan_outstanding_map = cls._fetch_loan_outstanding(loan_ids, as_of=as_of_cut, history=history)
 
         # Q7: FX rate map (one query, covers all currencies)
-        all_currencies: set = {a.currency for a in accounts}
+        all_currencies: set = {a.currency for a in loaded}
         if extended:
             # Include holding currencies
             for vals_list in holding_vals_by_account.values():
@@ -865,7 +877,7 @@ class LedgerReadService:
 
         # What moved in and out of the deposits, for all of them in a few queries rather than a few for each
         deposit_movements = cls._once(history, 'deposit_movements', lambda: DepositMovements.load(
-            [a for a in accounts if classify(a.account_type)[1] == STRATEGY.DEPOSIT]))
+            [a for a in loaded if classify(a.account_type)[1] == STRATEGY.DEPOSIT]))
 
         for account in accounts:
             kind, strategy = classify(account.account_type)

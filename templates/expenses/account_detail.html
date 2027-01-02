@@ -4,8 +4,8 @@
 {% load static i18n humanize currency_filters digit_filters expense_extras %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=5.2">
-    <script src="{% static 'js/tmr_filter.js' %}?v=4.8" defer></script>
+    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=5.3">
+    <script src="{% static 'js/tmr_filter.js' %}?v=4.9" defer></script>
     <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=4.1">
     <script src="{% static 'js/tx_phone.js' %}?v=2.1" defer></script>
     {% if account.account_type == 'CREDIT_CARD' %}<script src="{% static 'js/moments.js' %}?v=1.0"></script>{% endif %}
@@ -51,6 +51,8 @@
 {{ trend_data.labels|json_script:"trend-labels" }}
 {{ trend_data.values|json_script:"trend-values" }}
 {% endblock %}
+
+{% block modals %}{% include 'components/account_sheet.html' with reopen=account %}{% endblock %}
 
 {% block scripts %}
 <script>

@@ -3,11 +3,28 @@
 {% block title %}{% trans "Activity" %} · TrackMyRupee{% endblock %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=5.2">
-    <script src="{% static 'js/tmr_filter.js' %}?v=4.8" defer></script>
+    <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=5.3">
+    <script src="{% static 'js/tmr_filter.js' %}?v=4.9" defer></script>
     <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=4.1">
 {% endblock %}
 
 {% block settings_content %}
+<style>
+    .act-table { table-layout: fixed; }
+    .act-when { width: 172px; } .act-action { width: 112px; } .act-item { width: 22%; } .act-from { width: 160px; } .act-open { width: 92px; }
+    .act-table .act-under, .act-table .act-said { display: none; }
+    /* (the list of settings takes the room of a column: who or what did it goes under the time) */
+    @media (max-width: 1439.98px) {
+        .act-from { display: none; }
+        .act-table .act-under { display: block; }
+    }
+    @media (min-width: 992px) and (max-width: 1199.98px) {      /* (and its details go under the item) */
+        .act-details { display: none; }
+        .act-table .act-said { display: block; }
+        .act-when { width: 128px; } .act-action { width: 104px; } .act-item { width: auto; } .act-open { width: 76px; }
+        .act-table td.act-when { white-space: normal !important; }
+        .act-table .act-name { white-space: normal !important; }
+    }
+</style>
 <div class="fade-in">{% include 'expenses/partials/_activity_list.html' %}</div>
 {% endblock %}

@@ -5,10 +5,11 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.db.backends.signals import connection_created
-from django.db.models.signals import post_delete, post_save, pre_delete
+from django.db.models.signals import post_delete, post_save, pre_delete, pre_save
 from django.dispatch import receiver
 from django.utils import timezone
 
+from . import account_closing
 from .ledger_service import LedgerPostingService
 from .models import (
     Account,
@@ -172,7 +173,7 @@ def handle_account_deactivation(sender, instance, **kwargs):
     if not instance.is_active:
         from django.db.models import Q
         RecurringTransaction.objects.filter(
-            Q(account=instance) | Q(from_account=instance) | Q(to_account=instance),
+            Q(account=instance) | Q(from_account=instance) | Q(to_account=instance) | Q(payout_for=instance),
             is_active=True
         ).update(is_active=False)
         if instance.linked_physical_asset:
@@ -276,7 +277,8 @@ def invalidate_dashboard_cache(sender=None, instance=None, user_id=None, **kwarg
             f'budget_dashboard_{user_id}',
             f'budget_suggestion_rows_{user_id}',
             f'analytics_version_{user_id}',
-            f'analytics_nw_points_{user_id}',
+            f'analytics_nw_points_v4_{user_id}',
+            f'account_net_worth_month_end_{user_id}_{timezone.localdate().isoformat()}',
             f'category_icon_map_{user_id}',
         ])
     except Exception:
@@ -329,6 +331,12 @@ def _mark_insights_stale(user_id):
         mark_stale(user_id)
     except Exception:
         pass
+
+
+# A closed account keeps the entries it has (see account_closing.py)
+for _name in account_closing.GUARDED:
+    pre_save.connect(account_closing.guard_save, sender=globals()[_name], dispatch_uid=f'closed_account_save_{_name}')
+    pre_delete.connect(account_closing.guard_delete, sender=globals()[_name], dispatch_uid=f'closed_account_delete_{_name}')
 
 
 _DASHBOARD_CACHE_MODELS = (

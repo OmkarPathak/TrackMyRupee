@@ -111,7 +111,6 @@
 .fp-top__sub { margin: .1rem 0 0; font-size: .85rem; color: var(--bs-secondary-color); }
 .tx-sheet .fp-wide:last-child, .tx-sheet .fp-form { margin-bottom: .25rem; }
 .tx-sheet .fp-foot { margin-left: 0; margin-right: 0; }
-.fp-form .form-control { min-height: 48px; }
 .fp-form .fp-label + .form-control ~ .fp-wide:first-of-type { margin-top: 1rem; }
 .tx-sheet .fp-see + h3 { margin-top: 1rem; }
 .fp-label { display: block; margin: .75rem 0 .4rem; font-size: .8125rem; font-weight: 600; color: var(--bs-secondary-color); }

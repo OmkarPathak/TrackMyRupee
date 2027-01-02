@@ -303,23 +303,26 @@ class TestAccountEdit(AccountBase):
 
 
 class TestAccountDeleteRestorePin(AccountBase):
-    def test_delete_deactivates_and_keeps_the_history(self):
+    def test_one_with_history_is_closed_and_keeps_it(self):
         account = self.acct('HDFC', 500)
         expense = Expense.objects.create(user=self.user, account=account, amount=D('100'),
                                          category='Food', date=today(), currency='₹')
         response = self.client.post(reverse('account-delete', args=[account.pk]))
-        self.assertRedirects(response, reverse('account-list'))
+        self.assertRedirects(response, reverse('account-close', args=[account.uuid]))           # (it has an entry, so it is not deleted)
+        response = self.client.post(reverse('account-close', args=[account.uuid]), {'closed_on': today(), 'money': 'gone'})
         account.refresh_from_db()
         expense.refresh_from_db()
         self.assertFalse(account.is_active)
         self.assertEqual(expense.account_id, account.pk)
-        self.assertIn('Account deleted successfully.', self.messages(response))
+        self.assertIn('HDFC is closed.', self.messages(response))
 
-    def test_a_deleted_account_leaves_the_active_list_and_shows_under_inactive(self):
+    def test_a_closed_account_leaves_the_active_list_and_is_folded_at_its_end(self):
         account = self.acct('HDFC', 500)
-        self.client.post(reverse('account-delete', args=[account.pk]))
+        self.client.post(reverse('account-close', args=[account.uuid]), {'closed_on': today(), 'money': 'gone'})
         active = self.client.get(reverse('account-list'))
-        self.assertNotContains(active, 'HDFC')
+        self.assertNotIn('HDFC', [a.name for a in active.context['accounts']])
+        self.assertEqual(active.context['closed_accounts'], [account])
+        self.assertNotContains(self.client.get(reverse('account-list'), {'search': 'hdf'}), 'acx-closed')
         inactive = self.client.get(reverse('account-list'), {'status': 'inactive'})
         self.assertContains(inactive, 'HDFC')
 
@@ -331,7 +334,7 @@ class TestAccountDeleteRestorePin(AccountBase):
     def test_restore_brings_it_back(self):
         account = self.acct('HDFC', is_active=False)
         response = self.client.post(reverse("account-restore", args=[account.pk]))
-        self.assertRedirects(response, reverse('account-list'))
+        self.assertRedirects(response, reverse('account-detail', args=[account.uuid]))
         account.refresh_from_db()
         self.assertTrue(account.is_active)
 
@@ -353,7 +356,7 @@ class TestAccountDeleteRestorePin(AccountBase):
         self.assertEqual(response.status_code, 302)
         old.refresh_from_db()
         self.assertFalse(old.is_active)
-        self.assertTrue(any('already' in m for m in self.messages(response)))
+        self.assertTrue(any('another account named' in m for m in self.messages(response)))
 
     def test_restore_of_another_users_account_is_not_found(self):
         other = self.make_user('someone-else')

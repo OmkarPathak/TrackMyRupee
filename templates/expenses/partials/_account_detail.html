@@ -57,7 +57,7 @@
                                 <h1 class="fw-bold mb-0 account-title-text text-break">{{ account.name }}</h1>
                                 <span class="badge badge-soft-primary rounded-pill px-2.5 py-1 small fw-medium">{{ account.get_account_type_display }}</span>
                                 {% if not account.is_active %}
-                                    <span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill border">{% trans "Inactive" %}</span>
+                                    <span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill border">{% trans "Closed" %}</span>
                                 {% endif %}
                                 {% if account.currency != user.profile.currency %}
                                     <span class="badge bg-body-tertiary text-body-secondary rounded-pill border px-2 py-1 small fw-normal">{{ account.currency }}</span>
@@ -65,6 +65,7 @@
                             </div>
                             
                             <!-- Actions: one three-dot menu, so nothing runs off the card on a phone -->
+                            {% if account.is_active %}
                             <div class="dropdown flex-shrink-0">
                                 <button class="btn btn-sm hero-action-btn no-caret" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="{% trans 'Account actions' %}" title="{% trans 'Account actions' %}">
                                     <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
@@ -72,14 +73,10 @@
                                 <ul class="dropdown-menu dropdown-menu-end shadow border-0">
                                     {% if account.is_active %}
                                     <li><a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'account-edit' account.uuid %}"><i class="bi bi-pencil-square text-primary" aria-hidden="true"></i><span>{% trans "Edit" %}</span></a></li>
-                                    {% else %}
-                                    <li><span class="dropdown-item disabled d-flex align-items-center gap-2 py-2" title="{% trans 'Restore account to edit' %}"><i class="bi bi-pencil-square" aria-hidden="true"></i><span>{% trans "Edit" %}</span></span></li>
                                     {% endif %}
                                     {% if user.username != 'demo' %}
                                         {% if account.is_active %}
                                         <li><a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'transfer-create' %}?from_account={{ account.uuid }}"><i class="bi bi-arrow-left-right text-primary" aria-hidden="true"></i><span>{% trans "Transfer" %}</span></a></li>
-                                        {% else %}
-                                        <li><span class="dropdown-item disabled d-flex align-items-center gap-2 py-2" title="{% trans 'Restore account to transfer' %}"><i class="bi bi-arrow-left-right" aria-hidden="true"></i><span>{% trans "Transfer" %}</span></span></li>
                                         {% endif %}
                                     {% endif %}
                                     {% if can_reconcile %}
@@ -100,25 +97,24 @@
                                             <button type="submit" class="dropdown-item d-flex align-items-center gap-2 py-2"><i class="bi {% if account.is_pinned %}bi-pin-angle-fill{% else %}bi-pin-angle{% endif %} text-primary" aria-hidden="true"></i><span>{% if account.is_pinned %}{% trans "Unpin" %}{% else %}{% trans "Pin" %}{% endif %}</span></button>
                                         </form>
                                     </li>
-                                    <li class="d-md-none"><button type="button" class="dropdown-item d-flex align-items-center gap-2 py-2 text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'account-delete' account.uuid %}"
+                                    {% if user.username != 'demo' %}
+                                    <li><a class="dropdown-item d-flex align-items-center gap-2 py-2 no-loader" href="{% url 'account-close' account.uuid %}" data-account-sheet><i class="bi bi-archive text-primary" aria-hidden="true"></i><span>{% trans "Close account" %}</span></a></li>
+                                    {% endif %}
+                                    {% if can_delete %}
+                                    <li><button type="button" class="dropdown-item d-flex align-items-center gap-2 py-2 text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'account-delete' account.uuid %}"
                                                 data-message="{% blocktrans with name=account.name %}Are you sure you want to delete account '{{ name }}'?{% endblocktrans %}"><i class="bi bi-trash" aria-hidden="true"></i><span>{% trans "Delete" %}</span></button></li>
-                                    {% else %}
-                                    <li>
-                                        <form method="post" action="{% url 'account-restore' account.uuid %}" class="m-0">
-                                            {% csrf_token %}
-                                            <button type="submit" class="dropdown-item d-flex align-items-center gap-2 py-2"><i class="bi bi-arrow-counterclockwise text-primary" aria-hidden="true"></i><span>{% trans "Restore" %}</span></button>
-                                        </form>
-                                    </li>
+                                    {% endif %}
                                     {% endif %}
                                 </ul>
                             </div>
+                            {% endif %}
                         </div>
                     </div>
 
                     <!-- Middle Row: Current Balance & Transaction Count -->
                     <div class="my-auto">
                         <div class="d-flex align-items-center justify-content-between mb-1">
-                            <div class="fw-semibold text-body-secondary" style="font-size: 0.8rem;">{% if account.is_protection %}{% trans "Premiums paid" %}{% else %}{% trans "Current balance" %}{% endif %}</div>
+                            <div class="fw-semibold text-body-secondary" style="font-size: 0.8rem;">{% if account.is_protection %}{% trans "Premiums paid" %}{% elif not account.is_active %}{% trans "Closing balance" %}{% else %}{% trans "Current balance" %}{% endif %}</div>
                             <span class="badge bg-body-tertiary text-body-secondary border rounded-pill px-2.5 py-1 small fw-normal">
                                 <i class="bi bi-receipt me-1"></i><span class="fw-semibold text-body-emphasis">{{ total_transactions|translate_digits }}</span> {% blocktrans count counter=total_transactions %}transaction{% plural %}transactions{% endblocktrans %}
                             </span>
@@ -140,6 +136,14 @@
 
                     {% if account.is_protection %}
                         <div class="text-body-secondary mb-2" style="font-size: 0.78rem;">{% trans "Pure protection cover: not counted in your net worth." %}{% if total_transactions == 0 %} {% trans "Premiums are paid from your other accounts, so they appear in those accounts' transaction history." %}{% endif %}</div>
+                    {% endif %}
+
+                    {% if not account.is_active %}
+                        <div class="d-flex align-items-center gap-3 pt-3 border-top small text-body-secondary" data-closed-note>
+                            <i class="bi bi-lock" aria-hidden="true"></i>
+                            <span class="flex-grow-1">{% if account.closed_on %}{% blocktrans with date=account.closed_on|date:"j M Y"|translate_digits %}Closed on {{ date }}{% endblocktrans %}<br><small>{% trans "Amounts and dates are locked" %}</small>{% else %}{% trans "Closed" %}{% endif %}</span>
+                            <button type="button" class="btn btn-action-cancel flex-shrink-0" data-bs-toggle="modal" data-bs-target="#accountReopen">{% trans "Reopen" %}</button>
+                        </div>
                     {% endif %}
 
                     <!-- Bottom Specs Bar: Context-Specific Info -->

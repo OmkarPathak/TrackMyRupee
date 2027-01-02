@@ -30,7 +30,7 @@
 
     {% include 'components/upgrade_nudge.html' %}
 
-    <div class="card shadow-sm border-0 category-list-shell tx-plain-card">
+    <div class="category-list-shell">
         <div class="card-body p-0">
             {% if categories %}
             <form id="bulkDeleteForm" method="post" action="{% url 'category-bulk-delete' %}?{{ request.GET.urlencode }}">
@@ -47,8 +47,8 @@
                 </div>
                 {% include 'expenses/partials/_bulk_select_meta.html' with kind='category' %}
 
-                <div class="d-none d-md-block">
-                    <div class="table-responsive">
+                <div class="card border-0 shadow-sm rounded-4 d-none d-md-block">
+                    <div class="card-body p-0"><div class="table-responsive">
                         <table class="table table-hover table-striped mb-0 text-start align-middle tmr-table" style="min-width: 520px;">
                             <colgroup><col style="width: 64px"><col><col style="width: 200px"><col style="width: 92px"></colgroup>
                             <thead>
@@ -74,7 +74,7 @@
                                     </td>
                                     <td>
                                         <div class="d-flex align-items-center gap-2 min-width-0">
-                                            <i class="bi {{ category.icon }} fs-5"></i>
+                                            <i class="bi {{ category.icon }} text-muted" aria-hidden="true"></i>
                                             <span class="tmr-truncate" title="{{ category.name }}">{{ category.name }}</span>
                                         </div>
                                     </td>
@@ -118,7 +118,7 @@
                                 {% endfor %}
                             </tbody>
                         </table>
-                    </div>
+                    </div></div>
                 </div>
 
                 <div id="mobileGridView" class="tx-panel d-md-none">
@@ -157,7 +157,7 @@
         </div>
 
         {% if is_paginated %}
-        <div class="card-footer bg-transparent py-3 border-top">
+        <div class="card-footer bg-transparent py-3 border-0">
             <nav aria-label="{% trans "Category pagination" %}">
                 <ul class="pagination justify-content-center mb-0">
                     {% if page_obj.has_previous %}

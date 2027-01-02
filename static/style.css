@@ -763,9 +763,10 @@ body.demo-mode .sidebar {
   font-weight: 700;
   color: #475569;
   opacity: 1;
-  margin-top: 0.85rem !important;
-  margin-bottom: 0.3rem !important;
-  padding-top: 0.75rem !important;
+  /* (together with the gap of the list, the same room as around the headings of the Settings list: .set-group in settings_nav.css) */
+  margin-top: 1px !important;
+  margin-bottom: 0 !important;
+  padding-top: 6px !important;
   border-top: 1px solid rgba(0, 0, 0, 0.06);
 }
 
@@ -5512,3 +5513,14 @@ html:not([data-bs-theme="dark"]) body:not(.is-authenticated) { --bs-tertiary-bg:
 .card:has(.tmr-blank) > .card-header { border-color: transparent !important; padding-inline: 0 !important; }
 .acx-card:has(> #acx-empty:not([hidden])) { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
 .acx-card:has(> #acx-empty:not([hidden])) .acx-list-head { display: none; }
+
+/* ── Fields on a phone ───────────────────────────────────────────
+   Every one-line field is 40px, the height of the buttons, in every form, sheet and dialog. The padding makes the height (not a
+   min-height, which leaves a date at the top of its box on an iPhone); the min-height only holds an empty date open. */
+@media (max-width: 767.98px) {
+  :root { --phone-field: 40px; }
+  :is(input.form-control, .form-select, .input-group > .input-group-text):not([type="file"], [type="color"], .form-control-sm, .form-select-sm, .border-0) { min-height: var(--phone-field); padding-top: 7px; padding-bottom: 7px; line-height: 1.5; }
+  .form-card :is(input.form-control, .form-select):not([type="file"], .form-control-sm, .form-select-sm) { padding-top: 7px; padding-bottom: 7px; }
+  .tmr-money-group { --tmr-money-box: var(--phone-field) !important; }
+  input.form-control::-webkit-date-and-time-value { min-height: 1.5em; text-align: left; }
+}

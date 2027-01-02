@@ -26,10 +26,9 @@ class HeroMenuTests(TestCase):
         self.assertIn(reverse('transfer-create'), menu)
         self.assertNotIn('hero-action-btn" data-bs-toggle="tooltip"', html)     # no loose round buttons any more
 
-    def test_an_inactive_account_shows_edit_and_transfer_as_unavailable(self):
+    def test_a_closed_account_offers_only_to_reopen_it(self):
         Account.objects.filter(pk=self.account.pk).update(is_active=False)
         html = self.html()
-        menu = html[html.index('aria-label="Account actions"'):]
-        menu = menu[:menu.index('</ul>')]
-        self.assertNotIn(reverse('account-edit', args=[self.account.uuid]), menu)
-        self.assertIn('Restore account to edit', menu)
+        self.assertNotIn('aria-label="Account actions"', html)
+        self.assertNotIn(reverse('account-edit', args=[self.account.uuid]), html)
+        self.assertIn(reverse('account-restore', args=[self.account.uuid]), html)
