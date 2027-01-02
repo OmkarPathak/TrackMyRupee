@@ -30,6 +30,16 @@ class MoneyOutTests(TestCase):
             'user': self.user, 'name': 'Mine', 'account_type': kind, 'balance': D('0'), 'deposit_rate': D('7'), 'deposit_compounding': 'QUARTERLY',
             'deposit_start_date': self.start, 'deposit_maturity_date': self.start + relativedelta(months=12), **terms, **more})
 
+    def twelve_installments(self):
+        """5,000 on the 5th of twelve months, each grown at 7% a quarter from its day to the maturity day. Worked out here for the day
+        the test runs on: how long the first one grew depends on it."""
+        first = self.start.replace(day=5)
+        if first < self.start:
+            first += relativedelta(months=1)
+        matures = self.start + relativedelta(months=12)
+        days = [min(365, (matures - (first + relativedelta(months=n))).days) for n in range(12)]       # (a whole year is one, 29 February or not)
+        return sum(D('5000') * (1 + D('0.07') / 4) ** (D(4 * d) / 365) for d in days).quantize(D('0.01'))
+
     def move(self, source, to, amount, day=None):
         return Transfer.objects.create(user=self.user, from_account=Account.objects.get(pk=source.pk), to_account=Account.objects.get(pk=to.pk),
                                        amount=D(amount), date=day or self.today)
@@ -53,7 +63,7 @@ class MoneyOutTests(TestCase):
                     account = self.deposit(kind, show_accrued_balance=interest)
                     full = self.worth(account)
                     if (kind, interest) == ('RD', True):
-                        self.assertAlmostEqual(full, D('62250'), delta=40)          # (by the lengths of the months)
+                        self.assertAlmostEqual(full, self.twelve_installments(), delta=D('0.01'))
                     else:
                         self.assertEqual(full, D('60000') if kind == 'RD' else D('107185.90') if interest else D('100000'))
                     out = self.move(account, self.bank, '20000')

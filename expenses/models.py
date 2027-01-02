@@ -322,7 +322,8 @@ class Account(models.Model):
     )
     # Cards that use one limit between them have the same group, and own_limit says this one does not (see shared_limits.py)
     limit_group = models.UUIDField(null=True, blank=True, editable=False, db_index=True)
-    own_limit = models.BooleanField(default=False, editable=False)
+    # (the default is in the database too: the version of the app before this one adds accounts without naming the column)
+    own_limit = models.BooleanField(default=False, db_default=False, editable=False)
     credit_card_billing_day = models.PositiveIntegerField(
         null=True, blank=True,
         validators=[MinValueValidator(1), MaxValueValidator(31)],

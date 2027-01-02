@@ -20,6 +20,8 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name="account",
             name="own_limit",
-            field=models.BooleanField(default=False, editable=False),
+            field=models.BooleanField(
+                db_default=False, default=False, editable=False
+            ),
         ),
     ]

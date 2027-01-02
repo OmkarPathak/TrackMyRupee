@@ -317,6 +317,20 @@ class PageTests(Base):
         translation.activate('en')
 
 
+class OlderVersionTests(Base):
+    def test_the_version_before_this_one_can_still_add_an_account(self):
+        """While a new version is put live, or after going back to the old one, the database is ahead of the code."""
+        card = self.card('ICICI Coral', 100)
+        new = ('limit_group', 'own_limit')
+        columns = [f.column for f in Account._meta.concrete_fields if f.name not in new and not f.primary_key]
+        picked = ', '.join({'uuid': "'0123456789abcdef0123456789abcdef'", 'name': "'From before'"}.get(c, f'"{c}"') for c in columns)
+        names = ', '.join(f'"{c}"' for c in columns)
+        with connection.cursor() as cursor:
+            cursor.execute(f'INSERT INTO expenses_account ({names}) SELECT {picked} FROM expenses_account WHERE id = %s', [card.pk])
+        old = Account.objects.get(name='From before')
+        self.assertEqual((old.own_limit, old.limit_group, old.limit_used), (False, None, D(100)))
+
+
 class ElsewhereTests(Base):
     def test_the_simple_dashboard(self):
         self.joined()
