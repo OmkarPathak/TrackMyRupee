@@ -20,6 +20,7 @@ from expenses.models import UserProfile
 from expenses.budget_page import build_budget_page
 from expenses.budget_cycle import current_budget_month
 from expenses.budget_writes import EVERY_MONTH, set_limit
+from expenses.greetings import openings
 from expenses.models import (Account, Category, Expense, Income, RecurringTransaction, SavingsGoal, Transfer,
                              UserProfile)
 from expenses.views.dashboard_simple import wants_simple
@@ -557,8 +558,12 @@ class GreetingTests(Base):
     """A phone has no top bar, so the page itself greets the person and holds the way to their notifications."""
 
     def test_the_greeting_and_the_bell_are_on_the_page_for_a_phone(self):
-        html = self.page().content.decode()
-        self.assertRegex(html, r'class="sdx-greeting d-lg-none">[^<]+, Riya</p>')
+        page = self.page()
+        html = page.content.decode()
+        self.assertEqual(page.context['greeting_user_name'], 'Riya')
+        greeting = page.context['greeting_before'] + 'Riya' + page.context['greeting_after']
+        self.assertIn(greeting, [words % {'name': 'Riya'} for part in ('morning', 'afternoon', 'evening', 'night') for words in openings(part)])
+        self.assertIn(f'class="sdx-greeting d-lg-none">{greeting}</p>', html)
         bell = html[html.index('id="simple-bell"'):html.index('</a>', html.index('id="simple-bell"'))]
         self.assertIn(f'href="{reverse("notification-list")}"', bell)
 

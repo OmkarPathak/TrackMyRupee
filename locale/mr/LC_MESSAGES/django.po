@@ -18,6 +18,150 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "Fresh day, fresh ledger."
+msgstr "नवा दिवस, नवा हिशेब."
+
+msgid "A good day to keep track."
+msgstr "हिशेब ठेवायला छान दिवस आहे."
+
+msgid "Hope today is easy on the wallet."
+msgstr "आज खिशाला आराम मिळो."
+
+msgid "A quick note now saves guessing later."
+msgstr "आत्ता नोंद करा, नंतर आठवावे लागणार नाही."
+
+msgid "Good to see you."
+msgstr "तुम्हाला पाहून छान वाटले."
+
+msgid "Let's see how today went."
+msgstr "बघूया आजचा दिवस कसा गेला."
+
+msgid "A minute now, and today is sorted."
+msgstr "फक्त एक मिनिट, आणि आजचा हिशेब पूर्ण."
+
+msgid "One last look, then sleep."
+msgstr "एक शेवटची नजर, मग झोप."
+
+msgid "A quiet hour to catch up."
+msgstr "हिशेब बघायला शांत वेळ."
+
+msgid "All written down for today?"
+msgstr "आजचे सगळे लिहिले का?"
+
+msgid "Chai first, then expenses?"
+msgstr "आधी चहा, मग खर्च?"
+
+msgid "Your wallet is still asleep. Shh."
+msgstr "तुमचे पाकीट अजून झोपले आहे. श्श."
+
+msgid "Lunch counts. Yes, dessert too."
+msgstr "जेवणही मोजायचे. हो, गोडही."
+
+msgid "Your wallet called. It's doing fine."
+msgstr "पाकिटाचा फोन आला होता. सगळे ठीक आहे."
+
+msgid "The cart can wait till tomorrow."
+msgstr "कार्ट उद्यापर्यंत थांबू शकते."
+
+msgid "Snacks are an expense too. Sorry."
+msgstr "खाऊही खर्चच आहे. माफ करा."
+
+msgid "Late-night shopping? Just asking."
+msgstr "रात्रीची खरेदी? सहज विचारले."
+
+msgid "New month, clean page."
+msgstr "नवा महिना, नवे पान."
+
+msgid "Last day of the month. You made it."
+msgstr "महिन्याचा शेवटचा दिवस. जमवलेत तुम्ही."
+
+msgid "New week, clean slate."
+msgstr "नवा आठवडा, नवी सुरुवात."
+
+msgid "Friday. Your wallet has been warned."
+msgstr "शुक्रवार आहे. पाकिटाला सांगून ठेवले आहे."
+
+msgid "Weekend mode. Be brave, wallet."
+msgstr "वीकेंड सुरू. धीर धर, पाकिटा."
+
+msgid "Sunday. Spend it slowly."
+msgstr "रविवार आहे. निवांत घालवा."
+
+msgid "Salary's in. Act natural."
+msgstr "पगार आला. शांत राहा."
+
+msgid "Almost month end. Hang in there."
+msgstr "महिना संपत आला. धीर धरा."
+
+#, python-format
+msgid "Good morning, %(name)s"
+msgstr "सुप्रभात, %(name)s"
+
+#, python-format
+msgid "Rise and shine, %(name)s!"
+msgstr "उठा आणि चमका, %(name)s!"
+
+#, python-format
+msgid "Morning, %(name)s"
+msgstr "नमस्कार, %(name)s"
+
+#, python-format
+msgid "Ready for a new day, %(name)s?"
+msgstr "नव्या दिवसासाठी तयार, %(name)s?"
+
+#, python-format
+msgid "Good afternoon, %(name)s"
+msgstr "शुभ दुपार, %(name)s"
+
+#, python-format
+msgid "Hope your day is going well, %(name)s"
+msgstr "दिवस छान जात असेल अशी आशा, %(name)s"
+
+#, python-format
+msgid "Happy afternoon, %(name)s"
+msgstr "दुपारच्या शुभेच्छा, %(name)s"
+
+#, python-format
+msgid "Taking a midday break, %(name)s?"
+msgstr "दुपारची विश्रांती सुरू आहे का, %(name)s?"
+
+#, python-format
+msgid "Good evening, %(name)s"
+msgstr "शुभ संध्याकाळ, %(name)s"
+
+#, python-format
+msgid "Unwinding for the day, %(name)s?"
+msgstr "दिवसभरानंतर आराम, %(name)s?"
+
+#, python-format
+msgid "Hope you had a great day, %(name)s"
+msgstr "तुमचा दिवस छान गेला असेल, %(name)s"
+
+#, python-format
+msgid "Evening, %(name)s"
+msgstr "नमस्कार, %(name)s"
+
+#, python-format
+msgid "Burning the midnight oil, %(name)s?"
+msgstr "रात्री उशिरापर्यंत काम, %(name)s?"
+
+#, python-format
+msgid "Up late, %(name)s?"
+msgstr "इतक्या रात्री, %(name)s?"
+
+#, python-format
+msgid "Still awake, %(name)s?"
+msgstr "अजून जागे आहात, %(name)s?"
+
+msgid "Nice to have you back."
+msgstr "तुम्ही आलात, छान वाटले."
+
+msgid "Time to put your feet up."
+msgstr "आता थोडा आराम करा."
+
+msgid "Your money is asleep already."
+msgstr "तुमचे पैसे तर झोपले."
+
 #: expenses/adapters.py:41 expenses/adapters.py:48
 msgid "This account is inactive. Please contact support."
 msgstr "हे खाते निष्क्रिय आहे. कृपया सपोर्टशी संपर्क साधा."
