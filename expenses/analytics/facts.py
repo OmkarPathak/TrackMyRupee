@@ -221,6 +221,10 @@ class Facts:
         return Summary(savings=result, invested=sum((self.invested[i] for i in span), ZERO),
                        categories=categories, invested_to=invested_to, capital_extra=extra)
 
+    def left_out(self, start: date, end: date) -> Decimal:
+        """One-off purchases kept out of every figure here (not what was paid towards a loan)."""
+        return sum((self.capital_extra[i] - self.loan_capital[i] for i in self._span(start, end)), ZERO)
+
     def with_capital_events(self, counted: bool) -> Facts:
         """The same facts with the "count one-off capital events" switch set the other way (nothing is reloaded:
         the days are shared, only what `summarize` counts changes)."""

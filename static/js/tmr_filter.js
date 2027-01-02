@@ -17,6 +17,15 @@ const SHOWN_AT_FIRST = 7;      // values of a filter before "Show more"; a longe
 const CHIP_LABEL_PREFIX = new Set(['amount_range', 'from_account', 'to_account', 'capital_events']);
 const FOLD_CHIPS_AT = 3;       // this many chosen filters fold into one pill on a phone (the CSS folds only there)
 
+// The values of the filters that are asked for (accounts, categories), kept for a minute while the page stays open: a list
+// that is filtered brings a new toolbar, which need not ask again. Saving anything forgets them.
+const OPTIONS_LAST = 60000;
+const sharedOptions = new Map();
+document.addEventListener('htmx:afterRequest', (e) => {
+  const config = e.detail && e.detail.requestConfig;
+  if (config && String(config.verb).toLowerCase() !== 'get') sharedOptions.clear();
+});
+
 class TMRFilterSystem {
   constructor(pageKey) {
     this.pageKey = pageKey;
@@ -35,6 +44,7 @@ class TMRFilterSystem {
     this.activePopover = null;
     this.dynamicOptionsCache = {};
     this.optionLabelCache = {};
+    (this.config.filters || []).forEach(f => this.cacheOptionLabels(f.key, f.chosen));      // (the names of the values chosen)
 
     // Bound once so they can be added/removed cleanly across htmx re-inits
     this._onDocumentClick = this.handleDocumentClick.bind(this);
@@ -90,6 +100,7 @@ class TMRFilterSystem {
         try {
           const parsed = JSON.parse(stored);
           this.state = this.sanitizeState(parsed);
+          Object.entries(parsed.labels || {}).forEach(([key, opts]) => this.cacheOptionLabels(key, opts));
           // If stored state is non-default, trigger URL update and data reload if needed
           if (this.hasActiveFilters(this.state)) {
             this.applyStateToURLAndFetch(true);
@@ -175,8 +186,19 @@ class TMRFilterSystem {
       whole_month: this.state.whole_month,
       sort: this.state.sort,
       filters: this.state.filters,
+      labels: this.chosenLabels(),
     };
     sessionStorage.setItem(this.storageKey, JSON.stringify(toStore));
+  }
+
+  // What the chosen values are called, kept with them: coming back to the page draws the chips before the server has answered
+  chosenLabels() {
+    const out = {};
+    for (const [key, values] of Object.entries(this.state.filters || {})) {
+      const known = this.optionLabelCache[key] || {};
+      out[key] = values.filter(v => known[v]).map(v => ({ value: v, label: known[v] }));
+    }
+    return out;
   }
 
   hasActiveFilters(state) {
@@ -405,6 +427,7 @@ class TMRFilterSystem {
     // + Filter Button
     const addFilterBtn = this.container.querySelector('#tmr-add-filter-btn');
     if (addFilterBtn) {
+      this.askAheadFor(addFilterBtn, this.config.filters || []);
       addFilterBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         this.toggleAddFilterPopover(addFilterBtn);
@@ -472,6 +495,7 @@ class TMRFilterSystem {
         e.stopPropagation();
         this.toggleChipValuePopover(valBtn, filterDef);
       });
+      this.askAheadFor(valBtn, [filterDef]);
       chip.appendChild(valBtn);
 
       // Async fetch dynamic options if label is currently uncached (showing raw ID)
@@ -613,7 +637,11 @@ class TMRFilterSystem {
       return 'Any';
     }
     const firstVal = selectedVals[0];
-    const firstLabel = this.getOptionLabel(filterDef, firstVal);
+    // Not known yet, or not in the list any more (an account that was removed): the name of the filter, never the code it is stored as
+    const known = (this.optionLabelCache[filterDef.key] || {})[String(firstVal)];
+    const isCode = /^(none|\d+|[A-Z0-9]+(_[A-Z0-9]+)+)$/.test(String(firstVal));
+    const named = filterDef.source !== 'dynamic' || known || (this.dynamicOptionsCache[`${filterDef.key}:`] && !isCode);
+    const firstLabel = named ? this.getOptionLabel(filterDef, firstVal) : filterDef.label;
     const displayFirst = firstLabel.length > 18 ? firstLabel.substring(0, 18) + '...' : firstLabel;
 
     if (selectedVals.length === 1) {
@@ -1204,6 +1232,40 @@ class TMRFilterSystem {
     return this.dynamicOptionsCache[`${filterDef.key}:`] || null;
   }
 
+  async askForOptions(filterDef, query) {
+    try {
+      const resp = await fetch(`/api/filters/options/?page=${this.pageKey}&filter=${filterDef.key}&q=${encodeURIComponent(query)}`);
+      if (!resp.ok) return null;
+      const data = await resp.json();
+      const opts = data.options || [];
+      opts.recent = data.recent || [];
+      return opts;
+    } catch (err) {
+      console.error('Error fetching filter options:', err);
+      return null;
+    }
+  }
+
+  // Every value of a filter: the answer of the last minute, the one on its way, or a new one
+  sharedFilterOptions(filterDef) {
+    const key = `${this.pageKey}:${filterDef.key}`;
+    const kept = sharedOptions.get(key);
+    if (kept && Date.now() - kept.at < OPTIONS_LAST) return kept.answer;
+    const answer = this.askForOptions(filterDef, '');
+    const entry = { at: Date.now(), answer };
+    sharedOptions.set(key, entry);
+    answer.then(opts => { if (!opts && sharedOptions.get(key) === entry) sharedOptions.delete(key); });      // (a failure is not kept)
+    return answer;
+  }
+
+  // Somebody is reaching for a filter: its values are asked for now, so they are there when it opens
+  askAheadFor(button, filterDefs) {
+    const ask = () => filterDefs.filter(f => f && f.source === 'dynamic').forEach(f => this.fetchFilterOptions(f));
+    button.addEventListener('pointerenter', ask, { once: true });
+    button.addEventListener('touchstart', ask, { once: true, passive: true });
+    button.addEventListener('focus', ask, { once: true });
+  }
+
   async fetchFilterOptions(filterDef, query = '') {
     const written = filterDef.source === 'static' && filterDef.options;
     let opts = written ? this.knownFilterOptions(filterDef) : [];
@@ -1212,17 +1274,8 @@ class TMRFilterSystem {
       if (this.dynamicOptionsCache[cacheKey]) {
         opts = this.dynamicOptionsCache[cacheKey];
       } else {
-        try {
-          const resp = await fetch(`/api/filters/options/?page=${this.pageKey}&filter=${filterDef.key}&q=${encodeURIComponent(query)}`);
-          if (resp.ok) {
-            const data = await resp.json();
-            opts = data.options || [];
-            opts.recent = data.recent || [];
-            this.dynamicOptionsCache[cacheKey] = opts;
-          }
-        } catch (err) {
-          console.error('Error fetching filter options:', err);
-        }
+        const found = await (query ? this.askForOptions(filterDef, query) : this.sharedFilterOptions(filterDef));
+        if (found) opts = this.dynamicOptionsCache[cacheKey] = found;
       }
     }
     this.cacheOptionLabels(filterDef.key, opts);

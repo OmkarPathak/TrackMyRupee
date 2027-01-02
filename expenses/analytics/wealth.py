@@ -103,7 +103,7 @@ def _legacy_rising(page: Page) -> list[dict]:
             out.append((name, growth))
     out.sort(key=lambda item: item[1], reverse=True)
     start, end = months[0], first_of_month - timedelta(days=1)
-    return [{'name': _(name), 'pct': percent(growth * 100), 'tone': 'bad' if growth >= Decimal('0.1') else 'warn',
+    return [{'name': _(name), 'raw': name, 'pct': percent(growth * 100), 'tone': 'bad' if growth >= Decimal('0.1') else 'warn',
              'href': page.links.transactions(start, end, (EXPENSE,), category=name)}
             for name, growth in out[:CREEP_ROWS]]
 
@@ -115,7 +115,7 @@ def rising_categories(page: Page) -> list[dict]:
     from ..insights.pagectx import PageContext
     if not is_engine_on(page.user):
         return _legacy_rising(page)
-    return [{'name': i.evidence[0].label, 'pct': i.evidence[0].value, 'href': i.evidence[0].link,
+    return [{'name': i.evidence[0].label, 'raw': i.numbers['category'], 'pct': i.evidence[0].value, 'href': i.evidence[0].link,
              'tone': 'bad' if i.tone == Tone.GENTLE_ATTENTION else 'warn'}
             for i in engine.inline(PageContext(page), ['expenses.categories_creeping_up'])]
 

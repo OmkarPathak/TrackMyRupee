@@ -30946,3 +30946,722 @@ msgstr "कर्ज उघडा"
 #, python-format
 msgid "%(account)s is a loan: moving money out of it would not raise what you owe. If you borrowed more, add a top-up on the loan instead."
 msgstr "%(account)s हे कर्ज आहे: यातून पैसे काढल्याने तुमची थकबाकी वाढणार नाही. तुम्ही आणखी कर्ज घेतले असेल, तर त्याऐवजी कर्जावर टॉप-अप जोडा."
+
+#, python-format
+msgid "%(a)s, %(b)s and %(c)s"
+msgstr "%(a)s, %(b)s आणि %(c)s"
+
+#, python-format
+msgid "%(n)s over its limit"
+msgid_plural "%(n)s over their limits"
+msgstr[0] "%(n)s मर्यादेच्या वर"
+msgstr[1] "%(n)s मर्यादेच्या वर"
+
+msgid "All within limits"
+msgstr "सर्व मर्यादेत"
+
+msgid "Budget against actual"
+msgstr "बजेट आणि प्रत्यक्ष खर्च"
+
+msgid "Where your income comes from"
+msgstr "तुमचे उत्पन्न कुठून येते"
+
+msgid "Savings rate, month by month"
+msgstr "महिन्यानुसार बचत दर"
+
+msgid "How it got here"
+msgstr "इथपर्यंत कसे आले"
+
+#, python-format
+msgid "Once, on %(day)s"
+msgstr "एकदा, %(day)s रोजी"
+
+msgid "Nothing came in"
+msgstr "काहीही आले नाही"
+
+msgid "Income in each month"
+msgstr "प्रत्येक महिन्याचे उत्पन्न"
+
+#, python-format
+msgid "You earned %(total)s altogether. %(next)s added %(amount)s."
+msgstr "तुम्ही एकूण %(total)s कमावले. %(next)s मधून आणखी %(amount)s आले."
+
+#, python-format
+msgid "from %(source)s"
+msgstr "%(source)s मधून"
+
+msgid "from savings"
+msgstr "बचतीतून"
+
+#, python-format
+msgid "You invested %(invested)s, more than the %(left)s your income left over."
+msgstr "तुम्ही %(invested)s गुंतवले, जे तुमच्या उत्पन्नातून उरलेल्या %(left)s पेक्षा जास्त आहे."
+
+#, python-format
+msgid "You invested %(invested)s, and your income was already used up by what you spent."
+msgstr "तुम्ही %(invested)s गुंतवले, आणि तुमचे उत्पन्न आधीच खर्चात संपले होते."
+
+#, python-format
+msgid "You spent %(spent)s, more than the %(income)s that came in."
+msgstr "तुम्ही %(spent)s खर्च केले, जे आलेल्या %(income)s पेक्षा जास्त आहे."
+
+msgid "left over"
+msgstr "उरले"
+
+#, python-format
+msgid "%(income)s came in. %(spent)s was spent and %(invested)s was invested."
+msgstr "%(income)s आले. %(spent)s खर्च झाले आणि %(invested)s गुंतवले."
+
+msgid "Money coming in, flowing to where it went"
+msgstr "आलेले पैसे आणि ते कुठे गेले"
+
+msgid "What was put into each account can add up to more than Invested: that is what went in less what was taken out."
+msgstr "प्रत्येक खात्यात टाकलेल्या रकमेची बेरीज 'गुंतवले' पेक्षा जास्त असू शकते: ते टाकलेल्या रकमेतून काढलेली रक्कम वजा करून आहे."
+
+#, python-format
+msgid "%(amount)s was a big purchase"
+msgstr "%(amount)s ची मोठी खरेदी होती"
+
+#, python-format
+msgid "from %(rate)s"
+msgstr "आधी %(rate)s"
+
+#, python-format
+msgid "You spent %(amount)s more than came in. %(month)s was the best month, with %(rate)s kept."
+msgstr "तुम्ही उत्पन्नापेक्षा %(amount)s जास्त खर्च केले. %(month)s हा सर्वात चांगला महिना होता, ज्यात %(rate)s उरले."
+
+#, python-format
+msgid "You spent %(amount)s more than came in."
+msgstr "तुम्ही उत्पन्नापेक्षा %(amount)s जास्त खर्च केले."
+
+#, python-format
+msgid "You kept %(amount)s. %(month)s was the best month, with %(rate)s."
+msgstr "तुम्ही %(amount)s वाचवले. %(month)s हा सर्वात चांगला महिना होता, %(rate)s सह."
+
+#, python-format
+msgid "On your usual income of %(income)s a month, that is %(keep)s kept each month, with spending at %(spend)s or less. An ordinary month costs you %(spending)s."
+msgstr "तुमचे नेहमीचे उत्पन्न महिन्याला %(income)s आहे. त्यावर दर महिन्याला %(keep)s वाचवावे लागतील, म्हणजे खर्च %(spend)s किंवा कमी. तुमचा साधारण महिना %(spending)s मध्ये जातो."
+
+msgid "To reach 20%"
+msgstr "20% गाठण्यासाठी"
+
+#, python-format
+msgid "Keeping 20%% of your usual income would be %(keep)s a month. Over this period you kept %(more)s more than that."
+msgstr "तुमच्या नेहमीच्या उत्पन्नाच्या 20%% म्हणजे महिन्याला %(keep)s. या कालावधीत तुम्ही त्यापेक्षा %(more)s जास्त वाचवले."
+
+msgid "Above 20%"
+msgstr "20% च्या वर"
+
+msgid "kept"
+msgstr "वाचवले"
+
+msgid "Share of income kept in each month"
+msgstr "प्रत्येक महिन्यात उत्पन्नाचा वाचवलेला भाग"
+
+msgid "20% is healthy"
+msgstr "20% चांगले आहे"
+
+msgid "Without big purchases"
+msgstr "मोठ्या खरेदीशिवाय"
+
+msgid "The same"
+msgstr "तितकेच"
+
+msgid "Spending, week by week"
+msgstr "आठवड्यानुसार खर्च"
+
+msgid "Spending, step by step"
+msgstr "टप्प्याटप्प्याने खर्च"
+
+msgid "Spending in each part of the period"
+msgstr "कालावधीच्या प्रत्येक भागातील खर्च"
+
+#, python-format
+msgid "%(amount)s more came in."
+msgstr "%(amount)s जास्त आले."
+
+#, python-format
+msgid "%(amount)s less came in."
+msgstr "%(amount)s कमी आले."
+
+#, python-format
+msgid "You spent %(amount)s more."
+msgstr "तुम्ही %(amount)s जास्त खर्च केले."
+
+#, python-format
+msgid "You spent %(amount)s less."
+msgstr "तुम्ही %(amount)s कमी खर्च केले."
+
+msgid "You spent the same."
+msgstr "तुम्ही तितकाच खर्च केला."
+
+msgid "better off"
+msgstr "चांगली स्थिती"
+
+msgid "worse off"
+msgstr "मागे"
+
+msgid "The period before"
+msgstr "आधीचा कालावधी"
+
+#, python-format
+msgid "All of it was %(name)s."
+msgstr "सर्व खर्च %(name)s चा होता."
+
+#, python-format
+msgid "%(names)s made up %(pct)s of it."
+msgstr "यातील %(pct)s भाग %(names)s चा होता."
+
+msgid "Every category"
+msgstr "प्रत्येक वर्ग"
+
+#, python-format
+msgid "change since %(compare)s"
+msgstr "%(compare)s पासून बदल"
+
+msgid "less"
+msgstr "कमी"
+
+#, python-format
+msgid "%(name)s fell the most, from %(before)s to %(now)s."
+msgstr "%(name)s सर्वाधिक घटला, %(before)s वरून %(now)s."
+
+#, python-format
+msgid "%(name)s rose the most, from %(before)s to %(now)s."
+msgstr "%(name)s सर्वाधिक वाढला, %(before)s वरून %(now)s."
+
+msgid "Rising three months in a row"
+msgstr "सलग तीन महिने वाढणारे"
+
+msgid "The last six full months. The percentage is the average rise in a month."
+msgstr "मागील सहा पूर्ण महिने. टक्केवारी म्हणजे महिन्यातील सरासरी वाढ."
+
+msgid "average month"
+msgstr "सरासरी महिना"
+
+#, python-format
+msgid "is your costliest day, about %(amount)s each time."
+msgstr "हा तुमचा सर्वात महाग दिवस आहे, दर वेळी सुमारे %(amount)s."
+
+#, python-format
+msgid "%(day)s only looks higher because of %(cause)s."
+msgstr "%(day)s फक्त %(cause)s मुळे जास्त दिसतो."
+
+msgid "Nothing spent"
+msgstr "काहीही खर्च नाही"
+
+msgid "Average spending for each day of the week"
+msgstr "आठवड्यातील प्रत्येक दिवसाचा सरासरी खर्च"
+
+msgid "The dashed part is what goes out once a month, such as rent. It is left out when days are compared."
+msgstr "तुटक रेषेचा भाग महिन्यातून एकदा जातो, जसे भाडे. दिवसांची तुलना करताना तो धरला जात नाही."
+
+msgid "Costliest days"
+msgstr "सर्वात महाग दिवस"
+
+msgid "of spending"
+msgstr "खर्चाचे"
+
+#, python-format
+msgid "and %(n)s with none."
+msgid_plural "and %(n)s with none."
+msgstr[0] "आणि %(n)s दिवस खर्चाविना."
+msgstr[1] "आणि %(n)s दिवस खर्चाविना."
+
+msgid "Not one day without."
+msgstr "एकही दिवस खर्चाविना नाही."
+
+#, python-format
+msgid "%(pct)s of it went out on %(day)s."
+msgstr "यातील %(pct)s भाग %(day)s रोजी गेला."
+
+msgid "a week"
+msgstr "दर आठवड्याला"
+
+#, python-format
+msgid "%(day)s was the peak, at %(amount)s. That is %(pct)s of it all."
+msgstr "सर्वाधिक %(day)s मध्ये गेले, %(amount)s. हे एकूण %(pct)s आहे."
+
+msgid "Next costliest days"
+msgstr "त्यानंतरचे महाग दिवस"
+
+msgid "After that"
+msgstr "त्यानंतर"
+
+msgid "Each day"
+msgstr "प्रत्येक दिवस"
+
+msgid "Each week"
+msgstr "प्रत्येक आठवडा"
+
+msgid "Each quarter"
+msgstr "प्रत्येक तिमाही"
+
+msgid "Adding up"
+msgstr "वाढत जाणारी बेरीज"
+
+#, python-format
+msgid "Everything was paid this way, %(amount)s in all."
+msgstr "सर्व काही याच पद्धतीने दिले, एकूण %(amount)s."
+
+#, python-format
+msgid "because of %(bill)s. Without your monthly bills, %(method)s is what you use most."
+msgstr "कारण %(bill)s आहे. दरमहाची बिले वगळल्यास तुम्ही %(method)s सर्वाधिक वापरता."
+
+#, python-format
+msgid "%(amount)s out of %(total)s."
+msgstr "%(total)s पैकी %(amount)s."
+
+#, python-format
+msgid "Mostly %(category)s"
+msgstr "मुख्यतः %(category)s"
+
+#, python-format
+msgid "by %(method)s"
+msgstr "%(method)s ने"
+
+msgid "How often, and how much"
+msgstr "किती वेळा, आणि किती"
+
+msgid "a dot is one payment"
+msgstr "एक ठिपका, एक पेमेंट"
+
+#, python-format
+msgid "Loan payments of %(amount)s are not counted here."
+msgstr "%(amount)s ची कर्जफेड इथे धरलेली नाही."
+
+#, python-format
+msgid "out of %(total)s. %(n)s payment below happens every month but is %(mark)s, so it counts as unplanned."
+msgid_plural "out of %(total)s. %(n)s payments below happen every month but are %(mark)s, so they count as unplanned."
+msgstr[0] "एकूण %(total)s पैकी. खालील %(n)s पेमेंट दर महिन्याला होते पण %(mark)s, म्हणून ते अनियोजित धरले जाते."
+msgstr[1] "एकूण %(total)s पैकी. खालील %(n)s पेमेंट दर महिन्याला होतात पण %(mark)s, म्हणून ती अनियोजित धरली जातात."
+
+msgid "not marked as bills"
+msgstr "बिल म्हणून नोंदलेली नाहीत"
+
+msgid "not marked as a bill"
+msgstr "बिल म्हणून नोंदलेले नाही"
+
+#, python-format
+msgid "out of %(total)s. Planned is what matches one of your subscriptions or bills."
+msgstr "एकूण %(total)s पैकी. जे तुमच्या एखाद्या सबस्क्रिप्शन किंवा बिलाशी जुळते तेच नियोजित."
+
+msgid "Looks like a bill"
+msgstr "बिलासारखे दिसते"
+
+#, python-format
+msgid "%(n)s months in a row, last on %(day)s"
+msgstr "सलग %(n)s महिने, शेवटचे %(day)s रोजी"
+
+#, python-format
+msgid "Add %(name)s to your bills"
+msgstr "%(name)s तुमच्या बिलांमध्ये जोडा"
+
+msgid "planned"
+msgstr "नियोजित"
+
+msgid "Biggest of everything else"
+msgstr "बाकीतील सर्वात मोठे"
+
+msgid "No category has a limit yet. Set one and this page shows how you are doing against it."
+msgstr "अजून कोणत्याही वर्गाला मर्यादा नाही. एक ठरवा आणि हे पान तुमची स्थिती दाखवेल."
+
+#, python-format
+msgid "%(amount)s left"
+msgstr "%(amount)s शिल्लक"
+
+#, python-format
+msgid "All of them together are %(amount)s under."
+msgstr "सर्व मिळून %(amount)s कमी खर्च झाले आहेत."
+
+#, python-format
+msgid "All of them together are %(amount)s over."
+msgstr "सर्व मिळून %(amount)s जास्त खर्च झाले आहेत."
+
+#, python-format
+msgid "%(name)s went over by %(amount)s."
+msgstr "%(name)s मर्यादेपेक्षा %(amount)s वर गेला."
+
+#, python-format
+msgid "%(name)s is close to its limit."
+msgstr "%(name)s मर्यादेजवळ आहे."
+
+msgid "limits crossed"
+msgstr "मर्यादा ओलांडल्या"
+
+msgid "Edit budgets"
+msgstr "बजेट बदला"
+
+msgid "Once a year"
+msgstr "वर्षातून एकदा"
+
+msgid "Not every month"
+msgstr "दर महिन्याला नाही"
+
+msgid "What you spent"
+msgstr "तुम्ही केलेला खर्च"
+
+msgid "Usual spending"
+msgstr "नेहमीचा खर्च"
+
+#, python-format
+msgid "if you spend as you have been. %(name)s, %(amount)s, is due in %(month)s."
+msgstr "खर्च असाच राहिला तर. %(name)s, %(amount)s, %(month)s मध्ये द्यायचे आहे."
+
+#, python-format
+msgid "if you spend as you have been. That is about %(amount)s a month."
+msgstr "खर्च असाच राहिला तर. म्हणजे महिन्याला सुमारे %(amount)s."
+
+msgid "Last full month"
+msgid_plural "Average of your last %(n)s full months"
+msgstr[0] "मागील पूर्ण महिना"
+msgstr[1] "तुमच्या मागील %(n)s पूर्ण महिन्यांची सरासरी"
+
+#, python-format
+msgid "%(amount)s each time"
+msgstr "दर वेळी %(amount)s"
+
+msgid "Expected spending in the next three months"
+msgstr "पुढील तीन महिन्यांचा अपेक्षित खर्च"
+
+msgid "Due once a year"
+msgstr "वर्षातून एकदा देय"
+
+msgid "Big purchases and loan payments are left out."
+msgstr "मोठी खरेदी आणि कर्जफेड यात नाही."
+
+#, python-format
+msgid "%(a)s to %(b)s"
+msgstr "%(a)s ते %(b)s"
+
+msgid "Nothing changed"
+msgstr "काहीही बदलले नाही"
+
+#, python-format
+msgid "%(amount)s higher than on %(day)s."
+msgstr "%(day)s पेक्षा %(amount)s जास्त."
+
+#, python-format
+msgid "%(amount)s lower than on %(day)s."
+msgstr "%(day)s पेक्षा %(amount)s कमी."
+
+#, python-format
+msgid "The same as on %(day)s."
+msgstr "%(day)s इतकेच."
+
+#, python-format
+msgid "The biggest rise came between %(a)s and %(b)s."
+msgstr "सर्वात मोठी वाढ %(a)s आणि %(b)s दरम्यान झाली."
+
+#, python-format
+msgid "The biggest fall came between %(a)s and %(b)s."
+msgstr "सर्वात मोठी घट %(a)s आणि %(b)s दरम्यान झाली."
+
+msgid "Drag along the line, or tap it, to move between dates."
+msgstr "तारीख बदलण्यासाठी रेषेवर बोट फिरवा किंवा टॅप करा."
+
+msgid "Biggest moves"
+msgstr "सर्वात मोठे बदल"
+
+msgid "Saved from income"
+msgstr "उत्पन्नातून वाचवले"
+
+msgid "Kept out of your averages, so not in what you saved"
+msgstr "तुमच्या सरासरीतून वगळलेली, म्हणून बचतीत धरलेली नाही"
+
+msgid "Money put in that its value does not show yet"
+msgstr "टाकलेले पैसे जे अजून याच्या मूल्यात दिसत नाहीत"
+
+msgid "Change in its value"
+msgstr "याच्या मूल्यातील बदल"
+
+msgid "Other changes"
+msgstr "इतर बदल"
+
+msgid "Loans paid down, goals, and smaller changes in value"
+msgstr "फेडलेली कर्जे, ध्येये, आणि मूल्यातील छोटे बदल"
+
+msgid "What you saved and what changed in value cancelled out."
+msgstr "जे वाचवले आणि मूल्यात जे बदलले, ते एकमेकांना समान झाले."
+
+msgid "higher"
+msgstr "जास्त"
+
+msgid "lower"
+msgstr "कमी"
+
+#, python-format
+msgid "Mostly %(what)s."
+msgstr "मुख्य कारण: %(what)s."
+
+msgid "what you saved from your income"
+msgstr "उत्पन्नातून केलेली बचत"
+
+msgid "spending more than came in"
+msgstr "उत्पन्नापेक्षा जास्त खर्च"
+
+msgid "Mostly big purchases that are kept out of your averages."
+msgstr "मुख्यतः मोठ्या खरेदीमुळे, जी तुमच्या सरासरीतून वगळली जाते."
+
+#, python-format
+msgid "Mostly money put into %(name)s that its value does not show yet."
+msgstr "मुख्यतः %(name)s मध्ये टाकलेले पैसे, जे अजून त्याच्या मूल्यात दिसत नाहीत."
+
+#, python-format
+msgid "Most of it is %(name)s gaining value."
+msgstr "मुख्य कारण %(name)s चे मूल्य वाढणे आहे."
+
+#, python-format
+msgid "Most of it is %(name)s losing value, which happens whether you spend or not."
+msgstr "मुख्य कारण %(name)s चे मूल्य घटणे आहे, जे तुमच्या खर्चावर अवलंबून नाही."
+
+msgid "Most of it is from other changes: loans paid down, goals, and smaller changes in value."
+msgstr "मुख्य कारण इतर बदल आहेत: फेडलेली कर्जे, ध्येये, आणि मूल्यातील छोटे बदल."
+
+msgid "Most of it is from other changes: loans, goals, and smaller changes in value."
+msgstr "मुख्य कारण इतर बदल आहेत: कर्जे, ध्येये, आणि मूल्यातील छोटे बदल."
+
+msgid "Net worth from the first day to the last, step by step"
+msgstr "पहिल्या दिवसापासून शेवटच्या दिवसापर्यंत एकूण संपत्ती, टप्प्याटप्प्याने"
+
+#, python-format
+msgid "It covers about %(n)s months of spending. Six months would be %(amount)s."
+msgstr "यातून सुमारे %(n)s महिन्यांचा खर्च चालू शकतो. सहा महिन्यांचा खर्च %(amount)s होईल."
+
+msgid "How long the idle part lasts"
+msgstr "न वाढणारे पैसे किती काळ पुरतील"
+
+msgid "6 months, a good cushion"
+msgstr "6 महिने, चांगला आधार"
+
+msgid "12 months"
+msgstr "12 महिने"
+
+msgid "sits idle"
+msgstr "न वाढता पडून आहे"
+
+#, python-format
+msgid "%(amount)s is in bank accounts and cash, earning little or nothing."
+msgstr "%(amount)s बँक खाती आणि रोख स्वरूपात आहेत, ज्यावर फार कमी किंवा काहीच मिळत नाही."
+
+msgid "Idle"
+msgstr "न वाढणारे"
+
+msgid "Growing"
+msgstr "वाढणारे"
+
+#, python-format
+msgid "was %(amount)s"
+msgstr "आधी %(amount)s"
+
+#, python-format
+msgid "%(name)s grew the most, by %(amount)s."
+msgstr "%(name)s सर्वाधिक वाढले, %(amount)s."
+
+#, python-format
+msgid "%(name)s fell the most, by %(amount)s."
+msgstr "%(name)s सर्वाधिक घटले, %(amount)s."
+
+#, python-format
+msgid "is %(name)s"
+msgstr "%(name)s मध्ये"
+
+msgid "owned"
+msgstr "तुमचे"
+
+msgid "Nothing moved much in this period."
+msgstr "या कालावधीत फारसे काही बदलले नाही."
+
+msgid "each on its own scale"
+msgstr "प्रत्येक स्वतःच्या प्रमाणावर"
+
+#, python-format
+msgid "%(amount)s less than on %(day)s."
+msgstr "%(day)s पेक्षा %(amount)s कमी."
+
+#, python-format
+msgid "%(amount)s more than on %(day)s."
+msgstr "%(day)s पेक्षा %(amount)s जास्त."
+
+#, python-format
+msgid "%(name)s was added in %(month)s."
+msgstr "%(name)s %(month)s मध्ये जोडले."
+
+#, python-format
+msgid "New loan, %(amount)s"
+msgstr "नवीन कर्ज, %(amount)s"
+
+msgid "Since the step before"
+msgstr "मागील टप्प्यापासून"
+
+msgid "What you owed over the period"
+msgstr "या कालावधीतील तुमचे देणे"
+
+#, python-format
+msgid "%(pct)s paid off"
+msgstr "%(pct)s फेडले"
+
+#, python-format
+msgid "of %(amount)s"
+msgstr "%(amount)s पैकी"
+
+msgid "Debt-free"
+msgstr "कर्जमुक्त"
+
+msgid "How far along each loan is"
+msgstr "प्रत्येक कर्ज किती फेडले आहे"
+
+msgid "Nothing owed"
+msgstr "काहीही देणे नाही"
+
+msgid "Shrinking"
+msgstr "घटणारे"
+
+#, python-format
+msgid "%(day)s, nothing spent"
+msgstr "%(day)s, काहीही खर्च नाही"
+
+msgid "Uncategorized"
+msgstr "वर्गीकरण नाही"
+
+#, python-format
+msgid "%(amount)s on %(n)s day"
+msgid_plural "%(amount)s on %(n)s days"
+msgstr[0] "%(n)s दिवसात %(amount)s"
+msgstr[1] "%(n)s दिवसांत %(amount)s"
+
+#, python-format
+msgid "From %(day)s"
+msgstr "%(day)s पासून"
+
+msgid "Longest run of spending"
+msgstr "सलग खर्चाचे सर्वाधिक दिवस"
+
+msgid "day with no spending"
+msgid_plural "days with no spending"
+msgstr[0] "दिवस खर्चाविना"
+msgstr[1] "दिवस खर्चाविना"
+
+#, python-format
+msgid "You spent on %(days)s day. The costliest was %(day)s, at %(amount)s."
+msgid_plural "You spent on %(days)s days. The costliest was %(day)s, at %(amount)s."
+msgstr[0] "तुम्ही %(days)s दिवस खर्च केला. सर्वात महाग दिवस %(day)s होता, %(amount)s."
+msgstr[1] "तुम्ही %(days)s दिवस खर्च केला. सर्वात महाग दिवस %(day)s होता, %(amount)s."
+
+msgid "Runs"
+msgstr "सलग दिवस"
+
+#, python-format
+msgid "Budget %(amount)s"
+msgstr "बजेट %(amount)s"
+
+#, python-format
+msgid "Today %(amount)s"
+msgstr "आज %(amount)s"
+
+msgid "Spending so far and where it is heading"
+msgstr "आतापर्यंतचा खर्च आणि तो कुठे चालला आहे"
+
+msgid "a day"
+msgstr "दररोज"
+
+#, python-format
+msgid "keeps you inside your budget. You are averaging %(average)s, so at this pace you go over by %(amount)s."
+msgstr "मध्ये तुम्ही बजेटमध्ये राहाल. तुमची सरासरी %(average)s आहे, या वेगाने तुम्ही %(amount)s वर जाल."
+
+#, python-format
+msgid "keeps you inside your budget. You are averaging %(average)s, so at this pace you finish with %(amount)s to spare."
+msgstr "मध्ये तुम्ही बजेटमध्ये राहाल. तुमची सरासरी %(average)s आहे, या वेगाने तुमच्याकडे %(amount)s उरतील."
+
+msgid "under budget"
+msgstr "बजेटपेक्षा कमी"
+
+#, python-format
+msgid "You have spent %(spent)s of %(budget)s."
+msgstr "तुम्ही %(budget)s पैकी %(spent)s खर्च केले आहेत."
+
+#, python-format
+msgid "There is %(n)s day to go."
+msgid_plural "There are %(n)s days to go."
+msgstr[0] "%(n)s दिवस बाकी आहे."
+msgstr[1] "%(n)s दिवस बाकी आहेत."
+
+msgid "Left"
+msgstr "शिल्लक"
+
+msgid "Over"
+msgstr "वर"
+
+msgid "Nothing was spent in this period."
+msgstr "या कालावधीत काहीही खर्च झाला नाही."
+
+#, python-format
+msgid "At this pace you will have spent about %(amount)s by %(day)s."
+msgstr "या वेगाने %(day)s पर्यंत सुमारे %(amount)s खर्च होतील."
+
+#, python-format
+msgid "That is %(amount)s in all."
+msgstr "म्हणजे एकूण %(amount)s."
+
+msgid "Days to go"
+msgstr "उरलेले दिवस"
+
+msgid "the time before"
+msgstr "आधीचा काळ"
+
+#, python-format
+msgid "A day, against %(before)s"
+msgstr "दररोजचा, %(before)s च्या तुलनेत"
+
+#, python-format
+msgid "%(pct)s more"
+msgstr "%(pct)s जास्त"
+
+#, python-format
+msgid "%(pct)s less"
+msgstr "%(pct)s कमी"
+
+#, python-format
+msgid "%(period)s, day %(n)s of %(total)s"
+msgstr "%(period)s, %(total)s पैकी दिवस %(n)s"
+
+#, python-format
+msgid "%(amount)s went to categories without a limit, so it is not counted here."
+msgstr "%(amount)s मर्यादा नसलेल्या वर्गांत गेले, म्हणून इथे धरलेले नाहीत."
+
+msgid "Biggest so far"
+msgstr "आतापर्यंतचे सर्वात मोठे"
+
+msgid "Biggest expenses"
+msgstr "सर्वात मोठे खर्च"
+
+msgid "against"
+msgstr "तुलना:"
+
+#, python-format
+msgid "Select %(name)s"
+msgstr "%(name)s निवडा"
+
+msgid "each"
+msgstr "प्रत्येकी"
+
+msgid "Nothing to show for these dates."
+msgstr "या तारखांसाठी दाखवण्यासारखे काही नाही."
+
+msgid "Nothing was spent this year."
+msgstr "या वर्षी काहीही खर्च झाला नाही."
+
+#, python-format
+msgid "%(amount)s of cashback and refunds also came in. It is not earned, so it is not counted here."
+msgstr "%(amount)s कॅशबॅक आणि परताव्याचेही आले. ती कमाई नाही, म्हणून इथे धरलेली नाही."
+
+#, python-format
+msgid "%(income)s came in and %(spent)s was spent. You took %(amount)s more out of investments than you put in."
+msgstr "%(income)s आले आणि %(spent)s खर्च झाले. तुम्ही गुंतवणुकीत टाकले त्यापेक्षा %(amount)s जास्त काढले."
+
+msgid "Cashback and refunds are not earnings, so the percentages leave them out."
+msgstr "कॅशबॅक आणि परतावे ही कमाई नाही, म्हणून टक्केवारीत धरले जात नाहीत."
+
+#, python-format
+msgid "Income less spending, from %(day)s"
+msgstr "%(day)s पासून, उत्पन्नातून खर्च वजा करून"
