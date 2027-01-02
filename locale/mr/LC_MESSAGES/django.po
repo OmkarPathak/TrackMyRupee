@@ -31885,3 +31885,42 @@ msgstr "वॉलेट अ‍ॅनिमेशन"
 
 msgid "On your phone, a small wallet celebrates when you add or move money."
 msgstr "तुमच्या फोनवर, पैसे जोडल्यावर किंवा हस्तांतरित केल्यावर एक छोटे वॉलेट आनंद साजरा करते."
+
+msgid "vs same days last month"
+msgstr "मागच्या महिन्यातील याच दिवसांच्या तुलनेत"
+
+msgid "vs same days last cycle"
+msgstr "मागच्या चक्रातील याच दिवसांच्या तुलनेत"
+
+msgid "Running total"
+msgstr "एकूण बेरीज"
+
+msgid "Your spending"
+msgstr "तुमचा खर्च"
+
+msgid "Add your first expense. Your pace, daily spending, categories and recent activity will show up here."
+msgstr "तुमचा पहिला खर्च जोडा. तुमचा खर्चाचा वेग, रोजचा खर्च, श्रेणी आणि अलीकडील व्यवहार इथे दिसतील."
+
+#, python-format
+msgid "in %(n)s day"
+msgid_plural "in %(n)s days"
+msgstr[0] "%(n)s दिवसात"
+msgstr[1] "%(n)s दिवसांत"
+
+#, python-format
+msgid "<strong class=\"text-body-emphasis\">%(cs)s%(amount)s a day</strong> keeps you inside your budget for the last day."
+msgid_plural "<strong class=\"text-body-emphasis\">%(cs)s%(amount)s a day</strong> keeps you inside your budget for the next %(days)s days."
+msgstr[0] "शेवटच्या दिवशी <strong class=\"text-body-emphasis\">%(cs)s%(amount)s</strong> पर्यंत खर्च केल्यास तुम्ही बजेटमध्ये राहाल."
+msgstr[1] "पुढचे %(days)s दिवस <strong class=\"text-body-emphasis\">रोज %(cs)s%(amount)s</strong> पर्यंत खर्च केल्यास तुम्ही बजेटमध्ये राहाल."
+
+msgid "Appearance"
+msgstr "स्वरूप"
+
+msgid "Reminders and alerts"
+msgstr "रिमाइंडर आणि अलर्ट"
+
+msgid "At the top"
+msgstr "सर्वात वर"
+
+msgid "Cards, in order"
+msgstr "कार्ड, क्रमाने"

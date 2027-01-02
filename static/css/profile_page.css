@@ -1,12 +1,9 @@
-/* The Profile settings page: short cards in groups, one-line help, two columns on a wide screen, and a save bar that appears
+/* The Profile settings page: short cards in groups, one-line help, short tabs across the full
+   width on a computer (a phone has one long column), and a save bar that appears
    only when something has changed. Surfaces, borders and text come from the theme (and the card surface the Detailed dashboard
    uses), so both themes match the rest of the app. */
-.pf-page { max-width: 1120px; }
-@media (min-width: 768px) and (max-width: 1199.98px) { .pf-page { max-width: 680px; } }
+@media (min-width: 768px) and (max-width: 991.98px) { .pf-page { max-width: 680px; } }
 .pf-intro { font-size: 0.88rem; color: var(--bs-secondary-color); margin: 0 0 0.25rem; }
-
-.pf-cols { display: block; }
-@media (min-width: 1200px) { .pf-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.5rem; align-items: start; } }
 
 .pf-title { font-size: 0.8rem; font-weight: 600; color: var(--bs-secondary-color); margin: 1.25rem 0 0.5rem; }
 .pf-card {
@@ -69,8 +66,8 @@
 }
 .pf-card [data-variant="settings"] [data-reminder-when="blocked"] i { color: inherit !important; }
 
-/* the Insights tab: one calm column, never stretched */
-.pf-insights-pane { max-width: 640px; }
+/* the Insights tab: one calm column, the full width on a computer */
+@media (max-width: 991.98px) { .pf-insights-pane { max-width: 640px; } }
 .pf-insights { padding: 1.1rem 1.1rem 1.4rem; margin-top: 0.5rem; }
 .pf-topics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem 0.75rem; }
 @media (max-width: 575.98px) { .pf-topics { grid-template-columns: minmax(0, 1fr); } }
@@ -140,3 +137,43 @@
 .pf-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.5rem; padding: 0.8rem 0.9rem; border: 1px solid var(--bs-border-color); border-radius: var(--r-md); font-size: 0.8rem; color: var(--bs-secondary-color); }
 .pf-notice > div { flex-basis: 100%; font-size: 0.88rem; line-height: 1.45; }
 .pf-notice strong { display: block; color: var(--bs-body-color); }
+
+/* On a computer the page is a set of short tabs, each the full width and about one screen tall. On a phone none of this applies. */
+@media (max-width: 991.98px) {
+    .pf-wide { display: none !important; }
+    .pf-page[data-open="home"] .pf-savebar, .pf-page[data-open="insights"] .pf-savebar { display: none; }
+}
+@media (min-width: 992px) {
+    .pf-page:not([data-open="profile"]) [data-pf-tab="profile"], .pf-page:not([data-open="appearance"]) [data-pf-tab="appearance"],
+    .pf-page:not([data-open="alerts"]) [data-pf-tab="alerts"] { display: none; }
+    .pf-page .ct-options { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .pf-page .pf-topics { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 0.7rem; }
+}
+@media (min-width: 1200px) {
+    .pf-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr; gap: 0 1.5rem; align-items: start; }
+    .pf-sec-about, .pf-sec-alerts { grid-row: 1 / span 2; }
+    .pf-sec-alerts { grid-column: 2; }
+    .pf-sec-reminders, .pf-sec-phone { grid-column: 1; }
+    .pf-sec-month, .pf-sec-year { grid-column: 2; }
+    .pf-sec-colours { grid-column: 1 / -1; }
+    .pf-sec-dashboard { grid-area: 2 / 1; }
+    .pf-sec-animations { grid-area: 2 / 2; }
+    .pf-page .dv-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pf-page .pf-topics { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .pf-insights-set { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 2.5rem; border-top: 1px solid var(--bs-border-color); padding-top: 1.1rem; }
+
+    /* Dashboard (Simple): the cards to put in order on the right, everything else on the left */
+    #home-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, auto) 1fr; gap: 0 1.5rem; align-items: start; }
+    #home-form > * { grid-column: 1; }
+    #home-form > .pf-help { grid-column: 1 / -1; }
+    .hp-top-title { grid-row: 2; }
+    #home-form > .hp-list-title { grid-area: 2 / 2; }
+    #home-form > .hp-card { display: contents; }
+    .hp-pinned, #hp-list {
+        background-color: var(--color-surface, var(--bs-card-bg, var(--bs-body-bg))); border: 1px solid var(--border-color, var(--bs-border-color));
+        border-radius: var(--r-lg); padding: 0 1.1rem; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04); min-width: 0;
+    }
+    [data-bs-theme="dark"] .hp-pinned, [data-bs-theme="dark"] #hp-list { border-color: rgba(255, 255, 255, 0.08); }
+    .hp-pinned { grid-area: 3 / 1; }
+    #hp-list { grid-area: 3 / 2 / span 4; }
+}

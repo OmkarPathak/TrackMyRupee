@@ -383,7 +383,7 @@ class TestEveryScreenReportsTheSameRate(SavingsDbBase):
         self.assertEqual(metrics['total_loan_principal'], 3200.0)   # informational only
 
     def test_previous_month_comparison_uses_the_same_definition(self):
-        prev_month_day = today().replace(day=1) - timedelta(days=2)
+        prev_month_day = (today().replace(day=1) - timedelta(days=2)).replace(day=1)        # (a day both months have had)
         self.income(2000, when=prev_month_day)
         self.income(400, 'Cashback & Rewards', when=prev_month_day)
         self.expense(500, when=prev_month_day)

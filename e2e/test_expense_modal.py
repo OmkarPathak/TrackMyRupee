@@ -34,7 +34,7 @@ class ExpenseModalTests(E2ETestCase):
 
     def test_from_the_sidebar_and_the_empty_screens(self):
         page = self.new_page(self.user)
-        for name, link in (('income-list', '.btn-sidebar-add[data-day-drawer]'), ('analytics', '.anx-card [data-day-drawer]')):
+        for name, link in (('income-list', '.btn-sidebar-add[data-day-drawer]'), ('analytics', '.tmr-blank [data-day-drawer]')):
             with self.subTest(page=name):
                 self.open(page, reverse(name))
                 page.click(link)

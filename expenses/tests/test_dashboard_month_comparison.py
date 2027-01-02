@@ -49,7 +49,7 @@ class Base(TestCase):
         profile.has_seen_tutorial = profile.consent_granted = True
         profile.save()
         self.today = timezone.localdate()
-        self.last_month = (self.today.replace(day=1) - timedelta(days=1)).replace(day=10)
+        self.last_month = (self.today.replace(day=1) - timedelta(days=1)).replace(day=1)        # (a day both months have had)
         self.bank = self.account('Bank', 'SAVINGS_ACCOUNT', 900000)
         self.fd = self.account('FD', 'FD', 0)
         self.client.force_login(self.user)
@@ -96,7 +96,7 @@ class InvestedComparisonTests(Base):
         self.assertIsNone(data['investments_pct'])
         card = self.card(response, 'invested')
         self.assertNotIn('+-', card)
-        self.assertNotIn('%', self.text(card).replace('vs last month', ''))
+        self.assertNotIn('%', self.text(card).replace('vs same days last month', '').replace('vs last month', ''))
         self.assertIn('1.25L', self.text(card))                           # 65,000 - (-60,000) = 1,25,000
         self.assertIn('bi-caret-up-fill', card)
 

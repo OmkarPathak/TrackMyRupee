@@ -1,0 +1,11 @@
+{% load i18n %}{# A computer, before the first expense: one card to start from, in place of the ones that would all be empty (`starting`, views/dashboard.py) #}
+    <div class="col-12 col-lg-{{ starting.width }}">
+        <div class="card shadow-lg border-0 h-100 rounded-4" id="starting-card">
+            <div class="card-header bg-transparent border-bottom d-flex align-items-center fw-bold">{% trans "Your spending" %}</div>
+            <div class="card-body p-4 empty-state-container">
+                {% include 'illustrations/wallet_slices.svg' %}
+                <p class="text-muted mt-3 mb-0" style="max-width: 25rem;">{% trans "Add your first expense. Your pace, daily spending, categories and recent activity will show up here." %}</p>
+                <a href="{% url 'expense-create' %}" data-day-drawer="add" data-entry="empty_state" class="no-loader btn btn-action-primary rounded-pill mt-3 px-4">{% trans "Add expense" %}</a>
+            </div>
+        </div>
+    </div>

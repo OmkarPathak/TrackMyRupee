@@ -1,3 +1,4 @@
+from calendar import monthrange
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -135,10 +136,10 @@ class DashboardBudgetPeriodScalingTest(TestCase):
         self.assertEqual(response.status_code, 200)
 
         cat_limits = {c['name']: c for c in response.context['category_limits']}
-        # 90 days is ~2.95 - 3.0 months -> ~29,500 - 30,000 (NOT 10,000)
-        swara_limit = cat_limits['Swara']['limit']
-        self.assertGreater(swara_limit, 29000.0)
-        self.assertLess(swara_limit, 30500.0)
+        # today and the 90 days before it, each worth its share of its own month: about 3 months, NOT 10,000
+        days = [date.today() - timedelta(days=n) for n in range(91)]
+        expected = sum(10000 / monthrange(day.year, day.month)[1] for day in days)
+        self.assertAlmostEqual(cat_limits['Swara']['limit'], expected, delta=1)
         # 20,000 against ~29,600 is well under 100% (around ~67%), NOT 200% over budget
         self.assertLess(cat_limits['Swara']['used_percent'], 75.0)
 

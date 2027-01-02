@@ -2,6 +2,8 @@
 <form method="post" action="{% url 'simple-layout' %}" id="home-form">{% csrf_token %}
     <p class="pf-help mt-3 mb-2">{% trans "Choose what your Simple dashboard shows. Drag a card by its handle to change the order, and tap a card to set it up. The Safe to spend card always stays at the top." %}</p>
 
+    <h2 class="pf-title pf-wide hp-top-title">{% trans "At the top" %}</h2>
+    <h2 class="pf-title pf-wide hp-list-title">{% trans "Cards, in order" %}</h2>
     <div class="pf-card hp-card">
         <div class="hp-item hp-pinned">
             <div class="pf-row">

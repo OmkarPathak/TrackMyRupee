@@ -30,7 +30,8 @@ class SalaryCycleCategoryTrendTests(DashBase):
         self.user.refresh_from_db()
         Category.objects.filter(user=self.user, name='Food').update(limit=D('5000'))
         start, _ = SalaryAnalysisService.get_salary_cycle_dates(self.user, today())
-        previous_day = start - datetime.timedelta(days=3)
+        # its first day: a cycle still running is compared with the same days of the one before
+        previous_day, _ = SalaryAnalysisService.get_salary_cycle_dates(self.user, start - datetime.timedelta(days=1))
         self.expense(1000, 'Food', when=previous_day)
         self.expense(400, 'Food', when=start)
 

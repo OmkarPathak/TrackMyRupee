@@ -4,8 +4,8 @@
     {% if phone_home.top %}
     <div class="tx-group">{% for row in phone_home.top %}{% include 'expenses/partials/_phone_category_row.html' %}{% endfor %}</div>
     {% else %}
-    <div class="tx-group pr-none">
-        {% include 'illustrations/empty_chart_categories.svg' %}
+    <div class="pr-none">
+        {% include 'illustrations/wallet_slices.svg' %}
         <p>{% trans "Add an expense to watch your breakdown appear." %}</p>
         <a href="{% url 'expense-create' %}" data-day-drawer="add" data-entry="empty_state" class="no-loader btn btn-outline-primary btn-sm rounded-pill px-4">{% trans "Add Expense" %}</a>
     </div>

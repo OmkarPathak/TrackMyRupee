@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="{% static 'css/metric_card.css' %}?v=2.1">
     <script src="{% static 'js/tmr_filter.js' %}?v=4.8" defer></script>
     <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=4.2">
-    <link rel="stylesheet" href="{% static 'css/phone_report.css' %}?v=2">
+    <link rel="stylesheet" href="{% static 'css/phone_report.css' %}?v=3">
     <script src="{% static 'js/tx_phone.js' %}?v=2.2" defer></script>
     <script src="{% static 'js/phone_report.js' %}?v=2" defer></script>
     {% if show_tutorial %}
@@ -1015,6 +1015,7 @@
                     {% else %}
                         <span class="bento-comparison-label">{% trans "No comparison" %}</span>
                     {% endif %}
+                    {% if phone_home.loan_note %}<div class="text-muted" style="font-size: 0.75rem;">{{ phone_home.loan_note }}</div>{% endif %}
                 </div>
                 <div class="bento-sparkline-wrap">
                     <canvas id="bentoSpentSparkline"></canvas>
@@ -1076,6 +1077,8 @@
         }
         @media (min-width: 992px) {
             .insights-col { position: relative; min-height: 22rem; }
+            .insights-col .tmr-blank { padding-block: 0 !important; }                       /* the drawing and its two lines fit the card: nothing is cut off */
+            .insights-col .tmr-blank .tmr-ill { width: auto; height: 9rem; }
             .insights-col .insights-card { position: absolute; inset: 0 calc(var(--bs-gutter-x) * .5); max-height: none; }   /* inside the column gutters, so the edges line up with the cards around it */
         }
     </style>
@@ -1181,6 +1184,8 @@
 
     {% endif %}
 
+    {% if starting %}{% include 'expenses/partials/_dashboard_starting.html' %}{% endif %}
+    {% if not starting or starting.pace %}
     <!-- Spending Pace Card -->
     <div class="col-12 col-lg-4">
         <div class="card shadow-lg border-0 h-100 rounded-4 hero-metric-card spending-pace-card metric-redesign">
@@ -1230,6 +1235,7 @@
                             {% trans "Spend Ratio" %}
                         </button>
                     </li>
+                    {% if phone_home.biggest %}<li class="nav-item" role="presentation"><button class="spending-pace-tab-btn" id="biggest-tab-btn" data-bs-toggle="tab" data-bs-target="#biggest-panel" type="button" role="tab" aria-controls="biggest-panel" aria-selected="false">{% trans "Biggest" %}</button></li>{% endif %}
                 </ul>
             </div>
 
@@ -1253,7 +1259,7 @@
                                             {% if salary_breakdown.spending_pace.burn_diff_pct > 0 %}↑{% else %}↓{% endif %} {{ salary_breakdown.spending_pace.burn_diff_pct_abs|floatformat:0|translate_digits }}%
                                         {% endif %}
                                     </span>
-                                    {{ comparison_label }}
+                                    {{ rate_comparison_label }}
                                 {% endif %}
                             </div>
                         </div>
@@ -1293,6 +1299,9 @@
                                 {% endif %}
                             </div>
                         </div>
+                        {% if salary_breakdown.spending_pace.a_day_left >= 1 %}
+                        <p class="small text-muted mb-0" id="pace-a-day">{% with amount=salary_breakdown.spending_pace.a_day_left|floatformat:0|humanize_currency:currency_symbol|translate_digits days=salary_breakdown.spending_pace.remaining_days|translate_digits %}{% blocktrans count n=salary_breakdown.spending_pace.remaining_days with cs=currency_symbol %}<strong class="text-body-emphasis">{{ cs }}{{ amount }} a day</strong> keeps you inside your budget for the last day.{% plural %}<strong class="text-body-emphasis">{{ cs }}{{ amount }} a day</strong> keeps you inside your budget for the next {{ days }} days.{% endblocktrans %}{% endwith %}</p>
+                        {% endif %}
                         {% elif salary_breakdown.spending_pace.daily_spending_pace > 0 %}
                         <div class="metric-mini-card text-center">
                             <div class="metric-label-sm mb-1">{% trans "Projected monthly spend" %}</div>
@@ -1302,7 +1311,7 @@
                         {% else %}
                         <div class="empty-state-container text-center py-2">
                             <div class="mb-3">
-                                {% include 'illustrations/empty_chart_pace.svg' %}
+                                {% include 'illustrations/wallet_pig.svg' %}
                             </div>
                             <p class="text-muted small mb-3">{% trans "Set a budget to monitor your spending pace." %}</p>
                             <a href="{% url 'budget' %}" class="btn btn-outline-primary btn-sm rounded-pill px-4">{% trans "Set Budget" %}</a>
@@ -1368,12 +1377,27 @@
                     {% endif %}
                 </div><!-- /IMPULSE PANEL -->
 
+                {% if phone_home.biggest %}
+                <!-- BIGGEST PANEL -->
+                <div class="tab-pane fade" id="biggest-panel" role="tabpanel" aria-labelledby="biggest-tab-btn">
+                    <div class="list-group list-group-flush py-2">
+                        {% for row in phone_home.biggest %}
+                        <a href="{{ row.href }}" class="list-group-item list-group-item-action bg-transparent border-0 d-flex align-items-center py-2 px-3">
+                            <span class="cat-bar-icon me-3"><i class="bi {% category_icon row.raw user %}" aria-hidden="true"></i></span>
+                            <span class="flex-grow-1 me-2" style="min-width: 0;"><span class="d-block fw-bold text-truncate" style="font-size: 0.9rem;">{{ row.name }}</span><small class="text-muted">{{ row.date }}</small></span>
+                            <span class="fw-bold text-nowrap">{{ row.amount }}</span>
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div><!-- /BIGGEST PANEL -->
+                {% endif %}
+
             </div><!-- /tab-content -->
             {% else %}
             <div class="card-body p-4 d-flex flex-column justify-content-center align-items-center text-center">
                 <div class="empty-state-container py-4">
                     <div class="mb-3">
-                        {% include 'illustrations/empty_chart_pace.svg' %}
+                        {% include 'illustrations/wallet_sleep.svg' %}
                     </div>
                     <p class="text-muted small mb-0">{% trans "Log your first expense for this month to see your pace." %}</p>
                     <a href="{% url 'expense-create' %}" data-day-drawer="add" data-entry="empty_state" class="no-loader btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add expense" %}</a>
@@ -1383,6 +1407,7 @@
         </div>
     </div>
 
+    {% endif %}
     <!-- Income vs Expenses Breakdown Card -->
     <div class="col-12 col-lg-4">
         <div class="card shadow-lg border-0 h-100 rounded-4 hero-metric-card asset-allocation-card">
@@ -1413,6 +1438,7 @@
         </div>
     </div>
 
+    {% if not starting or starting.health %}
     <!-- Financial Health Card (its figure is the savings rate; shown from a desktop width up, not on a phone) -->
     <div class="col-lg-4 d-none d-lg-block">
         <div class="card shadow-lg border-0 rounded-4 h-100 overflow-hidden transition-all hero-metric-card financial-health-card metric-redesign">
@@ -1501,7 +1527,7 @@
             <div class="card-body p-4 d-flex flex-column justify-content-center align-items-center text-center">
                 <div class="empty-state-container py-4">
                     <div class="mb-3">
-                        {% include 'illustrations/empty_chart_health.svg' %}
+                        {% include 'illustrations/wallet_plant.svg' %}
                     </div>
                     <p class="text-muted small mb-0">{% trans "Your financial overview will appear here." %}</p>
                     <a href="{% url 'expense-create' %}" data-day-drawer="add" data-entry="empty_state" class="no-loader btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add expense" %}</a>
@@ -1510,11 +1536,13 @@
             {% endif %}
         </div>
     </div>
+    {% endif %}
 </div>
 
 {% if phone_home %}{% include 'expenses/partials/_home_phone_lists.html' %}
 <div class="pr-screen d-md-none tx-panel" data-card="pace" aria-busy="false">{% include 'expenses/partials/_phone_screen.html' with s=phone_home.pace %}</div>{% endif %}
 
+{% if not starting or starting.analysis %}
 <!-- SECTION: SPENDING -->
 <h2 class="h6 text-muted small fw-bold mb-4 mt-4 px-1 d-flex align-items-center fade-in" style="">
     <span class="me-2 text-primary">●</span> {% trans "Spending Analysis" %}
@@ -1522,6 +1550,7 @@
 
 <!-- Charts Row 2: Trend Chart + Top Categories -->
 <div class="row g-4 mb-4 fade-in" style="animation-delay: 0.7s;">
+    {% if not starting %}
     <!-- Trend Chart -->
     <div class="col-md-6">
         <div class="card shadow-lg border-0 h-100 rounded-4">
@@ -1551,15 +1580,37 @@
                 </div>
                 {% endif %}
             </div>
+            {% if trend_labels and trend_is_daily and phone_home.chart %}
+            <div class="px-3 pt-2 pb-0" style="border-bottom: 1px solid var(--bs-border-color);">
+                <ul class="nav spending-pace-tabs mb-0" id="trendTabs" role="tablist" style="gap: 2px;">
+                    <li class="nav-item" role="presentation"><button class="spending-pace-tab-btn active" id="trend-days-tab-btn" data-bs-toggle="tab" data-bs-target="#trend-days-panel" type="button" role="tab" aria-controls="trend-days-panel" aria-selected="true">{% trans "Day by day" %}</button></li>
+                    <li class="nav-item" role="presentation"><button class="spending-pace-tab-btn" id="trend-total-tab-btn" data-bs-toggle="tab" data-bs-target="#trend-total-panel" type="button" role="tab" aria-controls="trend-total-panel" aria-selected="false">{% trans "Running total" %}</button></li>
+                </ul>
+            </div>
+            {% endif %}
             <div class="card-body d-flex flex-column">
                 {% if trend_labels %}
+                {% if trend_is_daily and phone_home.chart %}
+                <div class="tab-content">
+                    <div class="tab-pane fade show active" id="trend-days-panel" role="tabpanel" aria-labelledby="trend-days-tab-btn">
+                        <div style="height: 350px; width: 100%; position: relative;"><canvas id="trendChart"></canvas></div>
+                    </div>
+                    <div class="tab-pane fade" id="trend-total-panel" role="tabpanel" aria-labelledby="trend-total-tab-btn">
+                        <div class="run-total">
+                            {% if phone_home.delta %}<p class="pr-line">{% include 'expenses/partials/_phone_delta.html' with d=phone_home.delta %}</p>{% endif %}
+                            {% include 'expenses/partials/_running_total.html' %}
+                        </div>
+                    </div>
+                </div>
+                {% else %}
                 <div style="height: 350px; width: 100%; position: relative;">
                     <canvas id="trendChart"></canvas>
                 </div>
+                {% endif %}
                 {% else %}
                 <div class="empty-state-container d-flex flex-column justify-content-center align-items-center flex-grow-1" style="min-height: 350px;">
                     <div class="mb-3">
-                        {% include 'illustrations/empty_chart_daily.svg' %}
+                        {% include 'illustrations/wallet_chart.svg' %}
                     </div>
                     <p class="text-muted mb-0">{% trans "Start tracking to see your spending trends." %}</p>
                     <a href="{% url 'expense-create' %}" data-day-drawer="add" data-entry="empty_state" class="no-loader btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add expense" %}</a>
@@ -1569,8 +1620,10 @@
         </div>
     </div>
 
+    {% endif %}
+    {% if not starting or starting.top %}
     <!-- Category Summary List -->
-    <div class="col-md-6">
+    <div class="{% if starting %}col-12{% else %}col-md-6{% endif %}">
         <div class="card shadow-lg border-0 h-100 rounded-4" id="topCategoriesCard" data-mode="share">
             <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center fw-bold">
                 <div class="mb-0 d-inline-flex align-items-center">
@@ -1644,7 +1697,7 @@
                     {% empty %}
                     <div class="empty-state-container d-flex flex-column justify-content-center align-items-center flex-grow-1" style="min-height: 320px;">
                         <div class="mb-3">
-                            {% include 'illustrations/empty_chart_categories.svg' %}
+                            {% include 'illustrations/wallet_tags.svg' %}
                         </div>
                         <p class="text-muted mb-0">{% trans "Add an expense to watch your breakdown appear." %}</p>
                         <a href="{% url 'expense-create' %}" data-day-drawer="add" data-entry="empty_state" class="no-loader btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add expense" %}</a>
@@ -1654,6 +1707,7 @@
             </div>
         </div>
     </div>
+    {% endif %}
 </div>
 
 <script>
@@ -1683,6 +1737,7 @@
 
 <!-- Charts Row 3: Category Distribution + Top Categories -->
 <div class="row g-4 mb-4 fade-in" style="animation-delay: 0.8s;">
+    {% if not starting or starting.distribution %}
     <!-- Category Chart -->
     <div class="col-md-6">
         <div class="card shadow-lg border-0 h-100 rounded-4">
@@ -1735,7 +1790,7 @@
                 {% else %}
                 <div class="empty-state-container" style="min-height: 320px;">
                     <div class="mb-3">
-                        {% include 'illustrations/empty_chart_distribution.svg' %}
+                        {% include 'illustrations/wallet_slices.svg' %}
                     </div>
                     <p class="text-muted mb-0">{% trans "Your categories will appear as you track." %}</p>
                     <a href="{% url 'expense-create' %}" data-day-drawer="add" data-entry="empty_state" class="no-loader btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add expense" %}</a>
@@ -1745,8 +1800,10 @@
         </div>
     </div>
 
+    {% endif %}
+    {% if not starting or starting.recent %}
     <!-- Recent Transactions Table -->
-    <div class="col-md-6">
+    <div class="{% if starting and not starting.distribution %}col-12{% else %}col-md-6{% endif %}">
         <div class="card shadow-lg border-0 h-100 rounded-4">
             <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center fw-bold">
                 <div class="d-inline-flex align-items-center">
@@ -1815,7 +1872,7 @@
                     {% empty %}
                     <div class="empty-state-container" style="min-height: 350px;">
                         <div class="mb-3">
-                            {% include 'illustrations/empty_recent_activity.svg' %}
+                            {% include 'illustrations/wallet_receipt.svg' %}
                         </div>
                         <p class="text-muted mb-0">{% trans "Your transactions will show up here." %}</p>
                         <a href="{% url 'expense-create' %}" data-day-drawer="add" data-entry="empty_state" class="no-loader btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add expense" %}</a>
@@ -1825,7 +1882,10 @@
             </div>
         </div>
     </div>    
+    {% endif %}
 </div>
+
+{% endif %}
 
 <!-- SECTION: CASHFLOW -->
 <h2 class="h6 text-muted small fw-bold mb-4 mt-4 px-1 d-flex align-items-center fade-in" style="animation-delay: 0.8s;">
@@ -1833,7 +1893,7 @@
 </h2>
 <div class="row g-4 mb-4 fade-in" style="animation-delay: 0.9s;">
     <!-- Upcoming Recurring Transactions Card -->
-    <div class="col-lg-6">
+    <div class="{% if starting and not starting.payment %}col-12{% else %}col-lg-6{% endif %}">
         <div class="card shadow-lg border-0 h-100 rounded-4">
             <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center fw-bold">
                 <div class="d-inline-flex align-items-center">
@@ -1893,12 +1953,37 @@
 
                 <!-- 2. Simplified Item List -->
                 {% if recurring_groups.INCOME.items or recurring_groups.EXPENSE.items or recurring_groups.INVESTMENT.items or recurring_groups.TRANSFER.items or recurring_groups.LOAN.items or recurring_groups.CAPITAL.items or recurring_groups.INSURANCE_PREMIUM.items %}
+                    {% if phone_home.coming %}
+                    <div class="px-3 pt-2 pb-0 border-bottom">
+                        <ul class="nav spending-pace-tabs mb-0" id="recurringTabs" role="tablist" style="gap: 2px;">
+                            <li class="nav-item" role="presentation"><button class="spending-pace-tab-btn active" id="coming-tab-btn" data-bs-toggle="tab" data-bs-target="#coming-panel" type="button" role="tab" aria-controls="coming-panel" aria-selected="true">{% trans "Coming up" %}</button></li>
+                            <li class="nav-item" role="presentation"><button class="spending-pace-tab-btn" id="all-recurring-tab-btn" data-bs-toggle="tab" data-bs-target="#all-recurring-panel" type="button" role="tab" aria-controls="all-recurring-panel" aria-selected="false">{% trans "All recurring" %}</button></li>
+                        </ul>
+                    </div>
+                    {% else %}
                     <div class="px-3 py-2 bg-transparent bg-opacity-10 border-bottom">
                         <small class="text-muted bg-transparent fw-bold" style="font-size: 0.75rem; ">
                             {% trans "Recurring Items" %}
                         </small>
                     </div>
-                    <div class="flex-grow-1 overflow-auto" style="max-height: 280px;">
+                    {% endif %}
+                    <div class="tab-content flex-grow-1">
+                    {% if phone_home.coming %}
+                    <div class="tab-pane fade show active" id="coming-panel" role="tabpanel" aria-labelledby="coming-tab-btn">
+                        <div class="list-group list-group-flush">
+                            {% for row in phone_home.coming %}
+                            <a href="{{ row.href }}" class="list-group-item list-group-item-action bg-transparent border-0 d-flex align-items-center py-2 px-3 hover-bg-light transition-all text-decoration-none text-inherit">
+                                <div class="d-flex flex-column flex-grow-1 min-w-0">
+                                    <div class="mb-0 text-truncate fw-bold text-inherit" style="font-size: 0.85rem;">{{ row.name }}</div>
+                                    <small class="text-muted" style="font-size: 0.85rem; font-weight: 400;">{{ row.date }} &middot; {{ row.when }}</small>
+                                </div>
+                                <span class="fw-bold text-nowrap signed-amount {% if row.income %}amount-inflow{% elif row.move %}text-secondary{% else %}amount-outflow{% endif %}" style="font-size: 0.901rem;"><i class="bi {% if row.income %}bi-arrow-down-left{% elif row.move %}bi-arrow-left-right{% else %}bi-arrow-up-right{% endif %} small me-1" aria-hidden="true"></i>{% if not row.income and not row.move %}-{% endif %}{{ row.amount }}</span>
+                            </a>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                    <div class="{% if phone_home.coming %}tab-pane fade {% endif %}overflow-auto" id="all-recurring-panel"{% if phone_home.coming %} role="tabpanel" aria-labelledby="all-recurring-tab-btn"{% endif %} style="max-height: 280px;">
                         <div class="list-group list-group-flush">
                             {% for type, group in recurring_groups.items %}
                                 {% for item in group.items %}
@@ -1919,6 +2004,7 @@
                             {% endfor %}
                         </div>
                     </div>
+                    </div>
 
                     <!-- 3. Focused Footer -->
                     {% if recurring_groups.INVESTMENT.total > 0 %}
@@ -1932,7 +2018,7 @@
                 {% else %}
                     <div class="empty-state-container p-4">
                         <div class="mb-3">
-                            {% include 'illustrations/empty_recurring.svg' %}
+                            {% include 'illustrations/wallet_calendar.svg' %}
                         </div>
                         <div class="fw-bold mb-1 fs-6">{% trans "No Recurring Bills" %}</div>
                         <p class="small text-muted mb-0">{% trans "Auto-generate transactions by adding recurring bills." %}</p>
@@ -1943,6 +2029,7 @@
         </div>
     </div>
 
+    {% if not starting or starting.payment %}
     <!-- Payment Method Distribution -->
     <div class="col-lg-6">
         <div class="card shadow-lg border-0 h-100  rounded-4">
@@ -1961,7 +2048,7 @@
                 {% else %}
                 <div class="empty-state-container flex-grow-1 d-flex flex-column justify-content-center" style="min-height: 250px;">
                     <div class="mb-3">
-                        {% include 'illustrations/empty_chart_payment.svg' %}
+                        {% include 'illustrations/wallet_cards.svg' %}
                     </div>
                     <p class="text-muted mb-0">{% trans "Your transaction payment methods will appear here." %}</p>
                     <a href="{% url 'expense-create' %}" data-day-drawer="add" data-entry="empty_state" class="no-loader btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add expense" %}</a>
@@ -1970,6 +2057,7 @@
             </div>
         </div>
     </div>
+    {% endif %}
 </div>
 
 <!-- SECTION: FORECAST -->
@@ -2004,7 +2092,7 @@
                 {% else %}
                 <div class="empty-state-container" style="min-height: 250px;">
                     <div class="mb-3">
-                        {% include 'illustrations/empty_chart_projection.svg' %}
+                        {% include 'illustrations/wallet_chart.svg' %}
                     </div>
                     <p class="text-muted mb-0">{% trans "Not enough data yet to generate a projection. Keep tracking for a few months!" %}</p>
                     <a href="{% url 'expense-create' %}" data-day-drawer="add" data-entry="empty_state" class="no-loader btn btn-outline-primary btn-sm rounded-pill mt-3 px-4">{% trans "Add expense" %}</a>

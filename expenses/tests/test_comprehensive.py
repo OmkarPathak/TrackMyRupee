@@ -1312,7 +1312,7 @@ class DashboardMoMChangeTest(_BaseTestCase):
         self.client.login(username="testuser", password="password")
 
         today = date.today()
-        last_month = today.replace(day=1) - timedelta(days=1)
+        last_month = (today.replace(day=1) - timedelta(days=1)).replace(day=1)        # (a day both months have had)
 
         # Last month data
         Income.objects.create(user=self.user, date=last_month, amount=Decimal("8000"), source="Salary", currency="₹")

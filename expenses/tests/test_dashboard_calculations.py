@@ -206,9 +206,9 @@ class TestMonthOverMonth(DashBase):
     def test_comparison_with_the_previous_month(self):
         self.income(10000)
         self.expense(2000)
-        self.income(8000, when=last_month_day())
-        self.expense(1000, when=last_month_day())
-        self.loan_repayment('900', '100', when=last_month_day())
+        self.income(8000, when=last_month_day().replace(day=1))
+        self.expense(1000, when=last_month_day().replace(day=1))
+        self.loan_repayment('900', '100', when=last_month_day().replace(day=1))
         year, month = today().year, today().month
         ctx = self.home(f'?year={year}&month={month}')
         prev = ctx['prev_month_data']
@@ -220,8 +220,8 @@ class TestMonthOverMonth(DashBase):
     def test_previous_month_follows_the_same_filters(self):
         self.expense(2000, 'Food')
         self.expense(5000, 'Transport')
-        self.expense(1000, 'Food', when=last_month_day())
-        self.expense(4000, 'Transport', when=last_month_day())
+        self.expense(1000, 'Food', when=last_month_day().replace(day=1))
+        self.expense(4000, 'Transport', when=last_month_day().replace(day=1))
         year, month = today().year, today().month
         ctx = self.home(f'?year={year}&month={month}&category=Food')
         self.assertEqual(ctx['prev_month_data']['expense'], D('1000.00'))
