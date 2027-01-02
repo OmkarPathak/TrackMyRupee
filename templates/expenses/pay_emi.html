@@ -15,7 +15,8 @@
             {% if not loan %}
                 {% cancel_url 'loan-list' as back %}
                 <a href="{{ back.url }}" class="btn btn-action-cancel phone-form-close d-md-none">{% trans "Cancel" %}</a>
-                <div class="text-center py-3">
+                <div class="tmr-blank text-center py-3">
+                    <div class="mb-3">{% include 'illustrations/wallet_chai.svg' %}</div>
                     <div class="h5 fw-semibold mb-2">{% trans "You have not added a loan yet" %}</div>
                     <p class="text-muted mb-4">{% trans "Add your loan to track its EMIs, the balance left and when it ends. It takes about a minute." %}</p>
                     <a href="{% url 'flow-detail' 'loan' %}" class="btn btn-primary rounded-pill px-4">{% trans "Set up a loan" %}</a>

@@ -359,7 +359,7 @@ class HomePageTests(FamilyTestCase):
     def test_the_empty_state_for_someone_with_no_family(self):
         self.client.force_login(self.owner)
         page = self.client.get(reverse('family-home'))
-        self.assertContains(page, 'Share the big picture with your family')
+        self.assertContains(page, 'One umbrella for everyone')
         self.assertContains(page, reverse('family-create'))
 
     def test_a_member_sees_the_members_but_no_owner_controls(self):

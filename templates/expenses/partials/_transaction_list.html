@@ -348,11 +348,11 @@
             </div>
 
         {% else %}
-            <div class="empty-state-container py-5">
+            <div class="tmr-blank empty-state-container py-5">
                 <div class="mb-4">
-                    {% include 'illustrations/empty_generic.svg' %}
+                    {% include 'illustrations/wallet_lens.svg' %}
                 </div>
-                <div class="h4 fw-bold text-body-emphasis">{% trans "No transactions found" %}</div>
+                <div class="h4 fw-bold text-body-emphasis">{% trans "We looked everywhere" %}</div>
                 <p class="text-muted small max-width-300 mx-auto mb-4">{% trans "We couldn't find any transactions matching your current filters. Try adjusting your search or date range." %}</p>
                 <div class="d-flex flex-column flex-sm-row gap-2 justify-content-center align-items-center">
                     <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-4 w-100 w-sm-auto text-nowrap" hx-get="{% url 'all-transactions' %}" hx-target="#transactions-shell" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#global-progress-bar">

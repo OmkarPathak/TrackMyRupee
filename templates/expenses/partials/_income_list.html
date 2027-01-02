@@ -246,10 +246,10 @@
             <!-- Empty State -->
             <div class="card border-0 shadow-sm rounded-4">
                 <div class="card-body p-0">
-                    <div class="text-center py-5">
+                    <div class="tmr-blank text-center py-5">
                         <div class="py-4">
                             <div class="mb-4">
-                                {% include 'illustrations/empty_income.svg' %}
+                                {% if has_income %}{% include 'illustrations/wallet_lens.svg' %}{% else %}{% include 'illustrations/wallet_income.svg' %}{% endif %}
                             </div>
                             <div class="h4 fw-bold text-muted">{% trans "No Income Records" %}</div>
                             <p class="text-muted mb-4 max-width-300 mx-auto">

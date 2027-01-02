@@ -14,18 +14,29 @@
         body { font-family: 'DM Sans', system-ui, -apple-system, sans-serif; background: #f9f8f4; color: #1a1a18; }
         html[data-bs-theme="dark"] { --bs-secondary-color: rgba(236, 234, 227, .72); }
         html[data-bs-theme="dark"] body { background: #151513; color: #ECEAE3; }
-        .offline-btn { background: #0f7657; color: #fff; border: 0; border-radius: 50px; padding: 0.55rem 1.4rem; font-weight: 600; text-decoration: none; }
+        .offline-btn { background: #0f7657; color: #fff; border: 0; border-radius: 50px; padding: .5rem 1.25rem; font-size: .9375rem; font-weight: 600; text-decoration: none; }
+        h1 { font-size: 1.375rem !important; letter-spacing: -.01em; }
+        p { max-width: 27rem; font-size: .9375rem; text-wrap: balance; }
         .offline-btn:hover { background: #0a5c42; color: #fff; }
+        {# the same rules as .tmr-ill in style.css: this page does not load that file #}
+        .tmr-ill { --ill-ink: #171715; --ill-out: #171715; --ill-paper: #fff; --ill-pop: #8fddbb; display: block; width: 240px; max-width: 100%; height: auto; margin-inline: auto; }
+        [data-bs-theme="dark"] .tmr-ill { --ill-out: #7a8078; --ill-paper: #e4e0d6; --ill-pop: #6cc4a1; }
+        .tmr-ill > g { fill: none; stroke: var(--ill-ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+        .tmr-ill .p { fill: var(--ill-paper); }
+        .tmr-ill .t { fill: var(--ill-pop); }
+        .tmr-ill .k { fill: var(--ill-ink); }
+        .tmr-ill .f { fill: var(--ill-out); }
+        .tmr-ill .o { stroke: var(--ill-out); }
+        .tmr-ill .w { stroke: var(--ill-paper); }
     </style>
 </head>
 <body>
 <main class="container min-vh-100 d-flex flex-column justify-content-center align-items-center text-center px-4">
     <img src="{% static 'img/logo.svg' %}" alt="" aria-hidden="true" width="44" height="44" class="rounded-3 mb-4">
-    <i class="bi bi-wifi-off display-3 text-muted mb-3" aria-hidden="true"></i>
-    <h1 class="fw-bold mb-2 h3">{% trans "You seem to be offline" %}</h1>
+    {% include 'illustrations/wallet_unplugged.svg' %}
+    <h1 class="fw-bold mb-2 h3">{% trans "Somebody pulled the plug" %}</h1>
     <p class="text-muted mb-4">
-        {% trans "TrackMyRupee needs an internet connection to work." %}
-        {% trans "Please check your connection and try again." %}
+        {% trans "You are offline. Check your connection and try again." %}
     </p>
     <a href="/" class="offline-btn"><i class="bi bi-arrow-clockwise me-2"></i>{% trans "Try again" %}</a>
 </main>

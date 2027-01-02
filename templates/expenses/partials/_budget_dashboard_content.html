@@ -57,15 +57,15 @@
 
     <div class="bdx-body">
     {% if page.categories and not rows and filters_active %}
-        <section class="bdx-card bdx-empty">
-            <i class="bi bi-funnel" aria-hidden="true"></i>
+        <section class="tmr-blank bdx-card bdx-empty">
+            {% include 'illustrations/wallet_lens.svg' %}
             <h2>{% trans "No categories match" %}</h2>
             <p>{% trans "Try a different search or clear the filters above." %}</p>
         </section>
     {% elif not page.categories %}
         <!-- Empty state: no categories -->
-        <section class="bdx-card bdx-empty">
-            <i class="bi bi-piggy-bank" aria-hidden="true"></i>
+        <section class="tmr-blank bdx-card bdx-empty">
+            {% include 'illustrations/wallet_tags.svg' %}
             <h2>{% trans "No budgets yet" %}</h2>
             <p>{% trans "Create a category and give it a monthly limit to see how much you can safely spend each day." %}</p>
             {% if can_add_category %}
@@ -76,8 +76,8 @@
 
         <!-- Hero card -->
         {% if not has_any_limit %}
-        <section class="bdx-card bdx-empty">
-            <i class="bi bi-sliders" aria-hidden="true"></i>
+        <section class="tmr-blank bdx-card bdx-empty">
+            {% include 'illustrations/wallet_tags.svg' %}
             <h2>{% blocktrans with month=month_start|date:'F Y'|translate_digits %}No limits set for {{ month }}{% endblocktrans %}</h2>
             <p>{% trans "Set a limit for each category and we will show your safe-to-spend amount for today." %}</p>
             <button type="button" class="btn btn-action-primary" data-bdx-bulk>{% trans "Set limits" %}</button>

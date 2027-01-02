@@ -2,9 +2,9 @@
 <div class="d-md-none fp tx-panel" id="family-phone">
 {% if not household %}
     <h1 class="fp-title">{% trans "Family" %}</h1>
-    <div class="fp-empty">
-        <span class="fp-empty__icon"><i class="bi bi-people" aria-hidden="true"></i></span>
-        <h2>{% trans "See the big picture together" %}</h2>
+    <div class="tmr-blank fp-empty">
+        {% include 'illustrations/wallet_family.svg' %}
+        <h2>{% trans "One umbrella for everyone" %}</h2>
         <p>{% trans "Your family's net worth, and who holds which card, policy and account." %}</p>
     </div>
     <div class="tx-group">

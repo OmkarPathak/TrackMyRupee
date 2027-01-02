@@ -155,12 +155,12 @@
             </div>
         </div>
         {% empty %}
-        <div class="col-12 text-center py-5 empty-state-container">
+        <div class="tmr-blank col-12 text-center py-5 empty-state-container">
             <div class="mb-4">
-                {% include 'illustrations/empty_goals.svg' %}
+                {% include 'illustrations/wallet_pig.svg' %}
             </div>
-            <div class="h4 fw-bold">{% trans "No savings goals yet" %}</div>
-            <p class="text-muted mb-4">{% trans "Set up a goal to track your savings for a vacation, emergency fund, or a new gadget." %}</p>
+            <div class="h4 fw-bold">{% trans "This pig is hungry" %}</div>
+            <p class="text-muted mb-4">{% trans "Set a goal for a holiday, an emergency fund or that new phone." %}</p>
             {% if can_create_goal %}
             <a href="{% url 'goal-create' %}" class="btn btn-primary shadow">{% trans "Create your first goal" %}</a>
             {% else %}

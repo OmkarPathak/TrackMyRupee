@@ -13011,6 +13011,57 @@ msgstr "एकवेळच्या मोठ्या खरेदीत बद
 msgid "Are you sure you want to delete"
 msgstr "तुम्हाला खरोखर हटवायचे आहे का"
 
+msgid "We looked everywhere"
+msgstr "आम्ही सगळीकडे शोधले"
+
+msgid "Nothing spent yet. Suspicious."
+msgstr "अजून काहीच खर्च नाही. संशय येतोय."
+
+msgid "Add an expense and watch where your money goes."
+msgstr "एखादा खर्च जोडा आणि तुमचे पैसे कुठे जातात ते पाहा."
+
+msgid "Rent day comes every month"
+msgstr "भाड्याचा दिवस दर महिन्याला येतो"
+
+msgid "Add the payments that repeat, and we will remember them for you."
+msgstr "पुन्हा पुन्हा होणारी देयके जोडा, ती लक्षात ठेवणे आमचे काम."
+
+msgid "All quiet. Even your wallet is asleep."
+msgstr "सगळे शांत आहे. तुमचे पाकीटही झोपले आहे."
+
+msgid "Bills, budgets and reminders will show up here."
+msgstr "बिले, बजेट आणि रिमाइंडर इथे दिसतील."
+
+msgid "Gather your cards"
+msgstr "तुमची कार्डे एकत्र करा"
+
+msgid "Add your bank accounts, cards and cash to see what you really have."
+msgstr "तुमची बँक खाती, कार्डे आणि रोख जोडा आणि तुमच्याकडे खरोखर किती आहे ते पाहा."
+
+msgid "This pig is hungry"
+msgstr "ही पिगी बँक भुकेली आहे"
+
+msgid "Set a goal for a holiday, an emergency fund or that new phone."
+msgstr "सुट्टी, आपत्कालीन निधी किंवा त्या नवीन फोनसाठी एक ध्येय ठरवा."
+
+msgid "Plant the first one"
+msgstr "पहिले रोप लावा"
+
+msgid "One umbrella for everyone"
+msgstr "सगळ्यांसाठी एकच छत्री"
+
+msgid "We took a wrong turn"
+msgstr "आपण चुकीच्या वळणावर आलो"
+
+msgid "This page has moved, or it was never here. Your money is fine."
+msgstr "हे पान हलवले गेले आहे, किंवा ते इथे कधीच नव्हते. तुमचे पैसे सुरक्षित आहेत."
+
+msgid "Somebody pulled the plug"
+msgstr "कोणीतरी प्लग काढला"
+
+msgid "You are offline. Check your connection and try again."
+msgstr "तुम्ही ऑफलाइन आहात. तुमचे कनेक्शन तपासा आणि पुन्हा प्रयत्न करा."
+
 #: templates/expenses/partials/_expense_list.html:573
 msgid "No Expenses Found"
 msgstr "कोणतेही खर्च सापडले नाहीत"

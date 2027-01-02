@@ -136,10 +136,10 @@
                 </div>
             </form>
             {% else %}
-            <div class="text-center py-5">
+            <div class="tmr-blank text-center py-5">
                 <div class="py-4">
                     <div class="mb-4">
-                        {% include 'illustrations/empty_categories.svg' %}
+                        {% if applied_state.search or applied_state.filters.budget_status %}{% include 'illustrations/wallet_lens.svg' %}{% else %}{% include 'illustrations/wallet_tags.svg' %}{% endif %}
                     </div>
                     {% if applied_state.search or applied_state.filters.budget_status %}
                         <h4 class="fw-bold text-muted">{% trans "No Categories Found" %}</h4>

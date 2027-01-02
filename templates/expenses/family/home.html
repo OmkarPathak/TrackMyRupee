@@ -13,9 +13,9 @@
 
 {% if not household %}
     {# ---- No family yet ---- #}
-    <section class="card fam-card fam-center" aria-labelledby="fam-empty-h">
-        <div><span class="fam-icon" aria-hidden="true"><i class="bi bi-people"></i></span></div>
-        <h1 id="fam-empty-h">{% trans "Share the big picture with your family" %}</h1>
+    <section class="tmr-blank card fam-card fam-center" aria-labelledby="fam-empty-h">
+        {% include 'illustrations/wallet_family.svg' %}
+        <h1 id="fam-empty-h">{% trans "One umbrella for everyone" %}</h1>
         <p>{% trans "See your family's combined net worth, and who holds which cards, policies and accounts. You choose which of your accounts to share." %}</p>
         <ul class="fam-checks">
             <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i><span>{% trans "Nothing is shared until you choose it." %}</span></li>

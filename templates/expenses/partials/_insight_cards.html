@@ -56,13 +56,13 @@
         <a href="{% url 'profile-settings' %}#insights" class="btn-action-outline">{% trans "Turn them back on" %}</a>
     </div>
 {% elif learning %}
-    <div class="text-center py-4">
-        <div class="mb-3">{% include 'illustrations/empty_home.svg' %}</div>
+    <div class="tmr-blank text-center py-4">
+        <div class="mb-3">{% include 'illustrations/wallet_lens.svg' %}</div>
         <p class="text-muted mb-0">{% trans "We are still learning your patterns. A few more weeks of entries and we will have something useful to say." %}</p>
     </div>
 {% else %}
-    <div class="text-center py-4">
-        <div class="mb-3">{% include 'illustrations/empty_notifications.svg' %}</div>
+    <div class="tmr-blank text-center py-4">
+        <div class="mb-3">{% include 'illustrations/wallet_sleep.svg' %}</div>
         <p class="text-muted mb-0">{% trans "Nothing needs a look right now. We will mention it here when something is worth your time." %}</p>
     </div>
 {% endif %}

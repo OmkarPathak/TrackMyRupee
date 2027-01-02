@@ -103,8 +103,8 @@
         </div>
     </div>
     {% else %}
-    <div class="text-center text-muted py-5">
-        <i class="bi bi-clock-history display-5 d-block mb-3"></i>
+    <div class="tmr-blank text-center text-muted py-5">
+        <div class="mb-3">{% include 'illustrations/wallet_receipt.svg' %}</div>
         <p class="mb-3">{% trans "You have not imported any files yet." %}</p>
         <a href="{% url 'upload' %}" class="btn btn-action-primary">{% trans "Import a file" %}</a>
     </div>
