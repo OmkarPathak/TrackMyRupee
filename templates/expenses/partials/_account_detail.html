@@ -125,6 +125,8 @@
                                 {{ currency_symbol }}{{ account.premiums_paid|ind_comma:currency_symbol|translate_digits }}
                             {% elif account.has_accrued_value %}
                                 {{ currency_symbol }}{{ account.accrued_value|ind_comma:currency_symbol|translate_digits }}
+                            {% elif account.says_owed %}
+                                {{ currency_symbol }}{{ account.display_balance|abs_val|ind_comma:currency_symbol|translate_digits }}{% if account.display_balance %} <span class="fw-medium text-body-secondary" style="font-size: .5em; letter-spacing: 0;">{% if account.display_balance < 0 %}{% trans "owed" context "after an amount" %}{% else %}{% trans "in credit" %}{% endif %}</span>{% endif %}
                             {% else %}
                                 {{ currency_symbol }}{{ account.display_balance|ind_comma:currency_symbol|translate_digits }}
                             {% endif %}

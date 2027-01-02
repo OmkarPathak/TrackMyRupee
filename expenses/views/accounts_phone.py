@@ -46,11 +46,14 @@ def _counted(group_type, count):
         return ngettext('%(n)s policy', '%(n)s policies', count) % {'n': count}
     if group_type == LOANS:
         return ngettext('%(n)s loan', '%(n)s loans', count) % {'n': count}
+    if group_type == CARDS:
+        return ngettext('%(count)s card', '%(count)s cards', count) % {'count': count}
     return ngettext('%(count)s account', '%(count)s accounts', count) % {'count': count}
 
 
-def _side_by_side(rows):
-    """Cards that share one limit stand together, where the first of them was, under a row that says how much of it is used."""
+def _side_by_side(rows, sort_by):
+    """Cards that share one limit stand together, where the first of them was, under a row that says how much of it is used. In the
+    usual order the one that owes most leads them (it would be last, as the lowest balance); any other order is kept."""
     placed, done = [], set()
     for row in rows:
         if row.pk in done:
@@ -60,7 +63,9 @@ def _side_by_side(rows):
             everyone = {row.pk, *(mate.pk for mate in row.limit_mates)}
             together = [r for r in rows if r.pk in everyone]
             if len(together) == len(everyone):          # (a search can leave some of them out: then each is a card like the others)
-                row.phone_shared = {'name': shared_limits.group_name(together), 'count': len(together)}
+                if sort_by == 'balance_desc':
+                    together.sort(key=lambda r: (not r.is_pinned, r.shown_balance))
+                together[0].phone_shared = {'name': shared_limits.group_name(together), 'count': len(together)}
                 for card in together:
                     card.phone_kid, card.phone_ring = True, False
             else:
@@ -70,7 +75,7 @@ def _side_by_side(rows):
     return placed
 
 
-def phone_accounts(user, groups, rows, *, kind, filtered, unlinked_loans_owed, loans_without_account, goal_savings):
+def phone_accounts(user, groups, rows, *, kind, filtered, unlinked_loans_owed, loans_without_account, goal_savings, sort_by='balance_desc'):
     """What the phone's page shows. `groups` are _overview_groups, `rows` the accounts in the order asked for."""
     by_type = {g['type']: g for g in groups}
     for row in rows:
@@ -84,8 +89,8 @@ def phone_accounts(user, groups, rows, *, kind, filtered, unlinked_loans_owed, l
 
     if kind in by_type:
         group = by_type[kind]
-        page = {'mode': 'kind', 'label': _(group['label']), 'total': group['total'], 'state': _state(kind, group['total']), 'limits': group.get('limits'),
-                'note': _counted(kind, group['count']), 'pct': group['pct_int'], 'rows': _side_by_side([r for r in rows if r.in_view])}
+        page = {'mode': 'kind', 'label': _('Cards') if kind == CARDS else _(group['label']), 'total': group['total'], 'state': _state(kind, group['total']), 'limits': group.get('limits'),
+                'note': _counted(kind, group['count']), 'pct': group['pct_int'], 'rows': _side_by_side([r for r in rows if r.in_view], sort_by)}
         if kind == LOANS:
             page['more_url'], page['more_label'] = reverse('loan-list'), _('See all your loans')
         return page
@@ -99,7 +104,7 @@ def phone_accounts(user, groups, rows, *, kind, filtered, unlinked_loans_owed, l
             # (pinned ones first, otherwise in the order asked for)
             mine = sorted((r for r in rows if r.phone_group == code), key=lambda r: not r.is_pinned)
             everyday.append({'type': code, 'label': _('Cards') if code == CARDS else _(group['label']), 'color': group['color'],
-                             'total': group['total'], 'state': _state(code, group['total']), 'limits': group.get('limits'), 'rows': _side_by_side(mine)})
+                             'total': group['total'], 'state': _state(code, group['total']), 'limits': group.get('limits'), 'rows': _side_by_side(mine, sort_by)})
 
     unknown = [r for r in rows if not r.phone_group]
     if unknown:

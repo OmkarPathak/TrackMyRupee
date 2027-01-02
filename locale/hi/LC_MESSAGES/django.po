@@ -32150,3 +32150,6 @@ msgstr "कुल सीमा:"
 #, python-format
 msgid "<b>%(cur)s%(used)s</b> used of %(cur)s%(limit)s"
 msgstr "%(cur)s%(limit)s में से <b>%(cur)s%(used)s</b> इस्तेमाल"
+
+msgid "Show or hide these cards"
+msgstr "ये कार्ड दिखाएं या छिपाएं"

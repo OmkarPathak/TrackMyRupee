@@ -32214,3 +32214,6 @@ msgstr "एकूण मर्यादा:"
 #, python-format
 msgid "<b>%(cur)s%(used)s</b> used of %(cur)s%(limit)s"
 msgstr "%(cur)s%(limit)s पैकी <b>%(cur)s%(used)s</b> वापरले"
+
+msgid "Show or hide these cards"
+msgstr "ही कार्डे दाखवा किंवा लपवा"

@@ -738,12 +738,14 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
         # Tiles: one per group (what you hold, then what you owe); a click filters the list to it
         tiles = []
         shared_limits.attach(all_accounts, complete=True)
+        # (while it is not known whether some cards share a limit, adding their limits up could count one limit many times)
+        limits_known = not shared_limits.waiting([a for a in all_accounts if not a.is_locked])
         loans_without_account = (active_loans_without_account(request.user, linked_loan_ids).count()
                                  if unlinked_loans_owed > 0 or any(g['type'] == LOANS for g in groups) else 0)
         for group in groups:
             tile_total, tile_owed = group['total'], group['owed']
             is_liability = any(token in group['type'] for token in ('CREDIT', 'LOAN'))
-            group['limits'] = shared_limits.all_limits(group['accounts']) if group['type'] == CARDS else None
+            group['limits'] = shared_limits.all_limits(group['accounts']) if group['type'] == CARDS and limits_known else None
             if 'CREDIT' in group['type']:
                 tile_label = _('Owed on cards')
                 owing = sum(1 for a in group['accounts'] if a.base_value < 0)
@@ -851,7 +853,7 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
             request.user, groups, rows, kind=request.GET.get('kind', ''),
             filtered=bool(current_status != 'active' or pinned_only or needs_update_only or request.GET.get('search', '').strip()
                           or any(request.GET.getlist('type'))),
-            unlinked_loans_owed=unlinked_loans_owed, loans_without_account=loans_without_account, goal_savings=goal_savings)
+            unlinked_loans_owed=unlinked_loans_owed, loans_without_account=loans_without_account, goal_savings=goal_savings, sort_by=sort_by)
         # Which extra columns the list carries (the CSS shows them only for the group in view): the policy number for
         # insurance, rate and maturity for fixed income, limit / use / next bill for cards
         context['show_policy_column'] = any(
@@ -1905,6 +1907,7 @@ class AccountDetailView(LoginRequiredMixin, View):
             answered = question is None and principal_question.answered(account, movements)
 
         limit_question = shared_limits.question(account)
+        account.says_owed = account.is_active and strategy_for(account.account_type) == STRATEGY.REVOLVING_CREDIT     # (not a minus)
         limit_split = None
         if account.has_credit_limit and account.limit_mates:
             # the bar in two parts: this card, then the others, together never more than the whole

@@ -275,7 +275,7 @@ class PageTests(Base):
         self.card('SBI Cashback', 200000, limit=D('746000'))
         Account.objects.filter(pk=self.trip.pk).update(is_pinned=True)
         rows = next(g for g in self.phone()['everyday'] if any(r.name == 'SBI Cashback' for r in g['rows']))['rows']
-        self.assertEqual([r.name for r in rows][-1], 'SBI Cashback')
+        self.assertEqual([r.name for r in rows], ['ICICI MakeMyTrip', 'ICICI Amazon Pay', 'ICICI Coral', 'SBI Cashback'])      # (the pinned one leads)
         self.assertEqual([bool(getattr(r, 'phone_shared', None)) for r in rows], [True, False, False, False])
         self.assertEqual(rows[0].phone_shared, {'name': 'ICICI', 'count': 3})
         self.assertContains(self.client.get(reverse('account-list')), '3 cards share one limit')
@@ -291,8 +291,37 @@ class PageTests(Base):
         self.card('No limit', 5000, limit=None)
         self.assertEqual(limits(), {'used': D(700000), 'limit': D('1686000'), 'whole': False})
         page = self.client.get(reverse('account-list'))
-        self.assertContains(page, '₹7,05,000 owed')
+        self.assertContains(page, '<b>₹7,05,000</b> owed')
         self.assertContains(page, '₹7,00,000 used of ₹16,86,000', count=2)
+
+    def test_while_the_question_waits_no_total_limit_is_said(self):
+        pay, *_rest = self.three()
+        page = self.client.get(reverse('account-list'))
+        self.assertContains(page, '<b>₹5,00,000</b> owed')
+        self.assertNotContains(page, 'Total limit:')
+        self.assertNotContains(page, 'used of')
+        self.client.post(reverse('account-shared-limit', args=[pay.uuid]), {'answer': 'no'})
+        self.assertContains(self.client.get(reverse('account-list')), 'Total limit: ₹28,20,000')
+
+    def test_the_card_that_owes_most_leads_its_group_unless_another_order_is_asked_for(self):
+        self.joined()
+        names = lambda **q: [r.name for r in self.phone(**q)['everyday'][0]['rows']]
+        self.assertEqual(names(), ['ICICI Amazon Pay', 'ICICI Coral', 'ICICI MakeMyTrip'])
+        self.assertEqual(names(sort='name_desc'), ['ICICI MakeMyTrip', 'ICICI Coral', 'ICICI Amazon Pay'])
+        self.assertEqual(names(sort='balance_asc'), ['ICICI Amazon Pay', 'ICICI Coral', 'ICICI MakeMyTrip'])
+
+    def test_the_page_of_one_kind_is_called_cards_too(self):
+        self.three()
+        phone = self.phone(kind='SHORT_TERM_CREDIT')        # (the address is the one it had)
+        self.assertEqual((phone['label'], phone['note']), ('Cards', '3 cards'))
+
+    def test_a_cards_page_says_owed_or_in_credit_and_no_minus(self):
+        for name, owed, words in (('A', 1200, '₹1,200 owed'), ('B', 0, '₹0'), ('C', -300, '₹300 in credit')):
+            page = self.client.get(reverse('account-detail', args=[self.card(name, owed, limit=None).uuid])).content.decode()
+            figure = re.search(r'data-roll="balance"[^>]*>(.*?)</div>', page, re.S)[1]
+            self.assertEqual(' '.join(re.sub(r'<[^>]+>', '', figure).split()), words)
+        bank = Account.objects.create(user=self.user, name='Bank', account_type='SAVINGS_ACCOUNT', balance=D('-50'), currency='₹')
+        self.assertContains(self.client.get(reverse('account-detail', args=[bank.uuid])), '₹-50')        # (an overdrawn account as before)
 
     def test_cards_with_no_limit_say_only_what_is_owed(self):
         self.card('No limit', 5000, limit=None)

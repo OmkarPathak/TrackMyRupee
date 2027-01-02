@@ -6,7 +6,7 @@
 {% block extra_head %}
     <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=5.3">
     <script src="{% static 'js/tmr_filter.js' %}?v=4.9" defer></script>
-    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=4.4">
+    <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=4.5">
     <script src="{% static 'js/tx_phone.js' %}?v=2.1" defer></script>
 {% endblock %}
 
@@ -14,6 +14,7 @@
 <div class="fade-in">
     {% include 'expenses/partials/_account_list.html' %}
 </div>
+<script src="{% static 'js/shared_limit_rows.js' %}?v=1"></script>
 {% endblock %}
 
 {% block modals %}{% include 'components/account_sheet.html' %}{% endblock %}

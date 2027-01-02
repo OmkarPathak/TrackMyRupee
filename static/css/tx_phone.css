@@ -92,6 +92,9 @@
   /* a card: how much of its limit is used, where its icon would be */
   .tx-row__ring { position: relative; display: grid; flex: none; place-items: center; width: 40px; height: 40px; font-size: .69rem; font-weight: 600; letter-spacing: -.02em; }
   .tx-panel .tx-row--kid { min-height: 60px; padding: .6rem 0; }   /* a card under the row of the limit it shares */
+  .tx-row--kid[data-folded] { display: none; }
+  .tx-row__fold { display: inline-block; margin-left: .15rem; font-size: .75em; color: var(--brand-text); transition: transform .15s; }
+  [aria-expanded="false"] ~ .tx-row__info .tx-row__fold { transform: rotate(180deg); }
   .tx-row--kid .tx-row__title, .tx-row--kid .tx-row__amount { font-weight: 500; }
   .tx-row__ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
   .tx-row__ring circle { fill: none; stroke: var(--bs-secondary-bg); stroke-width: 3.5; }

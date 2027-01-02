@@ -50,10 +50,11 @@ class AccountsPhoneTests(TestCase):
         card = self.make('Card', 'CREDIT_CARD', -700, credit_limit=Decimal('10000'))
         self.assertEqual(self.phone()['everyday'][1]['state'], 'owed')
         self.assertContains(self.response, '₹700 owed')
+        self.assertContains(self.response, '<b>₹700</b> used of ₹10,000')
         card.delete()
         self.make('Paid ahead', 'CREDIT_CARD', 300, credit_limit=Decimal('10000'))
         self.assertEqual(self.phone()['everyday'][1]['state'], 'credit')
-        self.assertContains(self.response, '₹300 in credit')
+        self.assertContains(self.response, '<b>₹300</b> in credit')
 
     def phone_row(self, name, qs=''):
         self.phone(qs)

@@ -32,8 +32,10 @@ def exact_in(locator) -> Decimal:
 
 
 def balance_on(page) -> Decimal:
-    """The big balance on an account page."""
-    return exact_in(page.locator('div[style*="clamp(2rem"]').first)
+    """The big balance on an account page. What is owed on a card is said in words, and is money below zero."""
+    figure = page.locator('div[style*="clamp(2rem"]').first
+    amount = exact_in(figure)
+    return -amount if figure.inner_text().strip().endswith('owed') else amount
 
 
 def labelled(page, label) -> Decimal:

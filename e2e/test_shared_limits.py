@@ -49,6 +49,28 @@ class SharedLimitTests(E2ETestCase):
         page.wait_for_selector('#shared-limit')
         self.assertIn('This card ₹1,00,000 Other cards ₹4,00,000', self.text(page, '#shared-limit'))
 
+    def test_the_row_of_a_shared_limit_hides_its_cards_and_remembers(self):
+        from expenses import shared_limits
+        shared_limits.share(self.cards['ICICI Coral'], [self.cards['ICICI Amazon Pay'], self.cards['ICICI MakeMyTrip']])
+        page = self.new_page(self.user, phone=True)
+        shown = lambda: page.locator('.tx-row--kid:visible').count()
+        self.open(page, reverse('account-list'))
+        self.assertEqual(shown(), 3)                # (shown until the person hides them)
+        self.assertIn('Amazon', page.locator('.tx-row--kid').first.inner_text())
+        group = page.locator('[data-shared-limit] button')
+        group.click()
+        self.wait_until(lambda: shown() == 0, 'the cards are still shown')
+        self.assertEqual(group.get_attribute('aria-expanded'), 'false')
+        self.open(page, reverse('account-list') + '?kind=SHORT_TERM_CREDIT')
+        self.assertEqual(shown(), 0)
+        self.assertTrue(page.locator('.tx-row:has-text("SBI Cashback")').first.is_visible())
+        page.locator('[data-shared-limit] button').focus()
+        page.keyboard.press('Enter')
+        self.wait_until(lambda: shown() == 3, 'the cards did not come back')
+        page.evaluate("localStorage.setItem('tmr_folded_limits', '{broken')")
+        self.open(page, reverse('account-list'))
+        self.assertEqual(shown(), 3)
+
     def test_no_is_not_asked_again(self):
         page = self.new_page(self.user)
         self.open(page, reverse('account-list'))
