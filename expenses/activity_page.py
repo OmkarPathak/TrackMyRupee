@@ -81,6 +81,7 @@ LABELS = {
     'end_date': gettext_lazy('End date'), 'target_date': gettext_lazy('Target date'), 'effective_date': gettext_lazy('From'),
     'deposit_maturity_date': gettext_lazy('Maturity date'), 'closed_on': gettext_lazy('Closed on'), 'interest_rate': gettext_lazy('Interest rate'),
     'deposit_rate': gettext_lazy('Interest rate'), 'duration_months': gettext_lazy('Months'), 'account__name': gettext_lazy('Account'),
+    'shares_limit_with': gettext_lazy('Shares its limit with'),
     'paid_as_principal': gettext_lazy('Part of the principal:'), 'paid_as_new': gettext_lazy('New money:'),
     'from_account__name': gettext_lazy('From'), 'to_account__name': gettext_lazy('To'),
 }

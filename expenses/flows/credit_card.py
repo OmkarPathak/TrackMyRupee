@@ -97,6 +97,8 @@ class CreditCardFlow(Flow):
         from, is brought to it, as the account's own edit page does. (A new card's opening entry already matches.)"""
         if data.get('existing_account'):
             align_ledger_to_balance(created_by_key['card'], kind='CARD_SETUP', actor_user_id=user.id)
+            from ..shared_limits import limit_changed
+            limit_changed(created_by_key['card'])
 
     def derive(self, cleaned_data) -> dict:
         data = dict(cleaned_data)

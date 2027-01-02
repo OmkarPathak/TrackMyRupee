@@ -1,4 +1,4 @@
-{% load i18n digit_filters %}{# The accounts themselves on a phone (expenses/views/accounts_phone.py says what goes where) #}
+{% load i18n digit_filters expense_extras %}{# The accounts themselves on a phone (expenses/views/accounts_phone.py says what goes where) #}
 <div class="d-md-none tx-panel" id="accounts-phone">
 {% if phone.mode == 'home' %}
     {% for card in attention_cards %}{% if card.kind == 'principal' %}
@@ -11,13 +11,23 @@
             <span class="tx-row__amount"><i class="bi bi-chevron-right small text-muted" aria-hidden="true"></i></span>
         </div>
     </div>
+    {% elif card.kind == 'limit' %}
+    <h2 class="acx-ph">{{ card.badge }}</h2>
+    <div class="tx-group">
+        <div class="tx-row" data-limit-row>
+            <a class="tx-row__hit" href="{{ card.url }}" aria-label="{{ card.title }}: {% trans 'Do these cards share one limit?' %}"></a>
+            <span class="tx-row__icon"><i class="bi bi-question-circle" aria-hidden="true"></i></span>
+            <span class="tx-row__info"><span class="tx-row__title">{{ card.title }}</span><span class="tx-row__meta text-wrap">{% blocktrans with n=card.count|translate_digits limit=card.amount|compact_amount:card.currency|translate_digits cur=card.currency %}Do these {{ n }} cards share one limit of {{ cur }}{{ limit }}?{% endblocktrans %}</span></span>
+            <span class="tx-row__amount"><i class="bi bi-chevron-right small text-muted" aria-hidden="true"></i></span>
+        </div>
+    </div>
     {% endif %}{% endfor %}
     {% if phone.pinned %}
     <h2 class="acx-ph">{% trans "Pinned" %}</h2>
     <div class="tx-group">{% for account in phone.pinned %}{% include 'expenses/partials/_account_list_row_phone.html' %}{% endfor %}</div>
     {% endif %}
     {% for group in phone.everyday %}
-    <h2 class="acx-ph"><span class="acx-dot" style="background-color: {{ group.color }};"></span>{{ group.label }}<span class="ms-auto">{% include 'expenses/partials/_account_total_phone.html' with total=group.total state=group.state %}</span></h2>
+    <h2 class="acx-ph"><span class="acx-dot" style="background-color: {{ group.color }};"></span>{{ group.label }}<span class="ms-auto text-end">{% if group.limits.whole %}{% blocktrans with used=group.limits.used|ind_comma:total_balance_currency|translate_digits limit=group.limits.limit|ind_comma:total_balance_currency|translate_digits cur=total_balance_currency %}{{ cur }}{{ used }} used of {{ cur }}{{ limit }}{% endblocktrans %}{% else %}{% include 'expenses/partials/_account_total_phone.html' with total=group.total state=group.state %}{% if group.limits %}<small class="d-block fw-normal text-body-secondary">{% blocktrans with used=group.limits.used|ind_comma:total_balance_currency|translate_digits limit=group.limits.limit|ind_comma:total_balance_currency|translate_digits cur=total_balance_currency %}{{ cur }}{{ used }} used of {{ cur }}{{ limit }}{% endblocktrans %}</small>{% endif %}{% endif %}</span></h2>
     <div class="tx-group">{% for account in group.rows %}{% include 'expenses/partials/_account_list_row_phone.html' %}{% endfor %}</div>
     {% endfor %}
     {% if phone.others %}

@@ -32042,3 +32042,107 @@ msgstr "बिल %(date)s को"
 #, python-format
 msgid "%(pct)s%% of the limit used"
 msgstr "सीमा का %(pct)s%% इस्तेमाल हुआ"
+
+msgid "Shares its limit with other cards"
+msgstr "इसकी सीमा दूसरे कार्ड के साथ साझा है"
+
+msgid "Choose the cards it shares its limit with."
+msgstr "वे कार्ड चुनें जिनके साथ इसकी सीमा साझा है।"
+
+msgid "Cards that share a limit are in the same currency."
+msgstr "एक ही सीमा वाले कार्ड एक ही मुद्रा में होते हैं।"
+
+msgid "Enter the limit they share."
+msgstr "उनकी साझा सीमा डालें।"
+
+msgid "Shares its limit with"
+msgstr "सीमा इनके साथ साझा है:"
+
+msgid "Shared limit:"
+msgstr "साझा सीमा:"
+
+msgid "shared"
+msgstr "साझा"
+
+msgid "Shared limit"
+msgstr "साझा सीमा"
+
+msgid "So that what is used is added up"
+msgstr "ताकि इस्तेमाल हुई रकम एक साथ जुड़े"
+
+msgid "Do these cards share one limit?"
+msgstr "क्या इन कार्ड की एक ही सीमा है?"
+
+msgid "This card"
+msgstr "यह कार्ड"
+
+msgid "Other cards"
+msgstr "दूसरे कार्ड"
+
+msgid "If they do, what you owe on all of them is counted against it. What is owed on each card stays the same."
+msgstr "अगर हाँ, तो इन सभी पर बकाया रकम उसी सीमा में गिनी जाएगी। हर कार्ड का बकाया वही रहेगा।"
+
+msgid "Yes, one limit"
+msgstr "हाँ, एक ही सीमा"
+
+msgid "No, separate limits"
+msgstr "नहीं, अलग-अलग सीमा"
+
+msgid "Only some of them"
+msgstr "इनमें से कुछ ही"
+
+msgid "Shared credit limit"
+msgstr "साझा क्रेडिट सीमा"
+
+msgid "One limit for all of these cards. Changing it here changes it for all."
+msgstr "इन सभी कार्ड की एक ही सीमा। यहाँ बदलने पर सभी के लिए बदलेगी।"
+
+msgid "For cards from one bank that use the same limit."
+msgstr "एक ही बैंक के उन कार्ड के लिए जिनकी सीमा एक है।"
+
+#, python-format
+msgid "%(used)s of %(limit)s used by these cards. %(left)s available."
+msgstr "इन कार्ड में %(limit)s में से %(used)s इस्तेमाल हुआ। %(left)s उपलब्ध।"
+
+#, python-format
+msgid "%(pct)s%% used by %(n)s cards"
+msgstr "%(n)s कार्ड में %(pct)s%% उपयोग"
+
+#, python-format
+msgid "%(name)s: do these cards share one limit of %(cur)s%(limit)s?"
+msgstr "%(name)s: क्या इन कार्ड की %(cur)s%(limit)s की एक ही सीमा है?"
+
+#, python-format
+msgid "Do these %(n)s cards share one limit of %(cur)s%(limit)s?"
+msgstr "क्या इन %(n)s कार्ड की %(cur)s%(limit)s की एक ही सीमा है?"
+
+#, python-format
+msgid "Do these cards share one limit of %(cur)s%(limit)s?"
+msgstr "क्या इन कार्ड की %(cur)s%(limit)s की एक ही सीमा है?"
+
+#, python-format
+msgid "%(card)s bills on %(date)s, with about %(amount)s outstanding, and the limit it shares with your other cards is around %(pct)s used. A payment before then may lower what shows on the statement."
+msgstr "%(card)s का बिल %(date)s को बनेगा, और लगभग %(amount)s बकाया है, और दूसरे कार्ड के साथ साझा सीमा का लगभग %(pct)s इस्तेमाल हुआ है। उससे पहले भुगतान करने पर स्टेटमेंट में दिखने वाली रकम कम हो सकती है।"
+
+#, python-format
+msgid "%(card)s and the cards it shares a limit with are using about %(pct)s of their %(limit)s. That is common after a big purchase, and it eases as they are paid down."
+msgstr "%(card)s और उसके साथ सीमा साझा करने वाले कार्ड में %(limit)s का लगभग %(pct)s इस्तेमाल हो रहा है। बड़ी खरीदारी के बाद ऐसा आम है, और कार्ड चुकाने के साथ यह घटता जाता है।"
+
+#, python-format
+msgid "%(count)s card"
+msgid_plural "%(count)s cards"
+msgstr[0] "%(count)s कार्ड"
+msgstr[1] "%(count)s कार्ड"
+
+#, python-format
+msgid "%(said)s card, one shared limit"
+msgid_plural "%(said)s cards share one limit"
+msgstr[0] "%(said)s कार्ड, एक साझा सीमा"
+msgstr[1] "%(said)s कार्ड की एक ही सीमा"
+
+#, python-format
+msgid "%(cur)s%(used)s used of %(cur)s%(limit)s"
+msgstr "%(cur)s%(limit)s में से %(cur)s%(used)s इस्तेमाल"
+
+msgid "Total limit:"
+msgstr "कुल सीमा:"

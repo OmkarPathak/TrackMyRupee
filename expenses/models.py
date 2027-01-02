@@ -320,6 +320,9 @@ class Account(models.Model):
         null=True, blank=True,
         verbose_name=_('Credit Limit'),
     )
+    # Cards that use one limit between them have the same group, and own_limit says this one does not (see shared_limits.py)
+    limit_group = models.UUIDField(null=True, blank=True, editable=False, db_index=True)
+    own_limit = models.BooleanField(default=False, editable=False)
     credit_card_billing_day = models.PositiveIntegerField(
         null=True, blank=True,
         validators=[MinValueValidator(1), MaxValueValidator(31)],
@@ -377,7 +380,7 @@ class Account(models.Model):
 
     @property
     def used_credit(self) -> Decimal:
-        """Amount of the limit in use: what is owed, never less than zero."""
+        """What is owed on this card, never less than zero."""
         bal = getattr(self, 'display_balance', self.balance)
         if bal is None:
             return Decimal('0.00')
@@ -389,11 +392,27 @@ class Account(models.Model):
             return Decimal('0.00')
 
     @property
+    def limit_mates(self) -> list:
+        """The other cards that share this one's limit."""
+        if not self.limit_group:
+            return []
+        if '_limit_mates' not in self.__dict__:
+            from .shared_limits import attach
+            attach([self])
+        return self._limit_mates
+
+    @property
+    def limit_used(self) -> Decimal:
+        """How much of the limit is in use: what is owed on this card and on those that share the limit. (A card in credit does
+        not make room for the others.)"""
+        return self._limit_used if self.limit_mates else self.used_credit
+
+    @property
     def available_credit(self) -> Decimal:
         """Remaining available credit limit."""
         if not self.has_credit_limit:
             return Decimal('0.00')
-        return max(Decimal('0.00'), Decimal(str(self.credit_limit)) - self.used_credit)
+        return max(Decimal('0.00'), Decimal(str(self.credit_limit)) - self.limit_used)
 
     @property
     def credit_utilization_pct(self) -> Decimal:
@@ -401,7 +420,7 @@ class Account(models.Model):
         if not self.has_credit_limit or not self.credit_limit:
             return Decimal('0.0')
         try:
-            used = self.used_credit
+            used = self.limit_used
             pct = (used / Decimal(str(self.credit_limit))) * Decimal('100')
             return pct.quantize(Decimal('0.1'))
         except Exception:
@@ -431,7 +450,15 @@ class Account(models.Model):
         ]
 
     def save(self, *args, **kwargs):
+        left = self.limit_group if not self.is_active or self.account_type != 'CREDIT_CARD' else None
+        if left:                    # (closed, or not a card any more: the others keep the limit)
+            self.limit_group = None
+            if kwargs.get('update_fields') is not None:
+                kwargs['update_fields'] = {*kwargs['update_fields'], 'limit_group'}
         super().save(*args, **kwargs)
+        if left:
+            from .shared_limits import tidy
+            tidy(left)
         if not self.is_active and self.linked_physical_asset_id:
             if self.linked_physical_asset.is_active:
                 from .activity import quiet
@@ -455,6 +482,9 @@ class Account(models.Model):
             for repayment in self.loan_repayments.all():
                 repayment.delete()
             super().delete(*args, **kwargs)
+            if self.limit_group:
+                from .shared_limits import tidy
+                tidy(self.limit_group)
 
     @property
     def formatted_balance(self) -> str:

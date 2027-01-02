@@ -1408,6 +1408,11 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
         help_text=_('Savings policies count the premiums paid as their value. Pure protection (term, health) '
                     'is worth nothing: premiums are a cost.'),
     )
+    shares_limit = forms.BooleanField(
+        required=False, label=_('Shares its limit with other cards'),
+        widget=forms.CheckboxInput(attrs={'class': 'form-check-input', 'role': 'switch'}))
+    limit_cards = forms.ModelMultipleChoiceField(queryset=Account.objects.none(), required=False)
+
     create_historical_premiums = forms.BooleanField(
         required=False,
         label=_('Create past premium records'),
@@ -1512,6 +1517,8 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
             self.fields['linked_physical_asset'].queryset = PhysicalAsset.objects.none()
             self.fields['premium_payment_account'].queryset = Account.objects.none()
 
+        self.limit_choices = self._limit_choices()
+
         if self._has_activity():
             # Transactions are stored against this account in its currency; changing it would
             # relabel every balance without converting it.
@@ -1541,6 +1548,34 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
                 ).first()
                 if rt and rt.account:
                     self.initial['premium_payment_account'] = rt.account
+
+    def _limit_choices(self):
+        """The other cards this one can share its limit with (see shared_limits.py)."""
+        from . import shared_limits
+        if not self.user:
+            return []
+        ticked = None
+        if self.is_bound:
+            ticked = {int(v) for v in self.data.getlist('limit_cards') if v.isascii() and v.isdigit() and len(v) < 18} if hasattr(self.data, 'getlist') else set()
+        rows = shared_limits.choices(self.user, self.instance, ticked=ticked)
+        self.fields['limit_cards'].queryset = Account.objects.filter(pk__in=[r['card'].pk for r in rows])
+        self.initial['shares_limit'] = any(r['ticked'] for r in rows)
+        return rows
+
+    def _clean_shared_limit(self, cleaned_data, account_type):
+        """Which cards have one limit with this one. None: the page did not ask (one left open from before), so nothing changes."""
+        self.limit_with = None
+        if account_type != 'CREDIT_CARD' or not self.data.get('limit_asked'):
+            return
+        self.limit_with = list(cleaned_data.get('limit_cards') or []) if cleaned_data.get('shares_limit') else []
+        if not cleaned_data.get('shares_limit') or 'limit_cards' in self.errors:
+            return
+        if not self.limit_with:
+            self.add_error('limit_cards', _('Choose the cards it shares its limit with.'))
+        elif any(card.currency != cleaned_data.get('currency') for card in self.limit_with):
+            self.add_error('limit_cards', _('Cards that share a limit are in the same currency.'))
+        if not cleaned_data.get('credit_limit') and 'credit_limit' not in self.errors:
+            self.add_error('credit_limit', _('Enter the limit they share.'))
 
     def _premium_account_ids(self):
         """The account that pays this policy's premium now: it stays on offer even if the plan has locked it since."""
@@ -1651,6 +1686,7 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
         if strategy == STRATEGY.REVOLVING_CREDIT and self.data.get('balance_owed') and cleaned_data.get('balance') is not None:
             cleaned_data['balance'] = -cleaned_data['balance']
         self._clean_new_funds(cleaned_data, account_type)
+        self._clean_shared_limit(cleaned_data, account_type)
         allowed_fields = set(get_fields_for_account_type(account_type))
 
         linked_loan = cleaned_data.get('linked_loan')
@@ -1899,6 +1935,12 @@ class AccountForm(SearchableSelectFormMixin, forms.ModelForm):
                         self._sync_premium_schedule(rt, asset, old_asset_name, prem_amt, prem_freq, policy_start, payment_acc)
 
                 account.save()
+                if self.limit_with is not None:
+                    from .shared_limits import share
+                    share(account, self.limit_with)
+                elif account.limit_group:
+                    from .shared_limits import limit_changed
+                    limit_changed(account)
                 if account.pk and account.is_deposit_type:
                     # A deposit that pays its interest out has a schedule that follows its closing and maturity dates
                     RecurringService.sync_deposit_payouts(

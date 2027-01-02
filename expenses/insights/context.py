@@ -341,12 +341,14 @@ class InsightContext:
         return self._get('cards', self._load_cards)
 
     def _load_cards(self) -> list[tuple]:
+        from .. import shared_limits
         from ..ledger_read_service import LedgerReadService
         from ..models import Account
 
         cards = list(Account.objects.filter(user=self.user, is_active=True, account_type__in=revolving_codes(),
                                             credit_card_billing_day__isnull=False).order_by('id'))
         balances = LedgerReadService.get_account_balances(cards) if cards else {}
+        shared_limits.attach(cards, balances=balances)
         return [(card, max(-Decimal(str(balances.get(card.pk, card.balance) or 0)), ZERO)) for card in cards]
 
     @property

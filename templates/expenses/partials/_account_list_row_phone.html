@@ -1,13 +1,24 @@
 {% load i18n digit_filters expense_extras %}{# One account on a phone: tapping it opens the account's page, whose menu has its actions. #}
-<div class="tx-row">
+{% if account.phone_shared %}
+<div class="tx-row" data-shared-limit>
+    {% include 'expenses/partials/_limit_ring_phone.html' with pct=account.credit_utilization_pct %}
+    <div class="tx-row__info">
+        <div class="tx-row__line">
+            <span>
+                <span class="tx-row__title">{{ account.phone_shared.name }}</span>
+                <span class="tx-row__meta tx-row__meta--wrap">{% blocktrans count n=account.phone_shared.count with said=account.phone_shared.count|translate_digits %}{{ said }} card, one shared limit{% plural %}{{ said }} cards share one limit{% endblocktrans %}</span>
+            </span>
+            <span class="tx-row__amount">{{ account.currency }}{{ account.limit_used|ind_comma:account.currency|translate_digits }}<span class="tx-row__other">{% trans "of" context "amount of a total" %} {{ account.currency }}{{ account.credit_limit|compact_amount:account.currency|translate_digits }}</span></span>
+        </div>
+    </div>
+</div>
+{% endif %}
+<div class="tx-row{% if account.phone_kid %} tx-row--kid{% endif %}">
     {% if account.is_locked %}<a class="tx-row__hit" href="{% url 'pricing' %}" aria-label="{{ account.name }}: {% trans 'Unlock' %}"></a>
     {% else %}<a class="tx-row__hit" href="{% url 'account-detail' account.uuid %}" aria-label="{{ account.name }}"></a>{% endif %}
-    {% if account.phone_card and account.has_credit_limit and account.shown_balance <= 0 and not account.is_locked %}{% with pct=account.credit_utilization_pct %}
-    <span class="tx-row__ring{% if not pct %} tx-row__ring--none{% elif pct > 75 %} tx-row__ring--high{% elif pct > 40 %} tx-row__ring--mid{% endif %}" role="progressbar" aria-label="{% trans 'Credit utilization' %}" aria-valuenow="{{ pct|stringformat:'f' }}" aria-valuemin="0" aria-valuemax="100" aria-valuetext="{% blocktrans with pct=pct|floatformat:0|translate_digits %}{{ pct }}% of the limit used{% endblocktrans %}">
-        <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17.5"/>{% if pct > 0 %}<circle class="tx-row__ring-used" cx="20" cy="20" r="17.5" pathLength="100" stroke-dasharray="{{ pct|stringformat:'f' }} 200"/>{% endif %}</svg>
-        <span aria-hidden="true">{{ pct|floatformat:0|translate_digits }}%</span>
-    </span>
-    {% endwith %}{% else %}
+    {% if account.phone_ring %}{% include 'expenses/partials/_limit_ring_phone.html' with pct=account.credit_utilization_pct %}
+    {% elif account.phone_kid and not account.is_locked %}{# (its group's ring stands above) #}<span class="tx-row__ring" aria-hidden="true"></span>
+    {% else %}
     <span class="tx-row__icon"><i class="bi {% if account.is_locked %}bi-lock{% else %}{{ account.phone_icon }}{% endif %}" aria-hidden="true"></i></span>
     {% endif %}
     <div class="tx-row__info">
@@ -16,10 +27,11 @@
                 <span class="tx-row__title">{{ account.name }}{% if account.is_pinned %} <i class="bi bi-pin-angle-fill text-muted small" role="img" aria-label="{% trans 'Pinned Account' %}"></i>{% endif %}</span>
                 <span class="tx-row__meta tx-row__meta--wrap">
                     {# (a card's ring says how much is used; a card under its own heading does not say it is one) #}
-                    {% if account.phone_card and account.has_credit_limit and account.shown_balance <= 0 and account.is_locked %}{{ account.credit_utilization_pct|floatformat:0|translate_digits }}% {% trans "used" %}{% if account.next_billing_date %} &middot; {% blocktrans with date=account.next_billing_date|date:"j M" %}bill on {{ date }}{% endblocktrans %}{% endif %}
-                    {% elif account.next_billing_date and account.phone_says_bill_only or account.next_billing_date and account.phone_card and account.has_credit_limit and account.shown_balance <= 0 %}{% blocktrans with date=account.next_billing_date|date:"j M" %}Bill on {{ date }}{% endblocktrans %}
+                    {% if account.phone_limit and account.shown_balance <= 0 and account.is_locked and not account.phone_kid %}{{ account.credit_utilization_pct|floatformat:0|translate_digits }}% {% trans "used" %}{% if account.next_billing_date %} &middot; {% blocktrans with date=account.next_billing_date|date:"j M" %}bill on {{ date }}{% endblocktrans %}{% endif %}
+                    {% elif account.next_billing_date and account.phone_says_bill_only or account.next_billing_date and account.phone_ring %}{% blocktrans with date=account.next_billing_date|date:"j M" %}Bill on {{ date }}{% endblocktrans %}
                     {% elif account.deposit_maturity_date %}{% trans "Matures" %} {{ account.deposit_maturity_date|date:"j M Y" }}{% if account.deposit_rate %} &middot; {{ account.deposit_rate|floatformat:"-1"|translate_digits }}% {% trans "p.a." %}{% endif %}
                     {% else %}{{ account.get_account_type_display }}{% if account.next_billing_date %} &middot; {% blocktrans with date=account.next_billing_date|date:"j M" %}bill on {{ date }}{% endblocktrans %}{% endif %}{% endif %}
+                    {% if account.phone_ring and account.limit_mates %}&middot; {% trans "Shared limit" %}{% endif %}
                     {% if account.is_set_aside %}&middot; {% trans "Not in available cash" %}{% endif %}
                     {% if not account.is_active %}&middot; {% trans "Closed" %}{% endif %}
                 </span>
@@ -30,7 +42,7 @@
                 {% if account.is_protection %}{{ account.currency }}{{ account.premiums_paid|ind_comma:account.currency|translate_digits }}<span class="tx-row__other">{% trans "premiums paid" %}</span>
                 {% else %}{% if account.shown_balance < 0 and not account.phone_card %}&minus;{% endif %}{{ account.currency }}{{ account.shown_balance|abs_val|ind_comma:account.currency|translate_digits }}
                 {% if account.phone_card and account.shown_balance > 0 %}<span class="tx-row__other">{% trans "in credit" %}</span>
-                {% elif account.phone_card and account.has_credit_limit %}<span class="tx-row__other">{% trans "of" context "amount of a total" %} {{ account.currency }}{{ account.credit_limit|compact_amount:account.currency|translate_digits }}</span>
+                {% elif account.phone_kid %}{% elif account.phone_limit %}<span class="tx-row__other">{% trans "of" context "amount of a total" %} {{ account.currency }}{{ account.credit_limit|compact_amount:account.currency|translate_digits }}</span>
                 {% elif account.phone_card and account.shown_balance < 0 %}<span class="tx-row__other">{% trans "owed" context "after an amount" %}</span>
                 {% elif account.currency != total_balance_currency %}<span class="tx-row__other">{{ total_balance_currency }}{{ account.base_value|abs_val|ind_comma:total_balance_currency|translate_digits }}</span>{% endif %}{% endif %}
             </span>

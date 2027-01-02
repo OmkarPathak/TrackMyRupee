@@ -31,7 +31,7 @@ from expenses.views.utils import get_safe_redirect_url
 from finance_tracker.plans import get_limit
 
 from ..fund_search import display_scheme_name, fund_name_filter, fund_name_matches, fund_search_words
-from .. import principal_question, transfer_kinds, transfer_notes
+from .. import principal_question, shared_limits, transfer_kinds, transfer_notes
 from ..account_closing import never_used, refuse_if_closed
 from ..account_types import STRATEGY, deposit_codes, holdings_codes, strategy_for
 from ..asset_colors import asset_color
@@ -84,7 +84,7 @@ from ..reconciliation import is_reconcilable
 from ..services import FinancialService
 from ..utils import get_exchange_rate
 from ..phone_rows import transfer_rows
-from .accounts_phone import LOANS, active_loans_without_account, phone_accounts
+from .accounts_phone import CARDS, LOANS, active_loans_without_account, phone_accounts
 from .all_transactions import capital_rows_matching, loan_rows_matching
 from .mixins import (PhoneListMixin, 
     phone_filter_count,
@@ -299,7 +299,7 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
             else:
                 native = Decimal(str(account.balance))
                 base_value = native * rate
-            account.display_balance = native
+            account.display_balance, account.base_rate = native, rate
             account.is_protection = False
 
             # Compute accrued value for fixed-income / deposit accounts
@@ -646,6 +646,14 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
                 'url': (reverse('account-detail', args=[same_day[0][1].uuid]) if len(same_day) == 1
                         else self._query_url(type=_group_id_for(same_day[0][1].account_type), pinned='', needs_update='')),
             })
+        # Cards of one bank with the same limit: is it one limit that they share? Counted apart until they say
+        unsaid = shared_limits.waiting([a for a in self._all_accounts if not a.is_locked])
+        if unsaid:
+            cards.append({
+                'kind': 'limit', 'badge': _('One question'), 'tone': 'info', 'title': shared_limits.group_name(unsaid[0]), 'count': len(unsaid[0]),
+                'amount': unsaid[0][0].credit_limit, 'currency': unsaid[0][0].currency, 'more': len(unsaid) - 1,
+                'url': reverse('account-detail', args=[unsaid[0][0].uuid]) + '#shared-limit-question',
+            })
         # Money moved into an NPS: is it the principal typed on it? It is counted by a guess until they say
         asking = [a for a in Account.objects.filter(user=user, is_active=True, deposit_principal__gt=0) if principal_question.may_ask(a)]
         if asking:
@@ -729,11 +737,13 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
 
         # Tiles: one per group (what you hold, then what you owe); a click filters the list to it
         tiles = []
+        shared_limits.attach(all_accounts, complete=True)
         loans_without_account = (active_loans_without_account(request.user, linked_loan_ids).count()
                                  if unlinked_loans_owed > 0 or any(g['type'] == LOANS for g in groups) else 0)
         for group in groups:
             tile_total, tile_owed = group['total'], group['owed']
             is_liability = any(token in group['type'] for token in ('CREDIT', 'LOAN'))
+            group['limits'] = shared_limits.all_limits(group['accounts']) if group['type'] == CARDS else None
             if 'CREDIT' in group['type']:
                 tile_label = _('Owed on cards')
                 owing = sum(1 for a in group['accounts'] if a.base_value < 0)
@@ -758,7 +768,7 @@ class AccountListView(FilterSheetCountMixin, HtmxPartialTemplateMixin, LoginRequ
             tiles.append({
                 'type': group['type'], 'label': tile_label, 'note': note, 'total': tile_total,
                 'owed': tile_owed, 'is_liability': is_liability, 'color': group['color'],
-                'selected': selected_type == group['type'],
+                'limits': group['limits'], 'selected': selected_type == group['type'],
                 'url': self._query_url(type='' if selected_type == group['type'] else group['type'],
                                        needs_update='', pinned=''),
             })
@@ -1180,6 +1190,19 @@ def tell_notes(request, transfer):
 def principal_question_url(account, back=''):
     from urllib.parse import urlencode
     return f"{reverse('account-detail', args=[account.uuid])}{'?' + urlencode({'next': back}) if back else ''}#principal-question"
+
+
+@login_required
+@require_POST
+def account_shared_limit_view(request, pk):
+    """The answer to "do these cards share one limit?" (shared_limits.py)."""
+    account = get_object_by_uuid_or_pk(Account, pk, user=request.user, is_active=True)
+    if request.user.profile.is_account_locked(account):
+        messages.error(request, _("This account is locked. Please upgrade your plan to modify it."))
+        return redirect('pricing')
+    if request.POST.get('answer') in ('yes', 'no') and shared_limits.answer(account, request.POST['answer'] == 'yes'):
+        messages.success(request, _("Saved."))
+    return redirect('account-detail', pk=account.uuid)
 
 
 @login_required
@@ -1881,9 +1904,20 @@ class AccountDetailView(LoginRequiredMixin, View):
                                                             ledger_balance=Decimal(str(getattr(account, '_ledger_balance', account.balance))))
             answered = question is None and principal_question.answered(account, movements)
 
+        limit_question = shared_limits.question(account)
+        limit_split = None
+        if account.has_credit_limit and account.limit_mates:
+            # the bar in two parts: this card, then the others, together never more than the whole
+            own = min(Decimal('100'), account.used_credit / account.credit_limit * 100)
+            limit_split = {'own': account.used_credit, 'others': account.limit_used - account.used_credit, 'own_pct': own,
+                           'others_pct': min(Decimal('100') - own, (account.limit_used - account.used_credit) / account.credit_limit * 100)}
+
         context = {
             'account': account,
             'principal_question': question,
+            'limit_question': limit_question,
+            'limit_question_name': shared_limits.group_name(limit_question) if limit_question else '',
+            'limit_split': limit_split,
             'principal_answered': answered,
             'principal_next': get_safe_redirect_url(request, request.GET.get('next'), '') if request.GET.get('next') else '',
             'today': timezone.localdate(),

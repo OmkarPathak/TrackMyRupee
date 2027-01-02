@@ -708,10 +708,11 @@
                                 <span>{% trans "Configure credit limit and billing cycle details." %}</span>
                             </div>
                             <div class="row g-3">
+                                {% if form.limit_choices %}{% include 'expenses/partials/_shared_limit_fields.html' %}{% endif %}
                                 <div class="col-12 col-md-6">
-                                    <label class="form-label text-muted small fw-bold" for="{{ form.credit_limit.id_for_label }}">{% trans "Credit Limit" %}</label>
+                                    <label class="form-label text-muted small fw-bold" for="{{ form.credit_limit.id_for_label }}"><span data-limit-own>{% trans "Credit Limit" %}</span><span data-limit-shared hidden>{% trans "Shared credit limit" %}</span></label>
                                     {{ form.credit_limit }}
-                                    <div class="form-text">{% trans "Total credit line limit (optional)." %}</div>
+                                    <div class="form-text"><span data-limit-own>{% trans "Total credit line limit (optional)." %}</span><span data-limit-shared hidden>{% trans "One limit for all of these cards. Changing it here changes it for all." %}</span></div>
                                     {% if form.credit_limit.errors %}
                                         <div class="text-danger small mt-1">{{ form.credit_limit.errors|first }}</div>
                                     {% endif %}
@@ -1068,6 +1069,12 @@
             currentStep = 2;
             updateWizardUI();
         }
+        // "Only some of them", asked about cards with the same limit, comes here with #id_shares_limit
+        if (window.location.hash === '#id_shares_limit' && document.getElementById('id_shares_limit') && stepCount() > 1 && validateCurrentStep()) {
+            currentStep = 2;
+            updateWizardUI();
+            setTimeout(function () { document.getElementById('id_shares_limit').scrollIntoView({ block: 'center' }); }, 150);
+        }
         // "Close deposit" on a deposit's page comes here with #id_deposit_closed_date: open the step that has the field
         if (window.location.hash === '#id_deposit_closed_date' && stepCount() > 1 && validateCurrentStep()) {
             currentStep = 2;
@@ -1080,6 +1087,7 @@
     });
 </script>
 <script src="{% static 'js/account_funds.js' %}?v=3"></script>
+{% if form.limit_choices %}<script src="{% static 'js/shared_limit.js' %}?v=1"></script>{% endif %}
 {% if type_chooser %}<script src="{% static 'js/account_type_chooser.js' %}?v=5"></script>{% endif %}
 {% if investment_types %}<script src="{% static 'js/investment_hint.js' %}?v=1"></script>{% endif %}
 {% endblock %}
