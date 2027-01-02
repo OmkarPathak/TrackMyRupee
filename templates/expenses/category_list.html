@@ -5,7 +5,7 @@
 
 {% block extra_head %}
     <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=5.3">
-    <script src="{% static 'js/tmr_filter.js' %}?v=4.8" defer></script>
+    <script src="{% static 'js/tmr_filter.js' %}?v=4.9" defer></script>
     <script src="{% static 'js/bulk_select.js' %}?v=1.2" defer></script>
     <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=4.1">
     <script src="{% static 'js/tx_phone.js' %}?v=2.1" defer></script>
@@ -48,17 +48,6 @@
             border-color: rgba(var(--bs-danger-rgb), 0.45);
             background-color: rgba(var(--bs-danger-rgb), 0.08);
         }
-        @media (max-width: 767.98px) {
-            .category-list-shell {
-                background: transparent !important;
-                box-shadow: none !important;
-                border: 0 !important;
-            }
-            .category-list-shell > .card-body {
-                padding: 0 !important;
-            }
-        }
-
         .empty-state-container svg {
             max-width: 160px;
             max-height: 140px;

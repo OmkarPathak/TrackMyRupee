@@ -549,7 +549,7 @@ ACCOUNT_LIST_FILTERS = FilterSetConfig(
             source="static",
             options=[
                 {"value": "active", "label": "Active"},
-                {"value": "inactive", "label": "Inactive"},
+                {"value": "inactive", "label": "Closed"},
             ],
         ),
         FilterDef(
@@ -1053,6 +1053,8 @@ ACTIVITY_FILTERS = FilterSetConfig(
                 {"value": "ADD", "label": "Added"},
                 {"value": "CHANGE", "label": "Changed"},
                 {"value": "DELETE", "label": "Deleted"},
+                {"value": "CLOSE", "label": "Closed"},
+                {"value": "REOPEN", "label": "Reopened"},
                 {"value": "SIGNIN", "label": "Signed in"},
             ],
         ),

@@ -227,6 +227,7 @@ def close(account, on: date, move_to=None, correct=False):
 def reopen(account):
     """The account takes entries again. A balance that was corrected away on closing comes back; money that was moved stays
     where it went, as a transfer that can be deleted."""
+    from .activity import quiet
     from .models import Account
     account = Account.objects.select_for_update().get(pk=account.pk)
     if account.is_active:
@@ -239,6 +240,7 @@ def reopen(account):
     policy = account.linked_physical_asset
     if policy is not None and not policy.is_active:          # (Account.save switched it off when the account closed)
         policy.is_active = True
-        policy.save(update_fields=['is_active'])
+        with quiet():               # (the account's own line says it)
+            policy.save(update_fields=['is_active'])
     return account
 

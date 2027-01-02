@@ -434,8 +434,10 @@ class Account(models.Model):
         super().save(*args, **kwargs)
         if not self.is_active and self.linked_physical_asset_id:
             if self.linked_physical_asset.is_active:
+                from .activity import quiet
                 self.linked_physical_asset.is_active = False
-                self.linked_physical_asset.save(update_fields=['is_active'])
+                with quiet():           # (the account's own line says it)
+                    self.linked_physical_asset.save(update_fields=['is_active'])
 
     def delete(self, *args, **kwargs):
         from .account_closing import closed_accounts_may_change
@@ -4262,7 +4264,8 @@ class FinancialAuditLog(models.Model):
 class Activity(models.Model):
     """One line of Settings, Activity: something the person did, or an assistant did for them. Kept for a year. Written and
     explained in expenses/activity.py; the words are made in expenses/activity_page.py."""
-    ACTION_CHOICES = [('ADD', _('Added')), ('CHANGE', _('Changed')), ('DELETE', _('Deleted')), ('SIGNIN', _('Signed in'))]
+    ACTION_CHOICES = [('ADD', _('Added')), ('CHANGE', _('Changed')), ('DELETE', _('Deleted')), ('SIGNIN', _('Signed in')),
+                      ('CLOSE', _('Closed')), ('REOPEN', _('Reopened'))]
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='activity')
     created_at = models.DateTimeField(default=timezone.now)

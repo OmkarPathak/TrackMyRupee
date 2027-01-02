@@ -21,26 +21,26 @@
         <div class="card-body p-0">
             {% if rows %}
             <div class="table-responsive d-none d-md-block">
-                <table class="table table-hover table-striped mb-0 text-start align-middle tmr-table" style="min-width: 760px; table-layout: fixed;">
-                    <colgroup><col style="width: 180px"><col style="width: 112px"><col style="width: 18%"><col><col style="width: 160px"><col style="width: 92px"></colgroup>
+                <table class="table table-hover table-striped mb-0 text-start align-middle tmr-table act-table">
+                    <colgroup><col class="act-when"><col class="act-action"><col class="act-item"><col class="act-details"><col class="act-from"><col class="act-open"></colgroup>
                     <thead>
                         <tr>
-                            <th class="ps-4" style="width: 180px;" scope="col">{% trans "When" %}</th>
-                            <th style="width: 112px;" scope="col">{% trans "Action" %}</th>
-                            <th style="width: 18%;" scope="col">{% trans "Item" %}</th>
-                            <th style="width: auto;" scope="col">{% trans "Details" %}</th>
-                            <th style="width: 160px;" scope="col">{% trans "From" context "who or which device did it" %}</th>
-                            <th class="text-end pe-4" style="width: 92px;" scope="col">{% trans "Actions" %}</th>
+                            <th class="ps-4 act-when" scope="col">{% trans "When" %}</th>
+                            <th class="act-action" scope="col">{% trans "Action" %}</th>
+                            <th class="act-item" scope="col">{% trans "Item" %}</th>
+                            <th class="act-details" scope="col">{% trans "Details" %}</th>
+                            <th class="act-from" scope="col">{% trans "From" context "who or which device did it" %}</th>
+                            <th class="text-end pe-4 act-open" scope="col">{% trans "Actions" %}</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for row in rows %}
                         <tr style="height: 48px;">
-                            <td class="ps-4 text-nowrap">{% if row.date.year == today.year %}{{ row.at|date:"j M, g:i A"|translate_digits }}{% else %}{{ row.at|date:"j M Y, g:i A"|translate_digits }}{% endif %}</td>
+                            <td class="ps-4 text-nowrap act-when">{% if row.date.year == today.year %}{{ row.at|date:"j M, g:i A"|translate_digits }}{% else %}{{ row.at|date:"j M Y, g:i A"|translate_digits }}{% endif %}<span class="act-under small text-muted">{% if row.by %}<i class="bi bi-stars me-1" aria-hidden="true"></i>{{ row.by }}{% else %}{{ row.device }}{% endif %}</span></td>
                             <td><span class="type-badge {{ row.badge }}">{{ row.action }}</span></td>
-                            <td><div class="d-flex align-items-center gap-2 min-width-0"><i class="bi {{ row.icon }} text-muted" aria-hidden="true"></i><span class="text-truncate text-nowrap" title="{{ row.name }}">{{ row.name|translate_digits }}</span></div></td>
-                            <td class="text-muted"><div class="text-truncate text-nowrap" title="{{ row.details|join:', ' }}">{{ row.details|join:", "|translate_digits }}</div></td>
-                            <td class="small text-muted"><div class="text-truncate text-nowrap" title="{{ row.by|default:row.device }}">{% if row.by %}<i class="bi bi-stars me-1" aria-hidden="true"></i>{{ row.by }}{% else %}{{ row.device }}{% endif %}</div></td>
+                            <td><div class="d-flex align-items-center gap-2 min-width-0"><i class="bi {{ row.icon }} text-muted" aria-hidden="true"></i><span class="text-truncate text-nowrap act-name" title="{{ row.name }}">{{ row.name|translate_digits }}</span></div>{% if row.details %}<span class="act-said small text-muted">{{ row.details|join:", "|translate_digits }}</span>{% endif %}</td>
+                            <td class="text-muted act-details"><div class="text-truncate text-nowrap" title="{{ row.details|join:', ' }}">{{ row.details|join:", "|translate_digits }}</div></td>
+                            <td class="small text-muted act-from"><div class="text-truncate text-nowrap" title="{{ row.by|default:row.device }}">{% if row.by %}<i class="bi bi-stars me-1" aria-hidden="true"></i>{{ row.by }}{% else %}{{ row.device }}{% endif %}</div></td>
                             <td class="text-end pe-4 text-nowrap">
                                 {% if row.url %}
                                 <div class="dropdown hstack gap-3 justify-content-end">
@@ -95,7 +95,7 @@
             {% endif %}
         </div>
         {% if is_paginated %}
-        <div class="card-footer bg-transparent py-3 border-top">
+        <div class="card-footer bg-transparent py-3 border-0">
             <nav aria-label="{% trans 'Pages' %}">
                 <ul class="pagination justify-content-center mb-0">
                     {% if page_obj.has_previous %}<li class="page-item"><button type="button" class="page-link" hx-get="{% url 'activity' %}?{% url_replace page=page_obj.previous_page_number %}" hx-target="#activity-shell" hx-swap="outerHTML show:none" hx-push-url="true" hx-indicator="#global-progress-bar" aria-label="{% trans 'Previous' %}"><span aria-hidden="true">&laquo;</span></button></li>{% else %}<li class="page-item disabled"><span class="page-link">&laquo;</span></li>{% endif %}

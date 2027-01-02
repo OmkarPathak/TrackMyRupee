@@ -1150,7 +1150,7 @@ class TMRFilterSystem {
         seenInactive = true;
         if (hasActiveBefore) {
           html += `<li class="tmr-popover-divider"></li>`;
-          html += `<li class="tmr-popover-section-header">${gettext('Inactive')}</li>`;
+          html += `<li class="tmr-popover-section-header">${gettext('Closed')}</li>`;
         }
       }
 

@@ -196,3 +196,35 @@ class StoryTests(ClosingCase):
             page.click('main button:has-text("Close account")')
         self.assertFalse(self.now(self.sbi).is_active)
         self.assertEqual(self.now(self.hdfc).balance, D('54960'))
+
+
+class ActivityTests(ClosingCase):
+    def test_activity_says_closed_and_reopened_and_opens_the_account(self):
+        for phone in (True, False):
+            page = self.new_page(self.user, **({'phone': True} if phone else {}))
+            self.start_closing(page, self.sbi)
+            page.click(f'{SHEET} label[for="money_gone"]')
+            self.finish_closing(page, self.sbi)
+            self.reopen(page, self.sbi)
+            self.start_closing(page, self.sbi)
+            page.click(f'{SHEET} label[for="money_gone"]')
+            self.finish_closing(page, self.sbi)
+            self.open(page, reverse('activity'))
+            rows = page.locator('.tx-row:visible' if phone else 'tbody tr:visible').all_inner_texts()[:3]
+            for said, row in zip(('Closed', 'Reopened', 'Closed'), rows, strict=True):
+                self.assertIn('SBI Savings', row)
+                self.assertIn(said.lower(), row.lower())
+                self.assertNotIn('active', row.lower())
+            if not phone:
+                wide = page.evaluate("[...document.querySelectorAll('.act-table th')].find(th => th.innerText.trim() == 'Details').offsetWidth")
+                self.assertGreater(wide, 120)               # (room for its words beside the list of settings)
+            self.open(page, reverse('activity') + '?action=REOPEN')
+            self.assertEqual(page.locator('.tx-row:visible' if phone else 'tbody tr:visible').count(), 1 if phone else 3)
+            self.open(page, reverse('activity'))
+            if phone:
+                page.locator('.tx-row:visible a').first.click()
+            else:
+                page.locator('tbody tr:visible [data-bs-toggle=dropdown]').first.click()
+                page.click('.dropdown-menu.show a:has-text("Open")')
+            page.wait_for_selector('[data-closed-note]')
+            self.reopen(page, self.sbi)

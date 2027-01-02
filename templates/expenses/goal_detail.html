@@ -5,7 +5,7 @@
 
 {% block extra_head %}
     <link rel="stylesheet" href="{% static 'css/tmr_filter.css' %}?v=5.3">
-    <script src="{% static 'js/tmr_filter.js' %}?v=4.8" defer></script>
+    <script src="{% static 'js/tmr_filter.js' %}?v=4.9" defer></script>
     <link rel="stylesheet" href="{% static 'css/tx_phone.css' %}?v=4.1">
     <script src="{% static 'js/tx_phone.js' %}?v=2.1" defer></script>
     <script src="{% static 'js/moments.js' %}?v=1.0"></script>
@@ -305,7 +305,7 @@
         </div>
 
         {% if is_paginated %}
-        <div class="card-footer bg-transparent py-3 border-top">
+        <div class="card-footer bg-transparent py-3 border-0">
             <nav aria-label="{% trans "Contribution pagination" %}">
                 <ul class="pagination justify-content-center mb-0">
                     {% if page_obj.has_previous %}

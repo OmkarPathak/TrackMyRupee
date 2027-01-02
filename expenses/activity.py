@@ -28,6 +28,9 @@ MANY = 10               # more of one kind than this in one request is one line:
 NAMED = 3               # which says the names of the first few
 
 ADDED, CHANGED, DELETED, SIGNED_IN = 'ADD', 'CHANGE', 'DELETE', 'SIGNIN'
+CLOSED, REOPENED = 'CLOSE', 'REOPEN'
+# Switching one of these off or on has a name of its own: {kind: {is_active: the action}}. (A schedule is cancelled, which its words say.)
+SWITCHED = {'account': {False: CLOSED, True: REOPENED}, 'holding': {False: DELETED}}
 
 _heard = ContextVar('activity_heard', default=None)
 
@@ -71,7 +74,7 @@ def _watched():
         m.CapitalEvent: Watched('purchase', 'note', ('note', 'amount', 'currency', 'date', 'account__name'), ('amount',)),
         m.ImportBatch: Watched('import', 'file_name', (), (), currency=''),
         m.Account: Watched('account', 'name', ('name', 'account_type', 'balance', 'currency', 'credit_limit', 'deposit_rate',
-                                               'deposit_maturity_date', 'rd_installment_amount', 'is_active'), ('account_type', 'balance')),
+                                               'deposit_maturity_date', 'rd_installment_amount', 'is_active', 'closed_on'), ('account_type', 'balance')),
         m.AccountReconciliation: Watched('check', 'account__name', (), ('statement_balance',), currency='account__currency', edits=False),
         m.Holding: Watched('holding', 'instrument_name', ('instrument_name', 'is_active'), (), owner='account__user_id', currency=''),
         m.HoldingTransaction: Watched('holding_entry', 'holding__instrument_name', ('kind', 'amount', 'date'), ('kind', 'amount'),
@@ -388,12 +391,15 @@ def _write(heard):
         for said in _settle(notes):
             device = heard.device
             facts = said['facts']
-            if said['action'] == SIGNED_IN:
+            action = said['action']
+            if action == CHANGED:
+                action = SWITCHED.get(said['kind'], {}).get(facts.get('all', facts).get('is_active'), CHANGED)
+            if action == SIGNED_IN:
                 device = device_name(heard.request.META.get('HTTP_USER_AGENT'), browser=True)
                 before = set(Activity.objects.filter(user_id=said['owner'], action=SIGNED_IN).values_list('device', flat=True).distinct())
                 facts = {'new_device': True} if before and device not in before else {}
             rows.append(Activity(
-                user_id=said['owner'], action=said['action'], kind=said['kind'], title=said['title'], target=said['target'],
+                user_id=said['owner'], action=action, kind=said['kind'], title=said['title'], target=said['target'],
                 facts={'set': facts, **({'was': said['was']} if said['was'] else {}), **({'currency': said['currency']} if said['currency'] else {})},
                 device=device[:60], by=heard.by, date=timezone.localdate()))
         with transaction.atomic():

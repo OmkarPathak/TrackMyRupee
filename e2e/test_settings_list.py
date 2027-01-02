@@ -2,10 +2,11 @@
 row of tabs, and a phone goes through the Overview, as before."""
 from django.test import override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from expenses.models import UserProfile
 
-from .base import E2ETestCase, make_user
+from .base import E2ETestCase, make_account, make_user
 
 
 @override_settings(INSIGHTS_ENGINE_MODE='on')
@@ -32,7 +33,7 @@ class SettingsListTests(E2ETestCase):
                 page.click(f'.set-link:text-is("{name}")')
                 page.wait_for_function("name => [...document.querySelectorAll('.set-link.active')].map(a => a.textContent.trim()).join() === name", arg=name)
                 self.assertEqual(self.lit(page), [name])
-                self.assertGreater(page.locator('.set-main :is(h1, h2, h3, h4):visible').count(), 0)
+                page.locator('.set-main :is(h1, h2, h3, h4):visible').first.wait_for()          # (the list is there before the page's own part)
                 self.assertEqual(page.locator('.tmr-tabs.set-tabs:visible, .pf-tabs:visible').count(), 0)     # the two rows of tabs are gone
                 now = page.locator('.set-nav').bounding_box()
                 self.assertAlmostEqual(now['y'], top['y'], delta=2)                            # and the list does not jump about
@@ -91,3 +92,46 @@ class SettingsListTests(E2ETestCase):
         self.open(phone, reverse('profile-settings'))
         self.assertEqual(phone.locator('.set-nav:visible, .set-tabs:visible').count(), 0)
         self.assertEqual(phone.inner_text('.pf-page h1, .phone-bar h1'), 'Profile')
+
+
+class RoomTests(E2ETestCase):
+    def test_no_column_of_a_table_is_squeezed_by_the_list(self):
+        from expenses.models import Activity, Category, PaymentHistory
+        user = make_user('asha')
+        today = timezone.localdate()
+        Activity.objects.create(user=user, action='CLOSE', kind='account', title='SBI Savings', date=today, device='Chrome, Windows')
+        Category.objects.create(user=user, name='Groceries and household things')
+        PaymentHistory.objects.create(user=user, order_id='order_1', amount=499, tier='PRO', status='SUCCESS')
+        page = self.new_page(user)
+        for width in (1024, 1280, 1600):
+            page.set_viewport_size({'width': width, 'height': 800})
+            for name in ('activity', 'category-list', 'payment-history', 'import-history', 'export-data'):
+                self.open(page, reverse(name))
+                squeezed = page.evaluate("""() => [...document.querySelectorAll('.set-main th')].filter(th => th.offsetWidth && th.innerText.trim() && !th.querySelector('input')
+                    && (th.offsetHeight > 70 || th.offsetWidth < 45)).map(th => th.innerText)""")
+                self.assertEqual(squeezed, [], f'{name} at {width}')
+            self.open(page, reverse('activity'))
+            self.assertEqual(page.locator('tbody tr:visible').first.inner_text().count('Chrome, Windows'), 1, width)
+
+    def test_the_tables_of_settings_are_framed_like_the_other_lists(self):
+        from expenses.models import Activity, Category, Income
+        user = make_user('asha')
+        today = timezone.localdate()
+        bank = make_account(user, 'HDFC Savings', 'SAVINGS_ACCOUNT', 5000)
+        Income.objects.create(user=user, account=bank, amount=100, currency='₹', date=today, source='Salary')
+        Activity.objects.create(user=user, action='ADD', kind='category', title='Rent', date=today)
+        for n in range(12):
+            Category.objects.create(user=user, name=f'Category {n}')
+        page = self.new_page(user)
+
+        def frame(name):
+            self.open(page, reverse(name))
+            return page.evaluate("""() => { const edges = [];
+                for (let e = [...document.querySelectorAll('.tmr-table')].find(t => t.offsetWidth); e.id !== 'page-content' && e.tagName !== 'MAIN' && !e.classList.contains('set-main'); e = e.parentElement) {
+                    const c = getComputedStyle(e); if (c.borderTopWidth !== '0px') edges.push([c.border, c.borderRadius].join(' ')); }
+                return edges; }""")
+        others = frame('income-list')
+        self.assertEqual(len(others), 1)
+        self.assertEqual(frame('category-list'), others)
+        self.assertEqual(page.evaluate("getComputedStyle(document.querySelector('.card-footer:has(.pagination)')).borderTopWidth"), '0px')
+        self.assertEqual(frame('activity'), others)

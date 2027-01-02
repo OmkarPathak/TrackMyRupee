@@ -30700,12 +30700,6 @@ msgstr "इम्पोर्ट वापस लिया गया"
 msgid "Interest rate"
 msgstr "ब्याज दर"
 
-msgid "Made active"
-msgstr "चालू किया गया"
-
-msgid "Made inactive"
-msgstr "बंद किया गया"
-
 msgid "Monthly installment"
 msgstr "मासिक किस्त"
 
@@ -32026,3 +32020,17 @@ msgstr "प्लान और कनेक्शन"
 
 msgid "Connect your AI"
 msgstr "अपना AI जोड़ें"
+
+msgid "Reopened"
+msgstr "फिर से खोला गया"
+
+msgid "Reactivated"
+msgstr "फिर से सक्रिय किया गया"
+
+#, python-format
+msgid "%(name)s closed"
+msgstr "%(name)s बंद किया गया"
+
+#, python-format
+msgid "%(name)s reopened"
+msgstr "%(name)s फिर से खोला गया"
