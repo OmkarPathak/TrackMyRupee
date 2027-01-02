@@ -32210,3 +32210,7 @@ msgstr "%(cur)s%(limit)s पैकी %(cur)s%(used)s वापरले"
 
 msgid "Total limit:"
 msgstr "एकूण मर्यादा:"
+
+#, python-format
+msgid "<b>%(cur)s%(used)s</b> used of %(cur)s%(limit)s"
+msgstr "%(cur)s%(limit)s पैकी <b>%(cur)s%(used)s</b> वापरले"

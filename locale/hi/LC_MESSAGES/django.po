@@ -32146,3 +32146,7 @@ msgstr "%(cur)s%(limit)s में से %(cur)s%(used)s इस्तेमा�
 
 msgid "Total limit:"
 msgstr "कुल सीमा:"
+
+#, python-format
+msgid "<b>%(cur)s%(used)s</b> used of %(cur)s%(limit)s"
+msgstr "%(cur)s%(limit)s में से <b>%(cur)s%(used)s</b> इस्तेमाल"

@@ -286,7 +286,7 @@ class PageTests(Base):
         limits = lambda: next(g for g in self.phone()['everyday'] if g['limits'])['limits']
         self.assertEqual(limits(), {'used': D(700000), 'limit': D('1686000'), 'whole': True})
         page = self.client.get(reverse('account-list'))
-        self.assertContains(page, '₹7,00,000 used of ₹16,86,000', count=1)       # (the phone's heading)
+        self.assertContains(page, '<b>₹7,00,000</b> used of ₹16,86,000', count=1)       # (the phone's heading)
         self.assertContains(page, 'Total limit: ₹16,86,000', count=1)            # (the box on a computer, under what is owed)
         self.card('No limit', 5000, limit=None)
         self.assertEqual(limits(), {'used': D(700000), 'limit': D('1686000'), 'whole': False})
