@@ -32034,3 +32034,11 @@ msgstr "%(name)s बंद किया गया"
 #, python-format
 msgid "%(name)s reopened"
 msgstr "%(name)s फिर से खोला गया"
+
+#, python-format
+msgid "Bill on %(date)s"
+msgstr "बिल %(date)s को"
+
+#, python-format
+msgid "%(pct)s%% of the limit used"
+msgstr "सीमा का %(pct)s%% इस्तेमाल हुआ"

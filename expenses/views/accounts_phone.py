@@ -55,6 +55,8 @@ def phone_accounts(user, groups, rows, *, kind, filtered, unlinked_loans_owed, l
         row.phone_group = getattr(row, 'group_type', '')         # (none for a type the app no longer knows)
         row.phone_icon = TYPE_ICONS.get(row.account_type) or GROUP_ICONS.get(row.phone_group, 'bi-bank')
         row.phone_card = row.phone_group == CARDS
+        # (under "Cards" a credit card need not say it is one; in search results, among other kinds, it does)
+        row.phone_says_bill_only = row.account_type == 'CREDIT_CARD' and (kind in by_type or not filtered)
 
     if kind in by_type:
         group = by_type[kind]

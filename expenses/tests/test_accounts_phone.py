@@ -55,6 +55,58 @@ class AccountsPhoneTests(TestCase):
         self.assertEqual(self.phone()['everyday'][1]['state'], 'credit')
         self.assertContains(self.response, '₹300 in credit')
 
+    def phone_row(self, name, qs=''):
+        self.phone(qs)
+        html = self.response.content.decode().split('id="accounts-phone"')[1]
+        return next(r for r in html.split('<div class="tx-row">') if f'aria-label="{name}' in r)
+
+    def test_a_card_shows_how_much_of_its_limit_is_used_in_a_ring(self):
+        for owed, said, tone in ((0, '0%', '--none'), (600, '6%', ''), (4000, '40%', ''), (4100, '41%', '--mid'), (7500, '75%', '--mid'),
+                                 (8800, '88%', '--high'), (12000, '120%', '--high')):
+            with self.subTest(owed):
+                card = self.make('Card', 'CREDIT_CARD', -owed, credit_limit=Decimal('10000'), credit_card_billing_day=9)
+                row = self.phone_row('Card')
+                self.assertIn(f'aria-valuetext="{said} of the limit used"', row)
+                self.assertIn(f'class="tx-row__ring{" tx-row__ring" + tone if tone else ""}"', row)
+                self.assertEqual('tx-row__ring-used' in row, owed > 0)
+                self.assertIn('Bill on ', row)
+                self.assertNotIn('bi-credit-card', row)
+                card.delete()
+
+    def test_a_card_with_no_limit_or_in_credit_keeps_its_icon_and_says_only_its_bill_day(self):
+        self.make('No limit', 'CREDIT_CARD', -700, credit_card_billing_day=9)
+        self.make('Paid ahead', 'CREDIT_CARD', 300, credit_limit=Decimal('10000'), credit_card_billing_day=9)
+        self.make('No bill day', 'CREDIT_CARD', -700)
+        self.make('Overdraft', 'OVERDRAFT', -700, credit_card_billing_day=9)
+        for name in ('No limit', 'Paid ahead'):
+            row = self.phone_row(name)
+            self.assertIn('bi-credit-card', row)
+            self.assertNotIn('tx-row__ring', row)
+            self.assertIn('Bill on ', row)
+            self.assertNotIn('Credit Card', row)
+            self.assertIn('Credit Card', self.phone_row(name, f'?search={name.split()[0]}'))        # (among other kinds it says what it is)
+        self.assertIn('Credit Card', self.phone_row('No bill day'))                                 # (never an empty line)
+        self.assertIn('Overdraft', self.phone_row('Overdraft').split('tx-row__meta--wrap')[1])
+
+    def test_a_locked_card_keeps_its_lock_and_still_says_how_much_is_used(self):
+        self.make('Second', 'SAVINGS_ACCOUNT', 10)
+        self.make('Card', 'CREDIT_CARD', -600, credit_limit=Decimal('10000'), credit_card_billing_day=9)
+        UserProfile.objects.filter(user=self.user).update(tier='FREE', subscription_end_date=None)
+        row = self.phone_row('Card')
+        self.assertIn('bi-lock', row)
+        self.assertNotIn('tx-row__ring', row)
+        self.assertIn('6% used', row)
+        self.assertIn('bill on ', row)
+
+    def test_a_ring_is_drawn_with_a_dot_for_its_decimals_in_every_language(self):
+        self.make('Card', 'CREDIT_CARD', -625, credit_limit=Decimal('10000'), credit_card_billing_day=9)
+        for language in ('hi', 'mr'):
+            UserProfile.objects.filter(user=self.user).update(language=language)
+            self.client.cookies['django_language'] = language
+            row = self.phone_row('Card')
+            self.assertRegex(row, r'stroke-dasharray="6\.[23]0* 200"')
+            self.assertNotIn('Bill on', row)
+
     def test_loans_count_the_ones_no_account_stands_for(self):
         linked = self.loan('Car', 90000)
         self.make('Car account', 'VEHICLE_LOAN', 0, linked_loan=linked)
