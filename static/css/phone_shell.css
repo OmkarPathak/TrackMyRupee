@@ -184,10 +184,7 @@
   .is-phone-form main .form-label { font-size: .8125rem !important; font-weight: 600 !important; letter-spacing: .002em; line-height: 1.35; color: var(--bs-secondary-color) !important; margin-bottom: .4rem !important; }
   .is-phone-form main .form-control, .is-phone-form main .form-select { letter-spacing: -.008em; }
   [data-bs-theme="dark"] .is-phone-form main .form-card :is(.form-control, .form-select) { background-color: var(--color-background); border-color: var(--color-control-border); }
-  .is-phone-form main .form-control:not(textarea), .is-phone-form main .form-select { min-height: 48px; }
-  .is-phone-form main .tmr-money-group { --tmr-money-box: 48px !important; }
-  .is-phone-form main .tmr-money-group > .tmr-money-cur { height: 48px; }
-  .is-phone-form main textarea.form-control { min-height: 48px; padding-block: .7rem; field-sizing: content; resize: none; }
+  .is-phone-form main textarea.form-control { min-height: var(--phone-field); padding-block: 7px; field-sizing: content; resize: none; }
   .is-phone-form main .form-control[name="amount"] { font-size: 1.25rem !important; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
   .is-phone-form main .form-text, .is-phone-form main small.text-muted { font-size: .8125rem; line-height: 1.45; text-wrap: pretty; }
 }

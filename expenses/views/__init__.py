@@ -1,6 +1,7 @@
 
 from finance_tracker.ai_utils import predict_category_ai as predict_category_ai
 
+from .account_closing import *
 from .accounts import *
 from .activity import *
 from .all_transactions import *

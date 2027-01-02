@@ -22,6 +22,7 @@
                         {{ hidden }}
                     {% endfor %}
                     
+                    {% include 'components/closed_lock.html' %}
                     {% if form.non_field_errors %}
                         <div class="alert alert-danger mb-3">
                             {{ form.non_field_errors }}

@@ -22,7 +22,7 @@ def get_user_accounts(user=None, q: Optional[str] = None) -> List[Dict[str, Any]
     if q and q.strip():
         search_term = q.strip()
         active_qs = active_qs.filter(name__icontains=search_term)
-        if search_term.lower() in 'inactive':
+        if search_term.lower() in 'closed' or search_term.lower() in 'inactive':
             pass
         else:
             inactive_qs = inactive_qs.filter(name__icontains=search_term)
@@ -32,7 +32,7 @@ def get_user_accounts(user=None, q: Optional[str] = None) -> List[Dict[str, Any]
         for acc in active_qs
     ]
     inactive_opts = [
-        {'value': str(acc.id), 'label': f"{acc.name} (Inactive)", 'is_active': False}
+        {'value': str(acc.id), 'label': gettext('%(account)s (closed)') % {'account': acc.name}, 'is_active': False}
         for acc in inactive_qs
     ]
     return active_opts + inactive_opts

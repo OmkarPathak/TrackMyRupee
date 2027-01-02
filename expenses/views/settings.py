@@ -20,6 +20,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 from django.views.generic import DeleteView, TemplateView, UpdateView
 
+from ..account_closing import closed_accounts_may_change
 from ..family.households import household_for
 from ..family.households import leave as leave_household
 from ..forms import LanguageUpdateForm, ProfileUpdateForm
@@ -93,7 +94,8 @@ def _delete_ledger(user):
 
     Sales of shares and funds go before all of it: deleting a sale takes its profit back out of the ledger, and that
     correction, written once the ledger was gone, belonged to nobody and stopped the whole deletion."""
-    HoldingTransaction.objects.filter(holding__account__user=user, kind='SELL').delete()
+    with closed_accounts_may_change():
+        HoldingTransaction.objects.filter(holding__account__user=user, kind='SELL').delete()
     JournalLine.objects.filter(journal_entry__user=user).delete()
     JournalEntry.objects.filter(user=user).delete()
     LedgerAccount.objects.filter(user=user).delete()

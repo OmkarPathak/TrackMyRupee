@@ -99,6 +99,18 @@ class PostingTests(Base):
     def interest_rows(self, loan):
         return list(LoanRepayment.active.filter(loan=loan, pre_emi_period_end__isnull=False).order_by('date'))
 
+    def test_the_months_wait_while_the_paying_account_is_closed(self):
+        from expenses import account_closing
+        loan = self.staged_loan()
+        PreEmiService.post_due(loan, today=date(2026, 2, 5))
+        self.bank.refresh_from_db()
+        account_closing.close(self.bank, date(2026, 2, 6), correct=True)
+        self.assertEqual(PreEmiService.post_due(loan, today=date(2026, 3, 10)), 0)
+        self.assertEqual(self.balance(), 0)
+        account_closing.reopen(self.bank)
+        self.assertEqual(PreEmiService.post_due(loan, today=date(2026, 3, 10)), 1)
+        self.assertEqual(len(self.interest_rows(loan)), 2)
+
     def test_a_bill_is_posted_once_its_day_has_come_and_not_before(self):
         loan = self.staged_loan()
         self.assertEqual(PreEmiService.post_due(loan, today=date(2026, 2, 4)), 0)

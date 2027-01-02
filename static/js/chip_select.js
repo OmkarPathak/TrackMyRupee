@@ -22,7 +22,12 @@
     if (left < row.scrollLeft) row.scrollTo({ left: left - 8, behavior: 'smooth' });
     else if (right > row.scrollLeft + row.clientWidth) row.scrollTo({ left: right - row.clientWidth + 8, behavior: 'smooth' });
   }
-  function start() { document.querySelectorAll('[data-chip-select]').forEach(reveal); document.querySelectorAll('[data-date-chips]').forEach(markDates); }
+  // chips over a field that cannot be changed (an entry of a closed account) cannot either
+  function lock(box) {
+    var input = box.querySelector('input, select');
+    if (input && input.disabled) box.querySelectorAll('button').forEach(function (chip) { chip.disabled = true; });
+  }
+  function start() { document.querySelectorAll('[data-chip-select], [data-date-chips]').forEach(lock); document.querySelectorAll('[data-chip-select]').forEach(reveal); document.querySelectorAll('[data-date-chips]').forEach(markDates); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   function choose(box, chip) {
     var select = box.querySelector('[data-chip-input]'), value = chip.getAttribute('data-chip-value');

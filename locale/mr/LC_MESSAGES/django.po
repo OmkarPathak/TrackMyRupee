@@ -31924,3 +31924,169 @@ msgstr "सर्वात वर"
 
 msgid "Cards, in order"
 msgstr "कार्ड, क्रमाने"
+
+#, python-format
+msgid "%(account)s is closed, so its entries are locked. Reopen it to change them."
+msgstr "%(account)s बंद आहे, म्हणून त्यातील नोंदी लॉक आहेत. त्या बदलण्यासाठी ते पुन्हा उघडा."
+
+#, python-format
+msgid "%(account)s (closed)"
+msgstr "%(account)s (बंद)"
+
+msgid "The closing date cannot be in the future."
+msgstr "बंद करण्याची तारीख पुढची असू शकत नाही."
+
+#, python-format
+msgid "This account has an entry on %(date)s. Choose that day or a later one."
+msgstr "या खात्यात %(date)s ची नोंद आहे. तोच दिवस किंवा त्यानंतरचा दिवस निवडा."
+
+msgid "Pay this card off first, then close it."
+msgstr "आधी या कार्डची थकबाकी भरा, मग ते बंद करा."
+
+msgid "Say where the money went."
+msgstr "पैसे कुठे गेले ते सांगा."
+
+msgid "Choose the account."
+msgstr "खाते निवडा."
+
+#, python-format
+msgid "%(account)s is closed."
+msgstr "%(account)s बंद झाले."
+
+#, python-format
+msgid "%(account)s has history, so it can be closed but not deleted."
+msgstr "%(account)s मध्ये जुन्या नोंदी आहेत, म्हणून ते बंद करता येते, हटवता येत नाही."
+
+#, python-format
+msgid "You have reached the limit of %(limit)s accounts for your current plan. Please upgrade to reopen this account."
+msgstr "तुमच्या सध्याच्या प्लॅनमधील %(limit)s खात्यांची मर्यादा पूर्ण झाली आहे. हे खाते पुन्हा उघडण्यासाठी प्लॅन अपग्रेड करा."
+
+#, python-format
+msgid "You have another account named '%(name)s'. Rename that one before reopening this one."
+msgstr "तुमचे '%(name)s' नावाचे आणखी एक खाते आहे. हे पुन्हा उघडण्याआधी त्याचे नाव बदला."
+
+#, python-format
+msgid "%(account)s is open again."
+msgstr "%(account)s पुन्हा उघडले."
+
+#, python-format
+msgid "%(account)s is closed. Reopen it to change it."
+msgstr "%(account)s बंद आहे. ते बदलण्यासाठी पुन्हा उघडा."
+
+msgid "You can add to it and change its old entries again. Scheduled payments stay off until you turn them on."
+msgstr "तुम्ही त्यात पुन्हा नोंदी जोडू शकाल आणि जुन्या नोंदी बदलू शकाल. ठरलेली पेमेंट तुम्ही सुरू करेपर्यंत बंद राहतील."
+
+msgid "Reopen"
+msgstr "पुन्हा उघडा"
+
+#, python-format
+msgid "Reopen %(name)s?"
+msgstr "%(name)s पुन्हा उघडायचे?"
+
+msgid "Reopen account"
+msgstr "खाते पुन्हा उघडा"
+
+#, python-format
+msgid "%(name)s is closed, so the amount, account and date are locked."
+msgstr "%(name)s बंद आहे, म्हणून रक्कम, खाते आणि तारीख लॉक आहेत."
+
+msgid "Close account"
+msgstr "खाते बंद करा"
+
+#, python-format
+msgid "<strong>%(name)s</strong> has no entries, so nothing else changes."
+msgstr "<strong>%(name)s</strong> मध्ये एकही नोंद नाही, म्हणून बाकी काही बदलणार नाही."
+
+msgid "Pay this card off first"
+msgstr "आधी या कार्डची थकबाकी भरा"
+
+msgid "Pay card"
+msgstr "कार्डचे पैसे भरा"
+
+msgid "Its history stays. To add to it again, reopen it."
+msgstr "त्याचा इतिहास तसाच राहील. पुन्हा नोंदी जोडण्यासाठी ते पुन्हा उघडा."
+
+msgid "Paid from another account"
+msgstr "दुसऱ्या खात्यातून भरले"
+
+msgid "Moved to another account"
+msgstr "दुसऱ्या खात्यात हलवले"
+
+msgid "It's not owed any more"
+msgstr "आता हे देणे राहिलेले नाही"
+
+msgid "It's not there any more"
+msgstr "आता ते पैसे नाहीत"
+
+msgid "Sets the balance to zero with a correction. It won't count as income."
+msgstr "दुरुस्ती करून शिल्लक शून्य केली जाईल. ती उत्पन्नात धरली जाणार नाही."
+
+msgid "Sets the balance to zero with a correction. It won't count as spending."
+msgstr "दुरुस्ती करून शिल्लक शून्य केली जाईल. ती खर्चात धरली जाणार नाही."
+
+msgid "The loan itself stays, so what you still owe keeps counting until it's paid."
+msgstr "कर्ज तसेच राहील, म्हणून बाकी रक्कम फिटेपर्यंत मोजली जाईल."
+
+#, python-format
+msgid "%(name)s still has %(cur)s%(amount)s owed. Once it's paid, you can close it."
+msgstr "%(name)s वर अजून %(cur)s%(amount)s देणे आहे. ते भरल्यावर तुम्ही ते बंद करू शकता."
+
+#, python-format
+msgid "Close %(name)s?"
+msgstr "%(name)s बंद करायचे?"
+
+#, python-format
+msgid "The last entry is on %(date)s"
+msgstr "शेवटची नोंद %(date)s ची आहे"
+
+#, python-format
+msgid "It is %(amount)s below zero. Who paid that?"
+msgstr "ते शून्याखाली %(amount)s आहे. ते कोणी भरले?"
+
+#, python-format
+msgid "It still has %(amount)s. Where did it go?"
+msgstr "त्यात अजून %(amount)s आहेत. ते कुठे गेले?"
+
+#, python-format
+msgid "It is worth %(cur)s%(n)s, which stops counting from this day. If you were paid, add that first."
+msgstr "त्याची किंमत %(cur)s%(n)s आहे, जी या दिवसापासून मोजली जाणार नाही. तुम्हाला पैसे मिळाले असतील, तर आधी ते जोडा."
+
+msgid "Closed"
+msgstr "बंद"
+
+msgid "Closing balance"
+msgstr "बंद करतानाची शिल्लक"
+
+msgid "Amounts and dates are locked"
+msgstr "रक्कम आणि तारखा लॉक आहेत"
+
+#, python-format
+msgid "Closed on %(date)s"
+msgstr "%(date)s रोजी बंद झाले"
+
+msgid "Closed accounts"
+msgstr "बंद खाती"
+
+msgid "Total of closed accounts"
+msgstr "बंद खात्यांची एकूण रक्कम"
+
+msgid "No closed accounts"
+msgstr "एकही बंद खाते नाही"
+
+msgid "Accounts you close will appear here."
+msgstr "तुम्ही बंद केलेली खाती इथे दिसतील."
+
+msgid "You"
+msgstr "तुम्ही"
+
+msgid "Region"
+msgstr "प्रदेश"
+
+msgid "Your data"
+msgstr "तुमचा डेटा"
+
+msgid "Plan and connections"
+msgstr "प्लॅन आणि कनेक्शन"
+
+msgid "Connect your AI"
+msgstr "तुमचा AI जोडा"

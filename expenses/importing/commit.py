@@ -11,6 +11,7 @@ from django.conf import settings
 from django.core.cache import cache
 from django.db import IntegrityError, transaction
 
+from ..account_closing import refuse_if_closed
 from ..models import Account, Expense, FinancialAuditLog, Income
 
 
@@ -22,6 +23,7 @@ def save_batch(batch_items, *, account, account_rate, summary):
     rows are saved one at a time so a single clash costs only that row."""
     if not batch_items:
         return
+    refuse_if_closed(account)           # (a bulk create goes around save, where this is checked)
     try:
         with transaction.atomic():
             created = Expense.objects.bulk_create(batch_items)
@@ -69,6 +71,7 @@ def save_income_batch(batch_items, *, account, account_rate, summary):
     at a time so a single clash costs only that row."""
     if not batch_items:
         return
+    refuse_if_closed(account)           # (a bulk create goes around save, where this is checked)
     try:
         with transaction.atomic():
             created = Income.objects.bulk_create(batch_items)

@@ -1,0 +1,37 @@
+{% load i18n digit_filters %}{# The closed accounts, folded away at the end of the list. #}
+<style>
+    .acx-closed { margin-top: 1rem; }
+    .acx-closed > summary { display: flex; align-items: center; gap: .5rem; padding: .6rem .25rem; font-weight: 700; cursor: pointer; list-style: none; border-radius: .5rem; }
+    .acx-closed > summary::-webkit-details-marker { display: none; }
+    .acx-closed > summary .bi { transition: transform .15s; }
+    .acx-closed[open] > summary .bi { transform: rotate(180deg); }
+    @media (max-width: 767.98px) { .acx-closed > summary .bi { margin-left: 0; } .acx-closed > summary b { margin-left: auto; } }
+    @media (min-width: 768px) { .acx-closed > summary { font-weight: 600; width: max-content; padding-right: .6rem; } .acx-closed > summary .bi { order: -1; } }
+</style>
+<details class="acx-closed">
+    <summary><span>{% trans "Closed accounts" %}</span><b class="fw-normal text-body-secondary">{{ closed_accounts|length|translate_digits }}</b><i class="bi bi-chevron-down small" aria-hidden="true"></i></summary>
+    <div class="tx-panel d-md-none"><div class="tx-group">
+        {% for account in closed_accounts %}
+        <div class="tx-row">
+            <a class="tx-row__hit" href="{% url 'account-detail' account.uuid %}" aria-label="{{ account.name }}"></a>
+            <span class="tx-row__icon"><i class="bi bi-archive" aria-hidden="true"></i></span>
+            <div class="tx-row__info"><div class="tx-row__line">
+                <span><span class="tx-row__title">{{ account.name }}</span><span class="tx-row__meta">{% if account.closed_on %}{% blocktrans with date=account.closed_on|date:"j M Y"|translate_digits %}Closed on {{ date }}{% endblocktrans %}{% else %}{% trans "Closed" %}{% endif %}</span></span>
+                <span class="tx-row__amount text-body-secondary">{{ account.currency }}{{ account.balance|ind_comma:account.currency|translate_digits }}</span>
+            </div></div>
+        </div>
+        {% endfor %}
+    </div></div>
+    <div class="acx-card acx-list d-none d-md-block">
+        {% for account in closed_accounts %}
+        <div class="acx-row">
+            <div class="min-width-0">
+                <a href="{% url 'account-detail' account.uuid %}" class="acx-name text-decoration-none text-body">{{ account.name }}</a>
+                <div class="acx-sub">{{ account.get_account_type_display }}</div>
+            </div>
+            <div class="acx-updated">{% if account.closed_on %}{% blocktrans with date=account.closed_on|date:"j M Y"|translate_digits %}Closed on {{ date }}{% endblocktrans %}{% else %}{% trans "Closed" %}{% endif %}</div>
+            <div class="acx-balance text-body-secondary">{{ account.currency }}{{ account.balance|ind_comma:account.currency|translate_digits }}</div>
+        </div>
+        {% endfor %}
+    </div>
+</details>

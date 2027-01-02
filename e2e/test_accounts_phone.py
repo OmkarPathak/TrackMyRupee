@@ -67,7 +67,7 @@ class AccountsPhoneTests(E2ETestCase):
         page.fill('.tmr-search-input', 'ppf')
         self.wait_for_names(page, ['Old PPF'])
 
-    def test_an_account_is_pinned_deleted_and_restored(self):
+    def test_an_account_is_pinned_closed_and_reopened(self):
         page = self.phone()
         page.click('#accounts-phone .tx-row__hit')
         page.wait_for_url('**' + reverse('account-detail', args=[self.bank.uuid]))
@@ -77,17 +77,20 @@ class AccountsPhoneTests(E2ETestCase):
         page.wait_for_load_state('load')
         self.open(page, reverse('account-detail', args=[self.bank.uuid]))
         page.click('#account-detail-shell .hero-action-btn')
-        page.click('#account-detail-shell .dropdown-menu.show button.text-danger')
-        page.wait_for_selector('#deleteModal.show')
-        page.locator('#deleteModal button[type="submit"]').click()
-        self.wait_until(lambda: not Account.objects.get(pk=self.bank.pk).is_active, 'the account was not deleted')
+        page.click('#account-detail-shell .dropdown-menu.show a:has-text("Close account")')
+        page.wait_for_selector('#accountSheet.show')
+        page.click('label[for="money_gone"]')
+        with page.expect_navigation():
+            page.click('#accountSheet button[type="submit"]')
+        self.wait_until(lambda: not Account.objects.get(pk=self.bank.pk).is_active, 'the account was not closed')
         page.wait_for_load_state('load')
         self.open(page, reverse('account-list') + '?status=inactive')
         page.click('#accounts-phone .tx-row__hit')
         page.wait_for_url('**' + reverse('account-detail', args=[self.bank.uuid]))
-        page.click('#account-detail-shell .hero-action-btn')
-        page.click('#account-detail-shell .dropdown-menu.show button:has-text("Restore")')
-        self.wait_until(lambda: Account.objects.get(pk=self.bank.pk).is_active, 'the account was not restored')
+        page.click('[data-closed-note] button')
+        page.wait_for_selector('#accountReopen.show')
+        page.click('#accountReopen button[type="submit"]')
+        self.wait_until(lambda: Account.objects.get(pk=self.bank.pk).is_active, 'the account was not reopened')
 
     def test_a_computer_keeps_its_own_page(self):
         page = self.new_page(self.user)

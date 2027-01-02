@@ -560,9 +560,9 @@ class FilterSystemTestCase(TestCase):
         self.assertTrue(len(active_opts) >= 3)  # Cash Account, HDFC Credit Card, ZZZ New Bank
         self.assertEqual(len(inactive_opts), 1)  # AAA Old Bank
 
-        # AAA Old Bank must be in inactive_opts and have (Inactive) in label
+        # AAA Old Bank must be in inactive_opts and have (closed) in label
         self.assertEqual(inactive_opts[0]['value'], str(acc_a_inactive.id))
-        self.assertEqual(inactive_opts[0]['label'], 'AAA Old Bank (Inactive)')
+        self.assertEqual(inactive_opts[0]['label'], 'AAA Old Bank (closed)')
         self.assertFalse(inactive_opts[0]['is_active'])
 
         # In full list, all active options must appear before inactive options
@@ -573,6 +573,7 @@ class FilterSystemTestCase(TestCase):
         # Test search query "inactive" matches inactive accounts
         search_inac = get_user_accounts(self.user, q='inactive')
         self.assertTrue(any(opt['value'] == str(acc_a_inactive.id) for opt in search_inac))
+        self.assertTrue(any(opt['value'] == str(acc_a_inactive.id) for opt in get_user_accounts(self.user, q='closed')))
 
     def test_filter_options_api_account_inactive_handling(self):
         acc_inactive = Account.objects.create(user=self.user, name='Closed ICICI', is_active=False)
@@ -590,7 +591,7 @@ class FilterSystemTestCase(TestCase):
         # Verify last option is the inactive account
         last_opt = options[-1]
         self.assertEqual(last_opt['value'], str(acc_inactive.id))
-        self.assertEqual(last_opt['label'], 'Closed ICICI (Inactive)')
+        self.assertEqual(last_opt['label'], 'Closed ICICI (closed)')
         self.assertFalse(last_opt['is_active'])
 
     def test_dashboard_filter_config_definitions(self):

@@ -435,7 +435,7 @@ class AnalyticsViewTest(BaseViewTest):
 
     def test_analytics_cache_invalidation_on_mutation(self):
         version_key = f'analytics_version_{self.user.id}'
-        points_key = f'analytics_nw_points_{self.user.id}'
+        points_key = f'analytics_nw_points_v4_{self.user.id}'
         cache.set(version_key, 'v1', 300)
         cache.set(points_key, {'2026-01-01': {}}, 300)
 

@@ -14,6 +14,7 @@ from e2e.base import E2ETestCase, make_account, make_user
 from e2e.loan_helpers import make_loan
 from e2e.type_helpers import balance_on, deposit_value, net_worth, open_account, save_account_form
 from expenses.account_types import ACCOUNT_TYPE_META, ACCOUNT_TYPES, STRATEGY, strategy_for
+from expenses.models import Transfer
 
 LEGACY = [code for group, kinds in ACCOUNT_TYPES if group == 'Legacy' for code, _label in kinds if code != 'CREDIT_CARD']
 TOPPED_UP = ('PPF', 'EPF', 'VPF', 'NPS', 'SSY', 'POST_OFFICE', 'APY')
@@ -149,20 +150,28 @@ class EveryTypeTests(AccountSteps):
 
         self.bank.refresh_from_db()
         open_account(self, page, account)
-        if phone:
-            page.click('[aria-label="Account actions"]')
-            page.click('.dropdown-menu.show [data-bs-target="#deleteModal"]')
-            page.wait_for_selector('#deleteModal.show')
-            page.click('#deleteModal form button[type="submit"]')
-        else:
-            self.open(page, reverse('account-delete', args=[account.uuid]))
-            page.locator('main form button[type="submit"]:visible').last.click()
-        self.wait_until(lambda: not Account.objects.get(pk=account.pk).is_active, 'it was not deleted')
-        owed = D('-200000') if way == STRATEGY.LOAN_OUTSTANDING else D('0')         # (the loan itself is still there)
-        self.assertEqual(net_worth(self, page), self.bank.balance + owed, 'deleted: net worth')
-        self.open(page, reverse('account-detail', args=[account.uuid]))
+        owing = way == STRATEGY.REVOLVING_CREDIT and Account.objects.get(pk=account.pk).balance < 0
+        if owing:                                       # (a card is paid off before it can be closed)
+            owed = -Account.objects.get(pk=account.pk).balance
+            Transfer.objects.create(user=self.user, from_account=self.bank, to_account=account, amount=owed, date=timezone.localdate())
+            self.bank.refresh_from_db()
+            worth = D('0')
+            self.open(page, reverse('account-detail', args=[account.uuid]))
         page.click('[aria-label="Account actions"]')
-        page.click('.dropdown-menu.show form[action$="/restore/"] button')
+        page.click('.dropdown-menu.show a:has-text("Close account")')
+        page.wait_for_selector('#accountSheet.show')
+        if page.locator('label[for="money_gone"]').count():
+            page.click('label[for="money_gone"]')
+        with page.expect_navigation():
+            page.click('#accountSheet button[type="submit"]')
+        self.wait_until(lambda: not Account.objects.get(pk=account.pk).is_active, 'it was not closed')
+        owed = D('-200000') if way == STRATEGY.LOAN_OUTSTANDING else D('0')         # (the loan itself is still there)
+        self.assertEqual(net_worth(self, page), self.bank.balance + owed, 'closed: net worth')
+        self.open(page, reverse('account-detail', args=[account.uuid]))
+        page.click('[data-closed-note] button')
+        page.wait_for_selector('#accountReopen.show')
+        with page.expect_navigation():
+            page.click('#accountReopen button[type="submit"]')
         self.wait_until(lambda: Account.objects.get(pk=account.pk).is_active, 'it was not brought back')
         self.says(page, account, worth, 'brought back')
 

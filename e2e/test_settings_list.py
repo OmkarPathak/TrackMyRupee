@@ -1,0 +1,93 @@
+"""Settings on a computer has one list beside every page: each line goes where it says and is marked when it is open. A tablet keeps its
+row of tabs, and a phone goes through the Overview, as before."""
+from django.test import override_settings
+from django.urls import reverse
+
+from expenses.models import UserProfile
+
+from .base import E2ETestCase, make_user
+
+
+@override_settings(INSIGHTS_ENGINE_MODE='on')
+class SettingsListTests(E2ETestCase):
+    def setUp(self):
+        super().setUp()
+        self.user = make_user('lister')
+        UserProfile.objects.filter(user=self.user).update(dashboard_view='SIMPLE')
+
+    def lit(self, page):
+        self.assertEqual(page.locator('.set-link.active').all_inner_texts(), page.locator('.set-link[aria-current=page]').all_inner_texts())
+        return [text.strip() for text in page.locator('.set-link.active').all_inner_texts()]
+
+    def test_every_line_opens_its_page_and_is_marked_there(self):
+        page = self.new_page(self.user)
+        self.open(page, reverse('settings-home'))
+        self.assertEqual(self.lit(page), ['Overview'])
+        names = [text.strip() for text in page.locator('.set-link').all_inner_texts()]
+        for name in ('Profile', 'Appearance', 'Reminders and alerts', 'Dashboard (Simple)', 'Insights', 'Currency', 'Language', 'Categories', 'Import', 'Export', 'Activity', 'Payments'):
+            self.assertIn(name, names)
+        top = page.locator('.set-nav').bounding_box()
+        for name in names[1:]:
+            with self.subTest(line=name):
+                page.click(f'.set-link:text-is("{name}")')
+                page.wait_for_function("name => [...document.querySelectorAll('.set-link.active')].map(a => a.textContent.trim()).join() === name", arg=name)
+                self.assertEqual(self.lit(page), [name])
+                self.assertGreater(page.locator('.set-main :is(h1, h2, h3, h4):visible').count(), 0)
+                self.assertEqual(page.locator('.tmr-tabs.set-tabs:visible, .pf-tabs:visible').count(), 0)     # the two rows of tabs are gone
+                now = page.locator('.set-nav').bounding_box()
+                self.assertAlmostEqual(now['y'], top['y'], delta=2)                            # and the list does not jump about
+
+    def test_moving_about_the_profile_keeps_what_is_not_saved_yet(self):
+        page = self.new_page(self.user)
+        self.open(page, reverse('profile-settings'))
+        page.fill('[name=first_name]', 'Meera')
+        for name, heading in (('appearance', 'Appearance'), ('alerts', 'Reminders and alerts'), ('home', 'Dashboard (Simple)'), ('insights', 'Insights'), ('profile', 'Profile')):
+            page.click(f'[data-set-link={name}]')
+            page.wait_for_timeout(300)                                                         # (the loading picture would be up by now)
+            self.assertEqual(page.inner_text('#pf-heading'), heading)
+            self.assertTrue(page.url.endswith(f'#{name}') or name == 'profile')
+        self.assertEqual(page.input_value('[name=first_name]'), 'Meera')
+        page.click('#pf-savebar button[type=submit]')
+        self.wait_until(lambda: type(self.user).objects.get(pk=self.user.pk).first_name == 'Meera', 'the name was not saved')
+
+    def test_a_part_of_the_profile_opens_from_another_page(self):
+        page = self.new_page(self.user)
+        self.open(page, reverse('export-data'))
+        page.click('[data-set-link=alerts]')
+        page.wait_for_selector('#id_alert_budgets', state='visible')
+        self.assertEqual(self.lit(page), ['Reminders and alerts'])
+        self.assertFalse(page.is_visible('[name=first_name]'))
+
+    def test_its_lines_stand_as_far_apart_as_those_of_the_sidebar(self):
+        page = self.new_page(self.user)
+        self.open(page, reverse('profile-settings'))
+        tops = page.evaluate("""() => { const top = s => document.querySelector(s).getBoundingClientRect().top, bar = name => top(`.sidebar .nav-link[href="${name}"]`);
+            return {lines: [top('[data-set-link=appearance]') - top('[data-set-link=profile]'), bar('/calendar/') - bar('/recurring/')],
+                    groups: [top('.set-link[href="/category/list/"]') - top('.set-link[href="/settings/language/"]'), bar('/analytics/') - bar('/goals/')]}; }""")
+        for what, (here, there) in tops.items():
+            self.assertAlmostEqual(here, there, delta=1, msg=what)
+
+    def test_a_small_laptop_reaches_the_last_line(self):
+        page = self.new_page(self.user)
+        page.set_viewport_size({'width': 1024, 'height': 640})
+        self.open(page, reverse('profile-settings'))
+        page.click('.set-link:text-is("Payments")')
+        page.wait_for_url(f"**{reverse('payment-history')}")
+        self.assertTrue(page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'))
+
+    def test_someone_on_the_detailed_dashboard_has_no_line_for_the_simple_one(self):
+        UserProfile.objects.filter(user=self.user).update(dashboard_view='DETAILED')
+        page = self.new_page(self.user)
+        self.open(page, reverse('export-data'))
+        self.assertEqual(page.locator('[data-set-link=home]').count(), 0)
+
+    def test_a_tablet_keeps_its_tabs_and_a_phone_its_overview(self):
+        page = self.new_page(self.user)
+        page.set_viewport_size({'width': 820, 'height': 1000})
+        self.open(page, reverse('export-data'))
+        self.assertTrue(page.is_visible('.set-tabs'))
+        self.assertFalse(page.is_visible('.set-nav'))
+        phone = self.new_page(self.user, phone=True)
+        self.open(phone, reverse('profile-settings'))
+        self.assertEqual(phone.locator('.set-nav:visible, .set-tabs:visible').count(), 0)
+        self.assertEqual(phone.inner_text('.pf-page h1, .phone-bar h1'), 'Profile')

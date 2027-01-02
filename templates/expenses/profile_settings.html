@@ -9,10 +9,10 @@
 <link rel="stylesheet" href="{% static 'css/profile_page.css' %}?v=3.0">
 <link rel="stylesheet" href="{% static 'css/dashboard_view.css' %}">
 <div class="fade-in pf-page" data-open="profile">
-    <h1 class="h4 mb-1 fw-bold">{% trans "Profile" %}</h1>
-    <p class="pf-intro">{% trans "Who you are and how TrackMyRupee works for you." %}</p>
-    {# Appearance, and Reminders and alerts, are tabs on a computer only. A phone shows everything in the Profile tab, one card after another. #}
-    <div class="tmr-tabs mt-3{% if not INSIGHTS_ON and not show_home_tab %} pf-wide{% endif %}" role="tablist" aria-label="{% trans 'Profile' %}">
+    <h1 class="h4 mb-1 fw-bold" id="pf-heading">{% trans "Profile" %}</h1>
+    <p class="pf-intro" id="pf-intro">{% trans "Who you are and how TrackMyRupee works for you." %}</p>
+    {# On a computer the list beside the page (components/settings_nav.html) opens these, and the tabs are not shown. A phone shows everything in the Profile tab, one card after another. #}
+    <div class="tmr-tabs pf-tabs mt-3{% if not INSIGHTS_ON and not show_home_tab %} pf-wide{% endif %}" role="tablist" aria-label="{% trans 'Profile' %}">
         <button type="button" class="tmr-tab active" id="set-tab-profile" role="tab" data-set-tab="profile" aria-controls="set-pane-profile" aria-selected="true"><i class="bi bi-person" aria-hidden="true"></i>{% trans "Profile" %}</button>
         <button type="button" class="tmr-tab pf-wide" id="set-tab-appearance" role="tab" data-set-tab="appearance" aria-controls="set-pane-profile" aria-selected="false"><i class="bi bi-palette" aria-hidden="true"></i>{% trans "Appearance" %}</button>
         <button type="button" class="tmr-tab pf-wide" id="set-tab-alerts" role="tab" data-set-tab="alerts" aria-controls="set-pane-profile" aria-selected="false"><i class="bi bi-bell" aria-hidden="true"></i>{% trans "Reminders and alerts" %}</button>
@@ -263,7 +263,8 @@ document.addEventListener('DOMContentLoaded', function() {
     document.getElementById('pf-discard').addEventListener('click', function() { setTimeout(showReminder, 0); });
     // the tabs: the address names the open one (#insights), so a link, a redirect or a save lands on it. Appearance and alerts are
     // parts of the profile pane that only a computer shows as tabs: a phone shows them all under Profile.
-    var tabs = document.querySelectorAll('[data-set-tab]'), pageBox = document.querySelector('.pf-page'), wide = window.matchMedia('(min-width: 992px)');
+    var tabs = document.querySelectorAll('[data-set-tab]'), pageBox = document.querySelector('.pf-page'), wide = window.matchMedia('(min-width: 992px)'),
+        links = document.querySelectorAll('[data-set-link]'), ownName = document.getElementById('pf-heading').textContent;
     function openTab(name) {
         if (!document.getElementById('set-tab-' + name)) name = 'profile';
         pageBox.setAttribute('data-open', name);
@@ -276,6 +277,15 @@ document.addEventListener('DOMContentLoaded', function() {
             panes[pane] = panes[pane] || on;
         });
         Object.keys(panes).forEach(function(id) { document.getElementById(id).hidden = !panes[id]; });
+        // on a computer the page is named after the line that is open in the list beside it
+        var heading = document.getElementById('pf-heading'), intro = document.getElementById('pf-intro');
+        links.forEach(function(a) {
+            var on = a.getAttribute('data-set-link') === name;
+            a.classList.toggle('active', on);
+            if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+            if (on) heading.textContent = wide.matches ? a.textContent.trim() : ownName;
+        });
+        intro.hidden = wide.matches && name !== 'profile';
     }
     function tabOf(el) {
         var part = el && el.closest && el.closest('[data-pf-tab]');
@@ -286,11 +296,18 @@ document.addEventListener('DOMContentLoaded', function() {
         openTab(part || name || 'profile');
         if (part) target.scrollIntoView();                 // it was out of sight when the browser looked for it
     }
-    tabs.forEach(function(t) {
-        t.addEventListener('click', function() {
-            var name = t.getAttribute('data-set-tab');
-            openTab(name);
-            try { history.replaceState(null, '', location.pathname + location.search + (name === 'profile' ? '' : '#' + name)); } catch (e) {}
+    function choose(name) {
+        openTab(name);
+        try { history.replaceState(null, '', location.pathname + location.search + (name === 'profile' ? '' : '#' + name)); } catch (e) {}
+    }
+    tabs.forEach(function(t) { t.addEventListener('click', function() { choose(t.getAttribute('data-set-tab')); }); });
+    links.forEach(function(a) {
+        a.classList.add('no-loader');                                                  // (nothing loads: the page is already here)
+        a.addEventListener('click', function(e) {
+            if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;              // (a new tab or window opens as usual)
+            e.preventDefault();                                                        // (no reload: what was changed and not saved stays)
+            choose(a.getAttribute('data-set-link'));
+            window.scrollTo(0, 0);
         });
     });
     fromAddress();

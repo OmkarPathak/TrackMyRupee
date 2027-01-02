@@ -1328,7 +1328,7 @@
   /* step 2: the dates on their own */
   .tmr-drawer.tmr-step-custom .tmr-popover-list { display: none; }
   .tmr-drawer .tmr-custom-date-container { margin: 0; padding: .25rem 1.1rem 1rem; border: 0; background: none; }
-  .tmr-drawer .tmr-custom-date-input { min-height: 44px; }
+  .tmr-drawer .tmr-custom-date-input { min-height: 40px; }
   .tmr-drawer .tmr-custom-date-actions { display: flex; justify-content: flex-end; gap: .5rem; padding-top: .5rem; }
   /* compact buttons, only as wide as their words (the app's button classes set their own size with !important) */
   .tmr-drawer .tmr-sheet-foot .btn, .tmr-drawer .tmr-custom-date-actions .btn { min-height: 36px; padding: .35rem 1rem !important; font-size: .875rem !important; }

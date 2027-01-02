@@ -9,6 +9,8 @@ from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
+from expenses.account_closing import AccountClosed
+
 from .models import AddedEntry
 
 SHOW_DAYS = 90
@@ -122,7 +124,10 @@ def undo(record, by_assistant=False):
         if _changed(record, entry):
             raise CannotUndo(_('This entry was changed in TrackMyRupee after it was added. It can only be undone there.'))
     record.details = facts(record.kind, entry)          # (what was taken back, with any change made since)
-    entry.delete()
+    try:
+        entry.delete()
+    except AccountClosed as closed:
+        raise CannotUndo(str(closed)) from None
     record.undone_at = timezone.now()
     record.save(update_fields=['details', 'undone_at'])
     transaction.on_commit(lambda: _after(record.user))

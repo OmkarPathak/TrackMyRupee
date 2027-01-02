@@ -18,15 +18,8 @@
                 
                 <h5 class="fw-bold mb-3">{% trans "Are you sure you want to delete this account?" %}</h5>
                 <p class="text-muted">
-                    {% blocktrans with name=account.name %}
-                    You are about to delete <strong>{{ name }}</strong>. This action will NOT delete the transactions associated with it, but they will no longer have an associated account.
-                    {% endblocktrans %}
+                    {% blocktrans with name=account.name %}<strong>{{ name }}</strong> has no entries, so nothing else changes.{% endblocktrans %}
                 </p>
-
-                <div class="alert alert-warning small">
-                    <i class="bi bi-info-circle me-1"></i>
-                    {% trans "Deleting an account might cause your net worth calculations to be inaccurate if large history is unlinked." %}
-                </div>
 
                 {% cancel_url 'account-list' as back %}
                 <form method="post">

@@ -148,6 +148,7 @@ class AccountAdmin(DemoExcludeMixin, admin.ModelAdmin):
     list_filter = ('account_type', 'currency', 'is_active', 'user')
     search_fields = ('name', 'user__username')
     raw_id_fields = ('linked_loan', 'linked_physical_asset')
+    readonly_fields = ('is_active', 'closed_on', 'closing_correction')       # (closed and reopened on its page, which moves the money too)
 
 @admin.register(Transfer)
 class TransferAdmin(PerObjectDeleteMixin, DemoExcludeMixin, admin.ModelAdmin):

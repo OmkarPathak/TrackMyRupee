@@ -1,0 +1,21 @@
+/* Settings on a computer: one list beside the page instead of rows of tabs. Its lines have the size, the gaps and the colours of
+   the app's own sidebar (.sidebar .nav-link in style.css), so the two read as a pair. Smaller screens do not show it. */
+.set-nav { display: none; }
+@media (min-width: 992px) {
+  .set-page { display: grid; grid-template-columns: 14.5rem minmax(0, 1fr); column-gap: 2rem; align-items: start; }
+  .set-page > * { min-width: 0; }
+  .set-page > .set-tabs, .set-page .pf-tabs { display: none !important; }
+  .set-nav { display: block; position: sticky; top: 0; max-height: calc(100vh - 7rem); overflow-y: auto; scrollbar-width: thin; padding-right: 1rem; border-right: 1px solid var(--bs-border-color); }
+  .set-group { font-size: .75rem; font-weight: 600; color: var(--bs-secondary-color); margin: .9rem .7rem .4rem; }
+  /* the cards of the Overview: fewer in a row, now that the list takes some of the width */
+  .set-page .row > .col-xl-3 { width: 50%; }
+  .set-link { display: flex; align-items: center; gap: .75rem; min-height: 38px; padding: .45rem .7rem; margin: 0 0 .55rem; border-radius: 8px; font-size: .9rem; font-weight: 500; line-height: 1.25; color: #54647c; text-decoration: none; transition: background-color .15s ease-in-out, color .15s ease-in-out; }
+  .set-link i { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; font-size: 1.15rem; }
+  .set-link:hover { background-color: rgba(0, 0, 0, .035); color: #1e293b; }
+  .set-link:focus-visible { outline: 2px solid var(--brand-text, var(--color-success-text)); outline-offset: -2px; }
+  .set-link.active { background-color: rgba(var(--brand-rgb, 15, 118, 87), .1); color: var(--brand-text, var(--color-success-text, #0F7657)); font-weight: 600; }
+  [data-bs-theme="dark"] .set-link { color: #94a3b8; }
+  [data-bs-theme="dark"] .set-link:hover { background-color: rgba(255, 255, 255, .05); color: #f8fafc; }
+  [data-bs-theme="dark"] .set-link.active { background-color: rgba(var(--brand-text-rgb, 93, 202, 165), .12); color: var(--brand-text, #5DCAA5); }
+}
+@media (min-width: 1280px) { .set-page .row > .col-xl-3 { width: 33.3333%; } }

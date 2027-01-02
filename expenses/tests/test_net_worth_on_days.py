@@ -11,6 +11,7 @@ from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
+from expenses import account_closing
 from expenses.analytics.networth import net_worth_points
 from expenses.ledger_read_service import LedgerReadService
 from expenses.models import (
@@ -67,6 +68,25 @@ class NetWorthOnDaysTests(TestCase):
             alone, together = self.one_by_one(user), LedgerReadService.get_net_worth_on_days(user, self.days)
             self.assertEqual(together, alone)
         self.assertGreater(len({v[0] for v in self.one_by_one(self.user).values()}), 8)          # (the days do differ)
+
+    def test_with_accounts_of_every_kind_closed_along_the_way(self):
+        """Each is there until its day and gone after it, whether the days are asked for together or one at a time."""
+        before = self.one_by_one(self.user)
+        closed = {}
+        for n, account in enumerate(Account.objects.filter(user=self.user, is_active=True).order_by('pk')):
+            if n % 2 or account_closing.owes_on_card(account):
+                continue
+            day = self.today - timedelta(days=(2, 35, 60, 130, 300)[n // 2 % 5])
+            closed[account.pk] = day
+            account_closing.close(account, day, correct=True)
+        self.assertGreater(len(closed), 5)
+        user = User.objects.get(pk=self.user.pk)
+        alone = self.one_by_one(user)
+        self.assertEqual(LedgerReadService.get_net_worth_on_days(user, self.days), alone)
+        for day in self.days:
+            held, was = alone[day][1], before[day][1]
+            self.assertEqual(set(held), {pk for pk in was if pk not in closed or closed[pk] > day}, day)
+            self.assertEqual({pk: held[pk] for pk in held}, {pk: was[pk] for pk in held}, day)
 
     def test_someone_without_accounts(self):
         user = User.objects.create_user('empty', password='x')

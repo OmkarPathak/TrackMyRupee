@@ -1,0 +1,70 @@
+{% load i18n %}{% comment %}
+  Closing and reopening an account: a dialog, which on a phone is a sheet from the bottom. A link with data-account-sheet fills it
+  with the page it points to (and opens that page when scripts do not run). `reopen` is an account to put the reopen question for.
+{% endcomment %}
+<style>
+    .acct-sheet .modal-dialog { max-width: 480px; }
+    .acct-sheet .modal-content { border-radius: 1rem; padding: 1.5rem; }
+    .acct-sheet h2, .acct-form h1 { font-size: 1.15rem; font-weight: 700; margin: 0 0 .35rem; }
+    .acct-form__lead { color: var(--bs-secondary-color); font-size: .9rem; margin-bottom: 1rem; }
+    .acct-form fieldset { min-width: 0; }
+    .acct-form .acct-label { font-size: .875rem; font-weight: 600; margin-bottom: .4rem; display: block; float: none; }
+    .acct-form__hint { font-size: .8rem; color: var(--bs-secondary-color); margin-top: .3rem; }
+    .acct-opt { display: block; border: 1px solid var(--bs-border-color); border-radius: .75rem; padding: .75rem; margin-bottom: .5rem; }
+    .acct-opt:has(> .form-check > input:checked) { border-color: var(--color-secondary, #0F7657); }
+    [data-bs-theme="dark"] .acct-opt:has(> .form-check > input:checked) { border-color: #3fb68b; }
+    .acct-opt .form-check { margin: 0; min-height: 0; }
+    .acct-opt .form-check-label { font-weight: 600; font-size: .95rem; display: block; }
+    .acct-opt small { display: block; color: var(--bs-secondary-color); font-weight: 400; font-size: .82rem; line-height: 1.4; }
+    .acct-opt__more { padding: .6rem 0 0 1.5em; }
+    .acct-opt:not(:has(> .form-check > input:checked)) .acct-opt__more { display: none; }
+    .acct-form__acts { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1.1rem; }
+    @media (max-width: 767.98px) {
+        .acct-sheet .modal-dialog { margin: 0; max-width: none; min-height: 100%; align-items: flex-end; }
+        .acct-sheet.fade .modal-dialog { transform: translateY(100%); transition: transform .25s ease-out; }
+        .acct-sheet.show .modal-dialog { transform: none; }
+        .acct-sheet .modal-content { border-radius: 1.5rem 1.5rem 0 0; padding: 1.6rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom)); max-height: 92vh; overflow-y: auto; }
+        .acct-sheet .modal-content::before { content: ''; position: absolute; top: 10px; left: 50%; width: 36px; height: 4px; border-radius: 2px; background: var(--bs-border-color); transform: translateX(-50%); }
+        .acct-form__acts > * { flex: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) { .acct-sheet.fade .modal-dialog { transition: none; } }
+</style>
+<div class="modal fade acct-sheet" id="accountSheet" tabindex="-1" aria-labelledby="accountSheetTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow" id="accountSheetBody"></div>
+    </div>
+</div>
+{% if reopen and not reopen.is_active %}
+<div class="modal fade acct-sheet" id="accountReopen" tabindex="-1" aria-labelledby="accountReopenTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form method="post" action="{% url 'account-restore' reopen.uuid %}" class="acct-form">
+                {% csrf_token %}
+                <h2 id="accountReopenTitle">{% blocktrans with name=reopen.name %}Reopen {{ name }}?{% endblocktrans %}</h2>
+                <p class="acct-form__lead mb-0">{% trans "You can add to it and change its old entries again. Scheduled payments stay off until you turn them on." %}</p>
+                <div class="acct-form__acts">
+                    <button type="button" class="btn btn-action-cancel" data-bs-dismiss="modal">{% trans "Cancel" %}</button>
+                    <button type="submit" class="btn btn-action-primary">{% trans "Reopen" %}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+<script>
+(function () {
+    if (window.__accountSheet) return;
+    window.__accountSheet = true;
+    document.addEventListener('click', function (e) {
+        var link = e.target.closest('[data-account-sheet]');
+        if (!link || e.ctrlKey || e.metaKey || e.shiftKey || !window.htmx || !window.bootstrap) return;
+        e.preventDefault();
+        var body = document.getElementById('accountSheetBody');
+        body.innerHTML = '';
+        htmx.ajax('GET', link.href, { target: '#accountSheetBody', swap: 'innerHTML' }).then(function () {
+            if (body.children.length) bootstrap.Modal.getOrCreateInstance('#accountSheet').show();
+            else window.location = link.href;               // (no answer: the page itself says why)
+        }, function () { window.location = link.href; });
+    });
+})();
+</script>

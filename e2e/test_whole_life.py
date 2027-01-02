@@ -192,6 +192,20 @@ class Person(E2ETestCase):
         with self.page.expect_navigation():
             self.page.locator(selector).first.click()
 
+    def close_account(self, name, move_to=None):
+        """The question on the account's page: where the money went, or that it is not there any more."""
+        page = self.page
+        self.edit('account-detail', self.account(name))
+        page.click('[aria-label="Account actions"]:visible')
+        page.click('.dropdown-menu.show a:has-text("Close account")')
+        page.wait_for_selector('#accountSheet.show')
+        if move_to:
+            self.set_select(page, '#accountSheet select[name="move_to"]', str(self.account(move_to).pk))
+        elif page.locator('#accountSheet label[for="money_gone"]').count():
+            page.click('#accountSheet label[for="money_gone"]')
+        self.submit('#accountSheet button[type="submit"]')
+        self.assertFalse(self.mine(Account).get(name=name).is_active)
+
     def confirm_delete(self):
         self.submit('main form button.btn-action-danger:visible, main form button:has-text("Delete"):visible')
 
@@ -714,15 +728,12 @@ class WholeLifeTests(Person):
         self.check_books()
 
         with self.worth(-20000):                                     # close it: it stops counting
-            self.edit('account-delete', self.account('Shop Current'))
-            self.confirm_delete()
+            self.close_account('Shop Current')
         with self.worth(20000):                                      # and open it again
-            self.go('account-list', '?status=inactive')
-            if self.phone:                                           # (its page has the menu, on a computer the row has it)
-                self.edit('account-detail', self.mine(Account).get(name='Shop Current'))
-            page.locator('[aria-label="Account actions"]:visible').first.click()
-            with page.expect_navigation():
-                page.get_by_role('button', name='Restore').locator('visible=true').first.click()
+            self.edit('account-detail', self.mine(Account).get(name='Shop Current'))
+            page.click('[data-closed-note] button')
+            page.wait_for_selector('#accountReopen.show')
+            self.submit('#accountReopen button[type="submit"]')
         self.assertTrue(self.account('Shop Current').is_active)
 
         self.go('account-reconcile', pk=self.account('Pocket Cash').uuid)      # the wallet really has 460: correct the app

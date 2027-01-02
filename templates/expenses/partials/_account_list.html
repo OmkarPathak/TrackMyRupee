@@ -276,7 +276,7 @@
     <a href="{% url 'account-list' %}?sort=balance_desc" class="btn icon-btn flex-shrink-0" aria-label="{% trans 'Back' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
     {% endif %}
     <div class="min-width-0">
-        <h1 class="h3 fw-bold mb-0">{% if phone.mode == 'kind' %}{{ phone.label }}{% elif current_status == 'inactive' %}{% trans "Inactive Accounts" %}{% else %}{% trans "Accounts" %}{% endif %}</h1>
+        <h1 class="h3 fw-bold mb-0">{% if phone.mode == 'kind' %}{{ phone.label }}{% elif current_status == 'inactive' %}{% trans "Closed accounts" %}{% else %}{% trans "Accounts" %}{% endif %}</h1>
         {% if phone.mode != 'kind' %}<div class="acx-count">{% if display_count != overall_count %}{% blocktrans with shown=display_count|translate_digits total=overall_count|translate_digits %}{{ shown }} of {{ total }} accounts{% endblocktrans %}{% else %}{{ overall_count|translate_digits }} {% if overall_count == 1 %}{% trans "account" %}{% else %}{% trans "accounts" %}{% endif %}{% endif %}</div>{% endif %}
     </div>
     <div class="d-flex gap-2 ms-auto flex-shrink-0 acx-ph-buttons">
@@ -288,7 +288,7 @@
             <ul class="dropdown-menu dropdown-menu-end shadow border-0">
                 <li><a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'transfer-list' %}"><i class="bi bi-clock-history text-primary" aria-hidden="true"></i><span>{% trans "History" %}</span></a></li>
                 <li><a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'portfolio-summary' %}"><i class="bi bi-file-earmark-text text-primary" aria-hidden="true"></i><span>{% trans "Summary report" %}</span></a></li>
-                {% if current_status != 'inactive' %}<li><a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'account-list' %}?status=inactive&sort=balance_desc"><i class="bi bi-archive text-primary" aria-hidden="true"></i><span>{% trans "Inactive Accounts" %}</span></a></li>{% endif %}
+                {% if current_status != 'inactive' %}<li><a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'account-list' %}?status=inactive&sort=balance_desc"><i class="bi bi-archive text-primary" aria-hidden="true"></i><span>{% trans "Closed accounts" %}</span></a></li>{% endif %}
             </ul>
         </div>
         {% endif %}
@@ -306,7 +306,7 @@
 <div class="acx-head">
   <div style="min-width:0">
     <div class="acx-title">
-        <h1>{% if current_status == 'inactive' %}{% trans "Inactive Accounts" %}{% else %}{% trans "Accounts" %}{% endif %}</h1>
+        <h1>{% if current_status == 'inactive' %}{% trans "Closed accounts" %}{% else %}{% trans "Accounts" %}{% endif %}</h1>
         <span class="acx-count" id="acx-count" data-total="{{ overall_count }}"
               data-fmt-of="{% trans '%(shown)s of %(total)s accounts' %}" data-fmt-one="{% trans '%(total)s account' %}" data-fmt-many="{% trans '%(total)s accounts' %}">
             {% if display_count != overall_count %}{% blocktrans with shown=display_count|translate_digits total=overall_count|translate_digits %}{{ shown }} of {{ total }} accounts{% endblocktrans %}
@@ -373,7 +373,7 @@
     <div class="acx-figures">
         <div>
             <div class="acx-label">
-                {% if current_status == 'inactive' %}{% trans "Total of inactive accounts" %}{% else %}{% trans "Net worth" %}{% endif %}
+                {% if current_status == 'inactive' %}{% trans "Total of closed accounts" %}{% else %}{% trans "Net worth" %}{% endif %}
             </div>
             <div class="acx-nw-row">
                 <span class="acx-nw-amount {% if overall_total < 0 %}is-negative{% endif %}">{% if overall_total < 0 %}&minus;{% endif %}{{ total_balance_currency }}{{ overall_total|abs_val|ind_comma:total_balance_currency|translate_digits }}</span>
@@ -543,7 +543,7 @@
                         <a href="{% url 'account-detail' account.uuid %}" class="acx-name" title="{{ account.name }}">{{ account.name }}</a>
                         {% if account.is_pinned %}<i class="bi bi-pin-angle-fill text-warning ms-1" style="font-size: .78rem;" title="{% trans 'Pinned Account' %}" aria-label="{% trans 'Pinned Account' %}"></i>{% endif %}
                     {% endif %}
-                    {% if not account.is_active %}<span class="acx-badge">{% trans "Inactive" %}</span>{% endif %}
+                    {% if not account.is_active %}<span class="acx-badge">{% trans "Closed" %}</span>{% endif %}
                 </div>
                 <div class="acx-sub {% if account.needs_update %}acx-hide-mobile{% endif %}">
                     {{ account.get_account_type_display }}
@@ -661,14 +661,7 @@
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-3 mt-1 py-1">
                     {% if current_status == 'inactive' %}
-                        <li>
-                            <form method="post" action="{% url 'account-restore' account.uuid %}">
-                                {% csrf_token %}
-                                <button type="submit" class="dropdown-item py-2 px-3 d-flex align-items-center gap-2 text-success fw-semibold">
-                                    <i class="bi bi-arrow-counterclockwise"></i><span>{% trans "Restore" %}</span>
-                                </button>
-                            </form>
-                        </li>
+                        <li><a class="dropdown-item py-2 px-3 d-flex align-items-center gap-2" href="{% url 'account-detail' account.uuid %}"><i class="bi bi-eye text-primary"></i><span>{% trans "View Details" %}</span></a></li>
                     {% elif account.is_locked %}
                         <li>
                             <a class="dropdown-item py-2 px-3 d-flex align-items-center gap-2 text-primary fw-semibold" href="{% url 'pricing' %}">
@@ -688,6 +681,10 @@
                                 {% if account.is_pinned %}<i class="bi bi-pin-angle-fill text-warning"></i><span>{% trans "Unpin" %}</span>{% else %}<i class="bi bi-pin-angle text-primary"></i><span>{% trans "Pin" %}</span>{% endif %}
                             </button>
                         </li>
+                        {% if user.username != 'demo' %}
+                        <li><a class="dropdown-item py-2 px-3 d-flex align-items-center gap-2 no-loader" href="{% url 'account-close' account.uuid %}" data-account-sheet><i class="bi bi-archive text-primary"></i><span>{% trans "Close account" %}</span></a></li>
+                        {% endif %}
+                        {% if account.can_delete %}
                         <li>
                             <button type="button" class="dropdown-item py-2 px-3 d-flex align-items-center gap-2 text-danger border-0 bg-transparent w-100 text-start"
                                     data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'account-delete' account.uuid %}"
@@ -695,6 +692,7 @@
                                 <i class="bi bi-trash"></i><span>{% trans "Delete" %}</span>
                             </button>
                         </li>
+                        {% endif %}
                     {% endif %}
                 </ul>
             </div>
@@ -728,7 +726,7 @@
         {% elif active_tab == 'pinned' %}
             {% trans "No pinned accounts" %}
         {% elif current_status == 'inactive' %}
-            {% trans "No Inactive Accounts" %}
+            {% trans "No closed accounts" %}
         {% elif selected_type %}
             {% trans "No Accounts Found" %}
         {% else %}
@@ -741,7 +739,7 @@
         {% elif active_tab == 'needs_update' or active_tab == 'pinned' %}
             {% trans "Choose All to see every account." %}
         {% elif current_status == 'inactive' %}
-            {% trans "Accounts you deactivate will appear here." %}
+            {% trans "Accounts you close will appear here." %}
         {% elif selected_type %}
             {% trans "Try a different search term or clear your filters." %}
         {% else %}
@@ -759,6 +757,8 @@
     {% endif %}
 </div>
 {% endif %}
+
+{% if closed_accounts %}{% include 'expenses/partials/_closed_accounts.html' %}{% endif %}
 
 </div>
 <script>
