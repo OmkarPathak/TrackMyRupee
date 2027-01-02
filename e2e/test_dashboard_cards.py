@@ -21,7 +21,9 @@ class Base(E2ETestCase):
         self.bank = make_account(self.user, 'HDFC Savings', 'SAVINGS_ACCOUNT', 325462)
         self.funds = make_account(self.user, 'Funds', 'MUTUAL_FUND', 0)
         today = timezone.localdate()
-        last_month = (today.replace(day=1) - timedelta(days=5))
+        last_month = (today.replace(day=1) - timedelta(days=5)).replace(day=1)        # (a day both months have had)
+        whole = (today + timedelta(days=1)).day == 1                                 # the last day: a whole month against a whole one
+        self.compared = 'vs last month' if whole else 'vs same days last month'
         for when, income, spent, invested in ((today, 300000, 45580, 65228), (last_month, 380000, 38000, 65428)):
             Income.objects.create(user=self.user, account=self.bank, amount=D(income), source='Salary', source_type='Salary', date=when, currency='₹')
             Expense.objects.create(user=self.user, account=self.bank, amount=D(spent), description='Rent', category='Rent', date=when, currency='₹')
@@ -71,7 +73,7 @@ class ConsistencyTests(Base):
     def test_the_comparison_wording_is_the_same_apart_from_net_worth(self):
         page = self.open_home()
         for card in ('income', 'spent', 'invested'):
-            self.assertEqual(self.lines(page, card)[-1]['label'], 'vs last month', card)
+            self.assertEqual(self.lines(page, card)[-1]['label'], self.compared, card)
         self.assertEqual(self.lines(page, 'networth')[0]['label'], 'this month')
 
     def test_the_cards_are_the_same_height_on_a_computer(self):
@@ -85,7 +87,7 @@ class ConsistencyTests(Base):
         page = self.open_home()
         spent = page.inner_text('#bento-card-spent .bento-metric-delta')
         self.assertIn('No change', spent)
-        self.assertIn('vs last month', spent)
+        self.assertIn(self.compared, spent)
         self.assertNotIn('▲', spent)
 
     def test_the_page_in_hindi_has_the_same_shape(self):

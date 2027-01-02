@@ -881,7 +881,7 @@ def home_view(request):
     
     # Calculate MoM Changes ONLY if exactly one year and one month are selected
     prev_month_data = None
-    comparison_label = _("vs last month")
+    comparison_label = rate_comparison_label = _("vs last month")      # (the second: a day's spending, over all of that period)
     prev_year = None
     prev_month = None
     prev_window = None
@@ -891,7 +891,7 @@ def home_view(request):
             sel_month = int(selected_months[0])
 
             if salary_cycle_active and salary_cycle_start and salary_cycle_end:
-                comparison_label = _("vs previous cycle")
+                comparison_label = rate_comparison_label = _("vs previous cycle")
                 prev_cycle_end = salary_cycle_start - timedelta(days=1)
                 prev_cycle_start, prev_cycle_end = SalaryAnalysisService.get_salary_cycle_dates(request.user, prev_cycle_end)
                 prev_window = {'date__gte': prev_cycle_start, 'date__lte': prev_cycle_end}
@@ -928,8 +928,33 @@ def home_view(request):
                     Q(from_account_id__in=selected_accounts) | Q(to_account_id__in=selected_accounts)
                 )
 
+            # A period still running is held against as many days of the one before: 18 days of January against 18 of
+            # December, not against all of it. The phone's Home asks the same function (expenses/home_phone.py).
+            prev_first, prev_last = home_phone.previous_dates(prev_window)
+            if salary_cycle_active and salary_cycle_start and salary_cycle_end:
+                this_first, this_last = salary_cycle_start, salary_cycle_end
+            else:
+                this_first = date(sel_year, sel_month, 1)
+                this_last = date(sel_year, sel_month, calendar.monthrange(sel_year, sel_month)[1])
+            last_day = max([(timezone.localdate() - this_first).days]                 # (an entry dated ahead is in the figure too)
+                           + [(p - this_first).days for p, spent in zip(all_periods_sorted, ie_expense_data) if abs(spent) >= 0.005])
+            prev_until = home_phone.compared_until((prev_first, prev_last), this_first, this_last, last_day)
+            prev_whole_spending = None
+            prev_expenses_compared = prev_expenses_all
+            if prev_until:
+                _whole = period_totals(prev_incomes_qs, prev_expenses_all, prev_repayments_qs, prev_capital_qs)
+                prev_whole_spending = calculate_savings(
+                    income=_whole['income'], cashback_refund=_whole['cashback_refund'], operating_expenses=_whole['expenses'],
+                    loan_interest=_whole['interest'], capital_events=_whole['capital'], loan_principal=_whole['principal'],
+                    loan_capital=_whole['loan_capital'], count_loan_payments=count_loan_payments).spending
+                prev_expenses_compared, prev_incomes_qs, prev_repayments_qs, prev_capital_qs, prev_investments_qs = (
+                    qs.filter(date__lte=prev_until) for qs in (
+                        prev_expenses_all, prev_incomes_qs, prev_repayments_qs, prev_capital_qs, prev_investments_qs))
+                comparison_label = (_("vs same days last cycle") if salary_cycle_active and salary_cycle_start and salary_cycle_end
+                                    else _("vs same days last month"))
+
             prev_investments = invested_totals(prev_investments_qs)['net']
-            _prev = period_totals(prev_incomes_qs, prev_expenses_all, prev_repayments_qs, prev_capital_qs)
+            _prev = period_totals(prev_incomes_qs, prev_expenses_compared, prev_repayments_qs, prev_capital_qs)
             prev_expenses_op = _prev['expenses'] or 0
             prev_income, prev_cb_rf = _prev['income'], _prev['cashback_refund']
             prev_cap_events = _prev['capital']
@@ -972,7 +997,7 @@ def home_view(request):
                 prev_num_days = calendar.monthrange(prev_year, prev_month)[1]
                 daily_map_key = 'month_day'
 
-            prev_daily_burn = float(prev_expenses_total) / prev_num_days if prev_num_days > 0 else 0
+            prev_daily_burn = float(prev_expenses_total if prev_whole_spending is None else prev_whole_spending) / prev_num_days if prev_num_days > 0 else 0
 
             prev_month_data = {
                 'income': prev_income,
@@ -1462,6 +1487,7 @@ def home_view(request):
             'days_elapsed': days_elapsed,
             'num_days': num_days,
             'remaining_days': remaining_days,
+            'a_day_left': (pace_budget - pace_spent) / remaining_days if remaining_days > 0 and pace_budget > pace_spent else None,
             'ideal_spent_so_far': round(ideal_spent_so_far, 0),
             'burn_diff_pct': burn_diff_pct,
             'burn_diff_pct_abs': abs(burn_diff_pct) if burn_diff_pct is not None else None,
@@ -1641,7 +1667,7 @@ def home_view(request):
             shadow_legacy['cashflow.savings_momentum'] = False
         # Calculate Category Savings (Cause of the win)
         # We need prev month category breakdown
-        prev_cat_qs = Expense.objects.filter(user=request.user, **prev_window).values('category').annotate(total=net_sum())
+        prev_cat_qs = prev_expenses_compared.values('category').annotate(total=net_sum())
         prev_cat_map = {item['category'].strip(): float(item['total']) for item in prev_cat_qs}
         
         # Add micro trend indicators to category_limits
@@ -2456,6 +2482,7 @@ def home_view(request):
         'salary_cycle_range': cycle_ctx['cycle_range'],
         'salary_date': cycle_ctx['salary_date'],
         'comparison_label': comparison_label,
+        'rate_comparison_label': rate_comparison_label,
         'months_list': [(i, calendar.month_name[i]) for i in range(1, 13)],
         'recurring_groups': recurring_groups,
         'recurring_net_balance': recurring_net_balance,
@@ -2491,6 +2518,14 @@ def home_view(request):
             narrowed=bool(selected_payment_methods), schedules=active_recurring, expenses=expenses,
             budgeted={normalize_category(c['name']) for c in category_limits if c['limit'] is not None}),
     }
+
+    # Someone with no expense at all sees one card that starts them off, in place of the cards that would all be empty.
+    # A card that has something to show (an income, a loan's interest) keeps its place beside it.
+    if not trend_labels and not Expense.objects.filter(user=request.user).exists():
+        kept = {'pace': bool(total_expenses), 'health': bool(total_income or total_expenses), 'top': bool(category_limits),
+                'distribution': bool(categories), 'recent': bool(recent_activity), 'payment': bool(payment_data)}
+        kept['analysis'] = kept['top'] or kept['distribution'] or kept['recent']
+        context['starting'] = {**kept, 'width': 8 - 4 * (kept['pace'] + kept['health']) or 12}
 
     if home_cache_key and dashboard_version(request.user.id) == dashboard_ver:   # nothing was saved while this built
         cache.set(home_cache_key, context, 14400)  # 4 hours (was 300s)

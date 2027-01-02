@@ -1,0 +1,14 @@
+{% load i18n %}{# Spending as it adds up, over the period before (a dashed line): a phone's Home, and a tab on a computer's (expenses/home_phone.py) #}
+{% with chart=phone_home.chart %}{% if chart %}
+<div class="pr-plot" role="img" aria-label="{% trans 'Spending as it adds up' %}: {{ chart.text }}{% if chart.before %}. {{ chart.before.text }}{% endif %}">
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        {% if chart.line.area %}<path class="pr-plot__area" d="{{ chart.line.area }}"/>{% endif %}
+        {% if chart.before %}<path class="pr-plot__then" d="{{ chart.before.line.line }}"/>{% endif %}
+        <path class="pr-plot__line" d="{{ chart.line.line }}"/>
+    </svg>
+    <span class="pr-plot__dot is-last" style="left: {{ chart.line.end_x|stringformat:'s' }}%; top: {{ chart.line.end_y|stringformat:'s' }}%"></span>
+    {% if chart.before %}<span class="pr-plot__text is-{{ chart.before.edge }}{% if chart.before.under %} is-under{% endif %}" style="left: {{ chart.before.line.end_x|stringformat:'s' }}%; top: {{ chart.before.text_y|stringformat:'s' }}%">{{ chart.before.text }}</span>{% endif %}
+    <span class="pr-plot__text is-last is-{{ chart.edge }}{% if chart.under %} is-under{% endif %}{% if chart.beside %} is-beside{% endif %}" style="left: {{ chart.line.end_x|stringformat:'s' }}%; top: {{ chart.text_y|stringformat:'s' }}%; --end-y: {{ chart.line.end_y|stringformat:'s' }}%">{{ chart.text }}</span>
+</div>
+<div class="pr-axis pr-axis--places" aria-hidden="true">{% for m in chart.axis %}<span class="is-{{ m.edge }}" style="left: {{ m.x|stringformat:'s' }}%">{{ m.text }}</span>{% endfor %}</div>
+{% endif %}{% endwith %}

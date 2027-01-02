@@ -42,6 +42,15 @@ def previous_dates(window: dict | None) -> tuple[date, date] | None:
     return date(year, month, 1), date(year, month, calendar.monthrange(year, month)[1])
 
 
+def compared_until(before: tuple[date, date], start: date, end: date, last: int) -> date | None:
+    """The last day of the period before to hold this one against, when this one is still running; None for all of it.
+    ``last``: how many days in the latest one counted is (today, or an entry dated ahead). The cards of a larger screen and
+    a phone both ask here, so that they never compare with different days."""
+    if not 0 <= last < (end - start).days:
+        return None
+    return min(before[1], before[0] + timedelta(days=last))
+
+
 def coming_up(schedules, today: date) -> list[dict]:
     last = today + timedelta(days=NEXT_DAYS)
     due = sorted((s for s in schedules if s.next_due_date and today <= s.next_due_date <= last),
@@ -82,9 +91,9 @@ def facts(user, *, start, end, before, today, spent, categories=(), account_ids=
     if before:
         out['line_before'] = list(accumulate(daily.daily_spending(*before)))
         # a month still running is held against as many days of the one before (entries dated ahead are in the figure too)
-        out['partial'] = 0 <= last < (end - start).days
-        until = min(before[1], before[0] + timedelta(days=last)) if out['partial'] else before[1]
-        then = daily.summarize(before[0], until)
+        until = compared_until(before, start, end, last)
+        out['partial'] = until is not None
+        then = daily.summarize(before[0], until or before[1])
         out['then'] = {'spent': then.spending, 'income': then.income, 'invested': then.invested}
     return out
 
@@ -121,6 +130,8 @@ def _chart(raw: dict, money: Money) -> dict | None:
     chart = {'line': line, 'text': f'{name} {money.full(now[-1])}'.strip(), 'edge': _edge(line['end_x']), 'axis': _axis(raw['start'], length),
              'under': bool(then) and now[-1] < then[-1] and _under(line) < 78}
     chart['text_y'] = _under(line) if chart['under'] else line['end_y']
+    # room to the right of the line's end, where a wider screen has the label: the line before does not run under it
+    chart['beside'] = bool(chart['under']) and chart['edge'] != 'end' and now[-1] - then[min(len(now), len(then)) - 1] <= top * Decimal('.03')
     if len(now) < 2:
         line['area'] = ''
     if then and then[-1] > 0:
@@ -251,6 +262,13 @@ def pace(context: dict, raw: dict, money: Money, links: LinkBuilder, closer: str
     ], when=when)
 
 
+def _when(day: date, today: date) -> str:
+    left = (day - today).days
+    if left <= 0:
+        return _('Today')
+    return _('Tomorrow') if left == 1 else ngettext('in %(n)s day', 'in %(n)s days', left) % {'n': translate_digits(str(left))}
+
+
 def screen(context: dict, symbol: str) -> dict:
     """The words and amounts of the phone's Home, from the dashboard's context."""
     raw = context.get('phone_facts')
@@ -267,6 +285,7 @@ def screen(context: dict, symbol: str) -> dict:
     def entries(types, category=None) -> str:
         return links.transactions(start or date(2000, 1, 1), end or date(2099, 12, 31), types, category=category)
 
+    today = timezone.localdate()
     top = [c for c in context['category_limits'] if c['total'] > 0][:TOP_ROWS]
     largest = max([float(c['total']) for c in top] + [1.0])
     return {
@@ -289,7 +308,10 @@ def screen(context: dict, symbol: str) -> dict:
                  'width': round(float(c['total']) / largest * 100, 1)} for c in top],
         'everything': reverse('analytics') + dates + '#categories', 'analytics': reverse('analytics') + dates,
         'coming': [{'name': c['name'], 'date': translate_digits(date_format(c['date'], 'j M')), 'category': c['category'],
-                    'income': c['kind'] == 'INCOME', 'move': c['kind'] == 'TRANSFER',
+                    'when': _when(c['date'], today), 'income': c['kind'] == 'INCOME', 'move': c['kind'] == 'TRANSFER',
                     'amount': ('+' if c['kind'] == 'INCOME' else '') + money.full(c['amount']),
                     'href': reverse('recurring-edit', args=[c['uuid']])} for c in raw['coming']],
+        'biggest': [{'name': without_recurring_suffix(e['name']) or _(e['category']), 'raw': e['category'],
+                     'date': translate_digits(date_format(e['date'], 'j M')), 'amount': money.full(e['amount']),
+                     'href': links.transactions(e['date'], e['date'], (EXPENSE,), category=e['category'] or None)} for e in raw.get('biggest') or []],
     }
