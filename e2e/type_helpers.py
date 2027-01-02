@@ -67,6 +67,10 @@ def years_between(start: date, end: date) -> Decimal:
 
 def deposit_value(principal, rate_pct, start: date, end: date, compounding: str) -> Decimal:
     """What a lump-sum deposit is worth on `end`, worked out independently of the app's own code."""
+    return _grown(principal, rate_pct, start, end, compounding).quantize(D('0.01'))
+
+
+def _grown(principal, rate_pct, start, end, compounding) -> Decimal:
     rate, years = D(str(rate_pct)) / D(100), years_between(start, end)
     principal = D(str(principal))
     if compounding == 'SIMPLE':
@@ -77,14 +81,14 @@ def deposit_value(principal, rate_pct, start: date, end: date, compounding: str)
         value = principal * (1 + rate / 12) ** (12 * years)
     else:                                      # ANNUAL
         value = principal * (1 + rate) ** years
-    return value.quantize(D('0.01'))
+    return value
 
 
 def rd_value(installments, rate_pct, end: date, compounding: str) -> Decimal:
     """What a recurring deposit is worth on `end`: each installment grows from the day it was paid."""
-    # the app rounds each installment's value to the paisa and adds those up
-    return sum((deposit_value(amount, rate_pct, paid_on, end, compounding) for paid_on, amount in installments if paid_on < end),
-               D('0.00'))
+    # (rounded to the paisa once, when they are added up, as the app does: each on its own could be a paisa out)
+    return sum((_grown(amount, rate_pct, paid_on, end, compounding) for paid_on, amount in installments if paid_on < end),
+               D('0.00')).quantize(D('0.01'))
 
 
 def monthly_dates(start: date, day: int, count: int):
