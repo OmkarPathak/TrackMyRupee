@@ -9,6 +9,8 @@ from e2e.base import E2ETestCase, make_user
 
 BAR = '#pf-savebar'
 SAVE = f'{BAR} button[type=submit]'
+TABS = {'appearance': ['Colours', 'Animations', 'Your dashboard'], 'alerts': ['Reminders', 'Alerts', 'On your phone’s lock screen'],
+        'profile': ['About you', 'Your money month']}
 
 
 class Base(E2ETestCase):
@@ -40,8 +42,9 @@ class Base(E2ETestCase):
 class PageTests(Base):
     def test_the_cards_and_their_options_are_all_there(self):
         page = self.open_page()
-        for text in ('About you', 'Your money month', 'Your dashboard', 'Reminders'):
-            self.assertTrue(page.get_by_text(text, exact=True).first.is_visible(), text)
+        for tab, titles in TABS.items():
+            page.click(f'#set-tab-{tab}')
+            self.assertEqual(page.locator('#set-pane-profile .pf-title:visible').all_inner_texts(), titles)
         for selector in ('[name=first_name]', '[name=last_name]', '[name=auth_email]', '[name=salary_date]', '#loan-payments-setting input',
                          '#dashboard-view-simple', '#dashboard-view-detailed', '[name=daily_reminder]'):
             self.assertEqual(page.locator(selector).count(), 1, selector)
@@ -55,15 +58,90 @@ class PageTests(Base):
         self.assertEqual(page.input_value('[name=auth_email]'), 'profile-person@example.com')
         self.assertEqual(page.input_value('[name=salary_date]'), '1')
 
-    def test_on_a_wide_screen_the_page_is_two_capped_columns(self):
-        page = self.new_page(self.user)
-        page.set_viewport_size({'width': 1800, 'height': 1000})
-        self.open(page, reverse('profile-settings'))
-        page.wait_for_selector('.pf-cols')
-        left = page.locator('.pf-cols > div').nth(0).bounding_box()
-        right = page.locator('.pf-cols > div').nth(1).bounding_box()
-        self.assertGreater(right['x'], left['x'] + left['width'] - 1)           # side by side
-        self.assertLessEqual(page.locator('.pf-page').bounding_box()['width'], 1121)
+    def test_on_a_computer_every_tab_uses_the_full_width_and_is_about_one_screen_tall(self):
+        from expenses.models import UserProfile
+        UserProfile.objects.filter(user=self.user).update(dashboard_view='SIMPLE', daily_reminder=True)
+        with override_settings(INSIGHTS_ENGINE_MODE='on'):
+            page = self.new_page(self.user)
+            page.set_viewport_size({'width': 1600, 'height': 1000})
+            self.open(page, reverse('profile-settings'))
+            room = page.locator('nav.tmr-tabs').bounding_box()
+            for tab in ('profile', 'appearance', 'alerts', 'home', 'insights'):
+                page.click(f'#set-tab-{tab}')
+                boxes = page.evaluate("""() => [...document.querySelectorAll('.pf-card, .hp-pinned, #hp-list')].map(e => e.getBoundingClientRect())
+                    .filter(r => r.width).map(r => [r.left, r.right, r.bottom + window.scrollY])""")
+                self.assertAlmostEqual(min(b[0] for b in boxes), room['x'], delta=2, msg=tab)
+                self.assertAlmostEqual(max(b[1] for b in boxes), room['x'] + room['width'], delta=2, msg=tab)
+                self.assertLess(max(b[2] for b in boxes), 1100, tab)
+
+    def test_nothing_runs_off_the_side_on_any_computer_width(self):
+        from expenses.models import UserProfile
+        UserProfile.objects.filter(user=self.user).update(dashboard_view='SIMPLE', daily_reminder=True)
+        page = self.open_page()
+        for width in (992, 1199, 1200, 1366, 1920):
+            page.set_viewport_size({'width': width, 'height': 900})
+            for tab in ('profile', 'appearance', 'alerts', 'home'):
+                page.click(f'#set-tab-{tab}')
+                self.assertTrue(page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), f'{tab} at {width}')
+
+
+class ComputerTabTests(Base):
+    def test_a_change_on_one_tab_is_still_there_to_save_from_another(self):
+        page = self.open_page()
+        page.fill('[name=first_name]', 'Meera')
+        page.click('#set-tab-alerts')
+        page.click('#id_alert_budgets')
+        page.click('#set-tab-appearance')
+        self.assertTrue(self.bar_shown(page))
+        self.save(page)
+        self.wait_until(lambda: User.objects.get(pk=self.user.pk).first_name == 'Meera', 'the name was lost between the tabs')
+        self.assertIs(self.profile().alert_prefs['budgets'], False)
+        page.wait_for_selector('#dashboard-view-setting', state='visible')               # back on the tab it was saved from
+        self.assertFalse(page.is_visible('[name=first_name]'))
+
+    def test_the_bar_stays_while_the_simple_dashboard_tab_is_open(self):
+        from expenses.models import UserProfile
+        UserProfile.objects.filter(user=self.user).update(dashboard_view='SIMPLE')
+        page = self.open_page()
+        page.fill('[name=first_name]', 'Meera')
+        page.click('#set-tab-home')
+        page.wait_for_timeout(300)
+        self.assertTrue(page.locator(SAVE).is_visible())
+        self.save(page)
+        self.wait_until(lambda: User.objects.get(pk=self.user.pk).first_name == 'Meera', 'the name was not saved from the other tab')
+
+    def test_an_address_that_needs_fixing_opens_its_own_tab(self):
+        User.objects.create_user('someone', 'taken@example.com', 'pass12345!')
+        page = self.open_page()
+        page.fill('[name=auth_email]', 'not an address')                                  # stopped by the browser
+        page.click('#set-tab-alerts')
+        page.click(SAVE)
+        page.wait_for_selector('[name=auth_email]', state='visible')
+        page.fill('[name=auth_email]', 'taken@example.com')                               # refused by the app
+        page.click('#set-tab-alerts')
+        self.save(page)
+        page.wait_for_selector('.pf-error', state='visible')
+
+    def test_links_to_a_part_of_the_page_open_its_tab(self):
+        for name, shown in (('#dashboard-view-setting', '#dashboard-view-setting'), ('#alerts-setting', '#id_alert_bills'), ('#alerts', '#id_alert_bills'),
+                            ('#appearance', '#colours-setting'), ('#loan-payments-setting', '[name=first_name]'), ('#unknown', '[name=first_name]')):
+            page = self.new_page(self.user)
+            self.open(page, reverse('profile-settings') + name)
+            page.wait_for_selector(shown, state='visible')
+            page.close()
+        page = self.open_page()                                                           # and while the page is already open
+        page.evaluate("location.hash = '#dashboard-view-setting'")
+        page.wait_for_selector('#dashboard-view-setting', state='visible')
+
+    def test_a_window_made_narrow_shows_everything_again_and_wide_goes_back_to_the_tab(self):
+        page = self.open_page()
+        page.click('#set-tab-alerts')
+        page.set_viewport_size({'width': 800, 'height': 900})
+        page.wait_for_selector('[name=first_name]', state='visible')
+        self.assertTrue(page.is_visible('#id_alert_bills'))
+        page.set_viewport_size({'width': 1300, 'height': 900})
+        page.wait_for_selector('[name=first_name]', state='hidden')
+        self.assertTrue(page.is_visible('#id_alert_bills'))
 
 
 class SaveBarTests(Base):
@@ -118,6 +196,7 @@ class SavingTests(Base):
 
     def test_the_dashboard_choice_is_saved_and_the_dashboard_follows_it(self):
         page = self.open_page()
+        page.click('#set-tab-appearance')
         self.assertTrue(page.is_checked('#dashboard-view-detailed'))
         page.click('label[for=dashboard-view-simple]')
         self.assertTrue(page.is_checked('#dashboard-view-simple'))
@@ -127,6 +206,7 @@ class SavingTests(Base):
         self.open(page, reverse('home'))
         page.wait_for_selector('[class*="sdx-"]')                            # the Simple dashboard
         self.open(page, reverse('profile-settings'))
+        page.click('#set-tab-appearance')
         page.click('label[for=dashboard-view-detailed]')
         self.save(page)
         self.wait_until(lambda: self.profile().dashboard_view == 'DETAILED', 'Detailed was not saved')
@@ -135,6 +215,7 @@ class SavingTests(Base):
         from expenses.models import UserProfile
         UserProfile.objects.filter(user=self.user).update(daily_reminder=True)
         page = self.open_page()
+        page.click('#set-tab-alerts')
         self.assertTrue(page.is_checked('[name=daily_reminder]'))
         page.click('[name=daily_reminder]')
         self.save(page)
@@ -232,6 +313,11 @@ class InsightsTabTests(Base):
 
 
 class PhoneTests(Base):
+    def test_a_phone_keeps_one_page_with_every_card_and_no_computer_tabs(self):
+        page = self.open_page(phone=True)
+        self.assertEqual(page.locator('.pf-title:visible').all_inner_texts(), TABS['profile'] + TABS['appearance'] + TABS['alerts'])
+        self.assertEqual(page.locator('.pf-page [data-set-tab]:visible').count(), 0)
+
     def test_a_phone_can_change_and_save_with_the_bar_above_the_bottom_menu(self):
         page = self.open_page(phone=True)
         page.fill('[name=first_name]', 'Meera')
@@ -244,3 +330,14 @@ class PhoneTests(Base):
         page.click(SAVE)
         page.wait_for_load_state('load')
         self.wait_until(lambda: User.objects.get(pk=self.user.pk).first_name == 'Meera', 'the phone save did not work')
+
+    def test_a_phone_shows_the_bar_only_beside_the_profile(self):
+        from expenses.models import UserProfile
+        UserProfile.objects.filter(user=self.user).update(dashboard_view='SIMPLE')
+        page = self.open_page(phone=True)
+        page.fill('[name=first_name]', 'Meera')
+        page.wait_for_function("document.querySelector('#pf-savebar').classList.contains('show')")
+        page.click('#set-tab-home')
+        self.assertFalse(page.locator(SAVE).is_visible())
+        page.click('#set-tab-profile')
+        self.assertTrue(page.locator(SAVE).is_visible())

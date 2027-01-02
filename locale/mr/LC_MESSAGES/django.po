@@ -31912,3 +31912,15 @@ msgid "<strong class=\"text-body-emphasis\">%(cs)s%(amount)s a day</strong> keep
 msgid_plural "<strong class=\"text-body-emphasis\">%(cs)s%(amount)s a day</strong> keeps you inside your budget for the next %(days)s days."
 msgstr[0] "शेवटच्या दिवशी <strong class=\"text-body-emphasis\">%(cs)s%(amount)s</strong> पर्यंत खर्च केल्यास तुम्ही बजेटमध्ये राहाल."
 msgstr[1] "पुढचे %(days)s दिवस <strong class=\"text-body-emphasis\">रोज %(cs)s%(amount)s</strong> पर्यंत खर्च केल्यास तुम्ही बजेटमध्ये राहाल."
+
+msgid "Appearance"
+msgstr "स्वरूप"
+
+msgid "Reminders and alerts"
+msgstr "रिमाइंडर आणि अलर्ट"
+
+msgid "At the top"
+msgstr "सर्वात वर"
+
+msgid "Cards, in order"
+msgstr "कार्ड, क्रमाने"

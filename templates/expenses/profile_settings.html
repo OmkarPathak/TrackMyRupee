@@ -6,25 +6,26 @@
 {% load insights_tags %}
 
 {% block settings_content %}
-<link rel="stylesheet" href="{% static 'css/profile_page.css' %}?v=2.2">
+<link rel="stylesheet" href="{% static 'css/profile_page.css' %}?v=3.0">
 <link rel="stylesheet" href="{% static 'css/dashboard_view.css' %}">
-<div class="fade-in pf-page">
+<div class="fade-in pf-page" data-open="profile">
     <h1 class="h4 mb-1 fw-bold">{% trans "Profile" %}</h1>
     <p class="pf-intro">{% trans "Who you are and how TrackMyRupee works for you." %}</p>
-    {% if INSIGHTS_ON or show_home_tab %}
-    <div class="tmr-tabs mt-3" role="tablist" aria-label="{% trans 'Profile' %}">
+    {# Appearance, and Reminders and alerts, are tabs on a computer only. A phone shows everything in the Profile tab, one card after another. #}
+    <div class="tmr-tabs mt-3{% if not INSIGHTS_ON and not show_home_tab %} pf-wide{% endif %}" role="tablist" aria-label="{% trans 'Profile' %}">
         <button type="button" class="tmr-tab active" id="set-tab-profile" role="tab" data-set-tab="profile" aria-controls="set-pane-profile" aria-selected="true"><i class="bi bi-person" aria-hidden="true"></i>{% trans "Profile" %}</button>
+        <button type="button" class="tmr-tab pf-wide" id="set-tab-appearance" role="tab" data-set-tab="appearance" aria-controls="set-pane-profile" aria-selected="false"><i class="bi bi-palette" aria-hidden="true"></i>{% trans "Appearance" %}</button>
+        <button type="button" class="tmr-tab pf-wide" id="set-tab-alerts" role="tab" data-set-tab="alerts" aria-controls="set-pane-profile" aria-selected="false"><i class="bi bi-bell" aria-hidden="true"></i>{% trans "Reminders and alerts" %}</button>
         {% if show_home_tab %}<button type="button" class="tmr-tab" id="set-tab-home" role="tab" data-set-tab="home" aria-controls="set-pane-home" aria-selected="false"><i class="bi bi-layout-text-window" aria-hidden="true"></i>{% trans "Dashboard (Simple)" %}</button>{% endif %}
         {% if INSIGHTS_ON %}<button type="button" class="tmr-tab" id="set-tab-insights" role="tab" data-set-tab="insights" aria-controls="set-pane-insights" aria-selected="false"><i class="bi bi-lightbulb" aria-hidden="true"></i>{% trans "Insights" %}</button>{% endif %}
     </div>
-    {% endif %}
 
     {# The cards belong to this form by id, so the Insights form can sit among them. #}
     <form method="post" id="profile-form">{% csrf_token %}</form>
 
     <div id="set-pane-profile" role="tabpanel" aria-labelledby="set-tab-profile">
     <div class="pf-cols">
-        <div>
+        <section class="pf-sec pf-sec-about" data-pf-tab="profile">
             <h2 class="pf-title">{% trans "About you" %}</h2>
             <div class="pf-card">
                 <div class="pf-row">
@@ -67,7 +68,9 @@
                     <a href="{% url 'account_change_password' %}" class="pf-link"{% if is_social_user %} aria-disabled="true" tabindex="-1"{% endif %}>{% trans "Change password" %}</a>
                 </div>
             </div>
+        </section>
 
+        <section class="pf-sec pf-sec-month" data-pf-tab="profile">
             <h2 class="pf-title">{% trans "Your money month" %}</h2>
             <div class="pf-card">
                 <div class="pf-row">
@@ -93,12 +96,14 @@
                     <p class="pf-details" id="loan-details" hidden>{{ form.count_loan_payments_as_spending.help_text }}</p>
                 </div>
             </div>
-        </div>
+        </section>
 
-        <div>
+        <section class="pf-sec pf-sec-colours" data-pf-tab="appearance">
             <h2 class="pf-title">{% trans "Colours" %}</h2>
             {% include 'components/colour_picker.html' %}
+        </section>
 
+        <section class="pf-sec pf-sec-animations" data-pf-tab="appearance">
             <h2 class="pf-title">{% trans "Animations" %}</h2>
             <div class="pf-card">
                 <input type="hidden" name="animations_shown" value="1" form="profile-form">
@@ -110,7 +115,9 @@
                     <div class="form-check form-switch p-0 m-0 flex-shrink-0">{{ form.wallet_animations }}</div>
                 </div>
             </div>
+        </section>
 
+        <section class="pf-sec pf-sec-dashboard" data-pf-tab="appearance">
             <h2 class="pf-title">{% trans "Your dashboard" %}</h2>
             <div class="pf-card" id="dashboard-view-setting">
                 <div class="dv-options" role="radiogroup" aria-label="{% trans 'Home' %}">
@@ -132,7 +139,9 @@
                     </div>
                 </div>
             </div>
+        </section>
 
+        <section class="pf-sec pf-sec-reminders" data-pf-tab="alerts">
             <h2 class="pf-title">{% trans "Reminders" %}</h2>
             <div class="pf-card">
                 <div class="pf-row-block pt-3 pb-3">
@@ -161,7 +170,9 @@
                     </div>
                 </div>
             </div>
+        </section>
 
+        <section class="pf-sec pf-sec-alerts" data-pf-tab="alerts">
             <h2 class="pf-title" id="alerts-setting">{% trans "Alerts" %}</h2>
             <div class="pf-card">
                 <input type="hidden" name="alerts_shown" value="1" form="profile-form">
@@ -175,6 +186,9 @@
                 </div>
                 {% endfor %}
             </div>
+        </section>
+
+        <section class="pf-sec pf-sec-phone" data-pf-tab="alerts">
             <h2 class="pf-title">{% trans "On your phone’s lock screen" %}</h2>
             <div class="pf-card">
                 {% for field in form.alert_phone %}
@@ -187,8 +201,10 @@
                 </div>
                 {% endfor %}
             </div>
+        </section>
 
             {% if show_year_in_review %}
+        <section class="pf-sec pf-sec-year" data-pf-tab="profile">
             <h2 class="pf-title">{% trans "Year in review" %}</h2>
             <div class="pf-card">
                 <div class="pf-row">
@@ -199,16 +215,8 @@
                     <a href="{% url 'year_in_review' year_in_review_year %}" class="pf-link">{% trans "View" %}</a>
                 </div>
             </div>
+        </section>
             {% endif %}
-        </div>
-    </div>
-
-    <div class="pf-savebar" id="pf-savebar" role="region" aria-live="polite">
-        <span class="pf-savebar-text">{% trans "You have unsaved changes" %}</span>
-        <span class="pf-savebar-actions">
-            <button type="button" class="btn-action-outline" id="pf-discard">{% trans "Discard" %}</button>
-            <button type="submit" class="btn-action-primary" form="profile-form">{% trans "Save changes" %}</button>
-        </span>
     </div>
     </div>
     {% if show_home_tab %}
@@ -222,6 +230,14 @@
         <div class="pf-card pf-insights">{% insights_settings %}</div>
     </div>
     {% endif %}
+
+    <div class="pf-savebar" id="pf-savebar" role="region" aria-live="polite">
+        <span class="pf-savebar-text">{% trans "You have unsaved changes" %}</span>
+        <span class="pf-savebar-actions">
+            <button type="button" class="btn-action-outline" id="pf-discard">{% trans "Discard" %}</button>
+            <button type="submit" class="btn-action-primary" form="profile-form">{% trans "Save changes" %}</button>
+        </span>
+    </div>
 </div>
 <script src="{% static 'js/colours.js' %}?v=1.0" defer></script>
 <script>
@@ -245,24 +261,45 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     [daily, amounts].forEach(function(box) { box.addEventListener('change', showReminder); });
     document.getElementById('pf-discard').addEventListener('click', function() { setTimeout(showReminder, 0); });
-    // the two tabs: the address names the open one (#insights), so a link or a redirect lands on it
-    var tabs = document.querySelectorAll('[data-set-tab]');
+    // the tabs: the address names the open one (#insights), so a link, a redirect or a save lands on it. Appearance and alerts are
+    // parts of the profile pane that only a computer shows as tabs: a phone shows them all under Profile.
+    var tabs = document.querySelectorAll('[data-set-tab]'), pageBox = document.querySelector('.pf-page'), wide = window.matchMedia('(min-width: 992px)');
     function openTab(name) {
+        if (!document.getElementById('set-tab-' + name)) name = 'profile';
+        pageBox.setAttribute('data-open', name);
+        var lit = !wide.matches && (name === 'appearance' || name === 'alerts') ? 'profile' : name, panes = {};
         tabs.forEach(function(t) {
-            var on = t.getAttribute('data-set-tab') === name;
+            var on = t.getAttribute('data-set-tab') === lit, pane = t.getAttribute('aria-controls');
             t.classList.toggle('active', on);
             t.setAttribute('aria-selected', on ? 'true' : 'false');
-            document.getElementById('set-pane-' + t.getAttribute('data-set-tab')).hidden = !on;
+            if (on) document.getElementById(pane).setAttribute('aria-labelledby', t.id);
+            panes[pane] = panes[pane] || on;
         });
+        Object.keys(panes).forEach(function(id) { document.getElementById(id).hidden = !panes[id]; });
+    }
+    function tabOf(el) {
+        var part = el && el.closest && el.closest('[data-pf-tab]');
+        return part ? part.getAttribute('data-pf-tab') : '';
+    }
+    function fromAddress() {
+        var name = location.hash.slice(1), target = name && document.getElementById(name), part = tabOf(target);
+        openTab(part || name || 'profile');
+        if (part) target.scrollIntoView();                 // it was out of sight when the browser looked for it
     }
     tabs.forEach(function(t) {
         t.addEventListener('click', function() {
             var name = t.getAttribute('data-set-tab');
             openTab(name);
-            try { history.replaceState(null, '', name === 'insights' ? '#insights' : name === 'home' ? '#home' : location.pathname + location.search); } catch (e) {}
+            try { history.replaceState(null, '', location.pathname + location.search + (name === 'profile' ? '' : '#' + name)); } catch (e) {}
         });
     });
-    if (tabs.length) openTab(location.hash === '#insights' ? 'insights' : location.hash === '#home' && document.getElementById('set-pane-home') ? 'home' : 'profile');
+    fromAddress();
+    window.addEventListener('hashchange', fromAddress);
+    wide.addEventListener('change', function() { openTab(pageBox.getAttribute('data-open')); });
+    // a field that needs fixing is never left behind a closed tab
+    var wrong = document.querySelector('.pf-sec .pf-error');
+    if (wrong) openTab(tabOf(wrong));
+    document.querySelectorAll('[form="profile-form"]').forEach(function(el) { el.addEventListener('invalid', function() { openTab(tabOf(el) || 'profile'); }); });
     // Dashboard (Simple) tab: a card (or a figure inside a card) is dragged by its handle, or moved with the arrow keys on the handle;
     // tapping a card opens its options
     function itemsOf(list) { return Array.prototype.filter.call(list.children, function(c) { return c.hasAttribute('data-hp-item'); }); }

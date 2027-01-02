@@ -587,11 +587,11 @@ class DashboardAggregationTest(BaseViewTest):
         """Test that percentage changes exceeding 999% display as 10x+ on the dashboard."""
         # Setup previous month small investment transfer and current month large investment transfer (> 10x increase, e.g. 100 to 1600000)
         today = date.today()
-        # Use previous month date
+        # The 1st of last month: the dashboard compares the same days of both months
         if today.month == 1:
-            prev_month_date = date(today.year - 1, 12, 15)
+            prev_month_date = date(today.year - 1, 12, 1)
         else:
-            prev_month_date = date(today.year, today.month - 1, 15)
+            prev_month_date = date(today.year, today.month - 1, 1)
 
         inv_acc = Account.objects.create(user=self.user, name="Investment Acc", account_type="MUTUAL_FUND", balance=0)
         bank_acc = Account.objects.create(user=self.user, name="Bank Acc", account_type="SAVINGS", balance=2000000)

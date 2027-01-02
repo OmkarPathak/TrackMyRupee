@@ -66,6 +66,9 @@ SETTINGS = {
     'username': (gettext_lazy('Username'), 'profile-settings'), 'first_name': (gettext_lazy('First name'), 'profile-settings'),
     'last_name': (gettext_lazy('Last name'), 'profile-settings'), 'email': (gettext_lazy('Email'), 'profile-settings'),
 }
+# the part of the Profile page a setting is on (its tab, on a computer)
+SETTING_TAB = {'daily_reminder': '#alerts', 'reminder_amounts': '#alerts', 'alert_prefs': '#alerts', 'dashboard_view': '#dashboard-view-setting',
+               'colour_theme': '#appearance', 'wallet_animations': '#appearance', 'simple_layout': '#home'}
 
 MONEY = frozenset({'amount', 'balance', 'credit_limit', 'rd_installment_amount', 'acquisition_cost', 'premium_amount', 'initial_principal',
                    'target_amount', 'limit', 'statement_balance', 'paid_as_principal', 'paid_as_new'})
@@ -214,7 +217,7 @@ def _url(line, kind, there):
     if line.action == DELETED:
         return ''
     if line.kind == 'settings':
-        return reverse(SETTINGS[line.target][1]) if line.target in SETTINGS else ''
+        return reverse(SETTINGS[line.target][1]) + SETTING_TAB.get(line.target, '') if line.target in SETTINGS else ''
     if kind.plain:
         return reverse(kind.url)
     return reverse(kind.url, args=[line.target]) if kind.model and (kind.model, line.target) in there else ''

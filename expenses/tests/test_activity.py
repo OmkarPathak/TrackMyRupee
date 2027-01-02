@@ -307,6 +307,13 @@ class PageTests(Base):
         self.client.logout()
         self.assertEqual(self.page().status_code, 302)
 
+    def test_a_setting_opens_the_part_of_the_profile_page_it_is_on(self):
+        page = reverse('profile-settings')
+        for name, where in (('wallet_animations', '#appearance'), ('alert_prefs', '#alerts'), ('simple_layout', '#home'), ('first_name', '')):
+            Activity.objects.all().delete()
+            Activity.objects.create(user=self.user, action='CHANGE', kind='settings', target=name, date=timezone.localdate())
+            self.assertEqual(self.row()['url'], page + where, name)
+
     def test_a_line_opens_what_it_tells_of_while_that_is_there(self):
         self.request(self.expense)
         expense = Expense.objects.get()

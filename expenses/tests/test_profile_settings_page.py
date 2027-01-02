@@ -111,7 +111,7 @@ class SaveBarTests(Base):
 
     def test_the_script_tracks_changes_and_still_clears_saved_filters(self):
         html = self.page()
-        for needle in ("new FormData(form)", "classList.toggle('show'", "form.reset()", "tmr_filters:", "location.hash === '#insights'"):
+        for needle in ("new FormData(form)", "classList.toggle('show'", "form.reset()", "tmr_filters:", "location.hash.slice(1)"):
             self.assertIn(needle, html, needle)
 
 
@@ -134,9 +134,11 @@ class InsightsTabTests(Base):
         self.assertNotIn('Customise', html)
 
     @ENGINE_ON
-    def test_the_save_bar_belongs_to_the_profile_tab_only(self):
+    def test_the_save_bar_follows_every_tab_on_a_computer_and_only_the_profile_on_a_phone(self):
         html = self.page()
-        self.assertLess(html.index('id="pf-savebar"'), html.index('id="set-pane-insights"'))
+        self.assertGreater(html.index('id="pf-savebar"'), html.index('id="set-pane-insights"'))                # outside the tabs, so none hides it
+        phone = CSS.read_text().split('@media (max-width: 991.98px) {\n    .pf-wide', 1)[1].split('\n}', 1)[0]
+        self.assertIn('.pf-page[data-open="insights"] .pf-savebar { display: none; }', phone)
 
     def test_no_tabs_while_the_engine_is_off(self):
         html = self.page()
@@ -165,14 +167,13 @@ class StyleTests(TestCase):
         self.assertIn('[data-bs-theme="dark"] .pf-card', css)
         self.assertIn('[data-bs-theme="dark"] .pf-savebar', css)
 
-    def test_a_wide_screen_gets_two_capped_columns_and_a_laptop_one(self):
+    def test_a_computer_gets_the_full_width_in_two_columns_and_a_tablet_one_capped_column(self):
         css = self.css()
-        self.assertIn('.pf-page { max-width: 1120px; }', css)
-        self.assertIn('@media (min-width: 1200px) { .pf-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));', css)
-        self.assertIn('max-width: 680px', css)
+        self.assertRegex(css, r'@media \(min-width: 1200px\) \{\s+\.pf-cols \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);')
+        self.assertIn('@media (min-width: 768px) and (max-width: 991.98px) { .pf-page { max-width: 680px; } }', css)
 
-    def test_the_insights_tab_is_one_capped_column(self):
-        self.assertIn('.pf-insights-pane { max-width: 640px; }', self.css())
+    def test_the_insights_tab_is_one_capped_column_below_a_computer(self):
+        self.assertIn('@media (max-width: 991.98px) { .pf-insights-pane { max-width: 640px; } }', self.css())
 
     def test_the_dashboard_cards_stay_small(self):
         self.assertIn('repeat(2, minmax(0, 240px))', self.css())

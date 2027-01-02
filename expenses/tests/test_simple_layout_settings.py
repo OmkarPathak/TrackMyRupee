@@ -182,7 +182,7 @@ class TabTests(Base):
 
     def test_the_script_drags_cards_by_the_handle_and_opens_their_options(self):
         html = self.profile_page()
-        for needle in ('pointerdown', 'pointermove', 'insertBefore', 'ArrowUp', 'data-hp-toggle', "location.hash === '#home'"):
+        for needle in ('pointerdown', 'pointermove', 'insertBefore', 'ArrowUp', 'data-hp-toggle', "location.hash.slice(1)"):
             self.assertIn(needle, html, needle)
 
 
