@@ -9,6 +9,8 @@ from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 from django.utils import translation
 
+from expenses.models import Account
+
 TEMPLATES = Path(settings.BASE_DIR) / 'templates'
 DRAWINGS = sorted((TEMPLATES / 'illustrations').glob('wallet_*.svg'))
 ENGLISH = ('We looked everywhere', 'Nothing spent yet. Suspicious.', 'Rent day comes every month', 'All quiet. Even your wallet is asleep.', 'Gather your cards',
@@ -57,3 +59,12 @@ class PageTests(TestCase):
         found = self.client.get(reverse('expense-list'), {'search': 'zebra'}, follow=True)
         self.assertContains(found, 'data-scene="lens"')
         self.assertNotContains(found, 'Suspicious')
+
+    def test_the_dashboard_and_analytics_of_someone_new(self):
+        user = User.objects.create_user('asha', 'asha@example.com', 'pass12345!')
+        user.profile.dashboard_view = 'DETAILED'
+        user.profile.save()
+        Account.objects.create(user=user, name='Bank', account_type='SAVINGS_ACCOUNT', balance=100)
+        self.client.force_login(user)
+        self.assertContains(self.client.get(reverse('home'), follow=True), 'data-scene="slices"')
+        self.assertContains(self.client.get(reverse('analytics'), follow=True), 'data-scene="chart"')

@@ -311,12 +311,28 @@
             }
 
             // Night spreads over the page from the button, and day draws it back in. The browser moves two pictures of the page, so
-            // nothing is laid out again on the way. Without support for that, or for someone who asked for less movement, it just changes.
+            // nothing is laid out again on the way. A wide screen has too many points to redraw for every step of the circle, so there the
+            // new picture fades in over the old one, which the graphics card does alone. Without support for that, or for someone who asked for less movement, it just changes.
             let running = null;
             const reveal = (button, dark, change, look) => {
                 if (running) running.skipTransition();
                 if (!document.startViewTransition || !window.matchMedia('(prefers-reduced-motion: no-preference)').matches) return change();
-                const root = document.documentElement, box = button.getBoundingClientRect();
+                const root = document.documentElement, wide = window.matchMedia('(min-width: 992px)').matches;
+                if (wide) {
+                    root.classList.add('theme-reveal');
+                    root.classList.remove('theme-reveal--day');
+                    const fade = running = document.startViewTransition(change);
+                    let shown = null;
+                    fade.ready.then(() => {
+                        shown = root.animate({ opacity: [0, 1] }, { duration: 280, easing: 'ease-out', fill: 'both', pseudoElement: '::view-transition-new(root)' });
+                    }).catch(() => {});
+                    fade.finished.finally(() => {
+                        if (shown) shown.cancel();
+                        if (running === fade) { running = null; root.classList.remove('theme-reveal'); }
+                    });
+                    return;
+                }
+                const box = button.getBoundingClientRect();
                 const icon = button.querySelector('.theme-icon-active'), at = icon && box.width > 60 ? icon.getBoundingClientRect() : box;
                 const x = at.left + at.width / 2, y = at.top + at.height / 2;
                 const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
