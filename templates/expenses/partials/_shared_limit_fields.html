@@ -1,0 +1,27 @@
+{% load i18n currency_filters digit_filters expense_extras %}
+{# Cards that use one limit between them (expenses/shared_limits.py). static/js/shared_limit.js adds up what they use. #}
+<div class="col-12" id="sharedLimit" x-show="accountType === 'CREDIT_CARD'" x-cloak>
+    <input type="hidden" name="limit_asked" value="1">
+    <div class="border rounded-4 p-3">
+        <div class="form-check form-switch m-0 d-flex justify-content-between align-items-start gap-3 ps-0">
+            <div>
+                <label class="form-check-label fw-semibold cursor-pointer d-block mb-1" for="{{ form.shares_limit.id_for_label }}">{% trans "Shares its limit with other cards" %}</label>
+                <div class="form-text mt-0">{% trans "For cards from one bank that use the same limit." %}</div>
+            </div>
+            <div>{{ form.shares_limit }}</div>
+        </div>
+        <fieldset data-limit-cards class="mt-2"{% if not form.shares_limit.value %} hidden{% endif %}>
+            <legend class="visually-hidden">{% trans "Choose the cards it shares its limit with." %}</legend>
+            {% for row in form.limit_choices %}
+            <label class="d-flex align-items-center gap-3 py-2 border-top" style="min-height: 44px;" data-limit-card data-currency="{{ row.card.currency }}">
+                <input type="checkbox" class="form-check-input m-0 flex-shrink-0" name="limit_cards" value="{{ row.card.pk|stringformat:'d' }}" data-owed="{{ row.owed|stringformat:'f' }}" data-limit="{{ row.card.credit_limit|default_if_none:''|stringformat:'s' }}" data-with="{{ row.with }}"{% if row.ticked %} checked{% endif %}>
+                <span class="flex-grow-1 fw-semibold text-break" style="min-width: 0;">{{ row.card.name }}</span>
+                <small class="text-body-secondary text-end"><span class="text-nowrap">{{ row.card.currency }}{{ row.owed|ind_comma:row.card.currency|translate_digits }} {% trans "owed" context "after an amount" %}</span>{% if row.card.has_credit_limit %}<span class="d-block text-nowrap">{% trans "Limit:" %} {{ row.card.currency }}{{ row.card.credit_limit|compact_amount:row.card.currency|translate_digits }}</span>{% endif %}</small>
+            </label>
+            {% endfor %}
+            {% if form.limit_cards.errors %}<div class="text-danger small mt-1">{{ form.limit_cards.errors|first }}</div>{% endif %}
+            <p class="small rounded-3 px-3 py-2 mt-2 mb-0" style="background: rgba(var(--brand-rgb, 15, 118, 87), .09);" data-limit-sum hidden
+               data-text="{% blocktrans with used='[used]' limit='[limit]' left='[left]' %}{{ used }} of {{ limit }} used by these cards. {{ left }} available.{% endblocktrans %}" role="status"></p>
+        </fieldset>
+    </div>
+</div>

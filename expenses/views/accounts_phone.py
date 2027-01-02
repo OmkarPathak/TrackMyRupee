@@ -6,6 +6,7 @@ from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
+from .. import shared_limits
 from ..models import Loan, SavingsGoal
 
 CASH, CARDS, LOANS, INVESTMENTS = 'CASH___BANK', 'SHORT_TERM_CREDIT', 'LONG_TERM_LOANS', 'INVESTMENTS'
@@ -48,6 +49,27 @@ def _counted(group_type, count):
     return ngettext('%(count)s account', '%(count)s accounts', count) % {'count': count}
 
 
+def _side_by_side(rows):
+    """Cards that share one limit stand together, where the first of them was, under a row that says how much of it is used."""
+    placed, done = [], set()
+    for row in rows:
+        if row.pk in done:
+            continue
+        together = [row]
+        if row.phone_limit and row.limit_mates:
+            everyone = {row.pk, *(mate.pk for mate in row.limit_mates)}
+            together = [r for r in rows if r.pk in everyone]
+            if len(together) == len(everyone):          # (a search can leave some of them out: then each is a card like the others)
+                row.phone_shared = {'name': shared_limits.group_name(together), 'count': len(together)}
+                for card in together:
+                    card.phone_kid, card.phone_ring = True, False
+            else:
+                together = [row]
+        placed += together
+        done.update(r.pk for r in together)
+    return placed
+
+
 def phone_accounts(user, groups, rows, *, kind, filtered, unlinked_loans_owed, loans_without_account, goal_savings):
     """What the phone's page shows. `groups` are _overview_groups, `rows` the accounts in the order asked for."""
     by_type = {g['type']: g for g in groups}
@@ -55,11 +77,15 @@ def phone_accounts(user, groups, rows, *, kind, filtered, unlinked_loans_owed, l
         row.phone_group = getattr(row, 'group_type', '')         # (none for a type the app no longer knows)
         row.phone_icon = TYPE_ICONS.get(row.account_type) or GROUP_ICONS.get(row.phone_group, 'bi-bank')
         row.phone_card = row.phone_group == CARDS
+        # (under "Cards" a credit card need not say it is one; in search results, among other kinds, it does)
+        row.phone_limit = row.phone_card and row.has_credit_limit
+        row.phone_ring = row.phone_limit and row.shown_balance <= 0 and not row.is_locked
+        row.phone_says_bill_only = row.account_type == 'CREDIT_CARD' and (kind in by_type or not filtered)
 
     if kind in by_type:
         group = by_type[kind]
-        page = {'mode': 'kind', 'label': _(group['label']), 'total': group['total'], 'state': _state(kind, group['total']),
-                'note': _counted(kind, group['count']), 'pct': group['pct_int'], 'rows': [r for r in rows if r.in_view]}
+        page = {'mode': 'kind', 'label': _(group['label']), 'total': group['total'], 'state': _state(kind, group['total']), 'limits': group.get('limits'),
+                'note': _counted(kind, group['count']), 'pct': group['pct_int'], 'rows': _side_by_side([r for r in rows if r.in_view])}
         if kind == LOANS:
             page['more_url'], page['more_label'] = reverse('loan-list'), _('See all your loans')
         return page
@@ -73,7 +99,7 @@ def phone_accounts(user, groups, rows, *, kind, filtered, unlinked_loans_owed, l
             # (pinned ones first, otherwise in the order asked for)
             mine = sorted((r for r in rows if r.phone_group == code), key=lambda r: not r.is_pinned)
             everyday.append({'type': code, 'label': _('Cards') if code == CARDS else _(group['label']), 'color': group['color'],
-                             'total': group['total'], 'state': _state(code, group['total']), 'rows': mine})
+                             'total': group['total'], 'state': _state(code, group['total']), 'limits': group.get('limits'), 'rows': _side_by_side(mine)})
 
     unknown = [r for r in rows if not r.phone_group]
     if unknown:

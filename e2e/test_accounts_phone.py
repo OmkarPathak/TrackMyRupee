@@ -55,6 +55,20 @@ class AccountsPhoneTests(E2ETestCase):
         self.open(wide, reverse('account-list'))
         self.assertFalse(wide.locator('.acx-key').is_visible())         # (a computer has its own legend)
 
+    def test_a_cards_ring_lines_up_with_the_icons_and_its_words_fit_inside(self):
+        for name, owed in (('Hardly used', -60), ('Full', -12000)):
+            card = make_account(self.user, name, 'CREDIT_CARD', owed)
+            Account.objects.filter(pk=card.pk).update(credit_limit=10000, credit_card_billing_day=9)
+        page = self.phone()
+        icon = page.locator('.tx-row', has_text='Everyday Bank').locator('visible=true').locator('.tx-row__icon').bounding_box()
+        self.assertEqual(page.locator('.tx-row__ring').count(), 2)
+        for ring in page.locator('.tx-row__ring').all():
+            box, words = ring.bounding_box(), ring.locator('> span').bounding_box()
+            self.assertEqual((box['x'], box['width'], box['height']), (icon['x'], icon['width'], icon['height']))
+            self.assertLessEqual(words['width'], 33)                # (the room inside the ring)
+        page.locator('.tx-row', has_text='Full').locator('visible=true').locator('.tx-row__hit').click()
+        page.wait_for_url('**/accounts/**')
+
     def test_there_is_room_between_a_filter_and_the_list(self):
         page = self.phone(reverse('account-list') + '?type=FIXED_INCOME&sort=balance_desc')
         page.wait_for_selector('.tmr-chip', state='visible')

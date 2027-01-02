@@ -89,6 +89,18 @@
   .tx-row__line { display: flex; justify-content: space-between; gap: .75rem; }
   .tx-row__line > :first-child { display: flex; flex-direction: column; min-width: 0; }
   .progress.tx-row__bar { height: 5px !important; margin-top: .5rem; border-radius: 5px; }
+  /* a card: how much of its limit is used, where its icon would be */
+  .tx-row__ring { position: relative; display: grid; flex: none; place-items: center; width: 40px; height: 40px; font-size: .69rem; font-weight: 600; letter-spacing: -.02em; }
+  .tx-panel .tx-row--kid { min-height: 60px; padding: .6rem 0; }   /* a card under the row of the limit it shares */
+  .tx-row--kid .tx-row__title, .tx-row--kid .tx-row__amount { font-weight: 500; }
+  .tx-row__ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+  .tx-row__ring circle { fill: none; stroke: var(--bs-secondary-bg); stroke-width: 3.5; }
+  .tx-row__ring .tx-row__ring-used { stroke: var(--bs-primary); stroke-linecap: round; }
+  [data-bs-theme="dark"] .tx-row__ring circle { stroke: rgba(var(--bs-body-color-rgb), .16); }
+  [data-bs-theme="dark"] .tx-row__ring .tx-row__ring-used { stroke: var(--brand-text, #4FB08E); }
+  :root .tx-row__ring--mid .tx-row__ring-used.tx-row__ring-used { stroke: var(--bs-warning); }
+  :root .tx-row__ring--high .tx-row__ring-used.tx-row__ring-used { stroke: var(--bs-danger); }
+  .tx-row__ring--none { font-weight: 500; color: var(--bs-secondary-color); }
   .tx-row__amount { flex: none; font-weight: 700; text-align: right; }
   .tx-row__other { display: block; font-size: .75rem; font-weight: 400; color: var(--bs-secondary-color); }
   .tx-row__check { display: none; flex: none; position: relative; z-index: 2; }

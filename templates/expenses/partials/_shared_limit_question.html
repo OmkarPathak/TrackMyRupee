@@ -1,0 +1,18 @@
+{% load i18n currency_filters digit_filters %}
+{# Cards of one bank with the same limit: one limit between them, or one each? See expenses/shared_limits.py #}
+<section class="tmr-edge card border-0 mb-3" id="shared-limit-question" aria-labelledby="shared-limit-title" style="scroll-margin-top: 5rem;">
+    <form method="post" action="{% url 'account-shared-limit' account.uuid %}" class="card-body p-4">
+        {% csrf_token %}
+        <h2 class="h6 fw-bold mb-1" id="shared-limit-title">{% blocktrans with cur=account.currency limit=account.credit_limit|ind_comma:account.currency|translate_digits %}Do these cards share one limit of {{ cur }}{{ limit }}?{% endblocktrans %}</h2>
+        <p class="text-body-secondary small mb-2">{% trans "If they do, what you owe on all of them is counted against it. What is owed on each card stays the same." %}</p>
+        <ul class="list-unstyled small mb-3" style="max-width: 24rem;">
+            {% for card in limit_question %}<li class="d-flex justify-content-between gap-3 py-1"><span class="text-break">{{ card.name }}</span></li>{% endfor %}
+        </ul>
+        {# (neither is the main button: the app has no opinion on the answer) #}
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <button type="submit" name="answer" value="yes" class="btn btn-action-outline tmr-tap-around">{% trans "Yes, one limit" %}</button>
+            <button type="submit" name="answer" value="no" class="btn btn-action-outline tmr-tap-around">{% trans "No, separate limits" %}</button>
+            <a href="{% url 'account-edit' account.uuid %}#id_shares_limit" class="btn btn-link btn-sm px-2">{% trans "Only some of them" %}</a>
+        </div>
+    </form>
+</section>

@@ -183,10 +183,10 @@
         .acx-menu-btn { width: 28px; margin-right: -.3rem; }
     }
     .acx-util { display: flex; align-items: center; gap: .5rem; margin-top: .35rem; max-width: 260px; }
-    .acx-util .progress { flex: 1; height: 5px; border-radius: 10px; background: var(--acx-soft); }
+    .acx-util .progress { flex: 1; min-width: 0; height: 5px; border-radius: 10px; background: var(--acx-soft); }
     .acx-util span { font-size: 0.75rem; color: var(--acx-muted); white-space: nowrap; }
     /* Wide screens have the room: keep the usage bar on the limit line instead of a line of its own */
-    @media (min-width: 768px) { .acx-util { display: inline-flex; width: 190px; margin: 0 0 0 .9rem; vertical-align: middle; } }
+    @media (min-width: 768px) { .acx-util { display: inline-flex; max-width: none; margin: 0 0 0 .9rem; vertical-align: middle; } .acx-util .progress { flex: 0 0 110px; background: rgba(128, 128, 128, .2); } }
     .acx-badge { display: inline-block; padding: .05rem .5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; border: 1px solid var(--acx-line); color: var(--acx-muted); margin-left: .35rem; }
     .acx-row.is-last { border-bottom: 0; }
     .acx-row.is-out { display: none !important; }
@@ -257,6 +257,7 @@
     .acx .acx-sub a.text-warning { color: var(--acx-amber) !important; }
     /* Phones have a list of their own (_account_list_phone.html): the tiles, tabs, table and legend are for wider screens */
     .acx-ph { display: flex; align-items: center; gap: .5rem; margin: 1.1rem .25rem .5rem; font-size: 1rem; font-weight: 700; }
+    .acx-ph-used { font-size: .875rem; font-weight: 400; color: var(--acx-muted); } .acx-ph-used b { font-size: 1rem; font-weight: 700; color: var(--bs-body-color); }
     @media (max-width: 767.98px) {
         .acx-head, .acx-attn-wrap, .acx-tiles, .acx-tabs, .acx-list, .acx-legend, .acx-nw .acx-foot { display: none !important; }
         .acx-toolbar { margin-bottom: 0; }
@@ -299,6 +300,7 @@
     <span class="text-muted small">{% trans "Total" %}</span>
     <div class="tx-figure__amount">{% include 'expenses/partials/_account_total_phone.html' with total=phone.total state=phone.state %}</div>
     <span class="text-muted small">{{ phone.note|translate_digits }}{% if phone.pct %} &middot; {% blocktrans with pct=phone.pct|translate_digits %}{{ pct }}% of what you hold{% endblocktrans %}{% endif %}</span>
+    {% if phone.limits %}<span class="text-muted small d-block">{% if phone.limits.whole %}{% trans "Total limit:" %} {{ total_balance_currency }}{{ phone.limits.limit|ind_comma:total_balance_currency|translate_digits }}{% else %}{% blocktrans with used=phone.limits.used|ind_comma:total_balance_currency|translate_digits limit=phone.limits.limit|ind_comma:total_balance_currency|translate_digits cur=total_balance_currency %}{{ cur }}{{ used }} used of {{ cur }}{{ limit }}{% endblocktrans %}{% endif %}</span>{% endif %}
 </div>
 {% endif %}
 
@@ -460,6 +462,8 @@
                     <span class="acx-attn-main">
                         {% if card.kind == 'bill' %}
                             {{ card.title }} &middot; {{ card.currency }}{{ card.amount|ind_comma:card.currency|translate_digits }}<span class="acx-hide-mobile"> {% trans "on" %} {{ card.date|date:"j M" }}</span>{% if card.more %} <span class="text-muted" title="{% trans 'More credit card bills due soon' %}">{% blocktrans with n=card.more|translate_digits %}+{{ n }} more{% endblocktrans %}</span>{% endif %}
+                        {% elif card.kind == 'limit' %}
+                            {% blocktrans with name=card.title limit=card.amount|ind_comma:card.currency|translate_digits cur=card.currency %}{{ name }}: do these cards share one limit of {{ cur }}{{ limit }}?{% endblocktrans %}{% if card.more %} <span class="text-muted">{% blocktrans with n=card.more|translate_digits %}+{{ n }} more{% endblocktrans %}</span>{% endif %}
                         {% elif card.kind == 'principal' %}
                             {{ card.title }} &middot; {% trans "Is the money you moved in part of its principal?" %}{% if card.more %} <span class="text-muted">{% blocktrans with n=card.more|translate_digits %}+{{ n }} more{% endblocktrans %}</span>{% endif %}
                         {% else %}
@@ -469,6 +473,7 @@
                     <span class="acx-attn-sub acx-only-mobile">
                         {% if card.kind == 'bill' %}
                             {% if card.days == 0 %}{% blocktrans with d=card.date|date:"j M" %}Bill date {{ d }}, today{% endblocktrans %}{% elif card.days == 1 %}{% blocktrans with d=card.date|date:"j M" %}Bill date {{ d }}, tomorrow{% endblocktrans %}{% else %}{% blocktrans with d=card.date|date:"j M" n=card.days|translate_digits %}Bill date {{ d }}, in {{ n }} days{% endblocktrans %}{% endif %}
+                        {% elif card.kind == 'limit' %}{% trans "So that what is used is added up" %}
                         {% elif card.kind == 'principal' %}{% trans "So that it is not counted twice" %}
                         {% else %}
                             {% blocktrans with d=card.date|date:"j M Y" %}Matures on {{ d }}{% endblocktrans %}
@@ -502,6 +507,7 @@
            title="{% if tile.selected %}{% trans 'Show all accounts' %}{% else %}{% trans 'Show only these accounts' %}{% endif %}">
             <span class="acx-tile-label"><span class="acx-dot" style="background-color: {{ tile.color }};"></span>{{ tile.label }}</span>
             <div class="acx-tile-amount {% if tile.is_liability and tile.total < 0 %}is-owed{% endif %}">{% if tile.total < 0 %}&minus;{% endif %}{{ total_balance_currency }}{{ tile.owed|ind_comma:total_balance_currency|translate_digits }}</div>
+            {% if tile.limits %}<div class="acx-tile-note">{% if tile.limits.whole %}{% trans "Total limit:" %} {{ total_balance_currency }}{{ tile.limits.limit|ind_comma:total_balance_currency|translate_digits }}{% else %}{% blocktrans with used=tile.limits.used|ind_comma:total_balance_currency|translate_digits limit=tile.limits.limit|ind_comma:total_balance_currency|translate_digits cur=total_balance_currency %}{{ cur }}{{ used }} used of {{ cur }}{{ limit }}{% endblocktrans %}{% endif %}</div>{% endif %}
             <div class="acx-tile-note">{{ tile.note|translate_digits }}</div>
         </a>
     {% endfor %}
@@ -568,13 +574,13 @@
                 {% if account.account_type == 'CREDIT_CARD' or account.has_credit_limit %}
                 <div class="acx-sub acx-credit">
                     {% if account.has_credit_limit %}
-                        {% trans "Limit:" %} {{ account.currency }}{{ account.credit_limit|compact_amount:account.currency|translate_digits }}
+                        {% if account.limit_mates %}{% trans "Shared limit:" %}{% else %}{% trans "Limit:" %}{% endif %} {{ account.currency }}{{ account.credit_limit|compact_amount:account.currency|translate_digits }}
                         <span class="acx-sep"></span><b class="text-body-emphasis">{{ account.currency }}{{ account.available_credit|compact_amount:account.currency|translate_digits }} {% trans "avail" %}</b>
                         <div class="acx-util">
                             <div class="progress" role="progressbar" aria-label="{% trans 'Credit utilization' %}" aria-valuenow="{{ account.credit_utilization_pct|stringformat:'f' }}" aria-valuemin="0" aria-valuemax="100">
                                 <div class="progress-bar rounded-pill {% if account.credit_utilization_pct > 75 %}bg-danger{% elif account.credit_utilization_pct > 40 %}bg-warning{% else %}bg-success{% endif %}" style="width: {{ account.credit_utilization_pct|stringformat:'f' }}%;"></div>
                             </div>
-                            <span>{{ account.credit_utilization_pct|floatformat:1|translate_digits }}% {% trans "used" %}</span>
+                            <span>{% if account.limit_mates %}{% blocktrans with pct=account.credit_utilization_pct|floatformat:1|translate_digits n=account.limit_mates|length|add:1|translate_digits %}{{ pct }}% used by {{ n }} cards{% endblocktrans %}{% else %}{{ account.credit_utilization_pct|floatformat:1|translate_digits }}% {% trans "used" %}{% endif %}</span>
                         </div>
                     {% else %}
                         {% trans "Limit:" %} {% trans "Not Set" %}
@@ -611,7 +617,7 @@
             {% endif %}
             {% if show_credit_columns %}
             <div class="acx-x acx-x-limit">
-                {% if account.has_credit_limit %}{{ account.currency }}{{ account.credit_limit|compact_amount:account.currency|translate_digits }}
+                {% if account.has_credit_limit %}{{ account.currency }}{{ account.credit_limit|compact_amount:account.currency|translate_digits }}{% if account.limit_mates %} {% trans "shared" %}{% endif %}
                 {% elif account.account_type == 'CREDIT_CARD' %}{% trans "Not set" %}{% if not account.is_locked and account.is_active %} <a href="{% url 'account-edit' account.uuid %}" class="text-body text-decoration-underline">{% trans "Set limit" %}</a>{% endif %}
                 {% else %}&mdash;{% endif %}
             </div>

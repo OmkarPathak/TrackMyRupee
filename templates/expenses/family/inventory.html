@@ -121,7 +121,7 @@
                 {% endwith %}{% endfor %}
                 </tbody>
                 {% if card_totals %}
-                <tfoot><tr><td colspan="2">{% trans "Cards with amounts shared" %}</td><td class="r">{{ card_totals.used|money_exact:card_totals.currency }}</td><td class="r">{{ card_totals.limit|money_exact:card_totals.currency }}</td><td class="r">{{ card_totals.available|money_exact:card_totals.currency }}</td><td>{% blocktrans trimmed with pct=card_totals.percent|translate_digits %}{{ pct }}% used{% endblocktrans %}</td></tr></tfoot>
+                <tfoot><tr><td colspan="2">{% trans "Cards with amounts shared" %}</td><td class="r">{{ card_totals.used|money_exact:card_totals.currency }}</td><td class="r">{{ card_totals.limit|money_exact:card_totals.currency }}</td><td class="r">{% if card_totals.available is not None %}{{ card_totals.available|money_exact:card_totals.currency }}{% endif %}</td><td>{% if card_totals.percent is not None %}{% blocktrans trimmed with pct=card_totals.percent|translate_digits %}{{ pct }}% used{% endblocktrans %}{% endif %}</td></tr></tfoot>
                 {% endif %}
             </table>
         </div>

@@ -15,6 +15,7 @@ from django.core.cache import cache
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from .. import shared_limits
 from ..ledger_read_service import LedgerReadService
 from ..models import FamilyShare, LoanScheduleInstallment, NetWorthSnapshot
 from . import catalog
@@ -55,6 +56,7 @@ class SharedItem:
     covers: str = ''                     # insurance: who it covers
     emi: Decimal | None = None           # loan
     value: Decimal | None = None         # what it adds to (or takes from) the family net worth; None if list only
+    limit_key: str = ''                  # credit card: the same on cards that share one limit, so that it is added up once
     asset_class: str = ''                # the "What the family owns" group of an asset
 
 
@@ -83,8 +85,9 @@ def _next_emis(loan_ids):
     return out
 
 
-def _build(owner_name, currency, account, name, show_amounts, value, share_id=0, emis=None):
-    """One item from an account. ``value`` is the account's own valuation, used only when amounts are shown."""
+def _build(owner_name, currency, account, name, show_amounts, value, share_id=0, emis=None, seen=None):
+    """One item from an account. ``value`` is the account's own valuation, used only when amounts are shown. ``seen``: the accounts
+    whose amounts the reader sees (None: every one, as the owner does)."""
     kind = catalog.kind_of(account.account_type)
     base = dict(
         share_id=share_id, owner_id=account.user_id, owner_name=owner_name, kind=kind,
@@ -100,7 +103,13 @@ def _build(owner_name, currency, account, name, show_amounts, value, share_id=0,
         used = -value
         extra.update(amount=value, next_bill=account.next_billing_date)
         if account.has_credit_limit:
-            extra.update(limit=account.credit_limit, available=max(Decimal('0.00'), account.credit_limit - used))
+            mates = account.limit_mates
+            if mates:
+                used = account.limit_used
+            # (cards that share a limit: what is left of it would tell what is owed on one that was not shared)
+            hidden = seen is not None and any(mate.pk not in seen for mate in mates)
+            extra.update(limit=account.credit_limit, limit_key=str(account.limit_group) if mates else '',
+                         available=None if hidden else max(Decimal('0.00'), account.credit_limit - used))
     elif kind == catalog.INSURANCE:
         policy = account.linked_physical_asset
         if policy is not None:
@@ -135,9 +144,10 @@ def shared_items(owner, household, shares=None, emis=None):
     visible_ids = [s.account_id for s in shares if s.level == FamilyShare.AMOUNTS]
     values = LedgerReadService.get_net_worth(owner, only_account_ids=visible_ids)[1] if visible_ids else {}
     owner_name, currency = display_name(owner), owner.profile.currency
+    shared_limits.attach([s.account for s in shares])
     return [
         _build(owner_name, currency, s.account, s.alias or s.account.name, s.level == FamilyShare.AMOUNTS,
-               values.get(s.account_id, Decimal('0.00')), share_id=s.pk, emis=emis)
+               values.get(s.account_id, Decimal('0.00')), share_id=s.pk, emis=emis, seen=set(visible_ids))
         for s in shares]
 
 
@@ -148,6 +158,7 @@ def own_items(owner):
                     .order_by('name', 'id'))
     values = LedgerReadService.get_net_worth(owner, only_account_ids=[a.pk for a in accounts])[1] if accounts else {}
     owner_name, currency = display_name(owner), owner.profile.currency
+    shared_limits.attach(accounts, complete=True)
     emis = _next_emis([a.linked_loan_id for a in accounts if a.linked_loan_id])
     return {a.pk: _build(owner_name, currency, a, a.name, True, values.get(a.pk, Decimal('0.00')), emis=emis)
             for a in accounts}

@@ -524,9 +524,11 @@ def family_inventory_view(request):
     shown = [r['item'] for r in cards if r['item'].show_amounts and r['item'].limit is not None]
     if shown:
         used = sum((-i.amount for i in shown), summary.ZERO)
-        limit = sum((i.limit for i in shown), summary.ZERO)
-        card_totals = {'used': used, 'limit': limit, 'available': limit - used,
-                       'percent': int(round(used / limit * 100)) if limit else 0,
+        once = {i.limit_key or i.share_id: i.limit for i in shown}         # (a limit that cards share is one limit)
+        limit = sum(once.values(), summary.ZERO)
+        known = all(i.available is not None for i in shown)
+        card_totals = {'used': used, 'limit': limit, 'available': limit - used if known else None,
+                       'percent': (int(round(used / limit * 100)) if limit else 0) if known else None,
                        'currency': shown[0].currency}
     policies = sections.get(catalog.INSURANCE, [])
     cover_by_type, yearly = {}, summary.ZERO

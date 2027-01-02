@@ -156,7 +156,7 @@
                                         <span class="fw-semibold text-body-emphasis ms-1">{{ currency_symbol }}{{ account.available_credit|ind_comma:currency_symbol|translate_digits }}</span>
                                     </div>
                                     <div>
-                                        <span>{% trans "Limit:" %}</span>
+                                        <span>{% if limit_split %}{% trans "Shared limit:" %}{% else %}{% trans "Limit:" %}{% endif %}</span>
                                         <span class="fw-semibold text-body-emphasis ms-1">{{ currency_symbol }}{{ account.credit_limit|ind_comma:currency_symbol|translate_digits }}</span>
                                     </div>
                                 {% else %}
@@ -179,11 +179,27 @@
                             </div>
                             {% if account.has_credit_limit %}
                                 <div class="mt-2 d-flex align-items-center gap-2">
+                                    {% if limit_split %}
+                                    <div class="progress cc-utilization-progress flex-grow-1" style="height: 6px; border-radius: 10px;" role="progressbar" aria-label="{% trans 'Credit utilization' %}" aria-valuenow="{{ account.credit_utilization_pct|stringformat:'f' }}" aria-valuemin="0" aria-valuemax="100">
+                                        <div class="progress-bar cc-utilization-bar {% if account.credit_utilization_pct > 75 %}bg-danger{% elif account.credit_utilization_pct > 40 %}bg-warning{% else %}bg-success{% endif %}" style="width: {{ limit_split.own_pct|stringformat:'f' }}%;"></div>
+                                        <div class="progress-bar cc-utilization-others {% if account.credit_utilization_pct > 75 %}bg-danger{% elif account.credit_utilization_pct > 40 %}bg-warning{% else %}bg-success{% endif %}" style="width: {{ limit_split.others_pct|stringformat:'f' }}%; opacity: .45; border-left: 2px solid var(--bs-body-bg);"></div>
+                                    </div>
+                                    {% else %}
                                     <div class="progress cc-utilization-progress flex-grow-1" style="height: 6px; border-radius: 10px;">
                                         <div class="progress-bar cc-utilization-bar rounded-pill {% if account.credit_utilization_pct > 75 %}bg-danger{% elif account.credit_utilization_pct > 40 %}bg-warning{% else %}bg-success{% endif %}" role="progressbar" style="width: {{ account.credit_utilization_pct|stringformat:'f' }}%;" aria-label="{% trans 'Credit utilization' %}" aria-valuenow="{{ account.credit_utilization_pct|stringformat:'f' }}" aria-valuemin="0" aria-valuemax="100"></div>
                                     </div>
+                                    {% endif %}
                                     <span class="text-body-secondary fw-semibold flex-shrink-0" style="font-size: 0.75rem; white-space: nowrap;">{{ account.credit_utilization_pct|floatformat:1|translate_digits }}% {% trans "used" %}</span>
                                 </div>
+                                {% if limit_split %}
+                                <div class="text-body-secondary mt-2" id="shared-limit" style="font-size: 0.8rem;">
+                                    <div class="d-flex flex-wrap column-gap-3 row-gap-1">
+                                        <span><i class="d-inline-block rounded-circle me-1 {% if account.credit_utilization_pct > 75 %}bg-danger{% elif account.credit_utilization_pct > 40 %}bg-warning{% else %}bg-success{% endif %}" style="width: 8px; height: 8px;" aria-hidden="true"></i>{% trans "This card" %} {{ currency_symbol }}{{ limit_split.own|ind_comma:currency_symbol|translate_digits }}</span>
+                                        <span><i class="d-inline-block rounded-circle me-1 {% if account.credit_utilization_pct > 75 %}bg-danger{% elif account.credit_utilization_pct > 40 %}bg-warning{% else %}bg-success{% endif %}" style="width: 8px; height: 8px; opacity: .45;" aria-hidden="true"></i>{% trans "Other cards" %} {{ currency_symbol }}{{ limit_split.others|ind_comma:currency_symbol|translate_digits }}</span>
+                                    </div>
+                                    <div class="mt-1">{% trans "Shares its limit with" %} {% for mate in account.limit_mates %}<a href="{% url 'account-detail' mate.uuid %}" class="text-primary text-decoration-none fw-semibold">{{ mate.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</div>
+                                </div>
+                                {% endif %}
                             {% endif %}
                         </div>
                     {% elif policy %}
@@ -287,6 +303,7 @@
         {% endif %}
     </div>
 
+    {% if limit_question %}{% include 'expenses/partials/_shared_limit_question.html' %}{% endif %}
     {% if principal_question or principal_answered %}{% include 'expenses/partials/_principal_question.html' %}{% endif %}
     {% if account.rd_plan %}{% include 'expenses/partials/_rd_installments_card.html' %}{% endif %}
     {% if account.is_deposit_type and not account.deposit_closed_date %}{% include 'expenses/partials/_maturity_card.html' %}{% endif %}

@@ -150,18 +150,20 @@ def _next_day(day, today: date):
 def credit_cards(user, today: date, limit: int = COMING_UP_LIMIT, *, sort: str = 'owed', owing: bool = True) -> list[dict]:
     """The person's cards with what is owed on each (in the card's own currency, from the ledger the accounts page uses),
     how much of the limit that is, and the next statement and payment due dates when they have set them."""
+    from . import shared_limits
     from .insights.context import revolving_codes
     from .ledger_read_service import LedgerReadService
     from .models import Account
 
     cards = list(Account.objects.filter(user=user, is_active=True, account_type__in=revolving_codes()).order_by('name', 'id'))
     balances = LedgerReadService.get_account_balances(cards) if cards else {}
+    shared_limits.attach(cards, balances=balances, complete=True)
     rows = []
     for card in cards:
         owed = max(-Decimal(str(balances.get(card.pk, card.balance) or 0)), ZERO)
         if owing and owed <= 0:
             continue
-        pct = round(float(owed / card.credit_limit * 100)) if card.has_credit_limit else None
+        pct = round(float((card.limit_used if card.limit_mates else owed) / card.credit_limit * 100)) if card.has_credit_limit else None
         statement, due = _next_day(card.credit_card_billing_day, today), _next_day(card.credit_card_due_day, today)
         rows.append({'card': card, 'owed': owed, 'pct': pct, 'statement': statement, 'due': due,
                      'next': min([d for d in (due, statement) if d], default=None)})

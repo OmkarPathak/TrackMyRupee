@@ -71,7 +71,11 @@ def card_billing_soon(ctx) -> list[Insight]:
             continue
         own, link = Fmt(card.currency), reverse('account-detail', args=[card.uuid])
         args = {'card': card.name, 'date': ctx.fmt.day(billing), 'amount': own.approx(owed)}
-        if card.has_credit_limit:
+        if card.has_credit_limit and card.limit_mates:
+            args['pct'] = ctx.fmt.percent(card.limit_used / card.credit_limit * 100)
+            message = _('%(card)s bills on %(date)s, with about %(amount)s outstanding, and the limit it shares with your other cards is '
+                        'around %(pct)s used. A payment before then may lower what shows on the statement.') % args
+        elif card.has_credit_limit:
             args['pct'] = ctx.fmt.percent(owed / card.credit_limit * 100)
             message = _('%(card)s bills on %(date)s, with about %(amount)s outstanding, around %(pct)s of its limit. '
                         'A payment before then may lower what shows on the statement.') % args
@@ -95,18 +99,24 @@ def card_billing_soon(ctx) -> list[Insight]:
       needs={'cards'}, cooldown_days=30, requires={'cards'}, sample=sampling.cards_sample)
 def card_utilisation(ctx) -> list[Insight]:
     """The card using the largest share of a known limit, when that is half or more."""
-    busy = [(owed / card.credit_limit * 100, card, owed) for card, owed in ctx.cards
-            if card.has_credit_limit and owed > 0 and owed / card.credit_limit * 100 >= UTILISATION]
+    used = [(card.limit_used if card.limit_mates else owed, card, owed) for card, owed in ctx.cards if card.has_credit_limit and owed > 0]
+    busy = [(amount / card.credit_limit * 100, card, amount, owed) for amount, card, owed in used if amount / card.credit_limit * 100 >= UTILISATION]
     if not busy:
         return []
-    pct, card, owed = max(busy, key=lambda t: t[0])
+    # (of cards that share a limit, the one that owes the most of it)
+    pct, card, owed, _own = max(busy, key=lambda t: (t[0], t[3]))
+    if card.limit_mates:
+        message = _('%(card)s and the cards it shares a limit with are using about %(pct)s of their %(limit)s. '
+                    'That is common after a big purchase, and it eases as they are paid down.')
+    else:
+        message = _('%(card)s is using about %(pct)s of its %(limit)s limit. '
+                    'That is common after a big purchase, and it eases as the card is paid down.')
     own, link = Fmt(card.currency), reverse('account-detail', args=[card.uuid])
     return [Insight(
         rule_id='accounts.card_utilisation', module=Module.ACCOUNTS, kind=Kind.OBSERVATION, tone=Tone.CALM,
         priority=33, icon='credit-card-2-front', sensitive=True,
         title=_('Card use is a little higher'),
-        message=_('%(card)s is using about %(pct)s of its %(limit)s limit. '
-                  'That is common after a big purchase, and it eases as the card is paid down.') % {
+        message=message % {
             'card': card.name, 'pct': ctx.fmt.percent(pct), 'limit': own.approx(card.credit_limit)},
         evidence=(Evidence(_('Used'), own.money(owed), link), Evidence(_('Limit'), own.money(card.credit_limit))),
         action=Action(_('View card'), link),
